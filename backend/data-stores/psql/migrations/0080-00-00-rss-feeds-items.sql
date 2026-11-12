@@ -322,16 +322,7 @@ CREATE TABLE IF NOT EXISTS rss_feed_items (
   url_id UUID NOT NULL REFERENCES urls ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
   data JSONB NOT NULL, -- dump of the data
 
-  -- bedrock nova multimodal v1 embedding
-  bedrock_nova_multimodal_v1_content_sha256 BYTEA NOT NULL,
-  CHECK (OCTET_LENGTH(bedrock_nova_multimodal_v1_content_sha256) = 32),
-  bedrock_nova_multimodal_v1_input_sha256 BYTEA,
-  CHECK (bedrock_nova_multimodal_v1_input_sha256 IS NULL OR OCTET_LENGTH(bedrock_nova_multimodal_v1_input_sha256) = 32),
-  bedrock_nova_multimodal_v1_embedding VECTOR(1024),
-  bedrock_nova_multimodal_v1_embedding_created_at TIMESTAMPTZ,
-  bedrock_nova_multimodal_v1_input_token_count INT,
-  CONSTRAINT chk_rss_feed_item__bedrock_nova_multimodal_v1_input_token_count CHECK (bedrock_nova_multimodal_v1_input_token_count IS NULL OR bedrock_nova_multimodal_v1_input_token_count >= 0),
-
+  -- gemini embedding 2
   gemini_embedding_2_content_sha256 BYTEA NOT NULL,
   CHECK (OCTET_LENGTH(gemini_embedding_2_content_sha256) = 32),
   gemini_embedding_2_input_sha256 BYTEA,

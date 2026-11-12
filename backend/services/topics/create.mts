@@ -122,7 +122,6 @@ async function createTopicInDatabase(
         topic_type = ${topicType},
         updated_by_id = ${creator.id},
         gemini_embedding_2_content_sha256 = ${content_sha256},
-        bedrock_nova_multimodal_v1_content_sha256 = ${content_sha256},
         homepage_url_id = ${updates.homepage_url_id ?? null}
       FROM topic_aliases source_alias
       WHERE source_alias.id = ${updates.source_topic_alias_id ?? null}
@@ -142,8 +141,7 @@ async function createTopicInDatabase(
         gemini_embedding_2_content_sha256,
         homepage_url_id,
         created_via,
-        created_via_oauth_client_id,
-        bedrock_nova_multimodal_v1_content_sha256
+        created_via_oauth_client_id
       )
       SELECT
         ${updates.name},
@@ -153,8 +151,7 @@ async function createTopicInDatabase(
         ${content_sha256},
         ${updates.homepage_url_id ?? null},
         ${provenance.createdVia},
-        ${provenance.oauthClientId},
-        ${content_sha256}
+        ${provenance.oauthClientId}
       WHERE NOT EXISTS (SELECT 1 FROM revived_topic)
       RETURNING id
     )

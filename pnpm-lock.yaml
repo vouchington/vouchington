@@ -803,9 +803,6 @@ importers:
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../queues/background-cpu
-      '@queues/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../queues/bedrock-embeddings-batch
       '@queues/bloom-filters':
         specifier: workspace:^
         version: link:../queues/bloom-filters
@@ -899,9 +896,6 @@ importers:
       '@services/availability':
         specifier: workspace:^
         version: link:../services/availability
-      '@services/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../services/bedrock-embeddings-batch
       '@services/bluesky-accounts':
         specifier: workspace:^
         version: link:../services/bluesky-accounts
@@ -1756,9 +1750,6 @@ importers:
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../../queues/background-cpu
-      '@queues/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings-batch
       '@queues/content-analysis':
         specifier: workspace:^
         version: link:../../queues/content-analysis
@@ -1913,9 +1904,6 @@ importers:
       '@workers/background':
         specifier: workspace:^
         version: link:../../workers/background
-      '@workers/bedrock-batch-sqs':
-        specifier: workspace:^
-        version: link:../../workers/bedrock-batch-sqs
       '@workers/bloom-filters':
         specifier: workspace:^
         version: link:../../workers/bloom-filters
@@ -2341,12 +2329,6 @@ importers:
 
   backend/modules/aws:
     dependencies:
-      '@aws-sdk/client-bedrock':
-        specifier: ^3.1176.0
-        version: 3.1176.0
-      '@aws-sdk/client-bedrock-runtime':
-        specifier: ^3.1176.0
-        version: 3.1176.0
       '@aws-sdk/client-cloudfront':
         specifier: ^3.1176.0
         version: 3.1176.0
@@ -2957,55 +2939,6 @@ importers:
       valkyries:
         specifier: ^0.16.0
         version: 0.16.0
-
-  backend/queues/bedrock-embeddings:
-    dependencies:
-      '@data-stores/valkey-glide-mq':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-glide-mq
-      '@modules/on-error':
-        specifier: workspace:^
-        version: link:../../modules/on-error
-      '@queues/background-cpu':
-        specifier: workspace:^
-        version: link:../background-cpu
-      '@services/analytics':
-        specifier: workspace:^
-        version: link:../../services/analytics
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../services/bedrock-embeddings
-      glide-mq:
-        specifier: ^0.20.0
-        version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
-
-  backend/queues/bedrock-embeddings-batch:
-    dependencies:
-      '@data-stores/valkey-glide-mq':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-glide-mq
-      '@modules/scheduled-job-manifest':
-        specifier: workspace:^
-        version: link:../../modules/scheduled-job-manifest
-      '@queues/background-cpu':
-        specifier: workspace:^
-        version: link:../background-cpu
-      '@voucha/types':
-        specifier: workspace:^
-        version: link:../../types
-      '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1176.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1)
-      glide-mq:
-        specifier: ^0.20.0
-        version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
-    devDependencies:
-      '@data-stores/valkey-core':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-core
-      '@voucha/test-helpers':
-        specifier: workspace:^
-        version: link:../../test-helpers
 
   backend/queues/bloom-filters:
     dependencies:
@@ -3800,9 +3733,6 @@ importers:
       '@services/autotagger':
         specifier: workspace:^
         version: link:../services/autotagger
-      '@services/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../services/bedrock-embeddings-batch
       '@services/bluesky-accounts':
         specifier: workspace:^
         version: link:../services/bluesky-accounts
@@ -4821,146 +4751,6 @@ importers:
 
   backend/services/batch-lookup: {}
 
-  backend/services/bedrock-embeddings:
-    dependencies:
-      '@aws-sdk/client-bedrock-runtime':
-        specifier: ^3.1176.0
-        version: 3.1176.0
-      '@data-stores/psql':
-        specifier: workspace:^
-        version: link:../../data-stores/psql
-      '@data-stores/valkey':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey
-      '@data-stores/valkey-rate-limiter':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-rate-limiter
-      '@modules/aws':
-        specifier: workspace:^
-        version: link:../../modules/aws
-      '@modules/on-error':
-        specifier: workspace:^
-        version: link:../../modules/on-error
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
-      '@queues/bloom-filters':
-        specifier: workspace:^
-        version: link:../../queues/bloom-filters
-      '@services/analytics':
-        specifier: workspace:^
-        version: link:../analytics
-      '@services/bloom-filter-config':
-        specifier: workspace:^
-        version: link:../bloom-filter-config
-      '@voucha/types':
-        specifier: workspace:^
-        version: link:../../types
-      '@vouchington/queue-errors':
-        specifier: ^0.2.1
-        version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
-      '@vouchington/utils':
-        specifier: ^0.14.0
-        version: 0.14.0
-      pg-copy-streams:
-        specifier: ^7.0.0
-        version: 7.0.0
-      pgvector:
-        specifier: ^0.3.0
-        version: 0.3.1
-      sql-template-strings:
-        specifier: ^2.2.2
-        version: 2.2.2
-      valkyries:
-        specifier: ^0.16.0
-        version: 0.16.0
-    devDependencies:
-      '@types/pg-copy-streams':
-        specifier: ^1.2.5
-        version: 1.2.5
-      '@voucha/test-helpers':
-        specifier: workspace:^
-        version: link:../../test-helpers
-
-  backend/services/bedrock-embeddings-batch:
-    dependencies:
-      '@aws-sdk/client-bedrock':
-        specifier: ^3.1176.0
-        version: 3.1176.0
-      '@aws-sdk/client-s3':
-        specifier: ^3.1176.0
-        version: 3.1176.0
-      '@data-stores/psql':
-        specifier: workspace:^
-        version: link:../../data-stores/psql
-      '@modules/aws':
-        specifier: workspace:^
-        version: link:../../modules/aws
-      '@modules/on-error':
-        specifier: workspace:^
-        version: link:../../modules/on-error
-      '@modules/pagination':
-        specifier: workspace:^
-        version: link:../../modules/pagination
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
-      '@queues/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings-batch
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings
-      '@services/communities':
-        specifier: workspace:^
-        version: link:../communities
-      '@services/crawl-chunks':
-        specifier: workspace:^
-        version: link:../crawl-chunks
-      '@services/images':
-        specifier: workspace:^
-        version: link:../images
-      '@services/posts':
-        specifier: workspace:^
-        version: link:../posts
-      '@services/rss-feed-items':
-        specifier: workspace:^
-        version: link:../rss-feed-items
-      '@services/stories':
-        specifier: workspace:^
-        version: link:../stories
-      '@services/topics':
-        specifier: workspace:^
-        version: link:../topics
-      '@ts-shared/deploy-environment':
-        specifier: workspace:^
-        version: link:../../../ts-shared/deploy-environment
-      '@vouchington/image-resize':
-        specifier: ^0.2.0
-        version: 0.2.0(@types/node@26.6.6)
-      '@vouchington/utils':
-        specifier: ^0.14.0
-        version: 0.14.0
-      pg-copy-streams:
-        specifier: ^7.0.0
-        version: 7.0.0
-    devDependencies:
-      '@queues/ai-agents':
-        specifier: workspace:^
-        version: link:../../queues/ai-agents
-      '@services/copyright-notices':
-        specifier: workspace:^
-        version: link:../copyright-notices
-      '@services/urls':
-        specifier: workspace:^
-        version: link:../urls
-      '@types/pg-copy-streams':
-        specifier: ^1.2.5
-        version: 1.2.5
-      '@voucha/test-helpers':
-        specifier: workspace:^
-        version: link:../../test-helpers
-
   backend/services/bloom-filter-config:
     dependencies:
       '@data-stores/valkey':
@@ -5823,9 +5613,6 @@ importers:
       '@jongleberry/vurst-markdown':
         specifier: ^0.4.4
         version: 0.4.4
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings
       '@services/embeddings':
         specifier: workspace:^
         version: link:../embeddings
@@ -6521,9 +6308,6 @@ importers:
       '@services/autotagger':
         specifier: workspace:^
         version: link:../autotagger
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings
       '@services/bloom-filter-config':
         specifier: workspace:^
         version: link:../bloom-filter-config
@@ -7317,9 +7101,6 @@ importers:
       '@services/api-keys':
         specifier: workspace:^
         version: link:../api-keys
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings
       '@services/embeddings':
         specifier: workspace:^
         version: link:../embeddings
@@ -9845,9 +9626,6 @@ importers:
       '@modules/openai-utils':
         specifier: workspace:^
         version: link:../../modules/openai-utils
-      '@queues/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings-batch
       '@queues/gemini-embeddings-batch':
         specifier: workspace:^
         version: link:../../queues/gemini-embeddings-batch
@@ -10259,9 +10037,6 @@ importers:
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../../queues/background-cpu
-      '@queues/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings
       '@queues/crawler':
         specifier: workspace:^
         version: link:../../queues/crawler
@@ -10286,9 +10061,6 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings
       '@services/comments':
         specifier: workspace:^
         version: link:../comments
@@ -10550,9 +10322,6 @@ importers:
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../../queues/background-cpu
-      '@queues/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings-batch
       '@queues/bloom-filters':
         specifier: workspace:^
         version: link:../../queues/bloom-filters
@@ -11204,9 +10973,6 @@ importers:
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../../queues/background-cpu
-      '@queues/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings
       '@queues/content-analysis':
         specifier: workspace:^
         version: link:../../queues/content-analysis
@@ -11228,9 +10994,6 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings
       '@services/classifier-runs':
         specifier: workspace:^
         version: link:../classifier-runs
@@ -12143,9 +11906,6 @@ importers:
       '@services/batch-lookup':
         specifier: workspace:^
         version: link:../batch-lookup
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings
       '@services/elections-votes':
         specifier: workspace:^
         version: link:../elections-votes
@@ -13509,9 +13269,6 @@ importers:
       '@services/api-keys':
         specifier: workspace:^
         version: link:../services/api-keys
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../services/bedrock-embeddings
       '@services/bloom-filter-maintenance':
         specifier: workspace:^
         version: link:../services/bloom-filter-maintenance
@@ -14097,9 +13854,6 @@ importers:
       '@queues/content-analysis':
         specifier: workspace:^
         version: link:../../queues/content-analysis
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../services/bedrock-embeddings
       '@services/embeddings':
         specifier: workspace:^
         version: link:../../services/embeddings
@@ -14118,12 +13872,6 @@ importers:
       '@workers/ai-agents':
         specifier: workspace:^
         version: link:../ai-agents
-      '@workers/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings
-      '@workers/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../bedrock-embeddings-batch
       '@workers/content-analysis':
         specifier: workspace:^
         version: link:../content-analysis
@@ -14149,18 +13897,12 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
     devDependencies:
-      '@aws-sdk/client-bedrock':
-        specifier: ^3.1176.0
-        version: 3.1176.0
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@data-stores/valkey-core':
         specifier: workspace:^
         version: link:../../data-stores/valkey-core
-      '@queues/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings-batch
       '@queues/crawl-referral-links':
         specifier: workspace:^
         version: link:../../queues/crawl-referral-links
@@ -14186,108 +13928,6 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
 
-  backend/workers/bedrock-batch-sqs:
-    dependencies:
-      '@modules/aws':
-        specifier: workspace:^
-        version: link:../../modules/aws
-      '@modules/on-error':
-        specifier: workspace:^
-        version: link:../../modules/on-error
-      '@queues/background-cpu':
-        specifier: workspace:^
-        version: link:../../queues/background-cpu
-      '@queues/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings-batch
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../services/bedrock-embeddings
-      '@vouchington/worker-runtime':
-        specifier: ^0.3.2
-        version: 0.3.2(@aws-sdk/client-sqs@3.1176.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1)
-    devDependencies:
-      '@aws-sdk/client-sqs':
-        specifier: ^3.1176.0
-        version: 3.1176.0
-      '@voucha/test-helpers':
-        specifier: workspace:^
-        version: link:../../test-helpers
-
-  backend/workers/bedrock-embeddings:
-    dependencies:
-      '@queues/ai-agents':
-        specifier: workspace:^
-        version: link:../../queues/ai-agents
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../services/bedrock-embeddings
-      '@services/posts':
-        specifier: workspace:^
-        version: link:../../services/posts
-      '@services/rss-feed-items':
-        specifier: workspace:^
-        version: link:../../services/rss-feed-items
-      '@services/stories':
-        specifier: workspace:^
-        version: link:../../services/stories
-      '@services/topics':
-        specifier: workspace:^
-        version: link:../../services/topics
-      glide-mq:
-        specifier: ^0.20.0
-        version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
-    devDependencies:
-      '@voucha/test-helpers':
-        specifier: workspace:^
-        version: link:../../test-helpers
-
-  backend/workers/bedrock-embeddings-batch:
-    dependencies:
-      '@data-stores/valkey':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey
-      '@modules/on-error':
-        specifier: workspace:^
-        version: link:../../modules/on-error
-      '@modules/pagination':
-        specifier: workspace:^
-        version: link:../../modules/pagination
-      '@queues/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings
-      '@queues/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings-batch
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../services/bedrock-embeddings
-      '@services/bedrock-embeddings-batch':
-        specifier: workspace:^
-        version: link:../../services/bedrock-embeddings-batch
-      '@services/posts':
-        specifier: workspace:^
-        version: link:../../services/posts
-      '@vouchington/queue-errors':
-        specifier: ^0.2.1
-        version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
-      glide-mq:
-        specifier: ^0.20.0
-        version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
-      valkyries:
-        specifier: ^0.16.0
-        version: 0.16.0
-    devDependencies:
-      '@data-stores/valkey-core':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-core
-      '@modules/aws':
-        specifier: workspace:^
-        version: link:../../modules/aws
-      '@voucha/test-helpers':
-        specifier: workspace:^
-        version: link:../../test-helpers
-
   backend/workers/bloom-filters:
     dependencies:
       '@data-stores/valkey':
@@ -14302,9 +13942,6 @@ importers:
       '@services/api-keys':
         specifier: workspace:^
         version: link:../../services/api-keys
-      '@services/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../services/bedrock-embeddings
       '@services/bookmarks':
         specifier: workspace:^
         version: link:../../services/bookmarks
@@ -14735,9 +14372,6 @@ importers:
       '@queues/background-cpu':
         specifier: workspace:^
         version: link:../../queues/background-cpu
-      '@queues/bedrock-embeddings':
-        specifier: workspace:^
-        version: link:../../queues/bedrock-embeddings
       '@queues/content-analysis':
         specifier: workspace:^
         version: link:../../queues/content-analysis
@@ -16652,14 +16286,6 @@ packages:
     resolution: {integrity: sha512-OgxgE64MkHNGtt7YJc2Q+d1maGnYcEkCw5r+UO7cM78iVzyMhXFVMgm5un1FZzk4XB8lv436zYduIWLH9ibdBg==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/client-bedrock-runtime@3.1176.0':
-    resolution: {integrity: sha512-F1hyOAV0FTjxgQ8ps5Lo1V93iCHFIU4XJKiPB2QVXv0k+FBa8HYSwQqDTptGpg36rYSSbHNPEUux9QJIu5bTJQ==}
-    engines: {node: '>=20.0.0'}
-
-  '@aws-sdk/client-bedrock@3.1176.0':
-    resolution: {integrity: sha512-jjte1NeFunG9AyPGdHdcB8bFMHIApm56F7m3lQv4kZaHrazf1nns9gkD1KySuUCXWAPdO7JROdbQzPvyPtuHDQ==}
-    engines: {node: '>=20.0.0'}
-
   '@aws-sdk/client-cloudfront@3.1176.0':
     resolution: {integrity: sha512-x0ZOLCt749+KQGWX1LvhgOJYhHnGeEtKPqjGfo1cB0rsHOChxL/lAzBKwNNQ80bXopuZAWP7HIPGG9OVnFOLDg==}
     engines: {node: '>=20.0.0'}
@@ -16744,16 +16370,8 @@ packages:
     resolution: {integrity: sha512-8q1ICxcDjHId3bBryuu/j+1L9y5/3uQnwzLDt5j2ElcjZSoWmFtymdJy7OjLrluSMe0Z4mq5bcH4fxBXvlEHfw==}
     engines: {node: '>=20.0.0'}
 
-  '@aws-sdk/eventstream-handler-node@3.972.42':
-    resolution: {integrity: sha512-YVB1wrpE1WF8NvMpaRyhwm9XBYl3HTbPNEIgybi0b0XpmBrJ7Y3Y/drbxh9qAVMbR+0hcwM63GPWzhOVRuerfg==}
-    engines: {node: '>=20.0.0'}
-
   '@aws-sdk/middleware-endpoint-discovery@3.972.39':
     resolution: {integrity: sha512-AtZS+UK7CciPbdiszPoG08A23kUojFxFnWIv155uPieSPcHR9D9Sovtp19U0j5qmD2DzHpG9OI7mb0Kiyvf3mA==}
-    engines: {node: '>=20.0.0'}
-
-  '@aws-sdk/middleware-eventstream@3.972.38':
-    resolution: {integrity: sha512-4K6FDz2BxH3rve8Hw/8uApWXKCuKKMeYKzY23PoiGqUBWaA23eAy+GzW9aoG3Cm7HqgYzqkljl3ECJRJCxGs7g==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/middleware-sdk-s3@3.972.91':
@@ -16763,10 +16381,6 @@ packages:
   '@aws-sdk/middleware-sdk-sqs@3.972.50':
     resolution: {integrity: sha512-iSxF2dJT3+At+RT9eeyq0qFKVLEPto27TAQxn2zH2bw5syXj4+/H4VReFqcQAe3n0IdGlt+0T6flnPMb71FOHA==}
     engines: {node: '>=20.0.0'}
-
-  '@aws-sdk/middleware-websocket@3.972.67':
-    resolution: {integrity: sha512-tkj0koUk9PueX4EP++cbVHYQXLUf5TfsVfwIpKmrdGEkA5tcjFcNdMIpt2U3Sd4AeQMbX1lF8Q2/jZTP9r9CgA==}
-    engines: {node: '>= 14.0.0'}
 
   '@aws-sdk/nested-clients@3.998.4':
     resolution: {integrity: sha512-8Vzg3e9ia6eHQStnoSn17asRNWHrf/ozgQslLMGOdM5JifyV+AAk1+lgVXcQMmrzgRhR9phRUEFxAOg/cBh7MQ==}
@@ -16782,10 +16396,6 @@ packages:
 
   '@aws-sdk/token-providers@3.1175.0':
     resolution: {integrity: sha512-irdg9wmKjTDumWoZeXIM3ecgfriHEEm0Q05bjiHwGNRCXXexz+5roMS28IzKWELI5QX/XZjL1vvvaIyptlCfAQ==}
-    engines: {node: '>=20.0.0'}
-
-  '@aws-sdk/token-providers@3.1176.0':
-    resolution: {integrity: sha512-VuXoQ7kWieYixxQ0jyXyEBj/q7r1SQ+7fAEHGR/RwNFv3qC4eqVcaKUYZSdsca+zwnV6R06qhHRsDw5x5biDLg==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/types@3.975.1':
@@ -25600,33 +25210,6 @@ snapshots:
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
-  '@aws-sdk/client-bedrock-runtime@3.1176.0':
-    dependencies:
-      '@aws-sdk/core': 3.981.1
-      '@aws-sdk/credential-provider-node': 3.972.98
-      '@aws-sdk/eventstream-handler-node': 3.972.42
-      '@aws-sdk/middleware-eventstream': 3.972.38
-      '@aws-sdk/middleware-websocket': 3.972.67
-      '@aws-sdk/token-providers': 3.1176.0
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.40.0
-      '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
-  '@aws-sdk/client-bedrock@3.1176.0':
-    dependencies:
-      '@aws-sdk/core': 3.981.1
-      '@aws-sdk/credential-provider-node': 3.972.98
-      '@aws-sdk/token-providers': 3.1176.0
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.40.0
-      '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
   '@aws-sdk/client-cloudfront@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
@@ -25854,23 +25437,9 @@ snapshots:
       mnemonist: 0.38.3
       tslib: 2.8.1
 
-  '@aws-sdk/eventstream-handler-node@3.972.42':
-    dependencies:
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.40.0
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
   '@aws-sdk/middleware-endpoint-discovery@3.972.39':
     dependencies:
       '@aws-sdk/endpoint-cache': 3.972.11
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.40.0
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
-  '@aws-sdk/middleware-eventstream@3.972.38':
-    dependencies:
       '@aws-sdk/types': 3.975.1
       '@smithy/core': 3.40.0
       '@smithy/types': 4.20.0
@@ -25889,16 +25458,6 @@ snapshots:
     dependencies:
       '@aws-sdk/types': 3.975.1
       '@smithy/core': 3.40.0
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
-  '@aws-sdk/middleware-websocket@3.972.67':
-    dependencies:
-      '@aws-sdk/core': 3.981.1
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.40.0
-      '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/signature-v4': 5.7.5
       '@smithy/types': 4.20.0
       tslib: 2.8.1
 
@@ -25930,15 +25489,6 @@ snapshots:
       tslib: 2.8.1
 
   '@aws-sdk/token-providers@3.1175.0':
-    dependencies:
-      '@aws-sdk/core': 3.981.1
-      '@aws-sdk/nested-clients': 3.998.4
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.40.0
-      '@smithy/types': 4.20.0
-      tslib: 2.8.1
-
-  '@aws-sdk/token-providers@3.1176.0':
     dependencies:
       '@aws-sdk/core': 3.981.1
       '@aws-sdk/nested-clients': 3.998.4
