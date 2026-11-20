@@ -64,9 +64,9 @@ export async function seedAccountReferralFixture() {
   const [ownerId, referredUserId] = userIds
   if (!ownerId || !referredUserId) throw new Error('Missing referral fixture subjects')
   const { rows: programs } = await query<{ id: string }>(sql`/* seedAccountReferralTopic */
-    INSERT INTO topics (topic_type, name, slug, created_via, bedrock_nova_multimodal_v1_content_sha256)
+    INSERT INTO topics (topic_type, name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
     VALUES ('referral_program', 'Account capacity referral program', ${tag}, 'system',
-      sha256(${tag}::bytea)) RETURNING id`)
+      sha256(${tag}::bytea), sha256(${tag}::bytea)) RETURNING id`)
   const programId = programs[0]?.id
   if (!programId) throw new Error('Missing referral fixture program')
   await query(sql`/* seedAccountReferralProgram */

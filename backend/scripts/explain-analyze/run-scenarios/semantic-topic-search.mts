@@ -3,7 +3,7 @@ import { runAndCapture, seedTopicId } from '../run-support.mts'
 import { getTopicIds } from '../run-services.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 
-const SEMANTIC_TOPIC_SEARCH_EMBEDDING = [1, 0, ...Array<number>(1022).fill(0)]
+const SEMANTIC_TOPIC_SEARCH_EMBEDDING = [1, 0, ...Array<number>(1534).fill(0)]
 
 export async function runSemanticTopicSearchScenario(): Promise<void> {
   registerScenarioContract('topic-search-semantic-cursor', {

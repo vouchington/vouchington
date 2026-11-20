@@ -41,9 +41,9 @@ export async function withHostnameFailingWakeupFixture(
       .map(url => url.id)
     await write(
       `/* seedExplainHostnameFailingWakeupFeedTopics */ INSERT INTO topics
-         (id, name, slug, created_via, bedrock_nova_multimodal_v1_content_sha256)
+         (id, name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
        SELECT id, 'Wakeup feed ' || ordinal, 'explain-wakeup-feed-' || ordinal, 'system',
-         decode(repeat('00', 32), 'hex')
+         decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
        FROM unnest($1::uuid[]) WITH ORDINALITY AS topic(id, ordinal)`,
       [feedTopicIds],
     )

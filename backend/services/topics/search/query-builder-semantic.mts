@@ -27,16 +27,16 @@ export function buildSemanticTopicNearestCte(
   if (!anchor) throw new Error('buildSemanticTopicNearestCte requires an active semantic signal')
 
   const selectColumns = state.hasSecondarySemanticSignal
-    ? [...BASE_SELECT_COLUMNS, 't.bedrock_nova_multimodal_v1_embedding']
+    ? [...BASE_SELECT_COLUMNS, 't.gemini_embedding_2_embedding']
     : BASE_SELECT_COLUMNS
   const outerSelectColumns = state.hasSecondarySemanticSignal
-    ? [...BASE_OUTER_SELECT_COLUMNS, 'nearest.bedrock_nova_multimodal_v1_embedding']
+    ? [...BASE_OUTER_SELECT_COLUMNS, 'nearest.gemini_embedding_2_embedding']
     : BASE_OUTER_SELECT_COLUMNS
 
   return buildSemanticNearestCte({
     selectColumns,
     from: 'topics t',
-    embeddingColumn: 't.bedrock_nova_multimodal_v1_embedding',
+    embeddingColumn: 't.gemini_embedding_2_embedding',
     whereClauses: buildTopicSearchBaseWhereClauses(options, state),
     candidateLimit: getTopicsWorkLimit('semantic_topic_candidate_limit'),
     maxCandidateLimit: SEMANTIC_TOPIC_CANDIDATE_MAX,

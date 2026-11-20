@@ -33,10 +33,10 @@ export async function runRssSourcePublicationBackfillCapacity(): Promise<void> {
       FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS fixture(id, ordinal)
       RETURNING id
     )
-    INSERT INTO rss_feed_items (id, url_id, data, bedrock_nova_multimodal_v1_content_sha256)
+    INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
     SELECT id, ${seedUuid(41, '03')},
       jsonb_build_object('title', ${cohort}::text, 'isoDate', '2025-01-02T03:04:05.123456Z'),
-      decode(repeat('00',32), 'hex')
+      decode(repeat('00',32), 'hex'), decode(repeat('00',32), 'hex')
     FROM guids`)
   try {
     await write(sql`/* seedExplainRssSourceBackfillAssociations */

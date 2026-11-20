@@ -35,9 +35,9 @@ function topicIdentityFixture(
 
 async function insertFixtureTopics(topics: string[]): Promise<void> {
   await write(sql`/* seedTopicIdentityCapacityTopics */
-    INSERT INTO topics (id, name, slug, created_via, bedrock_nova_multimodal_v1_content_sha256)
+    INSERT INTO topics (id, name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
     SELECT id, 'Topic identity capacity ' || id, 'topic-identity-capacity-' || id, 'system',
-      decode(repeat('00', 32), 'hex')
+      decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
     FROM unnest(${topics}::uuid[]) AS input(id)
   `)
 }

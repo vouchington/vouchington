@@ -8,11 +8,11 @@ const SECONDARY_DISTANCE_THRESHOLD_SQL: Readonly<
   Record<TopicSimilarityAnchorCte, () => SQLStatement>
 > = {
   similar_topic_embedding: () =>
-    sql`(t.bedrock_nova_multimodal_v1_embedding <=> similar_topic_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+    sql`(t.gemini_embedding_2_embedding <=> similar_topic_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
   similar_post_embedding: () =>
-    sql`(t.bedrock_nova_multimodal_v1_embedding <=> similar_post_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+    sql`(t.gemini_embedding_2_embedding <=> similar_post_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
   similar_rss_feed_item_embedding: () =>
-    sql`(t.bedrock_nova_multimodal_v1_embedding <=> similar_rss_feed_item_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+    sql`(t.gemini_embedding_2_embedding <=> similar_rss_feed_item_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
 }
 
 export function buildTopicSearchBaseWhereClauses(

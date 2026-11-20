@@ -84,18 +84,18 @@ export function moderationDigestPlanFixture() {
       await write(
         `/* seedModerationDigestRoots */
         INSERT INTO posts(id,community_id,created_by_id,post_type,created_via,title,markdown,deleted_at,
-          bedrock_nova_multimodal_v1_content_sha256,llm_moderation_content_sha256)
+          gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,llm_moderation_content_sha256)
         SELECT id, ($2::uuid[])[(n-1)/$4::int+1], $3, 'discussion', 'system', 'Digest fixture', 'Digest fixture',
-          CASE WHEN id=$6 THEN $7::timestamptz END, $5, $5
+          CASE WHEN id=$6 THEN $7::timestamptz END, $5, $5, $5
         FROM unnest($1::uuid[]) WITH ORDINALITY roots(id,n)`,
         [roots, communities, moderator, ROWS_PER_COMMUNITY, hash, targetRoots[0], stamp],
       )
       await write(
         `/* seedModerationDigestReplies */
         INSERT INTO posts(id,community_id,created_by_id,post_type,created_via,markdown,parent_post_id,root_post_id,
-          deleted_at,bedrock_nova_multimodal_v1_content_sha256,llm_moderation_content_sha256)
+          deleted_at,gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,llm_moderation_content_sha256)
         SELECT id, $2, $3, 'comment', 'system', 'Digest reply fixture', $4, $4,
-          CASE WHEN n=1 THEN $6::timestamptz END,$5,$5
+          CASE WHEN n=1 THEN $6::timestamptz END,$5, $5,$5
         FROM unnest($1::uuid[]) WITH ORDINALITY replies(id,n)`,
         [replies, communityId, moderator, parentId, hash, stamp],
       )

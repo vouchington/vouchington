@@ -11,7 +11,7 @@ import { encodeCursor } from '@modules/pagination'
 import {
   getCachedSearchEmbedding,
   normalizeSearchEmbeddingQuery,
-} from '@services/bedrock-embeddings/search/get-cached'
+} from '@services/embeddings/search/get-cached'
 import type { PageInfo } from '@voucha/types/pagination'
 import type { RssFeedItemsResult } from './types.mts'
 import { buildRssFeedItemFilters } from './search-filters.mts'

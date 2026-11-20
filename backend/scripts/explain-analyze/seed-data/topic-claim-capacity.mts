@@ -24,11 +24,11 @@ export async function createTopicClaimFixtureTopic(): Promise<string> {
   const suffix = randomUUID()
   const { rows } = await write<{ id: string }>(sql`
     /* seedTopicClaimCapacityTopic */
-    INSERT INTO topics (name, slug, bedrock_nova_multimodal_v1_content_sha256, created_via)
+    INSERT INTO topics (name, slug, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, created_via)
     VALUES (
       ${`Explain topic claim capacity ${suffix}`},
       ${`explain-topic-claim-capacity-${suffix}`},
-      digest(${suffix}, 'sha256'),
+      digest(${suffix}, 'sha256'), digest(${suffix}, 'sha256'),
       'system'
     )
     RETURNING id

@@ -36,7 +36,7 @@ flowchart LR
 - Moderation and trust: `moderation-*`, `review-disputes`, `user-warnings`, `copyright-notices`,
   `spam-detection`, `vote-weight`, `vote-integrity`, `elections-votes`, `report-integrity`.
 - AI and classification: `classifier-runs`, `classifiers`, `post-classifier`, `autotagger`,
-  `ai-usage`, `openai-*`, `bedrock-embeddings*`.
+  `ai-usage`, `openai-*`, `gemini-embeddings*`.
 - Crawling and referral links: `crawl*`, `crawler-*`, `urls*`, `rss-feed*`, `referral-*`,
   `*-referral-program-links`.
 - Federation: `activitypub-delivery`, `ap-*`, `remote-actors`, `bluesky-*`, `fediverse-*`. See
@@ -62,9 +62,9 @@ visibility, vacation eligibility and participant creation within write transacti
 Notification eligibility also rechecks current moderator or site-staff authority, so a former
 moderator's old conversation participation does not retain access to modmail notifications.
 
-Social-account and Bedrock ingestion services page from immutable source IDs before applying
+Social-account and embedding ingestion services page from immutable source IDs before applying
 changing eligibility, keeping scheduled reads bounded when social accounts were recently synced or
-Bedrock batches are still fresh. The RSS feed dispatcher instead walks forward-only timestamp
+embedding batches are still fresh. The RSS feed dispatcher instead walks forward-only timestamp
 keysets with a fixed sweep cutoff (`asOf`) across all 10 lanes over covering partial indexes on
 `rss_feed_fetch_states` (`(crawl_tier, COALESCE(last_fetch_succeeded_at, '-infinity'), rss_feed_id)`
 for healthy due and backfill lanes, and `(last_fetch_failed_at, rss_feed_id)` for the cross-tier

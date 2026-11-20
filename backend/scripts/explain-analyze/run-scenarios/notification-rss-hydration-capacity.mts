@@ -30,9 +30,9 @@ export async function runNotificationRssHydrationCapacity(): Promise<void> {
         INSERT INTO rss_feed_item_guids (url_hostname_id, guid)
         VALUES (${seedUuid(0, '02')}, ${cohort}) RETURNING id
       )
-      INSERT INTO rss_feed_items (id, url_id, data, bedrock_nova_multimodal_v1_content_sha256)
+      INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
       SELECT id, ${seedUuid(40, '03')}, jsonb_build_object('title', 'Detached feed item'),
-        decode(repeat('00', 32), 'hex')
+        decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
       FROM owned_guid RETURNING id`)
     assert.ok(orphan)
     const itemIds = [...visible.map(item => item.id), orphan.id]

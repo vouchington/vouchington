@@ -19,18 +19,18 @@ export async function runNotificationPostSnapshotCapacity(): Promise<void> {
     VALUES (${author}, ${username})`)
   await seed(sql`/* seedExplainPostSnapshotRoots */
     INSERT INTO posts (id, post_type, title, markdown, created_by_id, created_via, approved_at,
-      bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+      gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
     SELECT fixture.id, 'discussion', 'Snapshot root', 'Snapshot root', ${author}, 'system',
       CASE WHEN fixture.id = ${approved}::uuid THEN CURRENT_TIMESTAMP END,
-      decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex')
+      decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex')
     FROM unnest(${[approved, unapproved]}::uuid[]) fixture(id)`)
   await seed(sql`/* seedExplainPostSnapshotComment */
     INSERT INTO posts (id, post_type, title, markdown, created_by_id, created_via,
       parent_post_id, root_post_id, approved_at,
-      bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+      gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
     VALUES (${comment}, 'comment', 'Snapshot comment', 'Snapshot comment', ${author}, 'system',
       ${approved}, ${approved}, CURRENT_TIMESTAMP,
-      decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex'))`)
+      decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex'))`)
   await seed.commit()
   try {
     registerScenarioContract(scenario, {

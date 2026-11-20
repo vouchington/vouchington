@@ -31,10 +31,10 @@ async function deleteTextEmbeddingCachePage(
   const lowerBoundPredicate = options.lowerBoundDate ? 'AND updated_at >= $3::timestamptz' : ''
   const { rows } = await write<{ content_sha256: Buffer }>(
     `/* deleteTextEmbeddingRetentionPage */
-    DELETE FROM bedrock_nova_multimodal_v1_embeddings
+    DELETE FROM gemini_embedding_2_embeddings
     WHERE content_sha256 IN (
       SELECT content_sha256
-      FROM bedrock_nova_multimodal_v1_embeddings
+      FROM gemini_embedding_2_embeddings
       WHERE updated_at < $1::timestamptz
         ${lowerBoundPredicate}
       ORDER BY updated_at, content_sha256

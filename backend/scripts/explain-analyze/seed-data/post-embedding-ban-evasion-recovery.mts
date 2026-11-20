@@ -46,13 +46,13 @@ export function postEmbeddingBanEvasionFixture(pendingCount: number) {
       await write(
         `/* seedPostEmbeddingRecoveryPosts */
         INSERT INTO posts (id,created_by_id,community_id,post_type,created_via,title,markdown,deleted_at,
-          bedrock_nova_multimodal_v1_content_sha256,llm_moderation_content_sha256,
-          bedrock_nova_multimodal_v1_input_sha256,bedrock_nova_multimodal_v1_embedding,
-          bedrock_nova_multimodal_v1_embedding_created_at,ban_evasion_post_embedding_input_sha256)
+          gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,llm_moderation_content_sha256,
+          gemini_embedding_2_input_sha256,gemini_embedding_2_embedding,
+          gemini_embedding_2_embedding_created_at,ban_evasion_post_embedding_input_sha256)
         SELECT input.id,input.owner,$3,'discussion','system','Embedding recovery fixture','Embedding recovery fixture',
-          CASE WHEN input.kind='deleted' THEN CURRENT_TIMESTAMP END,$4,$4,
+          CASE WHEN input.kind='deleted' THEN CURRENT_TIMESTAMP END,$4, $4,$4,
           CASE WHEN input.kind='stale' THEN $5::bytea WHEN input.kind<>'anchor' THEN $4::bytea END,
-          CASE WHEN input.kind<>'anchor' THEN ('[' || repeat('0,',1023) || '1]')::vector END,
+          CASE WHEN input.kind<>'anchor' THEN ('[' || repeat('0,',1535) || '1]')::halfvec(1536) END,
           CASE WHEN input.kind<>'anchor' THEN CURRENT_TIMESTAMP END,
           CASE WHEN input.kind='marked' THEN $4::bytea END
         FROM unnest($1::uuid[],$2::uuid[],$6::text[]) input(id,owner,kind)`,

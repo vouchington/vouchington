@@ -32,6 +32,7 @@ export const REGISTRY_ORDER = [
   'rss-feed-discoverability-config',
   'moderation-config',
   'bedrock-embeddings-batch-config',
+  'gemini-embeddings-batch-config',
   'rss-feed-crawl-config',
   'fetch-retry-config',
   'user-import-export-config',

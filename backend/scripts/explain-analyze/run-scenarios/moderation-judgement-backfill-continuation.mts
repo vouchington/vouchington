@@ -21,10 +21,10 @@ async function seedJudgementBackfillPosts(
     WITH seeded_posts AS (
       INSERT INTO posts (
         id, created_by_id, post_type, title, markdown, created_via,
-        bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
+        gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
       )
       SELECT target.id, $2::uuid, 'discussion', 'Judgement backfill fixture', 'Body', 'system',
-        decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+        decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
       FROM unnest($1::uuid[]) target(id) RETURNING id
     ), cases AS (
       INSERT INTO moderation_cases (post_id) SELECT id FROM seeded_posts RETURNING id, post_id

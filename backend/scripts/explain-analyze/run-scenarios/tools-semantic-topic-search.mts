@@ -7,7 +7,7 @@ import { TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT } from '../plan-custom/tools
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedPostId, seedTopicId, seedUser } from '../run-support.mts'
 
-const TOOLS_SEMANTIC_TOPIC_EMBEDDING = [1, 0, ...Array<number>(1022).fill(0)]
+const TOOLS_SEMANTIC_TOPIC_EMBEDDING = [1, 0, ...Array<number>(1534).fill(0)]
 
 async function withInactiveTopicsAtAnchor(
   tag: string,
@@ -21,8 +21,8 @@ async function withInactiveTopicsAtAnchor(
      INSERT INTO topics (
        name,
        slug,
-       bedrock_nova_multimodal_v1_content_sha256,
-       bedrock_nova_multimodal_v1_embedding,
+       gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,
+       gemini_embedding_2_embedding,
        created_via,
        deleted_at,
        merged_into_topic_id,
@@ -33,8 +33,8 @@ async function withInactiveTopicsAtAnchor(
        (
          $1,
          $2,
-         $3,
-         $4::vector(1024),
+         $3, $3,
+         $4::halfvec(1536),
          'system',
          NOW(),
          NULL,
@@ -44,8 +44,8 @@ async function withInactiveTopicsAtAnchor(
        (
          $5,
          $6,
-         $7,
-         $4::vector(1024),
+         $7, $7,
+         $4::halfvec(1536),
          'system',
          NULL,
          $8::uuid,
@@ -99,10 +99,10 @@ export async function runToolsSemanticTopicSearchScenario(): Promise<void> {
 
   const { rows: postRows } = await read<{ embedding: string }>(
     `/* readSeedPostAnchorEmbedding */
-     SELECT bedrock_nova_multimodal_v1_embedding::text AS embedding
+     SELECT gemini_embedding_2_embedding::text AS embedding
      FROM posts
      WHERE id = $1::uuid
-       AND bedrock_nova_multimodal_v1_embedding IS NOT NULL
+       AND gemini_embedding_2_embedding IS NOT NULL
      LIMIT 1`,
     [seedPostId],
   )
@@ -139,11 +139,11 @@ export async function runToolsSemanticTopicSearchScenario(): Promise<void> {
 
   const { rows } = await read<{ id: string; embedding: string }>(
     `/* readSeedSemanticRssFeedItemId */
-     SELECT items.id, items.bedrock_nova_multimodal_v1_embedding::text AS embedding
+     SELECT items.id, items.gemini_embedding_2_embedding::text AS embedding
      FROM rss_feed_items items
      JOIN rss_feed_item_guids ids ON ids.id = items.id
      WHERE ids.guid LIKE 'seed-item-guid-%'
-       AND items.bedrock_nova_multimodal_v1_embedding IS NOT NULL
+       AND items.gemini_embedding_2_embedding IS NOT NULL
      ORDER BY items.id
      LIMIT 1`,
   )

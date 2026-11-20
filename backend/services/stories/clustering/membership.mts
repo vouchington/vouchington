@@ -58,7 +58,7 @@ export async function joinExistingStory(
     UPDATE rss_feed_items
     SET story_id = ${storyId}
     WHERE id = ${itemId} AND deleted_at IS NULL AND story_id IS NULL AND story_locked_at IS NULL
-      AND bedrock_nova_multimodal_v1_content_sha256 = ${inputSha256}
+      AND gemini_embedding_2_content_sha256 = ${inputSha256}
       AND EXISTS (
         SELECT 1 FROM stories WHERE id = ${storyId} AND deleted_at IS NULL
       )
@@ -97,7 +97,7 @@ export async function createStoryFromPair(
     SET story_id = ${story.id}
     WHERE id = ANY(${[incoming.id, selected.id]}::uuid[])
       AND deleted_at IS NULL AND story_id IS NULL AND story_locked_at IS NULL
-      AND (id <> ${incoming.id} OR bedrock_nova_multimodal_v1_content_sha256 = ${inputSha256})
+      AND (id <> ${incoming.id} OR gemini_embedding_2_content_sha256 = ${inputSha256})
       AND EXISTS (SELECT 1 FROM stories WHERE id = ${story.id} AND deleted_at IS NULL)
   `)
   if (assigned.rowCount !== 2)

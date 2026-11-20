@@ -1,7 +1,7 @@
 import { beginTransaction } from '@data-stores/psql'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { invalidate } from '@services/entity-cache/invalidate'
-import { enqueueCreatePostEmbedding } from '@queues/bedrock-embeddings/enqueues'
+import { enqueueCreatePostEmbedding } from '@queues/gemini-embeddings/enqueues'
 import { admitAutomatedPostModeration, resetPostClearance } from '@services/post-clearance'
 import sql from 'sql-template-strings'
 import { createPostTextEmbeddingContent, createPostModerationContent } from './content.mts'
@@ -79,7 +79,8 @@ export async function updateStoryPostAgentResult(
       () =>
         query(sql`/* updateStoryPostAgentResult:writeHashes */
         UPDATE posts
-        SET bedrock_nova_multimodal_v1_content_sha256 = ${embeddingContentSha},
+        SET gemini_embedding_2_content_sha256 = ${embeddingContentSha},
+            bedrock_nova_multimodal_v1_content_sha256 = ${embeddingContentSha},
             llm_moderation_content_sha256 = ${moderationContentSha}
         WHERE id = ${postId}
       `),

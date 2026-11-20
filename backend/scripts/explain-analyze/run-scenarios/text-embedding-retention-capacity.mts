@@ -32,7 +32,7 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
     const { rows } = await write<{ n: number }>(sql`
       /* inspectTextEmbeddingRetentionCapacity */
       SELECT input.n FROM generate_series(1, ${totalRows}::int) AS input(n)
-      JOIN bedrock_nova_multimodal_v1_embeddings embedding
+      JOIN gemini_embedding_2_embeddings embedding
         ON embedding.content_sha256 = digest(${prefix}::text || ':' || input.n, 'sha256')
       ORDER BY input.n
     `)
@@ -42,19 +42,19 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
   await seedRows()
   try {
     await write(
-      '/* analyzeTextEmbeddingRetentionCapacity */ ANALYZE bedrock_nova_multimodal_v1_embeddings',
+      '/* analyzeTextEmbeddingRetentionCapacity */ ANALYZE gemini_embedding_2_embeddings',
     )
     registerScenarioContract(scenario, {
       expectations: [
         // The custom plan visits the 501-row eligible range twice and returns 500 deletes.
         {
           kind: 'maxProcessedRows',
-          relation: 'bedrock_nova_multimodal_v1_embeddings',
+          relation: 'gemini_embedding_2_embeddings',
           max: 3 * pageSize + 2,
         },
         { kind: 'maxInputRows', nodeType: 'Sort', max: pageSize + 1 },
       ],
-      seededRows: { bedrock_nova_multimodal_v1_embeddings: totalRows },
+      seededRows: { gemini_embedding_2_embeddings: totalRows },
     })
     const expectedSurvivors = [
       ...Array.from({ length: excludedRows }, (_, i) => i + 1),
@@ -81,7 +81,7 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
   } finally {
     await write(sql`
       /* cleanupTextEmbeddingRetentionCapacity */
-      DELETE FROM bedrock_nova_multimodal_v1_embeddings
+      DELETE FROM gemini_embedding_2_embeddings
       WHERE content_sha256 IN (
         SELECT digest(${prefix}::text || ':' || n, 'sha256')
         FROM generate_series(1, ${totalRows}::int) AS input(n)

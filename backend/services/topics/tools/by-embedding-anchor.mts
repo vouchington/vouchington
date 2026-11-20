@@ -19,7 +19,7 @@ export async function executeTopicEmbeddingAnchorSearch(
     buildSemanticNearestCte({
       selectColumns: ['t.id', 't.name'],
       from: 'topics t',
-      embeddingColumn: 't.bedrock_nova_multimodal_v1_embedding',
+      embeddingColumn: 't.gemini_embedding_2_embedding',
       whereClauses: ['t.deleted_at IS NULL', 't.merged_into_topic_id IS NULL'],
       candidateLimit: getTopicsWorkLimit('tools_semantic_topic_candidate_limit'),
       maxCandidateLimit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX,

@@ -116,8 +116,8 @@ async function seedProjectionRefresh(fixture: RssWriteCapacityFixture) {
   )
   const { rows: posts } = await query<{ id: string }>(
     `/* seedRssStoryProjectionPosts */ INSERT INTO posts
-      (created_via, post_type, title, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
-     SELECT 'system', 'story', $1::text, $3::bytea, $3::bytea FROM generate_series(1, $2::int)
+      (created_via, post_type, title, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+     SELECT 'system', 'story', $1::text, $3::bytea, $3::bytea, $3::bytea FROM generate_series(1, $2::int)
      RETURNING id`,
     [title, count, contentHash(title)],
   )

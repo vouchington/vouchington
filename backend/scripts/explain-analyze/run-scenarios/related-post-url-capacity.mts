@@ -37,9 +37,9 @@ async function seedPosts(
   const { rows } = await query<FixturePost>(
     `/* seedRelatedPostUrlCapacityPosts */ INSERT INTO posts (
       created_via, post_type, title, created_by_id, url_id, approved_at,
-      bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
+      gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
     ) SELECT 'system', (CASE WHEN url_id IS NULL THEN 'discussion' ELSE 'link' END)::post_types,
-      'EXPLAIN related post', $2, url_id, CURRENT_TIMESTAMP, $3, $3
+      'EXPLAIN related post', $2, url_id, CURRENT_TIMESTAMP, $3, $3, $3
     FROM unnest($1::uuid[]) AS input(url_id) RETURNING id, url_id`,
     [
       [...directUrls, ...aliasTargets.slice(1), ...extraLinks, ...discussions],

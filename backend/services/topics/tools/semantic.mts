@@ -1,3 +1,4 @@
+// Similarity thresholds await Gemini recalibration in #5635.
 import type { ToolsTopicSearchResult } from './types.mts'
 import { getCachedSearchEmbedding } from '@services/bedrock-embeddings/search'
 import { HNSW_SEARCH_DEFAULT_SETTINGS, readWithHnswSettings } from '@data-stores/psql'
@@ -29,7 +30,7 @@ export async function toolsSearchTopicsByEmbedding(
     buildSemanticNearestCte({
       selectColumns: ['t.id', 't.name', 't.slug', 't.topic_type::text AS topic_type'],
       from: 'topics t',
-      embeddingColumn: 't.bedrock_nova_multimodal_v1_embedding',
+      embeddingColumn: 't.gemini_embedding_2_embedding',
       whereClauses: ['t.deleted_at IS NULL', 't.merged_into_topic_id IS NULL'],
       candidateLimit: getTopicsWorkLimit('tools_semantic_topic_candidate_limit'),
       maxCandidateLimit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX,

@@ -53,11 +53,11 @@ async function seedBanSignalPosts(userIds: string[], communityIds: string[]) {
     `/* seedCommunityBanHashPosts */
     INSERT INTO posts
       (id, community_id, created_by_id, post_type, title, markdown, created_via, approved_at,
-       broadcast, privacy, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+       broadcast, privacy, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
     SELECT uuidv7(-post_number * interval '30 minutes'),
       ($2::uuid[])[CASE WHEN author_number = 6 THEN 2 ELSE 1 END], user_id,
       'discussion', author_number || '-' || post_number, 'Capacity fixture', 'system',
-      CURRENT_TIMESTAMP, 'everyone', 'public', digest, digest
+      CURRENT_TIMESTAMP, 'everyone', 'public', digest, digest, digest
     FROM unnest($1::uuid[]) WITH ORDINALITY AS users(user_id, author_number)
     CROSS JOIN LATERAL generate_series(1, CASE WHEN author_number = 1 THEN $3::int ELSE 1 END)
       AS fixture(post_number)
@@ -138,12 +138,12 @@ export async function runCommunityBanSignalCapacity(): Promise<void> {
     await write(
       `/* seedCommunityBanEmbeddingVectors */
       UPDATE posts
-      SET bedrock_nova_multimodal_v1_embedding = (
+      SET gemini_embedding_2_embedding = (
         CASE WHEN id = $2 OR created_by_id = $3 THEN ARRAY[1,0,0]
           WHEN id = $4 OR created_by_id = ANY($5::uuid[]) THEN ARRAY[0,1,0]
           WHEN created_by_id = $6 THEN ARRAY[0,-1,0]
-          ELSE ARRAY[0,0,1] END || array_fill(0, ARRAY[1021])
-      )::vector(1024)
+          ELSE ARRAY[0,0,1] END || array_fill(0, ARRAY[1533])
+      )::halfvec(1536)
       WHERE id = ANY($1::uuid[])`,
       [
         posts.map(post => post.id),

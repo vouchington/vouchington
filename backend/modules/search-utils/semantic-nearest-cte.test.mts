@@ -6,7 +6,7 @@ describe('buildSemanticNearestCte', () => {
     const cte = buildSemanticNearestCte({
       selectColumns: ['t.id', 't.name'],
       from: 'topics t',
-      embeddingColumn: 't.bedrock_nova_multimodal_v1_embedding',
+      embeddingColumn: 't.gemini_embedding_2_embedding',
       whereClauses: ['t.deleted_at IS NULL', 't.merged_into_topic_id IS NULL'],
       candidateLimit: 100,
       maxCandidateLimit: 250,
@@ -15,15 +15,15 @@ describe('buildSemanticNearestCte', () => {
     expect(cte.text).toContain('semantic_nearest AS MATERIALIZED (')
     expect(cte.text).toContain('t.id,\n        t.name')
     expect(cte.text).toContain(
-      '(t.bedrock_nova_multimodal_v1_embedding <=> semantic_search_embedding.embedding) AS embedding_distance',
+      '(t.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding) AS embedding_distance',
     )
     expect(cte.text).toContain('FROM topics t')
     expect(cte.text).toContain('CROSS JOIN semantic_search_embedding')
     expect(cte.text).toContain(
-      'WHERE t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL AND t.bedrock_nova_multimodal_v1_embedding IS NOT NULL',
+      'WHERE t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL AND t.gemini_embedding_2_embedding IS NOT NULL',
     )
     expect(cte.text).toContain(
-      'ORDER BY t.bedrock_nova_multimodal_v1_embedding <=> semantic_search_embedding.embedding',
+      'ORDER BY t.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding',
     )
     expect(cte.text).toContain('LIMIT LEAST(100, 250)')
     expect(cte.values).toEqual([])
@@ -33,14 +33,14 @@ describe('buildSemanticNearestCte', () => {
     const cte = buildSemanticNearestCte({
       selectColumns: ['rss_feed_items.id'],
       from: 'rss_feed_items',
-      embeddingColumn: 'rss_feed_items.bedrock_nova_multimodal_v1_embedding',
+      embeddingColumn: 'rss_feed_items.gemini_embedding_2_embedding',
       whereClauses: [],
       candidateLimit: 200,
       maxCandidateLimit: 1000,
     })
 
     expect(cte.text).toContain(
-      'WHERE rss_feed_items.bedrock_nova_multimodal_v1_embedding IS NOT NULL',
+      'WHERE rss_feed_items.gemini_embedding_2_embedding IS NOT NULL',
     )
     expect(cte.text).toContain('LIMIT LEAST(200, 1000)')
     expect(cte.values).toEqual([])
@@ -50,7 +50,7 @@ describe('buildSemanticNearestCte', () => {
     const cte = buildSemanticNearestCte({
       selectColumns: ['t.id', 't.name'],
       from: 'topics t',
-      embeddingColumn: 't.bedrock_nova_multimodal_v1_embedding',
+      embeddingColumn: 't.gemini_embedding_2_embedding',
       whereClauses: ['t.deleted_at IS NULL'],
       candidateLimit: 200,
       maxCandidateLimit: 500,
@@ -67,10 +67,10 @@ describe('buildSemanticNearestCte', () => {
     expect(cte.text).toContain('FROM similar_topic_embedding anchor_embedding')
     expect(cte.text).toContain('CROSS JOIN LATERAL (')
     expect(cte.text).toContain(
-      '(t.bedrock_nova_multimodal_v1_embedding <=> anchor_embedding.embedding) AS embedding_distance',
+      '(t.gemini_embedding_2_embedding <=> anchor_embedding.embedding) AS embedding_distance',
     )
     expect(cte.text).toContain(
-      'ORDER BY t.bedrock_nova_multimodal_v1_embedding <=> anchor_embedding.embedding',
+      'ORDER BY t.gemini_embedding_2_embedding <=> anchor_embedding.embedding',
     )
     expect(cte.text).toContain('LIMIT LEAST(200, 500)')
     expect(cte.text).toContain(') nearest')
@@ -83,7 +83,7 @@ describe('buildSemanticNearestCte', () => {
         buildSemanticNearestCte({
           selectColumns: ['t.id'],
           from: 'topics t',
-          embeddingColumn: 't.bedrock_nova_multimodal_v1_embedding',
+          embeddingColumn: 't.gemini_embedding_2_embedding',
           whereClauses: [],
           candidateLimit: invalid,
           maxCandidateLimit: 250,
@@ -99,7 +99,7 @@ describe('buildSemanticNearestCte', () => {
         buildSemanticNearestCte({
           selectColumns: ['t.id'],
           from: 'topics t',
-          embeddingColumn: 't.bedrock_nova_multimodal_v1_embedding',
+          embeddingColumn: 't.gemini_embedding_2_embedding',
           whereClauses: [],
           candidateLimit: 100,
           maxCandidateLimit: invalid,

@@ -100,7 +100,7 @@ job. A separate bounded refresh readmission lane revisits known lookup state wit
 refresh window, recovering dropped refresh chains from persisted timestamps. It does not backfill
 URLs whose initial lookup was missed; those may remain without references until normal admission.
 
-Moderation reconciliation and Bedrock batch polling carry a fixed sweep boundary through bounded
+Moderation reconciliation and embedding batch polling carry a fixed sweep boundary through bounded
 continuations, so unchanged active rows cannot monopolize every page. Moderation reconciliation
 indexes unfinished work so completed history cannot dominate page reads. Invalid-crawl cleanup
 retains its age cutoff while committed deletions advance the remaining-work predicate; its candidate
@@ -122,7 +122,7 @@ to reach healthy feeds behind it and subsequent lanes, while decrementing both `
 (by admissions) and `remainingRawBudget` (by visited state rows, including hostname-filtered rows)
 so the sweep still terminates within its raw-read cap. Healthy due lanes run ahead of the failing
 retry lane, and backfill
-lanes wait until earlier lanes finish. Friend-account dispatch and Bedrock stale cleanup still
+lanes wait until earlier lanes finish. Friend-account dispatch and embedding stale cleanup still
 advance by raw source IDs. A full page may need one empty continuation to confirm the tail while
 keeping the physical read bound exact.
 
@@ -235,7 +235,7 @@ deletion from cascading into communities or requiring a worker to hold the whole
   concurrency. Provider 429s and domain pauses defer the single job (`moveToDelayed`, which spends no
   attempt), never `RateLimitError` or `worker.rateLimit()`, because those idle the whole shared
   worker and one slow provider would stall unrelated domains.
-  Bedrock Retry-After state is shared by its ordering lane and checked before provider work, so
+  Provider retry-after state is shared by its ordering lane and checked before provider work, so
   newly queued priority jobs observe the same cooldown while unrelated CPU domains keep running.
   Embedding batch creation uses one ordering lane per entity type for fair admission, a shared
   provider cooldown for 429 responses, and a renewable Valkey lease for its cross-type creation

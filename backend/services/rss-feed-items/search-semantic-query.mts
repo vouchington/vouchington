@@ -29,7 +29,7 @@ function appendUnscopedCandidates(query: SQLStatement, baseFilters: SQLStatement
         'rss_feed_items.story_id',
       ],
       from: 'rss_feed_items',
-      embeddingColumn: 'rss_feed_items.bedrock_nova_multimodal_v1_embedding',
+      embeddingColumn: 'rss_feed_items.gemini_embedding_2_embedding',
       whereClauses: baseFilters,
       candidateLimit: getRssFeedItemsWorkLimit('semantic_rss_item_candidate_limit'),
       maxCandidateLimit: rssFeedItemsWorkMaxValues.semantic_rss_item_candidate_limit,
@@ -65,8 +65,8 @@ function appendFeedScopedCandidates(query: SQLStatement, baseFilters: SQLStateme
     CROSS JOIN semantic_search_embedding`)
   appendWhereClauses(query, [
     ...baseFilters,
-    sql`rss_feed_items.bedrock_nova_multimodal_v1_embedding IS NOT NULL`,
-    sql`(rss_feed_items.bedrock_nova_multimodal_v1_embedding <=> semantic_search_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
+    sql`rss_feed_items.gemini_embedding_2_embedding IS NOT NULL`,
+    sql`(rss_feed_items.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding) < ${EMBEDDING_DISTANCE_THRESHOLD}`,
   ])
 }
 
