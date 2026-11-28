@@ -59,15 +59,62 @@ export const updateCrawl = async (
     WHERE url_id = $${values.length - 1}
       AND id = $${values.length}
     RETURNING ${crawlBasicColumns}
-    ), recorded_success AS (
+    ), recorded_state AS (
       UPDATE url_crawl_states
-      SET last_successful_crawl_at = GREATEST(url_crawl_states.last_successful_crawl_at, updated.completed_at)
+      SET last_fetch_succeeded_at = CASE
+            WHEN updated.network_error IS NULL
+              AND (updated.response_status_code BETWEEN 200 AND 299 OR updated.response_status_code = 304)
+              THEN GREATEST(url_crawl_states.last_fetch_succeeded_at, updated.completed_at)
+            ELSE url_crawl_states.last_fetch_succeeded_at
+          END,
+          last_fetch_failed_at = CASE
+            WHEN updated.network_error IS NULL
+              AND (
+                updated.response_status_code BETWEEN 200 AND 299
+                OR updated.response_status_code = 304
+                OR updated.response_status_code = 429
+              )
+              THEN CASE
+                WHEN url_crawl_states.last_fetch_failed_at = updated.created_at THEN NULL
+                ELSE url_crawl_states.last_fetch_failed_at
+              END
+            WHEN updated.network_error IS NULL
+              AND updated.response_status_code IN (301, 302, 303, 307, 308)
+              THEN url_crawl_states.last_fetch_failed_at
+            ELSE GREATEST(url_crawl_states.last_fetch_failed_at, updated.completed_at)
+          END
       FROM updated
       WHERE url_crawl_states.url_id = updated.url_id
         AND updated.completed_at IS NOT NULL
-        AND updated.network_error IS NULL
-        AND (updated.response_status_code BETWEEN 200 AND 299 OR updated.response_status_code = 304)
-        AND (url_crawl_states.last_successful_crawl_at IS NULL OR url_crawl_states.last_successful_crawl_at < updated.completed_at)
+        AND (
+          (
+            updated.network_error IS NULL
+            AND (updated.response_status_code BETWEEN 200 AND 299 OR updated.response_status_code = 304)
+            AND (
+              url_crawl_states.last_fetch_succeeded_at IS NULL
+              OR url_crawl_states.last_fetch_succeeded_at < updated.completed_at
+              OR url_crawl_states.last_fetch_failed_at = updated.created_at
+            )
+          )
+          OR (
+            updated.network_error IS NULL
+            AND updated.response_status_code = 429
+            AND url_crawl_states.last_fetch_failed_at = updated.created_at
+          )
+          OR (
+            (
+              updated.network_error IS NOT NULL
+              OR (
+                NOT (updated.response_status_code BETWEEN 200 AND 299)
+                AND updated.response_status_code NOT IN (301, 302, 303, 304, 307, 308, 429)
+              )
+            )
+            AND (
+              url_crawl_states.last_fetch_failed_at IS NULL
+              OR url_crawl_states.last_fetch_failed_at < updated.completed_at
+            )
+          )
+        )
     )
     SELECT ${crawlBasicColumns} FROM updated
   `,

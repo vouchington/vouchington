@@ -30,31 +30,63 @@ describe('crawl refresh state', () => {
     const crawl = await createCrawl(urlId, crawlerId)
     expect(await readTestUrlReconciliationRevision(urlId)).toBe(originalRevision)
     await updateCrawl(crawl.id, urlId, { completed_at: new Date() })
-    expect((await readTestCrawlRefreshState(urlId)).last_successful_crawl_at).toBeInstanceOf(Date)
+    const state = await readTestCrawlRefreshState(urlId)
+    expect(state.last_fetch_succeeded_at).toBeInstanceOf(Date)
+    expect(state.last_fetch_failed_at).toBeNull()
     expect(await readTestUrlReconciliationRevision(urlId)).toBe(originalRevision)
   })
 
-  it('records a pending attempt without recording success', async () => {
+  it('records a pending reservation in last_fetch_failed_at without recording success', async () => {
     const { urlId, crawlerId } = await createFixture()
     const crawl = await createCrawl(urlId, crawlerId)
     expect(crawl.completed_at).toBeNull()
     expect(await readTestCrawlRefreshState(urlId)).toEqual({
-      last_crawl_attempt_at: crawl.created_at,
-      last_successful_crawl_at: null,
+      last_fetch_failed_at: crawl.created_at,
+      last_fetch_succeeded_at: null,
     })
   })
 
-  it.each([200, 204, 299, 304])('records completed HTTP %i as success', async status => {
+  it.each([200, 204, 299, 304])(
+    'records completed HTTP %i as success and clears own reservation',
+    async status => {
+      const { urlId, crawlerId } = await createFixture()
+      const crawl = await createCrawl(urlId, crawlerId)
+      const completedAt = new Date('2026-01-20T12:00:00Z')
+      await updateCrawl(crawl.id, urlId, {
+        completed_at: completedAt,
+        response_status_code: status,
+      })
+      expect(await readTestCrawlRefreshState(urlId)).toEqual({
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: completedAt,
+      })
+    },
+  )
+
+  it('clears own reservation when completed_at equals created_at to the microsecond', async () => {
     const { urlId, crawlerId } = await createFixture()
     const crawl = await createCrawl(urlId, crawlerId)
-    const completedAt = new Date('2026-01-20T12:00:00Z')
     await updateCrawl(crawl.id, urlId, {
-      completed_at: completedAt,
-      response_status_code: status,
+      completed_at: crawl.created_at,
+      response_status_code: 200,
     })
     expect(await readTestCrawlRefreshState(urlId)).toEqual({
-      last_crawl_attempt_at: crawl.created_at,
-      last_successful_crawl_at: completedAt,
+      last_fetch_failed_at: null,
+      last_fetch_succeeded_at: crawl.created_at,
+    })
+  })
+
+  it('clears own reservation on HTTP 429 without setting last_fetch_succeeded_at', async () => {
+    const { urlId, crawlerId } = await createFixture()
+    const crawl = await createCrawl(urlId, crawlerId)
+    await updateCrawl(crawl.id, urlId, {
+      completed_at: new Date(),
+      response_status_code: 429,
+      network_error: null,
+    })
+    expect(await readTestCrawlRefreshState(urlId)).toEqual({
+      last_fetch_failed_at: null,
+      last_fetch_succeeded_at: null,
     })
   })
 
@@ -73,15 +105,15 @@ describe('crawl refresh state', () => {
     async ({ status, completed, networkError }) => {
       const { urlId, crawlerId } = await createFixture()
       const crawl = await createCrawl(urlId, crawlerId)
+      const completedAt = new Date('2026-01-20T12:00:00Z')
       await updateCrawl(crawl.id, urlId, {
         response_status_code: status,
-        completed_at: completed ? new Date('2026-01-20T12:00:00Z') : null,
+        completed_at: completed ? completedAt : null,
         network_error: networkError,
       })
-      expect(await readTestCrawlRefreshState(urlId)).toEqual({
-        last_crawl_attempt_at: crawl.created_at,
-        last_successful_crawl_at: null,
-      })
+      const state = await readTestCrawlRefreshState(urlId)
+      expect(state.last_fetch_succeeded_at).toBeNull()
+      expect(state.last_fetch_failed_at).toEqual(crawl.created_at)
     },
   )
 
@@ -91,38 +123,49 @@ describe('crawl refresh state', () => {
     const completedAt = new Date('2026-01-20T12:00:00Z')
     await updateCrawl(crawl.id, urlId, { response_status_code: 304, network_error: 'timeout' })
     await updateCrawl(crawl.id, urlId, { completed_at: completedAt })
-    expect((await readTestCrawlRefreshState(urlId)).last_successful_crawl_at).toBeNull()
+    expect((await readTestCrawlRefreshState(urlId)).last_fetch_succeeded_at).toBeNull()
     await updateCrawl(crawl.id, urlId, { network_error: null })
-    expect((await readTestCrawlRefreshState(urlId)).last_successful_crawl_at).toEqual(completedAt)
+    expect(await readTestCrawlRefreshState(urlId)).toEqual({
+      last_fetch_failed_at: null,
+      last_fetch_succeeded_at: completedAt,
+    })
   })
 
-  it('preserves newer completion timestamps when an older success finishes last', async () => {
+  it('preserves newer reservations and newer completion timestamps under concurrent crawls', async () => {
     const { urlId, crawlerId } = await createFixture()
     const older = await createCrawl(urlId, crawlerId)
     const newer = await createCrawl(urlId, crawlerId)
+    const olderCompletion = new Date('2026-01-19T12:00:00Z')
+    await updateCrawl(older.id, urlId, { completed_at: olderCompletion })
+    // Older completion must NOT clear newer's in-flight reservation.
+    expect(await readTestCrawlRefreshState(urlId)).toEqual({
+      last_fetch_failed_at: newer.created_at,
+      last_fetch_succeeded_at: olderCompletion,
+    })
     const newerCompletion = new Date('2026-01-20T12:00:00Z')
     await updateCrawl(newer.id, urlId, { completed_at: newerCompletion })
-    await updateCrawl(older.id, urlId, { completed_at: new Date('2026-01-19T12:00:00Z') })
     expect(await readTestCrawlRefreshState(urlId)).toEqual({
-      last_crawl_attempt_at: newer.created_at,
-      last_successful_crawl_at: newerCompletion,
+      last_fetch_failed_at: null,
+      last_fetch_succeeded_at: newerCompletion,
     })
     const failed = await createCrawl(urlId, crawlerId)
-    await updateCrawl(failed.id, urlId, { completed_at: new Date(), response_status_code: 500 })
-    expect((await readTestCrawlRefreshState(urlId)).last_successful_crawl_at).toEqual(
-      newerCompletion,
-    )
+    const failedAt = new Date(failed.created_at.getTime() + 5_000)
+    await updateCrawl(failed.id, urlId, { completed_at: failedAt, response_status_code: 500 })
+    expect(await readTestCrawlRefreshState(urlId)).toEqual({
+      last_fetch_failed_at: failedAt,
+      last_fetch_succeeded_at: newerCompletion,
+    })
   })
 
-  it('does not regress an attempt marker when an older reservation arrives later', async () => {
+  it('does not regress a failure marker when an older reservation arrives later', async () => {
     const { urlId, crawlerId } = await createFixture()
-    const laterAttempt = new Date('2099-01-01T00:00:00Z')
+    const laterFailure = new Date('2099-01-01T00:00:00Z')
     await setTestCrawlRefreshState(urlId, {
-      last_crawl_attempt_at: laterAttempt,
-      last_successful_crawl_at: null,
+      last_fetch_failed_at: laterFailure,
+      last_fetch_succeeded_at: null,
     })
     await createCrawl(urlId, crawlerId)
-    expect((await readTestCrawlRefreshState(urlId)).last_crawl_attempt_at).toEqual(laterAttempt)
+    expect((await readTestCrawlRefreshState(urlId)).last_fetch_failed_at).toEqual(laterFailure)
   })
 
   it('rolls back crawl creation and URL markers together', async () => {
@@ -136,14 +179,14 @@ describe('crawl refresh state', () => {
       const completedAt = new Date('2026-01-20T12:00:00Z')
       await updateCrawl(crawl.id, urlId, { completed_at: completedAt }, options)
       expect(await readTestCrawlRefreshState(urlId, options)).toEqual({
-        last_crawl_attempt_at: crawl.created_at,
-        last_successful_crawl_at: completedAt,
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: completedAt,
       })
     }
     expect(await getCrawlById(crawlId, urlId, { readOnly: false })).toBeNull()
     expect(await readTestCrawlRefreshState(urlId)).toEqual({
-      last_crawl_attempt_at: null,
-      last_successful_crawl_at: null,
+      last_fetch_failed_at: null,
+      last_fetch_succeeded_at: null,
     })
   })
 })

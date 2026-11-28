@@ -3,6 +3,7 @@ import type { Job } from 'glide-mq'
 import { randomUUID } from 'node:crypto'
 import { insertTestUrl, insertTestUrlHostname } from '@voucha/test-helpers'
 import { createEntityRelationCrawlObserver } from '@voucha/test-helpers/entity-relation-crawl-observer'
+import { getTestHostnameRateLimitedUntil } from '@voucha/test-helpers/entities/url-hostname-network-backoff'
 import { CrawlerNetworkError, CrawlerRateLimitError } from '@modules/on-error/errors'
 import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
 import { setDomainRateLimited } from '@services/crawls/domain-rate-limit'
@@ -40,36 +41,21 @@ describe('crawler processor', () => {
     )
   })
 
-  it('routes rate-limit preflight errors through the processor error handler', async () => {
+  it('completes rate-limited scheduled crawls, persists rate_limit_ends_at, and creates no delayed replacement job', async () => {
     const { hostnameId, urlId } = await createCrawlerUrlFixture('process-rate-limit')
     await using observer = createEntityRelationCrawlObserver(new Set([urlId]))
-    await setDomainRateLimited(hostnameId, 1_000)
+    await setDomainRateLimited(hostnameId, 60_000)
 
     await expect(
       processCrawlerJob(makeJob('crawl.crawl_url', { url_id: urlId }, { priority: 7 })),
     ).resolves.toEqual({
-      replacement_job_id: expect.any(String),
+      rate_limited: true,
     })
 
-    expect(observer.ownedPromises()).toHaveLength(1)
-    const ownedJobs = (await Promise.all(observer.ownedPromises()))
-      .flat()
-      .filter(job => job != null)
-    const waiting = (await Promise.all(ownedJobs.map(job => crawlUrls.getJob(job.id)))).filter(
-      job => job != null,
-    )
-    expect(ownedJobs).toHaveLength(1)
-    expect(waiting).toHaveLength(1)
-    expect(
-      waiting.some(
-        job =>
-          job.name === 'crawl.crawl_url' &&
-          (job.data as { url_id?: string; rate_limit_retry_count?: number }).url_id === urlId &&
-          (job.data as { url_id?: string; rate_limit_retry_count?: number })
-            .rate_limit_retry_count === 1 &&
-          job.opts.priority === 7,
-      ),
-    ).toBe(true)
+    expect(observer.ownedPromises()).toHaveLength(0)
+    const rateLimitEndsAt = await getTestHostnameRateLimitedUntil(hostnameId)
+    expect(rateLimitEndsAt).toBeInstanceOf(Date)
+    expect(rateLimitEndsAt!.getTime()).toBeGreaterThan(Date.now())
   })
 
   it('builds the worker result from a successful crawl', () => {
@@ -108,93 +94,15 @@ describe('crawler processor', () => {
     })
   })
 
-  it('re-enqueues rate-limited URLs until the processor circuit breaker trips', async () => {
+  it('completes rate-limited errors without creating replacement jobs', async () => {
     const { urlId, url } = await createCrawlerUrlFixture('rate-limit')
     await using observer = createEntityRelationCrawlObserver(new Set([urlId]))
 
     await expect(
-      handleCrawlerProcessorError(urlId, 0, new CrawlerRateLimitError(url, 429, 10, 0)),
-    ).resolves.toEqual({ replacement_job_id: expect.any(String) })
+      handleCrawlerProcessorError(urlId, new CrawlerRateLimitError(url, 429, 10, 60_000)),
+    ).resolves.toEqual({ rate_limited: true })
 
-    expect(observer.ownedPromises()).toHaveLength(1)
-    const ownedJobs = (await Promise.all(observer.ownedPromises()))
-      .flat()
-      .filter(job => job != null)
-    const waiting = (await Promise.all(ownedJobs.map(job => crawlUrls.getJob(job.id)))).filter(
-      job => job != null,
-    )
-    expect(ownedJobs).toHaveLength(1)
-    expect(waiting).toHaveLength(1)
-    expect(
-      waiting.some(
-        job =>
-          job.name === 'crawl.crawl_url' &&
-          (job.data as { url_id?: string; rate_limit_retry_count?: number }).url_id === urlId &&
-          (job.data as { url_id?: string; rate_limit_retry_count?: number })
-            .rate_limit_retry_count === 1,
-      ),
-    ).toBe(true)
-
-    await expect(
-      handleCrawlerProcessorError(urlId, 3, new CrawlerRateLimitError(url, 429, 10, 0)),
-    ).rejects.toThrow(CrawlerRateLimitError)
-    expect(observer.ownedPromises()).toHaveLength(1)
-  })
-
-  it('preserves crawl options on non-import rate-limit replacement jobs', async () => {
-    const { urlId, url } = await createCrawlerUrlFixture('rate-limit-options')
-    await using observer = createEntityRelationCrawlObserver(new Set([urlId]))
-
-    await handleCrawlerProcessorError(urlId, 0, new CrawlerRateLimitError(url, 429, 10, 0), {
-      crawlTimeoutMs: 10_000,
-      ensureCrawlerForRedirects: true,
-      ignoreRobotsTxt: true,
-      maxResponseSizeBytes: 256 * 1024,
-      preserveHttpRedirects: true,
-      priority: 1,
-      skipCanonicalUrl: true,
-      skipChunks: true,
-      skipCreatedEventsForRedirects: true,
-    })
-
-    expect(observer.ownedPromises()).toHaveLength(1)
-    const ownedJobs = (await Promise.all(observer.ownedPromises()))
-      .flat()
-      .filter(job => job != null)
-    const waiting = (await Promise.all(ownedJobs.map(job => crawlUrls.getJob(job.id)))).filter(
-      job => job != null,
-    )
-    expect(ownedJobs).toHaveLength(1)
-    expect(waiting).toHaveLength(1)
-    expect(
-      waiting.some(
-        job =>
-          job.name === 'crawl.crawl_url' &&
-          job.opts.priority === 1 &&
-          (
-            job.data as {
-              crawl_timeout_ms?: number
-              ensure_crawler_for_redirects?: boolean
-              should_ignore_robots_txt?: boolean
-              max_response_size_bytes?: number
-              preserve_http_redirects?: boolean
-              skip_canonical_url?: boolean
-              skip_chunks?: boolean
-              skip_created_events_for_redirects?: boolean
-            }
-          ).crawl_timeout_ms === 10_000 &&
-          (job.data as { ensure_crawler_for_redirects?: boolean }).ensure_crawler_for_redirects ===
-            true &&
-          (job.data as { should_ignore_robots_txt?: boolean }).should_ignore_robots_txt === true &&
-          (job.data as { max_response_size_bytes?: number }).max_response_size_bytes ===
-            256 * 1024 &&
-          (job.data as { preserve_http_redirects?: boolean }).preserve_http_redirects === true &&
-          (job.data as { skip_canonical_url?: boolean }).skip_canonical_url === true &&
-          (job.data as { skip_chunks?: boolean }).skip_chunks === true &&
-          (job.data as { skip_created_events_for_redirects?: boolean })
-            .skip_created_events_for_redirects === true,
-      ),
-    ).toBe(true)
+    expect(observer.ownedPromises()).toHaveLength(0)
   })
 
   it('enqueues same-host retry candidates for transient crawl failures', async () => {
@@ -206,11 +114,7 @@ describe('crawler processor', () => {
     )
 
     await expect(
-      handleCrawlerProcessorError(
-        urlId,
-        0,
-        new CrawlerNetworkError(url, 10, new Error('ECONNRESET')),
-      ),
+      handleCrawlerProcessorError(urlId, new CrawlerNetworkError(url, 10, new Error('ECONNRESET'))),
     ).rejects.toThrow(CrawlerNetworkError)
 
     expect(observer.ownedPromises()).toHaveLength(1)

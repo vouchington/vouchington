@@ -2183,7 +2183,7 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_url_hostname_blocked_after_update()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  -- lock-reason: prevents: publishing a block flag computed before a concurrent active-block change commits.\n  -- Writers: the other url_hostname_blocks projection triggers update url_hostnames.\n  PERFORM host.id FROM url_hostnames host\n  JOIN (WITH prior_active AS (\n    SELECT DISTINCT url_hostname_id AS id FROM prior_blocks\n    WHERE lifted_at IS NULL AND blocked_source <> 'email_blocklist'\n  ), updated_active AS (\n    SELECT DISTINCT url_hostname_id AS id FROM updated_blocks\n    WHERE lifted_at IS NULL AND blocked_source <> 'email_blocklist'\n  )\n    (SELECT id FROM prior_active EXCEPT SELECT id FROM updated_active)\n    UNION\n    (SELECT id FROM updated_active EXCEPT SELECT id FROM prior_active)\n  ) affected ON affected.id = host.id\n  ORDER BY host.id FOR UPDATE OF host;\n\n  WITH prior_active AS MATERIALIZED (\n    SELECT DISTINCT url_hostname_id AS id FROM prior_blocks\n    WHERE lifted_at IS NULL AND blocked_source <> 'email_blocklist'\n  ), updated_active AS MATERIALIZED (\n    SELECT DISTINCT url_hostname_id AS id FROM updated_blocks\n    WHERE lifted_at IS NULL AND blocked_source <> 'email_blocklist'\n  ), affected AS MATERIALIZED (\n    (SELECT id FROM prior_active EXCEPT SELECT id FROM updated_active)\n    UNION\n    (SELECT id FROM updated_active EXCEPT SELECT id FROM prior_active)\n  ), states AS MATERIALIZED (\n    SELECT affected.id, EXISTS (\n      SELECT 1 FROM url_hostname_blocks block\n      WHERE block.url_hostname_id = affected.id\n        AND block.lifted_at IS NULL AND block.blocked_source <> 'email_blocklist'\n    ) AS is_blocked FROM affected\n  )\n  UPDATE url_hostnames host SET is_blocked = states.is_blocked\n  FROM states WHERE host.id = states.id AND host.is_blocked IS DISTINCT FROM states.is_blocked;\n  RETURN NULL;\nEND;\n$function$\n"
     },
     "fn_update_url_hostname_crawl_policy_changed_at": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_url_hostname_crawl_policy_changed_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.is_crawlable IS DISTINCT FROM OLD.is_crawlable\n    OR NEW.is_blocked IS DISTINCT FROM OLD.is_blocked\n    OR NEW.age_threshold_days IS DISTINCT FROM OLD.age_threshold_days\n    OR NEW.requests_per_second_limit IS DISTINCT FROM OLD.requests_per_second_limit\n    OR NEW.attempt_threshold_hours IS DISTINCT FROM OLD.attempt_threshold_hours\n  THEN\n    NEW.crawl_policy_changed_at = GREATEST(\n      clock_timestamp(), OLD.crawl_policy_changed_at + INTERVAL '1 microsecond'\n    );\n  ELSE\n    NEW.crawl_policy_changed_at = OLD.crawl_policy_changed_at;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_url_hostname_crawl_policy_changed_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.is_crawlable IS DISTINCT FROM OLD.is_crawlable\n    OR NEW.is_blocked IS DISTINCT FROM OLD.is_blocked\n    OR NEW.age_threshold_days IS DISTINCT FROM OLD.age_threshold_days\n    OR NEW.requests_per_second_limit IS DISTINCT FROM OLD.requests_per_second_limit\n  THEN\n    NEW.crawl_policy_changed_at = GREATEST(\n      clock_timestamp(), OLD.crawl_policy_changed_at + INTERVAL '1 microsecond'\n    );\n  ELSE\n    NEW.crawl_policy_changed_at = OLD.crawl_policy_changed_at;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_update_url_latest_published_at": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_url_latest_published_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  affected_url_ids UUID[];\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    -- Consolidate the statement's inserted publications into one write per URL.\n    UPDATE urls\n    SET latest_published_at = GREATEST(urls.latest_published_at, inserted.published_at)\n    FROM (\n      SELECT url_id, MAX(published_at) AS published_at\n      FROM inserted_items GROUP BY url_id\n    ) inserted\n    WHERE urls.id = inserted.url_id;\n    RETURN NULL;\n  END IF;\n\n  IF TG_OP = 'DELETE' THEN\n    SELECT array_agg(DISTINCT url_id) INTO affected_url_ids FROM prior_items;\n  ELSE\n    SELECT array_agg(DISTINCT affected.url_id) INTO affected_url_ids\n    FROM prior_items prior FULL JOIN updated_items updated ON updated.id = prior.id\n    CROSS JOIN LATERAL (VALUES (prior.url_id), (updated.url_id)) affected(url_id)\n    WHERE affected.url_id IS NOT NULL\n      AND (prior.url_id IS DISTINCT FROM updated.url_id\n        OR prior.published_at IS DISTINCT FROM updated.published_at);\n  END IF;\n  IF affected_url_ids IS NULL THEN RETURN NULL; END IF;\n\n  -- This aggregate is best effort: concurrent recomputations use their statement snapshot.\n  UPDATE urls\n  SET latest_published_at = (\n    SELECT published_at FROM fn_url_latest_rss_feed_item_published_at(urls.id)\n  )\n  WHERE id = ANY(affected_url_ids);\n  RETURN NULL;\nEND;\n$function$\n"
@@ -145147,9 +145147,9 @@
           "ordinalPosition": 2,
           "type": "uuid"
         },
-        "last_crawl_attempt_at": {
+        "last_fetch_failed_at": {
           "collation": null,
-          "comment": "Latest crawl reservation time, including pending and failed attempts; deliberately unindexed so attempt-only writes can remain HOT updates.",
+          "comment": "Latest crawl reservation or failed fetch time; cleared on success when still matching the completing crawl reservation.",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -145158,9 +145158,9 @@
           "ordinalPosition": 4,
           "type": "timestamp with time zone"
         },
-        "last_successful_crawl_at": {
+        "last_fetch_succeeded_at": {
           "collation": null,
-          "comment": "Latest completion without a network error and with a 2xx or 304 response; null prioritizes URLs with no successful crawl.",
+          "comment": "Latest completed fetch without a network error and with a 2xx or 304 response; null prioritizes URLs with no successful fetch.",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -145171,7 +145171,7 @@
         },
         "url_id": {
           "collation": null,
-          "comment": "URL owning this state; also the stable tie breaker for refresh selection.",
+          "comment": "URL owning this state; also the stable tie breaker for dispatch and refresh selection.",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -145181,7 +145181,7 @@
           "type": "uuid"
         }
       },
-      "comment": "Current refresh facts for every live URL, isolated from URL content revisions and deleted with its URL.",
+      "comment": "Current fetch state for every live URL, isolated from URL content revisions and deleted with its URL.",
       "foreignKeys": {
         "fk_url_crawl_states__url": {
           "columns": ["hostname_id", "url_id"],
@@ -145195,10 +145195,10 @@
       },
       "growth": "unbounded",
       "indexes": {
-        "idx_url_crawl_states__hostname_recency": {
+        "idx_url_crawl_states__hostname_failing": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_url_crawl_states__hostname_recency ON public.url_crawl_states USING btree (hostname_id, last_successful_crawl_at NULLS FIRST, url_id)",
+          "definition": "CREATE INDEX idx_url_crawl_states__hostname_failing ON public.url_crawl_states USING btree (hostname_id, last_fetch_failed_at, url_id) WHERE ((last_fetch_failed_at IS NOT NULL) AND ((last_fetch_succeeded_at IS NULL) OR (last_fetch_failed_at >= last_fetch_succeeded_at)))",
           "includedColumns": [],
           "keys": [
             {
@@ -145209,10 +145209,10 @@
               "opclass": "uuid_ops"
             },
             {
-              "column": "last_successful_crawl_at",
+              "column": "last_fetch_failed_at",
               "descending": false,
-              "expression": "last_successful_crawl_at",
-              "nullsFirst": true,
+              "expression": "last_fetch_failed_at",
+              "nullsFirst": false,
               "opclass": "timestamptz_ops"
             },
             {
@@ -145223,7 +145223,41 @@
               "opclass": "uuid_ops"
             }
           ],
-          "predicate": null,
+          "predicate": "((last_fetch_failed_at IS NOT NULL) AND ((last_fetch_succeeded_at IS NULL) OR (last_fetch_failed_at >= last_fetch_succeeded_at)))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_url_crawl_states__hostname_healthy": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_url_crawl_states__hostname_healthy ON public.url_crawl_states USING btree (hostname_id, COALESCE(last_fetch_succeeded_at, '-infinity'::timestamp with time zone), url_id) WHERE ((last_fetch_failed_at IS NULL) OR (last_fetch_failed_at < last_fetch_succeeded_at))",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "hostname_id",
+              "descending": false,
+              "expression": "hostname_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            },
+            {
+              "column": null,
+              "descending": false,
+              "expression": "COALESCE(last_fetch_succeeded_at, '-infinity'::timestamp with time zone)",
+              "nullsFirst": false,
+              "opclass": "timestamptz_ops"
+            },
+            {
+              "column": "url_id",
+              "descending": false,
+              "expression": "url_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "((last_fetch_failed_at IS NULL) OR (last_fetch_failed_at < last_fetch_succeeded_at))",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -146397,17 +146431,6 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 12,
-          "type": "smallint"
-        },
-        "attempt_threshold_hours": {
-          "collation": null,
-          "comment": "Hours to wait before retrying a failed crawl.",
-          "defaultExpression": "1",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
           "ordinalPosition": 11,
           "type": "smallint"
         },
@@ -146419,7 +146442,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 16,
+          "ordinalPosition": 15,
           "type": "smallint"
         },
         "consecutive_network_failures": {
@@ -146430,18 +146453,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 19,
+          "ordinalPosition": 18,
           "type": "smallint"
         },
         "crawl_policy_changed_at": {
           "collation": null,
-          "comment": "Most recent change to crawlability, block status, age threshold, rate limit, or attempt threshold; unrelated hostname updates leave it unchanged.",
+          "comment": "Most recent change to crawlability, block status, age threshold, or rate limit; unrelated hostname updates leave it unchanged.",
           "defaultExpression": "CURRENT_TIMESTAMP",
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 14,
+          "ordinalPosition": 13,
           "type": "timestamp with time zone"
         },
         "crawl_swept_at": {
@@ -146452,7 +146475,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13,
+          "ordinalPosition": 12,
           "type": "timestamp with time zone"
         },
         "created_at": {
@@ -146463,7 +146486,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 40,
+          "ordinalPosition": 39,
           "type": "timestamp with time zone"
         },
         "created_by_id": {
@@ -146474,7 +146497,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 39,
+          "ordinalPosition": 38,
           "type": "uuid"
         },
         "dns_disabled_at": {
@@ -146485,7 +146508,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18,
+          "ordinalPosition": 17,
           "type": "timestamp with time zone"
         },
         "hostname": {
@@ -146551,7 +146574,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17,
+          "ordinalPosition": 16,
           "type": "timestamp with time zone"
         },
         "network_backoff_ends_at": {
@@ -146562,7 +146585,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 21,
+          "ordinalPosition": 20,
           "type": "timestamp with time zone"
         },
         "network_backoff_probe_claimed_at": {
@@ -146573,7 +146596,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 22,
+          "ordinalPosition": 21,
           "type": "timestamp with time zone"
         },
         "network_backoff_step": {
@@ -146584,7 +146607,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 20,
+          "ordinalPosition": 19,
           "type": "smallint"
         },
         "publicly_introduced_at": {
@@ -146606,7 +146629,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 23,
+          "ordinalPosition": 22,
           "type": "timestamp with time zone"
         },
         "requests_per_second_limit": {
@@ -146628,7 +146651,7 @@
           "generatedExpression": "fn_reverse_hostname_labels(hostname)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15,
+          "ordinalPosition": 14,
           "type": "text"
         },
         "should_follow_link_rel": {
@@ -146661,7 +146684,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 25,
+          "ordinalPosition": 24,
           "type": "boolean"
         },
         "topic_id": {
@@ -146672,7 +146695,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 24,
+          "ordinalPosition": 23,
           "type": "uuid"
         },
         "unreliable_status_codes": {
@@ -146694,7 +146717,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 41,
+          "ordinalPosition": 40,
           "type": "timestamp with time zone"
         },
         "votes_count_down": {
@@ -146705,7 +146728,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 35,
+          "ordinalPosition": 34,
           "type": "integer"
         },
         "votes_count_none": {
@@ -146716,7 +146739,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 34,
+          "ordinalPosition": 33,
           "type": "integer"
         },
         "votes_count_up": {
@@ -146727,7 +146750,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 33,
+          "ordinalPosition": 32,
           "type": "integer"
         },
         "votes_score_down": {
@@ -146738,7 +146761,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 32,
+          "ordinalPosition": 31,
           "type": "double precision"
         },
         "votes_score_net": {
@@ -146749,7 +146772,7 @@
           "generatedExpression": "(votes_score_up - votes_score_down)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 37,
+          "ordinalPosition": 36,
           "type": "double precision"
         },
         "votes_score_none": {
@@ -146760,7 +146783,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 31,
+          "ordinalPosition": 30,
           "type": "double precision"
         },
         "votes_score_sort": {
@@ -146771,7 +146794,7 @@
           "generatedExpression": "fn_wilson_score_lower_bound(votes_score_up, ((votes_score_up + votes_score_none) + votes_score_down))",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 36,
+          "ordinalPosition": 35,
           "type": "double precision"
         },
         "votes_score_up": {
@@ -146782,7 +146805,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 30,
+          "ordinalPosition": 29,
           "type": "double precision"
         },
         "votes_snapshot_xip_count": {
@@ -146793,7 +146816,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 38,
+          "ordinalPosition": 37,
           "type": "integer"
         },
         "votes_snapshot_xmax": {
@@ -146804,7 +146827,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 29,
+          "ordinalPosition": 28,
           "type": "xid8"
         },
         "web_risk_checked_url": {
@@ -146815,7 +146838,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 26,
+          "ordinalPosition": 25,
           "type": "text"
         },
         "web_risk_expire_at": {
@@ -146826,7 +146849,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 28,
+          "ordinalPosition": 27,
           "type": "timestamp with time zone"
         },
         "web_risk_threat_types": {
@@ -146837,7 +146860,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 27,
+          "ordinalPosition": 26,
           "type": "text[]"
         }
       },

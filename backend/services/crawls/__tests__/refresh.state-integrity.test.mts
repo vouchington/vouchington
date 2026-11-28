@@ -25,8 +25,8 @@ describe('URL crawl-state integrity', () => {
         hostname_id: hostnameId,
       })
       expect(await readTestCrawlRefreshState(urlId)).toEqual({
-        last_crawl_attempt_at: null,
-        last_successful_crawl_at: null,
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: null,
       })
     }
   })

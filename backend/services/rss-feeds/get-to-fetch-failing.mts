@@ -1,4 +1,4 @@
-import * as crawlConfig from './crawl-config.mts'
+import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
 import { readRssFeedDispatchLane } from './get-to-fetch-lane.mts'
 import type { RssFeedDispatchCursor, RssFeedDispatchPage } from './get-to-fetch-types.mts'
 
@@ -32,7 +32,7 @@ export async function getRssFeedsFailing(
   asOf: Date,
   cursor?: RssFeedDispatchCursor,
 ): Promise<RssFeedDispatchPage> {
-  const retryCutoff = new Date(asOf.getTime() - crawlConfig.getFetchRetryIntervalMs())
+  const retryCutoff = new Date(asOf.getTime() - getFetchRetryIntervalMs())
   const initialAfter =
     typeof cursor?.afterLastFailedAt === 'string'
       ? { afterLastFailedAt: cursor.afterLastFailedAt, afterId: cursor.afterId ?? NIL_UUID }

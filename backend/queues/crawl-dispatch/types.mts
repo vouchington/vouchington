@@ -7,8 +7,15 @@ export type CrawlHostnamesJobs =
   | 'refresh_hostname_crawler'
   | 'crawl_cleanup'
 
-/** Fixed sweep bounds prevent retries or newly inserted URLs from starving the tail. */
-export type CrawlDispatchCursor = { sweepStartedAt: string; afterId?: string }
+export type CrawlDispatchLane = 'healthy' | 'failing'
+
+/** Fixed sweep bounds and two-lane keyset position prevent retries or newly inserted URLs from starving later work. */
+export type CrawlDispatchCursor = {
+  sweepStartedAt: string
+  lane?: CrawlDispatchLane
+  afterTimestamp?: string | null
+  afterId?: string
+}
 
 /** Each bounded pass retains the position within its threshold and index range. */
 export type CrawlHostnameDispatchCursor = {

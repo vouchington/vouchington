@@ -9,11 +9,13 @@ import {
   recordHostnameNetworkFailure,
   resetHostnameFailures,
 } from '@services/urls-hostnames/network-backoff'
+import { recordHostnameRateLimitUntil } from '@services/urls-hostnames/rate-limit'
+import { resolveFetchOutcomeAction } from '../fetch-outcome.mts'
 import { updateCrawl } from '../update.mts'
 import { getCrawlErrorState } from '../error-state.mts'
 import { getCrawlById } from '../get.mts'
 import { safeHostname } from '../crawl-url-utils.mts'
-import { setDomainRateLimited } from '../domain-rate-limit.mts'
+import { normalizeDomainRateLimitMs, setDomainRateLimited } from '../domain-rate-limit.mts'
 import type { CrawlHostnameRecord, CrawlUrlDependencies } from './types.mts'
 
 export async function recordCrawlError(params: {
@@ -57,13 +59,22 @@ async function lockRateLimitedHostname(error: unknown, hostname: CrawlHostnameRe
   if (errorHostname && errorHostname !== hostname.hostname) return
 
   const retryAfterMs = error.retryAfterMs ?? undefined
+  const action = resolveFetchOutcomeAction({ kind: 'rate_limited' })
+  let lockMs = normalizeDomainRateLimitMs(retryAfterMs)
   try {
-    const lockMs = await setDomainRateLimited(hostname.id, retryAfterMs)
+    lockMs = await setDomainRateLimited(hostname.id, retryAfterMs)
     trackDomainRateLimitLocked('html', hostname.hostname, lockMs)
   } catch (err) {
     /* v8 ignore next 2 -- Valkey remains real in tests; forced client failures would destabilize shared test state. */
     const lockWriteError = err instanceof Error ? err : new Error(String(err))
     onError(lockWriteError)
+  }
+  if (action.recordHostnameRateLimit) {
+    try {
+      await recordHostnameRateLimitUntil(hostname.id, lockMs)
+    } catch (err) {
+      onError(err instanceof Error ? err : new Error(String(err)))
+    }
   }
 }
 

@@ -34,7 +34,6 @@ CREATE TABLE IF NOT EXISTS url_hostnames (
   should_ignore_robots_txt BOOLEAN, -- whether robots.txt allow/disallow rules are ignored for feed fetches on this hostname
   unreliable_status_codes SMALLINT[], -- RSS fetch HTTP status codes that should retry instead of soft-deleting feeds on this hostname
   requests_per_second_limit SMALLINT DEFAULT 1, -- the maximum number of requests per second for this hostname
-  attempt_threshold_hours SMALLINT DEFAULT 1, -- if a crawl fails, we do not attempt to crawl again for this many hours
   age_threshold_days SMALLINT NOT NULL DEFAULT 1, -- days after which a page's successful crawl is considered old and should be crawled again
   crawl_swept_at TIMESTAMPTZ,
   crawl_policy_changed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -225,7 +224,6 @@ BEGIN
     OR NEW.is_blocked IS DISTINCT FROM OLD.is_blocked
     OR NEW.age_threshold_days IS DISTINCT FROM OLD.age_threshold_days
     OR NEW.requests_per_second_limit IS DISTINCT FROM OLD.requests_per_second_limit
-    OR NEW.attempt_threshold_hours IS DISTINCT FROM OLD.attempt_threshold_hours
   THEN
     NEW.crawl_policy_changed_at = GREATEST(
       clock_timestamp(), OLD.crawl_policy_changed_at + INTERVAL '1 microsecond'
@@ -249,10 +247,9 @@ COMMENT ON COLUMN url_hostnames.is_crawlable IS 'NOT NULL, default TRUE. TRUE pe
 COMMENT ON COLUMN url_hostnames.is_emailable IS 'Whether email addresses at this hostname are accepted.';
 COMMENT ON COLUMN url_hostnames.should_follow_link_rel IS 'If TRUE, links to this hostname use rel=follow. Only for trusted sites.';
 COMMENT ON COLUMN url_hostnames.requests_per_second_limit IS 'Max crawl requests per second for this hostname.';
-COMMENT ON COLUMN url_hostnames.attempt_threshold_hours IS 'Hours to wait before retrying a failed crawl.';
 COMMENT ON COLUMN url_hostnames.age_threshold_days IS 'Days after which a successful crawl is considered stale and should be re-crawled.';
 COMMENT ON COLUMN url_hostnames.crawl_swept_at IS 'Start time of the last completed per-hostname URL dispatch sweep; partial or failed sweeps do not advance it.';
-COMMENT ON COLUMN url_hostnames.crawl_policy_changed_at IS 'Most recent change to crawlability, block status, age threshold, rate limit, or attempt threshold; unrelated hostname updates leave it unchanged.';
+COMMENT ON COLUMN url_hostnames.crawl_policy_changed_at IS 'Most recent change to crawlability, block status, age threshold, or rate limit; unrelated hostname updates leave it unchanged.';
 
 CREATE INDEX IF NOT EXISTS idx_url_hostnames__crawl_due
   ON url_hostnames (age_threshold_days, crawl_swept_at NULLS FIRST, id)
@@ -350,23 +347,34 @@ ON urls (hostname_id, feed_rank,
   id DESC);
 
 -- Current crawl state is separate from URL content revisions used by entity reconciliation.
-CREATE TABLE IF NOT EXISTS url_crawl_states (
+CREATE TABLE IF NOT EXISTS url_crawl_states ( -- fk-index-guard-allow: composite FK (hostname_id, url_id) is uniquely probed by url_crawl_states_pkey (url_id); partial lane indexes cover hostname_id walks
   url_id UUID PRIMARY KEY,
   hostname_id UUID NOT NULL,
-  last_successful_crawl_at TIMESTAMPTZ,
-  last_crawl_attempt_at TIMESTAMPTZ,
+  last_fetch_succeeded_at TIMESTAMPTZ,
+  last_fetch_failed_at TIMESTAMPTZ,
   CONSTRAINT fk_url_crawl_states__url
     FOREIGN KEY (hostname_id, url_id) REFERENCES urls(hostname_id, id)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) WITH (fillfactor = 90);
-COMMENT ON TABLE url_crawl_states IS 'Current refresh facts for every live URL, isolated from URL content revisions and deleted with its URL.';
-COMMENT ON COLUMN url_crawl_states.url_id IS 'URL owning this state; also the stable tie breaker for refresh selection.';
+COMMENT ON TABLE url_crawl_states IS 'Current fetch state for every live URL, isolated from URL content revisions and deleted with its URL.';
+COMMENT ON COLUMN url_crawl_states.url_id IS 'URL owning this state; also the stable tie breaker for dispatch and refresh selection.';
 COMMENT ON COLUMN url_crawl_states.hostname_id IS 'Owning URL hostname, enforced and propagated by the composite URL foreign key.';
-COMMENT ON COLUMN url_crawl_states.last_successful_crawl_at IS 'Latest completion without a network error and with a 2xx or 304 response; null prioritizes URLs with no successful crawl.';
-COMMENT ON COLUMN url_crawl_states.last_crawl_attempt_at IS 'Latest crawl reservation time, including pending and failed attempts; deliberately unindexed so attempt-only writes can remain HOT updates.';
+COMMENT ON COLUMN url_crawl_states.last_fetch_succeeded_at IS 'Latest completed fetch without a network error and with a 2xx or 304 response; null prioritizes URLs with no successful fetch.';
+COMMENT ON COLUMN url_crawl_states.last_fetch_failed_at IS 'Latest crawl reservation or failed fetch time; cleared on success when still matching the completing crawl reservation.';
 
-CREATE INDEX IF NOT EXISTS idx_url_crawl_states__hostname_recency
-ON url_crawl_states (hostname_id, last_successful_crawl_at ASC NULLS FIRST, url_id);
+CREATE INDEX IF NOT EXISTS idx_url_crawl_states__hostname_healthy
+ON url_crawl_states (
+  hostname_id,
+  (COALESCE(last_fetch_succeeded_at, '-infinity'::timestamptz)),
+  url_id
+)
+WHERE last_fetch_failed_at IS NULL
+  OR last_fetch_failed_at < last_fetch_succeeded_at;
+
+CREATE INDEX IF NOT EXISTS idx_url_crawl_states__hostname_failing
+ON url_crawl_states (hostname_id, last_fetch_failed_at ASC, url_id)
+WHERE last_fetch_failed_at IS NOT NULL
+  AND (last_fetch_succeeded_at IS NULL OR last_fetch_failed_at >= last_fetch_succeeded_at);
 
 CREATE OR REPLACE FUNCTION fn_create_url_crawl_states()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$

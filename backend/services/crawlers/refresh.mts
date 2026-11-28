@@ -3,14 +3,18 @@ import type { QueryOptions } from '@data-stores/psql/types'
 import { getMaxUuidv7ForDate } from '@modules/utils/ids'
 import sql from 'sql-template-strings'
 import { getUrlHostnameCrawlerDetailsById } from '@services/urls-hostnames'
+import { getFetchRetryIntervalMs } from './fetch-retry-config.mts'
 import { getOrCreateCrawlerForHostname } from './get-or-create.mts'
-import { getRetryCrawlUrlCount, getRecentCrawlCooldownMinutes } from './refresh-limits.mts'
+import { getRetryCrawlUrlCount } from './refresh-limits.mts'
 
 export type HostnameCrawlerRefreshCursor = { sweepStartedAt: string; afterId?: string }
 
-type CrawlerRefreshCandidateUrl = {
-  id: string
-  url: string
+type CrawlerRefreshCandidateUrl = { id: string; url: string }
+
+const CRAWLER_REFRESH_CANDIDATE_HARD_MAX = 20
+
+function isTimestampInFuture(value: Date | null | undefined, nowMs: number): boolean {
+  return value != null && value.getTime() > nowMs
 }
 
 export const searchHostnameIdsNeedingCrawlerRefresh = async (
@@ -24,6 +28,7 @@ export const searchHostnameIdsNeedingCrawlerRefresh = async (
     FROM url_hostnames h
     WHERE NOT h.is_blocked
       AND h.is_crawlable
+      AND (h.rate_limit_ends_at IS NULL OR h.rate_limit_ends_at <= CURRENT_TIMESTAMP)
   `
   if (hostnameId) query.append(sql` AND h.id = ${hostnameId}::uuid`)
   if (cursor?.afterId) query.append(sql` AND h.id > ${cursor.afterId}::uuid`)
@@ -43,7 +48,6 @@ export const searchHostnameIdsNeedingCrawlerRefresh = async (
     LIMIT ${limit}
   `)
   const { rows } = await read<{ id: string }>(query, undefined, queryOptions)
-
   return rows.map(row => row.id)
 }
 
@@ -53,33 +57,93 @@ export const searchCrawlerRefreshUrlCandidatesByHostnameId = async (
   queryOptions: QueryOptions = {},
   excludeUrlIds: string[] = [],
 ): Promise<CrawlerRefreshCandidateUrl[]> => {
-  const cooldownMinutes = getRecentCrawlCooldownMinutes()
-  // Keep payload lookups parameterized when a generic plan estimates a larger candidate page.
-  const query = sql`/* searchCrawlerRefreshUrlCandidatesByHostnameId */
-    SELECT u.id, u.url
-    FROM url_crawl_states state
-    JOIN url_hostnames h ON h.id = state.hostname_id
-    JOIN LATERAL (
-      SELECT id, url FROM urls
-      WHERE id = state.url_id AND hostname_id = state.hostname_id
-      LIMIT 1
-    ) u ON TRUE
-    WHERE state.hostname_id = ${hostnameId}
-      AND NOT h.is_blocked
-      AND h.is_crawlable
-      AND (state.last_crawl_attempt_at IS NULL OR state.last_crawl_attempt_at <=
-        CURRENT_TIMESTAMP - make_interval(mins => ${cooldownMinutes}::int))
-  `
+  const boundedLimit = Math.min(Math.max(0, Math.trunc(limit)), CRAWLER_REFRESH_CANDIDATE_HARD_MAX)
+  if (boundedLimit === 0) return []
+
+  const nowMs = Date.now()
+  // Immediate retry selection must observe a reservation or rate limit just written on the primary.
+  const hostname = await getUrlHostnameCrawlerDetailsById(hostnameId, {
+    ...queryOptions,
+    readOnly: false,
+  })
+  if (
+    !hostname ||
+    hostname.is_blocked ||
+    !hostname.is_crawlable ||
+    isTimestampInFuture(hostname.network_backoff_ends_at, nowMs) ||
+    isTimestampInFuture(hostname.rate_limit_ends_at, nowMs)
+  ) {
+    return []
+  }
+
+  const healthyCutoff = new Date(nowMs - hostname.age_threshold_days * 86_400_000)
+  const healthyRows = await selectHostnameRefreshLane(
+    'healthy',
+    hostnameId,
+    healthyCutoff,
+    boundedLimit,
+    excludeUrlIds,
+    queryOptions,
+  )
+  if (healthyRows.length >= boundedLimit) return healthyRows
+
+  const failingCutoff = new Date(nowMs - getFetchRetryIntervalMs())
+  const failingRows = await selectHostnameRefreshLane(
+    'failing',
+    hostnameId,
+    failingCutoff,
+    boundedLimit - healthyRows.length,
+    excludeUrlIds,
+    queryOptions,
+  )
+  return [...healthyRows, ...failingRows]
+}
+
+async function selectHostnameRefreshLane(
+  lane: 'healthy' | 'failing',
+  hostnameId: string,
+  cutoff: Date,
+  limit: number,
+  excludeUrlIds: string[],
+  queryOptions: QueryOptions,
+): Promise<CrawlerRefreshCandidateUrl[]> {
+  const isHealthy = lane === 'healthy'
+  const query = isHealthy
+    ? sql`/* searchCrawlerRefreshUrlCandidatesByHostnameId */
+        WITH bounded_walk AS NOT MATERIALIZED (
+          SELECT s.url_id, COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) AS sort_key
+          FROM url_crawl_states s
+          WHERE s.hostname_id = ${hostnameId}::uuid
+            AND (s.last_fetch_failed_at IS NULL OR s.last_fetch_failed_at < s.last_fetch_succeeded_at)
+            AND COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) <= ${cutoff}::timestamptz`
+    : sql`/* searchCrawlerRefreshFailingCandidatesByHostnameId */
+        WITH bounded_walk AS NOT MATERIALIZED (
+          SELECT s.url_id, s.last_fetch_failed_at AS sort_key
+          FROM url_crawl_states s
+          WHERE s.hostname_id = ${hostnameId}::uuid
+            AND s.last_fetch_failed_at IS NOT NULL
+            AND (s.last_fetch_succeeded_at IS NULL OR s.last_fetch_failed_at >= s.last_fetch_succeeded_at)
+            AND s.last_fetch_failed_at <= ${cutoff}::timestamptz`
   if (excludeUrlIds.length > 0) {
-    query.append(sql` AND NOT (state.url_id = ANY(${excludeUrlIds}::UUID[]))`)
+    query.append(sql` AND NOT (s.url_id = ANY(${excludeUrlIds}::uuid[]))`)
   }
   query.append(
-    sql` ORDER BY state.last_successful_crawl_at ASC NULLS FIRST, state.url_id LIMIT ${limit}`,
+    isHealthy
+      ? sql` ORDER BY COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) ASC, s.url_id ASC`
+      : sql` ORDER BY s.last_fetch_failed_at ASC, s.url_id ASC`,
   )
+  query.append(sql`
+      LIMIT LEAST(${limit}::int, ${CRAWLER_REFRESH_CANDIDATE_HARD_MAX}::int)
+    )
+    SELECT bw.url_id AS id, u.url
+    FROM bounded_walk bw
+    JOIN LATERAL (
+      SELECT id, url FROM urls WHERE id = bw.url_id AND hostname_id = ${hostnameId}::uuid LIMIT 1
+    ) u ON TRUE
+    ORDER BY bw.sort_key ASC, bw.url_id ASC`)
 
   // Immediate retry selection must observe a reservation just written on the primary.
   const { rows } = await write<CrawlerRefreshCandidateUrl>(query, undefined, queryOptions)
-
   return rows
 }
 
@@ -94,8 +158,15 @@ type RefreshHostnameCrawlerResult = {
 export async function refreshHostnameCrawler(
   hostnameId: string,
 ): Promise<RefreshHostnameCrawlerResult> {
+  const nowMs = Date.now()
   const hostname = await getUrlHostnameCrawlerDetailsById(hostnameId)
-  if (!hostname || hostname.is_blocked || !hostname.is_crawlable) {
+  if (
+    !hostname ||
+    hostname.is_blocked ||
+    !hostname.is_crawlable ||
+    isTimestampInFuture(hostname.network_backoff_ends_at, nowMs) ||
+    isTimestampInFuture(hostname.rate_limit_ends_at, nowMs)
+  ) {
     return {
       hostname_id: hostnameId,
       hostname_crawler_configuration_id: null,
@@ -106,22 +177,11 @@ export async function refreshHostnameCrawler(
   }
 
   const crawler = await getOrCreateCrawlerForHostname(null, hostname.id)
-
   const urls = await searchCrawlerRefreshUrlCandidatesByHostnameId(
     hostnameId,
     getRetryCrawlUrlCount(),
   )
-  if (urls.length < 2) {
-    return {
-      hostname_id: hostnameId,
-      hostname_crawler_configuration_id: crawler.id,
-      urls_considered: urls.length,
-      urls_selected_for_crawl: 0,
-      url_ids_to_crawl: [],
-    }
-  }
-
-  const urlIdsToCrawl = urls.map(url => url.id)
+  const urlIdsToCrawl = urls.length < 2 ? [] : urls.map(url => url.id)
   return {
     hostname_id: hostnameId,
     hostname_crawler_configuration_id: crawler.id,

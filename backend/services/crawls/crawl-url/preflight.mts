@@ -8,12 +8,14 @@ import {
   isHostnameNetworkBackoffOpen,
   isOutsideHostnameNetworkBackoff,
 } from '@services/urls-hostnames/network-backoff'
+import { recordHostnameRateLimitUntil } from '@services/urls-hostnames/rate-limit'
 import net from 'node:net'
 import { isPrivateIp } from 'ssrf-guard'
 import onError from '@modules/on-error'
 import { trackDomainRateLimitDeferred } from '@services/analytics'
 import { CrawlerRateLimitError } from '@modules/on-error/errors'
 import { createCrawl } from '../create.mts'
+import { resolveFetchOutcomeAction } from '../fetch-outcome.mts'
 import { getLatestHtmlSnapshotCrawl } from '../get.mts'
 import { getDomainRateLimitRemainingMs } from '../domain-rate-limit.mts'
 import { assertUrlAllowedByWebRisk } from '@services/web-risk/check'
@@ -54,6 +56,10 @@ export async function loadCrawlPreflight(
   const rateLimitRemainingMs = await getDomainRateLimitRemainingMs(hostname.id)
   if (rateLimitRemainingMs !== null) {
     trackDomainRateLimitDeferred('html', hostname.hostname, rateLimitRemainingMs)
+    const action = resolveFetchOutcomeAction({ kind: 'rate_limited' })
+    if (action.recordHostnameRateLimit) {
+      await recordHostnameRateLimitUntil(hostname.id, rateLimitRemainingMs).catch(onError)
+    }
     throw new CrawlerRateLimitError(url.url, 429, 0, rateLimitRemainingMs)
   }
 

@@ -33,6 +33,7 @@ export const REGISTRY_ORDER = [
   'moderation-config',
   'bedrock-embeddings-batch-config',
   'rss-feed-crawl-config',
+  'fetch-retry-config',
   'user-import-export-config',
   'data-retention-config',
   'comment-placeholder-config',

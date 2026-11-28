@@ -32,6 +32,8 @@ export async function getCrawlHostnameCandidates(
     WHERE uh.is_crawlable AND NOT uh.is_blocked
       AND (uh.network_backoff_ends_at IS NULL
         OR uh.network_backoff_ends_at <= CURRENT_TIMESTAMP)
+      AND (uh.rate_limit_ends_at IS NULL
+        OR uh.rate_limit_ends_at <= CURRENT_TIMESTAMP)
       AND uh.age_threshold_days = ${cursor.bucketDays}
       AND uh.id < ${getMinUuidv7ForDate(new Date(cursor.sweepStartedAt))}::uuid
 `

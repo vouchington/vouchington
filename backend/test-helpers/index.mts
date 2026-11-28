@@ -155,7 +155,6 @@ export {
   getWebRiskHostnameAuditForTest,
   urlExistsForTest,
   insertReferralProgramValidationRuleWithExamplesForTest,
-  setUrlHostnameAttemptThresholdHoursForTest,
   getUrlHostnameUnreliableStatusCodesForTest,
 } from './sql-urls.mts'
 export {

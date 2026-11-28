@@ -90,8 +90,9 @@ export async function seedCrawlerRefreshScenario(): Promise<void> {
   )
   await write(
     `/* seedExplainCrawlerRefreshRecency */ UPDATE url_crawl_states
-     SET last_crawl_attempt_at = CURRENT_TIMESTAMP - INTERVAL '1 minute',
-       last_successful_crawl_at = CASE WHEN url_id >= $2::uuid
+     SET last_fetch_failed_at = CASE WHEN url_id < $2::uuid
+         THEN CURRENT_TIMESTAMP - INTERVAL '1 minute' ELSE NULL END,
+       last_fetch_succeeded_at = CASE WHEN url_id >= $2::uuid
          THEN CURRENT_TIMESTAMP - INTERVAL '1 minute' ELSE NULL END
      WHERE hostname_id = $1::uuid AND url_id < $3::uuid`,
     [HOSTNAME_ID, seedUuid(1000, '9e'), seedUuid(CRAWLED_COUNT, '9e')],
@@ -139,8 +140,8 @@ export async function runCrawlerRefreshScenario(): Promise<void> {
   try {
     registerScenarioContract('crawler-refresh-candidates', {
       expectations: [
-        { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_recency'], noSort: true },
-        { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1003 },
+        { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'], noSort: true },
+        { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 3 },
         { kind: 'maxProcessedRows', relation: 'urls', max: 3 },
       ],
       seededRows: { urls: 25_100, url_crawl_states: 25_100, crawls: 20_470 },
@@ -151,17 +152,21 @@ export async function runCrawlerRefreshScenario(): Promise<void> {
       undefined,
       'searchCrawlerRefreshUrlCandidatesByHostnameId',
     )
-    // The same graph with expired attempts isolates index-ordered backlog selection.
+    // Mark untouched healthy URLs freshly succeeded and age failed URLs past retry_interval_ms
+    // so backlog selection exercises the failing lane partial index directly.
     await write(
       `/* seedExplainCrawlerRefreshExpiredAttempts */ UPDATE url_crawl_states
-       SET last_crawl_attempt_at = CURRENT_TIMESTAMP - INTERVAL '8 days'
-       WHERE hostname_id = $1::uuid AND last_crawl_attempt_at IS NOT NULL`,
+       SET last_fetch_failed_at = CASE WHEN last_fetch_failed_at IS NOT NULL
+           THEN CURRENT_TIMESTAMP - INTERVAL '8 days' ELSE NULL END,
+         last_fetch_succeeded_at = CASE WHEN last_fetch_failed_at IS NULL
+           THEN CURRENT_TIMESTAMP - INTERVAL '1 minute' ELSE NULL END
+       WHERE hostname_id = $1::uuid`,
       [HOSTNAME_ID],
     )
     await write(`/* seedExplainCrawlerRefreshBacklogAnalyze */ ANALYZE urls, url_crawl_states`)
     registerScenarioContract('crawler-refresh-backlog', {
       expectations: [
-        { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_recency'], noSort: true },
+        { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'], noSort: true },
         { kind: 'maxProcessedRows', relation: 'urls', max: 3 },
         { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 3 },
       ],
@@ -171,7 +176,7 @@ export async function runCrawlerRefreshScenario(): Promise<void> {
       'crawler-refresh-backlog',
       selectCrawlerRefreshBacklogScenario,
       undefined,
-      'searchCrawlerRefreshUrlCandidatesByHostnameId',
+      'searchCrawlerRefreshFailingCandidatesByHostnameId',
     )
     await runCrawlerRefreshWriteScenarios(HOSTNAME_ID, seedUuid(0, '9e'))
   } finally {

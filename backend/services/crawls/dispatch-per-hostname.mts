@@ -1,19 +1,30 @@
-import { executeHandlerWithCursorInBatches, write } from '@data-stores/psql'
-import { getMinUuidv7ForDate } from '@modules/utils'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
+import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
 import { getUrlHostnameCrawlerDetailsById } from '@services/urls-hostnames'
 import { computeHostnameRateLimitMs } from '@services/urls-domains-robots'
 import { CRAWLER_USER_AGENT } from '@voucha/config'
 import onError from '@modules/on-error'
-import { HTML_CRAWL_EXCLUSIVITY_SQL } from './html-crawl-eligibility-sql.mts'
+import { consumeCappedWalkPage } from './capped-walk-page.mts'
+import {
+  CRAWL_DISPATCH_BATCH_MAX,
+  resolveCrawlDispatchPageLimits,
+  type CrawlDispatchPageLimits,
+} from './work-limits.mts'
+import { buildPerHostnameLaneQuery } from './dispatch-per-hostname-sql.mts'
+import type { CrawlDispatchCursor, CrawlDispatchLane } from '@queues/crawl-dispatch/types'
 
-import { resolveCrawlDispatchPageLimits, type CrawlDispatchPageLimits } from './work-limits.mts'
-import type { CrawlDispatchCursor } from '@queues/crawl-dispatch/types'
+type PerHostnameLaneRow = { id: string; cursor_ts: string | null; eligible: boolean }
+
+function isTimestampInFuture(value: Date | null | undefined, nowMs: number): boolean {
+  return value != null && value.getTime() > nowMs
+}
 
 /**
  * Given a hostname ID, dispatch a bounded page of URLs that need crawling.
- * Uses per-hostname age_threshold_days from the hostname-level dispatch system.
+ * Walks healthy due URLs first (per-hostname age_threshold_days), then due failing URLs
+ * (shared retry_interval_ms), reading each lane in one statement with an eligible flag.
  */
 export const dispatchCrawlUrlsPerHostname = async (
   hostnameId: string,
@@ -23,22 +34,31 @@ export const dispatchCrawlUrlsPerHostname = async (
 ) => {
   const resolved = resolveCrawlDispatchPageLimits(limits)
   const sweepStartedAt = cursor?.sweepStartedAt ?? new Date().toISOString()
-  await saveProgress?.({ sweepStartedAt, ...(cursor?.afterId && { afterId: cursor.afterId }) })
-  const upperId = getMinUuidv7ForDate(new Date(sweepStartedAt))
+  let lane: CrawlDispatchLane = cursor?.lane ?? 'healthy'
+  let afterTimestamp: string | null | undefined = cursor?.afterTimestamp
+  let afterId: string | undefined = cursor?.afterId
+  await saveProgress?.({
+    sweepStartedAt,
+    ...(cursor?.lane ? { lane: cursor.lane } : {}),
+    ...(cursor?.afterTimestamp !== undefined ? { afterTimestamp: cursor.afterTimestamp } : {}),
+    ...(cursor?.afterId ? { afterId: cursor.afterId } : {}),
+  })
+
+  const nowMs = Date.now()
   const hostname = await getUrlHostnameCrawlerDetailsById(hostnameId, { readOnly: false })
   if (
     !hostname ||
     !hostname.is_crawlable ||
     hostname.is_blocked ||
-    (hostname.network_backoff_ends_at && hostname.network_backoff_ends_at.getTime() > Date.now())
+    isTimestampInFuture(hostname.network_backoff_ends_at, nowMs) ||
+    isTimestampInFuture(hostname.rate_limit_ends_at, nowMs)
   )
     return { count: 0, hasMore: false }
-  const attemptThresholdHours = hostname.attempt_threshold_hours ?? 1
-  const attemptCutoffId = getMinUuidv7ForDate(
-    new Date(new Date(sweepStartedAt).getTime() - attemptThresholdHours * 60 * 60 * 1000),
-  )
 
-  // Compute rate limit once — robots.txt is Valkey-cached so this is cheap
+  const sweepMs = new Date(sweepStartedAt).getTime()
+  const healthyCutoff = new Date(sweepMs - hostname.age_threshold_days * 86_400_000)
+  const failingCutoff = new Date(sweepMs - getFetchRetryIntervalMs())
+
   let rateLimitMs: number | undefined
   try {
     rateLimitMs = await computeHostnameRateLimitMs(
@@ -47,56 +67,85 @@ export const dispatchCrawlUrlsPerHostname = async (
       CRAWLER_USER_AGENT,
     )
   } catch (err) {
-    // Log unexpected errors from robots.txt fetch for observability
     onError(err instanceof Error ? err : new Error(String(err)))
   }
 
-  const queryStatement = sql`/* dispatchCrawlUrlsPerHostname */
-    SELECT u.id
-    FROM urls u
-    JOIN url_hostnames h ON h.id = u.hostname_id
-    WHERE u.hostname_id = ${hostnameId}
-      AND u.id < ${upperId}::uuid
-      AND (${cursor?.afterId ?? null}::uuid IS NULL OR u.id > ${cursor?.afterId ?? null}::uuid)
-      AND h.is_crawlable
-      AND NOT h.is_blocked
-      AND (h.network_backoff_ends_at IS NULL OR h.network_backoff_ends_at <= CURRENT_TIMESTAMP)
-      AND NOT EXISTS (
-        SELECT 1 FROM crawls c
-        WHERE c.url_id = u.id
-          AND c.embeddings_generated_at IS NOT NULL
-          AND c.embeddings_generated_at > ${sweepStartedAt}::timestamptz - INTERVAL '1 day' * h.age_threshold_days
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM crawls c
-        WHERE c.url_id = u.id
-          AND c.id > ${attemptCutoffId}
-      )
-  `
-  queryStatement.append(HTML_CRAWL_EXCLUSIVITY_SQL).append(sql`
-    ORDER BY u.id ASC
-  `)
-  let total = 0
+  let totalDispatched = 0
+  let totalRawRead = 0
+  let hasMore = true
+  let checkFailingAfterCap = false
 
-  const result = await executeHandlerWithCursorInBatches<{ id: string }>(
-    queryStatement,
-    undefined,
-    {
-      batchSize: resolved.batchSize,
-      maxRows: resolved.maxRows,
-      readOnly: false,
-      handler: async rows => {
-        total += rows.length
-        await enqueueBulkCrawlUrls(
-          rows.map(row => ({ urlId: row.id })),
-          { hostnameId, rateLimitMs },
-        )
-        await saveProgress?.({ sweepStartedAt, afterId: rows.at(-1)!.id })
-      },
-    },
-  )
+  while (totalRawRead < resolved.maxRows && totalDispatched < resolved.maxRows) {
+    const remainingRaw = resolved.maxRows - totalRawRead
+    const batchLimit = Math.min(resolved.batchSize, resolved.maxRows - totalDispatched)
+    const rawLimit = Math.min(batchLimit * 2, remainingRaw, CRAWL_DISPATCH_BATCH_MAX)
+    const query = buildPerHostnameLaneQuery({
+      hostnameId,
+      lane,
+      cutoff: lane === 'healthy' ? healthyCutoff : failingCutoff,
+      afterTimestamp,
+      afterId,
+      rawLimit: rawLimit + 1,
+    })
+    const statement = sql`/* dispatchCrawlUrlsPerHostname */ `.append(query)
+    // no-mistakes-disable-next-line query-reached-per-item: bounded by max_rows_per_run visible rows across the two lanes; each page depends on the previous page's cursor and enqueue.
+    const { rows } = await write<PerHostnameLaneRow>(statement) // oxlint-disable-line no-await-in-loop -- each page advances the retained lane cursor after its enqueue succeeds
 
-  if (!result.hasMore) {
+    const page = consumeCappedWalkPage(rows, batchLimit, rawLimit)
+    if (page.dispatched.length > 0) {
+      totalDispatched += page.dispatched.length
+      // oxlint-disable-next-line no-await-in-loop -- enqueue must commit before the retained cursor advances
+      await enqueueBulkCrawlUrls(
+        page.dispatched.map(row => ({ urlId: row.id })),
+        { hostnameId, rateLimitMs },
+      )
+    }
+
+    totalRawRead += page.rawRowsRead
+    if (page.lastConsumed) {
+      afterTimestamp = page.lastConsumed.cursor_ts
+      afterId = page.lastConsumed.id
+      // oxlint-disable-next-line no-await-in-loop -- retained state must survive a worker restart
+      await saveProgress?.({ sweepStartedAt, lane, afterTimestamp, afterId })
+    }
+
+    if (!page.laneHasMore) {
+      if (lane === 'healthy') {
+        lane = 'failing'
+        afterTimestamp = undefined
+        afterId = undefined
+        if (totalRawRead >= resolved.maxRows || totalDispatched >= resolved.maxRows) {
+          checkFailingAfterCap = true
+          break
+        }
+        // oxlint-disable-next-line no-await-in-loop -- retained lane transition must survive restart
+        await saveProgress?.({ sweepStartedAt, lane })
+        continue
+      }
+      hasMore = false
+      break
+    }
+  }
+
+  if (checkFailingAfterCap) {
+    const peek = await write<PerHostnameLaneRow>(
+      sql`/* dispatchCrawlUrlsPerHostname */ `.append(
+        buildPerHostnameLaneQuery({
+          hostnameId,
+          lane: 'failing',
+          cutoff: failingCutoff,
+          rawLimit: 1,
+        }),
+      ),
+    )
+    if (peek.rows.length === 0) {
+      hasMore = false
+    } else {
+      await saveProgress?.({ sweepStartedAt, lane: 'failing' })
+    }
+  }
+
+  if (!hasMore) {
     await write(sql`/* completeHostnameCrawlSweep */
       UPDATE url_hostnames
       SET crawl_swept_at = GREATEST(crawl_swept_at, ${sweepStartedAt}::timestamptz)
@@ -105,5 +154,5 @@ export const dispatchCrawlUrlsPerHostname = async (
         AND crawl_policy_changed_at <= ${sweepStartedAt}::timestamptz
     `)
   }
-  return { count: total, hasMore: result.hasMore }
+  return { count: totalDispatched, hasMore }
 }

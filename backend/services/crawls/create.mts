@@ -35,10 +35,10 @@ export const createCrawl = async (
     RETURNING ${crawlBasicColumns}
     ), recorded_attempt AS (
       UPDATE url_crawl_states
-      SET last_crawl_attempt_at = GREATEST(url_crawl_states.last_crawl_attempt_at, inserted.created_at)
+      SET last_fetch_failed_at = GREATEST(url_crawl_states.last_fetch_failed_at, inserted.created_at)
       FROM inserted
       WHERE url_crawl_states.url_id = inserted.url_id
-        AND (url_crawl_states.last_crawl_attempt_at IS NULL OR url_crawl_states.last_crawl_attempt_at < inserted.created_at)
+        AND (url_crawl_states.last_fetch_failed_at IS NULL OR url_crawl_states.last_fetch_failed_at < inserted.created_at)
     )
     SELECT ${crawlBasicColumns} FROM inserted
   `,

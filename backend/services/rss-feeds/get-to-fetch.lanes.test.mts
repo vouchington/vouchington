@@ -12,6 +12,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { uuidAfter, uuidBefore } from '@voucha/test-helpers/uuid-before'
 import { createTestUuidWindow } from '@voucha/test-helpers/uuid-window'
+import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
 import { rssFeedCrawlConfig } from './crawl-config.mts'
 import {
   FAILING_DISPATCH_LANE,
@@ -51,6 +52,8 @@ describe('RSS dispatcher healthy and failing lanes', () => {
     const restore = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
       capacity_budget: budget,
       tier5_sla_ms: TIER_FIVE_SLA_MS,
+    })
+    const restoreRetry = overrideDynamicConfigFieldsForTest(fetchRetryConfig, {
       retry_interval_ms: RETRY_INTERVAL_MS,
     })
     try {
@@ -88,6 +91,7 @@ describe('RSS dispatcher healthy and failing lanes', () => {
         { id: failingIds[0], lane: FAILING_DISPATCH_LANE },
       ])
     } finally {
+      restoreRetry()
       restore()
     }
   })
@@ -113,38 +117,38 @@ describe('RSS dispatcher healthy and failing lanes', () => {
       afterId: uuidBefore(healthyMidId!),
     }
 
-    const restoreWide = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
-      capacity_budget: 10,
-      tier5_sla_ms: 60 * 60_000,
-      retry_interval_ms: 60 * 60_000,
-    })
-    try {
-      const healthyWide = await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })
-      const failingWide = await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })
-      expect(healthyWide.feeds.map(f => f.id)).toEqual([healthyOldId])
-      expect(healthyWide.rawRowsRead).toBe(1)
-      expect(failingWide.feeds.map(f => f.id)).toEqual([failingOldId])
-      expect(failingWide.rawRowsRead).toBe(1)
-    } finally {
-      restoreWide()
-    }
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        capacity_budget: 10,
+        tier5_sla_ms: 60 * 60_000,
+      }),
+    )
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(fetchRetryConfig, { retry_interval_ms: 60 * 60_000 }),
+    )
+    const healthyWide = await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })
+    const failingWide = await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })
+    expect(healthyWide.feeds.map(f => f.id)).toEqual([healthyOldId])
+    expect(healthyWide.rawRowsRead).toBe(1)
+    expect(failingWide.feeds.map(f => f.id)).toEqual([failingOldId])
+    expect(failingWide.rawRowsRead).toBe(1)
 
     // Tighten intervals in dynamic config only — zero DB writes — and both newer feeds become due.
-    const restoreTight = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
-      capacity_budget: 10,
-      tier5_sla_ms: 15 * 60_000,
-      retry_interval_ms: 10 * 60_000,
-    })
-    try {
-      const healthyTight = await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })
-      const failingTight = await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })
-      expect(healthyTight.feeds.map(f => f.id)).toEqual([healthyOldId, healthyMidId])
-      expect(healthyTight.rawRowsRead).toBe(2)
-      expect(failingTight.feeds.map(f => f.id)).toEqual([failingOldId, failingRecentId])
-      expect(failingTight.rawRowsRead).toBe(2)
-    } finally {
-      restoreTight()
-    }
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        capacity_budget: 10,
+        tier5_sla_ms: 15 * 60_000,
+      }),
+    )
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(fetchRetryConfig, { retry_interval_ms: 10 * 60_000 }),
+    )
+    const healthyTight = await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })
+    const failingTight = await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })
+    expect(healthyTight.feeds.map(f => f.id)).toEqual([healthyOldId, healthyMidId])
+    expect(healthyTight.rawRowsRead).toBe(2)
+    expect(failingTight.feeds.map(f => f.id)).toEqual([failingOldId, failingRecentId])
+    expect(failingTight.rawRowsRead).toBe(2)
   })
 
   it('skips rate-limited hostnames in healthy and failing lanes until rate_limit_ends_at passes', async () => {
@@ -161,38 +165,40 @@ describe('RSS dispatcher healthy and failing lanes', () => {
       setTestHostnameRateLimitedUntil(healthyRow!.url_hostname_id, new Date(Date.now() + 60_000)),
       setTestHostnameRateLimitedUntil(failingRow!.url_hostname_id, new Date(Date.now() + 60_000)),
     ])
-    const restore = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
-      capacity_budget: 10,
-      tier5_sla_ms: TIER_FIVE_SLA_MS,
-      retry_interval_ms: RETRY_INTERVAL_MS,
-    })
-    try {
-      const healthyCursor: RssFeedDispatchCursor = {
-        lane: 5,
-        afterLastSucceededAt: new Date(dueTime.getTime() - 1000).toISOString(),
-        afterId: uuidBefore(healthyId!),
-      }
-      const failingCursor: RssFeedDispatchCursor = {
-        lane: FAILING_DISPATCH_LANE,
-        afterLastFailedAt: new Date(dueTime.getTime() - 1000).toISOString(),
-        afterId: uuidBefore(healthyId!),
-      }
-      expect((await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })).feeds).toEqual([])
-      expect((await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })).feeds).toEqual([])
-
-      await Promise.all([
-        setTestHostnameRateLimitedUntil(healthyRow!.url_hostname_id, new Date(Date.now() - 1000)),
-        setTestHostnameRateLimitedUntil(failingRow!.url_hostname_id, new Date(Date.now() - 1000)),
-      ])
-      expect(
-        (await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })).feeds.map(f => f.id),
-      ).toEqual([healthyId])
-      expect(
-        (await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })).feeds.map(f => f.id),
-      ).toEqual([failingId])
-    } finally {
-      restore()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        capacity_budget: 10,
+        tier5_sla_ms: TIER_FIVE_SLA_MS,
+      }),
+    )
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(fetchRetryConfig, {
+        retry_interval_ms: RETRY_INTERVAL_MS,
+      }),
+    )
+    const healthyCursor: RssFeedDispatchCursor = {
+      lane: 5,
+      afterLastSucceededAt: new Date(dueTime.getTime() - 1000).toISOString(),
+      afterId: uuidBefore(healthyId!),
     }
+    const failingCursor: RssFeedDispatchCursor = {
+      lane: FAILING_DISPATCH_LANE,
+      afterLastFailedAt: new Date(dueTime.getTime() - 1000).toISOString(),
+      afterId: uuidBefore(healthyId!),
+    }
+    expect((await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })).feeds).toEqual([])
+    expect((await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })).feeds).toEqual([])
+
+    await Promise.all([
+      setTestHostnameRateLimitedUntil(healthyRow!.url_hostname_id, new Date(Date.now() - 1000)),
+      setTestHostnameRateLimitedUntil(failingRow!.url_hostname_id, new Date(Date.now() - 1000)),
+    ])
+    expect(
+      (await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })).feeds.map(f => f.id),
+    ).toEqual([healthyId])
+    expect(
+      (await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })).feeds.map(f => f.id),
+    ).toEqual([failingId])
   })
 
   // no-mistakes-timeout-reason: refreshes mv_rss_feed_crawl_tiers to verify a hot tier (<5) failing feed moves out of its healthy lane into lane 6
@@ -211,35 +217,35 @@ describe('RSS dispatcher healthy and failing lanes', () => {
       const failedAt = new Date(AS_OF.getTime() - 2 * RETRY_INTERVAL_MS)
       await updateRssFeedFailedTiming(hotId!, failedAt)
 
-      const restore = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
-        capacity_budget: 10,
-        retry_interval_ms: RETRY_INTERVAL_MS,
+      onTestFinished(
+        overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, { capacity_budget: 10 }),
+      )
+      onTestFinished(
+        overrideDynamicConfigFieldsForTest(fetchRetryConfig, {
+          retry_interval_ms: RETRY_INTERVAL_MS,
+        }),
+      )
+      const hotHealthyPage = await getRssFeedsToFetch({
+        asOf: AS_OF,
+        cursor: { lane: hotTier!, afterId: uuidBefore(hotId!) },
       })
-      try {
-        const hotHealthyPage = await getRssFeedsToFetch({
-          asOf: AS_OF,
-          cursor: { lane: hotTier!, afterId: uuidBefore(hotId!) },
-        })
-        expect(hotHealthyPage.feeds.map(f => f.id)).not.toContain(hotId)
+      expect(hotHealthyPage.feeds.map(f => f.id)).not.toContain(hotId)
 
-        const failingPage = await getRssFeedsToFetch({
-          asOf: AS_OF,
-          cursor: {
-            lane: FAILING_DISPATCH_LANE,
-            afterLastFailedAt: new Date(failedAt.getTime() - 1000).toISOString(),
-            afterId: uuidBefore(hotId!),
-          },
-        })
-        expect(failingPage.feeds).toEqual([
-          expect.objectContaining({
-            id: hotId,
-            crawl_tier: hotTier,
-            dispatch_lane: FAILING_DISPATCH_LANE,
-          }),
-        ])
-      } finally {
-        restore()
-      }
+      const failingPage = await getRssFeedsToFetch({
+        asOf: AS_OF,
+        cursor: {
+          lane: FAILING_DISPATCH_LANE,
+          afterLastFailedAt: new Date(failedAt.getTime() - 1000).toISOString(),
+          afterId: uuidBefore(hotId!),
+        },
+      })
+      expect(failingPage.feeds).toEqual([
+        expect.objectContaining({
+          id: hotId,
+          crawl_tier: hotTier,
+          dispatch_lane: FAILING_DISPATCH_LANE,
+        }),
+      ])
     },
   )
 

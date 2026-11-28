@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dynamicConfigRegistry } from './registry.mts'
 import { contributionLimitConfig } from '@services/contribution-gating/limits-config'
+import { FETCH_RETRY_INTERVAL_MAX_MS } from '@services/crawlers/fetch-retry-config'
 import { RSS_FEED_CRAWL_MAX_VALUES } from '@services/rss-feeds/crawl-config'
 import { getUserImportExportConfig } from '@services/user-import-export/config'
 import { normalizeFields } from '@vouchington/dynamic-config'
@@ -15,26 +16,28 @@ const VALID_RSS_FEED_CRAWL_FIELDS = {
   tier3_sla_ms: 3,
   tier4_sla_ms: 4,
   tier5_sla_ms: 5,
-  retry_interval_ms: 60_000,
   capacity_budget: 100,
   raw_read_budget: 1_000,
   page_raw_read_multiplier: 4,
 }
 
 describe('dynamic-config-admin registry validators', () => {
-  it('registers an integer crawl-attempt cooldown with bounded operator input', () => {
-    const entry = dynamicConfigRegistry.get('crawler-refresh-work-config')
-    expect(entry?.fields.recent_crawl_cooldown_minutes).toMatchObject({
+  it('registers the shared fetch retry interval with bounded operator input', () => {
+    const refreshEntry = dynamicConfigRegistry.get('crawler-refresh-work-config')
+    expect(refreshEntry?.fields).not.toHaveProperty('recent_crawl_cooldown_minutes')
+    const entry = dynamicConfigRegistry.get('fetch-retry-config')
+    expect(entry?.fields.retry_interval_ms).toMatchObject({
       minValue: 1,
-      maxValue: 10080,
+      maxValue: FETCH_RETRY_INTERVAL_MAX_MS,
       integer: true,
     })
     expect(() =>
       validateRegistryChange(entry, {
-        retry_crawl_url_count: 3,
-        recent_crawl_cooldown_minutes: 10081,
+        retry_interval_ms: FETCH_RETRY_INTERVAL_MAX_MS + 1,
       }),
-    ).toThrow('Field recent_crawl_cooldown_minutes must be less than or equal to 10080')
+    ).toThrow(
+      `Field retry_interval_ms must be less than or equal to ${FETCH_RETRY_INTERVAL_MAX_MS}`,
+    )
   })
 
   it('rejects non-positive rate limit numbers', () => {
@@ -166,9 +169,6 @@ describe('dynamic-config-admin registry validators', () => {
     expect(() =>
       validateRssFeedCrawl({ tier5_sla_ms: RSS_FEED_CRAWL_MAX_VALUES.tier5_sla_ms + 1 }),
     ).toThrow('Field tier5_sla_ms must be less than or equal to 604800000')
-    expect(() =>
-      validateRssFeedCrawl({ retry_interval_ms: RSS_FEED_CRAWL_MAX_VALUES.retry_interval_ms + 1 }),
-    ).toThrow('Field retry_interval_ms must be less than or equal to 604800000')
     expect(() =>
       validateRssFeedCrawl({ capacity_budget: RSS_FEED_CRAWL_MAX_VALUES.capacity_budget + 1 }),
     ).toThrow('Field capacity_budget must be less than or equal to 10000')
