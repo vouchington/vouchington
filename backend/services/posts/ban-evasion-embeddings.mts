@@ -104,11 +104,8 @@ export async function markEnqueuedPostBanEvasionEmbeddings(
   rows: Array<{ post_id: string; input_sha256: Buffer }>,
 ): Promise<void> {
   if (rows.length === 0) return
-  const ordered = rows.toSorted((a, b) =>
-    a.post_id < b.post_id ? -1 : a.post_id > b.post_id ? 1 : 0,
-  )
-  const postIds = ordered.map(row => row.post_id)
-  const inputSha256s = ordered.map(row => row.input_sha256)
+  const postIds = rows.map(row => row.post_id)
+  const inputSha256s = rows.map(row => row.input_sha256)
 
   await write(
     sql`/* markEnqueuedPostBanEvasionEmbeddings */
@@ -116,8 +113,9 @@ export async function markEnqueuedPostBanEvasionEmbeddings(
     SET ban_evasion_post_embedding_input_sha256 = enqueued.input_sha256
     FROM unnest(${postIds}::uuid[], ${inputSha256s}::bytea[]) AS enqueued(post_id, input_sha256)
     WHERE p.id = enqueued.post_id
+      -- Keep p.id = ANY(...) as a base restriction so the planner seeks posts_pkey instead of the input_sha256 index.
       AND p.id = ANY(${postIds}::uuid[])
-      AND p.bedrock_nova_multimodal_v1_input_sha256 IS NOT DISTINCT FROM enqueued.input_sha256
+      AND p.bedrock_nova_multimodal_v1_input_sha256 = enqueued.input_sha256
       AND p.bedrock_nova_multimodal_v1_content_sha256 = enqueued.input_sha256
   `,
   )
