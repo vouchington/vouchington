@@ -76,7 +76,7 @@ describe('tools semantic topic search plan gate', () => {
     ).not.toThrow()
   })
 
-  it('ignores unrelated scenarios', () => {
+  it('ignores unrelated or missing scenario ids', () => {
     expect(() =>
       assertToolsSemanticTopicSearchPlan(
         buildPlanResult({
@@ -85,7 +85,63 @@ describe('tools semantic topic search plan gate', () => {
         }),
       ),
     ).not.toThrow()
+    const missingId = buildPlanResult()
+    delete missingId.scenario_id
+    expect(() => assertToolsSemanticTopicSearchPlan(missingId)).not.toThrow()
   })
+
+  it.each([
+    'tools-topic-search-by-post-embedding',
+    'tools-topic-search-by-rss-feed-item-embedding',
+  ] as const)(
+    'accepts bounded lateral HNSW semantic_nearest plans and rejects excess rows for %s',
+    scenarioId => {
+      const lateralCandidate = (actualRows: number, removed = 0) => ({
+        'Node Type': 'Nested Loop',
+        'Subplan Name': 'CTE semantic_nearest',
+        'Actual Rows': actualRows,
+        'Actual Loops': 1,
+        Plans: [
+          {
+            'Node Type': 'Limit',
+            'Actual Rows': actualRows,
+            'Actual Loops': 1,
+            Plans: [
+              {
+                'Node Type': 'Index Scan',
+                'Relation Name': 'topics',
+                'Index Name': 'idx_topics__bedrock_nova_multimodal_v1_embedding',
+                'Order By': '(bedrock_nova_multimodal_v1_embedding <=> anchor_embedding.embedding)',
+                'Actual Rows': actualRows,
+                'Rows Removed by Filter': removed,
+                'Actual Loops': 1,
+              },
+            ],
+          },
+        ],
+      })
+      for (const planCacheMode of ['force_custom_plan', 'force_generic_plan'] as const) {
+        expect(() =>
+          assertToolsSemanticTopicSearchPlan(
+            buildPlanResult({
+              scenarioId,
+              planCacheMode,
+              candidateNode: lateralCandidate(TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT),
+            }),
+          ),
+        ).not.toThrow()
+        expect(() =>
+          assertToolsSemanticTopicSearchPlan(
+            buildPlanResult({
+              scenarioId,
+              planCacheMode,
+              candidateNode: lateralCandidate(TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT, 1),
+            }),
+          ),
+        ).toThrow(`processed ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + 1} rows from topics`)
+      }
+    },
+  )
 
   it('rejects a missing or unbounded semantic_nearest Limit node', () => {
     expect(() =>

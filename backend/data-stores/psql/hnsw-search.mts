@@ -1,5 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { readPool } from './runtime.mts'
+import { readPool, writePool } from './runtime.mts'
 import { beginTransaction } from './setup.mts'
 
 export type HnswSearchSettings = {
@@ -31,14 +31,17 @@ export const HNSW_SEARCH_DEFAULT_SETTINGS = {
 } as const satisfies HnswSearchSettings
 
 /**
- * Runs a read-replica HNSW search query in a transaction with transaction-local `set_config`
- * parameters and `plan_cache_mode = 'force_custom_plan'`.
+ * Runs an HNSW search query in a transaction with transaction-local `set_config` parameters and
+ * `plan_cache_mode = 'force_custom_plan'`. Defaults to the read replica; pass `{ readOnly: false }`
+ * for read-after-write callers.
  */
 export async function readWithHnswSettings<Row extends object = Record<string, unknown>>(
   query: SQLStatement,
   settings: HnswSearchSettings,
+  options: { readOnly?: boolean } = {},
 ) {
-  await using transaction = await beginTransaction({ client: readPool })
+  const client = options.readOnly === false ? writePool : readPool
+  await using transaction = await beginTransaction({ client })
   await transaction(sql`/* readWithHnswSettings */
     SELECT set_config('hnsw.iterative_scan', ${settings['hnsw.iterative_scan']}, true),
            set_config('hnsw.ef_search', ${settings['hnsw.ef_search']}, true),

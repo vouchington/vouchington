@@ -1,5 +1,7 @@
 import { expect, it, describe } from 'vitest'
 import { searchTopicsByPostEmbedding } from './by-post-embedding.mts'
+import { topicsWorkConfig } from '../work-limits.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   addDummyEmbeddingToPost,
   createTestUser,
@@ -109,5 +111,29 @@ describe('by-post-embedding', () => {
     const ids = results.map(r => r.id)
     expect(ids).not.toContain(source.id)
     expect(ids).toContain(destination.id)
+  })
+
+  it('caps candidates at tools_semantic_topic_candidate_limit and supports primary reads', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
+      tools_semantic_topic_candidate_limit: 2,
+    })
+    try {
+      const user = await createTestUser()
+      const post = await createTestPost({ user: user })
+      const embedding = makeRandomEmbedding()
+      await addDummyEmbeddingToPost(post.id, { embedding })
+
+      const t1 = await createTestTopic({ user: user })
+      const t2 = await createTestTopic({ user: user })
+      const t3 = await createTestTopic({ user: user })
+      await addMatchingTopicEmbedding(t1.id, makeNearbyEmbedding(embedding, 0.01))
+      await addMatchingTopicEmbedding(t2.id, makeNearbyEmbedding(embedding, 0.02))
+      await addMatchingTopicEmbedding(t3.id, makeNearbyEmbedding(embedding, 0.03))
+
+      const results = await searchTopicsByPostEmbedding(post.id, 10, { readOnly: false })
+      expect(results).toHaveLength(2)
+    } finally {
+      restore()
+    }
   })
 })

@@ -1,5 +1,7 @@
 import { expect, it, describe } from 'vitest'
 import { searchTopicsByRssFeedItemEmbedding } from './by-rss-feed-item-embedding.mts'
+import { topicsWorkConfig } from '../work-limits.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { addDummyEmbeddingToRssFeedItem } from '@voucha/test-helpers/entities/rss-feed-items'
 import { updateTopicEmbeddingData } from '@voucha/test-helpers/entities/topics'
 import { createHash } from 'node:crypto'
@@ -110,5 +112,28 @@ describe('by-rss-feed-item-embedding', () => {
     const ids = results.map(r => r.id)
     expect(ids).not.toContain(source.id)
     expect(ids).toContain(destination.id)
+  })
+
+  it('caps candidates at tools_semantic_topic_candidate_limit and supports primary reads', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
+      tools_semantic_topic_candidate_limit: 2,
+    })
+    try {
+      const user = await createTestUser()
+      const feedTopic = await createTestTopic({ user: user })
+      const feedId = await createTestRssFeedWithTiming(feedTopic.id)
+      const item = await createTestRssFeedItemWithUrl(feedId)
+
+      const embedding = makeRandomEmbedding()
+      await addDummyEmbeddingToRssFeedItem(item.id, { embedding })
+      await addMatchingTopicEmbedding((await createTestTopic({ user: user })).id, embedding)
+      await addMatchingTopicEmbedding((await createTestTopic({ user: user })).id, embedding)
+      await addMatchingTopicEmbedding((await createTestTopic({ user: user })).id, embedding)
+
+      const results = await searchTopicsByRssFeedItemEmbedding(item.id, 10, { readOnly: false })
+      expect(results).toHaveLength(2)
+    } finally {
+      restore()
+    }
   })
 })
