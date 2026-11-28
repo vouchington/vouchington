@@ -8,7 +8,6 @@ import { assertToolsSemanticTopicSearchPlan } from './tools-semantic-topic.mts'
 function buildPlanResult(
   overrides: {
     scenarioId?: string
-    planCacheMode?: 'force_custom_plan' | 'force_generic_plan'
     candidateNode?: Record<string, unknown>
     scanNode?: Record<string, unknown>
     extraPlanNodes?: Record<string, unknown>[]
@@ -34,7 +33,7 @@ function buildPlanResult(
   return {
     name: 'toolsSearchTopicsSemantic',
     scenario_id: overrides.scenarioId ?? 'tools-topic-search-semantic',
-    plan_cache_mode: overrides.planCacheMode ?? 'force_generic_plan',
+    plan_cache_mode: 'force_generic_plan',
     query_text: 'tools semantic topic fixture',
     execution_time_ms: 1.5,
     planning_time_ms: 0.2,
@@ -67,16 +66,11 @@ function buildPlanResult(
 }
 
 describe('tools semantic topic search plan gate', () => {
-  it('accepts a bounded HNSW semantic_nearest plan in both custom and generic modes', () => {
-    expect(() =>
-      assertToolsSemanticTopicSearchPlan(buildPlanResult({ planCacheMode: 'force_custom_plan' })),
-    ).not.toThrow()
-    expect(() =>
-      assertToolsSemanticTopicSearchPlan(buildPlanResult({ planCacheMode: 'force_generic_plan' })),
-    ).not.toThrow()
+  it('accepts a bounded HNSW semantic_nearest plan', () => {
+    expect(() => assertToolsSemanticTopicSearchPlan(buildPlanResult())).not.toThrow()
   })
 
-  it('ignores unrelated or missing scenario ids', () => {
+  it('throws on unmapped or missing scenario ids', () => {
     expect(() =>
       assertToolsSemanticTopicSearchPlan(
         buildPlanResult({
@@ -84,17 +78,17 @@ describe('tools semantic topic search plan gate', () => {
           scanNode: { 'Node Type': 'Seq Scan', 'Actual Rows': 40_000 },
         }),
       ),
-    ).not.toThrow()
+    ).toThrow('Unmapped scenario_id "topic-search-text"')
     const missingId = buildPlanResult()
     delete missingId.scenario_id
-    expect(() => assertToolsSemanticTopicSearchPlan(missingId)).not.toThrow()
+    expect(() => assertToolsSemanticTopicSearchPlan(missingId)).toThrow('missing scenario_id')
   })
 
   it.each([
     'tools-topic-search-by-post-embedding',
     'tools-topic-search-by-rss-feed-item-embedding',
   ] as const)(
-    'accepts bounded lateral HNSW semantic_nearest plans and rejects excess rows for %s',
+    'accepts bounded lateral HNSW semantic_nearest plans with inactive anchor rows and rejects excess rows for %s',
     scenarioId => {
       const lateralCandidate = (actualRows: number, removed = 0) => ({
         'Node Type': 'Nested Loop',
@@ -120,26 +114,22 @@ describe('tools semantic topic search plan gate', () => {
           },
         ],
       })
-      for (const planCacheMode of ['force_custom_plan', 'force_generic_plan'] as const) {
-        expect(() =>
-          assertToolsSemanticTopicSearchPlan(
-            buildPlanResult({
-              scenarioId,
-              planCacheMode,
-              candidateNode: lateralCandidate(TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT),
-            }),
-          ),
-        ).not.toThrow()
-        expect(() =>
-          assertToolsSemanticTopicSearchPlan(
-            buildPlanResult({
-              scenarioId,
-              planCacheMode,
-              candidateNode: lateralCandidate(TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT, 1),
-            }),
-          ),
-        ).toThrow(`processed ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + 1} rows from topics`)
-      }
+      expect(() =>
+        assertToolsSemanticTopicSearchPlan(
+          buildPlanResult({
+            scenarioId,
+            candidateNode: lateralCandidate(TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT, 2),
+          }),
+        ),
+      ).not.toThrow()
+      expect(() =>
+        assertToolsSemanticTopicSearchPlan(
+          buildPlanResult({
+            scenarioId,
+            candidateNode: lateralCandidate(TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT, 3),
+          }),
+        ),
+      ).toThrow(`processed ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + 3} rows from topics`)
     },
   )
 

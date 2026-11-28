@@ -44,7 +44,7 @@ async function searchFeedItemTopics(
   limit: number,
 ): Promise<CandidateTopic[]> {
   const [vectorTopics, feedTopics] = await Promise.all([
-    searchTopicsByRssFeedItemEmbedding(rssFeedItemId, limit, { readOnly: false }),
+    searchTopicsByRssFeedItemEmbedding(rssFeedItemId, limit, query),
     getRssFeedItemMappedTopics(rssFeedItemId, limit, query),
   ])
   const byId = new Map<string, CandidateTopic>()
@@ -66,7 +66,7 @@ export async function captureAutotaggerCandidateTopicIds(
   if (subject.postId !== null) {
     const maxTopics = await resolvePostMaxTopics(query, subject.postId, limits)
     if (maxTopics === 0) return null
-    const topics = await searchTopicsByPostEmbedding(subject.postId, maxTopics, { readOnly: false })
+    const topics = await searchTopicsByPostEmbedding(subject.postId, maxTopics, query)
     return topics.map(topic => topic.id)
   }
   const limit = limits.rss_discoverable_llm_max_topics

@@ -1,3 +1,4 @@
+import { read, type QueryExecutor } from '@data-stores/psql'
 import { buildEmbeddingCtes } from '@modules/search-utils'
 import sql from 'sql-template-strings'
 import { executeTopicEmbeddingAnchorSearch } from './by-embedding-anchor.mts'
@@ -5,7 +6,7 @@ import { executeTopicEmbeddingAnchorSearch } from './by-embedding-anchor.mts'
 export async function searchTopicsByRssFeedItemEmbedding(
   rssFeedItemId: string,
   limit: number,
-  options: { readOnly?: boolean } = {},
+  query: QueryExecutor = read,
 ): Promise<{ id: string; name: string }[]> {
   const statement = sql`/* searchTopicsByRssFeedItemEmbedding */
     WITH `
@@ -16,6 +17,6 @@ export async function searchTopicsByRssFeedItemEmbedding(
     statement,
     'similar_rss_feed_item_embedding',
     limit,
-    options,
+    query,
   )
 }

@@ -11,6 +11,7 @@ import {
   createTestRssFeedWithTiming,
   createTestRssFeedItemWithUrl,
   makeRandomEmbedding,
+  withTransactionOptions,
 } from '@voucha/test-helpers'
 import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/merge-topics'
 import { getTopicByAny } from '@services/topics/get'
@@ -114,7 +115,7 @@ describe('by-rss-feed-item-embedding', () => {
     expect(ids).toContain(destination.id)
   })
 
-  it('caps candidates at tools_semantic_topic_candidate_limit and supports primary reads', async () => {
+  it('caps candidates at tools_semantic_topic_candidate_limit', async () => {
     const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
       tools_semantic_topic_candidate_limit: 2,
     })
@@ -130,10 +131,27 @@ describe('by-rss-feed-item-embedding', () => {
       await addMatchingTopicEmbedding((await createTestTopic({ user: user })).id, embedding)
       await addMatchingTopicEmbedding((await createTestTopic({ user: user })).id, embedding)
 
-      const results = await searchTopicsByRssFeedItemEmbedding(item.id, 10, { readOnly: false })
+      const results = await searchTopicsByRssFeedItemEmbedding(item.id, 10)
       expect(results).toHaveLength(2)
     } finally {
       restore()
     }
+  })
+
+  it('executes on a caller transaction executor', async () => {
+    const user = await createTestUser()
+    const topic = await createTestTopic({ user: user })
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    const item = await createTestRssFeedItemWithUrl(feedId)
+
+    const embedding = makeRandomEmbedding()
+    await addDummyEmbeddingToRssFeedItem(item.id, { embedding })
+    await addMatchingTopicEmbedding(topic.id, embedding)
+
+    const results = await withTransactionOptions({}, transaction =>
+      searchTopicsByRssFeedItemEmbedding(item.id, 10, transaction),
+    )
+
+    expect(results.map(r => r.id)).toContain(topic.id)
   })
 })

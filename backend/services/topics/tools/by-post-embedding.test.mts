@@ -1,7 +1,12 @@
 import { expect, it, describe } from 'vitest'
 import { searchTopicsByPostEmbedding } from './by-post-embedding.mts'
-import { topicsWorkConfig } from '../work-limits.mts'
+import {
+  TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT,
+  TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX,
+  topicsWorkConfig,
+} from '../work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { runWithCapturedQueries } from '@voucha/test-helpers/explain-analyze'
 import {
   addDummyEmbeddingToPost,
   createTestUser,
@@ -9,6 +14,7 @@ import {
   createTestTopic,
   makeNearbyEmbedding,
   makeRandomEmbedding,
+  withTransactionOptions,
 } from '@voucha/test-helpers'
 import { updateTopicEmbeddingData } from '@voucha/test-helpers/entities/topics'
 import { createHash } from 'node:crypto'
@@ -113,7 +119,7 @@ describe('by-post-embedding', () => {
     expect(ids).toContain(destination.id)
   })
 
-  it('caps candidates at tools_semantic_topic_candidate_limit and supports primary reads', async () => {
+  it('caps candidates at tools_semantic_topic_candidate_limit', async () => {
     const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
       tools_semantic_topic_candidate_limit: 2,
     })
@@ -130,10 +136,56 @@ describe('by-post-embedding', () => {
       await addMatchingTopicEmbedding(t2.id, makeNearbyEmbedding(embedding, 0.02))
       await addMatchingTopicEmbedding(t3.id, makeNearbyEmbedding(embedding, 0.03))
 
-      const results = await searchTopicsByPostEmbedding(post.id, 10, { readOnly: false })
+      const results = await searchTopicsByPostEmbedding(post.id, 10)
       expect(results).toHaveLength(2)
     } finally {
       restore()
     }
+  })
+
+  it('clamps tools_semantic_topic_candidate_limit values above 250 in the SQL prefix', async () => {
+    const user = await createTestUser()
+    const post = await createTestPost({ user: user })
+
+    const restoreAtMax = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
+      tools_semantic_topic_candidate_limit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX,
+    })
+    try {
+      const atMax = await runWithCapturedQueries(() => searchTopicsByPostEmbedding(post.id, 10))
+      const searchQuery = atMax.queries.find(q => q.text.includes('searchTopicsByPostEmbedding'))
+      expect(searchQuery?.text).toContain(
+        `LIMIT LEAST(${TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX}, ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX})`,
+      )
+    } finally {
+      restoreAtMax()
+    }
+
+    const restoreAboveMax = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
+      tools_semantic_topic_candidate_limit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX + 100,
+    })
+    try {
+      const aboveMax = await runWithCapturedQueries(() => searchTopicsByPostEmbedding(post.id, 10))
+      const searchQuery = aboveMax.queries.find(q => q.text.includes('searchTopicsByPostEmbedding'))
+      expect(searchQuery?.text).toContain(
+        `LIMIT LEAST(${TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT}, ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX})`,
+      )
+    } finally {
+      restoreAboveMax()
+    }
+  })
+
+  it('executes on a caller transaction executor', async () => {
+    const user = await createTestUser()
+    const post = await createTestPost({ user: user })
+    const topic = await createTestTopic({ user: user })
+    const embedding = makeRandomEmbedding()
+    await addDummyEmbeddingToPost(post.id, { embedding })
+    await addMatchingTopicEmbedding(topic.id, makeNearbyEmbedding(embedding, 0.01))
+
+    const results = await withTransactionOptions({}, transaction =>
+      searchTopicsByPostEmbedding(post.id, 10, transaction),
+    )
+
+    expect(results.map(r => r.id)).toContain(topic.id)
   })
 })
