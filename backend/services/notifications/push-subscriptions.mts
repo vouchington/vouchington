@@ -31,10 +31,16 @@ export async function listWebPushSubscriptionsPage(
       subscription.user_agent, subscription.last_success_at, subscription.last_failure_at,
       subscription.created_at, subscription.updated_at
     FROM web_push_subscriptions subscription
-    INNER JOIN web_push_endpoint_owners owner
-      ON owner.user_id = subscription.user_id
-      AND owner.subscription_id = subscription.id
-      AND owner.endpoint = subscription.endpoint
+    -- Probe the 1-to-1 owner row per active subscription so PostgreSQL walks
+    -- idx_web_push_subs__user_id__id_desc in order instead of hash-joining or scanning deleted rows.
+    INNER JOIN LATERAL (
+      SELECT 1
+      FROM web_push_endpoint_owners owner
+      WHERE owner.user_id = subscription.user_id
+        AND owner.subscription_id = subscription.id
+        AND owner.endpoint = subscription.endpoint
+      LIMIT 1
+    ) active_owner ON true
     WHERE subscription.user_id = ${userId}
       AND subscription.deleted_at IS NULL`
   if (afterId) query.append(sql` AND subscription.id < ${afterId}`)

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
 import { listWebPushSubscriptionsPage } from '@services/notifications/push-subscriptions'
 import sql from 'sql-template-strings'
+import { partitionIndexLeaves } from '../partition-index-leaves.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 
@@ -52,21 +53,35 @@ export async function runWebPushSubscriptionCapacityScenario(): Promise<void> {
       .toSorted()
       .toReversed()
     assert.equal(expected.length, limit + 1)
+    const activeSubscriptionIndexes = await partitionIndexLeaves(
+      'idx_web_push_subs__user_id__id_desc',
+    )
     registerScenarioContract(scenario, {
       seededRows: {
         web_push_subscriptions: owners.length + inactiveGenerations,
         web_push_endpoint_owners: owners.length,
       },
       expectations: [
-        // Main can examine inactive generations and all active owners. https://github.com/vouchington/vouchington/issues/6584
         {
           kind: 'maxProcessedRows',
           relation: 'web_push_subscriptions',
-          max: limit + 1 + inactiveGenerations,
+          max: limit + 1,
           captureIndex: 0,
         },
         { kind: 'maxProcessedRows', relation: 'web_push_subscriptions', max: 1, captureIndex: 1 },
-        { kind: 'maxProcessedRows', relation: 'web_push_endpoint_owners', max: limit + 1 },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'web_push_endpoint_owners',
+          max: limit + 1,
+          captureIndex: 0,
+        },
+        { kind: 'maxProcessedRows', relation: 'web_push_endpoint_owners', max: 1, captureIndex: 1 },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 0, captureIndex: 0 },
+        { kind: 'usesIndexes', indexes: activeSubscriptionIndexes, anyOf: true },
+        {
+          kind: 'usesIndexes',
+          indexes: ['web_push_endpoint_owners_user_id_subscription_id_key'],
+        },
       ],
     })
     await runAndCapture(

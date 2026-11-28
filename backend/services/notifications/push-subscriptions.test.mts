@@ -161,6 +161,49 @@ describe('web push endpoint ownership', () => {
     })
   })
 
+  it('paginates only current active generations in descending id order across retired and transferred endpoints', async () => {
+    const [user, otherUser] = await Promise.all([createTestUserDirect(), createTestUserDirect()])
+    const keptEndpoints = Array.from(
+      { length: 4 },
+      () => `https://push.example.test/${crypto.randomUUID()}`,
+    )
+    const deletedEndpoint = `https://push.example.test/${crypto.randomUUID()}`
+    const transferredEndpoint = `https://push.example.test/${crypto.randomUUID()}`
+
+    // Create a retired generation via renewal, a deleted subscription, and a transferred endpoint.
+    const retired = await upsertWebPushSubscription(input(user.id, keptEndpoints[0]!))
+    const active0 = await upsertWebPushSubscription(input(user.id, keptEndpoints[0]!))
+    const deleted = await upsertWebPushSubscription(input(user.id, deletedEndpoint))
+    await expect(deleteWebPushSubscription(user.id, deleted.id)).resolves.toBe(true)
+    const active1 = await upsertWebPushSubscription(input(user.id, keptEndpoints[1]!))
+    const transferredOut = await upsertWebPushSubscription(input(user.id, transferredEndpoint))
+    await upsertWebPushSubscription(input(otherUser.id, transferredEndpoint))
+    const active2 = await upsertWebPushSubscription(input(user.id, keptEndpoints[2]!))
+    const active3 = await upsertWebPushSubscription(input(user.id, keptEndpoints[3]!))
+
+    const expectedIds = [active0.id, active1.id, active2.id, active3.id].toSorted().toReversed()
+
+    const page1 = await listWebPushSubscriptionsPage(user.id, { limit: 2 })
+    expect(page1.results.map(row => row.id)).toEqual(expectedIds.slice(0, 2))
+    expect(page1.page_info.has_next_page).toBe(true)
+    expect(page1.page_info.start_cursor).not.toBeNull()
+    expect(page1.page_info.end_cursor).not.toBeNull()
+
+    const page2 = await listWebPushSubscriptionsPage(user.id, {
+      limit: 2,
+      after: page1.page_info.end_cursor!,
+    })
+    expect(page2.results.map(row => row.id)).toEqual(expectedIds.slice(2, 4))
+    expect(page2.page_info.has_next_page).toBe(false)
+    expect(page2.page_info.end_cursor).toBeNull()
+
+    const singlePage = await listWebPushSubscriptionsPage(user.id, { limit: 10 })
+    expect(singlePage.results.map(row => row.id)).toEqual(expectedIds)
+    expect(singlePage.results.map(row => row.id)).not.toContain(retired.id)
+    expect(singlePage.results.map(row => row.id)).not.toContain(deleted.id)
+    expect(singlePage.results.map(row => row.id)).not.toContain(transferredOut.id)
+  })
+
   it('rejects a deferred owner/subscription mismatch', async () => {
     const user = await createTestUserDirect()
     const subscription = await upsertWebPushSubscription(
