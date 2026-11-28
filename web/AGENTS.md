@@ -2,8 +2,7 @@
 
 - Load skills: `voucha-brand`, `react-app-structure`, `react-rules`, `http-api-design`.
 - Product contracts: [requirements index](../docs/requirements/README.md). Never commit screenshots.
-- Browser config uses runtime public bootstrap (`IMAGE_ORIGIN` pattern), never new Docker build
-  args or `NEXT_PUBLIC_*` values.
+- Browser config uses the runtime public bootstrap (`IMAGE_ORIGIN` pattern).
 - The Cloudflare Worker alone owns HTTP caching; Next.js never emits `Cache-Control`.
 - Never display raw `topic.name` for RSS-feed topics: stored names contain identity URLs. UI uses
   `getTopicDisplayName(topic, { feedType? })`/`getTopicDisplayTitle(topic)`; SEO title/JSON-LD use
@@ -25,8 +24,7 @@ Generic React rules: load `react-app-structure`; identifiers and URLs: `http-api
 
 ## Identifiers
 
-- URLs use slugs or natural keys, never UUIDs. Slug routes still accept the entity's UUID and
-  permanently redirect it to the slug URL; keep that fallback, never remove it.
+- Slug routes keep the entity's UUID fallback; never remove it.
 - Add to `web-id-route-segment-allowlist.mts` only for an entity with no unique natural key, and
   label its pages from facts.
 - A user without a username falls back to display name, then a deleted-user label.

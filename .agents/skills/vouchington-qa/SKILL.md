@@ -21,7 +21,7 @@ with a reason, not ❌.
 
 Open tabs with `tabs_context_mcp` then `tabs_create_mcp`; never reuse tab IDs from a prior session.
 
-File only independently verified ❌ product bugs through `jong-skills:github-issue`; search first. Do not file
+File only independently verified ❌ product bugs through `ratchet-github:github-issue`; search first. Do not file
 skipped cells, empty data, or 📄 unless the mismatch is itself a docs bug.
 
 ## Local
@@ -87,7 +87,7 @@ never gated).
 Logs Insights, DLQ sampling, Sentry fallback). Correlate by `x-request-id` / JSON `request_id`
 ([error handling](../../../docs/overview/architecture/error-handling.md)); never dump unbounded log pages. A
 user-visible 5xx or silent failure with no CloudWatch line and no Sentry event is a missing log: do not edit
-backend or web mid-QA; file it via `jong-skills:github-issue` or follow up after the run. Expected 4xx stays
+backend or web mid-QA; file it via `ratchet-github:github-issue` or follow up after the run. Expected 4xx stays
 suppressed.
 
 **Database reset.** No Vouchington workflow exists. Use the "Staging database reset" step of the first-deploy

@@ -32,9 +32,7 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
   registry rather than adding a queue. Pause, retry, and stats are per domain, and pausing is a
   domain-control database field, not `Queue.pause()`
   ([#2855](https://github.com/vouchington/vouchington/issues/2855)).
-- Never throw `RateLimitError` or call `worker.rateLimit()` from a shared worker; defer with
-  `job.rateLimitGroup` or `job.moveToDelayed`. Classify external 429 and `Retry-After` through
-  `@modules/queue-errors`.
+- Classify external 429 and `Retry-After` through `@modules/queue-errors`.
 - Every shared-queue job sets a domain-prefixed `ordering` key. Its `concurrency` is a global cap
   read from DynamicConfig, never derived from `workerConcurrency`.
 - A cap that must survive deferral is a token-owned Valkey lease released before `moveToDelayed`
@@ -62,15 +60,11 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
   contracts in [`JOB-REPLAYABILITY.md`](../../../docs/requirements/platform/JOB-REPLAYABILITY.md).
 - Terminal recovery paths follow
   [job replayability](../../../docs/requirements/platform/JOB-REPLAYABILITY.md#rules-for-new-jobs).
-- MUST NOT run several sweeps, stages, or phases in one job; give each its own job name, cursor,
-  cap, retry policy, and failure boundary. Never share a mutable budget, tally, error list, or
-  cursor map across stages; bound load through the queue's ordering lane and concurrency.
 
 ## Double requests, billing, and mail
 
-- Re-read the entity's state in the PostgreSQL primary when the job starts, use stable job or
-  deduplication IDs, and pass provider idempotency keys. Write the result and the state marking it
-  done in one transaction.
+- Re-read the entity's state in the PostgreSQL primary when the job starts and pass provider
+  idempotency keys.
 - Billing, telemetry, and analytics are reporting only: record them as each request happens, but
   never read them at runtime to decide, gate, or deduplicate work, and never add a reservation key,
   receipt ledger, or "may have been billed" state for paid calls.
@@ -85,12 +79,10 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
 
 ## Tests and transition matrices
 
-- Test service behavior with real PostgreSQL, Valkey, and GlideMQ; never mock internal queues,
-  workers, services, or data stores. Find an enqueued job with `searchJobs` or by id, not
-  `getJobs('waiting')`; see [GlideMQ testing](../../../docs/development/testing/backend/glide-mq-testing.md).
+- Never mock internal queues, workers, services, or data stores; see
+  [GlideMQ testing](../../../docs/development/testing/backend/glide-mq-testing.md).
 - Effectful worker/RPC operations ship a filled-in transition matrix in their owning README
   (`glide-mq` skill, references/transition-matrix.md). Financial (Stripe) operations also fill
   in the [financial variant](../../../docs/checklists/reference-financial-stripe-variant.md).
 
-For sweeps and cleanup jobs, apply the
-[bounded-iteration skill](https://github.com/jonathanong/harness-plugins/blob/main/skills/bounded-iteration/SKILL.md).
+For sweeps and cleanup jobs, apply the `bounded-iteration` skill.
