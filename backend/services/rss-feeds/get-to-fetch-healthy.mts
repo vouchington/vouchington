@@ -61,7 +61,6 @@ export async function getRssFeedsHealthy(
 
   return readRssFeedDispatchLane<string | null>({
     queryName: 'getRssFeedsHealthy',
-    countQueryName: 'countSkippedHealthyRssFeeds',
     lane,
     priorityGroup: lane <= 5 ? 1 : 2,
     limit,
@@ -72,16 +71,6 @@ export async function getRssFeedsHealthy(
     walkWhere: HEALTHY_WALK_WHERE,
     walkParams: [tier, upperLastSucceededAt, lowerLastSucceededAt, lowerId, throughId],
     nextLaneCursor,
-    buildResumeWalk: lastRow => ({
-      where: HEALTHY_WALK_WHERE,
-      params: [
-        tier,
-        upperLastSucceededAt,
-        lastRow ? (lastRow.raw_cursor_ts ?? '-infinity') : lowerLastSucceededAt,
-        lastRow ? lastRow.raw_id : lowerId,
-        throughId,
-      ],
-    }),
     buildCursor: row => ({
       lane,
       afterId: row.raw_id,

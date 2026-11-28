@@ -44,7 +44,6 @@ export async function getRssFeedsFailing(
 
   return readRssFeedDispatchLane<string>({
     queryName: 'getRssFeedsFailing',
-    countQueryName: 'countSkippedFailingRssFeeds',
     lane: FAILING_DISPATCH_LANE,
     priorityGroup: 1,
     limit,
@@ -57,14 +56,6 @@ export async function getRssFeedsFailing(
     nextLaneCursor: {
       nextCursor: { lane: FAILING_DISPATCH_LANE + 1, afterId: NIL_UUID, throughId },
     },
-    buildResumeWalk: lastRow =>
-      buildFailingWalk(
-        retryCutoff,
-        throughId,
-        lastRow
-          ? { afterLastFailedAt: lastRow.raw_cursor_ts, afterId: lastRow.raw_id }
-          : initialAfter,
-      ),
     buildCursor: row => ({
       lane: FAILING_DISPATCH_LANE,
       afterId: row.raw_id,

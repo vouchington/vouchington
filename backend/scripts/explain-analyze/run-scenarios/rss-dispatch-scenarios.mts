@@ -119,11 +119,15 @@ export async function runRssDispatchScenarios(): Promise<void> {
 
 function makeIndexedLaneExpectations(index: string, queryContains: string) {
   return [
-    { kind: 'maxProcessedRows' as const, relation: 'rss_feed_fetch_states', max: 32 },
-    { kind: 'maxProcessedRows' as const, relation: 'rss_feeds', max: 32 },
-    { kind: 'maxProcessedRows' as const, relation: 'mv_rss_feed_crawl_tiers', max: 32 },
-    { kind: 'maxProcessedRows' as const, relation: 'urls', max: 32 },
-    { kind: 'maxProcessedRows' as const, relation: 'url_hostnames', max: 32 },
+    { kind: 'maxProcessedRows' as const, relation: 'rss_feed_fetch_states', max: 26 },
+    { kind: 'maxProcessedRows' as const, relation: 'rss_feeds', max: 26 },
+    { kind: 'maxProcessedRows' as const, relation: 'mv_rss_feed_crawl_tiers', max: 26 },
+    { kind: 'maxProcessedRows' as const, relation: 'urls', max: 26 },
+    { kind: 'maxProcessedRows' as const, relation: 'url_hostnames', max: 26 },
+    { kind: 'noSeqScan' as const, relation: 'rss_feed_fetch_states', queryContains },
+    { kind: 'noSeqScan' as const, relation: 'rss_feeds', queryContains },
+    { kind: 'noSeqScan' as const, relation: 'urls', queryContains },
+    { kind: 'noSeqScan' as const, relation: 'url_hostnames', queryContains },
     { kind: 'usesIndexes' as const, indexes: [index], noSort: true, queryContains },
     { kind: 'usesIndexes' as const, indexes: ['rss_feeds_pkey'], queryContains },
     { kind: 'usesIndexes' as const, indexes: ['urls_pkey'], queryContains },
@@ -159,11 +163,15 @@ function registerRssDispatchContracts(): void {
   registerScenarioContract('rss-feeds-to-fetch-full-dispatch', {
     allowEmptyResult: true,
     expectations: [
-      { kind: 'maxProcessedRows', relation: 'rss_feed_fetch_states', max: 128 },
-      { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 128 },
-      { kind: 'maxProcessedRows', relation: 'mv_rss_feed_crawl_tiers', max: 128 },
-      { kind: 'maxProcessedRows', relation: 'urls', max: 128 },
-      { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 128 },
+      { kind: 'maxProcessedRows', relation: 'rss_feed_fetch_states', max: 101 },
+      { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 101 },
+      { kind: 'maxProcessedRows', relation: 'mv_rss_feed_crawl_tiers', max: 101 },
+      { kind: 'maxProcessedRows', relation: 'urls', max: 101 },
+      { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 101 },
+      { kind: 'noSeqScan', relation: 'rss_feed_fetch_states' },
+      { kind: 'noSeqScan', relation: 'rss_feeds' },
+      { kind: 'noSeqScan', relation: 'urls' },
+      { kind: 'noSeqScan', relation: 'url_hostnames' },
       {
         kind: 'usesIndexes',
         indexes: ['idx_rss_feed_fetch_states__healthy_fetch_due'],
