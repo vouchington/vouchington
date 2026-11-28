@@ -29,14 +29,18 @@ export async function getPostIdsByUrlIds(
   const linkPostEligibility = sql`posts.post_type = 'link' AND `.append(eligibilityFilter)
 
   const query = sql`/* getPostIdsByUrlIds */
-    WITH canonical_urls AS (
-      SELECT DISTINCT input.id AS origin_url_id, input.id
-      FROM unnest(${urlIds}::uuid[]) AS input(id)
-      UNION ALL
-      SELECT id AS origin_url_id, canonical_url_id AS id
+    WITH canonical_aliases AS (
+      SELECT id AS origin_url_id, canonical_url_id
       FROM urls
       WHERE id = ANY(${urlIds}::uuid[])
         AND canonical_url_id IS NOT NULL
+    ),
+    canonical_urls AS (
+      SELECT DISTINCT input.id AS origin_url_id, input.id
+      FROM unnest(${urlIds}::uuid[]) AS input(id)
+      UNION ALL
+      SELECT origin_url_id, canonical_url_id AS id
+      FROM canonical_aliases
     ),
     relation_posts AS (
       SELECT
@@ -69,14 +73,12 @@ export async function getPostIdsByUrlIds(
     .append(sql`
       UNION ALL
       SELECT
-        origin.id AS origin_url_id,
+        origin.origin_url_id,
         posts.id AS post_id
-      FROM urls origin
+      FROM canonical_aliases origin
       INNER JOIN posts ON posts.url_id = origin.canonical_url_id
       INNER JOIN posts root_post ON root_post.id = COALESCE(posts.root_post_id, posts.id)
-      WHERE origin.id = ANY(${urlIds}::uuid[])
-        AND origin.canonical_url_id IS NOT NULL
-        AND `)
+      WHERE `)
     .append(linkPostEligibility)
 
   query.append(sql`

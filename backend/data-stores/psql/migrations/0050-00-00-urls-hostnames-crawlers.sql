@@ -761,6 +761,11 @@ CREATE INDEX IF NOT EXISTS idx_urls__canonical_url_id__id
   ON urls (canonical_url_id, id)
   WHERE canonical_url_id IS NOT NULL;
 
+-- Forward lookup from requested URL ids to their canonical targets (getPostIdsByUrlIds).
+CREATE INDEX IF NOT EXISTS idx_urls__id__canonical_url_id
+  ON urls (id) INCLUDE (canonical_url_id)
+  WHERE canonical_url_id IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_urls__media_type_id
   ON urls (media_type_id)
   WHERE media_type_id IS NOT NULL;
