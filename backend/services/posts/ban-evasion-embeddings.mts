@@ -103,7 +103,6 @@ export async function rearmNextPostBanEvasionEmbedding(
 export async function markEnqueuedPostBanEvasionEmbeddings(
   rows: Array<{ post_id: string; input_sha256: Buffer }>,
 ): Promise<void> {
-  if (rows.length === 0) return
   const postIds = rows.map(row => row.post_id)
   const inputSha256s = rows.map(row => row.input_sha256)
 
@@ -113,7 +112,7 @@ export async function markEnqueuedPostBanEvasionEmbeddings(
     SET ban_evasion_post_embedding_input_sha256 = enqueued.input_sha256
     FROM unnest(${postIds}::uuid[], ${inputSha256s}::bytea[]) AS enqueued(post_id, input_sha256)
     WHERE p.id = enqueued.post_id
-      -- Keep p.id = ANY(...) as a base restriction so the planner seeks posts_pkey instead of the input_sha256 index.
+      -- Semantically redundant with p.id = enqueued.post_id; kept only to steer the planner onto posts_pkey.
       AND p.id = ANY(${postIds}::uuid[])
       AND p.bedrock_nova_multimodal_v1_input_sha256 = enqueued.input_sha256
       AND p.bedrock_nova_multimodal_v1_content_sha256 = enqueued.input_sha256

@@ -128,7 +128,6 @@ describe('enqueued post ban-evasion embeddings', () => {
       tokens: 1,
     })
 
-    await markEnqueuedPostBanEvasionEmbeddings([])
     await markEnqueuedPostBanEvasionEmbeddings([
       { post_id: staleInputId, input_sha256: sharedHash },
       { post_id: matchingIdB, input_sha256: sharedHash },
