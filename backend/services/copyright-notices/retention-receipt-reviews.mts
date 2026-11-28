@@ -46,7 +46,8 @@ async function sweepReceiptReviewPage(
     ORDER BY review_retirement_check_at, reviewed_at, id
     LIMIT ${batchSize} FOR UPDATE SKIP LOCKED`,
   )
-  if (candidates.length === 0) {
+  const firstCandidate = candidates[0]
+  if (!firstCandidate) {
     await transaction.commit()
     return { scanned: 0, retired: 0 }
   }
@@ -55,6 +56,12 @@ async function sweepReceiptReviewPage(
   await transaction(sql`/* enableCopyrightReceiptReviewRetirement */
     SELECT set_config('app.copyright_receipt_review_retirement', 'on', true)`)
   const ids = candidates.map(candidate => candidate.id)
+  let minId = firstCandidate.id
+  let maxId = firstCandidate.id
+  for (const id of ids) {
+    if (id < minId) minId = id
+    if (id > maxId) maxId = id
+  }
   // Children first, in their own statement: the hold trigger must still see the final review facts.
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
@@ -89,9 +96,8 @@ async function sweepReceiptReviewPage(
       FROM fn_copyright_receipt_review_retirement_eligible(receipt.id) AS may_retire
     )
     WHERE receipt.id = ANY(${ids}::uuid[])
-      AND receipt.review_decision IS NOT NULL
-      AND receipt.review_retirement_check_at <= ${candidateBefore}
-      AND receipt.reviewed_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
+      AND receipt.id >= ${minId}::uuid
+      AND receipt.id <= ${maxId}::uuid
     RETURNING receipt.review_decision IS NULL AS retired`)
   await transaction.commit()
   return { scanned: candidates.length, retired: rows.filter(row => row.retired).length }
