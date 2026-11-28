@@ -33,14 +33,19 @@ export async function activateLateCopyrightLegalHoldRestrictions(
     }>(sql`
       /* activateLateCopyrightLegalHoldRestrictions */
       WITH prior AS (
-        SELECT DISTINCT ON (r.copyright_notice_target_id)
-          r.copyright_notice_target_id, r.authorizing_assessment_id,
-          r.copyright_notice_submission_id, r.is_authorizing_assessment_automated
-        FROM copyright_restrictions r
-        WHERE r.copyright_notice_target_id = ANY(${chunk}::uuid[])
-          AND r.lifted_at IS NOT NULL
-          AND r.lifted_at >= ${receivedAt}
-        ORDER BY r.copyright_notice_target_id, r.imposed_at DESC, r.id DESC
+        SELECT restriction.copyright_notice_target_id, restriction.authorizing_assessment_id,
+          restriction.copyright_notice_submission_id, restriction.is_authorizing_assessment_automated
+        FROM unnest(${chunk}::uuid[]) AS input_target(target_id)
+        CROSS JOIN LATERAL (
+          SELECT r.copyright_notice_target_id, r.authorizing_assessment_id,
+            r.copyright_notice_submission_id, r.is_authorizing_assessment_automated
+          FROM copyright_restrictions r
+          WHERE r.copyright_notice_target_id = input_target.target_id
+            AND r.lifted_at IS NOT NULL
+            AND r.lifted_at >= ${receivedAt}
+          ORDER BY r.imposed_at DESC, r.id DESC
+          LIMIT 1
+        ) restriction
         LIMIT ${batchSize}
       ), inserted AS (
         INSERT INTO copyright_restrictions (
@@ -53,15 +58,18 @@ export async function activateLateCopyrightLegalHoldRestrictions(
               ELSE NULL END,
             prior.is_authorizing_assessment_automated, CURRENT_TIMESTAMP, NULL, NULL, NULL, NULL
         FROM prior JOIN copyright_notice_targets target ON target.id = prior.copyright_notice_target_id
+        -- Planner hint: semantically redundant with the prior join; keeps Index Only Scan on copyright_notice_targets_pkey.
         WHERE target.id = ANY(${chunk}::uuid[])
         ORDER BY target.id ASC NULLS LAST
         LIMIT ${batchSize}
         ON CONFLICT (copyright_notice_target_id) WHERE lifted_at IS NULL DO NOTHING
         RETURNING id, copyright_notice_target_id
       ), active_restrictions AS (
+        -- Disjoint arms: inserted only returns targets without a pre-existing active row, and the
+        -- second arm reads the pre-statement snapshot (which cannot see newly inserted rows).
         SELECT inserted.id, inserted.copyright_notice_target_id
         FROM inserted
-        UNION
+        UNION ALL
         (
           SELECT r.id, r.copyright_notice_target_id
           FROM copyright_restrictions r

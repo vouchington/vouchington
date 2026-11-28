@@ -38,8 +38,11 @@ export async function recoverMissingDecisionAssessments(
           JOIN copyright_notice_submissions submission
             ON submission.id = intake.copyright_notice_submission_id
           WHERE review.is_accepted
-            AND submission.current_assessment_identity_id IS NULL
-            AND (${afterId}::uuid IS NULL OR submission.id > ${afterId}::uuid)`
+            AND submission.current_assessment_identity_id IS NULL`
+  if (afterId !== null)
+    candidateQuery.append(
+      sql` AND submission.id > ${afterId}::uuid AND intake.copyright_notice_submission_id > ${afterId}::uuid`,
+    )
   if (options.ids !== undefined)
     candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
   candidateQuery.append(sql`
@@ -57,8 +60,8 @@ export async function recoverMissingDecisionAssessments(
             ON submission.copyright_notice_id = link.copyright_notice_id
             AND submission.kind = 'notice'
           WHERE receipt.review_decision = 'approved'
-            AND submission.current_assessment_identity_id IS NULL
-            AND (${afterId}::uuid IS NULL OR submission.id > ${afterId}::uuid)`)
+            AND submission.current_assessment_identity_id IS NULL`)
+  if (afterId !== null) candidateQuery.append(sql` AND submission.id > ${afterId}::uuid`)
   if (options.ids !== undefined)
     candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
   candidateQuery.append(sql`
