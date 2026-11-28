@@ -216,4 +216,65 @@ describe('getModeratorWorkload', () => {
       }),
     )
   })
+
+  it('merges mid-day firstPartial live actions, completed global rollups, and today for global scope', async () => {
+    const actor = await createTestUser()
+    const community = await insertTestCommunity({ createdById: actor.id })
+    const now = new Date()
+    now.setUTCHours(12, 0, 0, 0)
+    const start = new Date(now)
+    start.setUTCDate(start.getUTCDate() - 7)
+    const firstPartialActionAt = new Date(start.getTime() + 60_000)
+    const completedDay = new Date(start)
+    completedDay.setUTCDate(completedDay.getUTCDate() + 1)
+    completedDay.setUTCHours(0, 0, 0, 0)
+    const todayActionAt = new Date(now)
+    todayActionAt.setUTCHours(8, 0, 0, 0)
+
+    await insertTestReportingRemovalsBefore(actor.id, community.id, start)
+    await Promise.all([
+      insertTestModeratorAction({
+        actorId: actor.id,
+        communityId: community.id,
+        occurredAt: firstPartialActionAt,
+        actionType: 'ban',
+      }),
+      insertTestModeratorAction({
+        actorId: actor.id,
+        communityId: community.id,
+        occurredAt: todayActionAt,
+        actionType: 'approve',
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: start.toISOString().slice(0, 10),
+        communityId: null,
+        actorUserId: actor.id,
+        actionType: 'remove',
+        count: 50_000,
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: completedDay.toISOString().slice(0, 10),
+        communityId: null,
+        actorUserId: actor.id,
+        actionType: 'warn',
+        count: 100_000,
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: completedDay.toISOString().slice(0, 10),
+        communityId: community.id,
+        actorUserId: actor.id,
+        actionType: 'warn',
+        count: 500_000,
+      }),
+    ])
+
+    const globalWorkload = await getModeratorWorkload(start, { type: 'global' }, now)
+    expect(globalWorkload.moderators.find(entry => entry.actor_user_id === actor.id)).toEqual(
+      expect.objectContaining({
+        actor_user_id: actor.id,
+        total: 100_002,
+        counts: { approve: 1, ban: 1, warn: 100_000 },
+      }),
+    )
+  })
 })

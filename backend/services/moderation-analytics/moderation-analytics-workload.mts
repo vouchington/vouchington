@@ -55,26 +55,16 @@ function workloadProjectionSql(limitParam: '$8' | '$9'): string {
 }
 
 const COMMUNITY_WORKLOAD_SQL = `/* getModerationModeratorWorkload */
-    WITH live_actions AS (
-      SELECT ma.actor_user_id, ma.action_type, ma.created_at
-      FROM moderator_actions ma
-      WHERE ma.community_id = $1::uuid
-        AND ma.id >= $2::uuid
-        AND ma.id < $3::uuid
-        AND ma.action_type = ANY($5::moderator_action_types[])
-      UNION ALL
-      SELECT ma.actor_user_id, ma.action_type, ma.created_at
-      FROM moderator_actions ma
-      WHERE ma.community_id = $1::uuid
-        AND ma.id >= $4::uuid
-        AND ma.action_type = ANY($5::moderator_action_types[])
-    ), facts AS (
+    WITH facts AS (
       SELECT ma.actor_user_id, ma.action_type::TEXT AS action_type,
         (ma.created_at AT TIME ZONE 'UTC')::DATE AS day,
         COUNT(*) AS count
-      FROM live_actions ma
+      FROM moderator_actions ma
       JOIN users u ON u.id = ma.actor_user_id
-      WHERE u.username IS NULL OR NOT (u.username = ANY($6::text[]))
+      WHERE ma.community_id = $1::uuid
+        AND ((ma.id >= $2::uuid AND ma.id < $3::uuid) OR ma.id >= $4::uuid)
+        AND ma.action_type = ANY($5::moderator_action_types[])
+        AND (u.username IS NULL OR NOT (u.username = ANY($6::text[])))
       GROUP BY ma.actor_user_id, ma.action_type, day
       UNION ALL
       SELECT totals.actor_user_id, totals.action_type::TEXT, totals.day, totals.count
@@ -88,24 +78,15 @@ const COMMUNITY_WORKLOAD_SQL = `/* getModerationModeratorWorkload */
     )${workloadProjectionSql('$9')}`
 
 const GLOBAL_WORKLOAD_SQL = `/* getModerationModeratorWorkload */
-    WITH live_actions AS (
-      SELECT ma.actor_user_id, ma.action_type, ma.created_at
-      FROM moderator_actions ma
-      WHERE ma.id >= $1::uuid
-        AND ma.id < $2::uuid
-        AND ma.action_type = ANY($4::moderator_action_types[])
-      UNION ALL
-      SELECT ma.actor_user_id, ma.action_type, ma.created_at
-      FROM moderator_actions ma
-      WHERE ma.id >= $3::uuid
-        AND ma.action_type = ANY($4::moderator_action_types[])
-    ), facts AS (
+    WITH facts AS (
       SELECT ma.actor_user_id, ma.action_type::TEXT AS action_type,
         (ma.created_at AT TIME ZONE 'UTC')::DATE AS day,
         COUNT(*) AS count
-      FROM live_actions ma
+      FROM moderator_actions ma
       JOIN users u ON u.id = ma.actor_user_id
-      WHERE u.username IS NULL OR NOT (u.username = ANY($5::text[]))
+      WHERE ((ma.id >= $1::uuid AND ma.id < $2::uuid) OR ma.id >= $3::uuid)
+        AND ma.action_type = ANY($4::moderator_action_types[])
+        AND (u.username IS NULL OR NOT (u.username = ANY($5::text[])))
       GROUP BY ma.actor_user_id, ma.action_type, day
       UNION ALL
       SELECT totals.actor_user_id, totals.action_type::TEXT, totals.day, totals.count

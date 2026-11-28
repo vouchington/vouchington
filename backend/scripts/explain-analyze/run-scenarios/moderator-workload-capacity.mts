@@ -11,6 +11,7 @@ import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 const LEADERBOARD_SIZE = 10
 const ACTORS = 60
+// Matches the 7 inclusive UTC days seeded in seedModeratorWorkload ('2024-05-15'..'2024-05-21').
 const COMPLETED_DAYS = 7
 const OTHER_COMMUNITIES = 10
 const LIVE_INSTANT = new Date('2024-05-22T08:00:00.000Z')
