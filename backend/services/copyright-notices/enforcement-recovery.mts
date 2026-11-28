@@ -21,14 +21,16 @@ export async function recoverMissingDecisionAssessments(
     'Invalid decision assessment cursor',
   )
   await using transaction = await beginTransaction()
+  // Unique indexes enforce 1-to-1 per submission.id in each arm:
+  // arm 1 via uq_copyright_notice_form_intake_reviews__intake_id and uq_copyright_notice_form_intakes__submission_id;
+  // arm 2 via idx_copyright_notice_email_intake_notice_links__initial_case and copyright_notice_email_intake_receipts_pkey.
   const candidateQuery = sql`/* recoverMissingCopyrightDecisionAssessments */
     WITH candidate_page AS (
       SELECT DISTINCT ON (submission_id)
         submission_id, copyright_notice_id, assessed_by_id, screening_id
       FROM (
         (
-          SELECT DISTINCT ON (submission.id)
-            submission.id AS submission_id, submission.copyright_notice_id,
+          SELECT submission.id AS submission_id, submission.copyright_notice_id,
             review.reviewed_by_id AS assessed_by_id, NULL::uuid AS screening_id, 1 AS priority
           FROM copyright_notice_form_intake_reviews review
           JOIN copyright_notice_form_intakes intake
@@ -41,13 +43,12 @@ export async function recoverMissingDecisionAssessments(
   if (options.ids !== undefined)
     candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
   candidateQuery.append(sql`
-          ORDER BY submission.id ASC, review.id ASC
+          ORDER BY submission.id ASC
           LIMIT ${limit + 1}
         )
         UNION ALL
         (
-          SELECT DISTINCT ON (submission.id)
-            submission.id AS submission_id, submission.copyright_notice_id,
+          SELECT submission.id AS submission_id, submission.copyright_notice_id,
             receipt.reviewed_by_id AS assessed_by_id, NULL::uuid AS screening_id, 2 AS priority
           FROM copyright_notice_email_intake_receipts receipt
           JOIN copyright_notice_email_intake_notice_links link
@@ -61,7 +62,7 @@ export async function recoverMissingDecisionAssessments(
   if (options.ids !== undefined)
     candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
   candidateQuery.append(sql`
-          ORDER BY submission.id ASC, receipt.id ASC
+          ORDER BY submission.id ASC
           LIMIT ${limit + 1}
         )
       ) durable_decisions
