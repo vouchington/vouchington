@@ -3,7 +3,10 @@ import { SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT } from '@services/rss-feed-items/work
 import { TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT } from '@services/topics/work-limits'
 import { describe, expect, it } from 'vitest'
 import { assertSemanticRssSearchPlan } from './semantic-rss.mts'
-import { assertToolsSemanticTopicSearchPlan } from './tools-semantic-topic.mts'
+import {
+  assertToolsSemanticTopicSearchPlan,
+  TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT,
+} from './tools-semantic-topic.mts'
 
 function buildPlanResult(
   overrides: {
@@ -118,7 +121,10 @@ describe('tools semantic topic search plan gate', () => {
         assertToolsSemanticTopicSearchPlan(
           buildPlanResult({
             scenarioId,
-            candidateNode: lateralCandidate(TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT, 2),
+            candidateNode: lateralCandidate(
+              TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT,
+              TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT,
+            ),
           }),
         ),
       ).not.toThrow()
@@ -126,10 +132,15 @@ describe('tools semantic topic search plan gate', () => {
         assertToolsSemanticTopicSearchPlan(
           buildPlanResult({
             scenarioId,
-            candidateNode: lateralCandidate(TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT, 3),
+            candidateNode: lateralCandidate(
+              TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT,
+              TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT + 1,
+            ),
           }),
         ),
-      ).toThrow(`processed ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + 3} rows from topics`)
+      ).toThrow(
+        `processed ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT + 1} rows from topics`,
+      )
     },
   )
 

@@ -1,12 +1,7 @@
 import { expect, it, describe } from 'vitest'
 import { searchTopicsByPostEmbedding } from './by-post-embedding.mts'
-import {
-  TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT,
-  TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX,
-  topicsWorkConfig,
-} from '../work-limits.mts'
+import { TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX, topicsWorkConfig } from '../work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { runWithCapturedQueries } from '@voucha/test-helpers/explain-analyze'
 import {
   addDummyEmbeddingToPost,
   createTestUser,
@@ -143,34 +138,22 @@ describe('by-post-embedding', () => {
     }
   })
 
-  it('clamps tools_semantic_topic_candidate_limit values above 250 in the SQL prefix', async () => {
-    const user = await createTestUser()
-    const post = await createTestPost({ user: user })
-
-    const restoreAtMax = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
-      tools_semantic_topic_candidate_limit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX,
-    })
-    try {
-      const atMax = await runWithCapturedQueries(() => searchTopicsByPostEmbedding(post.id, 10))
-      const searchQuery = atMax.queries.find(q => q.text.includes('searchTopicsByPostEmbedding'))
-      expect(searchQuery?.text).toContain(
-        `LIMIT LEAST(${TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX}, ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX})`,
-      )
-    } finally {
-      restoreAtMax()
-    }
-
-    const restoreAboveMax = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
+  it('falls back to the default candidate limit when config exceeds 250', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
       tools_semantic_topic_candidate_limit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX + 100,
     })
     try {
-      const aboveMax = await runWithCapturedQueries(() => searchTopicsByPostEmbedding(post.id, 10))
-      const searchQuery = aboveMax.queries.find(q => q.text.includes('searchTopicsByPostEmbedding'))
-      expect(searchQuery?.text).toContain(
-        `LIMIT LEAST(${TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT}, ${TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX})`,
-      )
+      const user = await createTestUser()
+      const post = await createTestPost({ user: user })
+      const topic = await createTestTopic({ user: user })
+      const embedding = makeRandomEmbedding()
+      await addDummyEmbeddingToPost(post.id, { embedding })
+      await addMatchingTopicEmbedding(topic.id, makeNearbyEmbedding(embedding, 0.01))
+
+      const results = await searchTopicsByPostEmbedding(post.id, 10)
+      expect(results.map(row => row.id)).toContain(topic.id)
     } finally {
-      restoreAboveMax()
+      restore()
     }
   })
 

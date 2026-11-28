@@ -62,9 +62,11 @@ async function runHnswSearchInTransaction<Row extends object>(
  * `plan_cache_mode = 'force_custom_plan'`.
  *
  * When given an active `TransactionQuery`, executes directly on the caller's connection and
- * transaction. When given pool-level `read` (default), `write`, or `query`, opens a short-lived
- * transaction on the corresponding pool (`readPool`, or `writePool` for `write`, `query`, or an
- * active `withPrimaryReads` scope) so the `set_config` parameters stay transaction-local.
+ * transaction inside a read-only `SAVEPOINT` rolled back on exit so `plan_cache_mode` and the
+ * `hnsw.*` settings do not persist to later queries in the caller's transaction. When given
+ * pool-level `read` (default), `write`, or `query`, opens a short-lived transaction on the
+ * corresponding pool (`readPool`, or `writePool` for `write`, `query`, or an active
+ * `withPrimaryReads` scope) so the `set_config` parameters stay transaction-local.
  */
 export async function readWithHnswSettings<Row extends object = Record<string, unknown>>(
   statement: SQLStatement,
@@ -72,7 +74,15 @@ export async function readWithHnswSettings<Row extends object = Record<string, u
   executor: QueryExecutor = read,
 ) {
   if (isTransactionQuery(executor)) {
-    return runHnswSearchInTransaction<Row>(executor, statement, settings)
+    await executor(sql`/* readWithHnswSettingsSavepoint */ SAVEPOINT hnsw_search_settings`)
+    try {
+      return await runHnswSearchInTransaction<Row>(executor, statement, settings)
+    } finally {
+      await executor(
+        sql`/* readWithHnswSettingsRestore */ ROLLBACK TO SAVEPOINT hnsw_search_settings`,
+      )
+      await executor(sql`/* readWithHnswSettingsRelease */ RELEASE SAVEPOINT hnsw_search_settings`)
+    }
   }
   const client = resolveHnswPool(executor)
   await using transaction = await beginTransaction({ client })

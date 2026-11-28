@@ -1,5 +1,8 @@
 import { withTransactionOptions } from '@voucha/test-helpers'
-import { createBoundedCursorSeriesInputForTest } from '@voucha/test-helpers/sql-query-inputs'
+import {
+  createBoundedCursorSeriesInputForTest,
+  createReadHnswSettingsProbeForTest,
+} from '@voucha/test-helpers/sql-query-inputs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HNSW_SEARCH_DEFAULT_SETTINGS, readWithHnswSettings } from './hnsw-search.mts'
 import { query, read, readPool, withPrimaryReads, write, writePool } from './runtime.mts'
@@ -61,20 +64,38 @@ describe('readWithHnswSettings pool and transaction routing', () => {
     expect(readConnect).not.toHaveBeenCalled()
   })
 
-  it('stays on the caller connection and transaction for an active TransactionQuery', async () => {
-    const result = await withTransactionOptions({}, async transaction => {
+  it('stays on the caller connection and restores HNSW settings after a TransactionQuery call', async () => {
+    type SettingsRow = {
+      plan_cache_mode: string | null
+      iterative_scan: string | null
+      ef_search: string | null
+      max_scan_tuples: string | null
+    }
+    const { before, during, after } = await withTransactionOptions({}, async transaction => {
       const readConnect = vi.spyOn(readPool, 'connect')
       const writeConnect = vi.spyOn(writePool, 'connect')
-      const rows = await readWithHnswSettings<{ id: number }>(
-        createBoundedCursorSeriesInputForTest(1),
+      const beforeResult = await transaction<SettingsRow>(createReadHnswSettingsProbeForTest())
+      const duringResult = await readWithHnswSettings<SettingsRow>(
+        createReadHnswSettingsProbeForTest(),
         HNSW_SEARCH_DEFAULT_SETTINGS,
         transaction,
       )
+      const afterResult = await transaction<SettingsRow>(createReadHnswSettingsProbeForTest())
       expect(readConnect).not.toHaveBeenCalled()
       expect(writeConnect).not.toHaveBeenCalled()
-      return rows
+      return {
+        before: beforeResult.rows[0],
+        during: duringResult.rows[0],
+        after: afterResult.rows[0],
+      }
     })
-    expect(result.rows).toEqual([{ id: 1 }])
+    expect(during).toEqual({
+      plan_cache_mode: 'force_custom_plan',
+      iterative_scan: HNSW_SEARCH_DEFAULT_SETTINGS['hnsw.iterative_scan'],
+      ef_search: HNSW_SEARCH_DEFAULT_SETTINGS['hnsw.ef_search'],
+      max_scan_tuples: HNSW_SEARCH_DEFAULT_SETTINGS['hnsw.max_scan_tuples'],
+    })
+    expect(after).toEqual(before)
   })
 
   it('rejects a bare QueryExecutor without a pool identity or transaction client', async () => {

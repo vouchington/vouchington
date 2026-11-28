@@ -3,6 +3,7 @@ import { searchTopicsByPostEmbedding } from '@services/topics/tools/by-post-embe
 import { searchTopicsByRssFeedItemEmbedding } from '@services/topics/tools/by-rss-feed-item-embedding'
 import { toolsSearchTopicsByEmbedding } from '@services/topics/tools/semantic'
 import { createHash } from 'node:crypto'
+import { TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT } from '../plan-custom/tools-semantic-topic.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedPostId, seedTopicId, seedUser } from '../run-support.mts'
 
@@ -66,6 +67,11 @@ async function withInactiveTopicsAtAnchor(
   )
   const inactiveIds = rows.map(row => row.id)
   try {
+    if (inactiveIds.length !== TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT) {
+      throw new Error(
+        `Expected ${TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT} inactive anchor topics, seeded ${inactiveIds.length}`,
+      )
+    }
     await run(inactiveIds)
   } finally {
     await write(`/* cleanupInactiveAnchorTopics */ DELETE FROM topics WHERE id = ANY($1::uuid[])`, [

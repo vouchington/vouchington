@@ -4,7 +4,7 @@ import { assertBoundedSemanticNearestPlan } from './semantic-nearest.mts'
 
 // One soft-deleted and one merged topic seeded at the scenario anchor to exercise the active-topic
 // filter inside semantic_nearest.
-const INACTIVE_ANCHOR_TOPIC_COUNT = 2
+export const TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT = 2
 
 const SCENARIO_CONFIG: Readonly<Record<string, { lateral: boolean; maxProcessed: number }>> = {
   'tools-topic-search-semantic': {
@@ -13,11 +13,11 @@ const SCENARIO_CONFIG: Readonly<Record<string, { lateral: boolean; maxProcessed:
   },
   'tools-topic-search-by-post-embedding': {
     lateral: true,
-    maxProcessed: TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + INACTIVE_ANCHOR_TOPIC_COUNT,
+    maxProcessed: TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT,
   },
   'tools-topic-search-by-rss-feed-item-embedding': {
     lateral: true,
-    maxProcessed: TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + INACTIVE_ANCHOR_TOPIC_COUNT,
+    maxProcessed: TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT + TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT,
   },
 }
 
