@@ -55,16 +55,25 @@ function workloadProjectionSql(limitParam: '$8' | '$9'): string {
 }
 
 const COMMUNITY_WORKLOAD_SQL = `/* getModerationModeratorWorkload */
-    WITH facts AS (
+    WITH live_actions AS (
+      SELECT ma.actor_user_id, ma.action_type, ma.created_at
+      FROM moderator_actions ma
+      WHERE ma.community_id = $1::uuid
+        AND ma.id >= $2::uuid AND ma.id < $3::uuid
+        AND ma.action_type = ANY($5::moderator_action_types[])
+      UNION ALL
+      SELECT ma.actor_user_id, ma.action_type, ma.created_at
+      FROM moderator_actions ma
+      WHERE ma.community_id = $1::uuid
+        AND ma.id >= $4::uuid
+        AND ma.action_type = ANY($5::moderator_action_types[])
+    ), facts AS (
       SELECT ma.actor_user_id, ma.action_type::TEXT AS action_type,
         (ma.created_at AT TIME ZONE 'UTC')::DATE AS day,
         COUNT(*) AS count
-      FROM moderator_actions ma
+      FROM live_actions ma
       JOIN users u ON u.id = ma.actor_user_id
-      WHERE ma.community_id = $1::uuid
-        AND ((ma.id >= $2::uuid AND ma.id < $3::uuid) OR ma.id >= $4::uuid)
-        AND ma.action_type = ANY($5::moderator_action_types[])
-        AND (u.username IS NULL OR NOT (u.username = ANY($6::text[])))
+      WHERE (u.username IS NULL OR NOT (u.username = ANY($6::text[])))
       GROUP BY ma.actor_user_id, ma.action_type, day
       UNION ALL
       SELECT totals.actor_user_id, totals.action_type::TEXT, totals.day, totals.count

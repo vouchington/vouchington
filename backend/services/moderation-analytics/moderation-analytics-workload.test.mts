@@ -95,19 +95,18 @@ describe('getModeratorWorkload', () => {
       insertTestCommunity({ createdById: owner.id }),
     ])
     const actors = await Promise.all(Array.from({ length: 12 }, () => createTestUser()))
-    const now = new Date()
-    now.setUTCHours(12, 0, 0, 0)
-    const start = new Date(now)
-    start.setUTCDate(start.getUTCDate() - 7)
-    start.setUTCHours(0, 0, 0, 0)
-    const completedDay = new Date(start)
-    completedDay.setUTCDate(completedDay.getUTCDate() + 1)
-    const completedDayKey = completedDay.toISOString().slice(0, 10)
-    const liveAt = new Date(now)
-    liveAt.setUTCHours(8, 0, 0, 0)
+    const {
+      now,
+      start,
+      completedDayKey,
+      beforeWindowDayKey,
+      atCompletedEndDayKey,
+      preWindowAt,
+      liveAt,
+    } = createFixedWorkloadWindow()
 
-    await Promise.all(
-      actors.flatMap((actor, index) => {
+    await Promise.all([
+      ...actors.flatMap((actor, index) => {
         const targetRollup = Math.floor(index / 2) + 1
         return [
           insertTestModeratorWorkloadDailyTotal({
@@ -138,7 +137,27 @@ describe('getModeratorWorkload', () => {
           }),
         ]
       }),
-    )
+      insertTestModeratorWorkloadDailyTotal({
+        day: beforeWindowDayKey,
+        communityId: targetCommunity.id,
+        actorUserId: actors[0]!.id,
+        actionType: 'warn',
+        count: 500,
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: atCompletedEndDayKey,
+        communityId: targetCommunity.id,
+        actorUserId: actors[0]!.id,
+        actionType: 'warn',
+        count: 500,
+      }),
+      insertTestModeratorAction({
+        actorId: actors[0]!.id,
+        communityId: targetCommunity.id,
+        occurredAt: preWindowAt,
+        actionType: 'remove',
+      }),
+    ])
 
     const workload = await getModeratorWorkload(
       start,
@@ -173,16 +192,7 @@ describe('getModeratorWorkload', () => {
   it('keeps the separate global rollup projection without counting community-scoped rollups', async () => {
     const actor = await createTestUser()
     const community = await insertTestCommunity({ createdById: actor.id })
-    const now = new Date()
-    now.setUTCHours(12, 0, 0, 0)
-    const start = new Date(now)
-    start.setUTCDate(start.getUTCDate() - 7)
-    start.setUTCHours(0, 0, 0, 0)
-    const completedDay = new Date(start)
-    completedDay.setUTCDate(completedDay.getUTCDate() + 1)
-    const completedDayKey = completedDay.toISOString().slice(0, 10)
-    const liveAt = new Date(now)
-    liveAt.setUTCHours(8, 0, 0, 0)
+    const { now, start, completedDayKey, liveAt } = createFixedWorkloadWindow()
 
     await Promise.all([
       insertTestModeratorWorkloadDailyTotal({
@@ -220,16 +230,8 @@ describe('getModeratorWorkload', () => {
   it('merges mid-day firstPartial live actions, completed global rollups, and today for global scope', async () => {
     const actor = await createTestUser()
     const community = await insertTestCommunity({ createdById: actor.id })
-    const now = new Date()
-    now.setUTCHours(12, 0, 0, 0)
-    const start = new Date(now)
-    start.setUTCDate(start.getUTCDate() - 7)
+    const { now, start, startDayKey, completedDayKey, liveAt } = createFixedWorkloadWindow(12)
     const firstPartialActionAt = new Date(start.getTime() + 60_000)
-    const completedDay = new Date(start)
-    completedDay.setUTCDate(completedDay.getUTCDate() + 1)
-    completedDay.setUTCHours(0, 0, 0, 0)
-    const todayActionAt = new Date(now)
-    todayActionAt.setUTCHours(8, 0, 0, 0)
 
     await insertTestReportingRemovalsBefore(actor.id, community.id, start)
     await Promise.all([
@@ -242,25 +244,25 @@ describe('getModeratorWorkload', () => {
       insertTestModeratorAction({
         actorId: actor.id,
         communityId: community.id,
-        occurredAt: todayActionAt,
+        occurredAt: liveAt,
         actionType: 'approve',
       }),
       insertTestModeratorWorkloadDailyTotal({
-        day: start.toISOString().slice(0, 10),
+        day: startDayKey,
         communityId: null,
         actorUserId: actor.id,
         actionType: 'remove',
         count: 50_000,
       }),
       insertTestModeratorWorkloadDailyTotal({
-        day: completedDay.toISOString().slice(0, 10),
+        day: completedDayKey,
         communityId: null,
         actorUserId: actor.id,
         actionType: 'warn',
         count: 100_000,
       }),
       insertTestModeratorWorkloadDailyTotal({
-        day: completedDay.toISOString().slice(0, 10),
+        day: completedDayKey,
         communityId: community.id,
         actorUserId: actor.id,
         actionType: 'warn',
@@ -278,3 +280,18 @@ describe('getModeratorWorkload', () => {
     )
   })
 })
+
+function createFixedWorkloadWindow(startHourUtc = 0) {
+  const now = new Date('2026-05-22T12:00:00.000Z')
+  const start = new Date(Date.UTC(2026, 4, 15, startHourUtc, 0, 0, 0))
+  return {
+    now,
+    start,
+    startDayKey: '2026-05-15',
+    completedDayKey: '2026-05-16',
+    beforeWindowDayKey: '2026-05-14',
+    atCompletedEndDayKey: '2026-05-22',
+    preWindowAt: new Date('2026-05-14T12:00:00.000Z'),
+    liveAt: new Date('2026-05-22T08:00:00.000Z'),
+  }
+}
