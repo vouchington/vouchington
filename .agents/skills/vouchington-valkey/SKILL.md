@@ -7,14 +7,11 @@ description: Use Valkey from Vouchington backend code - deletes, batching, Lua s
 
 Load `typescript-authoring` first.
 
-- Batch key sets with `MGET`, `Batch`, or Lua. Cursor `SCAN` and bounded deletion loops are exceptions; single commands do not
-  use `Batch`.
-- Application Lua lives in a standalone `scripts/*.lua` file in the owning package (for example
-  `backend/services/jwt-session/scripts/`), never in inline multiline strings. Primitive
-  conditional-unlink/idempotency-fencing scripts belong in `valkyries`.
-- `preferReplica` routes writes to primary; choose `primary` for strongly consistent reads such as
-  auth and rate limits.
-- Close `createChannelPubSub()` subscriptions on SSE disconnect. Tests close every subscription
-  before optional idle-only domain `close*Subscriber()` teardown; shutdown uses the registered
-  terminal owner close. Fire-and-forget publishes and signals attach `.catch(onError)` or a
-  justified benign catch.
+- Cursor `SCAN` and bounded deletion loops are exceptions to batching key sets; single commands do not use `Batch`.
+- Application Lua lives in `scripts/*.lua` in the owning package (for example
+  `backend/services/jwt-session/scripts/`). Primitive conditional-unlink/idempotency-fencing scripts
+  belong in `valkyries`.
+- `preferReplica` routes writes to primary; choose `primary` for strongly consistent reads.
+- Tests close every `createChannelPubSub()` subscription before optional idle-only domain
+  `close*Subscriber()` teardown; shutdown uses the registered terminal owner close. Fire-and-forget
+  publishes and signals attach `.catch(onError)` or a justified benign catch.

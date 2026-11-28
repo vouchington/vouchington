@@ -22,37 +22,31 @@
 
 ## Relational storage
 
-- An entity reference is a column or child row with a concrete FK and a supporting index, including
-  inside a primary or unique key. JSON keeps structured documents, data points, change history,
-  reviewed opaque provider documents, protocol payloads and replay envelopes. A data-point field
-  that references an entity (a topic id) is an FK column.
+- An entity reference is a column or child row with a concrete FK, including inside a primary or
+  unique key. JSON keeps data points, reviewed opaque provider documents, protocol payloads and
+  replay envelopes; a data-point field that references an entity (a topic id) is an FK column.
 - [`relational-storage-catalog.mts`](../../../static-code-analysis/repo-file-policy/relational-storage-catalog.mts)
   records reviewed exceptions; remove stale entries. A UUID array has no exception. Two categories
   need no FK, each with plan review: opaque token/cursor/protocol ids with no owning row, and audit
   snapshot ids that outlive their source and never authorize.
 - Live references point at live tables. An entity that stays referenceable after deletion has its own
-  retained-identity row, which never authorizes the deleted entity; root reservation does not prove
-  the live entity exists. Cleanup removes an owner only after its live row and every durable
-  reference are gone. Every durable row has a retention owner and window; indefinite retention needs
-  a cited legal duty. Community creator provenance survives account deletion through a retained user
-  identity, separate from the active owner membership (deleting the owner transfers authority to an
-  eligible moderator or archives the community).
+  retained-identity row; root reservation does not prove the live entity exists. Cleanup removes an
+  owner only after its live row and every durable reference are gone. Every durable row has a
+  retention owner and window; indefinite retention needs a cited legal duty. Community creator
+  provenance survives account deletion through a retained user identity, separate from the active
+  owner membership (deleting the owner transfers authority to an eligible moderator or archives the
+  community).
 - `__` in a table name is reserved for generated entity-relation tables. Subtype extensions
   (pk = parent id) are `<subtype>_<parent>s`; a 1:N child stays `<parent>_<thing>s`.
 - Relations and their votes have one generated table per relation; after launch a new relation adds
   its enum value in its own migration first. Vote sorting uses `votes_score_sort`, vote filters use
   `votes_score_net`; the one formula-input exception is
   [crawl priority](views/2026-05-07-rss-feed-crawl-inputs.sql).
-- History (`_changes`, `_revisions`, `_attempts`, audit logs) never supplies current state. History
-  tables are monthly `RANGE (id)` partitions dropped through `cleanupPartitions`; live rows never
-  block that: no `latest_*_id` pointer, no RESTRICT FK from a live row, no reader deriving current
-  state from the latest row. `_revisions.revised_by_id` is `SET NULL`; `_changes.changed_by_id`
-  references the retained user identity with `RESTRICT`; a system change has a NULL actor.
-- Durable work defaults to a GlideMQ job whose id is the durable row id, enqueued after commit, plus
-  a bounded sweep; a lease or outbox table needs a stated reason (legal or Stripe records, values
-  that vanish at commit, outcome committed with domain rows).
-- Every table, column and application view has a comment; generated tables get theirs from their
-  generators, and a view comment states its projection or privacy boundary.
+- History tables (`_changes`, `_revisions`, `_attempts`, audit logs) are monthly `RANGE (id)`
+  partitions dropped through `cleanupPartitions`; live rows never block that, so no RESTRICT FK from
+  a live row.
+- Generated tables get their comments from their generators, and a view comment states its
+  projection or privacy boundary.
 - Large tally recomputes read the replica, run asynchronously after the throttle window plus a lag
   margin ([elections queue timing](../../../docs/overview/architecture/queues/README.md)), and
   write back with a freshness marker (snapshot `xmax` plus in-progress count) that only a later one
