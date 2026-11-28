@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
 import { beginTransaction } from '@data-stores/psql'
 import { processTopicMergeCompatibilityPage } from '@services/topics/merge-preflight-pages'
-import { processTopicMergePriorityPreflightPage } from '@services/topics/merge-priority-preflight'
 import { getTopicMergeWorkLimit } from '@services/topics/merge-work-limits'
 import { registerScenarioContract, type PlanExpectation } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedTopicMergePreflightCapacityFixture } from '../seed-data/topic-merge-preflight-capacity.mts'
+import { runTopicMergePriorityPreflightCapacity } from './topic-merge-priority-preflight-capacity.mts'
 
 const COMPATIBILITY_GATES = [
   {
     relation: 'user_referral_program_links',
     index: 'idx_user_referral_program_links__topic__id',
-    firstMax: (limit: number) => limit * 2,
+    // 64 source rows (10 tombstones skipped by One-Time Filter) + 54 live destination probes = 118.
+    firstMax: (limit: number) => limit * 2 - 10,
   },
   {
     relation: 'individual_rewards_program_point_valuations',
@@ -125,66 +126,15 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
       'processTopicMergeCompatibilityPage references',
     )
 
-    const priorityScenario = 'topic-merge-priority-preflight-at-cap'
-    registerScenarioContract(priorityScenario, {
-      expectations: [
-        { kind: 'noSeqScan', relation: 'relation__topic__category__topic' },
-        { kind: 'usesIndexes', indexes: ['relation__topic__category__topic_pkey'], noSort: true },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'relation__topic__category__topic',
-          max: limit,
-          captureIndex: 0,
-        },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'relation__topic__category__topic',
-          max: 6,
-          captureIndex: 1,
-        },
-        { kind: 'custom', name: 'topicMergePriorityCursorSeek' },
-      ],
+    await runTopicMergePriorityPreflightCapacity({
+      limit,
+      operationId: fixture.operationId,
+      prioSource: fixture.prioSource,
+      prioDestination: fixture.prioDestination,
+      prioSourceObjects: fixture.prioSourceObjects,
+      prioDestinationObjects: fixture.prioDestinationObjects,
+      priorityTopicIds: fixture.priorityTopicIds,
     })
-
-    await runAndCapture(
-      priorityScenario,
-      async () => {
-        await using query = await beginTransaction()
-        const first = await processTopicMergePriorityPreflightPage(
-          query,
-          fixture.operationId,
-          [fixture.prioSource, fixture.prioDestination],
-          0,
-          null,
-          null,
-          limit,
-        )
-        assert.deepEqual(first, {
-          hasMore: true,
-          cursorPageKey: fixture.prioSource,
-          cursorRowKey: fixture.prioSourceObjects[limit - 1]!,
-          conflict: false,
-        })
-        const continuation = await processTopicMergePriorityPreflightPage(
-          query,
-          fixture.operationId,
-          [fixture.prioSource, fixture.prioDestination],
-          0,
-          first.cursorPageKey,
-          first.cursorRowKey,
-          limit,
-        )
-        assert.deepEqual(continuation, {
-          hasMore: false,
-          cursorPageKey: fixture.prioDestination,
-          cursorRowKey: fixture.prioDestinationObjects.at(-1)!,
-          conflict: false,
-        })
-        await query.rollback()
-      },
-      undefined,
-      'processTopicMergePriorityPreflightPage raw page',
-    )
   } finally {
     await fixture.cleanup()
   }

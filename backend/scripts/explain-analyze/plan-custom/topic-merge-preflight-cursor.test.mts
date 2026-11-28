@@ -206,4 +206,52 @@ describe('topic merge priority cursor plan gate', () => {
       ),
     ).toThrow('without a residual filter')
   })
+
+  it('accepts single-key topics_pkey scans and rejects ROW() or residual filters on continuation', () => {
+    expect(() =>
+      assertTopicMergePriorityCursorSeek(
+        planResult({
+          scenarioId: 'topic-merge-priority-preflight-at-cap',
+          captureIndex: 2,
+          alias: 'p',
+          indexName: 'topics_pkey',
+          indexCondition: '(id = ANY ($1))',
+        }),
+      ),
+    ).not.toThrow()
+    expect(() =>
+      assertTopicMergePriorityCursorSeek(
+        planResult({
+          scenarioId: 'topic-merge-priority-preflight-at-cap',
+          captureIndex: 3,
+          alias: 'p',
+          indexName: 'topics_pkey',
+          indexCondition: '((id = ANY ($1)) AND (id > $2))',
+        }),
+      ),
+    ).not.toThrow()
+    expect(() =>
+      assertTopicMergePriorityCursorSeek(
+        planResult({
+          scenarioId: 'topic-merge-priority-preflight-at-cap',
+          captureIndex: 3,
+          alias: 'p',
+          indexName: 'topics_pkey',
+          indexCondition: '((id = ANY ($1)) AND (ROW(id, id) > ROW($2, $3)))',
+        }),
+      ),
+    ).toThrow('without a ROW() comparison or residual filter')
+    expect(() =>
+      assertTopicMergePriorityCursorSeek(
+        planResult({
+          scenarioId: 'topic-merge-priority-preflight-at-cap',
+          captureIndex: 3,
+          alias: 'p',
+          indexName: 'topics_pkey',
+          indexCondition: '(id = ANY ($1))',
+          filter: '(($2 IS NULL) OR (id > $2))',
+        }),
+      ),
+    ).toThrow('without a ROW() comparison or residual filter')
+  })
 })

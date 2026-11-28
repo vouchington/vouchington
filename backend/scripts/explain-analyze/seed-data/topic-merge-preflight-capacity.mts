@@ -173,8 +173,12 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
     await write(
       `/* vacuumAnalyzeExplainTopicMergePreflight */ VACUUM (ANALYZE)
         user_referral_program_links, individual_rewards_program_point_valuations,
-        retailer_countries, referral_program_topic_link_validation_rule_sets, relation__topic__category__topic`,
+        retailer_countries, referral_program_topic_link_validation_rule_sets,
+        relation__topic__category__topic, topics`,
     )
+    const priorityTopicIds = [prioSource, prioDestination, ...prioRest]
+      .slice(0, limit + 5)
+      .toSorted(compareUuid)
     return {
       cleanup,
       refSource,
@@ -185,6 +189,7 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
       retDestination,
       prioSource,
       prioDestination,
+      priorityTopicIds,
       ...refs,
       ...priority,
     }

@@ -56,9 +56,29 @@ export function assertTopicMergeCompatibilityCursorSeek(result: ExplainResult): 
 
 export function assertTopicMergePriorityCursorSeek(result: ExplainResult): void {
   const index = result.capture_index ?? 0
-  if (index !== 0 && index !== 1)
+  if (index < 0 || index > 3)
     throw new Error(`${result.name} has unexpected priority capture_index ${String(index)}`)
-  const isContinuation = index === 1
+  const isSingleKey = index >= 2
+  const isContinuation = index % 2 === 1
+  if (isSingleKey) {
+    const matches = collectPlanNodes(result.plan).some(
+      node =>
+        isOrderedIndexScan(node) &&
+        node['Index Name'] === 'topics_pkey' &&
+        typeof node['Index Cond'] === 'string' &&
+        /\bid\s*=\s*ANY\s*\(/i.test(node['Index Cond']) &&
+        (!isContinuation ||
+          (/\bid\s*>\s*/.test(node['Index Cond']) && !/\bROW\s*\(/i.test(node['Index Cond']))) &&
+        typeof node.Filter !== 'string',
+    )
+    if (!matches)
+      throw new Error(
+        isContinuation
+          ? `${result.name} must seek id = ANY(...) and id > cursor in topics_pkey without a ROW() comparison or residual filter`
+          : `${result.name} must scan id = ANY(...) in topics_pkey without a residual filter`,
+      )
+    return
+  }
   const matches = collectPlanNodes(result.plan).some(
     node =>
       isOrderedIndexScan(node) &&

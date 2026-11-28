@@ -254,6 +254,37 @@ describe('topic merge priority preflight pages', () => {
           conflict: false,
         },
       ])
+
+      await expect(
+        runTopicMergePriorityTestPage({
+          operationId: seeded.operationId,
+          participantIds: participants,
+          position: 0,
+          cursorPageKey: firstParticipant!,
+          cursorRowKey: null,
+          limit: 2,
+        }),
+      ).rejects.toThrow(RangeError)
+      await expect(
+        runTopicMergePriorityTestPage({
+          operationId: seeded.operationId,
+          participantIds: participants,
+          position: 0,
+          cursorPageKey: null,
+          cursorRowKey: objA!,
+          limit: 2,
+        }),
+      ).rejects.toThrow(RangeError)
+      await expect(
+        runTopicMergePriorityTestPage({
+          operationId: seeded.operationId,
+          participantIds: participants,
+          position: 17,
+          cursorPageKey: firstParticipant!,
+          cursorRowKey: null,
+          limit: 1,
+        }),
+      ).rejects.toThrow(RangeError)
     } finally {
       await seeded.cleanup()
     }

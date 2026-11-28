@@ -55,6 +55,9 @@ export async function processTopicMergePriorityPreflightPage(
   const scan = incidentScans[position]
   if (!scan) throw new RangeError('Invalid topic merge priority scan')
   const { table, column, columns, rowKey } = scan
+  if ((cursorPageKey === null) !== (cursorRowKey === null)) {
+    throw new RangeError('Topic merge priority cursor must set both page and row keys')
+  }
   const singleKey = column === rowKey
   const selectClause = `/* processTopicMergePriorityPreflightPage raw page */
       SELECT p.${column} AS page_key, p.${rowKey} AS row_key,
@@ -62,7 +65,7 @@ export async function processTopicMergePriorityPreflightPage(
       FROM ${table} p`
   const orderByClause = `ORDER BY p.${column}${singleKey ? '' : `, p.${rowKey}`}`
   const { rows } =
-    cursorPageKey === null || (!singleKey && cursorRowKey === null)
+    cursorPageKey === null
       ? await query<IncidentRow>(
           `${selectClause}
       WHERE p.${column} = ANY($1::uuid[])
