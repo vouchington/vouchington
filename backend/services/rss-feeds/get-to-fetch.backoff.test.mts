@@ -157,4 +157,87 @@ describe('RSS dispatch lane backed-off host prefixes', () => {
       })
     },
   )
+
+  it.each([
+    { lane: 5, label: 'healthy' },
+    { lane: FAILING_DISPATCH_LANE, label: 'failing' },
+  ] as const)(
+    'saves cursor at last consumed row rather than last read row when rows past batch limit are not consumed in $label lane',
+    async ({ lane }) => {
+      const asOf = new Date('2012-06-07T00:00:00.000Z')
+      const feeds = await Promise.all(Array.from({ length: 6 }, () => insertTestRssFeedDirect({})))
+      const ids = feeds.map(feed => feed.id).toSorted()
+      onTestFinished(() => deleteRssFeedsByIds(ids))
+      const baseMs = asOf.getTime() - 48 * 60 * 60_000
+      const stamp = lane === 5 ? updateRssFeedTiming : updateRssFeedFailedTiming
+      await Promise.all(ids.map((id, index) => stamp(id, new Date(baseMs + index * 1000))))
+
+      // Layout: [backedOff0, eligible0, backedOff1, eligible1, eligible2, backedOff2]
+      const [backedOff0, eligible0, backedOff1, eligible1, eligible2, backedOff2] = ids as [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+      ]
+      const backedOffRows = await Promise.all(
+        [backedOff0, backedOff1, backedOff2].map(id => getRssFeedByIdToFetch(id, { ttl: 0 })),
+      )
+      await Promise.all(
+        backedOffRows.map(row => openTestHostnameNetworkBackoff(row!.url_hostname_id)),
+      )
+      const startTs = new Date(baseMs - 1000).toISOString()
+      const startCursor: RssFeedDispatchCursor =
+        lane === 5
+          ? {
+              lane,
+              afterLastSucceededAt: startTs,
+              afterId: uuidBefore(ids[0]!),
+              throughId: backedOff2,
+            }
+          : {
+              lane,
+              afterLastFailedAt: startTs,
+              afterId: uuidBefore(ids[0]!),
+              throughId: backedOff2,
+            }
+
+      // Full rawBudget read (4 rows) reads eligible1 past limit=1 without consuming it.
+      // Cursor saves backedOff1 (last consumed, skipped as ineligible), not eligible1 (last read).
+      const page1 = await getRssFeedsToFetch({ limit: 1, rawBudget: 4, asOf, cursor: startCursor })
+      expect(page1.feeds.map(row => row.id)).toEqual([eligible0])
+      expect(page1.rawRowsRead).toBe(4)
+      expect(page1.nextCursor?.lane).toBe(lane)
+      expect(page1.nextCursor?.afterId).toBe(backedOff1)
+
+      // Full rawBudget read (3 rows) reads [eligible1, eligible2, backedOff2] past limit=1.
+      // Cursor saves eligible1 (last consumed, dispatched), not backedOff2 (last read).
+      const page2 = await getRssFeedsToFetch({
+        limit: 1,
+        rawBudget: 3,
+        asOf,
+        cursor: page1.nextCursor,
+      })
+      expect(page2.feeds.map(row => row.id)).toEqual([eligible1])
+      expect(page2.rawRowsRead).toBe(3)
+      expect(page2.nextCursor?.lane).toBe(lane)
+      expect(page2.nextCursor?.afterId).toBe(eligible1)
+
+      // Final short read consumes [eligible2, backedOff2] and advances to the next lane.
+      const page3 = await getRssFeedsToFetch({
+        limit: 1,
+        rawBudget: 3,
+        asOf,
+        cursor: page2.nextCursor,
+      })
+      expect(page3.feeds.map(row => row.id)).toEqual([eligible2])
+      expect(page3.rawRowsRead).toBe(2)
+      expect(page3.nextCursor).toEqual({
+        lane: lane + 1,
+        afterId: NIL_UUID,
+        throughId: backedOff2,
+      })
+    },
+  )
 })

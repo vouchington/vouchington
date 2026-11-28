@@ -102,27 +102,28 @@ export async function readRssFeedDispatchLane<CursorTs extends string | null>(
   ])
 
   const rawRowsRead = rows.length
-  const eligible = rows.filter(isEligibleLaneRow)
-  const consumed = eligible.slice(0, spec.limit)
-  const lastRow = rows.at(-1)
-  const resumeRow = eligible.length > spec.limit ? consumed.at(-1) : lastRow
-  const laneExhausted = eligible.length <= spec.limit && rawRowsRead < effectiveRawBudget
+  const consumed: EligibleLaneRow<CursorTs>[] = []
+  let lastConsumed: LaneWalkRow<CursorTs> | undefined
+  let consumedRows = 0
+  for (const row of rows) {
+    if (row.eligible) {
+      if (consumed.length >= spec.limit) break
+      consumed.push(row)
+    }
+    lastConsumed = row
+    consumedRows++
+  }
+  const laneExhausted = consumedRows === rawRowsRead && rawRowsRead < effectiveRawBudget
 
   return {
     feeds: consumed.map(stripLaneMeta),
     rawRowsRead,
     ...(laneExhausted
       ? spec.nextLaneCursor
-      : resumeRow
-        ? { nextCursor: spec.buildCursor(resumeRow) }
+      : lastConsumed
+        ? { nextCursor: spec.buildCursor(lastConsumed) }
         : {}),
   }
-}
-
-function isEligibleLaneRow<CursorTs extends string | null>(
-  row: LaneWalkRow<CursorTs>,
-): row is EligibleLaneRow<CursorTs> {
-  return row.eligible
 }
 
 function stripLaneMeta<CursorTs extends string | null>(
