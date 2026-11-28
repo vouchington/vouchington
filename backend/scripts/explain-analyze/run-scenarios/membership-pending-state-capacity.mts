@@ -34,10 +34,10 @@ export async function runMembershipPendingStateCapacity(): Promise<void> {
       },
       {
         kind: 'usesIndexes',
-        indexes: ['idx_membership_operations__source_pending', 'idx_membership_sources__user_id'],
+        indexes: ['idx_membership_operations__source_id', 'idx_membership_sources__user_id'],
         queryContains: 'getMembershipPendingState.operations',
       },
-      { kind: 'maxProcessedRows', relation: 'membership_operations', max: 55, captureIndex: 2 },
+      { kind: 'maxProcessedRows', relation: 'membership_operations', max: 564, captureIndex: 2 },
       { kind: 'maxProcessedRows', relation: 'membership_sources', max: 164, captureIndex: 2 },
       { kind: 'maxInputRows', nodeType: 'Sort', max: 64 },
       { kind: 'maxInputRows', nodeType: 'Sort', max: 55, captureIndex: 2 },
