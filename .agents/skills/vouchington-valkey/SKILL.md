@@ -7,7 +7,8 @@ description: Use Valkey from Vouchington backend code - deletes, batching, Lua s
 
 Load `typescript-authoring` first.
 
-- Cursor `SCAN` and bounded deletion loops are exceptions to batching key sets; single commands do not use `Batch`.
+- Cursor `SCAN` and bounded deletion loops are the exceptions to batching key sets with `MGET`,
+  `Batch` or Lua; single commands do not use `Batch`.
 - Application Lua lives in `scripts/*.lua` in the owning package (for example
   `backend/services/jwt-session/scripts/`). Primitive conditional-unlink/idempotency-fencing scripts
   belong in `valkyries`.

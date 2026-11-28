@@ -13,7 +13,8 @@ Load `test-authoring`, `testing-rules` first.
 - Take setup and assertions from `backend/test-helpers/`; tests never import raw PostgreSQL helpers.
 - Bound a GlideMQ `completed`, `failed`, or drained wait with `waitForRealGlideEvent`, and a
   QueueEvents (`delay-changed`, `added`, `retrying`) or SQS consumer (`message-deleted`,
-  `poll-error`) wait with `waitForEmitterEvent`. A caller that must outlast a longer clock passes its
+  `poll-error`) wait with `waitForEmitterEvent`; the helpers' default deadline rejects a stall by name before the test
+  timeout. A caller that must outlast a longer clock passes its
   own deadline, still under that test's timeout. A bare `worker.once` on those events hangs the shard
   until the runner kills it.
 - Tests that import live `Worker` singletons close them before completion: `backend-data-stores`
