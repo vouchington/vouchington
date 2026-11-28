@@ -11,8 +11,7 @@ const HEALTHY_CURSOR_EXPR = `to_char(s.last_fetch_succeeded_at AT TIME ZONE 'UTC
 const HEALTHY_WALK_WHERE = `s.crawl_tier = $1::smallint
   AND (s.last_fetch_failed_at IS NULL OR s.last_fetch_failed_at < s.last_fetch_succeeded_at)
   AND ${HEALTHY_SORT_EXPR} <= $2::timestamptz
-  AND (${HEALTHY_SORT_EXPR}, s.rss_feed_id) > ($3::timestamptz, $4::uuid)
-  AND s.rss_feed_id <= $5::uuid`
+  AND (${HEALTHY_SORT_EXPR}, s.rss_feed_id) > ($3::timestamptz, $4::uuid)`
 
 function resolveHealthyBounds(
   lane: number,
@@ -69,7 +68,7 @@ export async function getRssFeedsHealthy(
     walkSortExpr: HEALTHY_SORT_EXPR,
     walkCursorExpr: HEALTHY_CURSOR_EXPR,
     walkWhere: HEALTHY_WALK_WHERE,
-    walkParams: [tier, upperLastSucceededAt, lowerLastSucceededAt, lowerId, throughId],
+    walkParams: [tier, upperLastSucceededAt, lowerLastSucceededAt, lowerId],
     nextLaneCursor,
     buildCursor: row => ({
       lane,

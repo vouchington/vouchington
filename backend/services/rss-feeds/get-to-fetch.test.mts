@@ -173,7 +173,7 @@ describe('get-to-fetch', () => {
       const feeds = await Promise.all(Array.from({ length: 5 }, () => insertTestRssFeedDirect({})))
       const ids = feeds.map(feed => feed.id).toSorted()
       onTestFinished(() => deleteRssFeedsByIds(ids))
-      const asOf = new Date('2012-06-01T00:00:00.000Z')
+      const asOf = new Date('2012-06-05T00:00:00.000Z')
       const baseMs = asOf.getTime() - 48 * 60 * 60_000
       const stamp = lane === 5 ? updateRssFeedTiming : updateRssFeedFailedTiming
       await Promise.all(ids.map((id, i) => stamp(id, new Date(baseMs + i * 1000))))
@@ -241,7 +241,7 @@ describe('get-to-fetch', () => {
       const feeds = await Promise.all(Array.from({ length: 5 }, () => insertTestRssFeedDirect({})))
       const ids = feeds.map(feed => feed.id).toSorted()
       onTestFinished(() => deleteRssFeedsByIds(ids))
-      const asOf = new Date('2012-06-02T00:00:00.000Z')
+      const asOf = new Date('2012-06-06T00:00:00.000Z')
       const baseMs = asOf.getTime() - 48 * 60 * 60_000
       const stamp = lane === 5 ? updateRssFeedTiming : updateRssFeedFailedTiming
       await Promise.all(ids.map((id, i) => stamp(id, new Date(baseMs + i * 1000))))

@@ -52,13 +52,18 @@ async function dispatchOwnedPage(
 
 describe('processRssFeedsDispatcher', () => {
   it('returns { count: 0 } and enqueues nothing when no owned feed is due', async () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, { tier5_sla_ms: TIER_5_SLA_MS }),
+    )
     const { firstId, secondId } = createTestUuidWindow()
     const feed = await insertTestRssFeedDirect({ id: firstId })
     await updateRssFeedTiming(feed.id, ISOLATED_AS_OF)
 
     const { result, jobs } = await dispatchOwnedPage([feed.id], {
       lane: 5,
-      afterLastSucceededAt: null,
+      afterLastSucceededAt: new Date(
+        ISOLATED_AS_OF.getTime() - TIER_5_SLA_MS - 10_000,
+      ).toISOString(),
       afterId: uuidBefore(firstId),
       throughId: secondId,
     })
@@ -78,10 +83,15 @@ describe('processRssFeedsDispatcher', () => {
     const { firstId, secondId, thirdId } = createTestUuidWindow()
     const feeds = await Promise.all([firstId, secondId].map(id => insertTestRssFeedDirect({ id })))
     const feedIds = feeds.map(feed => feed.id)
+    const dueBase = ISOLATED_AS_OF.getTime() - TIER_5_SLA_MS - 5_000
+    await Promise.all([
+      updateRssFeedTiming(firstId, new Date(dueBase)),
+      updateRssFeedTiming(secondId, new Date(dueBase + 1_000)),
+    ])
 
     const { result, jobs } = await dispatchOwnedPage(feedIds, {
       lane: 5,
-      afterLastSucceededAt: null,
+      afterLastSucceededAt: new Date(dueBase - 1_000).toISOString(),
       afterId: uuidBefore(firstId),
       throughId: thirdId,
     })

@@ -77,7 +77,7 @@ describe('rss feed sparse lane', () => {
         const first = await addDispatchJob({
           cursor: {
             lane: 5,
-            afterLastSucceededAt: null,
+            afterLastSucceededAt: new Date(dueAt.getTime() - 1000).toISOString(),
             afterId: uuidBefore(ids[0]!),
             throughId: ids[2],
           },
@@ -155,6 +155,9 @@ describe('rss feed sparse lane', () => {
         )
         ownedFeedIds.push(...feeds.map(feed => feed.id))
         const ids = ownedFeedIds.toSorted()
+        const asOf = new Date('2012-05-02T00:00:00.000Z')
+        const dueBase = asOf.getTime() - 25 * 60 * 60_000
+        await Promise.all(ids.map((id, i) => updateRssFeedTiming(id, new Date(dueBase + i * 1000))))
         const rows = await Promise.all(ids.map(id => getRssFeedByIdToFetch(id, { ttl: 0 })))
         await Promise.all(
           rows.map(row =>
@@ -173,11 +176,11 @@ describe('rss feed sparse lane', () => {
         job = await addDispatchJob({
           cursor: {
             lane: 5,
-            afterLastSucceededAt: null,
+            afterLastSucceededAt: new Date(dueBase - 1000).toISOString(),
             afterId: uuidBefore(ids[0]!),
             throughId: ids[2],
           },
-          asOf: new Date('2012-05-01T00:00:00.000Z').toISOString(),
+          asOf: asOf.toISOString(),
           remainingBudget: 5,
           remainingRawBudget: 2,
         })
