@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
 import type {
   ModerationSummaryStageArgs,
   ModerationSummaryStageResult,
@@ -19,7 +18,7 @@ import {
 const MAIN_ROWS: Record<ModerationSummaryPagedStage, Record<string, readonly number[]>> = {
   memberships: { community_members: [1, 10, 1] },
   reviews: { community_post_reviews: [1, 25, 1], posts: [0, 25, 1] },
-  applications: { community_applications: [1, 286, 1] },
+  applications: { community_applications: [1, 25, 1] },
   reportPosts: { posts: [1, 25, 25], moderation_reports: [0, 0, 1] },
   reports: { moderation_reports: [1, 25, 1], posts: [0, 1, 1] },
   // Main can walk all 312 author posts before checking the community.
@@ -29,7 +28,7 @@ const MAIN_ROWS: Record<ModerationSummaryPagedStage, Record<string, readonly num
   replies: { posts: [25, 1] },
 }
 
-async function expectations(stage: ModerationSummaryPagedStage): Promise<PlanExpectation[]> {
+function expectations(stage: ModerationSummaryPagedStage): PlanExpectation[] {
   const reads = Object.entries(MAIN_ROWS[stage]).flatMap(([relation, caps]) =>
     caps.map((max, captureIndex): PlanExpectation => ({
       kind: 'maxProcessedRows',
@@ -39,15 +38,15 @@ async function expectations(stage: ModerationSummaryPagedStage): Promise<PlanExp
     })),
   )
   if (stage !== 'applications') return reads
-  const { rows } = await write<{ total: number }>(
-    '/* countModerationDigestApplicationFixture */ SELECT count(*)::int AS total FROM community_applications',
-  )
-  // https://github.com/vouchington/vouchington/issues/6575 tracks the broad first-page scan.
-  return reads.map(gate =>
-    gate.kind === 'maxProcessedRows' && gate.captureIndex === 1
-      ? { ...gate, max: rows[0]!.total }
-      : gate,
-  )
+  return [
+    ...reads,
+    {
+      kind: 'usesIndexes',
+      indexes: ['community_applications_identity_key'],
+      queryContains: 'collectModerationSummaryApplicationPage',
+      noSort: true,
+    },
+  ]
 }
 
 export async function captureModerationDigestPages(
@@ -62,7 +61,7 @@ export async function captureModerationDigestPages(
   const captures = [...queries, queries.at(-1)!]
   if (stage === 'memberships') captures.push('isModerationSummaryCommunityEligible')
   registerScenarioContract(scenario, {
-    expectations: await expectations(stage),
+    expectations: expectations(stage),
     crossPartition: { posts: 'The digest collects posts and replies across the retained window.' },
   })
   await runAndCapture(

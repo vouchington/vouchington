@@ -8,14 +8,22 @@ import { insertTestPost } from '@voucha/test-helpers/entities/posts'
 import { markTestPostDeletedBy } from '@voucha/test-helpers/entities/posts-deletion'
 import { softDeleteUserAt } from '@voucha/test-helpers/entities/users-lifecycle'
 import { insertTestPendingCommunityPostReview } from '@voucha/test-helpers/entities/community-post-reviews'
+import { insertTestCommunityApplication } from '@voucha/test-helpers/entities/community-applications'
 import {
   insertTestModerationReport,
   insertTestReportJudgement,
 } from '@voucha/test-helpers/entities/moderation-reports'
 import { moveTestModerationSummaryPost } from '@voucha/test-helpers/moderation-summary-count-fixture'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { createModerationSummaryScan } from '@queues/background/enqueues/moderation-summary-state'
-import { collectRankReviewPage } from './moderation-summary-rank-direct.mts'
+import {
+  createModerationSummaryScan,
+  MODERATION_SUMMARY_ZERO_ID,
+} from '@queues/background/enqueues/moderation-summary-state'
+import { rejectApplication } from './applications/review.mts'
+import {
+  collectRankApplicationPage,
+  collectRankReviewPage,
+} from './moderation-summary-rank-direct.mts'
 import {
   collectRankReportPage,
   collectRankReportPostPage,
@@ -170,5 +178,66 @@ describe('moderator digest raw source pages', () => {
     const newParents = await collectRankReportPostPage(createModerationSummaryScan(moved.id), 1)
     const newCounted = await collectRankReportPage(newParents.state, 1)
     expect(newCounted.state.metrics).toMatchObject({ pending_reports: 1, escalated_items: 1 })
+  })
+
+  it('pages community applications by community and ID across decided, interleaved, and late rows', async () => {
+    const [owner, firstApplicant, secondApplicant, lateApplicant] = await Promise.all([
+      createTestUser({ administrator: true }),
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+    ])
+    const [target, other] = await Promise.all([
+      insertTestCommunity({ createdById: owner.id }),
+      insertTestCommunity({ createdById: owner.id }),
+    ])
+    const rejected = await insertTestCommunityApplication({
+      communityId: target.id,
+      userId: firstApplicant.id,
+    })
+    await rejectApplication(owner, rejected.id)
+    await insertTestCommunityApplication({
+      communityId: other.id,
+      userId: firstApplicant.id,
+    })
+    const pending = await insertTestCommunityApplication({
+      communityId: target.id,
+      userId: secondApplicant.id,
+    })
+
+    const first = await collectRankApplicationPage(createModerationSummaryScan(target.id), 1)
+    expect(first).toMatchObject({
+      next: null,
+      state: {
+        afterId: rejected.id,
+        sourceUpperId: pending.id,
+        metrics: { pending_applications: 0 },
+      },
+    })
+
+    await insertTestCommunityApplication({
+      communityId: target.id,
+      userId: lateApplicant.id,
+    })
+
+    const second = await collectRankApplicationPage(first.state, 1)
+    expect(second).toMatchObject({
+      next: null,
+      state: {
+        afterId: pending.id,
+        sourceUpperId: pending.id,
+        metrics: { pending_applications: 1 },
+      },
+    })
+
+    const exhausted = await collectRankApplicationPage(second.state, 1)
+    expect(exhausted).toMatchObject({
+      next: 'reportPosts',
+      state: {
+        afterId: MODERATION_SUMMARY_ZERO_ID,
+        sourceUpperId: null,
+        metrics: { pending_applications: 1 },
+      },
+    })
   })
 })
