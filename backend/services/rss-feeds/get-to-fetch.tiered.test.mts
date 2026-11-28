@@ -1,3 +1,4 @@
+import { v7 } from 'uuid'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   deleteRssFeedsByIds,
@@ -56,7 +57,10 @@ describe('tiered RSS feed selection', () => {
   })
 
   it('seeks due tier-5 feeds oldest-fetched first without reading fresh feeds', async () => {
-    const fresh = await insertTestRssFeedDirect({})
+    // Place this test's UUIDv7 ids above concurrent wall-clock fixtures so the -infinity cursor
+    // scans only this test's never-fetched feed before entering the 2012 due window.
+    const futureBase = v7({ msecs: Date.UTC(2100, 0, 1) })
+    const fresh = await insertTestRssFeedDirect({ id: futureBase })
     const newerDue = await insertTestRssFeedDirect({ id: uuidAfter(fresh.id) })
     const olderDue = await insertTestRssFeedDirect({ id: uuidAfter(newerDue.id) })
     const neverFetched = await insertTestRssFeedDirect({ id: uuidAfter(olderDue.id) })
@@ -69,30 +73,23 @@ describe('tiered RSS feed selection', () => {
       updateRssFeedTiming(newerDue.id, newerTime),
       updateRssFeedTiming(olderDue.id, olderTime),
     ])
-    const restore = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, { capacity_budget: 100 })
+    const restore = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, { capacity_budget: 10 })
     try {
-      const ownedIds = new Set([fresh.id, newerDue.id, olderDue.id, neverFetched.id])
       const page = await getRssFeedsToFetch({
-        limit: 100,
-        rawBudget: 100,
+        limit: 10,
+        rawBudget: 10,
         asOf: AS_OF,
         cursor: {
           lane: 5,
           afterLastSucceededAt: null,
           afterId: uuidBefore(fresh.id),
-          throughId: neverFetched.id,
         },
       })
-      expect(page.feeds.filter(feed => ownedIds.has(feed.id)).map(feed => feed.id)).toEqual([
-        neverFetched.id,
-        olderDue.id,
-        newerDue.id,
-      ])
-      expect(page.rawRowsRead).toBeGreaterThanOrEqual(3)
+      expect(page.feeds.map(feed => feed.id)).toEqual([neverFetched.id, olderDue.id, newerDue.id])
+      expect(page.rawRowsRead).toBe(3)
       expect(page.nextCursor).toEqual({
         lane: 6,
         afterId: '00000000-0000-0000-0000-000000000000',
-        throughId: neverFetched.id,
       })
     } finally {
       restore()
@@ -121,7 +118,6 @@ describe('tiered RSS feed selection', () => {
         lane: 5,
         afterLastSucceededAt: new Date(base).toISOString(),
         afterId: uuidBefore(firstId),
-        throughId: fourthId,
       }
 
       // Page 1 dispatches firstId, then firstId is fetched before page 2 runs.
@@ -188,7 +184,6 @@ describe('tiered RSS feed selection', () => {
               lane: expectedLane,
               afterLastSucceededAt: fetchedAt.toISOString(),
               afterId: uuidBefore(feed.id),
-              throughId: feed.id,
             },
           })
         ).feeds
@@ -208,7 +203,6 @@ describe('tiered RSS feed selection', () => {
               lane: otherLane,
               afterLastSucceededAt: fetchedAt.toISOString(),
               afterId: uuidBefore(feed.id),
-              throughId: feed.id,
             },
           })
         ).feeds
@@ -233,7 +227,7 @@ describe('tiered RSS feed selection', () => {
     try {
       const emptyBackfill = await getRssFeedsToFetch({
         asOf: AS_OF,
-        cursor: { lane: 7, afterId: uuidBefore(feed.id), throughId: feed.id },
+        cursor: { lane: 7, afterId: uuidBefore(feed.id) },
       })
       expect(emptyBackfill).toEqual({
         feeds: [],
@@ -241,7 +235,6 @@ describe('tiered RSS feed selection', () => {
         nextCursor: {
           lane: 8,
           afterId: '00000000-0000-0000-0000-000000000000',
-          throughId: feed.id,
         },
       })
     } finally {
@@ -259,7 +252,6 @@ describe('tiered RSS feed selection', () => {
           lane: 10,
           afterLastSucceededAt: subMsCursor,
           afterId: uuidBefore(feed.id),
-          throughId: feed.id,
         },
       })
       expect(page.feeds.map(row => row.id)).toEqual([feed.id])

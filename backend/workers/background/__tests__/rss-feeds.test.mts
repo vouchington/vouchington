@@ -64,7 +64,7 @@ describe('rss-feeds background domain', () => {
     )
 
     const result = await processRssFeedsDispatcher({
-      cursor: { lane: 5, afterId: uuidBefore(firstId), throughId: thirdId },
+      cursor: { lane: 5, afterId: uuidBefore(firstId) },
       asOf: new Date(),
       limit: 2,
       rawBudget: 2,

@@ -23,7 +23,6 @@ type RssFeedsDispatchData = {
     afterId: string
     afterLastSucceededAt?: string | null
     afterLastFailedAt?: string
-    throughId?: string
   }
   asOf?: string
   /** Feed admissions left in this sweep; each continuation reads one bounded page. */

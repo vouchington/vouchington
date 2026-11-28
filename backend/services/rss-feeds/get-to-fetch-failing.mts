@@ -30,7 +30,6 @@ export async function getRssFeedsFailing(
   limit: number,
   rawBudget: number,
   asOf: Date,
-  throughId: string,
   cursor?: RssFeedDispatchCursor,
 ): Promise<RssFeedDispatchPage> {
   const retryCutoff = new Date(asOf.getTime() - crawlConfig.getFetchRetryIntervalMs())
@@ -52,13 +51,12 @@ export async function getRssFeedsFailing(
     walkWhere: initialWalk.where,
     walkParams: initialWalk.params,
     nextLaneCursor: {
-      nextCursor: { lane: FAILING_DISPATCH_LANE + 1, afterId: NIL_UUID, throughId },
+      nextCursor: { lane: FAILING_DISPATCH_LANE + 1, afterId: NIL_UUID },
     },
     buildCursor: row => ({
       lane: FAILING_DISPATCH_LANE,
       afterId: row.raw_id,
       afterLastFailedAt: row.raw_cursor_ts,
-      throughId,
     }),
   })
 }

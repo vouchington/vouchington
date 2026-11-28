@@ -60,7 +60,6 @@ describe('RSS dispatcher healthy and failing lanes', () => {
         lane: 5,
         afterLastSucceededAt: new Date(healthyBase - 10_000).toISOString(),
         afterId: uuidBefore(ids[0]!),
-        throughId: ids.at(-1)!,
       }
       while (remaining > 0 && cursor && cursor.lane <= FAILING_DISPATCH_LANE) {
         const page = await getRssFeedsToFetch({
@@ -79,7 +78,6 @@ describe('RSS dispatcher healthy and failing lanes', () => {
                 lane: FAILING_DISPATCH_LANE,
                 afterLastFailedAt: new Date(oldFailBase - 10_000).toISOString(),
                 afterId: uuidBefore(ids[0]!),
-                throughId: ids.at(-1)!,
               }
             : page.nextCursor
       }
@@ -108,13 +106,11 @@ describe('RSS dispatcher healthy and failing lanes', () => {
       lane: 5,
       afterLastSucceededAt: new Date(base - 120 * 60_000).toISOString(),
       afterId: uuidBefore(healthyMidId!),
-      throughId: failingOldId!,
     }
     const failingCursor: RssFeedDispatchCursor = {
       lane: FAILING_DISPATCH_LANE,
       afterLastFailedAt: new Date(base - 120 * 60_000).toISOString(),
       afterId: uuidBefore(healthyMidId!),
-      throughId: failingOldId!,
     }
 
     const restoreWide = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
@@ -175,13 +171,11 @@ describe('RSS dispatcher healthy and failing lanes', () => {
         lane: 5,
         afterLastSucceededAt: new Date(dueTime.getTime() - 1000).toISOString(),
         afterId: uuidBefore(healthyId!),
-        throughId: failingId!,
       }
       const failingCursor: RssFeedDispatchCursor = {
         lane: FAILING_DISPATCH_LANE,
         afterLastFailedAt: new Date(dueTime.getTime() - 1000).toISOString(),
         afterId: uuidBefore(healthyId!),
-        throughId: failingId!,
       }
       expect((await getRssFeedsToFetch({ asOf: AS_OF, cursor: healthyCursor })).feeds).toEqual([])
       expect((await getRssFeedsToFetch({ asOf: AS_OF, cursor: failingCursor })).feeds).toEqual([])
@@ -224,7 +218,7 @@ describe('RSS dispatcher healthy and failing lanes', () => {
       try {
         const hotHealthyPage = await getRssFeedsToFetch({
           asOf: AS_OF,
-          cursor: { lane: hotTier!, afterId: uuidBefore(hotId!), throughId: hotId! },
+          cursor: { lane: hotTier!, afterId: uuidBefore(hotId!) },
         })
         expect(hotHealthyPage.feeds.map(f => f.id)).not.toContain(hotId)
 
@@ -234,7 +228,6 @@ describe('RSS dispatcher healthy and failing lanes', () => {
             lane: FAILING_DISPATCH_LANE,
             afterLastFailedAt: new Date(failedAt.getTime() - 1000).toISOString(),
             afterId: uuidBefore(hotId!),
-            throughId: hotId!,
           },
         })
         expect(failingPage.feeds).toEqual([
@@ -281,7 +274,6 @@ describe('RSS dispatcher healthy and failing lanes', () => {
           lane: 5,
           afterLastSucceededAt: new Date(oldBase - 1000).toISOString(),
           afterId: uuidBefore(ids[0]!),
-          throughId: ids.at(-1)!,
         },
       })
       expect(page.feeds.map(f => f.id)).toEqual(healthyIds)

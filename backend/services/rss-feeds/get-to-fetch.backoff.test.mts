@@ -48,13 +48,11 @@ async function seedBackedOffPrefix(
           lane,
           afterLastSucceededAt: startTs,
           afterId: uuidBefore(ids[0]!),
-          throughId: ids.at(-1)!,
         }
       : {
           lane,
           afterLastFailedAt: startTs,
           afterId: uuidBefore(ids[0]!),
-          throughId: ids.at(-1)!,
         }
   return { backedOffIds, eligibleIds, startCursor }
 }
@@ -100,7 +98,6 @@ describe('RSS dispatch lane backed-off host prefixes', () => {
       expect(page3.nextCursor).toEqual({
         lane: lane + 1,
         afterId: NIL_UUID,
-        throughId: eligibleIds.at(-1)!,
       })
     },
   )
@@ -138,7 +135,6 @@ describe('RSS dispatch lane backed-off host prefixes', () => {
       expect(tail.nextCursor).toEqual({
         lane: lane + 1,
         afterId: NIL_UUID,
-        throughId: eligibleIds.at(-1)!,
       })
 
       // When both eligible feeds fit in limit and the lane exhausts within rawBudget, advances immediately.
@@ -153,7 +149,6 @@ describe('RSS dispatch lane backed-off host prefixes', () => {
       expect(allInOne.nextCursor).toEqual({
         lane: lane + 1,
         afterId: NIL_UUID,
-        throughId: eligibleIds.at(-1)!,
       })
     },
   )
@@ -194,13 +189,11 @@ describe('RSS dispatch lane backed-off host prefixes', () => {
               lane,
               afterLastSucceededAt: startTs,
               afterId: uuidBefore(ids[0]!),
-              throughId: backedOff2,
             }
           : {
               lane,
               afterLastFailedAt: startTs,
               afterId: uuidBefore(ids[0]!),
-              throughId: backedOff2,
             }
 
       // Full rawBudget read (4 rows) reads eligible1 past limit=1 without consuming it.
@@ -236,7 +229,6 @@ describe('RSS dispatch lane backed-off host prefixes', () => {
       expect(page3.nextCursor).toEqual({
         lane: lane + 1,
         afterId: NIL_UUID,
-        throughId: backedOff2,
       })
     },
   )

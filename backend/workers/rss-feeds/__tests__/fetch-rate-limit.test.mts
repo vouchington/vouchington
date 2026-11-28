@@ -101,7 +101,6 @@ describe('RSS fetch worker rate-limit and final-attempt outcomes', () => {
       lane: 5,
       afterLastSucceededAt: null,
       afterId: uuidBefore(id),
-      throughId: id,
     }
     expect((await getRssFeedsToFetch({ cursor })).feeds.map(f => f.id)).not.toContain(id)
 
@@ -190,7 +189,6 @@ describe('RSS fetch worker rate-limit and final-attempt outcomes', () => {
         lane: FAILING_DISPATCH_LANE,
         afterLastFailedAt: new Date(failedAt.getTime() - 1000).toISOString(),
         afterId: uuidBefore(id),
-        throughId: id,
       },
       asOf,
       limit: 5,
@@ -248,7 +246,7 @@ describe('RSS fetch worker rate-limit and final-attempt outcomes', () => {
     expect((await getRssFeedById(id)).last_fetched_at).toBeNull()
 
     const healthyPage = await getRssFeedsToFetch({
-      cursor: { lane: 5, afterLastSucceededAt: null, afterId: uuidBefore(id), throughId: id },
+      cursor: { lane: 5, afterLastSucceededAt: null, afterId: uuidBefore(id) },
     })
     expect(healthyPage.feeds.map(f => f.id)).not.toContain(id)
   })

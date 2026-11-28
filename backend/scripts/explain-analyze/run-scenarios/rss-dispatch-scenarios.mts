@@ -8,9 +8,12 @@ import {
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { postSeedTimestampMs, seedUuid } from '../seed-data/common.mts'
+import {
+  registerBackedOffPrefixContract,
+  runBackedOffPrefixScenario,
+} from './rss-dispatch-backed-off-scenario.mts'
 
 const NIL_UUID = '00000000-0000-0000-0000-000000000000'
-const SEED_UPPER_FEED_ID = seedUuid(2499, '08')
 const ANCHOR_MS = postSeedTimestampMs(0)
 
 export async function runRssDispatchScenarios(): Promise<void> {
@@ -27,7 +30,7 @@ export async function runRssDispatchScenarios(): Promise<void> {
       limit: 25,
       rawBudget: 26,
       asOf: new Date(ANCHOR_MS + 2 * 24 * 60 * 60_000),
-      cursor: { lane: tier, afterId: NIL_UUID, throughId: SEED_UPPER_FEED_ID },
+      cursor: { lane: tier, afterId: NIL_UUID },
     })
     assert.ok(page.rawRowsRead > 0 && page.feeds.length > 0)
   })
@@ -36,7 +39,7 @@ export async function runRssDispatchScenarios(): Promise<void> {
       limit: 25,
       rawBudget: 26,
       asOf: anchorAsOf,
-      cursor: { lane: 5, afterId: NIL_UUID, throughId: SEED_UPPER_FEED_ID },
+      cursor: { lane: 5, afterId: NIL_UUID },
     })
     assert.equal(page.rawRowsRead, 26)
     assert.equal(page.feeds.length, 25)
@@ -52,7 +55,6 @@ export async function runRssDispatchScenarios(): Promise<void> {
         lane: 5,
         afterLastSucceededAt: null,
         afterId: seedUuid(2000, '08'),
-        throughId: SEED_UPPER_FEED_ID,
       },
     })
     assert.equal(page.rawRowsRead, 26)
@@ -64,7 +66,7 @@ export async function runRssDispatchScenarios(): Promise<void> {
       limit: 25,
       rawBudget: 26,
       asOf: anchorAsOf,
-      cursor: { lane: FAILING_DISPATCH_LANE, afterId: NIL_UUID, throughId: SEED_UPPER_FEED_ID },
+      cursor: { lane: FAILING_DISPATCH_LANE, afterId: NIL_UUID },
     })
     assert.equal(page.rawRowsRead, 26)
     assert.equal(page.feeds.length, 25)
@@ -80,7 +82,6 @@ export async function runRssDispatchScenarios(): Promise<void> {
         lane: 10,
         afterLastSucceededAt: anchorAsOf.toISOString(),
         afterId: seedUuid(1000, '08'),
-        throughId: SEED_UPPER_FEED_ID,
       },
     })
     assert.equal(page.rawRowsRead, 26)
@@ -92,7 +93,6 @@ export async function runRssDispatchScenarios(): Promise<void> {
     let cursor: RssFeedDispatchCursor | undefined = {
       lane: 1,
       afterId: NIL_UUID,
-      throughId: SEED_UPPER_FEED_ID,
     }
     let remaining = 100
     let totalRawRead = 0
@@ -115,6 +115,7 @@ export async function runRssDispatchScenarios(): Promise<void> {
     assert.ok(tier5RawRead <= 105, `Tier 5 raw rows read ${tier5RawRead} exceeded 105`)
     assert.ok(totalRawRead <= 120, `Full dispatch raw rows read ${totalRawRead} exceeded 120`)
   })
+  await runBackedOffPrefixScenario(anchorAsOf)
 }
 
 function makeIndexedLaneExpectations(index: string, queryContains: string) {
@@ -160,6 +161,7 @@ function registerRssDispatchContracts(): void {
   registerScenarioContract('rss-feeds-to-fetch-fallback-backfill', {
     expectations: HEALTHY_PAGE_EXPECTATIONS,
   })
+  registerBackedOffPrefixContract()
   registerScenarioContract('rss-feeds-to-fetch-full-dispatch', {
     allowEmptyResult: true,
     expectations: [

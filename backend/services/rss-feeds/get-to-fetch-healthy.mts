@@ -48,13 +48,11 @@ export async function getRssFeedsHealthy(
   rawBudget: number,
   asOf: Date,
   lane: number,
-  throughId: string,
   cursor?: RssFeedDispatchCursor,
 ): Promise<RssFeedDispatchPage> {
   const tier = (lane <= 5 ? lane : lane - 5) as RssFeedCrawlTier
   const bounds = resolveHealthyBounds(lane, tier, asOf, cursor)
-  const nextLaneCursor =
-    lane < 10 ? { nextCursor: { lane: lane + 1, afterId: NIL_UUID, throughId } } : {}
+  const nextLaneCursor = lane < 10 ? { nextCursor: { lane: lane + 1, afterId: NIL_UUID } } : {}
   if (!bounds) return { feeds: [], rawRowsRead: 0, ...nextLaneCursor }
   const { lowerLastSucceededAt, lowerId, upperLastSucceededAt } = bounds
 
@@ -74,7 +72,6 @@ export async function getRssFeedsHealthy(
       lane,
       afterId: row.raw_id,
       afterLastSucceededAt: row.raw_cursor_ts,
-      throughId,
     }),
   })
 }

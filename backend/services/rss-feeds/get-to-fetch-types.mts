@@ -24,7 +24,6 @@ export type RssFeedDispatchCursor = {
   afterId: string
   afterLastSucceededAt?: string | null
   afterLastFailedAt?: string
-  throughId?: string
 }
 
 export type RssFeedDispatchCandidate = RssFeedToFetch & { dispatch_lane: number }

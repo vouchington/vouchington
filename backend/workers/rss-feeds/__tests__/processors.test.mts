@@ -55,7 +55,7 @@ describe('processRssFeedsDispatcher', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, { tier5_sla_ms: TIER_5_SLA_MS }),
     )
-    const { firstId, secondId } = createTestUuidWindow()
+    const { firstId } = createTestUuidWindow()
     const feed = await insertTestRssFeedDirect({ id: firstId })
     await updateRssFeedTiming(feed.id, ISOLATED_AS_OF)
 
@@ -65,13 +65,12 @@ describe('processRssFeedsDispatcher', () => {
         ISOLATED_AS_OF.getTime() - TIER_5_SLA_MS - 10_000,
       ).toISOString(),
       afterId: uuidBefore(firstId),
-      throughId: secondId,
     })
 
     expect(result).toEqual({
       count: 0,
       rawRowsRead: 0,
-      nextCursor: { lane: 6, afterId: '00000000-0000-0000-0000-000000000000', throughId: secondId },
+      nextCursor: { lane: 6, afterId: '00000000-0000-0000-0000-000000000000' },
     })
     expect(jobs).toEqual([])
   })
@@ -80,7 +79,7 @@ describe('processRssFeedsDispatcher', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, { tier5_sla_ms: TIER_5_SLA_MS }),
     )
-    const { firstId, secondId, thirdId } = createTestUuidWindow()
+    const { firstId, secondId } = createTestUuidWindow()
     const feeds = await Promise.all([firstId, secondId].map(id => insertTestRssFeedDirect({ id })))
     const feedIds = feeds.map(feed => feed.id)
     const dueBase = ISOLATED_AS_OF.getTime() - TIER_5_SLA_MS - 5_000
@@ -93,7 +92,6 @@ describe('processRssFeedsDispatcher', () => {
       lane: 5,
       afterLastSucceededAt: new Date(dueBase - 1_000).toISOString(),
       afterId: uuidBefore(firstId),
-      throughId: thirdId,
     })
 
     expect(result).toMatchObject({ count: 2, rawRowsRead: 2 })
@@ -111,7 +109,7 @@ describe('processRssFeedsDispatcher', () => {
         tier5_sla_ms: TIER_5_SLA_MS,
       }),
     )
-    const { firstId, secondId } = createTestUuidWindow()
+    const { firstId } = createTestUuidWindow()
     const feed = await insertTestRssFeedDirect({ id: firstId })
     const fetchedAt = new Date(ISOLATED_AS_OF.getTime() - 10 * 60_000)
     await updateRssFeedTiming(feed.id, fetchedAt)
@@ -120,7 +118,6 @@ describe('processRssFeedsDispatcher', () => {
       lane: 10,
       afterLastSucceededAt: fetchedAt.toISOString(),
       afterId: uuidBefore(firstId),
-      throughId: secondId,
     })
 
     expect(result).toMatchObject({ count: 1, rawRowsRead: 1 })

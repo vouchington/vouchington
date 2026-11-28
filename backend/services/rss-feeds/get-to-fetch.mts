@@ -1,4 +1,3 @@
-import { read } from '@data-stores/psql'
 import type { RssFeedDispatchCursor, RssFeedDispatchPage } from './get-to-fetch-types.mts'
 import * as crawlConfig from './crawl-config.mts'
 import { FAILING_DISPATCH_LANE, getRssFeedsFailing } from './get-to-fetch-failing.mts'
@@ -35,18 +34,10 @@ async function getRssFeedsTiered(
     throw new RangeError('Invalid RSS dispatch lane')
   validateCursorTimestamp(cursor?.afterLastSucceededAt)
   validateCursorTimestamp(cursor?.afterLastFailedAt)
-  const throughId =
-    cursor?.throughId ??
-    (
-      await read<{ id: string }>(
-        `/* getRssFeedDispatchUpperId */ SELECT rss_feed_id AS id FROM rss_feed_fetch_states ORDER BY rss_feed_id DESC LIMIT 1`,
-      )
-    ).rows[0]?.id
-  if (!throughId) return { feeds: [], rawRowsRead: 0 }
   if (lane === FAILING_DISPATCH_LANE) {
-    return getRssFeedsFailing(limit, rawBudget, asOf, throughId, cursor)
+    return getRssFeedsFailing(limit, rawBudget, asOf, cursor)
   }
-  return getRssFeedsHealthy(limit, rawBudget, asOf, lane, throughId, cursor)
+  return getRssFeedsHealthy(limit, rawBudget, asOf, lane, cursor)
 }
 
 export function getRssFeedsToFetch({
@@ -55,6 +46,8 @@ export function getRssFeedsToFetch({
   cursor,
   asOf = new Date(),
 }: GetRssFeedsToFetchOptions = {}): Promise<RssFeedDispatchPage> {
+  if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1))
+    throw new RangeError('RSS feed limit must be a positive safe integer')
   const capacityBudget = crawlConfig.getCrawlCapacityBudget()
   const budget = Math.min(limit ?? capacityBudget, capacityBudget)
   const asOfMs = asOf.getTime()

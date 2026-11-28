@@ -59,6 +59,8 @@ const FEED_HYDRATION_LATERAL = `LEFT JOIN LATERAL (
 export async function readRssFeedDispatchLane<CursorTs extends string | null>(
   spec: RssFeedDispatchLaneSpec<CursorTs>,
 ): Promise<RssFeedDispatchPage> {
+  if (!Number.isSafeInteger(spec.limit) || spec.limit < 1)
+    throw new RangeError('RSS feed limit must be a positive safe integer')
   const rawHardMax = RSS_FEED_CRAWL_MAX_VALUES.raw_read_budget
   const effectiveRawBudget = Math.min(spec.rawBudget, rawHardMax)
   const baseParam = spec.walkParams.length
