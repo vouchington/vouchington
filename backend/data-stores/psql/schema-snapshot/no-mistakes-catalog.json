@@ -167108,7 +167108,7 @@
         "idx_user_referral_program_links__topic__id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_user_referral_program_links__topic__id ON public.user_referral_program_links USING btree (referral_program_topic_id, id)",
+          "definition": "CREATE INDEX idx_user_referral_program_links__topic__id ON public.user_referral_program_links USING btree (referral_program_topic_id, id) INCLUDE (user_id, url_id, deleted_at)",
           "immediate": true,
           "keys": [
             {

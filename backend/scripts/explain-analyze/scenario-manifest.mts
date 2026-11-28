@@ -71,6 +71,8 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'rss-semantic-search-at-cap',
   'topic-import-reference-resolution-at-cap',
   'topic-merge-parent-preflight-at-cap',
+  'topic-merge-compatibility-preflight-at-cap',
+  'topic-merge-priority-preflight-at-cap',
   'notification-push-recovery-at-cap',
   'web-push-subscriptions-at-cap',
   'rss-hard-delete-crawls-at-cap',

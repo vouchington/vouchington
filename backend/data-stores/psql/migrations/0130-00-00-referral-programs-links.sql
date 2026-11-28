@@ -260,4 +260,6 @@ CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__user_id__list
   WHERE deleted_at IS NULL AND parent_link_id IS NULL;
 COMMENT ON INDEX idx_user_referral_program_links__user_id__list IS 'Pages through one owner''s live top-level links in descending ID order.';
 
-CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__topic__id ON user_referral_program_links(referral_program_topic_id,id);
+CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__topic__id
+  ON user_referral_program_links (referral_program_topic_id, id)
+  INCLUDE (user_id, url_id, deleted_at);

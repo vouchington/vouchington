@@ -56,18 +56,37 @@ export async function processTopicMergePriorityPreflightPage(
   if (!scan) throw new RangeError('Invalid topic merge priority scan')
   const { table, column, columns, rowKey } = scan
   const singleKey = column === rowKey
-  const cursorPredicate = `(p.${column}, p.${rowKey}) > ($2::uuid, $3::uuid)`
-  const { rows } = await query<IncidentRow>(
-    `/* processTopicMergePriorityPreflightPage raw page */
+  const selectClause = `/* processTopicMergePriorityPreflightPage raw page */
       SELECT p.${column} AS page_key, p.${rowKey} AS row_key,
         ARRAY[${columns.map(endpoint => `p.${endpoint}`).join(', ')}] AS topic_ids
-      FROM ${table} p
+      FROM ${table} p`
+  const orderByClause = `ORDER BY p.${column}${singleKey ? '' : `, p.${rowKey}`}`
+  const { rows } =
+    cursorPageKey === null || (!singleKey && cursorRowKey === null)
+      ? await query<IncidentRow>(
+          `${selectClause}
       WHERE p.${column} = ANY($1::uuid[])
-        AND ($2::uuid IS NULL OR ${cursorPredicate})
-      ORDER BY p.${column}${singleKey ? '' : `, p.${rowKey}`}
+      ${orderByClause}
+      LIMIT $2::integer`,
+          [participantIds, limit],
+        )
+      : singleKey
+        ? await query<IncidentRow>(
+            `${selectClause}
+      WHERE p.${column} = ANY($1::uuid[])
+        AND p.${column} > $2::uuid
+      ${orderByClause}
+      LIMIT $3::integer`,
+            [participantIds, cursorPageKey, limit],
+          )
+        : await query<IncidentRow>(
+            `${selectClause}
+      WHERE p.${column} = ANY($1::uuid[])
+        AND (p.${column}, p.${rowKey}) > ($2::uuid, $3::uuid)
+      ${orderByClause}
       LIMIT $4::integer`,
-    [participantIds, cursorPageKey, cursorRowKey, limit],
-  )
+            [participantIds, cursorPageKey, cursorRowKey, limit],
+          )
   const last = rows.at(-1)
   const endpointIds = [
     ...new Set(rows.flatMap(row => row.topic_ids.filter((id): id is string => id !== null))),
