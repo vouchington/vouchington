@@ -17,6 +17,7 @@ const scenarios = [
     kind: 'email',
     id: 'copyright-stuck-email-runs-at-cap',
     relation: 'copyright_notice_email_intake_recommendation_runs',
+    index: 'idx_copyright_notice_email_intake_recommend_runs__active_id',
     queryName: 'expireStuckCopyrightEmailRecommendationRuns',
     expire: expireStuckCopyrightEmailRecommendationRunPage,
   },
@@ -24,6 +25,7 @@ const scenarios = [
     kind: 'appeal',
     id: 'copyright-stuck-appeal-runs-at-cap',
     relation: 'copyright_notice_appeal_recommendation_runs',
+    index: 'idx_copyright_notice_appeal_recommendation_runs__active_id',
     queryName: 'expireStuckCopyrightAppealRecommendationRuns',
     expire: expireStuckCopyrightAppealRecommendationRunPage,
   },
@@ -31,6 +33,7 @@ const scenarios = [
     kind: 'guidance',
     id: 'copyright-stuck-guidance-runs-at-cap',
     relation: 'copyright_notice_submission_guidance_runs',
+    index: 'idx_copyright_notice_submission_guidance_runs__active_id',
     queryName: 'expireStuckCopyrightSubmissionGuidanceRuns',
     expire: expireStuckCopyrightSubmissionGuidanceRunPage,
   },
@@ -68,7 +71,12 @@ async function runCopyrightStuckRunCapacityScenario(scenario: (typeof scenarios)
     assert(before.some(row => row.id < fixture.cutoffId && row.status === 'succeeded'))
     registerScenarioContract(scenario.id, {
       seededRows: { [relation]: fixture.seededRows },
-      expectations: [{ kind: 'queryBinds', token: 'LIMIT' }],
+      expectations: [
+        { kind: 'queryBinds', token: 'LIMIT' },
+        { kind: 'usesIndexes', indexes: [scenario.index], noSort: true },
+        // The update side reads the 601 active rows and updates the selected 500.
+        { kind: 'maxProcessedRows', relation, max: 1_601 },
+      ],
     })
     await runAndCapture(
       scenario.id,

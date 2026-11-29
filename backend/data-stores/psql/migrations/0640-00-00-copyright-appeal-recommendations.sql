@@ -41,6 +41,8 @@ CREATE TABLE copyright_notice_appeal_recommendation_runs (
 );
 CREATE UNIQUE INDEX uq_copyright_notice_appeal_recommendation_runs__active ON copyright_notice_appeal_recommendation_runs(copyright_notice_submission_id)
   WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL;
+CREATE INDEX idx_copyright_notice_appeal_recommendation_runs__active_id ON copyright_notice_appeal_recommendation_runs(id)
+  WHERE status = 'active';
 CREATE INDEX idx_copyright_notice_appeal_recommendation_runs__submission ON copyright_notice_appeal_recommendation_runs(copyright_notice_submission_id, id DESC);
 CREATE INDEX idx_copyright_notice_appeal_recommendation_runs__result ON copyright_notice_appeal_recommendation_runs(copyright_notice_appeal_recommendation_id) WHERE copyright_notice_appeal_recommendation_id IS NOT NULL;
 COMMENT ON TABLE copyright_notice_appeal_recommendation_runs IS 'Per-attempt AI appeal recommendation runs; the immutable recommendation stays success-only evidence and terminal runs expire under bounded operational retention.';

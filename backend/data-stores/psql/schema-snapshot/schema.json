@@ -30538,6 +30538,26 @@
           "unique": true,
           "valid": true
         },
+        "idx_copyright_notice_appeal_recommendation_runs__active_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_appeal_recommendation_runs__active_id ON public.copyright_notice_appeal_recommendation_runs USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_copyright_notice_appeal_recommendation_runs__result": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -35429,6 +35449,26 @@
           "primary": true,
           "ready": true,
           "unique": true,
+          "valid": true
+        },
+        "idx_copyright_notice_email_intake_recommend_runs__active_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommend_runs__active_id ON public.copyright_notice_email_intake_recommendation_runs USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
           "valid": true
         },
         "idx_copyright_notice_email_intake_recommendation_runs__receipt": {
@@ -41648,6 +41688,26 @@
           "primary": true,
           "ready": true,
           "unique": true,
+          "valid": true
+        },
+        "idx_copyright_notice_submission_guidance_runs__active_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_submission_guidance_runs__active_id ON public.copyright_notice_submission_guidance_runs USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(status = 'active'::copyright_notice_ai_run_statuses)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
           "valid": true
         },
         "idx_copyright_notice_submission_guidance_runs__result": {

@@ -19,13 +19,16 @@ export async function deleteAttemptBatch(
     kind === 'action_attempts'
       ? 'COALESCE(result.completed_at, result.stale_at, result.blocked_at, result.failed_at, result.abandoned_at)'
       : 'COALESCE(result.sent_at, result.failed_at, result.bounced_at, result.abandoned_at)'
+  const pageIds = [...ids]
+  // Give both sides of the join the page keys so either can use its primary key.
   const { rows } = await transaction<{ id: string }>(
     sql`/* selectExpiredCopyrightExecutionAttempts */ SELECT attempt.id FROM `
       .append(table)
       .append(sql` attempt JOIN `)
       .append(resultTable)
       .append(sql` result ON result.attempt_id = attempt.id
-        WHERE attempt.id = ANY(${[...ids]}::uuid[])
+        WHERE attempt.id = ANY(${pageIds}::uuid[])
+          AND result.attempt_id = ANY(${pageIds}::uuid[])
           AND `)
       .append(terminalAt)
       .append(sql` <= ${cutoff}
