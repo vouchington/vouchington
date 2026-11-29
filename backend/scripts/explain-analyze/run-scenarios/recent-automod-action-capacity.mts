@@ -38,9 +38,8 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
         agent_moderations:
           'An agent action may use moderation rows from different post partitions.',
       },
-      // Keyed latest-feedback anti-join visits feedbacks at most twice per active branch on small
-      // tables (or via idx_moderation_training_feedbacks__post_id at scale), keeps moderator_agents
-      // at <= 1 row in this clearance-only fixture, and avoids posts seq scans.
+      // Bound feedback reads on both clearance pages and their stats queries. The fixture
+      // has no agent actions, so each capture should read at most one moderator row.
       expectations: [
         ...[4, 4, 4, 4].map((branchScans, captureIndex) => ({
           kind: 'maxProcessedRows' as const,

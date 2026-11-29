@@ -26,34 +26,12 @@ export async function searchRecentAutomodActions(
     WITH filtered_actions AS (
       `.append(baseQuery).append(sql`
     )
-    SELECT
-      paged.source_key, paged.source_type, paged.post_id, paged.community_id,
-      paged.agent_moderation_id, paged.input_sha256, paged.moderator_slug, paged.title,
-      paged.authored_title, paged.declared_language, paged.lingua_rs_detected_language,
-      paged.markdown_preview, paged.post_type, paged.root_post_id, paged.created_at,
-      paged.action_at, paged.confidence_score, paged.is_flagged, paged.categories,
-      paged.model_output, paged.current_state, paged.feedback_label,
-      CASE
-        WHEN paged.post_type = 'comment' AND root_post.id IS NOT NULL THEN
-          '/' || CASE root_post.post_type
-            WHEN 'data_point' THEN 'data-point'
-            WHEN 'blog_post' THEN 'blog-post'
-            WHEN 'topic_recommendation' THEN 'topic-recommendations'
-            ELSE root_post.post_type::text
-          END || '/' || root_post.id::text || '/comment/' || paged.post_id::text
-        WHEN paged.post_type = 'topic_recommendation' THEN
-          '/topic-recommendations/' || paged.post_id::text || '/edit'
-        ELSE
-          '/' || CASE paged.post_type
-            WHEN 'data_point' THEN 'data-point'
-            WHEN 'blog_post' THEN 'blog-post'
-            ELSE paged.post_type::text
-          END || '/' || paged.post_id::text
-      END AS post_href
-    FROM (
-      SELECT *
-      FROM filtered_actions
-      WHERE feedback_label IS NULL
+    SELECT source_key, source_type, post_id, community_id, agent_moderation_id, input_sha256,
+      moderator_slug, title, authored_title, declared_language, lingua_rs_detected_language,
+      markdown_preview, post_type, post_href, created_at, action_at, confidence_score,
+      is_flagged, categories, model_output, current_state, feedback_label
+    FROM filtered_actions
+    WHERE feedback_label IS NULL
   `)
 
   if (cursor) {
@@ -82,13 +60,8 @@ export async function searchRecentAutomodActions(
     }
   }
   query.append(sql`
-      ORDER BY confidence_score ASC NULLS LAST, action_at DESC, source_key DESC
-      LIMIT ${limit + 1}
-    ) paged
-    LEFT JOIN posts root_post
-      ON root_post.id = paged.root_post_id
-     AND paged.post_type = 'comment'
-    ORDER BY paged.confidence_score ASC NULLS LAST, paged.action_at DESC, paged.source_key DESC
+    ORDER BY confidence_score ASC NULLS LAST, action_at DESC, source_key DESC
+    LIMIT ${limit + 1}
   `)
 
   const [{ rows }, { rows: statsRows }] = await Promise.all([read(query), read(statsQuery)])

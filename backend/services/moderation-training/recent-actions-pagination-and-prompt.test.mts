@@ -16,7 +16,7 @@ import { recordModerationTrainingFeedback } from './feedback.mts'
 import { searchRecentAutomodActions } from './recent-actions.mts'
 
 describe('recent automod actions pagination and community_prompt coverage', () => {
-  it('paginates across two pages with a continuation cursor and resolves post_href after LIMIT', async () => {
+  it('resolves post links across two pages with a continuation cursor', async () => {
     const owner = await createTestUser()
     const random = createRandomString(8)
     const community = await insertTestCommunity({
