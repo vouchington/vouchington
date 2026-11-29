@@ -13,7 +13,11 @@ import { v4 as uuid } from 'uuid'
 import { createRssFeedItemCategoryTestFixture } from '../../../test-helpers/services/rss-feed-items/category-test-fixture.mts'
 import { upsertRssFeedCategories } from '../../rss-feeds/categories.mts'
 import { rejectRssFeedItemCategory } from '../unmapped-categories.mts'
-import { getTestRssCategoryIdentityUsage } from '../../../test-helpers/entities/rss-category-identities.mts'
+import {
+  getTestRssCategoryIdentityUsage,
+  registerTestRssCategoryIdentity,
+  updateTestRssCategoryIdentityText,
+} from '@voucha/test-helpers/entities/rss-category-identities'
 
 describe('categories', () => {
   type Category = { category_text: string; topic_id: string | null }
@@ -110,6 +114,25 @@ describe('categories', () => {
     expect(
       allCategories.filter(c => c.category_text.toLowerCase() === firstSpelling.toLowerCase()),
     ).toEqual([expect.objectContaining({ category_text: firstSpelling })])
+  })
+
+  it('rejects renaming a category identity used by the unmapped counts', async () => {
+    const categoryText = `immutable-${uuid()}`
+    await upsertRssFeedItemCategories([
+      { rss_feed_item_id: testRssFeedItemId, categories: [categoryText] },
+    ])
+    const identityId = await registerTestRssCategoryIdentity(categoryText)
+
+    await expect(
+      updateTestRssCategoryIdentityText(identityId, `renamed-${uuid()}`),
+    ).rejects.toMatchObject({ code: '23514' })
+    await expect(
+      getTestRssCategoryIdentityUsage(categoryText, testRssFeedId, testRssFeedItemId),
+    ).resolves.toMatchObject({
+      identity_id: identityId,
+      count_category_identity_id: identityId,
+      item_count: 1,
+    })
   })
 
   it('upsertRssFeedItemCategories updates existing categories with topic_id', async () => {

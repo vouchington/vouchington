@@ -137599,7 +137599,7 @@
       },
       "columns": {
         "category_text": {
-          "comment": "Trimmed, lowercased category value used only to resolve external RSS and staff input.",
+          "comment": "Immutable trimmed, lowercased category value used to resolve external RSS and staff input.",
           "dataType": "text",
           "defaultExpression": null,
           "generated": null,
@@ -137685,7 +137685,11 @@
         "columns": ["id"]
       },
       "relationKind": "table",
-      "triggers": {},
+      "triggers": {
+        "trigger_assert_rss_category_identity_text_immutable": {
+          "definition": "CREATE TRIGGER trigger_assert_rss_category_identity_text_immutable BEFORE UPDATE OF category_text ON public.rss_category_identities FOR EACH ROW WHEN ((old.category_text IS DISTINCT FROM new.category_text)) EXECUTE FUNCTION fn_reject_always('RSS category identity text is immutable')"
+        }
+      },
       "uniqueConstraints": {
         "rss_category_identities_category_text_key": {
           "columns": ["category_text"]

@@ -553,10 +553,15 @@ CREATE TABLE IF NOT EXISTS rss_category_identities (
     CHECK (category_text <> '' AND category_text = LOWER(TRIM(category_text)))
 );
 
+CREATE TRIGGER trigger_assert_rss_category_identity_text_immutable
+BEFORE UPDATE OF category_text ON rss_category_identities
+FOR EACH ROW WHEN (OLD.category_text IS DISTINCT FROM NEW.category_text)
+EXECUTE FUNCTION fn_reject_always('RSS category identity text is immutable');
+
 COMMENT ON TABLE rss_category_identities IS 'Canonical normalized RSS category identities shared across feeds and items.';
 COMMENT ON COLUMN rss_category_identities.id IS 'UUIDv7 relational identity of the normalized external category value.';
 COMMENT ON COLUMN rss_category_identities.created_at IS 'Creation time derived from the UUIDv7 identity.';
-COMMENT ON COLUMN rss_category_identities.category_text IS 'Trimmed, lowercased category value used only to resolve external RSS and staff input.';
+COMMENT ON COLUMN rss_category_identities.category_text IS 'Immutable trimmed, lowercased category value used to resolve external RSS and staff input.';
 
 -------------------------------------------------------------------------------
 -- rss_feed_item_category_rejections
