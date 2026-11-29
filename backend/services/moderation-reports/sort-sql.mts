@@ -3,6 +3,10 @@ import assert from 'http-assert'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
 import type { ModerationReportStatus } from './config.mts'
+import {
+  appendLatestJudgementLateral,
+  appendTargetReportCountLateral,
+} from './target-enrichment-sql.mts'
 import type { ModerationReportStatusSqlAlias } from './target-metadata.mts'
 
 export type ModerationReportSort =
@@ -142,36 +146,10 @@ async function getModerationReportCursorSortKeys(
       `
   query.append(severityRankSql())
   query.append(sql` AS severity_rank
-    FROM moderation_reports r
-    LEFT JOIN LATERAL (
-      SELECT COUNT(*)::integer AS report_count
-      FROM moderation_reports rc
-      WHERE COALESCE(rc.post_id, rc.reported_user_id, rc.hostname_id, rc.rss_feed_item_id)
-              = COALESCE(r.post_id, r.reported_user_id, r.hostname_id, r.rss_feed_item_id)
-        AND `)
-  appendModerationReportStatusPredicate(query, 'rc', status)
+    FROM moderation_reports r`)
+  appendTargetReportCountLateral(query, status, Boolean(options.excludeSystemGenerated))
+  appendLatestJudgementLateral(query)
   query.append(sql`
-  `)
-  if (options.excludeSystemGenerated) {
-    query.append(sql`
-        AND NOT EXISTS (
-          SELECT 1
-          FROM users rcu
-          WHERE rcu.id = rc.reporter_user_id
-            AND rcu.username = ${BAN_EVASION_SYSTEM_USERNAME}
-        )
-    `)
-  }
-  query.append(sql`
-    ) report_counts ON true
-    LEFT JOIN LATERAL (
-      SELECT mj.recommended_action
-      FROM moderation_report_judgements mj
-      WHERE COALESCE(mj.post_id, mj.reported_user_id, mj.hostname_id, mj.rss_feed_item_id)
-              = COALESCE(r.post_id, r.reported_user_id, r.hostname_id, r.rss_feed_item_id)
-      ORDER BY mj.id DESC
-      LIMIT 1
-    ) latest_judgement ON true
     WHERE r.id = ${reportId}::uuid
       AND `)
   appendModerationReportStatusPredicate(query, 'r', status)
