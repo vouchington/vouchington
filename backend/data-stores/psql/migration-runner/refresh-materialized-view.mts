@@ -23,24 +23,24 @@ export async function refreshMaterializedView(viewName: string): Promise<void> {
     await refreshRssFeedCrawlTiersAndSync()
     return
   }
-  if (viewName === 'mv_platform_stats') {
-    // The shared-database API tests reserve the published aggregate across requests.
-    await refreshPlatformMaterializedView({
-      pool: writePool,
+  if (viewName !== 'mv_platform_stats') {
+    const allowedView = assertWhitelistedSqlIdentifier(
       viewName,
-      allowedViews: REFRESHABLE_MATERIALIZED_VIEWS,
-      reportError: onError,
-    })
+      REFRESHABLE_MATERIALIZED_VIEWS,
+      'materialized view',
+    )
+    await write(
+      `/* refreshMaterializedView */ REFRESH MATERIALIZED VIEW CONCURRENTLY ${pg.escapeIdentifier(allowedView)}`,
+    )
     return
   }
-  const allowedView = assertWhitelistedSqlIdentifier(
+  // The shared-database API tests reserve the published aggregate across requests.
+  await refreshPlatformMaterializedView({
+    pool: writePool,
     viewName,
-    REFRESHABLE_MATERIALIZED_VIEWS,
-    'materialized view',
-  )
-  await write(
-    `/* refreshMaterializedView */ REFRESH MATERIALIZED VIEW CONCURRENTLY ${pg.escapeIdentifier(allowedView)}`,
-  )
+    allowedViews: REFRESHABLE_MATERIALIZED_VIEWS,
+    reportError: onError,
+  })
 }
 
 async function refreshRssFeedCrawlTiersAndSync(): Promise<void> {
