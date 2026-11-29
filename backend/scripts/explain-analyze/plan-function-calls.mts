@@ -7,6 +7,8 @@ export function assertFunctionCallCap(
   result: ExplainResult,
   expectation: FunctionCallExpectation,
 ): void {
+  if (expectation.captureIndex !== undefined && result.capture_index !== expectation.captureIndex)
+    return
   if (expectation.max === 0 && result.function_calls === undefined)
     throw new Error(`${result.name} must capture function calls to forbid ${expectation.function}`)
   if (!result.function_calls_serial && hasLaunchedParallelWorkers(result.plan))
@@ -34,6 +36,8 @@ export function assertScenarioFunctionCalls(
       !results.some(
         result =>
           result.scenario_id === scenarioId &&
+          (expectation.captureIndex === undefined ||
+            result.capture_index === expectation.captureIndex) &&
           result.function_calls?.some(entry => entry.funcname === expectation.function),
       )
     )

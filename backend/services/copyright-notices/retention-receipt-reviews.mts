@@ -58,15 +58,17 @@ async function sweepReceiptReviewPage(
   // Children first, in their own statement: the hold trigger must still see the final review facts.
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
-      DELETE FROM copyright_email_receipt_preservation_holds
-      WHERE copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
-        AND id IN (
-          SELECT hold.id
-          FROM copyright_email_receipt_preservation_holds hold
-          WHERE hold.copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
-            AND fn_copyright_receipt_review_retirement_eligible(hold.copyright_notice_email_intake_receipt_id)
-          LIMIT ${limit}
-        )`)
+      WITH targets AS (
+        SELECT hold.id
+        FROM copyright_email_receipt_preservation_holds hold
+        WHERE hold.copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
+          AND hold.released_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
+          AND fn_copyright_receipt_review_retirement_eligible(hold.copyright_notice_email_intake_receipt_id)
+        LIMIT ${limit}
+      )
+      DELETE FROM copyright_email_receipt_preservation_holds hold
+      USING targets
+      WHERE hold.id = targets.id`)
     return rowCount ?? 0
   })
   // Delete the legal copy while its receipt still carries the facts checked by the trigger.

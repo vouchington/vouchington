@@ -75,12 +75,21 @@ async function capturePage(
         captureIndex: 0,
         max: isContinuation ? remainingDue : pageSize,
       },
-      // The gate counts both the bounded candidate scan (375) and the outer receipt-scoped DELETE scan (375).
+      // The gate counts the indexed expired-hold candidate scan (125) and primary-key DELETE lookup (125).
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_email_receipt_preservation_holds',
         captureIndex: 1,
-        max: 750,
+        max: 250,
+      },
+      {
+        kind: 'usesIndexes',
+        indexes: [
+          'idx_cpyrght_eml_rcpt_prsrvtn_hlds__receipt_release',
+          'copyright_email_receipt_preservation_holds_pkey',
+        ],
+        queryContains: deleteQuery,
+        noSort: true,
       },
       // The gate counts the indexed target read and the UPDATE output.
       {
@@ -95,10 +104,17 @@ async function capturePage(
         captureIndex: 2,
         max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
-      // This limits calls, not the work inside each call. See #6568.
+      // The hold delete makes 125 calls in its predicate and 125 in its BEFORE DELETE trigger.
       {
         kind: 'maxFunctionCalls',
         function: 'fn_copyright_receipt_review_retirement_eligible',
+        captureIndex: 1,
+        max: 250,
+      },
+      {
+        kind: 'maxFunctionCalls',
+        function: 'fn_copyright_receipt_review_retirement_eligible',
+        captureIndex: 2,
         max: 2 * pageSize,
       },
       {

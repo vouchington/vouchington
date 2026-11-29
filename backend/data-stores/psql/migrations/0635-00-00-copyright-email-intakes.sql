@@ -59,33 +59,37 @@ CREATE INDEX idx_cpyrght_eml_rcpt_prsrvtn_hlds__released_by ON copyright_email_r
 
 CREATE FUNCTION fn_copyright_receipt_review_retirement_eligible(receipt_id uuid)
 RETURNS boolean LANGUAGE plpgsql STABLE AS $$
+DECLARE
+  cutoff timestamptz := (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC';
 BEGIN
-  RETURN EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
-    WHERE receipt.id = receipt_id AND receipt.review_decision IS NOT NULL
+  IF NOT EXISTS (
+    SELECT 1 FROM copyright_notice_email_intake_receipts receipt
+    WHERE receipt.id = receipt_id
+      AND receipt.review_decision IS NOT NULL
       AND receipt.reviewed_at IS NOT NULL
       AND receipt.erased_at IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds hold
-        WHERE hold.copyright_notice_email_intake_receipt_id = receipt.id AND hold.released_at IS NULL)
-      AND GREATEST(receipt.created_at, receipt.reviewed_at,
-        (SELECT max(hold.released_at) FROM copyright_email_receipt_preservation_holds hold
-         WHERE hold.copyright_notice_email_intake_receipt_id = receipt.id),
-        (SELECT max(GREATEST(delivery.created_at, delivery.sent_at, delivery.bounced_at))
-         FROM copyright_notice_delivery_work_items delivery
-         WHERE delivery.copyright_notice_email_intake_receipt_id = receipt.id))
-        <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes intake WHERE intake.id = receipt.id)
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
-        WHERE link.copyright_notice_email_intake_id = receipt.id)
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_reviews review
-        WHERE review.copyright_notice_email_intake_receipt_id = receipt.id
-          AND review.promoted_copyright_notice_id IS NOT NULL)
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_correspondence_messages correspondence
-        WHERE correspondence.copyright_notice_email_intake_id = receipt.id)
-      AND NOT EXISTS (SELECT 1 FROM copyright_decision_rationales rationale
-        WHERE rationale.copyright_notice_email_intake_receipt_id = receipt.id)
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
-        WHERE delivery.copyright_notice_email_intake_receipt_id = receipt.id
-          AND delivery.state IN ('pending', 'claimed')));
+      AND GREATEST(receipt.created_at, receipt.reviewed_at) <= cutoff
+      AND NOT EXISTS (
+        SELECT 1 FROM copyright_email_receipt_preservation_holds hold
+        WHERE hold.copyright_notice_email_intake_receipt_id = receipt.id
+          AND (hold.released_at IS NULL OR hold.released_at > cutoff))
+  ) THEN
+    RETURN false;
+  END IF;
+  RETURN NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes intake WHERE intake.id = receipt_id)
+    AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
+      WHERE link.copyright_notice_email_intake_id = receipt_id)
+    AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_reviews review
+      WHERE review.copyright_notice_email_intake_receipt_id = receipt_id
+        AND review.promoted_copyright_notice_id IS NOT NULL)
+    AND NOT EXISTS (SELECT 1 FROM copyright_notice_correspondence_messages correspondence
+      WHERE correspondence.copyright_notice_email_intake_id = receipt_id)
+    AND NOT EXISTS (SELECT 1 FROM copyright_decision_rationales rationale
+      WHERE rationale.copyright_notice_email_intake_receipt_id = receipt_id)
+    AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
+      WHERE delivery.copyright_notice_email_intake_receipt_id = receipt_id
+        AND (delivery.state IN ('pending', 'claimed')
+          OR GREATEST(delivery.created_at, delivery.sent_at, delivery.bounced_at) > cutoff));
 END;
 $$;
 COMMENT ON FUNCTION fn_copyright_receipt_review_retirement_eligible IS 'Six-calendar-year standalone review eligibility after private intake deletion, with live links, delivery and preservation checked.';
