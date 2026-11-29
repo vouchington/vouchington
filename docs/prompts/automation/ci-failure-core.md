@@ -90,7 +90,7 @@ Every flaky test and every defect in this repository gets one fix PR per group:
    triage loop decides within its grant.
 
 For any PR body this session is authorized to create or update, follow the
-[PR-description standard](https://github.com/jonathanong/harness-plugins/blob/main/skills/pr-description/SKILL.md): keep `## Summary` and
+PR-description standard (the `ratchet-github:pr-description` skill): keep `## Summary` and
 `## Impact` visible, including the concrete outcome, affected audience, and material risks. Keep
 the required `### Root cause`, `### Implementation choice`, and `### Options considered` headings
 in `details`, with long supporting evidence inside a collapsed `<details>` element there. Use before/after tables and

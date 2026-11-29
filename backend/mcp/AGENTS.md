@@ -3,7 +3,7 @@
 - Tool architecture: [MCP index](../../docs/overview/architecture/mcp/README.md).
 - Curry each tool function with `currentUser` first. Extra curry arguments use
   `Tool<ToolArgs, ToolResult, [ExtraArg]>`, never `Omit<Tool, 'function'>` reconstruction.
-- Import tools by direct path, never the barrel, and wire them through `buildAgentTools` from `@agents/_shared`.
+- Import tools by direct path, never the barrel, and register them in `ALL_TOOLS` in [`registry/index.mts`](registry/index.mts).
 - Search/discovery tools use the same viewer eligibility as their REST post-discovery twin,
   including topic recommendations when the viewer is eligible. Keep output masking and private-field
   rules consistent across both surfaces.

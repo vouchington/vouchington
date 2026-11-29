@@ -90,7 +90,7 @@ changes or add `--force`. The hook roster is in
 
 ## Troubleshooting
 
-- **Migrations fail after rebase:** follow [Ephemeral worktree databases](../../AGENTS.md), then
+- **Migrations fail after rebase:** follow [Initialization modes](local-development/reference-initialization-modes.md), then
   `source .env && pnpm run db:clean && pnpm run db:migrate`.
 - **Missing dependencies after rebase:** `pnpm install`, then `pnpm run syncpack:lint && pnpm run no-mistakes`.
 - **Views can't be replaced with `CREATE OR REPLACE`:** `pnpm --dir backend db:migrate -- --forced`
