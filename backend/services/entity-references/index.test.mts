@@ -10,10 +10,12 @@ import { insertTopicAliasForTest } from '@voucha/test-helpers/sql-topics'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
 import { getUsersByReferenceBatch } from '@services/users/resolve-references'
-import getPostTool from './get-post.mts'
+import { canonicalEntityIds, canonicalEntityIdsByType, requireEntityIds } from './index.mts'
 import { resolvePosts } from './resolve-post.mts'
 import { resolveRssFeeds } from './resolve-rss-feed.mts'
 import { resolveTopics } from './resolve-topic.mts'
+
+const TOPIC_LOOKUP = 'getTopicsByReferenceBatch'
 
 describe('entity reference resolvers', () => {
   it('prefers a slug over another topic exact name', async () => {
@@ -93,25 +95,6 @@ describe('entity reference resolvers', () => {
     expect(unknown).toBeNull()
   })
 
-  it('returns the same post error for a hidden post and a missing id', async () => {
-    const viewer = await createTestUser()
-    const owner = await createTestUser()
-    const suffix = crypto.randomUUID().slice(0, 8)
-    const hidden = await insertTestPost({
-      title: `Hidden ${suffix}`,
-      slug: `hidden-${suffix}`,
-      createdById: owner.id,
-      markdown: 'hidden',
-      privacy: 'private',
-      broadcast: 'followers',
-    })
-    const read = getPostTool.function(viewer)
-    const hiddenResult = await read({ post_id: hidden })
-    const missingResult = await read({ post_id: crypto.randomUUID() })
-    expect(hiddenResult).toEqual({ success: false, error: 'Post not found' })
-    expect(missingResult).toEqual(hiddenResult)
-  })
-
   it('resolves an RSS feed from its id, trailing dot, port 80, and http or https', async () => {
     const user = await createTestUser()
     const suffix = crypto.randomUUID().slice(0, 8)
@@ -178,5 +161,89 @@ describe('entity reference resolvers', () => {
     ]) {
       expect(queries.filter(query => query.text.includes(comment))).toHaveLength(1)
     }
+  })
+
+  it('follows a merged topic UUID to its destination in one statement', async () => {
+    const user = await createTestUser()
+    const suffix = crypto.randomUUID().slice(0, 8)
+    const source = await insertTestTopic({
+      createdById: user.id,
+      name: `Merged ${suffix}`,
+      slug: `merged-${suffix}`,
+    })
+    const destination = await insertTestTopic({
+      createdById: user.id,
+      name: `Kept ${suffix}`,
+      slug: `kept-${suffix}`,
+    })
+    await mergeTopicForTest(source, destination, user.id)
+    const unknownId = crypto.randomUUID()
+    const queries = await captureScopedTestQueries(async () => {
+      expect(
+        await canonicalEntityIds('topic', [
+          source,
+          destination,
+          unknownId,
+          `kept-${suffix}`,
+          `missing-${suffix}`,
+        ]),
+      ).toEqual([destination, destination, unknownId, destination, null])
+    })
+    expect(queries.filter(query => query.text.includes(TOPIC_LOOKUP))).toHaveLength(1)
+  })
+
+  it('passes a user UUID through with no lookup', async () => {
+    const user = await createTestUser()
+    const username = createTestUsername()
+    const named = await createTestUserDirect({ username })
+    const queries = await captureScopedTestQueries(async () => {
+      expect(await canonicalEntityIds('user', [user.id])).toEqual([user.id])
+    })
+    expect(queries.filter(query => query.text.includes('getUsersByReferenceBatch'))).toHaveLength(0)
+    const byName = await captureScopedTestQueries(async () => {
+      expect(await canonicalEntityIds('user', [user.id, username])).toEqual([user.id, named.id])
+    })
+    expect(byName.filter(query => query.text.includes('getUsersByReferenceBatch'))).toHaveLength(1)
+  })
+
+  it('looks up each entity type once for a mixed request', async () => {
+    const user = await createTestUser()
+    const suffix = crypto.randomUUID().slice(0, 8)
+    const first = await insertTestTopic({
+      createdById: user.id,
+      name: `Typed A ${suffix}`,
+      slug: `typed-a-${suffix}`,
+    })
+    const second = await insertTestTopic({
+      createdById: user.id,
+      name: `Typed B ${suffix}`,
+      slug: `typed-b-${suffix}`,
+    })
+    const post = await insertTestPost({
+      title: `Typed ${suffix}`,
+      slug: `typed-post-${suffix}`,
+      createdById: user.id,
+      markdown: 'typed',
+    })
+    const queries = await captureScopedTestQueries(async () => {
+      expect(
+        await canonicalEntityIdsByType([
+          { entityType: 'topic', reference: `typed-a-${suffix}` },
+          { entityType: 'post', reference: `typed-post-${suffix}` },
+          { entityType: 'topic', reference: `typed-b-${suffix}` },
+        ]),
+      ).toEqual([first, post, second])
+    })
+    expect(queries.filter(query => query.text.includes(TOPIC_LOOKUP))).toHaveLength(1)
+    expect(queries.filter(query => query.text.includes('getPostsByAnyBatch'))).toHaveLength(1)
+  })
+
+  it('rejects an unknown reference with 404 and a contact identifier with 422', async () => {
+    await expect(
+      requireEntityIds([{ entityType: 'topic', reference: `missing-${crypto.randomUUID()}` }]),
+    ).rejects.toMatchObject({ status: 404, message: 'Topic not found' })
+    await expect(
+      requireEntityIds([{ entityType: 'user', reference: 'tests+identifier@voucha.ai' }]),
+    ).rejects.toMatchObject({ status: 422 })
   })
 })

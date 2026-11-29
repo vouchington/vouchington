@@ -1,7 +1,7 @@
 import type { BasicUser } from '@services/users/types'
 import type { Tool } from '@services/openai-agents/tool-types'
 import assert from 'http-assert'
-import { resolveTopic } from './resolve-topic.mts'
+import { resolveTopic } from '@services/entity-references/resolve-topic'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import {
   getAllReferralLinksPage,

@@ -5,7 +5,7 @@ import {
   type UserReferralLink,
 } from '@services/user-referral-program-links'
 import { requireActiveToolUser } from './private-user.mts'
-import { entityIdOrMissing } from './resolve-entity-reference.mts'
+import { entityIdOrMissing } from '@services/entity-references'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { REFERRAL_LINK_RESULT_SCHEMA } from './referral-link-tool-support.mts'
 import type { Tool } from '@services/openai-agents/tool-types'

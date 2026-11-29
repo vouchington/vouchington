@@ -1,7 +1,7 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
 import type { BasicUser } from '@services/users/types'
 import { attachTopicProvenance } from '@services/content-provenance'
-import { resolveTopic } from './resolve-topic.mts'
+import { resolveTopic } from '@services/entity-references/resolve-topic'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { getCardAttributes } from '@services/topics/cards'
 import { getReferralProgramAttributes } from '@services/topics'

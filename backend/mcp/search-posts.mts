@@ -24,8 +24,8 @@ import {
   pagedSearchSchemaProperties,
   type SearchPageInfo,
 } from './paged-search.mts'
-import { canonicalEntityId } from './resolve-entity-reference.mts'
-import { resolvedTopicFilters } from './resolve-topic.mts'
+import { canonicalEntityId } from '@services/entity-references'
+import { resolvedTopicFilters } from '@services/entity-references/resolve-topic'
 import { requirePrivateToolUser } from './private-user.mts'
 import { objectSchema, outcomeSchema } from '@vouchington/mcp-server/schema'
 import { componentSchema } from './route-response-schema.mts'

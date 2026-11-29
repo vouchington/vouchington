@@ -7,7 +7,7 @@ import {
 } from '@services/post-clearance/parse-staff-decision'
 import { createAdminTool, adminInput, PAGE_INPUT } from './create-admin-tool.mts'
 import { postReferenceSchema } from '../entity-reference-schema.mts'
-import { entityIdOrMissing } from '../resolve-entity-reference.mts'
+import { entityIdOrMissing } from '@services/entity-references'
 import { adminRouteOutputSchema } from './output-schema.mts'
 
 const mutationEndpoint = { method: 'POST', path: '/api/v1/posts/:idOrSlug/clearances' } as const

@@ -2,10 +2,10 @@ import createHttpError from 'http-errors'
 import type { BasicUser } from '@services/users/types'
 import { createEntityRelationAction } from '@services/entity-relation-actions'
 import {
-  canonicalEntityIds,
+  canonicalEntityIdsByType,
   entityIdOrMissing,
   MISSING_REFERENCE_ID,
-} from './resolve-entity-reference.mts'
+} from '@services/entity-references'
 import { addPostHashtag } from '@services/posts'
 import { getDelegatedToolAuthority } from './delegated-authority.mts'
 import { requirePrivateToolUser } from './private-user.mts'
@@ -130,15 +130,12 @@ const tool: Tool<AddEntityRelationArgs, AddEntityRelationResult> = {
           authority,
         )
       }
-      const [entityId, objectId] =
-        args.entity_type === args.object_type
-          ? (await canonicalEntityIds(args.entity_type, [args.entity_id, args.object_id])).map(
-              id => id ?? MISSING_REFERENCE_ID,
-            )
-          : await Promise.all([
-              entityIdOrMissing(args.entity_type, args.entity_id),
-              entityIdOrMissing(args.object_type, args.object_id),
-            ])
+      const [entityId, objectId] = (
+        await canonicalEntityIdsByType([
+          { entityType: args.entity_type, reference: args.entity_id },
+          { entityType: args.object_type, reference: args.object_id },
+        ])
+      ).map(id => id ?? MISSING_REFERENCE_ID)
       const { relation, metadata } = await createEntityRelationAction(
         currentPrivateUser,
         authority,

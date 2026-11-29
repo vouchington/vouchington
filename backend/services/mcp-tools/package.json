@@ -51,6 +51,7 @@
     "@services/copyright-notices": "workspace:^",
     "@services/dynamic-config-admin": "workspace:^",
     "@services/elections-votes": "workspace:^",
+    "@services/entity-references": "workspace:^",
     "@services/feeds": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/stories": "workspace:^",

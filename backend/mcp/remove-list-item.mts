@@ -10,7 +10,7 @@ import {
 } from './list-tool-support.mts'
 import type { ToolApiEndpoint } from '@vouchington/mcp-server/types'
 import { selectApiByArgument } from '@vouchington/mcp-server/tools'
-import { canonicalEntityId } from './resolve-entity-reference.mts'
+import { canonicalEntityId } from '@services/entity-references'
 
 const ENDPOINTS: Record<string, ToolApiEndpoint> = {
   post: { method: 'DELETE', path: '/api/v1/lists/:id/items/posts/:entityId' },

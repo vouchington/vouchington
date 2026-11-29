@@ -28,7 +28,7 @@ import {
   canonicalEntityIds,
   entityIdOrMissing,
   MISSING_REFERENCE_ID,
-} from './resolve-entity-reference.mts'
+} from '@services/entity-references'
 
 export const manageMyMessagesGroup = {
   name: 'manage_my_messages',

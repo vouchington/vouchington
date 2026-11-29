@@ -5,7 +5,7 @@ import {
   type TopicDataPointInsights,
 } from '@services/data-points/insights'
 import { DATA_POINT_VERTICALS } from '@ts-shared/data-points'
-import { resolveTopics } from './resolve-topic.mts'
+import { resolveTopics } from '@services/entity-references/resolve-topic'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { objectSchema, outcomeSchema } from '@vouchington/mcp-server/schema'
 import { INSIGHTS_PROPERTIES } from './topic-output-schema-parts.mts'

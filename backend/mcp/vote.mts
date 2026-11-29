@@ -18,7 +18,7 @@ import {
   postReferenceSchema,
   userReferenceSchema,
 } from './entity-reference-schema.mts'
-import { canonicalEntityId } from './resolve-entity-reference.mts'
+import { canonicalEntityId } from '@services/entity-references'
 import { getDelegatedToolAuthority } from './delegated-authority.mts'
 import { successSchema } from '@vouchington/mcp-server/schema'
 import { requirePrivateToolUser } from './private-user.mts'

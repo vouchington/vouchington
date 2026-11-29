@@ -10,7 +10,7 @@ import {
 import type { Tool } from '@services/openai-agents/tool-types'
 import assert from 'http-assert'
 import { getDelegatedToolAuthority } from './delegated-authority.mts'
-import { canonicalEntityId } from './resolve-entity-reference.mts'
+import { canonicalEntityId } from '@services/entity-references'
 import { objectSchema, successSchema } from '@vouchington/mcp-server/schema'
 import { requireActiveToolUser } from './private-user.mts'
 

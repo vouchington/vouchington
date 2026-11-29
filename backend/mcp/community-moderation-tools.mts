@@ -7,7 +7,7 @@ import {
   resolveReferenceFields,
   canonicalEntityIds,
   MISSING_REFERENCE_ID,
-} from './resolve-entity-reference.mts'
+} from '@services/entity-references'
 import {
   communityModerationInput,
   communityModerationOutput,

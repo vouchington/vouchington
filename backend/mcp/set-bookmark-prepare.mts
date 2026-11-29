@@ -3,7 +3,7 @@ import {
   type EntityRelationActionAuthority,
 } from '@services/entity-relation-actions'
 import type { PrivateUser } from '@services/users/types'
-import { canonicalEntityIds } from './resolve-entity-reference.mts'
+import { canonicalEntityIds } from '@services/entity-references'
 import type { SetBookmarkArgs, BookmarkTargetResult } from './bookmark-batch-types.mts'
 
 /** Resolve once per entity type, then authorize before counting any target against capacity. */

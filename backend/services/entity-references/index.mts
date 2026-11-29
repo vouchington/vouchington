@@ -1,4 +1,5 @@
-import { isUUID } from '@modules/utils'
+import createHttpError from 'http-errors'
+import { isUsername, isUUID } from '@modules/utils'
 import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
 import { getUsersByReferenceBatch } from '@services/users/resolve-references'
 import { resolvePosts } from './resolve-post.mts'
@@ -38,16 +39,81 @@ async function resolveTypedReferences(
   })
 }
 
-/** One id per reference, in order. An unknown UUID is unchanged. Anything else unknown is null. */
+/**
+ * One id per reference, in order. A UUID of any type but topic passes through with no query, so
+ * an unknown or deleted UUID is left for the caller's own guard to answer. Topic UUIDs and every
+ * other reference are looked up in one statement for the entity type, and null means it names
+ * nothing.
+ */
 export async function canonicalEntityIds(
   entityType: string,
   references: readonly string[],
 ): Promise<Array<string | null>> {
-  const resolved = await resolveTypedReferences(entityType, references)
-  return references.map((reference, index) => {
-    if (resolved[index]) return resolved[index].id
+  // A topic UUID is looked up too, in the same statement, so a merged topic's old id follows
+  // the merge to its destination. An unknown or deleted topic UUID is still returned unchanged.
+  const lookups = references.flatMap((reference, order) =>
+    isUUID(reference.trim()) && entityType !== 'topic' ? [] : [{ reference, order }],
+  )
+  const resolved =
+    lookups.length === 0
+      ? []
+      : await resolveTypedReferences(
+          entityType,
+          lookups.map(lookup => lookup.reference),
+        )
+  const idsByOrder = new Map(
+    lookups.map(({ order }, index) => [order, resolved[index]?.id ?? null]),
+  )
+  return references.map((reference, order) => {
     const trimmed = reference.trim()
-    return isUUID(trimmed) ? trimmed : null
+    return idsByOrder.get(order) ?? (isUUID(trimmed) ? trimmed : null)
+  })
+}
+
+export type EntityReference = { entityType: string; reference: string }
+
+/**
+ * Ids for references of several entity types, in order, with one lookup statement per entity
+ * type however many references it carries. Null means a reference names nothing.
+ */
+export async function canonicalEntityIdsByType(
+  references: readonly EntityReference[],
+): Promise<Array<string | null>> {
+  const ordersByType = new Map<string, number[]>()
+  for (const [order, { entityType }] of references.entries()) {
+    ordersByType.set(entityType, [...(ordersByType.get(entityType) ?? []), order])
+  }
+  const ids = references.map((): string | null => null)
+  await Promise.all(
+    [...ordersByType].map(async ([entityType, orders]) => {
+      // no-mistakes-disable-next-line query-reached-per-item: one lookup statement per entity type
+      const resolved = await canonicalEntityIds(
+        entityType,
+        orders.map(order => references[order]!.reference),
+      )
+      for (const [index, order] of orders.entries()) ids[order] = resolved[index] ?? null
+    }),
+  )
+  return ids
+}
+
+/**
+ * Ids for an API request. A UUID passes through, another identifier form resolves, and anything
+ * else answers 404, or 422 for a user identifier that cannot be a username, so a request never
+ * reaches the database with a value its column cannot hold.
+ */
+export async function requireEntityIds(references: readonly EntityReference[]): Promise<string[]> {
+  for (const { entityType, reference } of references) {
+    const trimmed = reference.trim()
+    if (entityType === 'user' && !isUUID(trimmed) && !isUsername(trimmed)) {
+      throw createHttpError(422, 'Invalid user identifier')
+    }
+  }
+  const ids = await canonicalEntityIdsByType(references)
+  return ids.map((id, index) => {
+    if (id) return id
+    const label = references[index]!.entityType.replaceAll('_', ' ')
+    throw createHttpError(404, `${label.charAt(0).toUpperCase()}${label.slice(1)} not found`)
   })
 }
 
@@ -93,4 +159,10 @@ export async function resolveReferenceFields(
       for (const [index, key] of keys.entries()) args[key] = ids[index] ?? MISSING_REFERENCE_ID
     }),
   )
+}
+
+/** The id for one API request reference, resolved as {@link requireEntityIds} does. */
+export async function requireEntityId(entityType: string, reference: string): Promise<string> {
+  const [id] = await requireEntityIds([{ entityType, reference }])
+  return id!
 }

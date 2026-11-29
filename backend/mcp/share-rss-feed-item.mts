@@ -7,7 +7,7 @@ import {
 } from '@services/follower-distributions'
 import { createMergedTool, type MergedToolSource } from './create-merged-tool.mts'
 import { requireActiveToolUser } from './private-user.mts'
-import { canonicalEntityIds, MISSING_REFERENCE_ID } from './resolve-entity-reference.mts'
+import { canonicalEntityIds, MISSING_REFERENCE_ID } from '@services/entity-references'
 import { getDelegatedToolAuthority } from './delegated-authority.mts'
 import {
   DISTRIBUTION_OUTPUT_SCHEMA,
