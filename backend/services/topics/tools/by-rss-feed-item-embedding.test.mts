@@ -1,5 +1,7 @@
 import { expect, it, describe } from 'vitest'
 import { searchTopicsByRssFeedItemEmbedding } from './by-rss-feed-item-embedding.mts'
+import { topicsWorkConfig } from '../work-limits.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { addDummyEmbeddingToRssFeedItem } from '@voucha/test-helpers/entities/rss-feed-items'
 import { updateTopicEmbeddingData } from '@voucha/test-helpers/entities/topics'
 import { createHash } from 'node:crypto'
@@ -9,6 +11,7 @@ import {
   createTestRssFeedWithTiming,
   createTestRssFeedItemWithUrl,
   makeRandomEmbedding,
+  withTransactionOptions,
 } from '@voucha/test-helpers'
 import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/merge-topics'
 import { getTopicByAny } from '@services/topics/get'
@@ -110,5 +113,45 @@ describe('by-rss-feed-item-embedding', () => {
     const ids = results.map(r => r.id)
     expect(ids).not.toContain(source.id)
     expect(ids).toContain(destination.id)
+  })
+
+  it('caps candidates at tools_semantic_topic_candidate_limit', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
+      tools_semantic_topic_candidate_limit: 2,
+    })
+    try {
+      const user = await createTestUser()
+      const feedTopic = await createTestTopic({ user: user })
+      const feedId = await createTestRssFeedWithTiming(feedTopic.id)
+      const item = await createTestRssFeedItemWithUrl(feedId)
+
+      const embedding = makeRandomEmbedding()
+      await addDummyEmbeddingToRssFeedItem(item.id, { embedding })
+      await addMatchingTopicEmbedding((await createTestTopic({ user: user })).id, embedding)
+      await addMatchingTopicEmbedding((await createTestTopic({ user: user })).id, embedding)
+      await addMatchingTopicEmbedding((await createTestTopic({ user: user })).id, embedding)
+
+      const results = await searchTopicsByRssFeedItemEmbedding(item.id, 10)
+      expect(results).toHaveLength(2)
+    } finally {
+      restore()
+    }
+  })
+
+  it('executes on a caller transaction executor', async () => {
+    const user = await createTestUser()
+    const topic = await createTestTopic({ user: user })
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    const item = await createTestRssFeedItemWithUrl(feedId)
+
+    const embedding = makeRandomEmbedding()
+    await addDummyEmbeddingToRssFeedItem(item.id, { embedding })
+    await addMatchingTopicEmbedding(topic.id, embedding)
+
+    const results = await withTransactionOptions({}, transaction =>
+      searchTopicsByRssFeedItemEmbedding(item.id, 10, transaction),
+    )
+
+    expect(results.map(r => r.id)).toContain(topic.id)
   })
 })

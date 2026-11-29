@@ -57,6 +57,8 @@ export const SEARCH_AND_TOPICS_SCENARIOS = [
   'topic-search-text',
   'topic-search-text-at-cap',
   'tools-topic-search-semantic',
+  'tools-topic-search-by-post-embedding',
+  'tools-topic-search-by-rss-feed-item-embedding',
   'topic-viewer-counts',
   'topic-viewer-counts-dense',
   'topic-viewer-counts-many-aliases',

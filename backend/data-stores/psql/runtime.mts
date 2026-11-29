@@ -3,13 +3,13 @@ import {
   createBoundedCursorApi,
   resolveCursorOptionsFromQueryOptions,
 } from './bounded-cursor-api.mts'
-import { AsyncLocalStorage } from 'node:async_hooks'
 import pg from 'pg'
 import onError from '@modules/on-error'
 import { createPsql, type Psql } from '@vouchington/postgres'
 import { resolveDatabaseConnectionString } from './connection-string-env.mts'
 import { withLibpqCompat } from './connection-string-utils.mts'
 import { getPsqlPoolConfiguration } from './pool-config.mts'
+import { primaryReadScope } from './primary-read-scope.mts'
 import { startPoolStatsTelemetry } from './pool-stats-telemetry.mts'
 import { maybeCaptureQuery, runWithSingleQueryCapture } from './query-capture.mts'
 import { recordQueryTiming } from './query-timing.mts'
@@ -60,7 +60,6 @@ jobSerializationPool.on('error', onError)
 const runtimeQuery = normalizeTopicReferenceQuery(psql.query)
 const runtimeRead = normalizeTopicReferenceQuery(psql.read)
 const runtimeWrite = normalizeTopicReferenceQuery(psql.write)
-const primaryReadScope = new AsyncLocalStorage<boolean>()
 /** Keep a staff reconciliation request on the writer through all nested service reads. */
 export function withPrimaryReads<T>(callback: () => Promise<T>): Promise<T> {
   return primaryReadScope.run(true, callback)

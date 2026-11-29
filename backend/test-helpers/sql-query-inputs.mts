@@ -37,3 +37,11 @@ export function createBoundedCursorSeriesInputForTest(count = 4): SQLStatement {
 
 export const BOUNDED_CURSOR_SERIES_QUERY_FOR_TEST =
   '/* boundedCursorValues */ SELECT generate_series(1, $1::integer) AS id ORDER BY id'
+
+export function createReadHnswSettingsProbeForTest(): SQLStatement {
+  return sql`/* readHnswSettingsProbe */
+    SELECT current_setting('plan_cache_mode', true) AS plan_cache_mode,
+           current_setting('hnsw.iterative_scan', true) AS iterative_scan,
+           current_setting('hnsw.ef_search', true) AS ef_search,
+           current_setting('hnsw.max_scan_tuples', true) AS max_scan_tuples`
+}
