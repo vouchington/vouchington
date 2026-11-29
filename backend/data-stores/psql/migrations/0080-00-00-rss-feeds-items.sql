@@ -136,7 +136,6 @@ COMMENT ON COLUMN rss_feeds.declared_language IS 'Feed-declared language from <l
 -- Current fetch timing is isolated from rss_feeds so fetch timestamp writes never churn
 -- rss_feeds's GIN search/trigram indexes, B-tree indexes, or update triggers.
 -- Row presence means the feed is live and enabled; re-enabling starts with NULL timestamps.
--- edited-in-place: pre-launch, not yet deployed anywhere (including staging)
 CREATE TABLE IF NOT EXISTS rss_feed_fetch_states (
   rss_feed_id UUID PRIMARY KEY REFERENCES rss_feeds (id) ON DELETE CASCADE,
   crawl_tier SMALLINT NOT NULL DEFAULT 5 CHECK (crawl_tier BETWEEN 1 AND 5),
@@ -151,7 +150,6 @@ COMMENT ON COLUMN rss_feed_fetch_states.last_fetch_failed_at IS 'When the feed l
 
 -- Seek live enabled healthy feeds oldest-fetched first within each crawl tier for due and backfill walks.
 -- INCLUDE enables Index Only Scans on the narrow state table in both custom and generic plans.
--- edited-in-place: pre-launch, not yet deployed anywhere (including staging)
 CREATE INDEX IF NOT EXISTS idx_rss_feed_fetch_states__healthy_fetch_due
 ON rss_feed_fetch_states (
   crawl_tier ASC,
@@ -163,7 +161,6 @@ WHERE last_fetch_failed_at IS NULL OR last_fetch_failed_at < last_fetch_succeede
 
 -- Seek live enabled failing feeds oldest-failed first across all tiers for retry walks.
 -- INCLUDE enables Index Only Scans on the narrow state table so custom plans never fall back to Bitmap + Sort.
--- edited-in-place: pre-launch, not yet deployed anywhere (including staging)
 CREATE INDEX IF NOT EXISTS idx_rss_feed_fetch_states__failing_fetch_due
 ON rss_feed_fetch_states (last_fetch_failed_at ASC, rss_feed_id ASC)
 INCLUDE (last_fetch_succeeded_at, crawl_tier)
