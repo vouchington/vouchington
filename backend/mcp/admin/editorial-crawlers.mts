@@ -9,7 +9,7 @@ import {
 } from '@services/crawlers'
 import { adminInput, createAdminTool, PAGE_INPUT, UUID_INPUT } from './create-admin-tool.mts'
 import { topicReferenceSchema } from '../entity-reference-schema.mts'
-import { entityIdOrMissing } from '../resolve-entity-reference.mts'
+import { entityIdOrMissing } from '@services/entity-references'
 import { adminRouteOutputSchema } from './output-schema.mts'
 
 const selectors = { type: 'array', items: { type: 'string', maxLength: 2000 }, maxItems: 100 }

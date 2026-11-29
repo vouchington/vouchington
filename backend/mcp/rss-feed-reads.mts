@@ -12,8 +12,8 @@ import {
   validateTopicSearchTerms,
 } from '@services/search-params'
 import { rssFeedReferenceSchema, topicReferenceSchema } from './entity-reference-schema.mts'
-import { canonicalEntityId } from './resolve-entity-reference.mts'
-import { resolvedTopicFilters } from './resolve-topic.mts'
+import { canonicalEntityId } from '@services/entity-references'
+import { resolvedTopicFilters } from '@services/entity-references/resolve-topic'
 import { findPageOrNull, INVALID_CURSOR_RESULT, EMPTY_PAGE_INFO } from './paged-search.mts'
 import { mcpRssFeedSchema, toMcpRssFeeds, type McpRssFeed } from './mcp-rss-output.mts'
 import { pageInfoSchema, type McpPage } from './mcp-read-output.mts'

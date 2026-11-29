@@ -6,9 +6,13 @@ import {
   getEntityRelationsPage,
   type PublicEntityRelationResult,
 } from '@services/entity-relations/query'
-import { parseEntityRelationSearchInput } from '@services/entity-relations'
+import {
+  parseEntityRelationCreateInput,
+  parseEntityRelationSearchInput,
+} from '@services/entity-relations'
 import { indexById } from '@modules/utils'
-import { entityRelationViewerFor, getPublicUserByIdOrSlug } from '@services/users'
+import { requireEntityId, requireEntityIds } from '@services/entity-references'
+import { entityRelationViewerFor } from '@services/users'
 import { prepareQueryForValidation } from '@services/search-params/prepare-query'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
@@ -81,12 +85,7 @@ app
     validateRequestContract(ctx, operation, { path: ctx.params, query })
 
     const currentUser = await ctx.getCurrentUser()
-    let resolvedSubjectId = parsed.subjectId
-    if (parsed.entityType === 'user') {
-      const target = await getPublicUserByIdOrSlug(parsed.subjectId, { readOnly: false })
-      ctx.assert(target, 404, 'User not found')
-      resolvedSubjectId = target.id
-    }
+    const resolvedSubjectId = await requireEntityId(parsed.entityType, parsed.subjectId)
 
     const cursorScopeParts = [
       'entity-relations',
@@ -168,15 +167,27 @@ app
       'POST:/api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType',
       { path: ctx.params, body },
     )
+    // Parsing first keeps type and predicate errors ahead of identifier resolution.
+    const { metadata } = parseEntityRelationCreateInput({
+      entityType: ctx.params.entityType!,
+      entityId: ctx.params.entityId!,
+      predicate: ctx.params.predicate!,
+      objectType: ctx.params.objectType!,
+      objectId: body.objectId,
+    })
+    const [entityId, objectId] = await requireEntityIds([
+      { entityType: metadata.subject_type, reference: ctx.params.entityId! },
+      { entityType: metadata.object_type, reference: body.objectId! },
+    ])
     const { relation } = await createEntityRelationAction(
       currentUser,
       { kind: 'first_party' },
       {
         entityType: ctx.params.entityType!,
-        entityId: ctx.params.entityId!,
+        entityId: entityId!,
         predicate: ctx.params.predicate!,
         objectType: ctx.params.objectType!,
-        objectId: body.objectId,
+        objectId,
       },
     )
 

@@ -5,7 +5,7 @@ import {
 } from '@services/individuals-households'
 import { createManageEntityTool } from './create-manage-entity-tool.mts'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
-import { entityIdOrMissing } from './resolve-entity-reference.mts'
+import { entityIdOrMissing } from '@services/entity-references'
 
 export default createManageEntityTool<
   { rewards_program_status_topic_id: string },

@@ -15,7 +15,7 @@ import {
   topicReferenceSchema,
   userReferenceSchema,
 } from '../entity-reference-schema.mts'
-import { canonicalEntityIds, MISSING_REFERENCE_ID } from '../resolve-entity-reference.mts'
+import { canonicalEntityIds, MISSING_REFERENCE_ID } from '@services/entity-references'
 
 export const APPROVE_COPYRIGHT_EMAIL_INTAKE_PATH = '/api/v1/copyright-email-intakes/:id/approvals'
 

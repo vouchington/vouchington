@@ -9,7 +9,7 @@ import type { EntityRelationActionAuthority } from '@services/entity-relation-ac
 import { entityRelationViewerFor } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
-import { canonicalEntityIds } from './resolve-entity-reference.mts'
+import { canonicalEntityIds } from '@services/entity-references'
 import { sanitizeTitle } from '@vouchington/mcp-server/untrusted'
 import { getListAddItemsLimit } from '@services/lists/import-config'
 

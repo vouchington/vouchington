@@ -13,7 +13,7 @@ import { objectSchema, successSchema } from '@vouchington/mcp-server/schema'
 import { adminOutputSchema, wrapAdminOutput } from './untrusted-output.mts'
 import { requireActiveToolUser } from './private-user.mts'
 import { communityReferenceSchema, userReferenceSchema } from './entity-reference-schema.mts'
-import { entityIdOrMissing } from './resolve-entity-reference.mts'
+import { entityIdOrMissing } from '@services/entity-references'
 import { readMessageBody } from './my-message-tool.mts'
 
 type Option = 'join' | 'open_modmail' | 'reply_modmail'

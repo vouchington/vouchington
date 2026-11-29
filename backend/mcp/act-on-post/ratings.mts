@@ -17,7 +17,7 @@ import { getDelegatedToolAuthority } from '../delegated-authority.mts'
 import { requireActiveToolUser } from '../private-user.mts'
 import { successSchema } from '@vouchington/mcp-server/schema'
 import { topicReferenceSchema } from '../entity-reference-schema.mts'
-import { canonicalEntityId } from '../resolve-entity-reference.mts'
+import { canonicalEntityId } from '@services/entity-references'
 
 type RatingArgs = { id: string; topic_id: string; rating?: number; order_index?: number }
 type Success = { success: true }

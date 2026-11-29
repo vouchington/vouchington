@@ -31,7 +31,7 @@ import {
   canonicalEntityId,
   canonicalEntityIds,
   MISSING_REFERENCE_ID,
-} from './resolve-entity-reference.mts'
+} from '@services/entity-references'
 
 import { getDelegatedToolAuthority } from './delegated-authority.mts'
 import { requireActiveToolUser } from './private-user.mts'

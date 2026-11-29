@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import { updateUserUsername } from '@voucha/test-helpers/entities/users'
-import { canonicalEntityId } from '../../mcp/resolve-entity-reference.mts'
+import { canonicalEntityId } from '@services/entity-references'
 import { createApiKey } from '@services/api-keys'
 import {
   deleteTestMcpCallAuditEvents,

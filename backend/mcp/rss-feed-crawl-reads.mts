@@ -2,7 +2,7 @@ import type { MergedToolSource } from './create-merged-tool.mts'
 import { sanitizePromptInjection, wrapExternalContent } from '@jongleberry/vurst-prompt'
 import { isUUID } from '@modules/utils'
 import { rssFeedReferenceSchema } from './entity-reference-schema.mts'
-import { canonicalEntityId } from './resolve-entity-reference.mts'
+import { canonicalEntityId } from '@services/entity-references'
 import { getRssFeedByIdCached } from '@services/entity-fetch'
 import { getMembershipByUserId } from '@services/memberships'
 import {

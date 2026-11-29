@@ -17,7 +17,7 @@ import {
   enqueueDistributionOrMarkFailed,
 } from '../follower-distribution/tool-support.mts'
 import { requireActiveToolUser } from '../private-user.mts'
-import { canonicalEntityIds, MISSING_REFERENCE_ID } from '../resolve-entity-reference.mts'
+import { canonicalEntityIds, MISSING_REFERENCE_ID } from '@services/entity-references'
 import { successSchema } from '@vouchington/mcp-server/schema'
 
 type DistributionArgs = { id: string } & Partial<SendFollowersInput>

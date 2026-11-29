@@ -5,7 +5,7 @@ import { SCOPE_DEFINITIONS, type ApiScope } from '@modules/scopes'
 import type { Tool, ToolAnnotations, ToolMeta } from '@services/openai-agents/tool-types'
 import type { ToolApiEndpoint, ToolOutputSchema } from '@vouchington/mcp-server/types'
 import { requirePrivateToolUser } from '../private-user.mts'
-import { resolveReferenceFields } from '../resolve-entity-reference.mts'
+import { resolveReferenceFields } from '@services/entity-references'
 import { findSchemaViolation } from '@vouchington/mcp-server/schema'
 import { adminOutputSchema, wrapAdminOutput } from '../untrusted-output.mts'
 

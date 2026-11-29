@@ -3,7 +3,7 @@ import type { BasicUser } from '@services/users/types'
 import assert from 'http-assert'
 import { deleteBookmarkAction } from '@services/entity-relation-actions'
 import { BOOKMARK_TOOL_PARAMETERS, type BookmarkToolArgs } from './bookmark-tool-support.mts'
-import { canonicalEntityId } from './resolve-entity-reference.mts'
+import { canonicalEntityId } from '@services/entity-references'
 import { successSchema } from '@vouchington/mcp-server/schema'
 import { requirePrivateToolUser } from './private-user.mts'
 

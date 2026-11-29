@@ -10,8 +10,8 @@ import {
 } from '@services/search-params'
 import { isUUID } from '@modules/utils'
 import { rssFeedReferenceSchema, topicReferenceSchema } from './entity-reference-schema.mts'
-import { canonicalEntityIds } from './resolve-entity-reference.mts'
-import { resolvedTopicFilters } from './resolve-topic.mts'
+import { canonicalEntityIds } from '@services/entity-references'
+import { resolvedTopicFilters } from '@services/entity-references/resolve-topic'
 import {
   findPageOrNull,
   INVALID_CURSOR_RESULT,

@@ -1,7 +1,7 @@
 import { searchParamsMaxValues } from '@services/search-params/config'
 import type { MergedToolSource } from './create-merged-tool.mts'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
-import { resolvedTopicFilters } from './resolve-topic.mts'
+import { resolvedTopicFilters } from '@services/entity-references/resolve-topic'
 import { getPaginationLimits } from '@services/pagination'
 import { parseHostnamesSearchParams, validateTopicSearchTerms } from '@services/search-params'
 import { searchUrlHostnames } from '@services/urls-hostnames'

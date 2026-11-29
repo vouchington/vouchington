@@ -3,7 +3,7 @@ import { getListsContainingEntity } from '@services/lists'
 import type { ToolInvocationContext } from '@services/openai-agents/tool-types'
 import type { BasicUser } from '@services/users/types'
 import { hasOwnedPrivateGrant } from './list-read-access.mts'
-import { canonicalEntityId } from './resolve-entity-reference.mts'
+import { canonicalEntityId } from '@services/entity-references'
 import { postReferenceSchema } from './entity-reference-schema.mts'
 import { outcomeSchema } from '@vouchington/mcp-server/schema'
 

@@ -8,7 +8,7 @@ import {
 import { replayCopyrightDeliveryIntentAndEnqueue } from '@services/copyright-notices/copyright-mcp-write-actions'
 import { UUID_INPUT } from './create-admin-tool.mts'
 import { userReferenceSchema } from '../entity-reference-schema.mts'
-import { entityIdOrMissing } from '../resolve-entity-reference.mts'
+import { entityIdOrMissing } from '@services/entity-references'
 import {
   copyrightDecisionTool,
   validateCopyrightDecisionRequest,

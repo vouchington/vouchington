@@ -2,7 +2,7 @@ import type { MergedToolSource } from './create-merged-tool.mts'
 import type { BasicUser } from '@services/users/types'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
-import { resolveTopic } from './resolve-topic.mts'
+import { resolveTopic } from '@services/entity-references/resolve-topic'
 import { outcomeSchema } from '@vouchington/mcp-server/schema'
 import {
   CONTENT_COUNT_PROPERTIES,
