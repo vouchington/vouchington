@@ -1,7 +1,7 @@
 Run GitHub issue maintenance from this scheduled prompt file:
 
 Prompt file: `{{PROMPT_PATH}}`
-Scheduled run: {{SCHEDULED_RUN_ID}}
+Scheduled run: {{LOOP_RUN_ID}}
 
 Prompt contents:
 --- BEGIN SCHEDULED PROMPT ---

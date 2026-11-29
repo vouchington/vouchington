@@ -1,7 +1,7 @@
 Run one scoped maintenance task from the scheduled prompt below.
 
 Prompt file: `{{PROMPT_PATH}}`
-Scheduled run: {{SCHEDULED_RUN_ID}}
+Scheduled run: {{LOOP_RUN_ID}}
 
 --- BEGIN SCHEDULED PROMPT ---
 {{PROMPT_BODY}}
@@ -39,7 +39,7 @@ arm auto-merge.
 
 The title must begin with `Automation scheduled: {{PROMPT_NAME}}` and use conventional commit
 format for the remainder. Supply a `### Scheduled prompt` `details` entry with the prompt path and
-the exact standalone line `Scheduled run: {{SCHEDULED_RUN_ID}}`, plus `### Root cause`,
+the exact standalone line `Scheduled run: {{LOOP_RUN_ID}}`, plus `### Root cause`,
 `### Implementation choice`, and `### Options considered` entries, all in the PR body's collapsed `## Details` section. Include implementation details
 and the pros and cons of viable options.
 
