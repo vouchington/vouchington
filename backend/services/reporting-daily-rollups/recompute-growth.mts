@@ -45,7 +45,7 @@ async function replaceDayAuthors(
   query: TransactionQuery,
 ) {
   await query(sql`/* replaceGrowthDayAuthors */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- One daily total ID scopes the indexed deletion. Every old author must be replaced in the same reporting transaction, since a cap leaves authors who no longer qualify in the daily facts.
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by growth_metric_daily_post_authors_pkey; a LIMIT would leave stale rows.
     DELETE FROM growth_metric_daily_post_authors WHERE growth_metric_daily_total_id = ${totalId}
   `)
   await query(sql`/* insertGrowthDayAuthors */

@@ -120,7 +120,7 @@ export async function unsuspendUser(
   }
 
   const { rowCount } = await query(sql`/* unsuspendUser */
-      -- no-mistakes-disable-next-line postgres-bounded-statements -- One user’s active suspensions are selected by the partial user index. Unsuspension clears the complete set in the transaction, including duplicate active rows, so a LIMIT could leave the user suspended.
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_user_suspensions__user with no row bound; a LIMIT would leave stale rows.
       UPDATE user_suspensions
       SET lifted_at = CURRENT_TIMESTAMP,
           lifted_by_id = ${currentUser!.id}

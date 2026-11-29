@@ -22,7 +22,6 @@ export async function listLandingPagesForUser(userId: string): Promise<LandingPa
   validateUUID(userId)
   const { rows } = await read(sql`/* listLandingPagesForUser */
     SELECT id, user_id, title, subtitle, slug, is_default, created_at, updated_at
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- One indexed owner and best-effort pages_per_user admission bound the fan-out in practice. This complete-owner helper must retain overages for callers that enumerate all pages.
     FROM user_landing_pages
     WHERE user_id = ${userId}
     ORDER BY is_default DESC, id ASC

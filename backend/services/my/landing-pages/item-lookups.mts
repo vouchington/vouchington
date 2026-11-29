@@ -81,7 +81,6 @@ export async function getLandingPageReviewsByIds(
       AND p.post_type = 'review'
       AND p.deleted_at IS NULL
     ORDER BY p.id DESC, prtr.order_index ASC`)
-  // no-mistakes-disable-next-line postgres-bounded-statements -- Requested review IDs are pinned to post primary keys before rating hydration. Rating admission has a best-effort hard maximum. The selected reviews need complete rating sets to validate topic selections.
   const { rows } = await read(query)
   return buildReviewMap(rows)
 }

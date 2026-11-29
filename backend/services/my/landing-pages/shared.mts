@@ -75,7 +75,6 @@ export async function promoteOldestRemainingLandingPage(
   if (!nextId) return
 
   await query(sql`/* promoteOldestRemainingLandingPage */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- One indexed owner with best-effort pages_per_user admission. Default promotion resets all of that owner’s flags in the deletion transaction, including any concurrently admitted pages.
     UPDATE user_landing_pages
     SET is_default = CASE WHEN id = ${nextId} THEN TRUE ELSE FALSE END
     WHERE user_id = ${userId}

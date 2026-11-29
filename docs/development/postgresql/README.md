@@ -37,10 +37,12 @@ declaration and cite the enforcement site. Improve shared proof patterns in
 [no-mistakes](https://github.com/jongleberry/no-mistakes) when they apply across callers.
 
 A statement-local exception names the scope that constrains work in practice and what a cap
-would omit, or the cost of a rewrite. `columnBounds` asserts a real fan-out ceiling for every
-use of the named column. Best-effort count-then-insert admission can overshoot under concurrency,
-so cite it as context in an exception. Referral rule admission deliberately accepts that trade-off
-to avoid locks between independent edits. Its count queries and read pages have their own limits.
+would omit, or the cost of a rewrite. A DynamicConfig hard maximum enforced at admission counts
+as a `columnBounds` bound when it applies to each value of the named column. Cite the field and
+hard maximum in the reason and record that lock scope accepts concurrent overshoot. A cap on a
+pair of columns needs a proof scoped to that pair. Keep complete-set writes intact so they cover
+every matching row. Referral rule admission accepts concurrent overshoot to avoid locks between
+independent edits. Its count queries and read pages have their own limits.
 Use SQL comment syntax for directives inside a query string. Keep the leading query annotation
 adjacent to the SQL command when a test fault matcher identifies the statement by both.
 

@@ -76,14 +76,14 @@ export async function markActivityDistributionComplete(data: DistributedActivity
   await write(
     data.activityType === 'Like'
       ? sql`/* markActivityDistributionComplete:like */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- The write is scoped to one post, voting user and dispatched Like generation. All sibling ballots share that delivery, so a LIMIT would leave already-dispatched ballots pending.
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_post_votes__post_id__user_id__id; a LIMIT would leave stale rows.
     UPDATE post_votes
     SET outbound_activitypub_distributed_at = clock_timestamp()
     WHERE post_id = ${data.targetPostId} AND user_id = ${data.sourceUserId}
       AND outbound_activitypub_like_activity_id = ${data.activityId}
   `
       : sql`/* markActivityDistributionComplete:undoLike */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- The write is scoped to one post, voting user and original Like generation. All sibling Undo ballots share the delivery, so truncation would leave already-dispatched ballots pending.
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_post_votes__post_id__user_id__id; a LIMIT would leave stale rows.
     UPDATE post_votes
     SET outbound_activitypub_distributed_at = clock_timestamp()
     WHERE post_id = ${data.targetPostId} AND user_id = ${data.sourceUserId}

@@ -8,7 +8,6 @@ export async function reorderProfileLinks(userId: string, orderedIds: string[]):
     existing_count: number
     invalid_id: string | null
   }>(sql`/* reorderProfileLinks */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- One indexed owner with best-effort profile_links_max admission. The full set is needed to validate that the submitted reorder includes every current link, including admission overages.
     WITH existing AS MATERIALIZED (
       SELECT id
       FROM user_profile_links
