@@ -21,13 +21,10 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
       { kind: 'queryBinds', token: 'LIMIT' },
       { kind: 'maxProcessedRows', relation: 'membership_grants', max: 102 },
       { kind: 'maxProcessedRows', relation: 'membership_source_states', max: 101 },
-      { kind: 'usesIndexes', indexes: ['membership_source_states_pkey'], noSort: true },
-      {
-        kind: 'usesIndexes',
-        indexes: ['idx_membership_grants__user_id', 'idx_membership_grants__id_user_id'],
-        anyOf: true,
-        noSort: true,
-      },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: 100 },
+      { kind: 'usesIndexes', indexes: ['idx_membership_grants__user_id'] },
+      { kind: 'usesIndexes', indexes: ['membership_source_states_pkey'] },
+      { kind: 'noSeqScan', relation: 'membership_grants' },
       { kind: 'noSeqScan', relation: 'membership_source_states' },
     ],
   })
