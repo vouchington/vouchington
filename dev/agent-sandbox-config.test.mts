@@ -182,13 +182,12 @@ describe('Codex project rules', () => {
     expect(claudeSettings.permissions.allow).not.toContain('Bash(npx *)')
   })
 
-  it('allows only the read-only docker commands the docs tell agents to run', () => {
-    // `docker ps` diagnoses stopped services; the buildx preflights only list targets or print the
-    // bake plan. Any other docker command (run, exec, build) prompts for approval.
+  it('allows only `docker ps` among docker commands', () => {
+    // A prefix rule accepts any trailing arguments, and docker takes the last value of a repeated
+    // flag, so no buildx prefix stays read-only (`--call=targets --call=build --push`). Every other
+    // docker command, including the scheduled Docker preflights, prompts for approval.
     expect(codexAllowPrefixes(codexRules).filter(prefix => prefix.startsWith('docker'))).toEqual([
       'docker ps',
-      'docker buildx build --call=targets',
-      'docker buildx bake --file backend/docker-bake.hcl --print',
     ])
   })
 
