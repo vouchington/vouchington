@@ -12,33 +12,50 @@ import {
 export function buildRecentAutomodActionsQuery(
   communityId: string,
   options: SearchRecentAutomodActionsOptions,
+  queryOptions: { unreviewedOnly?: boolean } = {},
 ) {
   const windowHours = options.windowHours ?? 48
   const sourceType = options.sourceType ?? null
   const agentSlug = options.agentSlug ?? null
+  const postType = options.postType ?? null
   const maxConfidence = options.maxConfidence ?? null
-  return sql`/* searchRecentAutomodActions */
+  const branchOptions = { unreviewedOnly: queryOptions.unreviewedOnly ?? false }
+  const branches = [
+    ...(sourceType === null || sourceType === 'community_prompt'
+      ? [communityPromptAutomodBranch(communityId, windowHours, branchOptions)]
+      : []),
+    ...(sourceType === null || sourceType === 'agent_moderation'
+      ? [agentModerationAutomodBranch(communityId, windowHours, branchOptions)]
+      : []),
+    ...(sourceType === null || sourceType === 'openai_omni'
+      ? [clearanceRejectionAutomodBranch(communityId, windowHours, branchOptions)]
+      : []),
+    ...(sourceType === null || sourceType === 'spam_detection'
+      ? [spamDetectionAutomodBranch(communityId, windowHours, branchOptions)]
+      : []),
+  ]
+  const query = sql`/* searchRecentAutomodActions */
     WITH recent AS (`
-    .append(communityPromptAutomodBranch(communityId, windowHours))
-    .append(sql`
+  for (const [index, branch] of branches.entries()) {
+    if (index > 0)
+      query.append(sql`
       UNION ALL`)
-    .append(agentModerationAutomodBranch(communityId, windowHours))
-    .append(sql`
-      UNION ALL`)
-    .append(clearanceRejectionAutomodBranch(communityId, windowHours))
-    .append(sql`
-      UNION ALL`)
-    .append(spamDetectionAutomodBranch(communityId, windowHours)).append(sql`
+    query.append(branch)
+  }
+  query.append(sql`
     ),
     filtered AS (
       SELECT *
       FROM recent
-      WHERE (${sourceType}::text IS NULL OR source_type = ${sourceType})
-        AND (${agentSlug}::text IS NULL OR moderator_slug = ${agentSlug})
-        AND (${options.postType ?? null}::text IS NULL OR post_type::text = ${options.postType ?? null})
-        AND (${maxConfidence}::double precision IS NULL OR confidence_score IS NULL OR confidence_score <= ${maxConfidence})
+      WHERE true`)
+  if (agentSlug !== null) query.append(sql` AND moderator_slug = ${agentSlug}`)
+  if (postType !== null) query.append(sql` AND post_type::text = ${postType}`)
+  if (maxConfidence !== null)
+    query.append(sql` AND (confidence_score IS NULL OR confidence_score <= ${maxConfidence})`)
+  query.append(sql`
     )
     SELECT *
     FROM filtered
   `)
+  return query
 }

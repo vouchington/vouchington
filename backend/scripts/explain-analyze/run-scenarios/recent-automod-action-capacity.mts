@@ -38,14 +38,21 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
         agent_moderations:
           'An agent action may use moderation rows from different post partitions.',
       },
-      // Main performs a full feedback scan per action. Allow one rounding row per EXPLAIN loop.
-      // https://github.com/vouchington/vouchington/issues/6571 tracks the keyed lookup.
-      expectations: [225, 225, 116, 225].map((scans, captureIndex) => ({
-        kind: 'maxProcessedRows',
-        relation: 'moderation_training_feedbacks',
-        captureIndex,
-        max: scans * (feedbackRows + 1) + (captureIndex % 2 === 0 ? 0 : stats.false_positive_count),
-      })),
+      // Keyed NOT EXISTS / latest-feedback anti-join visits feedbacks at most once per active
+      // branch (or fewer via idx_moderation_training_feedbacks__post_id at scale), skips
+      // moderator_agents when agentSlug is unset, and avoids sequential scans on posts.
+      expectations: [
+        ...[2, 4, 2, 4].map((branchScans, captureIndex) => ({
+          kind: 'maxProcessedRows' as const,
+          relation: 'moderation_training_feedbacks',
+          captureIndex,
+          max:
+            branchScans * feedbackRows + (captureIndex % 2 === 0 ? 0 : stats.false_positive_count),
+        })),
+        { kind: 'maxProcessedRows', relation: 'moderator_agents', captureIndex: 1, max: 0 },
+        { kind: 'maxProcessedRows', relation: 'moderator_agents', captureIndex: 3, max: 0 },
+        { kind: 'noSeqScan', relation: 'posts' },
+      ],
     })
     assert.equal(expectedKeys.length, 205)
     let continuation: string | undefined

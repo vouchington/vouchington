@@ -24,6 +24,7 @@ describe('moderation-training feedback coverage', () => {
       community_id: '00000000-0000-0000-0000-000000000002',
       agent_moderation_id: null,
       input_sha256: Buffer.alloc(32, 7),
+      root_post_id: '00000000-0000-0000-0000-000000000003',
       moderator_slug: null,
       title: 'Title',
       authored_title: 'Title',
@@ -44,6 +45,7 @@ describe('moderation-training feedback coverage', () => {
 
     const action = normalizeRecentAction(raw)
     expect(action).not.toHaveProperty('input_sha256')
+    expect(action).not.toHaveProperty('root_post_id')
     expect(action).toMatchObject({
       confidence_score: null,
       categories: ['spam', 'abuse'],
