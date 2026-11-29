@@ -9,11 +9,31 @@ import {
 } from '@voucha/test-helpers'
 import { mergeTopicForTest } from '@voucha/test-helpers/entities/topics/deletion'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
-import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/query-capture'
 
 import type { PrivateUser } from '@services/users/types'
 
 const TOPIC_LOOKUP = 'getTopicsByReferenceBatch'
+const POST_LOOKUP = 'getPostsByAnyBatch'
+
+/**
+ * Reference lookups a route request ran. A request runs outside the test's async scope, so this
+ * uses the global capture and keeps only statements that carry the given value, which no other
+ * test in the shared fork shares.
+ */
+async function referenceLookupsFor(run: () => Promise<unknown>, value: string) {
+  enableQueryCapture()
+  try {
+    await run()
+    return stopTestQueryCapture().filter(
+      query =>
+        (query.text.includes(TOPIC_LOOKUP) || query.text.includes(POST_LOOKUP)) &&
+        JSON.stringify(query.values).includes(value),
+    )
+  } finally {
+    stopTestQueryCapture()
+  }
+}
 
 describe('entity relation identifiers', () => {
   let user: PrivateUser
@@ -91,24 +111,20 @@ describe('entity relation identifiers', () => {
         markdown: 'content',
       })
       const request = createRequest()
-      const lookups = async (path: string) =>
-        (
-          await captureScopedTestQueries(async () => {
-            await request.get(path).expect(200)
-          })
-        ).filter(
-          query => query.text.includes(TOPIC_LOOKUP) || query.text.includes('getPostsByAnyBatch'),
-        )
+      const lookups = (path: string, value: string) =>
+        referenceLookupsFor(async () => {
+          await request.get(path).expect(200)
+        }, value)
 
       expect(
-        await lookups(`/api/v1/entity-relations/topic/${subject.id}/related/topic`),
+        await lookups(`/api/v1/entity-relations/topic/${subject.id}/related/topic`, subject.id),
       ).toHaveLength(1)
       expect(
-        await lookups(`/api/v1/entity-relations/topic/${subject.slug}/related/topic`),
+        await lookups(`/api/v1/entity-relations/topic/${subject.slug}/related/topic`, subject.slug),
       ).toHaveLength(1)
-      expect(await lookups(`/api/v1/entity-relations/post/${postId}/category/topic`)).toHaveLength(
-        0,
-      )
+      expect(
+        await lookups(`/api/v1/entity-relations/post/${postId}/category/topic`, postId),
+      ).toHaveLength(0)
     })
 
     it('follows a merged topic id to the destination topic', async () => {
@@ -149,18 +165,20 @@ describe('entity relation identifiers', () => {
       await request.authenticateAs(user)
 
       let response: Awaited<ReturnType<typeof request.post>> | undefined
-      const queries = await captureScopedTestQueries(async () => {
+      const lookups = await referenceLookupsFor(async () => {
         response = await request
           .post(`/api/v1/entity-relations/topic/${subject.slug}/related/topic`)
           .send({ objectId: object.slug })
           .expect(201)
-      })
+      }, subject.slug)
 
       expect(response?.body.relation).toMatchObject({
         subject_id: subject.id,
         object_id: object.id,
       })
-      expect(queries.filter(query => query.text.includes(TOPIC_LOOKUP))).toHaveLength(1)
+      // One statement carries both slugs, so the object slug rides in the same lookup.
+      expect(lookups).toHaveLength(1)
+      expect(JSON.stringify(lookups[0]!.values)).toContain(object.slug)
     })
 
     it('answers 404 for an unknown object slug', async () => {
