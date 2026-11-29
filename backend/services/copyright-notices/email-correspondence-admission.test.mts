@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE } from '@modules/on-error/error-codes'
 import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
 import { describe, expect, it } from 'vitest'
 import {
@@ -288,6 +289,9 @@ describe('copyright email correspondence admission', () => {
         recommendationId: '00000000-0000-7000-8000-000000000098',
         manualFallbackReason: null,
       }),
-    ).rejects.toMatchObject({ status: 422 })
+    ).rejects.toMatchObject({
+      status: 422,
+      code: COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
+    })
   })
 })
