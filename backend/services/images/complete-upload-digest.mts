@@ -15,6 +15,7 @@ type ImageCompletionRecord = Pick<
   ImageRow,
   'id' | 's3_key' | 'sha_256' | 'upload_started_at' | 'upload_completed_at' | 'upload_failed_at'
 >
+type FailedImageReplacement = { replacement: ImageCompletionRecord } | { winner: ImageRow }
 
 export async function deletePendingImage(imageId: string): Promise<void> {
   await write(
@@ -52,22 +53,30 @@ export async function replaceFailedImage(
   incoming: ImageUploadSourceRecord,
   hash: Buffer,
 ): Promise<ImageCompletionRecord> {
-  return withImageStorageLifecycleLock(existing.id, () =>
+  const result = await withImageStorageLifecycleLock(existing.id, () =>
     replaceFailedImageWhileLocked(existing, incoming, hash),
   )
+  if ('replacement' in result) return result.replacement
+
+  // Only the incoming upload owns this private staging key and row.
+  await deleteImageUploadSourceFromS3(incoming)
+  await deletePendingImage(incoming.id).catch(onError)
+  if (result.winner.deleted_at) {
+    throw createHttpError(400, 'Image was previously flagged and deleted')
+  }
+  return result.winner
 }
 
 async function replaceFailedImageWhileLocked(
   existing: ImageUploadSourceRecord,
   incoming: ImageUploadSourceRecord,
   hash: Buffer,
-): Promise<ImageCompletionRecord> {
+): Promise<FailedImageReplacement> {
   // Delete the failed row's source while its storage coordinates still exist. If deletion fails,
   // retain the row so a later retry can find and clean the object instead of orphaning it.
   await deleteImageUploadSourceFromS3(existing)
   await deleteImageDeliveryAliasFromS3(existing.id)
 
-  let replacement: ImageCompletionRecord
   try {
     const replaceFailedImageInTransaction = async (): Promise<ImageCompletionRecord> => {
       await using transaction = await beginTransaction()
@@ -102,17 +111,11 @@ async function replaceFailedImageWhileLocked(
       await transaction.commit()
       return result
     }
-    replacement = await replaceFailedImageInTransaction()
+    return { replacement: await replaceFailedImageInTransaction() }
   } catch (err) {
     if (!isUniqueViolation(err)) throw err
     const winner = await getImageByHash(hash, true)
     if (!winner) throw err
-    await deleteImageUploadSourceFromS3(incoming)
-    await deletePendingImage(incoming.id).catch(onError)
-    if (winner.deleted_at) {
-      throw createHttpError(400, 'Image was previously flagged and deleted')
-    }
-    return winner
+    return { winner }
   }
-  return replacement
 }
