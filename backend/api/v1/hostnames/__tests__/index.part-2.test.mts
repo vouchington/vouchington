@@ -121,6 +121,36 @@ describe('index', () => {
         )
       })
 
+      it('returns crawlers alongside the linked topic and feeds for admin hostname detail', async () => {
+        const random = Math.random().toString(36).slice(2, 8)
+        const topicId = await insertTestTopic({
+          name: `Hostname Admin Topic ${random}`,
+          slug: `hostname-admin-topic-${random}`,
+          createdById: admin.id,
+        })
+        const feedId = await insertTestRssFeed({
+          topicId,
+          title: `Hostname Admin Feed ${random}`,
+          homePageUrl: `https://admin-detail-${random}.example.com/home`,
+          rssFeedUrl: `https://admin-detail-${random}.example.com/feed.xml`,
+        })
+        const request = createRequest()
+        await request.authenticateAs(admin)
+        const hostnameResponse = await request
+          .get(`/api/v1/hostnames?query=admin-detail-${random}.example.com`)
+          .expect(200)
+        const hostnameId = hostnameResponse.body.results[0]?.id as string
+        const crawlerId = await insertTestCrawler({ hostnameId, description: `Crawler ${random}` })
+
+        const response = await request.get(`/api/v1/hostnames/${hostnameId}`).expect(200)
+
+        expect(response.body.topic?.id).toBe(topicId)
+        expect(response.body.rss_feeds.map((feed: { id: string }) => feed.id)).toContain(feedId)
+        expect(response.body.crawlers.map((crawler: { id: string }) => crawler.id)).toContain(
+          crawlerId,
+        )
+      })
+
       it('should return 404 for non-existent hostname', async () => {
         const request = createRequest()
         await request.authenticateAs(admin)

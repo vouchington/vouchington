@@ -83,43 +83,43 @@ app.route('/api/v1/hostnames/:id').get(async ctx => {
 
   setAnonymousPublicCacheHeaders(ctx, currentUser)
 
-  const cachedTopic = hostname.topic_id ? await getTopicByAnyCached(hostname.topic_id) : null
-  const [[topic = null], hostnameElection, electionVote, topUrls, rssFeeds] = await Promise.all([
-    attachTopicProvenance([cachedTopic], currentUser),
-    getHostnameElectionByIdCachedBatch([hostname.id]).then(elections => elections[0] ?? null),
-    currentUser ? getHostnameElectionVote(currentUser.id, hostname.id) : Promise.resolve(null),
-    searchUrls({ hostnameId: hostname.id, limit: 25, excludeBlockedHostnames: true }).then(
-      result => result.results,
-    ),
-    cachedTopic
-      ? searchRssFeeds({ topic_id: cachedTopic.id, is_enabled: null, limit: 25 }).then(feeds =>
-          attachRssFeedProvenance(feeds.map(proxyRssFeedCoverArt), currentUser),
-        )
-      : Promise.resolve([]),
-  ])
+  const cachedTopicPromise = Promise.resolve(
+    hostname.topic_id ? getTopicByAnyCached(hostname.topic_id) : null,
+  )
+  const [[topic = null], hostnameElection, electionVote, topUrls, rssFeeds, crawlers] =
+    await Promise.all([
+      cachedTopicPromise.then(cachedTopic => attachTopicProvenance([cachedTopic], currentUser)),
+      getHostnameElectionByIdCachedBatch([hostname.id]).then(elections => elections[0] ?? null),
+      currentUser ? getHostnameElectionVote(currentUser.id, hostname.id) : Promise.resolve(null),
+      searchUrls({ hostnameId: hostname.id, limit: 25, excludeBlockedHostnames: true }).then(
+        result => result.results,
+      ),
+      cachedTopicPromise.then(cachedTopic =>
+        cachedTopic
+          ? searchRssFeeds({ topic_id: cachedTopic.id, is_enabled: null, limit: 25 }).then(feeds =>
+              attachRssFeedProvenance(feeds.map(proxyRssFeedCoverArt), currentUser),
+            )
+          : [],
+      ),
+      canSeeModeration ? getCrawlersForHostname(hostname.id) : Promise.resolve(null),
+    ])
 
+  const detail = {
+    topic,
+    top_urls: topUrls,
+    rss_feeds: rssFeeds,
+    hostname_election: hostnameElection,
+    election_vote: electionVote,
+  }
   if (canSeeModeration) {
-    const crawlers = await getCrawlersForHostname(hostname.id)
-    ctx.json({
-      hostname: stripHostnameElectionFields(hostname),
-      crawlers,
-      topic,
-      top_urls: topUrls,
-      rss_feeds: rssFeeds,
-      hostname_election: hostnameElection,
-      election_vote: electionVote,
-    })
+    ctx.json({ hostname: stripHostnameElectionFields(hostname), crawlers, ...detail })
     return
   }
 
   ctx.json(
     apiResponse('GET:/api/v1/hostnames/:id#public', {
       hostname: toPublicViewHostname(hostname),
-      topic,
-      top_urls: topUrls,
-      rss_feeds: rssFeeds,
-      hostname_election: hostnameElection,
-      election_vote: electionVote,
+      ...detail,
     }),
   )
 })
