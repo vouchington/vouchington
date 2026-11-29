@@ -37,13 +37,14 @@ export async function processTopicMergeParentPreflightPage(
   if (!workItem) return { hasMore: false, errorCode: null }
 
   const maxDepth = getTopicsWorkLimit('parent_merge_cycle_max_depth')
+  // Evaluate the cap at execution so custom plans price an ordered page seek consistently.
   const { rows: edgePage } =
     workItem.cursor_object_id === null
       ? await query<{ object_id: string; deleted_at: Date | null }>(
           `/* pageTopicMergeParentEdges */
             SELECT object_id, deleted_at FROM relation__topic__parent__topic
             WHERE subject_id = $1::uuid
-            ORDER BY object_id LIMIT $2::integer`,
+            ORDER BY object_id LIMIT (SELECT $2::integer)`,
           [workItem.topic_id, limit],
         )
       : await query<{ object_id: string; deleted_at: Date | null }>(
@@ -51,7 +52,7 @@ export async function processTopicMergeParentPreflightPage(
             SELECT object_id, deleted_at FROM relation__topic__parent__topic
             WHERE subject_id = $1::uuid
               AND object_id > $2::uuid
-            ORDER BY object_id LIMIT $3::integer`,
+            ORDER BY object_id LIMIT (SELECT $3::integer)`,
           [workItem.topic_id, workItem.cursor_object_id, limit],
         )
   // Page tombstones too: the composite primary key supplies the order and cannot scan an

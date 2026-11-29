@@ -63,6 +63,7 @@ export async function processTopicMergePriorityPreflightPage(
         ARRAY[${columns.map(endpoint => `p.${endpoint}`).join(', ')}] AS topic_ids
       FROM ${table} p`
   const orderByClause = `ORDER BY p.${column}${singleKey ? '' : `, p.${rowKey}`}`
+  // Keep the cap out of custom-plan costing so small indexed ranges stay ordered.
   const { rows } =
     cursorPageKey === null
       ? await query<IncidentRow>(
@@ -70,7 +71,7 @@ export async function processTopicMergePriorityPreflightPage(
       ${selectClause}
       WHERE p.${column} = ANY($1::uuid[])
       ${orderByClause}
-      LIMIT $2::integer`,
+      LIMIT (SELECT $2::integer)`,
           [participantIds, limit],
         )
       : singleKey
@@ -80,7 +81,7 @@ export async function processTopicMergePriorityPreflightPage(
       WHERE p.${column} = ANY($1::uuid[])
         AND p.${column} > $2::uuid
       ${orderByClause}
-      LIMIT $3::integer`,
+      LIMIT (SELECT $3::integer)`,
             [participantIds, cursorPageKey, limit],
           )
         : await query<IncidentRow>(
@@ -89,7 +90,7 @@ export async function processTopicMergePriorityPreflightPage(
       WHERE p.${column} = ANY($1::uuid[])
         AND (p.${column}, p.${rowKey}) > ($2::uuid, $3::uuid)
       ${orderByClause}
-      LIMIT $4::integer`,
+      LIMIT (SELECT $4::integer)`,
             [participantIds, cursorPageKey, cursorRowKey, limit],
           )
   const last = rows.at(-1)
