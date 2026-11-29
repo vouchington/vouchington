@@ -135,7 +135,7 @@ describe('entity relation identifiers', () => {
         .expect(200)
       await request
         .get(
-          `/api/v1/entity-relations/user/${encodeURIComponent('someone@example.com')}/category/topic`,
+          `/api/v1/entity-relations/user/${encodeURIComponent('tests+identifier@voucha.ai')}/category/topic`,
         )
         .expect(422)
     })

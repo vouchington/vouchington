@@ -79,7 +79,6 @@
         "@services/bluesky-follows",
         "@services/classifier-runs",
         "@services/entity-listener-reconciliation",
-        "@services/entity-references",
         "@services/entity-relation-actions",
         // Required package edge; classifier execution is consumed by the AI worker, not routes.
         "@services/post-classifier",

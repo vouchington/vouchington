@@ -243,7 +243,7 @@ describe('entity reference resolvers', () => {
       requireEntityIds([{ entityType: 'topic', reference: `missing-${crypto.randomUUID()}` }]),
     ).rejects.toMatchObject({ status: 404, message: 'Topic not found' })
     await expect(
-      requireEntityIds([{ entityType: 'user', reference: 'someone@example.com' }]),
+      requireEntityIds([{ entityType: 'user', reference: 'tests+identifier@voucha.ai' }]),
     ).rejects.toMatchObject({ status: 422 })
   })
 })

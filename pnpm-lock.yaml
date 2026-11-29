@@ -1650,9 +1650,6 @@ importers:
       '@services/entity-listener-reconciliation':
         specifier: workspace:^
         version: link:../../services/entity-listener-reconciliation
-      '@services/entity-references':
-        specifier: workspace:^
-        version: link:../../services/entity-references
       '@services/entity-relation-actions':
         specifier: workspace:^
         version: link:../../services/entity-relation-actions

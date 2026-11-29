@@ -40,7 +40,6 @@
     "@services/captcha": "workspace:^",
     "@services/classifier-runs": "workspace:^",
     "@services/entity-listener-reconciliation": "workspace:^",
-    "@services/entity-references": "workspace:^",
     "@services/entity-relation-actions": "workspace:^",
     "@services/fediverse-instances": "workspace:^",
     "@services/jwt-session": "workspace:^",
