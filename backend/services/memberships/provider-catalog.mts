@@ -44,39 +44,54 @@ type CatalogRow = {
 
 export async function getActiveMembershipCatalogFromPrimary(): Promise<MembershipCatalogProduct[]> {
   const [stripe, apple, google, microsoft] = CATALOG_PROVIDERS.map(getMembershipProviderContext)
+  const catalogRowLimit =
+    4 * CATALOG_PROVIDERS.length * membershipAdditionalWorkMaxValues.active_provider_mappings
   const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
-    WITH selected_contexts AS MATERIALIZED (
-      SELECT id, provider, environment, application_id
-      FROM membership_provider_contexts
-      WHERE (provider = 'stripe' AND environment = ${stripe!.environment}
-          AND application_id = ${stripe!.applicationId})
-        OR (provider = 'apple_app_store' AND environment = ${apple!.environment}
-          AND application_id = ${apple!.applicationId})
-        OR (provider = 'google_play' AND environment = ${google!.environment}
-          AND application_id = ${google!.applicationId})
-        OR (provider = 'microsoft_store' AND environment = ${microsoft!.environment}
-          AND application_id = ${microsoft!.applicationId})
-    )
-    SELECT product.id, product.plan, product.billing_interval AS interval,
-      selected.provider, selected.environment, selected.application_id,
-      selected.provider_product_id, selected.base_plan_id, selected.offer_id, selected.sku_id,
-      selected.price_minor_units, selected.currency_code
-    FROM membership_products product
-    LEFT JOIN (
-      SELECT mapping.id AS mapping_id, mapping.membership_product_id,
+    WITH active_products AS MATERIALIZED (
+      SELECT id, plan, billing_interval
+      FROM membership_products
+      WHERE retired_at IS NULL
+    ),
+    selected_mappings AS MATERIALIZED (
+      SELECT active_product.id, active_product.plan, active_product.billing_interval AS interval,
         context.provider, context.environment, context.application_id,
         mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id, mapping.sku_id,
         mapping.price_minor_units, mapping.currency_code
-      FROM selected_contexts context
+      FROM membership_provider_contexts context
       INNER JOIN membership_provider_products mapping
         ON mapping.membership_provider_context_id = context.id
           AND mapping.retired_at IS NULL
-      WHERE mapping.membership_provider_context_id = ANY(ARRAY(SELECT id FROM selected_contexts))
-    ) selected ON selected.membership_product_id = product.id
-    WHERE product.retired_at IS NULL
-    ORDER BY product.plan, product.billing_interval, selected.provider, selected.application_id,
-      selected.mapping_id DESC
-    LIMIT ${4 * CATALOG_PROVIDERS.length * membershipAdditionalWorkMaxValues.active_provider_mappings}`)
+      INNER JOIN active_products active_product
+        ON active_product.id = mapping.membership_product_id
+      WHERE (context.provider = 'stripe' AND context.environment = ${stripe!.environment}
+          AND context.application_id = ${stripe!.applicationId})
+        OR (context.provider = 'apple_app_store' AND context.environment = ${apple!.environment}
+          AND context.application_id = ${apple!.applicationId})
+        OR (context.provider = 'google_play' AND context.environment = ${google!.environment}
+          AND context.application_id = ${google!.applicationId})
+        OR (context.provider = 'microsoft_store' AND context.environment = ${microsoft!.environment}
+          AND context.application_id = ${microsoft!.applicationId})
+      ORDER BY active_product.plan, active_product.billing_interval, context.provider,
+        context.application_id, mapping.id DESC
+      LIMIT ${catalogRowLimit}
+    )
+    SELECT product.id, product.plan, product.billing_interval AS interval,
+      NULL::membership_provider_kinds AS provider,
+      NULL::membership_provider_environments AS environment,
+      NULL::TEXT AS application_id,
+      NULL::TEXT AS provider_product_id,
+      NULL::TEXT AS base_plan_id,
+      NULL::TEXT AS offer_id,
+      NULL::TEXT AS sku_id,
+      NULL::BIGINT AS price_minor_units,
+      NULL::currency_codes AS currency_code
+    FROM active_products product
+    UNION ALL
+    SELECT id, plan, interval,
+      provider, environment, application_id,
+      provider_product_id, base_plan_id, offer_id, sku_id,
+      price_minor_units, currency_code
+    FROM selected_mappings`)
   const products = new Map<string, MembershipCatalogProduct>()
   for (const row of rows) {
     const product = products.get(row.id) ?? {
@@ -112,5 +127,8 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
     }
     products.set(row.id, { ...product, providers: [...product.providers, reference] })
   }
-  return [...products.values()]
+  return [...products.values()].toSorted(
+    (left, right) =>
+      left.plan.localeCompare(right.plan) || left.interval.localeCompare(right.interval),
+  )
 }
