@@ -25,8 +25,7 @@ export async function getRssFeedItemEmbedsByItems(
         rfi.enclosure_url, rfi.enclosure_type, rfi.duration_seconds, rfi.thumbnail_url,
         NULLIF(TRIM(rfi.data->>'player_url'), '') AS rss_player_url,
         NULLIF(TRIM(rfi.data->>'title'), '') AS item_title,
-        rfi.rss_feed->>'id' AS show_id,
-        rfi.rss_feed->>'title' AS show_title,
+        rfi.rss_feed->>'id' AS show_id, rfi.rss_feed->>'title' AS show_title,
         rfi.rss_feed #>> '{topic,slug}' AS show_topic_slug,
         rfi.rss_feed #>> '{topic,topic_type}' AS show_topic_type
       FROM view_rss_feed_items rfi
@@ -188,7 +187,8 @@ export async function getRssFeedItemEmbedsByItems(
     FROM item i
     JOIN canonical_urls cu ON cu.rss_feed_item_id = i.rss_feed_item_id
     LEFT JOIN crawl c ON c.rss_feed_item_id = i.rss_feed_item_id
-    LEFT JOIN embed_crawl ec ON ec.rss_feed_item_id = i.rss_feed_item_id LIMIT ${itemIds.length}
+    LEFT JOIN embed_crawl ec ON ec.rss_feed_item_id = i.rss_feed_item_id
+    LIMIT ${itemIds.length}
   `,
     options,
   )
