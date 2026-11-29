@@ -1,3 +1,5 @@
+import { write } from '@data-stores/psql'
+
 // The scalar probe follows one receipt key. Case-owned deliveries do not depend on an intake.
 export const COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE = `(
   copyright_notice_delivery_work_items.copyright_notice_email_intake_receipt_id IS NULL
@@ -10,3 +12,18 @@ export const COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE = `(
       AND receipt.erased_at IS NULL
   ) IS TRUE
 )`
+/** Checks the primary at the provider boundary after preparation may have outlived the intake. */
+export async function canDispatchCopyrightIntakeEmail(
+  intentId: string,
+  leaseToken: string,
+): Promise<boolean> {
+  const { rows } = await write(
+    `/* canDispatchCopyrightIntakeEmail */
+    SELECT 1 FROM copyright_notice_delivery_work_items
+    WHERE id = $1 AND lease_token = $2 AND state = 'claimed'
+      AND lease_expires_at > clock_timestamp()
+      AND ${COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE}`,
+    [intentId, leaseToken],
+  )
+  return rows.length === 1
+}

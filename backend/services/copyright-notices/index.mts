@@ -72,6 +72,7 @@ export {
   markCopyrightDeliveryIntentBouncedBySesMessageId,
 } from './delivery-intents.mts'
 export { searchRecoverableCopyrightDeliveryIntentIds } from './delivery-intent-recovery.mts'
+export { canDispatchCopyrightIntakeEmail } from './delivery-live-source.mts'
 export {
   deliverCopyrightInAppNotification,
   prepareCopyrightEmailDelivery,

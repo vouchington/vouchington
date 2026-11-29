@@ -1,6 +1,7 @@
 import { sendClassifiedEmail } from '@services/email-classification'
 import {
   CopyrightDeliveryNotClaimedError,
+  canDispatchCopyrightIntakeEmail,
   markCopyrightDeliveryIntentFailed,
   markCopyrightDeliveryIntentEmailSent,
   markCopyrightDeliveryIntentSent,
@@ -13,6 +14,7 @@ export async function processSendCopyrightNoticeEmail(data: {
   let prepared: Awaited<ReturnType<typeof prepareCopyrightEmailDelivery>> | undefined
   try {
     prepared = await prepareCopyrightEmailDelivery(data.intentId)
+    const { leaseToken, correspondenceId } = prepared
     const result = (await sendClassifiedEmail('processSendCopyrightNoticeEmail', {
       to: prepared.recipientEmail,
       subject: prepared.subject,
@@ -20,14 +22,18 @@ export async function processSendCopyrightNoticeEmail(data: {
       source: process.env.SES_COPYRIGHT_SOURCE_EMAIL || undefined,
       replyToAddress: process.env.SES_COPYRIGHT_REPLY_TO || undefined,
       allowGlobalBcc: false,
+      beforeDispatch:
+        correspondenceId === null
+          ? () => canDispatchCopyrightIntakeEmail(data.intentId, leaseToken)
+          : undefined,
       ...(prepared.deliveryKind === 'email_intake_received'
         ? { headers: { 'Auto-Submitted': 'auto-replied' } }
         : {}),
-    })) as { MessageId?: unknown }
+    })) as { MessageId?: unknown } | null
+    if (result === null) return false
     if (typeof result.MessageId !== 'string' || result.MessageId.length === 0) {
       throw new Error('SES accepted copyright email without a MessageId')
     }
-    const { leaseToken, correspondenceId } = prepared
     const sesMessageId = result.MessageId
     // A reply to a declined email intake has no case correspondence to mark sent.
     return correspondenceId

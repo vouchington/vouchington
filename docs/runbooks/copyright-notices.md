@@ -458,6 +458,10 @@ Intake-owned deliveries require an unerased receipt and live raw pointer to be r
 or replayed. An inactive intake delivery cannot block private source cleanup, even if a concurrent
 replay reset the stored delivery to pending. Case-owned deliveries are unaffected.
 
+Immediately before SES dispatch, the worker checks the intake source and claim lease on the
+primary. If either is unavailable, it skips SES and leaves the attempt as recorded. Erasure that
+commits across dispatch can still leave an in-flight message deliverable by SES.
+
 ## Data requests from email-only claimants
 
 A claimant who only emailed the designated-agent mailbox has no account, so no self-serve
