@@ -107,6 +107,8 @@ describe('moderation transparency UTC calendar boundaries', () => {
 
     await releaseModerationTransparencyRange(...releaseTestWindowRange(now))
 
+    const shortRangeEndNow = new Date(Date.UTC(year - 1, 1, 3, 12))
+    const shortRangeStartNow = new Date(Date.UTC(year - 1, 1, 10, 12))
     const globalCursors: string[] = []
     const globalPage2HasOlder: boolean[] = []
     const communityCursors: string[] = []
@@ -155,6 +157,44 @@ describe('moderation transparency UTC calendar boundaries', () => {
         ])
         expect(communityPage2.next_cursor).toBeUndefined()
 
+        const globalShortStart = await getModerationTransparency('7d', shortRangeStartNow)
+        expect(globalShortStart.buckets).toContainEqual(dailyActionBucket(page1FirstDay, 'approve'))
+        expect(globalShortStart.buckets).not.toContainEqual(
+          expect.objectContaining({ category: 'remove' }),
+        )
+        const communityShortStart = await getCommunityModerationTransparency(
+          community.id,
+          '7d',
+          shortRangeStartNow,
+        )
+        expect(communityShortStart.buckets).toEqual([
+          {
+            date: page1FirstDay.toISOString().slice(0, 10),
+            metric: 'automated_moderation',
+            category: 'community_ai',
+            count: 20,
+          },
+        ])
+
+        const globalShortEnd = await getModerationTransparency('7d', shortRangeEndNow)
+        expect(globalShortEnd.buckets).toContainEqual(dailyActionBucket(page2LastDay, 'remove'))
+        expect(globalShortEnd.buckets).not.toContainEqual(
+          expect.objectContaining({ category: 'approve' }),
+        )
+        const communityShortEnd = await getCommunityModerationTransparency(
+          community.id,
+          '7d',
+          shortRangeEndNow,
+        )
+        expect(communityShortEnd.buckets).toEqual([
+          {
+            date: page2LastDay.toISOString().slice(0, 10),
+            metric: 'automated_moderation',
+            category: 'community_ai',
+            count: 20,
+          },
+        ])
+
         await expect(hasOlderGlobalTransparencyEvents(page1Start, cutoff)).resolves.toBe(true)
         await expect(
           hasOlderCommunityTransparencyEvents(community.id, page1Start, cutoff),
@@ -180,6 +220,16 @@ function monthlyActionBucket(date: Date, category: string) {
   }
 }
 
+function dailyActionBucket(date: Date, category: string) {
+  return {
+    date: date.toISOString().slice(0, 10),
+    metric: 'moderation_actions',
+    category,
+    count: 20,
+  }
+}
+
+// Relies on backend Vitest projects running in the forks pool so process.env.TZ stays isolated.
 async function withProcessTimezone<T>(tz: string, fn: () => Promise<T>): Promise<T> {
   const previous = process.env.TZ
   process.env.TZ = tz
