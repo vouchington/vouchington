@@ -35,9 +35,6 @@
   its enum value in its own migration first. Vote sorting uses `votes_score_sort`, vote filters use
   `votes_score_net`; the one formula-input exception is
   [crawl priority](views/2026-05-07-rss-feed-crawl-inputs.sql).
-- History tables (`_changes`, `_revisions`, `_attempts`, audit logs) are monthly `RANGE (id)`
-  partitions dropped through `cleanupPartitions`; live rows never block that, so no RESTRICT FK from
-  a live row.
 - Large tally recomputes follow the [elections queue timing](../../../docs/overview/architecture/queues/README.md).
 - Materialized views: defining query bounded by an indexed id range or window, a unique key index,
   a ranking index matching the read order, and an
