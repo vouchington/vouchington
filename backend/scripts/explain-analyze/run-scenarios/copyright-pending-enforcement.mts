@@ -38,12 +38,17 @@ export async function runCopyrightPendingEnforcementScenarios() {
         seededRows: fixture.seededRows,
         expectations: [
           { kind: 'queryBinds', token: 'LIMIT' },
-          // The first page crosses all three decoy populations.
-          // Follow-up in https://github.com/vouchington/vouchington/issues/6374#issuecomment-7189051625
+          {
+            kind: 'usesIndexes',
+            indexes: ['idx_copyright_notice_submissions__pending_enforcement'],
+            noSort: true,
+          },
+          // The partial index excludes non-compliant notices; the first page crosses the two
+          // remaining compliant decoy populations (before-since and superseded screening).
           {
             kind: 'maxProcessedRows',
             relation: 'copyright_notice_submissions',
-            max: index === 0 ? 1601 : 101,
+            max: index === 0 ? 1101 : 101,
           },
           { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
         ],

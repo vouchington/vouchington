@@ -42604,6 +42604,32 @@
           "unique": true,
           "valid": true
         },
+        "idx_copyright_notice_submissions__pending_enforcement": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_submissions__pending_enforcement ON public.copyright_notice_submissions USING btree (current_assessment_identity_id) INCLUDE (id, copyright_notice_id, received_at, current_assessment_form_screening_id, current_assessed_by_id) WHERE ((kind = 'notice'::copyright_notice_submission_kinds) AND (current_assessment_identity_id IS NOT NULL) AND current_assessment_is_substantially_compliant)",
+          "includedColumns": [
+            "id",
+            "copyright_notice_id",
+            "received_at",
+            "current_assessment_form_screening_id",
+            "current_assessed_by_id"
+          ],
+          "keys": [
+            {
+              "column": "current_assessment_identity_id",
+              "descending": false,
+              "expression": "current_assessment_identity_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "((kind = 'notice'::copyright_notice_submission_kinds) AND (current_assessment_identity_id IS NOT NULL) AND current_assessment_is_substantially_compliant)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_copyright_notice_submissions__staff_review_kinds": {
           "accessMethod": "btree",
           "constraintBacked": false,

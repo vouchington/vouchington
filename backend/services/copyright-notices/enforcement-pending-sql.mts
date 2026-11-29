@@ -33,13 +33,16 @@ export function pendingCopyrightEnforcementSql(
   )`
   const targetJoin =
     targetScope === 'any'
-      ? `JOIN LATERAL (
-        SELECT target.id FROM copyright_notice_targets target
+      ? ''
+      : `JOIN copyright_notice_targets target ON target.copyright_notice_id = submission.copyright_notice_id`
+  const targetFilter =
+    targetScope === 'any'
+      ? ` AND EXISTS (
+        SELECT 1 FROM copyright_notice_targets target
         WHERE target.copyright_notice_id = submission.copyright_notice_id
           AND ${unrestrictedTarget}
-        LIMIT 1
-      ) target ON true`
-      : `JOIN copyright_notice_targets target ON target.copyright_notice_id = submission.copyright_notice_id`
+      )`
+      : ` AND ${unrestrictedTarget}`
   return sql``
     .append(`SELECT ${select}
     FROM copyright_notice_submissions submission
@@ -67,7 +70,7 @@ export function pendingCopyrightEnforcementSql(
       )
       AND NOT `)
     .append(territorialAssessmentRevokedSql())
-    .append(targetScope === 'all' ? ` AND ${unrestrictedTarget}` : '')
+    .append(targetFilter)
     .append(sql` AND (`)
     .append(
       sql`${automaticScope === 'all'}::boolean OR NOT (`.append(automatedAssessmentSql())

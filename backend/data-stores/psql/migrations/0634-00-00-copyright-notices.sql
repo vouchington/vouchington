@@ -789,6 +789,12 @@ CREATE INDEX idx_copyright_notice_submissions__current_assessment
 CREATE INDEX idx_copyright_notice_submissions__current_assessment_global
   ON copyright_notice_submissions(current_assessment_identity_id)
   WHERE current_assessment_identity_id IS NOT NULL;
+CREATE INDEX idx_copyright_notice_submissions__pending_enforcement
+  ON copyright_notice_submissions(current_assessment_identity_id)
+  INCLUDE (id, copyright_notice_id, received_at, current_assessment_form_screening_id, current_assessed_by_id)
+  WHERE kind = 'notice'
+    AND current_assessment_identity_id IS NOT NULL
+    AND current_assessment_is_substantially_compliant;
 CREATE INDEX idx_copyright_notice_submissions__submitted_by ON copyright_notice_submissions(submitted_by_id) WHERE submitted_by_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_submissions__guest_capability ON copyright_notice_submissions(copyright_notice_guest_capability_id, copyright_notice_id) WHERE copyright_notice_guest_capability_id IS NOT NULL;
 CREATE UNIQUE INDEX idx_copyright_notice_submissions__one_guest_court_hold ON copyright_notice_submissions(copyright_notice_guest_capability_id) WHERE kind = 'court_or_ccb_hold' AND copyright_notice_guest_capability_id IS NOT NULL;
