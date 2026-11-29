@@ -1,6 +1,8 @@
 import onError from '@modules/on-error'
 import { refreshMaterializedView as refreshPlatformMaterializedView } from '@vouchington/postgres/views'
-import { beginTransaction, writePool } from '../setup.mts'
+import pg from 'pg'
+import { beginTransaction, write, writePool } from '../setup.mts'
+import { assertWhitelistedSqlIdentifier } from '../sql-fragments.mts'
 import { refreshRssFeedCrawlTiersInTransaction } from './sync-rss-feed-fetch-state-tiers.mts'
 
 // Refresh is DDL, so the product's allowlist is injected before its name is interpolated.
@@ -21,6 +23,18 @@ export async function refreshMaterializedView(viewName: string): Promise<void> {
     await refreshRssFeedCrawlTiersAndSync()
     return
   }
+  if (viewName !== 'mv_platform_stats') {
+    const allowedView = assertWhitelistedSqlIdentifier(
+      viewName,
+      REFRESHABLE_MATERIALIZED_VIEWS,
+      'materialized view',
+    )
+    await write(
+      `/* refreshMaterializedView */ REFRESH MATERIALIZED VIEW CONCURRENTLY ${pg.escapeIdentifier(allowedView)}`,
+    )
+    return
+  }
+  // lock-reason: keeps the published aggregate stable across shared-database API requests; writer: platform-stats refresh; reader: platform-stats test reservation.
   await refreshPlatformMaterializedView({
     pool: writePool,
     viewName,

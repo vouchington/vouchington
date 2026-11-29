@@ -3,7 +3,7 @@ import { refreshMaterializedView } from '@data-stores/psql/migration-runner/refr
 
 const REFRESH_ADVISORY_LOCK_NAME = 'refresh-materialized-view'
 
-// These views use the shared advisory key in production. Tests wait for it.
+// These fixture refreshes share the existing test reservation.
 const REFRESHABLE_MATERIALIZED_VIEWS = new Set([
   'mv_referral_program_link_counts',
   'mv_top_hashtags',
@@ -25,6 +25,7 @@ async function withMaterializedViewRefreshLockHeldForTest<Result>(
   let unlockError: Error | undefined
   let result: Result | undefined
   try {
+    // lock-reason: prevents stale fixture publication and mid-request stats changes; holders: parallel fixture refreshes, the platform-stats refresher, and platform-stats API tests.
     await client.query(
       '/* refreshMaterializedViewForTest.lock */ SELECT pg_advisory_lock(hashtext($1))',
       [REFRESH_ADVISORY_LOCK_NAME],
