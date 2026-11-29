@@ -30,6 +30,31 @@ export function registerBackedOffPrefixContract(): void {
       { kind: 'usesIndexes', indexes: ['url_hostnames_pkey'], queryContains },
     ],
   })
+  // Production raw_read_budget is ~10x batch_size (1000 vs 100). When all rows are eligible,
+  // the single statement hydrates all rawBudget rows (1 lateral probe per raw row) before JS
+  // trims to limit and anchors nextCursor at the last consumed row.
+  registerScenarioContract('rss-feeds-to-fetch-eligible-raw-budget', {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'rss_feed_fetch_states', max: 250 },
+      { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 250 },
+      { kind: 'maxProcessedRows', relation: 'mv_rss_feed_crawl_tiers', max: 250 },
+      { kind: 'maxProcessedRows', relation: 'urls', max: 250 },
+      { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 250 },
+      { kind: 'noSeqScan', relation: 'rss_feed_fetch_states', queryContains },
+      { kind: 'noSeqScan', relation: 'rss_feeds', queryContains },
+      { kind: 'noSeqScan', relation: 'urls', queryContains },
+      { kind: 'noSeqScan', relation: 'url_hostnames', queryContains },
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_rss_feed_fetch_states__healthy_fetch_due'],
+        noSort: true,
+        queryContains,
+      },
+      { kind: 'usesIndexes', indexes: ['rss_feeds_pkey'], queryContains },
+      { kind: 'usesIndexes', indexes: ['urls_pkey'], queryContains },
+      { kind: 'usesIndexes', indexes: ['url_hostnames_pkey'], queryContains },
+    ],
+  })
 }
 
 export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void> {
@@ -65,20 +90,37 @@ export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void
     await runAndCapture(
       'rss-feeds-to-fetch-backed-off-prefix',
       async () => {
-        const page = await getRssFeedsToFetch({
+        // Short page: 80 backed-off + 20 eligible < limit 25; all 100 rows are consumed.
+        const shortPage = await getRssFeedsToFetch({
           limit: 25,
           rawBudget: 100,
           asOf: anchorAsOf,
           cursor: { lane: 5, afterLastSucceededAt: null, afterId: seedUuid(2100, '08') },
         })
-        assert.equal(page.rawRowsRead, 100)
-        assert.equal(page.feeds.length, 20)
-        assert.equal(page.nextCursor?.lane, 5)
-        assert.equal(page.nextCursor?.afterLastSucceededAt, null)
+        assert.equal(shortPage.rawRowsRead, 100)
+        assert.equal(shortPage.feeds.length, 20)
+        assert.equal(shortPage.nextCursor?.lane, 5)
+        assert.equal(shortPage.nextCursor?.afterLastSucceededAt, null)
+        assert.equal(shortPage.nextCursor?.afterId, shortPage.feeds.at(-1)?.id)
+
+        // Full page: 80 backed-off + 20 eligible > limit 10; cursor stops at the 10th eligible row,
+        // not the 100th raw row read.
+        const fullPage = await getRssFeedsToFetch({
+          limit: 10,
+          rawBudget: 100,
+          asOf: anchorAsOf,
+          cursor: { lane: 5, afterLastSucceededAt: null, afterId: seedUuid(2100, '08') },
+        })
+        assert.equal(fullPage.rawRowsRead, 100)
+        assert.equal(fullPage.feeds.length, 10)
+        assert.equal(fullPage.nextCursor?.lane, 5)
+        assert.equal(fullPage.nextCursor?.afterLastSucceededAt, null)
+        assert.equal(fullPage.nextCursor?.afterId, fullPage.feeds.at(-1)?.id)
+        assert.notEqual(fullPage.nextCursor?.afterId, shortPage.feeds.at(-1)?.id)
       },
       undefined,
       undefined,
-      { exactCapturedNames: ['getRssFeedsHealthy'] },
+      { exactCapturedNames: ['getRssFeedsHealthy', 'getRssFeedsHealthy'] },
     )
   } finally {
     await write(
@@ -90,4 +132,23 @@ export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void
       [backoffHostnameIds, priorBackoffs],
     )
   }
+  await runAndCapture(
+    'rss-feeds-to-fetch-eligible-raw-budget',
+    async () => {
+      const page = await getRssFeedsToFetch({
+        limit: 25,
+        rawBudget: 250,
+        asOf: anchorAsOf,
+        cursor: { lane: 5, afterLastSucceededAt: null, afterId: seedUuid(2100, '08') },
+      })
+      assert.equal(page.rawRowsRead, 250)
+      assert.equal(page.feeds.length, 25)
+      assert.equal(page.nextCursor?.lane, 5)
+      assert.equal(page.nextCursor?.afterLastSucceededAt, null)
+      assert.equal(page.nextCursor?.afterId, page.feeds.at(-1)?.id)
+    },
+    undefined,
+    undefined,
+    { exactCapturedNames: ['getRssFeedsHealthy'] },
+  )
 }
