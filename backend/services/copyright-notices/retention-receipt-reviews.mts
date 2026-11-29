@@ -58,6 +58,7 @@ async function sweepReceiptReviewPage(
   // Children first, in their own statement: the hold trigger must still see the final review facts.
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
+      -- no-mistakes-bound postgres-bounded-statements rows<=5000: The limited subquery selects hold primary keys. drainBatchedWrite uses the batch size that sweepCopyrightReceiptReviews validates.
       DELETE FROM copyright_email_receipt_preservation_holds
       WHERE copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
         AND id IN (
