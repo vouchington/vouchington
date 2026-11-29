@@ -74409,18 +74409,9 @@
         "idx_membership_provider_products__active_product_context": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_provider_products__active_product_context ON public.membership_provider_products USING btree (membership_product_id, membership_provider_context_id, id) WHERE (retired_at IS NULL)",
+          "definition": "CREATE INDEX idx_membership_provider_products__active_product_context ON public.membership_provider_products USING btree (membership_provider_context_id, membership_product_id, id DESC) WHERE (retired_at IS NULL)",
           "immediate": true,
           "keys": [
-            {
-              "collation": null,
-              "column": "membership_product_id",
-              "descending": false,
-              "expression": "membership_product_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
             {
               "collation": null,
               "column": "membership_provider_context_id",
@@ -74432,10 +74423,19 @@
             },
             {
               "collation": null,
-              "column": "id",
+              "column": "membership_product_id",
               "descending": false,
-              "expression": "id",
+              "expression": "membership_product_id",
               "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": true,
+              "expression": "id",
+              "nullsFirst": true,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
             }

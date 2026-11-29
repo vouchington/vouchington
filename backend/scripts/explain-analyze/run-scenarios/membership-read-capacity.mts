@@ -83,8 +83,12 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
       },
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
-        // Main scans retired and other-context mappings. Tighten after #6558.
-        { kind: 'maxProcessedRows', relation: 'membership_provider_products', max: 3_140 },
+        { kind: 'noSeqScan', relation: 'membership_provider_products' },
+        {
+          kind: 'usesIndexes',
+          indexes: ['idx_membership_provider_products__active_product_context'],
+        },
+        { kind: 'maxProcessedRows', relation: 'membership_provider_products', max: 788 },
         { kind: 'maxInputRows', nodeType: 'Sort', max: 788 },
       ],
     })
