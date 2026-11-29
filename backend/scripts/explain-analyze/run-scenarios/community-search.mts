@@ -8,6 +8,8 @@ import { runTrendingTextScenarios } from './community-search-trending.mts'
 import { runCommunitySearchTailScenarios } from './community-search-tail.mts'
 
 const COMMUNITY_SEARCH_PAGE_SIZE = 25
+// Both modes read 26 ranking rows (page plus lookahead) and one snapshot-key row.
+const RANKED_VIEW_ROWS = 27
 const COUNTS_VIEW = 'mv_community_search_counts'
 const COUNTS_KEY_INDEX = 'idx_mv_community_search_counts__community_id'
 const MEMBER_RANK_INDEX = 'idx_mv_community_search_counts__members'
@@ -21,8 +23,7 @@ export async function runCommunitySearchScenarios() {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
       { kind: 'usesIndexes', indexes: [MEMBER_RANK_INDEX] },
-      // 26 rows are the 25-result page plus lookahead from the ordered count index; ceil(26 * 1.2) = 32.
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: 32 },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
       // 2,000.4 indexed review rows; ceil(2,000.4 * 1.2) = 2,401.
       { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 2401 },
       // 1,052 correlated per-post community-key reads plus 78 candidate/page key reads;
@@ -39,8 +40,7 @@ export async function runCommunitySearchScenarios() {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
       { kind: 'usesIndexes', indexes: [SUBSCRIPTION_RANK_INDEX] },
-      // The same 26-result-plus-lookahead count-index page and its 20% bound as the member sort.
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: 32 },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
       { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 2401 },
       { kind: 'maxProcessedRows', relation: 'communities', max: 1356 },
     ],
@@ -188,7 +188,7 @@ async function captureRankingContinuation(
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
       { kind: 'usesIndexes', indexes: [index] },
       { kind: 'noSeqScan', relation: COUNTS_VIEW },
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: 32 },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
     ],
   })
   await runAndCapture(scenario, async () => {

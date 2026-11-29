@@ -33,6 +33,7 @@ export const SEARCH_AND_TOPICS_SCENARIOS = [
   'search-communities-members-after',
   'search-communities-members-last-page',
   'search-communities-members-sparse-topic',
+  'search-communities-members-sparse-text',
   'search-communities-virtual-subscriptions-after',
   'search-community-posts',
   ...SEARCH_PAGE_SCENARIO_IDS,

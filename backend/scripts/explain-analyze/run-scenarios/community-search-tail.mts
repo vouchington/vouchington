@@ -19,8 +19,8 @@ export async function runCommunitySearchTailScenarios(limit: number): Promise<vo
   registerScenarioContract(tailScenario, {
     expectations: [
       // Both modes read three rows from each relation.
-      { kind: 'maxProcessedRows', relation: 'communities', max: 4 },
-      { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: 4 },
+      { kind: 'maxProcessedRows', relation: 'communities', max: 3 },
+      { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: 3 },
     ],
   })
   await runAndCapture(tailScenario, async () => {
@@ -37,7 +37,10 @@ export async function runCommunitySearchTailScenarios(limit: number): Promise<vo
   })
 
   const snapshotId = seedUuid(10_000, '14')
-  const fresh = await insertTestCommunity({ createdById: seedUser.id })
+  const fresh = await insertTestCommunity({
+    name: 'Noise Community 0 Extension',
+    createdById: seedUser.id,
+  })
   try {
     const topicId = await insertTestTopic({
       name: `Ranked search ${fresh.id}`,
@@ -52,8 +55,8 @@ export async function runCommunitySearchTailScenarios(limit: number): Promise<vo
       registerScenarioContract(sparseScenario, {
         expectations: [
           // Both modes read seven community rows and two view rows.
-          { kind: 'maxProcessedRows', relation: 'communities', max: 9 },
-          { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: 3 },
+          { kind: 'maxProcessedRows', relation: 'communities', max: 7 },
+          { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: 2 },
         ],
       })
       await runAndCapture(sparseScenario, async () => {
@@ -67,6 +70,23 @@ export async function runCommunitySearchTailScenarios(limit: number): Promise<vo
     } finally {
       await hardDeleteTestTopic(topicId)
     }
+
+    const textScenario = 'search-communities-members-sparse-text'
+    registerScenarioContract(textScenario, {
+      expectations: [
+        // Two matches underfill the page. Both modes exhaust the ranking walk and probe its newest key.
+        { kind: 'maxProcessedRows', relation: 'communities', max: 47_297 },
+        { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: 23_647 },
+      ],
+    })
+    await runAndCapture(textScenario, async () => {
+      const page = await searchCommunities({ sort: 'members', limit, search: 'Noise Community 0' })
+      assert.deepEqual(
+        page.results.map(row => row.id),
+        [fresh.id, snapshotId],
+      )
+      assert.equal(page.page_info.has_next_page, false)
+    })
   } finally {
     await hardDeleteTestCommunity(fresh.id)
   }

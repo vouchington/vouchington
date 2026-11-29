@@ -102,13 +102,13 @@ function registerMaterializedViewContracts(): void {
     expectations: [{ kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 200000 }],
     crossPartition: { posts: 'The post id window defines the rolling trend window.' },
   })
-  // Each source is read once per refresh. Caps leave headroom for the development seed.
+  // Both modes read each source once, including rows from the development seed.
   registerScenarioContract('mv-community-search-counts-refresh', {
     seededRows: COMMUNITY_SEARCH_REFRESH_ROWS,
-    expectations: Object.entries(COMMUNITY_SEARCH_REFRESH_ROWS).map(([relation, rows]) => ({
+    expectations: Object.entries(COMMUNITY_SEARCH_REFRESH_ROWS).map(([relation, max]) => ({
       kind: 'maxProcessedRows' as const,
       relation,
-      max: Math.max(16, Math.ceil(rows * 1.2)),
+      max,
     })),
   })
   const TREND_WINDOW = 'The relation id window defines the rolling trend window.'
