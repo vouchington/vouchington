@@ -107,15 +107,35 @@ async function captureSemanticSearch(fixture: Fixture): Promise<void> {
     .map(members => members[0]!)
     .toSorted()
     .toReversed()
+  assert.equal(expected.length, RSS_STORY_SEARCH_PAGE_SIZE + 1)
+  const storyCandidateCount = expected.length * STORY_MEMBER_COUNT
   registerScenarioContract(scenario, {
     crossPartition: {
       rss_feed_items: 'Semantic RSS search ranks matching items across item UUID partitions.',
     },
     seededRows: { rss_feeds: fixture.feedCount },
     expectations: [
-      // Exact story ranking still compares the candidates before applying the cursor.
       { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: fixture.itemIds.length },
+      { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: fixture.itemIds.length },
       { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 1 },
+      {
+        kind: 'usesIndexes',
+        indexes: ['rss_feeds_pkey', 'idx_rss_feeds__enabled__discoverable'],
+        anyOf: true,
+      },
+      // Exact ranking still picks each story's winner before applying the page keyset.
+      {
+        kind: 'maxInputRows',
+        nodeType: 'Sort',
+        max: storyCandidateCount + expected.length,
+        captureIndex: 0,
+      },
+      {
+        kind: 'maxInputRows',
+        nodeType: 'Sort',
+        max: storyCandidateCount + 1,
+        captureIndex: 1,
+      },
     ],
   })
   await runAndCapture(

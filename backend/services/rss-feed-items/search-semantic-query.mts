@@ -40,11 +40,7 @@ function appendUnscopedCandidates(query: SQLStatement, baseFilters: SQLStatement
         published_at,
         story_id,
         `)
-  query.append(buildSemanticDistanceScore('embedding_distance')).append(sql` AS ranking_score,
-        to_char(
-          published_at AT TIME ZONE 'UTC',
-          'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
-        ) AS cursor_published_at
+  query.append(buildSemanticDistanceScore('embedding_distance')).append(sql` AS ranking_score
       FROM semantic_nearest
       WHERE embedding_distance < ${EMBEDDING_DISTANCE_THRESHOLD}`)
 }
@@ -64,11 +60,7 @@ function appendFeedScopedCandidates(query: SQLStatement, baseFilters: SQLStateme
       hasSimilarRssFeedItemSearch: false,
     }),
   )
-  query.append(sql` AS ranking_score,
-      to_char(
-        rss_feed_items.published_at AT TIME ZONE 'UTC',
-        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
-      ) AS cursor_published_at
+  query.append(sql` AS ranking_score
     FROM rss_feed_items
     CROSS JOIN semantic_search_embedding`)
   appendWhereClauses(query, [
@@ -102,14 +94,17 @@ export function buildSemanticRssSearchQuery(options: {
         published_at,
         story_id,
         ranking_score,
-        cursor_published_at,
         ROW_NUMBER() OVER (
-          PARTITION BY COALESCE(story_id::text, id::text)
+          PARTITION BY COALESCE(story_id, id)
           ORDER BY ranking_score DESC, published_at DESC, id DESC
         ) AS story_rn
       FROM semantic_candidates
     )
-    SELECT id, published_at, story_id, ranking_score, cursor_published_at
+    SELECT id, published_at, story_id, ranking_score,
+      to_char(
+        published_at AT TIME ZONE 'UTC',
+        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+      ) AS cursor_published_at
     FROM deduped_semantic_candidates
     WHERE story_rn = 1`)
   if (options.cursor) {

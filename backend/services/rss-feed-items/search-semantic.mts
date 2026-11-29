@@ -55,7 +55,7 @@ export async function searchRssFeedItemsBySemantic(
 
   // The recency path's timestamp cursor must never leak into relevance search.
   const { after: _after, ...filterOptions } = options
-  const baseFilters = buildRssFeedItemFilters(filterOptions)
+  const baseFilters = buildRssFeedItemFilters(filterOptions, 'semantic')
   const query = buildSemanticRssSearchQuery({
     embedding: semanticSearchEmbedding,
     baseFilters,
