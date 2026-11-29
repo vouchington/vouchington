@@ -600,7 +600,7 @@ CREATE INDEX IF NOT EXISTS idx_rss_feed_items__lingua_rs_pending
 -- rss_category_identities
 -------------------------------------------------------------------------------
 
--- One normalized external category value shared by feed, item, rejection, and count rows.
+-- One normalized external category value shared by feed, item, and triage rows.
 -- The item row separately retains the first authored spelling for presentation.
 CREATE TABLE IF NOT EXISTS rss_category_identities (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
@@ -619,24 +619,6 @@ COMMENT ON TABLE rss_category_identities IS 'Canonical normalized RSS category i
 COMMENT ON COLUMN rss_category_identities.id IS 'UUIDv7 relational identity of the normalized external category value.';
 COMMENT ON COLUMN rss_category_identities.created_at IS 'Creation time derived from the UUIDv7 identity.';
 COMMENT ON COLUMN rss_category_identities.category_text IS 'Immutable trimmed, lowercased category value used to resolve external RSS and staff input.';
-
--------------------------------------------------------------------------------
--- rss_feed_item_category_rejections
--------------------------------------------------------------------------------
-
--- Category strings an admin has marked as too vague to map to a topic.
--- A rejected category is hidden from the unmapped-category work queue.
-CREATE TABLE IF NOT EXISTS rss_feed_item_category_rejections (
-  category_identity_id UUID PRIMARY KEY REFERENCES rss_category_identities ON DELETE RESTRICT,
-  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-  created_by_id UUID REFERENCES users ON DELETE SET NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_rss_feed_item_category_rejections__created_by_id
-  ON rss_feed_item_category_rejections (created_by_id) WHERE created_by_id IS NOT NULL;
-
-COMMENT ON TABLE rss_feed_item_category_rejections IS 'Category strings marked by admins as too vague to map to a topic (e.g. "news"). Hidden from the unmapped-category triage queue.';
-COMMENT ON COLUMN rss_feed_item_category_rejections.category_identity_id IS 'Canonical category identity rejected from editorial triage.';
 
 COMMENT ON TABLE rss_feed_item_guids IS 'RSS feed item identity lookup. Unique per (url_hostname_id, guid): same GUID on same feed domain = same item, regardless of which feed URL discovered it.';
 COMMENT ON COLUMN rss_feed_item_guids.guid IS 'The GUID/ID as defined by the RSS feed, for deduplication within the same hostname.';
@@ -722,21 +704,35 @@ COMMENT ON INDEX idx_rss_feed_item_categories__rss_feed_item_id__mapped IS 'Boun
 CREATE INDEX IF NOT EXISTS idx_rss_feed_item_categories__category_identity_id
 ON rss_feed_item_categories (category_identity_id, rss_feed_item_id);
 
--- Incrementally refreshed aggregate for count-ranked admin triage. Keeping this
--- in the same transaction as category writes avoids stale queue results.
+-- Keep the count and rejection on the same row so ingestion, rejection, and restoration
+-- update one canonical state even when a category has no unmapped items.
 CREATE TABLE IF NOT EXISTS rss_feed_item_unmapped_category_counts (
   category_identity_id UUID PRIMARY KEY REFERENCES rss_category_identities ON DELETE RESTRICT,
   category_text TEXT NOT NULL,
-  item_count BIGINT NOT NULL CHECK (item_count > 0),
+  item_count BIGINT NOT NULL CHECK (item_count >= 0),
+  rejected_at TIMESTAMPTZ,
+  rejected_by_id UUID REFERENCES users ON DELETE SET NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_rss_feed_item_unmapped_category_counts__normalized_text
-    CHECK (category_text <> '' AND category_text = LOWER(TRIM(category_text)))
+    CHECK (category_text <> '' AND category_text = LOWER(TRIM(category_text))),
+  CONSTRAINT chk_rss_feed_item_unmapped_category_counts__active_or_rejected
+    CHECK (item_count > 0 OR rejected_at IS NOT NULL),
+  CONSTRAINT chk_rss_feed_item_unmapped_category_counts__rejection_actor
+    CHECK (rejected_at IS NOT NULL OR rejected_by_id IS NULL)
 );
 
 -- (-item_count, category_text) makes (item_count DESC, category_text ASC) a uniform (ASC, ASC)
 -- B-tree walk so ROW() keyset pagination seeks directly into any tie group without sorting.
 CREATE INDEX IF NOT EXISTS idx_rss_feed_item_unmapped_category_counts__rank
-  ON rss_feed_item_unmapped_category_counts ((-item_count), category_text);
+  ON rss_feed_item_unmapped_category_counts ((-item_count), category_text)
+  WHERE rejected_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_rss_feed_item_unmapped_category_counts__rejected_rank
+  ON rss_feed_item_unmapped_category_counts ((-item_count), category_text)
+  WHERE rejected_at IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_rss_feed_item_unmapped_category_counts__rejected_by_id
+  ON rss_feed_item_unmapped_category_counts (rejected_by_id) WHERE rejected_by_id IS NOT NULL;
 
 CREATE OR REPLACE TRIGGER trigger_rss_feed_item_unmapped_category_counts_updated_at
 BEFORE UPDATE ON rss_feed_item_unmapped_category_counts
@@ -746,17 +742,18 @@ CREATE OR REPLACE FUNCTION fn_project_refresh_rss_feed_item_unmapped_category_co
 RETURNS TRIGGER AS $$
 DECLARE
   current_item_count BIGINT;
+  is_rejected BOOLEAN;
 BEGIN
   IF TG_OP != 'INSERT' AND OLD.topic_id IS NULL THEN
-    SELECT item_count INTO current_item_count
+    SELECT item_count, rejected_at IS NOT NULL INTO current_item_count, is_rejected
     FROM rss_feed_item_unmapped_category_counts
     WHERE category_identity_id = OLD.category_identity_id
     FOR UPDATE;
 
-    IF current_item_count = 1 THEN
+    IF current_item_count = 1 AND NOT is_rejected THEN
       DELETE FROM rss_feed_item_unmapped_category_counts
       WHERE category_identity_id = OLD.category_identity_id;
-    ELSIF current_item_count > 1 THEN
+    ELSIF current_item_count > 0 THEN
       UPDATE rss_feed_item_unmapped_category_counts
       SET item_count = item_count - 1
       WHERE category_identity_id = OLD.category_identity_id;
@@ -791,11 +788,13 @@ COMMENT ON COLUMN rss_feed_item_categories.category_identity_id IS 'Canonical no
 COMMENT ON COLUMN rss_feed_item_categories.category_text IS 'The first authored category text from the RSS feed; identity is case-insensitive per item.';
 COMMENT ON COLUMN rss_feed_item_categories.topic_id IS 'The mapped internal topic. NULL if not yet mapped.';
 COMMENT ON COLUMN rss_feed_item_categories.topic_alias_id IS 'The valid canonical hashtag alias. NULL for non-hashtag RSS labels.';
-COMMENT ON TABLE rss_feed_item_unmapped_category_counts IS 'Transactionally refreshed counts of RSS category identities whose item topic_id is NULL.';
-COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.category_identity_id IS 'Canonical category identity with no current topic mapping.';
+COMMENT ON TABLE rss_feed_item_unmapped_category_counts IS 'Transactional unmapped RSS item counts and staff rejection state. Zero counts are retained only while rejected.';
+COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.category_identity_id IS 'Canonical category identity with unmapped items or a staff rejection.';
 COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.category_text IS 'Canonical normalized category text copied from rss_category_identities for sorted rank-index pagination.';
 COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.item_count IS 'Number of RSS feed items currently carrying this unmapped category.';
-COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.updated_at IS 'When this category count last changed.';
+COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.rejected_at IS 'When staff rejected this category from pending triage. NULL for pending categories.';
+COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.rejected_by_id IS 'Staff user who rejected this category, when the account is still available.';
+COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.updated_at IS 'When the triage row last changed.';
 
 -- Durable outbox for complete category snapshots. The crawler commits this row with the item/source
 -- write, so a post-commit queue enqueue failure cannot strand category state indefinitely.

@@ -1700,7 +1700,7 @@
       "returnsSet": false
     },
     "fn_project_refresh_rss_feed_item_unmapped_category_count()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_refresh_rss_feed_item_unmapped_category_count()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  current_item_count BIGINT;\nBEGIN\n  IF TG_OP != 'INSERT' AND OLD.topic_id IS NULL THEN\n    SELECT item_count INTO current_item_count\n    FROM rss_feed_item_unmapped_category_counts\n    WHERE category_identity_id = OLD.category_identity_id\n    FOR UPDATE;\n\n    IF current_item_count = 1 THEN\n      DELETE FROM rss_feed_item_unmapped_category_counts\n      WHERE category_identity_id = OLD.category_identity_id;\n    ELSIF current_item_count > 1 THEN\n      UPDATE rss_feed_item_unmapped_category_counts\n      SET item_count = item_count - 1\n      WHERE category_identity_id = OLD.category_identity_id;\n    END IF;\n  END IF;\n\n  IF TG_OP != 'DELETE' AND NEW.topic_id IS NULL THEN\n    INSERT INTO rss_feed_item_unmapped_category_counts (\n      category_identity_id,\n      category_text,\n      item_count\n    )\n    SELECT id, category_text, 1\n    FROM rss_category_identities\n    WHERE id = NEW.category_identity_id\n    ON CONFLICT (category_identity_id) DO UPDATE\n    SET item_count = rss_feed_item_unmapped_category_counts.item_count + 1;\n  END IF;\n\n  RETURN NULL;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_refresh_rss_feed_item_unmapped_category_count()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  current_item_count BIGINT;\n  is_rejected BOOLEAN;\nBEGIN\n  IF TG_OP != 'INSERT' AND OLD.topic_id IS NULL THEN\n    SELECT item_count, rejected_at IS NOT NULL INTO current_item_count, is_rejected\n    FROM rss_feed_item_unmapped_category_counts\n    WHERE category_identity_id = OLD.category_identity_id\n    FOR UPDATE;\n\n    IF current_item_count = 1 AND NOT is_rejected THEN\n      DELETE FROM rss_feed_item_unmapped_category_counts\n      WHERE category_identity_id = OLD.category_identity_id;\n    ELSIF current_item_count > 0 THEN\n      UPDATE rss_feed_item_unmapped_category_counts\n      SET item_count = item_count - 1\n      WHERE category_identity_id = OLD.category_identity_id;\n    END IF;\n  END IF;\n\n  IF TG_OP != 'DELETE' AND NEW.topic_id IS NULL THEN\n    INSERT INTO rss_feed_item_unmapped_category_counts (\n      category_identity_id,\n      category_text,\n      item_count\n    )\n    SELECT id, category_text, 1\n    FROM rss_category_identities\n    WHERE id = NEW.category_identity_id\n    ON CONFLICT (category_identity_id) DO UPDATE\n    SET item_count = rss_feed_item_unmapped_category_counts.item_count + 1;\n  END IF;\n\n  RETURN NULL;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_project_retire_deleted_profile_link_image_surfaces()": {
@@ -138540,118 +138540,6 @@
       "triggers": {},
       "uniqueConstraints": {}
     },
-    "rss_feed_item_category_rejections": {
-      "checkConstraints": {},
-      "columns": {
-        "category_identity_id": {
-          "comment": "Canonical category identity rejected from editorial triage.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "created_at": {
-          "comment": null,
-          "dataType": "timestamp with time zone",
-          "defaultExpression": "CURRENT_TIMESTAMP",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 2
-        },
-        "created_by_id": {
-          "comment": null,
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3
-        }
-      },
-      "comment": "Category strings marked by admins as too vague to map to a topic (e.g. \"news\"). Hidden from the unmapped-category triage queue.",
-      "foreignKeys": {
-        "rss_feed_item_category_rejections_category_identity_id_fkey": {
-          "columns": ["category_identity_id"],
-          "deferrable": false,
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "rss_category_identities",
-          "validated": true
-        },
-        "rss_feed_item_category_rejections_created_by_id_fkey": {
-          "columns": ["created_by_id"],
-          "deferrable": false,
-          "onDelete": "SET NULL",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "users",
-          "validated": true
-        }
-      },
-      "hasDescendants": false,
-      "indexes": {
-        "idx_rss_feed_item_category_rejections__created_by_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_rss_feed_item_category_rejections__created_by_id ON public.rss_feed_item_category_rejections USING btree (created_by_id) WHERE (created_by_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "created_by_id",
-              "descending": false,
-              "expression": "created_by_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(created_by_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "rss_feed_item_category_rejections_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX rss_feed_item_category_rejections_pkey ON public.rss_feed_item_category_rejections USING btree (category_identity_id)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "category_identity_id",
-              "descending": false,
-              "expression": "category_identity_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["category_identity_id"]
-      },
-      "relationKind": "table",
-      "triggers": {},
-      "uniqueConstraints": {}
-    },
     "rss_feed_item_category_snapshot_reconciliations": {
       "checkConstraints": {
         "chk_rss_feed_item_category_snapshot_reconciliations__categories": {
@@ -139664,18 +139552,26 @@
     },
     "rss_feed_item_unmapped_category_counts": {
       "checkConstraints": {
+        "chk_rss_feed_item_unmapped_category_counts__active_or_rejected": {
+          "definition": "CHECK (((item_count > 0) OR (rejected_at IS NOT NULL)))",
+          "validated": true
+        },
         "chk_rss_feed_item_unmapped_category_counts__normalized_text": {
           "definition": "CHECK (((category_text <> ''::text) AND (category_text = lower(TRIM(BOTH FROM category_text)))))",
           "validated": true
         },
+        "chk_rss_feed_item_unmapped_category_counts__rejection_actor": {
+          "definition": "CHECK (((rejected_at IS NOT NULL) OR (rejected_by_id IS NULL)))",
+          "validated": true
+        },
         "rss_feed_item_unmapped_category_counts_item_count_check": {
-          "definition": "CHECK ((item_count > 0))",
+          "definition": "CHECK ((item_count >= 0))",
           "validated": true
         }
       },
       "columns": {
         "category_identity_id": {
-          "comment": "Canonical category identity with no current topic mapping.",
+          "comment": "Canonical category identity with unmapped items or a staff rejection.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -139704,18 +139600,38 @@
           "nullable": false,
           "ordinalPosition": 3
         },
+        "rejected_at": {
+          "comment": "When staff rejected this category from pending triage. NULL for pending categories.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4
+        },
+        "rejected_by_id": {
+          "comment": "Staff user who rejected this category, when the account is still available.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
+        },
         "updated_at": {
-          "comment": "When this category count last changed.",
+          "comment": "When the triage row last changed.",
           "dataType": "timestamp with time zone",
           "defaultExpression": "CURRENT_TIMESTAMP",
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4
+          "ordinalPosition": 6
         }
       },
-      "comment": "Transactionally refreshed counts of RSS category identities whose item topic_id is NULL.",
+      "comment": "Transactional unmapped RSS item counts and staff rejection state. Zero counts are retained only while rejected.",
       "foreignKeys": {
         "rss_feed_item_unmapped_category_count_category_identity_id_fkey": {
           "columns": ["category_identity_id"],
@@ -139725,6 +139641,15 @@
           "referencedColumns": ["id"],
           "referencedTable": "rss_category_identities",
           "validated": true
+        },
+        "rss_feed_item_unmapped_category_counts_rejected_by_id_fkey": {
+          "columns": ["rejected_by_id"],
+          "deferrable": false,
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "users",
+          "validated": true
         }
       },
       "hasDescendants": false,
@@ -139732,7 +139657,7 @@
         "idx_rss_feed_item_unmapped_category_counts__rank": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (((- item_count)), category_text)",
+          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (((- item_count)), category_text) WHERE (rejected_at IS NULL)",
           "immediate": true,
           "keys": [
             {
@@ -139755,7 +139680,62 @@
             }
           ],
           "live": true,
-          "predicate": null,
+          "predicate": "(rejected_at IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_rss_feed_item_unmapped_category_counts__rejected_by_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rejected_by_id ON public.rss_feed_item_unmapped_category_counts USING btree (rejected_by_id) WHERE (rejected_by_id IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "rejected_by_id",
+              "descending": false,
+              "expression": "rejected_by_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(rejected_by_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_rss_feed_item_unmapped_category_counts__rejected_rank": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rejected_rank ON public.rss_feed_item_unmapped_category_counts USING btree (((- item_count)), category_text) WHERE (rejected_at IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": null,
+              "descending": false,
+              "expression": "(- item_count)",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": "category_text",
+              "descending": false,
+              "expression": "category_text",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(rejected_at IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,

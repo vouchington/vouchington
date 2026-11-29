@@ -1,16 +1,20 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { randomUUID } from 'node:crypto'
+import { encodeCursor } from '@modules/pagination'
 import {
   createTestUser,
   createTestTopic,
   createTestRssFeedWithTiming,
   createTestRssFeedItemWithUrl,
   insertUnmappedRssFeedItemCategory,
+  deleteUnmappedRssFeedItemCategory,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import {
   getUnmappedRssFeedItemCategories,
   rejectRssFeedItemCategory,
+  unrejectRssFeedItemCategory,
+  type UnmappedCategoryStatus,
 } from './unmapped-categories.mts'
 
 describe('getUnmappedRssFeedItemCategories pending pagination', () => {
@@ -84,6 +88,45 @@ describe('getUnmappedRssFeedItemCategories pending pagination', () => {
       { category_text: catB, item_count: highCount, rejected: false },
       { category_text: catC, item_count: highCount, rejected: false },
       { category_text: catLower, item_count: lowerCount, rejected: false },
+    ])
+  })
+
+  it('retains a rejection across the first and last unmapped item until staff restores it', async () => {
+    const prefix = `rejection-count-lifecycle-${r()}`
+    const categoryText = `${prefix}-category`
+    const topic = await createTestTopic({ user: adminUser })
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    const item = await createTestRssFeedItemWithUrl(feedId)
+    const readPage = (status: UnmappedCategoryStatus, score: number) =>
+      getUnmappedRssFeedItemCategories({
+        status,
+        limit: 1,
+        after: encodeCursor({ score, id: prefix }),
+      })
+
+    await rejectRssFeedItemCategory(adminUser, categoryText)
+    expect((await readPage('rejected', 0)).results).toEqual([
+      { category_text: categoryText, item_count: 0, rejected: true },
+    ])
+    await insertUnmappedRssFeedItemCategory(item.id, categoryText)
+    expect((await readPage('rejected', 1)).results).toEqual([
+      { category_text: categoryText, item_count: 1, rejected: true },
+    ])
+    expect((await readPage('pending', 1)).results.map(row => row.category_text)).not.toContain(
+      categoryText,
+    )
+
+    await deleteUnmappedRssFeedItemCategory(item.id, categoryText)
+    expect((await readPage('all', 0)).results).toEqual([
+      { category_text: categoryText, item_count: 0, rejected: true },
+    ])
+    await unrejectRssFeedItemCategory(adminUser, categoryText)
+    expect((await readPage('all', 0)).results.map(row => row.category_text)).not.toContain(
+      categoryText,
+    )
+    await insertUnmappedRssFeedItemCategory(item.id, categoryText)
+    expect((await readPage('pending', 1)).results).toEqual([
+      { category_text: categoryText, item_count: 1, rejected: false },
     ])
   })
 })
