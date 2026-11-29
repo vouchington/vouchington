@@ -39,4 +39,28 @@ describe('maxFunctionCalls captureIndex scoping', () => {
     const over = makeResult('post-search-new', 1, 3)
     expect(() => assertRequiredPlanShape(over)).toThrow('called fn_image_policy 3 times')
   })
+
+  it('requires call counts and rejects any call on a capture with a zero cap', async () => {
+    vi.resetModules()
+    const { registerScenarioContract } = await import('./plan-expectations.mts')
+    const { assertRequiredPlanShape, assertScenarioFunctionCalls } =
+      await import('./plan-gates.mts')
+    registerScenarioContract('post-search-new', {
+      expectations: [
+        { kind: 'maxFunctionCalls', function: 'fn_image_policy', captureIndex: 0, max: 0 },
+      ],
+    })
+
+    const page = makeResult('post-search-new', 0, 0)
+    const other = makeResult('post-search-new', 1, 1)
+    expect(() => assertRequiredPlanShape(page)).not.toThrow()
+    expect(() => assertRequiredPlanShape(other)).not.toThrow()
+    expect(() => assertScenarioFunctionCalls('post-search-new', [page, other])).not.toThrow()
+    expect(() => assertScenarioFunctionCalls('post-search-new', [other])).toThrow(
+      'did not capture call counts for fn_image_policy',
+    )
+    expect(() => assertRequiredPlanShape(makeResult('post-search-new', 0, 1))).toThrow(
+      'called fn_image_policy 1 times',
+    )
+  })
 })

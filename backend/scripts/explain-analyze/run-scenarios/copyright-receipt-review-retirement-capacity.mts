@@ -7,6 +7,7 @@ import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
+  countExpiredHolds,
   deferDueReviews,
   inspectOutcome,
   makeOldCandidates,
@@ -24,8 +25,6 @@ const oldReviewCount = pageSize * 2 + 1
 const receiptStride = 65
 const recentReviewCount = (oldReviewCount - 1) * (receiptStride - 1)
 const recentHoldCount = pageSize * 8
-// makeOldCandidates cycles holdState 0..3: 1/4 expired (0), 1/4 open (1), 1/4 recent (2), 1/4 none (3).
-const expiredHoldsPerPage = pageSize / 4
 const seedEpoch = Date.UTC(2000, 0, 1)
 const candidateBefore = new Date('2001-01-01T00:00:00Z')
 const pageQuery = 'pageCopyrightReceiptReviewRetirement'
@@ -33,6 +32,7 @@ const deleteQuery = 'deleteExpiredCopyrightReceiptPreservationHolds'
 const eraseReviewedQuery = 'deleteRetiredCopyrightReviewedRecommendations'
 const retireQuery = 'retireCopyrightReceiptReviewPage'
 const authorizeQuery = 'enableCopyrightReceiptReviewRetirement'
+const eligibilityFunction = 'fn_copyright_receipt_review_retirement_eligible'
 const queryNames = [pageQuery, deleteQuery, eraseReviewedQuery, retireQuery]
 
 function sweepOnePage() {
@@ -45,6 +45,7 @@ async function capturePage(
   observed: readonly Candidate[],
   previouslyScanned: readonly Candidate[],
 ) {
+  const expiredHoldsPerPage = countExpiredHolds(page)
   const retired = page.filter(candidate => candidate.holdState === 0 || candidate.holdState === 3)
   const scanned = [...previouslyScanned, ...page]
   // The continuation can bitmap-scan and sort the remaining due receipts before LIMIT.
@@ -59,7 +60,7 @@ async function capturePage(
       copyright_notice_email_intake_receipts: oldReviewCount + recentReviewCount,
       [reviewedRecommendationRelation]: oldReviewCount + recentReviewCount,
       copyright_email_receipt_preservation_holds:
-        oldReviewCount - Math.floor(oldReviewCount / 4) + recentHoldCount,
+        observed.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
     },
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT', queryContains: pageQuery },
@@ -107,17 +108,24 @@ async function capturePage(
         captureIndex: 2,
         max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
-      // The hold delete makes one call per expired hold in its predicate and one in its BEFORE DELETE trigger.
+      { kind: 'maxFunctionCalls', function: eligibilityFunction, captureIndex: 0, max: 0 },
+      // One predicate and one BEFORE DELETE trigger call per expired hold.
       {
         kind: 'maxFunctionCalls',
-        function: 'fn_copyright_receipt_review_retirement_eligible',
+        function: eligibilityFunction,
         captureIndex: 1,
         max: 2 * expiredHoldsPerPage,
       },
       {
         kind: 'maxFunctionCalls',
-        function: 'fn_copyright_receipt_review_retirement_eligible',
+        function: eligibilityFunction,
         captureIndex: 2,
+        max: 2 * pageSize,
+      },
+      {
+        kind: 'maxFunctionCalls',
+        function: eligibilityFunction,
+        captureIndex: 3,
         max: 2 * pageSize,
       },
       {

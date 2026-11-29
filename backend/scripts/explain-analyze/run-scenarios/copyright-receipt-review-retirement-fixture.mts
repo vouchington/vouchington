@@ -83,6 +83,10 @@ export function makeRecentIds(timestamp: number, oldCount: number, oldStride: nu
 
 export type Candidate = ReturnType<typeof makeOldCandidates>[number]
 
+export function countExpiredHolds(candidates: readonly Candidate[]): number {
+  return candidates.filter(candidate => candidate.holdState === 0).length
+}
+
 export function seedHolds(
   candidates: readonly Candidate[],
   recentIds: string[],

@@ -24,23 +24,28 @@ export function assertFunctionCallCap(
     )
 }
 
-/** A positive cap must belong to a function observed in at least one captured query. */
+/** Require call counts for a zero cap and an observed call for a positive cap. */
 export function assertScenarioFunctionCalls(
   scenarioId: string,
   results: readonly ExplainResult[],
 ): void {
   const expectations = getScenarioContract(scenarioId).expectations
   for (const expectation of expectations) {
-    if (expectation.kind !== 'maxFunctionCalls' || expectation.max === 0) continue
+    if (expectation.kind !== 'maxFunctionCalls') continue
     if (
       !results.some(
         result =>
           result.scenario_id === scenarioId &&
           (expectation.captureIndex === undefined ||
             result.capture_index === expectation.captureIndex) &&
-          result.function_calls?.some(entry => entry.funcname === expectation.function),
+          (expectation.max === 0
+            ? result.function_calls !== undefined
+            : result.function_calls?.some(entry => entry.funcname === expectation.function)),
       )
-    )
+    ) {
+      if (expectation.max === 0)
+        throw new Error(`${scenarioId} did not capture call counts for ${expectation.function}`)
       throw new Error(`${scenarioId} never called capped function ${expectation.function}`)
+    }
   }
 }
