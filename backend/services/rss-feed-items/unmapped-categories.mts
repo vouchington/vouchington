@@ -43,50 +43,58 @@ export async function getUnmappedRssFeedItemCategories(
     cursorId = cursor.id
   }
 
-  // Build the inner SELECT based on status so that:
-  // - pending:  categories with unmapped rows that are not rejected
-  // - rejected: categories in the rejections table (item_count=0 when all rows are now mapped)
-  // - all:      union of both (each category appears once in the correct bucket)
-  const innerSql =
+  // pending walks rss_feed_item_unmapped_category_counts directly on BIGINT item_count DESC
+  // (idx_rss_feed_item_unmapped_category_counts__rank); rejected/all cover rejected rows too.
+  const query =
     status === 'pending'
-      ? `SELECT c.category_identity_id, c.item_count::int, FALSE AS rejected
-         FROM rss_feed_item_unmapped_category_counts c
-         WHERE NOT EXISTS (
-             SELECT 1 FROM rss_feed_item_category_rejections r
-             WHERE r.category_identity_id = c.category_identity_id
-           )`
+      ? sql`/* getUnmappedRssFeedItemCategories */
+          SELECT identity.category_text, c.item_count::int AS item_count, FALSE AS rejected
+          FROM rss_feed_item_unmapped_category_counts c
+          JOIN rss_category_identities identity ON identity.id = c.category_identity_id
+          WHERE NOT EXISTS (
+            SELECT 1 FROM rss_feed_item_category_rejections r
+            WHERE r.category_identity_id = c.category_identity_id
+          )`
       : status === 'rejected'
-        ? `SELECT r.category_identity_id, COALESCE(g.item_count, 0)::int AS item_count, TRUE AS rejected
-           FROM rss_feed_item_category_rejections r
-           LEFT JOIN rss_feed_item_unmapped_category_counts g ON g.category_identity_id = r.category_identity_id`
-        : /* all */
-          `SELECT c.category_identity_id, c.item_count::int, FALSE AS rejected
-           FROM rss_feed_item_unmapped_category_counts c
-           WHERE NOT EXISTS (
-               SELECT 1 FROM rss_feed_item_category_rejections r2
-               WHERE r2.category_identity_id = c.category_identity_id
-             )
-           UNION ALL
-           SELECT r.category_identity_id, COALESCE(g.item_count, 0)::int AS item_count, TRUE AS rejected
-           FROM rss_feed_item_category_rejections r
-           LEFT JOIN rss_feed_item_unmapped_category_counts g ON g.category_identity_id = r.category_identity_id`
-
-  const query = sql`/* getUnmappedRssFeedItemCategories */
-    SELECT identity.category_text, base.item_count, base.rejected
-    FROM (`
-  // Append the static inner SQL (no user data — safe string interpolation)
-  query.append(innerSql)
-  query.append(sql`) base
-    JOIN rss_category_identities identity ON identity.id = base.category_identity_id
-    WHERE TRUE`)
+        ? sql`/* getUnmappedRssFeedItemCategories */
+            SELECT identity.category_text, COALESCE(g.item_count, 0)::int AS item_count, TRUE AS rejected
+            FROM rss_feed_item_category_rejections r
+            LEFT JOIN rss_feed_item_unmapped_category_counts g ON g.category_identity_id = r.category_identity_id
+            JOIN rss_category_identities identity ON identity.id = r.category_identity_id
+            WHERE TRUE`
+        : sql`/* getUnmappedRssFeedItemCategories */
+            SELECT identity.category_text, base.item_count::int AS item_count, base.rejected
+            FROM (
+              SELECT c.category_identity_id, c.item_count, FALSE AS rejected
+              FROM rss_feed_item_unmapped_category_counts c
+              WHERE NOT EXISTS (
+                SELECT 1 FROM rss_feed_item_category_rejections r2
+                WHERE r2.category_identity_id = c.category_identity_id
+              )
+              UNION ALL
+              SELECT r.category_identity_id, COALESCE(g.item_count, 0) AS item_count, TRUE AS rejected
+              FROM rss_feed_item_category_rejections r
+              LEFT JOIN rss_feed_item_unmapped_category_counts g ON g.category_identity_id = r.category_identity_id
+            ) base
+            JOIN rss_category_identities identity ON identity.id = base.category_identity_id
+            WHERE TRUE`
 
   if (cursorScore !== null && cursorId !== null) {
     query.append(
-      sql` AND (base.item_count < ${cursorScore} OR (base.item_count = ${cursorScore} AND identity.category_text > ${cursorId}))`,
+      status === 'pending'
+        ? sql` AND c.item_count <= ${cursorScore}::bigint AND (c.item_count < ${cursorScore}::bigint OR identity.category_text > ${cursorId})`
+        : status === 'rejected'
+          ? sql` AND (COALESCE(g.item_count, 0) < ${cursorScore}::bigint OR (COALESCE(g.item_count, 0) = ${cursorScore}::bigint AND identity.category_text > ${cursorId}))`
+          : sql` AND (base.item_count < ${cursorScore}::bigint OR (base.item_count = ${cursorScore}::bigint AND identity.category_text > ${cursorId}))`,
     )
   }
-
-  query.append(sql` ORDER BY base.item_count DESC, identity.category_text ASC LIMIT ${limit + 1}`)
+  query.append(
+    status === 'pending'
+      ? sql` ORDER BY c.item_count DESC, identity.category_text ASC LIMIT ${limit + 1}`
+      : status === 'rejected'
+        ? sql` ORDER BY COALESCE(g.item_count, 0) DESC, identity.category_text ASC LIMIT ${limit + 1}`
+        : sql` ORDER BY base.item_count DESC, identity.category_text ASC LIMIT ${limit + 1}`,
+  )
 
   // no-mistakes-disable-next-line postgres-bounded-statements -- Reads preaggregated counts and keyed rejections for the requested status, then applies the score cursor and page limit. A branch-local cutoff could hide the highest-ranked categories or lose continuation rows.
   const { rows } = await read(query)

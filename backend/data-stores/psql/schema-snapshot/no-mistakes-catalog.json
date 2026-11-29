@@ -139880,6 +139880,38 @@
       },
       "hasDescendants": false,
       "indexes": {
+        "idx_rss_feed_item_unmapped_category_counts__rank": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (item_count DESC, category_identity_id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "item_count",
+              "descending": true,
+              "expression": "item_count",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "category_identity_id",
+              "descending": false,
+              "expression": "category_identity_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "rss_feed_item_unmapped_category_counts_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,

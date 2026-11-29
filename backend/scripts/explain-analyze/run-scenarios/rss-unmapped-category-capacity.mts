@@ -38,6 +38,8 @@ async function capturePendingCategories(
   background: string[],
   categories: string[],
 ): Promise<void> {
+  const rejectedBackgroundCount = 500
+  const backgroundBuckets = 25
   await write(sql`/* seedExplainUnmappedCategoryCounts */
     WITH identities AS (
       INSERT INTO rss_category_identities (category_text)
@@ -46,13 +48,13 @@ async function capturePendingCategories(
     )
     INSERT INTO rss_feed_item_unmapped_category_counts (category_identity_id, item_count)
     SELECT identity.id, CASE WHEN fixture.ordinal <= ${ranked.length}
-      THEN 2000 ELSE 1 + fixture.ordinal % 25 END
+      THEN 2000 ELSE 1 + fixture.ordinal % ${backgroundBuckets} END
     FROM identities identity
     JOIN unnest(${categories}::text[]) WITH ORDINALITY AS fixture(category_text, ordinal)
       USING (category_text)`)
   await write(sql`/* seedExplainRejectedCategories */
     INSERT INTO rss_feed_item_category_rejections (category_identity_id)
-    SELECT id FROM rss_category_identities WHERE category_text = ANY(${[ranked[7]!, ...background.slice(0, 500)]}::text[])`)
+    SELECT id FROM rss_category_identities WHERE category_text = ANY(${[ranked[7]!, ...background.slice(0, rejectedBackgroundCount)]}::text[])`)
   await write(
     '/* analyzeExplainUnmappedCategoryCounts */ ANALYZE rss_feed_item_unmapped_category_counts, rss_feed_item_category_rejections, rss_category_identities',
   )
@@ -67,6 +69,11 @@ async function capturePendingCategories(
       (SELECT count(*)::int FROM rss_feed_item_category_rejections) AS rejections,
       (SELECT count(*)::int FROM rss_category_identities) AS identities`)
   assert.ok(corpus)
+  const expected = ranked.filter((_, index) => index !== 7)
+  // Incremental Sort terminates the item_count = 2000 group upon reading one non-rejected row at
+  // the next rank (item_count = 25), skipping the 20 rejected background rows that precede it.
+  const rejectedAtNextRank = rejectedBackgroundCount / backgroundBuckets
+  const maxCountsRead = ranked.length + rejectedAtNextRank + 1
   const scenario = 'rss-unmapped-categories-at-cap'
   registerScenarioContract(scenario, {
     seededRows: {
@@ -75,15 +82,26 @@ async function capturePendingCategories(
       rss_category_identities: corpus.identities,
     },
     expectations: [
-      // Current plans examine one full corpus per page. https://github.com/vouchington/vouchington/issues/6545
+      { kind: 'queryBinds', token: 'LIMIT' },
+      { kind: 'usesIndexes', indexes: ['idx_rss_feed_item_unmapped_category_counts__rank'] },
+      { kind: 'noSeqScan', relation: 'rss_feed_item_unmapped_category_counts' },
+      { kind: 'noSeqScan', relation: 'rss_category_identities' },
+      { kind: 'noSeqScan', relation: 'rss_feed_item_category_rejections' },
       {
         kind: 'maxProcessedRows',
         relation: 'rss_feed_item_unmapped_category_counts',
-        max: corpus.counts,
+        max: maxCountsRead,
       },
+      { kind: 'maxProcessedRows', relation: 'rss_category_identities', max: maxCountsRead },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'rss_feed_item_category_rejections',
+        max: rejectedAtNextRank + 1,
+      },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: expected.length + 1, captureIndex: 0 },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: limit + 2, captureIndex: 1 },
     ],
   })
-  const expected = ranked.filter((_, index) => index !== 7)
   await runAndCapture(
     scenario,
     async () => {

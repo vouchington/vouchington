@@ -27,6 +27,7 @@ _none_
 
 **Indexes:**
 
+- `idx_rss_feed_item_unmapped_category_counts__rank`: `CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (item_count DESC, category_identity_id)`
 - `rss_feed_item_unmapped_category_counts_pkey`: `CREATE UNIQUE INDEX rss_feed_item_unmapped_category_counts_pkey ON public.rss_feed_item_unmapped_category_counts USING btree (category_identity_id)`
 
 **Triggers:**

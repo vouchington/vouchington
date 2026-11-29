@@ -668,6 +668,9 @@ CREATE TABLE IF NOT EXISTS rss_feed_item_unmapped_category_counts (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE INDEX IF NOT EXISTS idx_rss_feed_item_unmapped_category_counts__rank
+  ON rss_feed_item_unmapped_category_counts (item_count DESC, category_identity_id);
+
 CREATE OR REPLACE TRIGGER trigger_rss_feed_item_unmapped_category_counts_updated_at
 BEFORE UPDATE ON rss_feed_item_unmapped_category_counts
 FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
