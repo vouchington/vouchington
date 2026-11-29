@@ -1,15 +1,20 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
+import { COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE } from '@modules/on-error/error-codes'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 
-const unavailableRecommendation = 'Email recommendation output is unavailable for review'
+function assertRecommendationAvailable(value: unknown): asserts value {
+  assert(value, 422, 'Email recommendation output is unavailable for review', {
+    code: COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
+  })
+}
 
 export function assertEmailReviewSource<T>(
   source: T | null | undefined,
   recommendationId: string | null,
   notFoundMessage = 'Copyright email intake not found',
 ): asserts source is T {
-  if (recommendationId !== null) assert(source, 422, unavailableRecommendation)
+  if (recommendationId !== null) assertRecommendationAvailable(source)
   assert(source, 404, notFoundMessage)
 }
 
@@ -23,7 +28,7 @@ export async function assertRecommendationScope(
   const { rows } = await transaction(sql`/* checkReviewedCopyrightEmailRecommendationScope */
     SELECT id FROM copyright_notice_email_intake_recommendation_identities
     WHERE id = ${recommendationId} AND copyright_notice_email_intake_receipt_id = ${intakeId}`)
-  assert(rows[0], 422, unavailableRecommendation)
+  assertRecommendationAvailable(rows[0])
 }
 
 /** Saves the exact ciphertext as part of the transaction recording the first legal decision. */
@@ -54,5 +59,5 @@ export async function retainReviewedCopyrightEmailRecommendation(
       structured_output_ciphertext
     )
     SELECT ${intakeId}, ${recommendationId}, ciphertext FROM selected WHERE ciphertext IS NOT NULL`)
-  assert(rowCount === 1, 422, unavailableRecommendation)
+  assertRecommendationAvailable(rowCount === 1)
 }

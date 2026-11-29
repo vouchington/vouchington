@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE } from '@modules/on-error/error-codes'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import {
@@ -104,7 +105,7 @@ describe('an initial rejection with an AI recommendation', () => {
         rejectWithRecommendation(intake.id, selected.recommendation_id),
       ).rejects.toMatchObject({
         status: 422,
-        message: 'Email recommendation output is unavailable for review',
+        code: COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
       })
       await expect(readCopyrightEmailIntakeReview(intake.id)).resolves.toEqual([])
       await expect(readReviewedCopyrightEmailRecommendation(intake.id)).resolves.toBeNull()
