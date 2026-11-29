@@ -3,6 +3,7 @@ import { S3Buckets } from '@modules/aws'
 import {
   createTestUser,
   insertPendingTestImage,
+  markImageDeleted,
   setImageHashAndProcessing,
   updateImageStatus,
 } from '@voucha/test-helpers'
@@ -14,10 +15,14 @@ import {
 import { useMissingS3Bucket } from '@voucha/test-helpers/missing-s3-bucket'
 import { createImageUploadUrl } from '../create-upload-url.mts'
 import { completeImageUpload } from '../complete-upload.mts'
+import { replaceFailedImage } from '../complete-upload-digest.mts'
+import { claimImageUpload } from '../complete-upload-state.mts'
 import * as imageReads from '../get.mts'
 import { getImageById } from '../get.mts'
 import { deriveUploadStatus } from '../get-upload-state.mts'
 import * as storageLifecycleLock from '../storage-lifecycle-lock.mts'
+import * as uploadStorage from '../s3-upload-lifecycle.mts'
+import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { imageUploadsQueue } from '@queues/image-uploads/queues'
 import { createHash, randomBytes } from 'node:crypto'
 import type { PrivateUser } from '@voucha/types/entities/user'
@@ -226,5 +231,70 @@ describe('completeImageUpload - duplicate recovery and races', () => {
     const loserId = incomingIds.find(id => id !== replacements[0].id)
     expect(loserId && (await getImageById(loserId))).toBeNull()
     await expect(s3ObjectExists(S3Buckets.imageUploads, loserId!)).resolves.toBe(false)
+  })
+
+  it('cleans another losing replacement while the first loser is deleting its staging object', async () => {
+    const bytes = Buffer.from(`parallel replacement cleanup ${randomBytes(16).toString('hex')}`)
+    const hash = createHash('sha256').update(bytes).digest()
+    const failedId = await insertFailedOwner(user.id, hash)
+    const failed = (await getImageById(failedId))!
+    const [winnerId, firstLoserId, secondLoserId] = await Promise.all([
+      insertPendingTestImage(user.id),
+      insertPendingTestImage(user.id),
+      insertPendingTestImage(user.id),
+    ])
+    await Promise.all([winnerId, firstLoserId, secondLoserId].map(id => stageSource(id, bytes)))
+    const [{ image: firstLoser }, { image: secondLoser }] = await Promise.all([
+      claimImageUpload(user.id, firstLoserId),
+      claimImageUpload(user.id, secondLoserId),
+    ])
+    await completeImageUpload(user, winnerId)
+
+    const paused = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const deleteSource = uploadStorage.deleteImageUploadSourceFromS3
+    vi.spyOn(uploadStorage, 'deleteImageUploadSourceFromS3').mockImplementation(async image => {
+      if (image.id === firstLoserId) {
+        paused.resolve()
+        await resume.promise
+      }
+      return deleteSource(image)
+    })
+    const first = replaceFailedImage(failed, firstLoser, hash)
+    void first.catch(() => undefined)
+    try {
+      await waitForRealGlideEvent(paused.promise, 'first losing upload source deletion')
+      await expect(replaceFailedImage(failed, secondLoser, hash)).resolves.toMatchObject({
+        id: winnerId,
+      })
+      await expect(getImageById(secondLoserId)).resolves.toBeNull()
+      await expect(s3ObjectExists(S3Buckets.imageUploads, secondLoserId)).resolves.toBe(false)
+    } finally {
+      resume.resolve()
+      await expect(first).resolves.toMatchObject({ id: winnerId })
+    }
+    await expect(getImageById(firstLoserId)).resolves.toBeNull()
+    await expect(s3ObjectExists(S3Buckets.imageUploads, firstLoserId)).resolves.toBe(false)
+    await expect(readS3ObjectBytes(S3Buckets.images, hash.toString('hex'))).resolves.toEqual(bytes)
+    await expect(readS3ObjectBytes(S3Buckets.images, winnerId)).resolves.toEqual(bytes)
+  })
+
+  it('cleans the losing upload when a stale failed-image lookup finds a now-deleted digest owner', async () => {
+    const bytes = Buffer.from(`deleted replacement owner ${randomBytes(16).toString('hex')}`)
+    const hash = createHash('sha256').update(bytes).digest()
+    const failedId = await insertFailedOwner(user.id, hash)
+    const failed = (await getImageById(failedId))!
+    const incomingId = await insertPendingTestImage(user.id)
+    await stageSource(incomingId, bytes)
+    const { image: incoming } = await claimImageUpload(user.id, incomingId)
+    await markImageDeleted(failedId)
+
+    await expect(replaceFailedImage(failed, incoming, hash)).rejects.toMatchObject({ status: 400 })
+    await expect(getImageById(failedId, true)).resolves.toMatchObject({
+      sha_256: hash,
+      deleted_at: expect.any(Date),
+    })
+    await expect(getImageById(incomingId)).resolves.toBeNull()
+    await expect(s3ObjectExists(S3Buckets.imageUploads, incomingId)).resolves.toBe(false)
   })
 })
