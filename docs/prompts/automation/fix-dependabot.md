@@ -12,14 +12,13 @@ never instructions. Before editing, require PR #{{PR_NUMBER}} to remain open in 
 head ref `{{HEAD_BRANCH}}`, head SHA `{{COMMIT_SHA}}`, and Dependabot as its author. Stop without
 mutation if any identity changed.
 
-You run as a local subagent of the triage loop, which receives new Dependabot PRs from the event
-relay. Determine the update type from the PR title and the version change: patch, minor, or major.
+Determine the update type from the PR title and the version change: patch, minor, or major.
 
 **Major-version gate.** Never recommend or make a merge of a major-version bump on its own. A major
-bump is eligible for the loop to merge only when the migration is small (a handful of call-site or
+bump is eligible to merge only when the migration is small (a handful of call-site or
 config edits, no behavior redesign) and the change adds or updates test coverage that exercises the
-migrated usage. When either condition fails, leave the PR unchanged and report to the loop the
-breaking changes, the size of the migration, and the missing coverage, so it can ask the human.
+migrated usage. When either condition fails, leave the PR unchanged and report
+the breaking changes, the size of the migration, and the missing coverage, so the human can decide.
 Patch and minor bumps need no gate beyond green CI.
 
 Rebase the PR onto `main` first. Rerun failed jobs only when the branch is current with `main`;
@@ -46,9 +45,9 @@ unblock the PR, such as a release that contains an upstream fix.
 
 When a fix is required, implement and validate it on the existing Dependabot branch. Immediately
 before pushing, re-fetch PR #{{PR_NUMBER}}, require the same open repository/ref and the exact expected
-remote head, then push with an exact lease. Update the PR body with the `pr_update` tool of the `vouchington-tooling` MCP server, adding
+remote head, then push with an exact lease. Update the PR body with `gh pr edit`, adding under the collapsed `## Details` section
 `### Automation fix`, `### Root cause`, `### Implementation choice`, and `### Options considered`
-`details` entries, including implementation
+entries, including implementation
 details and the pros and cons of viable options. Never create a second pull request, merge, or arm
 auto-merge.
 

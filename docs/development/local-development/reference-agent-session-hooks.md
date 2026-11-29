@@ -19,5 +19,4 @@ Cursor and Grok run the `.claude/settings.json` hooks through Claude-compat; Cod
   A second PostToolUse hook, `dev/hooks/post-edit-checks.mts` (plain `node`, no hook engine), warns
   as advisory context when a non-web test mocks an internal module, a `data-pw` value has no
   Playwright spec, or a new `backend/services/*/package.json` appears.
-  No hook records session evidence or appends Blackboard journal entries; agents write their own
-  (`vouchington-workflow:blackboard` skill).
+  No hook records session evidence or appends Blackboard journal entries; agents write their own.
