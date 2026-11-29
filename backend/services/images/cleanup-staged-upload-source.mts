@@ -11,21 +11,35 @@ interface RecoverableStagedSource {
   s3_key: string
   sha_256: Buffer | null
   upload_staged_at: Date | null
+  upload_completed_at: Date | null
   upload_failed_at: Date | null
   deleted_at: Date | null
 }
 
-// Re-read on the primary while the storage lifecycle lock protects storage cleanup.
 export async function cleanupStagedUploadSource(imageId: string): Promise<boolean> {
-  return withImageStorageLifecycleLock(imageId, async () =>
-    cleanupStagedUploadSourceWhileLocked(imageId),
+  const image = await readStagedUploadSource(imageId)
+  if (!image) return false
+  // A completed live image uses the promoted object. Its private staging key belongs to this ID.
+  if (
+    image.upload_completed_at !== null &&
+    image.deleted_at === null &&
+    image.upload_failed_at === null
   )
+    return cleanupEligibleStagedUploadSource(image)
+
+  // The terminal path can delete the digest and final alias. Re-read after taking the lock.
+  return withImageStorageLifecycleLock(imageId, async () => {
+    const current = await readStagedUploadSource(imageId)
+    return current ? cleanupEligibleStagedUploadSource(current) : false
+  })
 }
 
-async function cleanupStagedUploadSourceWhileLocked(imageId: string): Promise<boolean> {
+async function readStagedUploadSource(
+  imageId: string,
+): Promise<RecoverableStagedSource | undefined> {
   const { rows } = await write<RecoverableStagedSource>(
     `/* cleanupStagedUploadSource:read */
-    SELECT id, s3_key, sha_256, upload_staged_at, upload_failed_at, deleted_at
+    SELECT id, s3_key, sha_256, upload_staged_at, upload_completed_at, upload_failed_at, deleted_at
     FROM images
     WHERE id = $1
       AND upload_staged_at IS NOT NULL
@@ -35,9 +49,10 @@ async function cleanupStagedUploadSourceWhileLocked(imageId: string): Promise<bo
   `,
     [imageId],
   )
-  const image = rows[0]
-  if (!image) return false
+  return rows[0]
+}
 
+async function cleanupEligibleStagedUploadSource(image: RecoverableStagedSource): Promise<boolean> {
   const terminal = image.deleted_at !== null || image.upload_failed_at !== null
   try {
     if (terminal) {

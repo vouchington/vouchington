@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { S3Buckets } from '@modules/aws'
 import { imageUploadsQueue } from '@queues/image-uploads/queues'
 import {
@@ -10,7 +10,10 @@ import {
 } from '@voucha/test-helpers'
 import { cleanupOwnedTestUploads } from '@voucha/test-helpers/image-upload-cleanup'
 import { createOwnedStagedImage } from '@voucha/test-helpers/image-upload-cleanup-fixtures'
-import { seedOwnedUploadCleanupStorage } from '@voucha/test-helpers/image-upload-cleanup-storage'
+import {
+  pauseFirstUploadSourceDelete,
+  seedOwnedUploadCleanupStorage,
+} from '@voucha/test-helpers/image-upload-cleanup-storage'
 import { cleanupAbandonedUploads } from './cleanup-abandoned-uploads.mts'
 import { cleanupStagedUploadSource } from './cleanup-staged-upload-source.mts'
 import { getImageByHash, getImageById } from './get.mts'
@@ -36,17 +39,35 @@ async function extractionImageIds(ids: readonly string[]) {
 describe('abandoned upload cleanup', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('acknowledges an owned staged source only once across concurrent cleanup', async () => {
+  it('cleans a completed upload source while another cleanup is still at S3', async () => {
     const stagedAt = new Date(Date.now() - 2 * HOUR)
     const id = await createOwnedStagedImage(stagedAt)
     await backdateImageUploadStagedAt(id, stagedAt, 'complete')
-    const storage = await seedOwnedUploadCleanupStorage([id])
-    const outcomes = await Promise.all([
-      cleanupStagedUploadSource(id),
-      cleanupStagedUploadSource(id),
+    const promotedKey = id.replaceAll('-', '').repeat(2)
+    const storage = await seedOwnedUploadCleanupStorage([id, promotedKey])
+    const pause = pauseFirstUploadSourceDelete(id)
+    const first = cleanupStagedUploadSource(id)
+    const cleanups = [first]
+    onTestFinished(async () => {
+      pause.resume()
+      await Promise.allSettled(cleanups)
+    })
+    await Promise.race([
+      pause.paused,
+      first.then(() => {
+        throw new Error('Cleanup stopped before deleting the staging object')
+      }),
     ])
-    expect(outcomes.toSorted((a, b) => Number(a) - Number(b))).toEqual([false, true])
-    expect((await getImageById(id, true))?.upload_source_deleted_at).toBeInstanceOf(Date)
+    const second = cleanupStagedUploadSource(id)
+    cleanups.push(second)
+    await expect(second).resolves.toBe(true)
+    expect(await getImageById(id, true)).toMatchObject({
+      deleted_at: null,
+      s3_key: promotedKey,
+      upload_source_deleted_at: expect.any(Date),
+    })
+    pause.resume()
+    await expect(first).resolves.toBe(false)
     await expect(storage.deleted()).resolves.toEqual([{ Bucket: S3Buckets.imageUploads, Key: id }])
   })
 
