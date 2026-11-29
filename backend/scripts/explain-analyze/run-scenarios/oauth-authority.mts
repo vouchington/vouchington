@@ -126,7 +126,8 @@ const changedQueryNames: Record<(typeof OAUTH_AUTHORITY_SCENARIO_IDS)[number], r
     'oauth-authority-consent': [
       'readActiveOAuthParticipantUsers',
       'getOAuthAuthorizationRequestForUser',
-      'lockAuthorizationRequest',
+      'readAuthorizationRequestForDecision',
+      'updateAuthorizationRequestDecision',
       'upsertGrant',
     ],
     'oauth-authority-code': [

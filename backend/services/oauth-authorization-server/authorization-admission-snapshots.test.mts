@@ -47,7 +47,7 @@ describe('OAuth written-statement admission snapshots', () => {
           ),
         ).rejects.toMatchObject({ code: 'access_denied', status: 403 }),
       async query => {
-        if (!suspended && query.text.includes('/* lockAuthorizationRequest */')) {
+        if (!suspended && query.text.includes('/* readAuthorizationRequestForDecision */')) {
           suspended = true
           await suspendTestUser(user.id)
         }
@@ -60,6 +60,41 @@ describe('OAuth written-statement admission snapshots', () => {
       grants: 0,
       codes: 0,
       events: 0,
+    })
+  })
+
+  it('keeps a denial that commits after an overlapping approval reads the same request', async () => {
+    const user = await createTestUserDirect()
+    const pending = await createTestPendingOAuthAuthorization(user)
+    let denied = false
+    await observeTestPostgresClientQueries(
+      () =>
+        expect(
+          decideOAuthAuthorizationRequest(
+            user.id,
+            pending.requestId,
+            'approve',
+            pending.bindingHash,
+          ),
+        ).rejects.toMatchObject({ code: 'access_denied', status: 403 }),
+      async query => {
+        if (denied || !query.text.includes('/* readAuthorizationRequestForDecision */')) return
+        denied = true
+        const result = await decideOAuthAuthorizationRequest(
+          user.id,
+          pending.requestId,
+          'deny',
+          pending.bindingHash,
+        )
+        expect(new URL(result.redirect_uri).searchParams.get('error')).toBe('access_denied')
+      },
+    )
+    expect(await getTestOAuthAdmissionArtifacts(user.id)).toEqual({
+      requests: 1,
+      approved_requests: 0,
+      grants: 0,
+      codes: 0,
+      events: 1,
     })
   })
 })
