@@ -1,3 +1,4 @@
+import { runSequentially } from '@modules/utils/run-sequentially'
 import { beginTransaction } from '@data-stores/psql'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import type { PrivateUser } from '@services/users/types'
@@ -8,6 +9,7 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import { createCopyrightEmailIntakeResponseInTransaction } from './email-intake-reply.mts'
+import { retainReviewedCopyrightEmailRecommendation } from './email-reviewed-recommendations.mts'
 import { assertCopyrightEmailUnresolvedReply } from './email-thread-review-path.mts'
 
 /**
@@ -113,7 +115,15 @@ export async function rejectCopyrightEmailIntake(input: {
     }),
     copyrightEmailIntakePurpose(intake.amazon_ses_message_id),
   )
-  await transaction(sql`/* rejectCopyrightEmailIntake */
+  await runSequentially([
+    () =>
+      retainReviewedCopyrightEmailRecommendation(
+        transaction,
+        input.intakeId,
+        input.recommendationId,
+      ),
+    () =>
+      transaction(sql`/* rejectCopyrightEmailIntake */
     INSERT INTO copyright_notice_email_intake_reviews (
       copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
       reviewed_at, reviewed_by_id, decision, rationale_ciphertext
@@ -121,13 +131,15 @@ export async function rejectCopyrightEmailIntake(input: {
       ${input.intakeId}, ${input.recommendationId}, CURRENT_TIMESTAMP, ${input.currentUser.id},
       'rejected', ${rationaleCiphertext}
     )
-  `)
-  await transaction(sql`/* rejectCopyrightEmailIntake:currentDecision */
+  `),
+    () =>
+      transaction(sql`/* rejectCopyrightEmailIntake:currentDecision */
     UPDATE copyright_notice_email_intake_receipts SET
       review_decision = 'rejected', reviewed_at = CURRENT_TIMESTAMP,
       reviewed_by_id = ${input.currentUser.id},
       review_rationale_ciphertext = ${rationaleCiphertext}
-    WHERE id = ${input.intakeId}`)
+    WHERE id = ${input.intakeId}`),
+  ])
   const recipientEmail = parsedSender ?? replyEmail
   const response = recipientEmail
     ? await createCopyrightEmailIntakeResponseInTransaction(

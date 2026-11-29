@@ -439,6 +439,31 @@ not restore deleted evidence. Place a [preservation hold](#dmca-512h-subpoenas) 
 if new legal process requires it. Email intakes that were never linked to a case follow their own
 retention review.
 
+### Unlinked email source erasure and reviewed recommendations
+
+The operational sweep considers unlinked email after its last activity crosses
+`copyright_unlinked_email_intake_days` (90 days by default). A current case link, promoted review,
+pending delivery, or preservation hold can block admission to the sweep. The committed erasure
+marker removes access before physical cleanup. The worker deletes exclusive raw object versions,
+then clears the pointer and drains private parses, attachments, recommendation outputs, source
+references, and unlinked thread data in bounded pages before removing the live intake. Shared
+objects stay available to their other owners. An incomplete object deletion keeps the current
+intake pending for another page.
+
+A staff decision that selects an AI recommendation records the exact original ciphertext as legal
+evidence of what staff reviewed. The operational output is erased with the source even when staff
+reviewed it. A standalone receipt keeps the encrypted reviewed recommendation for six calendar
+years after its latest applicable review, receipt, delivery, or preservation-release date. An open
+hold or another legal dependency can keep it longer. A case keeps the encrypted recommendation
+through its six-calendar-year legal clock and any hold that blocks purge. The legal retirement or
+purge page erases the ciphertext when that record becomes eligible. Opaque SES receipt identifiers
+and digests remain reserved for replay deduplication.
+
+Thread routing follows only the ancestor edges already derived at admission. If staff promote a
+referenced intake before its waiting edges are derived, a subsequent reply can still join the older
+notice through the stored graph. Existing links remain immutable.
+[vouchington/vouchington#5617](https://github.com/vouchington/vouchington/issues/5617)
+
 ## Data requests from email-only claimants
 
 A claimant who only emailed the designated-agent mailbox has no account, so no self-serve

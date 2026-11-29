@@ -4,6 +4,7 @@ import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from '../seed-data
 
 export const recommendationRelation = 'copyright_notice_email_intake_recommendations'
 export const reviewRelation = 'copyright_notice_email_intake_reviews'
+export const retainedRecommendationRelation = 'copyright_notice_email_reviewed_recommendations'
 export const recommendationPageSize = DEFAULT_DATA_RETENTION_CONFIG.batch_size
 export const recommendationRetentionSetting = 'app.copyright_operational_retention'
 export const enableRecommendationRetention = `/* enableUnlinkedRecommendationFixtureRetention */ SET LOCAL ${recommendationRetentionSetting} = 'on'`
@@ -20,8 +21,7 @@ export const targetRecommendations = Array.from(
   { length: recommendationPageSize + 2 },
   (_, index) => seedUuidAtTimestamp(anchor.getTime(), 1_381_000 + index),
 )
-// A later review can protect an older recommendation; an unreviewed payload in the
-// same earlier partition must still be removed along with the anchor-month payload.
+// A later review keeps its exact ciphertext while disposable payloads from both months drain.
 export const crossMonthRecommendations = [
   seedUuidAtTimestamp(priorMonth, 1_380_000),
   seedUuidAtTimestamp(priorMonth, 1_380_001),
@@ -69,6 +69,24 @@ export async function seedCopyrightUnlinkedRecommendations(): Promise<void> {
     [receiptIds],
   )
   await query(
+    `/* seedCopyrightUnlinkedRecommendationStorage */
+     INSERT INTO copyright_notice_storage_objects (id, storage_key)
+     SELECT id, 'explain-unlinked-recommendation-' || id
+     FROM unnest($1::uuid[]) AS input(id) ON CONFLICT (id) DO NOTHING`,
+    [receiptIds],
+  )
+  await query(
+    `/* seedCopyrightUnlinkedRecommendationIntakes */
+     INSERT INTO copyright_notice_email_intakes
+       (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_media_type_id,
+        raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
+     SELECT id, 'explain-unlinked-recommendation-' || id, uuid_extract_timestamp(id), id,
+       sha256(uuid_send(id)), (SELECT id FROM media_types ORDER BY id LIMIT 1),
+       1, 'pass', 'pass', 'pass', 'pass', 'pass'
+     FROM unnest($1::uuid[]) AS input(id) ON CONFLICT (id) DO NOTHING`,
+    [receiptIds],
+  )
+  await query(
     `/* seedCopyrightUnlinkedRecommendationIdentities */
      INSERT INTO copyright_notice_email_intake_recommendation_identities
        (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
@@ -79,10 +97,10 @@ export async function seedCopyrightUnlinkedRecommendations(): Promise<void> {
   await query(
     `/* seedCopyrightUnlinkedRecommendations */
      INSERT INTO ${recommendationRelation}
-       (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version, model, structured_output_ciphertext)
+       (id, copyright_notice_email_intake_id, input_sha256, prompt_version, model, structured_output_ciphertext)
      SELECT id, owner_id, sha256(uuid_send(id)), 'explain-v1', 'explain-model', 'synthetic-ciphertext'
      FROM unnest($1::uuid[], $2::uuid[]) AS input(id, owner_id)
-     ON CONFLICT (copyright_notice_email_intake_receipt_id, id) DO NOTHING`,
+     ON CONFLICT (copyright_notice_email_intake_id, id) DO NOTHING`,
     [recommendationIds, recommendationOwners],
   )
   await query(
@@ -98,6 +116,16 @@ export async function seedCopyrightUnlinkedRecommendations(): Promise<void> {
     [reviewIds, receiptIds, reviewedRecommendations, seedUuid(0, '01')],
   )
   await query(
+    `/* seedCopyrightUnlinkedReviewedRecommendationEvidence */
+     INSERT INTO ${retainedRecommendationRelation}
+       (copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
+        structured_output_ciphertext)
+     SELECT owner_id, recommendation_id, 'synthetic-ciphertext'
+     FROM unnest($1::uuid[], $2::uuid[]) AS input(owner_id, recommendation_id)
+     WHERE recommendation_id IS NOT NULL ON CONFLICT (copyright_notice_email_intake_receipt_id) DO NOTHING`,
+    [receiptIds, reviewedRecommendations],
+  )
+  await query(
     `/* seedCopyrightUnlinkedRecommendationReviewOwner */
      UPDATE copyright_notice_email_intake_receipts
      SET review_decision = 'rejected', reviewed_at = uuid_extract_timestamp(input.review_id),
@@ -110,13 +138,17 @@ export async function seedCopyrightUnlinkedRecommendations(): Promise<void> {
 }
 
 export async function cleanupCopyrightUnlinkedRecommendations(): Promise<void> {
-  const reviewedIds = new Set(reviewedRecommendations)
   await using query = await beginTransaction()
   await query(enableRecommendationRetention)
   await query(
     `/* cleanupCopyrightUnlinkedRecommendations */
      DELETE FROM ${recommendationRelation} WHERE id = ANY($1::uuid[])`,
-    [recommendationIds.filter(id => !reviewedIds.has(id))],
+    [recommendationIds],
+  )
+  await query(
+    `/* cleanupCopyrightUnlinkedRecommendationIntakes */
+     DELETE FROM copyright_notice_email_intakes WHERE id = ANY($1::uuid[])`,
+    [receiptIds],
   )
   await query.commit()
 }

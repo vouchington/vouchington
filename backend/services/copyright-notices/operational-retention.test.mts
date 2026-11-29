@@ -272,7 +272,7 @@ describe('copyright operational retention', () => {
       }),
     ).resolves.toBe(false)
     await expect(seedCopyrightIntakeAuditReview(intake.id)).rejects.toThrow(
-      'erased copyright email intake cannot accept a recommendation',
+      'copyright email intake is under retention erasure',
     )
     await expect(seedCopyrightIntakeLegalDelivery(intake.id)).rejects.toThrow(
       'copyright email intake is under retention erasure',

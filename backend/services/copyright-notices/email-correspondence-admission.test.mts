@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
 import { describe, expect, it } from 'vitest'
 import {
@@ -7,6 +8,10 @@ import {
   insertTestPostImage,
 } from '@voucha/test-helpers'
 import { readTestPendingCopyrightAgentDispatches } from '@voucha/test-helpers/services/copyright-notices/pending-agent-dispatches'
+import {
+  readCurrentCopyrightEmailRecommendation,
+  readReviewedCopyrightEmailRecommendation,
+} from '@voucha/test-helpers/copyright-recommendation-page'
 import { decryptSecret } from '@modules/token-secrets'
 import {
   createCopyrightEmailIntake,
@@ -16,6 +21,7 @@ import {
 } from './index.mts'
 import { admitCopyrightEmailCorrespondence } from './email-correspondence-admission.mts'
 import { rejectCopyrightEmailCorrespondence } from './email-correspondence-rejection.mts'
+import { appendCopyrightEmailIntakeRecommendation } from './email-recommendations.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright-email-intake-link'
 import { copyrightSubmissionPurpose } from './submissions.mts'
@@ -240,15 +246,28 @@ describe('copyright email correspondence admission', () => {
     await expect(readTestPendingCopyrightAgentDispatches(intake.id)).resolves.toEqual([
       { kind: 'email', intakeId: intake.id },
     ])
+    const appendRecommendation = (summary: string) =>
+      appendCopyrightEmailIntakeRecommendation({
+        intakeId: intake.id,
+        inputSha256: randomBytes(32),
+        promptVersion: 'test-v1',
+        model: 'test-model',
+        structuredOutput: { summary },
+      })
+    await appendRecommendation('Recommendation the reviewer opened')
+    const reviewed = await readCurrentCopyrightEmailRecommendation(intake.id)
+    if (!reviewed) throw new Error('Fixture recommendation missing')
+    await appendRecommendation('New recommendation published before the reviewer submitted')
     const rejected = await rejectCopyrightEmailCorrespondence({
       currentUser: moderator,
       intakeId: intake.id,
       kind: 'counter_notice',
       rationale: 'The message does not complete a counter-notice.',
-      recommendationId: null,
-      manualFallbackReason: 'Agent output is unavailable.',
+      recommendationId: reviewed.recommendation_id,
+      manualFallbackReason: null,
     })
     expect(rejected).toEqual({ noticeId: notice.id, isDuplicate: false })
+    expect(await readReviewedCopyrightEmailRecommendation(intake.id)).toEqual(reviewed)
     await expect(readTestPendingCopyrightAgentDispatches(intake.id)).resolves.toEqual([])
     await expect(
       rejectCopyrightEmailCorrespondence({

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { write, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 const slotStepMs = 60_000
+export const reviewedRecommendationRelation = 'copyright_notice_email_reviewed_recommendations'
 
 export function seedReviews(candidates: readonly Candidate[], recentIds: string[]) {
   const oldIds = candidates.map(candidate => candidate.id)
@@ -40,6 +41,35 @@ export function makeOldCandidates(timestamp: number, count: number, oldStride: n
       reviewedAt: new Date(reviewedBaseMs + pageIndex * slotStepMs),
     }
   })
+}
+
+export function seedReviewedRecommendations(receiptIds: readonly string[]) {
+  return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
+    WITH identities AS (
+      INSERT INTO copyright_notice_email_intake_recommendation_identities
+        (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
+      SELECT id, id, sha256(uuid_send(id)), 'explain-reviewed-v1'
+      FROM unnest(${receiptIds}::uuid[]) AS fixture(id)
+      RETURNING id
+    )
+    INSERT INTO copyright_notice_email_reviewed_recommendations (
+      copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
+      structured_output_ciphertext
+    )
+    SELECT id, id, 'v1:fixture' FROM identities`)
+}
+
+/** Replay receipts and their protected holds cannot be deleted. Defer only owned due fixtures. */
+export async function deferDueReviews(oldIds: readonly string[]): Promise<void> {
+  await using transaction = await beginTransaction()
+  await transaction(sql`/* enableCopyrightReceiptCapacityCleanup */
+    SELECT set_config('app.copyright_receipt_review_retirement', 'on', true)`)
+  await transaction(sql`/* deferCopyrightReceiptCapacityCleanup */
+    UPDATE copyright_notice_email_intake_receipts
+    SET review_retirement_check_at = CURRENT_TIMESTAMP + interval '1 day'
+    WHERE id = ANY(${oldIds}::uuid[]) AND review_decision IS NOT NULL
+      AND review_retirement_check_at < CURRENT_TIMESTAMP + interval '1 day'`)
+  await transaction.commit()
 }
 
 export function makeRecentIds(timestamp: number, oldCount: number, oldStride: number) {
@@ -112,5 +142,16 @@ export async function inspectOutcome(
     observed.flatMap(candidate =>
       candidate.holdId !== null && !retiredIds.has(candidate.id) ? [candidate.holdId] : [],
     ),
+  )
+  const { rows: evidence } = await query<{
+    id: string
+  }>(sql`/* inspectCopyrightReviewedRecommendations */
+    SELECT copyright_notice_email_intake_receipt_id AS id
+    FROM copyright_notice_email_reviewed_recommendations
+    WHERE copyright_notice_email_intake_receipt_id = ANY(${observedIds}::uuid[])
+    ORDER BY copyright_notice_email_intake_receipt_id`)
+  assert.deepEqual(
+    evidence.map(row => row.id),
+    observedIds.filter(id => !retiredIds.has(id)),
   )
 }

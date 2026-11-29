@@ -5,6 +5,7 @@ import sql from 'sql-template-strings'
 import { maintainCopyrightEmailThreadLinkActivity } from '../services/copyright-notices/email-thread-link-activity.mts'
 import { readBoundedCopyrightEmailAncestorSourceIds } from '../services/copyright-notices/email-thread-ancestor-graph.mts'
 import { getCopyrightEmailThreadGraphMaxRows } from '../services/copyright-notices/config.mts'
+import { retainReviewedCopyrightEmailRecommendation } from '../services/copyright-notices/email-reviewed-recommendations.mts'
 import { v7 as uuidv7 } from 'uuid'
 import { createTestUserDirect } from './entities/index.mts'
 
@@ -70,7 +71,7 @@ export async function seedCopyrightIntakeAuditReview(
   await transaction(sql`
     /* seedCopyrightIntakeAuditRecommendation */
     INSERT INTO copyright_notice_email_intake_recommendations
-      (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version, model,
+      (id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
        structured_output_ciphertext)
     VALUES (${recommendationId}, ${intakeId}, ${inputSha256}, 'retention-test-v1', 'test-model', 'v1:advisory')`)
   await transaction(sql`/* seedCopyrightIntakeAuditRecommendationOwner */
@@ -79,6 +80,7 @@ export async function seedCopyrightIntakeAuditReview(
       current_recommendation_output_ciphertext = 'v1:advisory',
       recommendation_completed_at = ${reviewedAt}
     WHERE id = ${intakeId}`)
+  await retainReviewedCopyrightEmailRecommendation(transaction, intakeId, recommendationId)
   const { rows } = await transaction<{ id: string }>(sql`/* seedCopyrightIntakeAuditReview */
     INSERT INTO copyright_notice_email_intake_reviews
       (copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
@@ -109,7 +111,7 @@ export async function readCopyrightIntakeAuditRecommendation(id: string): Promis
 export async function readCopyrightIntakeRecommendationCount(intakeId: string): Promise<number> {
   const { rows } = await read<{ count: number }>(sql`/* readCopyrightIntakeRecommendationCount */
     SELECT COUNT(*)::integer AS count FROM copyright_notice_email_intake_recommendations
-    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}`)
+    WHERE copyright_notice_email_intake_id = ${intakeId}`)
   return rows[0]!.count
 }
 

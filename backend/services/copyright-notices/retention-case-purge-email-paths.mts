@@ -9,10 +9,20 @@ const link: Edge = [
   ['id'],
 ]
 
-function intakeChild(table: string, fkColumn: string): Phase {
+function intakeChild(table: string, fkColumn: string, keyColumn = 'id'): Phase {
   return [
     table,
-    [link, [table, [fkColumn], ['copyright_notice_email_intake_id'], ['id'], ['id'], ['id']]],
+    [
+      link,
+      [
+        table,
+        [fkColumn],
+        ['copyright_notice_email_intake_id'],
+        [keyColumn],
+        [keyColumn],
+        [keyColumn],
+      ],
+    ],
     null,
   ]
 }
@@ -79,8 +89,10 @@ export const COPYRIGHT_CASE_EMAIL_PRIVATE_PATHS: readonly Phase[] = [
     'copyright_notice_email_intake_recommendation_runs',
     'copyright_notice_email_intake_receipt_id',
   ),
+  intakeChild('copyright_notice_email_intake_recommendations', 'copyright_notice_email_intake_id'),
   intakeChild(
-    'copyright_notice_email_intake_recommendations',
+    'copyright_notice_email_reviewed_recommendations',
+    'copyright_notice_email_intake_receipt_id',
     'copyright_notice_email_intake_receipt_id',
   ),
   intakeChild(

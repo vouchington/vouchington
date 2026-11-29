@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import {
+  readCurrentCopyrightEmailRecommendation,
+  readReviewedCopyrightEmailRecommendation,
+} from '@voucha/test-helpers/copyright-recommendation-page'
 import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
 import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
 import { createRetentionEmailCase } from '@voucha/test-helpers/services/copyright-notices/retention-email-case'
@@ -93,6 +97,14 @@ describe('initial copyright submission replay during case purge', () => {
   it('replays the original email before evidence deletion and rejects the same SES message after erasure', async () => {
     await setPageSize(20)
     const email = await createRetentionEmailCase()
+    const reviewedRecommendation = await readCurrentCopyrightEmailRecommendation(email.intakeId)
+    expect(reviewedRecommendation).toMatchObject({
+      recommendation_id: expect.any(String),
+      structured_output_ciphertext: expect.any(String),
+    })
+    expect(await readReviewedCopyrightEmailRecommendation(email.intakeId)).toEqual(
+      reviewedRecommendation,
+    )
     const aged = new Date(Date.UTC(new Date().getUTCFullYear() - 8, 0, 15))
     const agedCaseRationale = await insertTestCopyrightDecisionRationaleForCase(
       email.noticeId,
@@ -121,5 +133,6 @@ describe('initial copyright submission replay during case purge', () => {
       ErasedCopyrightEmailIntakeReplay,
     )
     expect(await readExistingCopyrightRationaleIds(before.rationaleIds)).toEqual([])
+    expect(await readReviewedCopyrightEmailRecommendation(email.intakeId)).toBeNull()
   }, 30_000)
 })

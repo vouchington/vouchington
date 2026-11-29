@@ -250,7 +250,7 @@ CREATE TABLE copyright_notice_email_intake_attachments (
 
 CREATE TABLE copyright_notice_email_intake_recommendations (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
-  copyright_notice_email_intake_receipt_id uuid NOT NULL CONSTRAINT fk_copyright_email_recommendations__intake_receipt REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT,
+  copyright_notice_email_intake_id uuid NOT NULL CONSTRAINT fk_copyright_email_recommendations__live_intake REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT,
   input_sha256 bytea NOT NULL CONSTRAINT chk_copyright_notice_email_intake_recommendations__input_sha256 CHECK (octet_length(input_sha256) = 32),
   prompt_version text NOT NULL CONSTRAINT chk_copyright_notice_email_intake_recommendatio__prompt_version CHECK (char_length(prompt_version) BETWEEN 1 AND 100),
   model text NOT NULL CHECK (char_length(model) BETWEEN 1 AND 255),
@@ -258,10 +258,43 @@ CREATE TABLE copyright_notice_email_intake_recommendations (
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
 
   CONSTRAINT fk_copyright_email_recommendations__identity
-    FOREIGN KEY (copyright_notice_email_intake_receipt_id, id)
+    FOREIGN KEY (copyright_notice_email_intake_id, id)
     REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_receipt_id, id) ON DELETE RESTRICT,
-  CONSTRAINT uq_copyright_notice_email_intake_recommendations__intake_id__id UNIQUE (copyright_notice_email_intake_receipt_id, id)
+  CONSTRAINT uq_copyright_notice_email_intake_recommendations__intake_id__id UNIQUE (copyright_notice_email_intake_id, id)
 ) PARTITION BY RANGE (id);
+
+CREATE TABLE copyright_notice_email_reviewed_recommendations (
+  copyright_notice_email_intake_receipt_id uuid PRIMARY KEY REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT,
+  copyright_notice_email_intake_recommendation_id uuid NOT NULL,
+  structured_output_ciphertext text NOT NULL CHECK (char_length(structured_output_ciphertext) BETWEEN 1 AND 1048576),
+  CONSTRAINT fk_copyright_email_reviewed_recommendations__identity
+    FOREIGN KEY (copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id)
+    REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_receipt_id, id) ON DELETE RESTRICT
+);
+COMMENT ON TABLE copyright_notice_email_reviewed_recommendations IS 'Exact encrypted AI output selected in the intake or correspondence review, retained with that legal decision until receipt review retirement or case purge.';
+COMMENT ON COLUMN copyright_notice_email_reviewed_recommendations.copyright_notice_email_intake_receipt_id IS 'The retained identity of the intake whose one final review selected this advisory output.';
+COMMENT ON COLUMN copyright_notice_email_reviewed_recommendations.copyright_notice_email_intake_recommendation_id IS 'Identity of the exact AI recommendation the reviewer relied on.';
+COMMENT ON COLUMN copyright_notice_email_reviewed_recommendations.structured_output_ciphertext IS 'Original encrypted advisory output copied at review without decryption or re-encryption.';
+
+CREATE FUNCTION fn_reject_copyright_email_reviewed_recommendation_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) AND EXISTS (
+      SELECT 1 FROM copyright_notice_email_intake_notice_links link
+      WHERE link.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_receipt_id
+        AND link.copyright_notice_id = NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid
+    ) THEN RETURN OLD; END IF;
+    IF current_setting('app.copyright_receipt_review_retirement', true) = 'on'
+      AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_receipt_id)
+    THEN RETURN OLD; END IF;
+  END IF;
+  RAISE EXCEPTION 'copyright reviewed recommendation is retained with its legal review' USING ERRCODE = 'check_violation';
+END;
+$$;
+CREATE TRIGGER trigger_copyright_email_reviewed_recommendation_immutable
+  BEFORE UPDATE OR DELETE ON copyright_notice_email_reviewed_recommendations
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_email_reviewed_recommendation_mutation();
 
 COMMENT ON TYPE copyright_notice_ai_run_statuses IS 'Outcome of an admitted copyright AI run: active until success, definitive failure, or expiry.';
 
@@ -316,7 +349,7 @@ CREATE TABLE copyright_notice_email_intake_reviews (
 ) PARTITION BY RANGE (id);
 
 CREATE INDEX idx_copyright_notice_email_intake_attachments__intake ON copyright_notice_email_intake_attachments(copyright_notice_email_intake_id, id);
-CREATE INDEX idx_copyright_notice_email_intake_recommendations__intake ON copyright_notice_email_intake_recommendations(copyright_notice_email_intake_receipt_id, id DESC);
+CREATE INDEX idx_copyright_notice_email_intake_recommendations__intake ON copyright_notice_email_intake_recommendations(copyright_notice_email_intake_id, id DESC);
 CREATE INDEX idx_copyright_notice_email_intake_reviews__intake ON copyright_notice_email_intake_reviews(copyright_notice_email_intake_receipt_id, id DESC);
 CREATE INDEX idx_copyright_notice_email_intake_reviews__promoted_notice
   ON copyright_notice_email_intake_reviews(promoted_copyright_notice_id, id)
@@ -385,7 +418,7 @@ CREATE TRIGGER trigger_copyright_email_reviews_require_actor BEFORE INSERT ON co
 COMMENT ON TABLE copyright_notice_email_intakes IS 'Immutable, private records for email sent to the designated copyright inbox before a moderator validates it into a legal case.';
 COMMENT ON COLUMN copyright_notice_email_intakes.raw_storage_object_id IS 'Registry identity of the immutable original RFC 5322 object; cleared only by retention erasure after the object is no longer shared.';
 COMMENT ON TABLE copyright_notice_email_intake_attachments IS 'Private parsed attachment metadata; attachment bytes remain preserved inside the original MIME object until a moderator admits them as case evidence.';
-COMMENT ON TABLE copyright_notice_email_intake_recommendations IS 'Immutable agent extraction and recommendation. It is advisory only and cannot impose a copyright restriction.';
+COMMENT ON TABLE copyright_notice_email_intake_recommendations IS 'Immutable operational agent output owned by a live intake. Staff review retains the selected ciphertext separately as legal evidence.';
 COMMENT ON TABLE copyright_notice_email_intake_reviews IS 'Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.';
 COMMENT ON COLUMN copyright_notice_email_intakes.amazon_ses_message_id IS 'Stable SES delivery identifier used for replay-safe admission.';
 COMMENT ON COLUMN copyright_notice_email_intakes.received_at IS 'Timestamp assigned by the inbound email delivery.';
@@ -414,7 +447,7 @@ COMMENT ON COLUMN copyright_notice_email_intake_attachments.content_id_ciphertex
 COMMENT ON COLUMN copyright_notice_email_intake_attachments.media_type_id IS 'Declared attachment media type.';
 COMMENT ON COLUMN copyright_notice_email_intake_attachments.byte_size IS 'Decoded attachment byte size.';
 COMMENT ON COLUMN copyright_notice_email_intake_attachments.sha256 IS 'SHA-256 digest computed while streaming the attachment.';
-COMMENT ON COLUMN copyright_notice_email_intake_recommendations.copyright_notice_email_intake_receipt_id IS 'Retained intake receipt identity evaluated by this advisory recommendation; it does not authorize a deleted intake.';
+COMMENT ON COLUMN copyright_notice_email_intake_recommendations.copyright_notice_email_intake_id IS 'Live intake that owns this operational output. The same ID scopes its retained recommendation identity.';
 COMMENT ON COLUMN copyright_notice_email_intakes.current_recommendation_identity_id IS 'Retained identity of the current advisory result while the private intake remains live.';
 COMMENT ON COLUMN copyright_notice_email_intakes.current_recommendation_output_ciphertext IS 'Encrypted current advisory result; detailed agent history may expire independently.';
 COMMENT ON COLUMN copyright_notice_email_intakes.recommendation_completed_at IS 'When the current advisory result completed; current dispatch state does not depend on history rows.';
