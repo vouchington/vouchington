@@ -57,8 +57,9 @@ export function pendingCopyrightEnforcementSql(
       AND assessment.is_substantially_compliant
       AND (`)
     .append(
-      // Evaluate the cheap on-period window before the 9-table screening SQL function and
-      // claimant-suspension subquery so pre-window automated notices short-circuit early.
+      // PostgreSQL orders WHERE quals by estimated cost, not source order. Splitting the
+      // on-period window out of the claimant-suspension NOT EXISTS makes this clause cheap
+      // enough to run ahead of fn_current_copyright_form_screening; maxFunctionCalls guards it.
       sql`${automaticScope === 'all'}::boolean OR NOT (`.append(automatedAssessmentSql())
         .append(sql`) OR (
         ${since}::timestamptz IS NOT NULL

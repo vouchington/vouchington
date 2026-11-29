@@ -1,19 +1,24 @@
 import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
 
-// Shared-buffer ceilings for searchPendingCopyrightEnforcementAssessmentIds.
-// force_custom_plan replans fn_current_copyright_form_screening's 9-table SQL body per invocation
-// (~247 catalog buffer hits/call), so its budget is higher than force_generic_plan's cached plan
-// (~22 buffer hits/call). Both still catch calling the function on the before-since decoy cohort.
+// Order-of-magnitude shared-buffer ceilings (~2x pre-VACUUM measurements) for
+// searchPendingCopyrightEnforcementAssessmentIds. The tight regression guards are
+// maxProcessedRows and maxFunctionCalls; these buffer bounds stay loose enough to avoid
+// CI drift while still catching a large I/O blowup.
+// Measured pre-VACUUM (post-VACUUM):
+// - first:        167,113 (113,586) force_custom_plan, 13,529 (13,331) force_generic_plan
+// - continuation:  30,705  (21,515) force_custom_plan,  4,748  (4,648) force_generic_plan
+// force_custom_plan replans fn_current_copyright_form_screening's 9-table SQL body per call
+// (~247 catalog hits/call vs ~22 hits/call under force_generic_plan's cached plan).
 const BUFFER_LIMITS = {
   'copyright-pending-enforcement-first': {
-    force_generic_plan: 16_000,
-    force_custom_plan: 180_000,
-    auto: 180_000,
+    force_generic_plan: 30_000,
+    force_custom_plan: 350_000,
+    auto: 350_000,
   },
   'copyright-pending-enforcement-continuation': {
-    force_generic_plan: 6_000,
-    force_custom_plan: 35_000,
-    auto: 35_000,
+    force_generic_plan: 10_000,
+    force_custom_plan: 65_000,
+    auto: 65_000,
   },
 } as const
 
