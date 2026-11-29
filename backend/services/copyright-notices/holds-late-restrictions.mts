@@ -47,15 +47,13 @@ export async function activateLateCopyrightLegalHoldRestrictions(
           copyright_notice_target_id, authorizing_assessment_id, copyright_notice_submission_id,
           is_authorizing_assessment_automated, imposed_at, imposed_by_id,
           human_reviewed_at, human_review_action, human_reviewed_by_id
-        ) SELECT target.id, prior.authorizing_assessment_id,
+        ) SELECT prior.copyright_notice_target_id, prior.authorizing_assessment_id,
             CASE WHEN prior.authorizing_assessment_id IS NULL THEN
               (SELECT copyright_notice_submission_id FROM copyright_notice_legal_hold_assessments WHERE id = ${assessmentId})
               ELSE NULL END,
             prior.is_authorizing_assessment_automated, CURRENT_TIMESTAMP, NULL, NULL, NULL, NULL
-        FROM prior JOIN copyright_notice_targets target ON target.id = prior.copyright_notice_target_id
-        -- Planner hint: semantically redundant with the prior join; keeps Index Only Scan on copyright_notice_targets_pkey.
-        WHERE target.id = ANY(${chunk}::uuid[])
-        ORDER BY target.id ASC NULLS LAST
+        FROM prior
+        ORDER BY prior.copyright_notice_target_id ASC NULLS LAST
         LIMIT ${batchSize}
         ON CONFLICT (copyright_notice_target_id) WHERE lifted_at IS NULL DO NOTHING
         RETURNING id, copyright_notice_target_id

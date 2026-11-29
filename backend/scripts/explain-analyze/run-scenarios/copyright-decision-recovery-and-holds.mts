@@ -112,13 +112,13 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
         { kind: 'maxProcessedRows', relation: 'copyright_restrictions', max: 1_450 },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_targets', max: 200 },
+        { kind: 'maxProcessedRows', relation: 'copyright_notice_targets', max: 120 },
+        { kind: 'noSeqScan', relation: 'copyright_notice_targets' },
         {
           kind: 'usesIndexes',
           indexes: [
             'idx_copyright_restrictions__target',
             'idx_copyright_restrictions__one_active_per_target',
-            'copyright_notice_targets_pkey',
           ],
         },
       ],
