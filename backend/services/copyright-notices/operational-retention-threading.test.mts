@@ -19,9 +19,11 @@ import {
   seedCopyrightThreadTokenAtForTest,
   seedCopyrightThreadRetirement,
   seedCopyrightThreadPartySubmission,
+  seedCopyrightThreadProofAfterSubmissions,
 } from '@voucha/test-helpers/copyright-thread-retention'
 import {
   assertAbortedCaseThreadPage,
+  assertCopyrightThreadProofRestartsForHeldCase,
   assertIncompleteFinalThreadRun,
 } from '@voucha/test-helpers/copyright-thread-retention-assertions'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
@@ -214,23 +216,18 @@ describe('copyright operational thread retention', () => {
     })
     await linkTestCopyrightEmailIntake(intake.id, notice.noticeId)
     const before = await readCopyrightThreadReferenceState(intake.id)
+    expect(before.referenceCount).toBeGreaterThan(0)
     const party = await createTestUserDirect()
     await insertPreservationHoldForTest(party.id, notice.moderator.id)
     await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
-    const options = { now: future(181), replyDays: 180, batchSize: 1, maxBatches: 3 }
-    await sweepCopyrightCaseThreads(options)
-
+    await seedCopyrightThreadProofAfterSubmissions(notice.noticeId)
     await seedCopyrightThreadPartySubmission(notice.noticeId, party.id)
-    await sweepCopyrightCaseThreads({ ...options, maxBatches: 100 })
-    const sibling = await createRetentionMinimalCase()
-    const siblingIntake = await createRetentionParsedEmail('thread-new-party-sibling', {
-      sesMessageId: sibling.initialEmailSesMessageId,
-    })
-    await linkTestCopyrightEmailIntake(siblingIntake.id, sibling.noticeId)
-    await positionCopyrightOperationalCursor('email_thread_references', sibling.noticeId)
-    await sweepCopyrightCaseThreads({ ...options, maxBatches: 100 })
-    expect((await readCopyrightThreadReferenceState(siblingIntake.id)).referenceCount).toBe(0)
-    expect(await readCopyrightThreadReferenceState(intake.id)).toEqual(before)
+    await assertCopyrightThreadProofRestartsForHeldCase(
+      notice.noticeId,
+      intake.id,
+      before,
+      future(181),
+    )
   })
 
   it('keeps thread references while the case has an active restriction', async () => {

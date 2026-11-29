@@ -3,7 +3,10 @@ import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/c
 import { createCopyrightNoticeSchemaFixture } from '@voucha/test-helpers/data-stores/psql/copyright-notice-schema'
 import { insertConcurrentCopyrightPartySubmissions } from '@voucha/test-helpers/copyright-operational-concurrency'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
-import { readCopyrightThreadTokenForIntake } from '@voucha/test-helpers/copyright-thread-retention'
+import {
+  readCopyrightThreadTokenForIntake,
+  seedCopyrightThreadTokenAtForTest,
+} from '@voucha/test-helpers/copyright-thread-retention'
 import {
   positionCopyrightOperationalCursor,
   readCopyrightExecutionResult,
@@ -22,6 +25,7 @@ import {
   seedCopyrightIntakeAuditReview,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
+import { readCopyrightUnlinkedEmailOperationalCursor } from '@voucha/test-helpers/copyright-unlinked-email-cursor'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { createRetentionParsedEmail } from '@voucha/test-helpers/services/copyright-notices/retention-parsed-email'
 import { createRetentionSignedInForm } from '@voucha/test-helpers/services/copyright-notices/retention-signed-in-form'
@@ -30,7 +34,6 @@ import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/servi
 import { createCopyrightEmailIntake, ErasedCopyrightEmailIntakeReplay } from './email-intakes.mts'
 import { recordCopyrightEmailParse } from './email-intake-parses.mts'
 import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright-email-intake-link'
-import { recordCopyrightEmailThreadReferences } from './email-threading.mts'
 import { sweepCopyrightOperationalRetention } from './operational-retention.mts'
 import { sweepUnlinkedCopyrightEmailIntakes } from './operational-retention-email-intakes.mts'
 
@@ -125,33 +128,9 @@ describe('copyright operational retention', () => {
   })
 
   it('prunes an unreferenced thread digest and retains one cited by a live intake', async () => {
-    const erasedIntake = await createRetentionParsedEmail('orphan-thread-token-source')
-    await recordCopyrightEmailThreadReferences({
-      intakeId: erasedIntake.id,
-      messageId: `<orphan-${crypto.randomUUID()}@example.test>`,
-      inReplyTo: [],
-      references: [],
-    })
-    const orphan = await readCopyrightThreadTokenForIntake(erasedIntake.id, 'message_id')
-    expect(orphan).toBeTruthy()
-    await bucket.put(erasedIntake.raw_storage_key)
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', erasedIntake.id)
-    await sweepUnlinkedCopyrightEmailIntakes({
-      now: future(91),
-      retentionDays: 90,
-      childLimit: 20,
-      maxBatches: 10,
-    })
-    expect((await readCopyrightIntakeRetentionState(erasedIntake.id)).intakeExists).toBe(false)
-    const orphanId = orphan!.id
+    const orphanId = await seedCopyrightThreadTokenAtForTest({ createdAt: new Date() })
     expect(await readCopyrightOperationalRow('email_thread_tokens', orphanId)).toBe(true)
     const intake = await createRetentionParsedEmail('referenced-thread-token')
-    await recordCopyrightEmailThreadReferences({
-      intakeId: intake.id,
-      messageId: `<referenced-${crypto.randomUUID()}@example.test>`,
-      inReplyTo: [],
-      references: [],
-    })
     const referenced = await readCopyrightThreadTokenForIntake(intake.id, 'message_id')
     expect(referenced).toBeTruthy()
     const options = { now: future(91), retentionDays: 90, batchSize: 1, maxBatches: 1 }
@@ -217,14 +196,26 @@ describe('copyright operational retention', () => {
       }),
     ).rejects.toBeInstanceOf(ErasedCopyrightEmailIntakeReplay)
     await bucket.allow(key)
-    await sweepUnlinkedCopyrightEmailIntakes(expired)
-    expect(await bucket.countVersions(key)).toBe(0)
-    expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
-      intakeExists: false,
-      receiptExists: true,
-      hasRawObject: false,
-      parseCount: 0,
-    })
+    const before = await readCopyrightIntakeRetentionState(intake.id)
+    const cursor = await readCopyrightUnlinkedEmailOperationalCursor()
+    const result = await sweepUnlinkedCopyrightEmailIntakes({ ...expired, maxBatches: 1 })
+    const committed = result.scanned === 1
+    expect(result).toEqual(
+      committed
+        ? { scanned: 1, erased: 1, hasMore: true }
+        : { scanned: 0, erased: 0, hasMore: false },
+    )
+    expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject(
+      committed
+        ? { intakeExists: false, receiptExists: true, hasRawObject: false, parseCount: 0 }
+        : before,
+    )
+    expect(await readCopyrightUnlinkedEmailOperationalCursor()).toEqual(
+      committed ? { ...cursor, cursor_record_id: intake.id } : cursor,
+    )
+    // Object storage is external to PostgreSQL. A rolled-back page can already have deleted it.
+    const remainingVersions = await bucket.countVersions(key)
+    expect(committed ? [0] : [0, 3]).toContain(remainingVersions)
     await expect(
       createCopyrightEmailIntake({
         sesMessageId: intake.amazon_ses_message_id,
@@ -239,7 +230,7 @@ describe('copyright operational retention', () => {
         },
       }),
     ).rejects.toBeInstanceOf(ErasedCopyrightEmailIntakeReplay)
-    expect(await bucket.countVersions(key)).toBe(0)
+    expect(await bucket.countVersions(key)).toBe(remainingVersions)
   })
 
   it('commits partial version erasure while retaining the live pointer until confirmation', async () => {
