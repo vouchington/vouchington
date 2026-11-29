@@ -91,6 +91,10 @@ CREATE TABLE IF NOT EXISTS url_hostnames (
 CREATE INDEX IF NOT EXISTS idx_url_hostnames__created_by_id
   ON url_hostnames (created_by_id) WHERE created_by_id IS NOT NULL;
 
+-- Serves additional-hostname pages in ID order within one topic.
+CREATE INDEX IF NOT EXISTS idx_url_hostnames__topic_id__id
+  ON url_hostnames (topic_id, id) WHERE topic_id IS NOT NULL;
+
 COMMENT ON COLUMN url_hostnames.publicly_introduced_at IS 'First public URL, topic, staff, or URL-blocklist introduction; NULL for email-only identities and email blocklist domains. Never cleared.';
 
 -- One durable cache repair per live hostname. A newer generation fences stale workers.

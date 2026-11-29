@@ -10,6 +10,7 @@ import { seedUuid } from '../seed-data/common.mts'
 
 const PAGE_LIMIT = 100
 const TARGET_ROWS = 121
+const HOSTNAMES_PER_TOPIC = 401
 const TOPIC_COUNT = 24
 
 type TopicIdentityFixture = {
@@ -18,9 +19,13 @@ type TopicIdentityFixture = {
   targetRecords: { id: string; label: string }[]
 }
 
-function topicIdentityFixture(start: number, kind: 'alias' | 'host'): TopicIdentityFixture {
+function topicIdentityFixture(
+  start: number,
+  kind: 'alias' | 'host',
+  rowsPerTopic = TARGET_ROWS,
+): TopicIdentityFixture {
   const topics = Array.from({ length: TOPIC_COUNT }, (_, index) => seedUuid(start + index, '04'))
-  const records = Array.from({ length: TARGET_ROWS * TOPIC_COUNT }, (_, index) => ({
+  const records = Array.from({ length: rowsPerTopic * TOPIC_COUNT }, (_, index) => ({
     id: seedUuid(start + index, kind === 'alias' ? 'e3' : '02'),
     topic_id: topics[index % TOPIC_COUNT]!,
     label: `capacity-${kind}-${index.toString().padStart(5, '0')}`,
@@ -116,8 +121,13 @@ export async function runTopicAliasCapacityScenario(): Promise<void> {
 export async function runTopicHostnameCapacityScenario(): Promise<void> {
   const scenario = 'topic-additional-hostnames-at-cap'
   const queryName = 'getAdditionalHostnames'
-  const { topics, records, targetRecords } = topicIdentityFixture(7_010_000, 'host')
+  const { topics, records, targetRecords } = topicIdentityFixture(
+    7_010_000,
+    'host',
+    HOSTNAMES_PER_TOPIC,
+  )
   const [primary, ...additional] = targetRecords
+  const pageCount = Math.ceil(additional.length / PAGE_LIMIT)
   const topicId = topics[0]!
   const hostnameIds = records.map(row => row.id)
   const cleanup = async () => {
@@ -147,33 +157,41 @@ export async function runTopicHostnameCapacityScenario(): Promise<void> {
     `)
     await write('/* analyzeTopicHostnameCapacity */ ANALYZE topics, url_hostnames')
     registerScenarioContract(scenario, {
-      expectations: [],
+      expectations: [
+        // The first page reads one lookahead and skips the topic's primary hostname.
+        {
+          kind: 'maxProcessedRows',
+          relation: 'url_hostnames',
+          max: PAGE_LIMIT + 2,
+          captureIndex: 0,
+        },
+        // The planner can choose a bitmap scan on short tails. Bound it to the topic's suffix.
+        ...Array.from({ length: pageCount - 1 }, (_, index) => ({
+          kind: 'maxProcessedRows' as const,
+          relation: 'url_hostnames',
+          max: additional.length - (index + 1) * PAGE_LIMIT,
+          captureIndex: index + 1,
+        })),
+      ],
       seededRows: { url_hostnames: (SEEDED_ROWS_BY_RELATION.url_hostnames ?? 0) + records.length },
     })
     await runAndCapture(
       scenario,
       async () => {
-        const first = await getAdditionalHostnames(topicId, { limit: PAGE_LIMIT })
-        assert.deepEqual(
-          first.results.map(row => row.hostname_id),
-          additional.slice(0, PAGE_LIMIT).map(row => row.id),
-        )
-        assert.equal(first.hasNextPage, true)
-        const after = first.results.at(-1)!.hostname_id
-        assert.equal(after, additional[PAGE_LIMIT - 1]!.id)
-        const next = await getAdditionalHostnames(topicId, {
-          limit: PAGE_LIMIT,
-          after: { id: after },
-        })
-        assert.deepEqual(
-          next.results.map(row => row.hostname_id),
-          additional.slice(PAGE_LIMIT).map(row => row.id),
-        )
-        assert.equal(next.hasNextPage, false)
+        let after: { id: string } | undefined
+        for (let offset = 0; offset < additional.length; offset += PAGE_LIMIT) {
+          const page = await getAdditionalHostnames(topicId, { limit: PAGE_LIMIT, after })
+          assert.deepEqual(
+            page.results.map(row => row.hostname_id),
+            additional.slice(offset, offset + PAGE_LIMIT).map(row => row.id),
+          )
+          assert.equal(page.hasNextPage, offset + PAGE_LIMIT < additional.length)
+          after = { id: page.results.at(-1)!.hostname_id }
+        }
       },
       undefined,
       queryName,
-      { exactCapturedNames: [queryName, queryName] },
+      { exactCapturedNames: Array.from({ length: pageCount }, () => queryName) },
     )
   } finally {
     await cleanup()
