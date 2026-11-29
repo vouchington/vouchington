@@ -54,8 +54,8 @@ describe('mixed-outcome copyright receipt review retirement pages', () => {
     })
     const deferredCheckAt = deferredRow?.review_retirement_check_at
     expect(deferredCheckAt).toBeInstanceOf(Date)
-    expect(deferredCheckAt instanceof Date ? deferredCheckAt.getTime() : NaN).toBeGreaterThan(
-      deferredReviewedAt.getTime(),
-    )
+    if (!(deferredCheckAt instanceof Date))
+      throw new Error('Expected review_retirement_check_at Date')
+    expect(deferredCheckAt.getTime()).toBeGreaterThan(deferredReviewedAt.getTime())
   })
 })
