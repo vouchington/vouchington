@@ -5,7 +5,7 @@ import { PostDetailOverflowMenu } from '@/components/posts/post-detail-overflow-
 import {
   clearPinnedPostsFixture,
   setPinnedPostsFixture,
-} from '@/storybook/mocks/pinned-posts-fixture'
+} from '@/storybook/mocks/client-api-instance'
 import {
   clearStoryMutationFixture,
   setStoryMutationFixture,

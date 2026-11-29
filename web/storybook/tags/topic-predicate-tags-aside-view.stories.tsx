@@ -5,7 +5,7 @@ import { TopicPredicateTagsAsideView } from '@/components/tags/topic-predicate-t
 import {
   clearCategoryRelationsFixture,
   setCategoryRelationsFixture,
-} from '@/storybook/mocks/category-relations-store'
+} from '@/storybook/mocks/client-api-instance'
 import { StoryFrame } from '@/storybook/story-frame'
 import { topics } from '@/storybook/entities/fixtures/topics'
 
