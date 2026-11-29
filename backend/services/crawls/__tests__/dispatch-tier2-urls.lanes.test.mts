@@ -1,59 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
 import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
-import { updateUrlHostname } from '@services/urls-hostnames/update'
-import type { PrivateUser } from '@services/users/types'
-import { getMaxUuidv7ForDate } from '@modules/utils'
-import {
-  createEntityRelationWithElection,
-  createTestPost,
-  createTestUser,
-  deleteTestRobotsTxtCache,
-  insertTestUrlDirect,
-  setTestRobotsTxtCache,
-} from '@voucha/test-helpers'
+import { createEntityRelationWithElection, createTestPost } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setTestCrawlRefreshState } from '@voucha/test-helpers/entities/crawl-refresh-state'
+import { useDispatchTierLanesHarness } from '@voucha/test-helpers/services/crawls/dispatch-tier-lanes-harness'
 import { dispatchTier2CrawlUrls } from '../dispatch-tier-urls.mts'
-
-let user: PrivateUser
-let ownedHostnames: string[] = []
-
-function ownedUrlWindow(size: number) {
-  const historicalRangeMs = Date.UTC(2021, 0, 1) - Date.UTC(1971, 0, 1)
-  const time = new Date(
-    Date.UTC(1971, 0, 1) +
-      Number(
-        BigInt(`0x${randomUUID().replaceAll('-', '').slice(0, 12)}`) % BigInt(historicalRangeMs),
-      ),
-  )
-  const upperId = getMaxUuidv7ForDate(time)
-  const upper = BigInt(`0x${upperId.replaceAll('-', '')}`)
-  const idAtOffset = (offset: number) => {
-    const hex = (upper - BigInt(offset)).toString(16).padStart(32, '0')
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-  }
-  return {
-    ids: Array.from({ length: size }, (_, index) => idAtOffset(size - index - 1)),
-    cursor: {
-      sweepStartedAt: new Date(time.getTime() + 1).toISOString(),
-      afterId: idAtOffset(size),
-    },
-  }
-}
-
-async function createTestUrl(hostname: string, pathname: string, id: string) {
-  await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
-  if (!ownedHostnames.includes(hostname)) ownedHostnames.push(hostname)
-  const url = await insertTestUrlDirect(user.id, `https://${hostname}${pathname}`, { id })
-  expect(url).toBeTruthy()
-  await updateUrlHostname(url!.hostname.id, { is_crawlable: true })
-  onTestFinished(async () => {
-    await updateUrlHostname(url!.hostname.id, { is_crawlable: false })
-  })
-  return url!
-}
 
 async function countJobs(urlId: string) {
   const jobs = await crawlUrls.searchJobs({ name: 'crawl.crawl_url', data: { url_id: urlId } })
@@ -61,16 +14,10 @@ async function countJobs(urlId: string) {
 }
 
 describe('dispatch-tier2-urls two-lane scheduling', () => {
-  beforeAll(async () => {
-    user = await createTestUser()
-  })
-
-  afterEach(async () => {
-    if (ownedHostnames.length > 0) await deleteTestRobotsTxtCache(...ownedHostnames)
-    ownedHostnames = []
-  })
+  const { getUser, ownedUrlWindow, createTestUrl } = useDispatchTierLanesHarness()
 
   it('dispatches Tier 2 healthy (votes_score_net <= 0) with 30d freshness and excludes Tier 1', async () => {
+    const user = getUser()
     const window = ownedUrlWindow(4)
     const hostname = `tier2-healthy-${randomUUID()}.localhost`
     const [dueZeroVote, freshNegVote, positiveTier1, dueFailing] = await Promise.all(
@@ -115,6 +62,7 @@ describe('dispatch-tier2-urls two-lane scheduling', () => {
   })
 
   it('dispatches Tier 2 failing lane URLs based on retry_interval_ms with no DB write', async () => {
+    const user = getUser()
     const window = ownedUrlWindow(2)
     const hostname = `tier2-failing-${randomUUID()}.localhost`
     const [recentFail, oldFail] = await Promise.all(
@@ -159,6 +107,7 @@ describe('dispatch-tier2-urls two-lane scheduling', () => {
   })
 
   it('peeks failing lane at cap boundary when healthy finishes on the last raw row', async () => {
+    const user = getUser()
     const window = ownedUrlWindow(2)
     const hostname = `tier2-cap-peek-${randomUUID()}.localhost`
     const [dueHealthy, dueFailing] = await Promise.all(

@@ -1,61 +1,20 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
 import { createCrawler } from '@services/crawlers'
 import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
 import { updateUrlHostname } from '@services/urls-hostnames/update'
-import type { PrivateUser } from '@services/users/types'
-import { getMaxUuidv7ForDate } from '@modules/utils'
 import {
-  createTestUser,
   createTestUserProfileLink,
-  deleteTestRobotsTxtCache,
   insertTestUrlDirect,
   setTestRobotsTxtCache,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setTestCrawlRefreshState } from '@voucha/test-helpers/entities/crawl-refresh-state'
 import { setTestHostnameRateLimitedUntil } from '@voucha/test-helpers/entities/url-hostname-network-backoff'
+import { useDispatchTierLanesHarness } from '@voucha/test-helpers/services/crawls/dispatch-tier-lanes-harness'
 import { createCrawl } from '../create.mts'
 import { dispatchTier1CrawlUrls } from '../dispatch-tier-urls.mts'
-
-let user: PrivateUser
-let ownedHostnames: string[] = []
-
-function ownedUrlWindow(size: number) {
-  const historicalRangeMs = Date.UTC(2021, 0, 1) - Date.UTC(1971, 0, 1)
-  const time = new Date(
-    Date.UTC(1971, 0, 1) +
-      Number(
-        BigInt(`0x${randomUUID().replaceAll('-', '').slice(0, 12)}`) % BigInt(historicalRangeMs),
-      ),
-  )
-  const upperId = getMaxUuidv7ForDate(time)
-  const upper = BigInt(`0x${upperId.replaceAll('-', '')}`)
-  const idAtOffset = (offset: number) => {
-    const hex = (upper - BigInt(offset)).toString(16).padStart(32, '0')
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-  }
-  return {
-    ids: Array.from({ length: size }, (_, index) => idAtOffset(size - index - 1)),
-    cursor: {
-      sweepStartedAt: new Date(time.getTime() + 1).toISOString(),
-      afterId: idAtOffset(size),
-    },
-  }
-}
-
-async function createTestUrl(hostname: string, pathname: string, id: string) {
-  await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
-  if (!ownedHostnames.includes(hostname)) ownedHostnames.push(hostname)
-  const url = await insertTestUrlDirect(user.id, `https://${hostname}${pathname}`, { id })
-  expect(url).toBeTruthy()
-  await updateUrlHostname(url!.hostname.id, { is_crawlable: true })
-  onTestFinished(async () => {
-    await updateUrlHostname(url!.hostname.id, { is_crawlable: false })
-  })
-  return url!
-}
 
 async function countJobs(urlId: string) {
   const jobs = await crawlUrls.searchJobs({ name: 'crawl.crawl_url', data: { url_id: urlId } })
@@ -63,16 +22,10 @@ async function countJobs(urlId: string) {
 }
 
 describe('dispatch-tier-urls two-lane scheduling', () => {
-  beforeAll(async () => {
-    user = await createTestUser()
-  })
-
-  afterEach(async () => {
-    if (ownedHostnames.length > 0) await deleteTestRobotsTxtCache(...ownedHostnames)
-    ownedHostnames = []
-  })
+  const { getUser, trackHostname, ownedUrlWindow, createTestUrl } = useDispatchTierLanesHarness()
 
   it('skips rate-limited hostnames until rate_limit_ends_at passes', async () => {
+    const user = getUser()
     const window = ownedUrlWindow(1)
     const hostname = `tier-ratelimit-${randomUUID()}.localhost`
     const url = await createTestUrl(hostname, '/profile', window.ids[0]!)
@@ -94,6 +47,7 @@ describe('dispatch-tier-urls two-lane scheduling', () => {
   })
 
   it('dispatches healthy due Tier 1 URLs even when older failing URLs exceed one run cap', async () => {
+    const user = getUser()
     const window = ownedUrlWindow(7)
     const hostname = `tier-stuck-${randomUUID()}.localhost`
     const urls = await Promise.all(
@@ -129,6 +83,7 @@ describe('dispatch-tier-urls two-lane scheduling', () => {
   })
 
   it('changes which failing Tier 1 URLs are due when retry_interval_ms changes with no DB write', async () => {
+    const user = getUser()
     const window = ownedUrlWindow(2)
     const hostname = `tier-retry-config-${randomUUID()}.localhost`
     const [recentFail, oldFail] = await Promise.all([
@@ -166,9 +121,10 @@ describe('dispatch-tier-urls two-lane scheduling', () => {
   })
 
   it('does not select a URL currently being crawled', async () => {
+    const user = getUser()
     const hostname = `tier-inflight-${randomUUID()}.localhost`
     await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
-    ownedHostnames.push(hostname)
+    trackHostname(hostname)
     const url = await insertTestUrlDirect(user.id, `https://${hostname}/inflight`)
     expect(url).toBeTruthy()
     await updateUrlHostname(url!.hostname.id, { is_crawlable: true })
@@ -198,6 +154,7 @@ describe('dispatch-tier-urls two-lane scheduling', () => {
   })
 
   it('does not skip rows read past batchLimit when advancing the cursor', async () => {
+    const user = getUser()
     const window = ownedUrlWindow(4)
     const hostname = `tier-unconsumed-${randomUUID()}.localhost`
     const urls = await Promise.all(
