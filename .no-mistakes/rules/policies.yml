@@ -2487,6 +2487,26 @@
       share-lock-then-write: fail
       redundant-prelock: advise
 
+# Start with complete service subtrees. Unresolved executor SQL elsewhere prevents a
+# repository-wide baseline on the pinned analyzer (vouchington/vouchington#6691).
+- name: inventory PostgreSQL locks in analyzable service subtrees
+  rule: postgres-lock-inventory
+  scope: repository
+  severity: error
+  include:
+    - backend/services/bluesky-follows/**/*.{ts,mts,js,sql}
+    - backend/services/communities/bans/**/*.{ts,mts,js,sql}
+    - backend/services/curated-aside-items/**/*.{ts,mts,js,sql}
+    - backend/services/memberships/pause-collection/**/*.{ts,mts,js,sql}
+    - backend/services/notifications-push/**/*.{ts,mts,js,sql}
+    - backend/services/stripe/membership-provider-facts/**/*.{ts,mts,js,sql}
+  exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
+  options:
+    importSpecifier: '@data-stores/psql'
+    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+    sqlInclude: ['backend/services/**/*.sql']
+
 - name: counter columns have nonnegative checks
   rule: postgres-column-check-constraints
   scope: repository
