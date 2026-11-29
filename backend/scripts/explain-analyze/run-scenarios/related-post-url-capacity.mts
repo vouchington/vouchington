@@ -14,21 +14,14 @@ const POSTS_PER_URL = postsWorkMaxValues.max_posts_per_url
 // Each primary feed item can contribute its own URL and three distinct story preview URLs.
 const URL_COUNT = paginationMaxima.max_limit * 4
 const RELATED_POSTS = Math.ceil(POSTS_PER_URL / 2)
+// Request 50 alias URLs so both canonical branches stay non-empty and pay their real join cost.
 const ALIAS_URL_COUNT = 50
+// Populate idx_urls__canonical_url_id__id with 5k aliases across 15k roots so walking the
+// partial index instead of seeking urls_pkey pays for thousands of unrelated canonical rows.
 const BACKGROUND_CANONICAL_ROOTS = 15_000
 const BACKGROUND_CANONICAL_ALIASES = 5_000
 
 type FixturePost = { id: string; url_id: string | null }
-type Fixture = {
-  urlIds: string[]
-  directUrls: string[]
-  aliasUrls: string[]
-  aliasTargets: string[]
-  rootIds: string[]
-  aliasIds: string[]
-  posts: FixturePost[]
-  aliasRelatedPostId: string
-}
 
 async function seedPosts(
   query: QueryExecutor,
@@ -37,6 +30,8 @@ async function seedPosts(
 ): Promise<{ posts: FixturePost[]; aliasRelatedPostId: string }> {
   const hotUrlId = directUrls[0]!
   // Give one URL 51 distinct candidates across both production branches and each other URL one.
+  // aliasTargets.slice(1) gets canonical link posts; aliasTargets[0] gets aliasRelatedPostId via
+  // relation__post__related__url so both canonical lookup branches return verified hits.
   const extraLinks = Array<string>(POSTS_PER_URL - RELATED_POSTS).fill(hotUrlId)
   const discussions = Array<null>(RELATED_POSTS + 1).fill(null)
   const { rows } = await query<FixturePost>(
@@ -64,7 +59,7 @@ async function seedPosts(
   return { posts: rows, aliasRelatedPostId }
 }
 
-async function seedFixture(): Promise<Fixture> {
+async function seedFixture() {
   const directUrlCount = URL_COUNT - ALIAS_URL_COUNT
   const prefix = `related-post-capacity-${randomUUID()}`
   await using query = await beginTransaction()
@@ -78,6 +73,7 @@ async function seedFixture(): Promise<Fixture> {
   const rootIds = rootRows.map(row => row.id)
   const directUrls = rootIds.slice(0, directUrlCount)
   const aliasTargets = rootIds.slice(directUrlCount, URL_COUNT)
+  // Spread background aliases across the 15k roots so canonical_url_id keeps realistic ndistinct.
   const bgTargets = Array.from(
     { length: BACKGROUND_CANONICAL_ALIASES },
     (_, i) => rootIds[URL_COUNT + (i % BACKGROUND_CANONICAL_ROOTS)]!,
@@ -106,7 +102,7 @@ async function seedFixture(): Promise<Fixture> {
   }
 }
 
-async function deleteFixture(fixture: Fixture): Promise<void> {
+async function deleteFixture(fixture: Awaited<ReturnType<typeof seedFixture>>): Promise<void> {
   await using query = await beginTransaction()
   // Deleting the owned posts also cascades to the fixture's related-URL rows.
   await query(

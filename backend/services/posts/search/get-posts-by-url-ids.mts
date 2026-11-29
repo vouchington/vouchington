@@ -28,26 +28,24 @@ export async function getPostIdsByUrlIds(
     : buildPublicPostEligibilityFilter('posts', 'root_post')
   const linkPostEligibility = sql`posts.post_type = 'link' AND `.append(eligibilityFilter)
 
-  // Materialize the request-bounded PK lookup without canonical_url_id IS NOT NULL on urls so
-  // Postgres 18 stays on urls_pkey instead of walking idx_urls__canonical_url_id__id, and feed
-  // link_posts branch 2 via ANY(ARRAY(...)) so Postgres seeks posts.url_id instead of Merge Joining.
+  // Fence the request-bounded PK lookup without canonical_url_id IS NOT NULL on urls: dropping
+  // MATERIALIZED or moving IS NOT NULL into requested_urls lets Postgres 18 walk the full
+  // idx_urls__canonical_url_id__id partial index instead of seeking urls_pkey. The
+  // posts.url_id = ANY(ARRAY(...)) filter in link_posts branch 2 is logically redundant with
+  // the join and kept only so Postgres seeks posts.url_id instead of Merge Joining posts.
   const query = sql`/* getPostIdsByUrlIds */
     WITH requested_urls AS MATERIALIZED (
       SELECT id AS origin_url_id, canonical_url_id
       FROM urls
       WHERE id = ANY(${urlIds}::uuid[])
     ),
-    canonical_aliases AS (
-      SELECT origin_url_id, canonical_url_id
-      FROM requested_urls
-      WHERE canonical_url_id IS NOT NULL
-    ),
     canonical_urls AS (
       SELECT DISTINCT input.id AS origin_url_id, input.id
       FROM unnest(${urlIds}::uuid[]) AS input(id)
       UNION ALL
       SELECT origin_url_id, canonical_url_id AS id
-      FROM canonical_aliases
+      FROM requested_urls
+      WHERE canonical_url_id IS NOT NULL
     ),
     relation_posts AS (
       SELECT
@@ -83,9 +81,15 @@ export async function getPostIdsByUrlIds(
         origin.origin_url_id,
         posts.id AS post_id
       FROM posts
-      INNER JOIN canonical_aliases origin ON origin.canonical_url_id = posts.url_id
+      INNER JOIN requested_urls origin
+        ON origin.canonical_url_id = posts.url_id
+          AND origin.canonical_url_id IS NOT NULL
       INNER JOIN posts root_post ON root_post.id = COALESCE(posts.root_post_id, posts.id)
-      WHERE posts.url_id = ANY(ARRAY(SELECT canonical_url_id FROM canonical_aliases))
+      WHERE posts.url_id = ANY(ARRAY(
+        SELECT canonical_url_id
+        FROM requested_urls
+        WHERE canonical_url_id IS NOT NULL
+      ))
         AND `)
     .append(linkPostEligibility)
 
