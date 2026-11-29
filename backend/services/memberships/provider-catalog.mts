@@ -55,7 +55,7 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
     4 * CATALOG_PROVIDERS.length * membershipAdditionalWorkMaxValues.active_provider_mappings
   // The LIMIT derived from active_provider_mappings caps materialized output. The Sort reads
   // every active mapping in the selected contexts. Stripe's per-context, per-product cap
-  // bounds its reads. Native providers have no catalog writers.
+  // bounds its reads.
   const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
     WITH active_products AS MATERIALIZED (
       SELECT id, plan, billing_interval
