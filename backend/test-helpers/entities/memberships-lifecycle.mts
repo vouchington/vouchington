@@ -12,19 +12,15 @@ import type { MembershipStatus } from '@voucha/types/entities/membership'
 
 // The owning service's change-recording helper is genuine business logic that this package must
 // never depend on (this package's own owning service already devDeps this package for its
-// tests). This mirrors the service's insert + conditional latest-change-id update with raw SQL.
+// tests). This mirrors the service's history insert with raw SQL.
 // Duplication is intentional — see repo test-helpers dependency policy.
 export async function recordTestMembershipChange(options: {
   membershipId: string
   userId: string
   toProductId: string
-  cancelledAt: Date | null
-  expiredAt: Date | null
-  pastDueAt: Date | null
-  pausedAt: Date | null
   query: QueryExecutor
 }): Promise<void> {
-  const { rows } = await options.query(sql`/* recordTestMembershipChange */
+  await options.query(sql`/* recordTestMembershipChange */
     INSERT INTO membership_changes (
       membership_id,
       user_id,
@@ -38,31 +34,6 @@ export async function recordTestMembershipChange(options: {
       'source_observed',
       ${options.toProductId}
     )
-    RETURNING id
-  `)
-  const change = rows[0] as { id: string }
-
-  await options.query(sql`/* recordTestMembershipChange:updateLatest */
-    UPDATE memberships m
-    SET latest_change_id = ${change.id}
-    FROM membership_changes new_change
-    WHERE m.id = ${options.membershipId}
-      AND new_change.id = ${change.id}
-      AND (
-        m.latest_change_id IS NULL
-        OR EXISTS (
-          SELECT 1
-          FROM membership_changes current_change
-          WHERE current_change.id = m.latest_change_id
-            AND (
-              current_change.created_at < new_change.created_at
-              OR (
-                current_change.created_at = new_change.created_at
-                AND current_change.id < new_change.id
-              )
-            )
-        )
-      )
   `)
 }
 

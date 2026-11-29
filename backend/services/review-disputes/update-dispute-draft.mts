@@ -21,10 +21,7 @@ export async function updateReviewDisputeDraft(
   )
   const now = new Date()
   const { rows } = await write(sql`/* updateReviewDisputeDraft */
-    WITH lifecycle_change_id AS (
-      SELECT uuidv7() AS id
-    ),
-    previous AS MATERIALIZED (
+    WITH previous AS MATERIALIZED (
       SELECT id, public_response, internal_notes FROM review_disputes
       WHERE id = ${disputeId} AND sent_at IS NULL AND resolved_at IS NULL
       FOR UPDATE
@@ -36,33 +33,20 @@ export async function updateReviewDisputeDraft(
           edited_at = ${now},
           edited_by_id = ${staffUserId},
           approved_at = NULL,
-          approved_by_id = NULL,
-          latest_lifecycle_change_id = (SELECT id FROM lifecycle_change_id)
+          approved_by_id = NULL
       WHERE id = (SELECT id FROM previous)
         AND sent_at IS NULL
         AND resolved_at IS NULL
-      RETURNING
-        id, post_id, topic_id, disputant_user_id, reason, claim_text,
-        CASE
-          WHEN resolved_at IS NULL THEN 'pending'
-          WHEN resolution_action = 'dismiss' THEN 'dismissed'
-          ELSE 'resolved'
-        END AS status,
-        recommended_action, ai_public_response, ai_internal_response, model, ai_drafted_at,
-        public_response, internal_notes, drafted_at, edited_at, edited_by_id,
-        approved_at, approved_by_id, sent_at, resolved_at, resolved_by_id,
-        resolution_action, latest_lifecycle_change_id, updated_at
+      RETURNING id
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        id,
         review_dispute_id,
         change_type,
         changed_by_id,
         metadata
       )
       SELECT
-        lifecycle_change_id.id,
         updated.id,
         'edit',
         ${staffUserId},
@@ -71,10 +55,9 @@ export async function updateReviewDisputeDraft(
           'after', jsonb_build_object('public_response', COALESCE(${input.publicResponse ?? null}, previous.public_response), 'internal_notes', COALESCE(${input.internalNotes ?? null}, previous.internal_notes))
         )
       FROM updated
-      CROSS JOIN lifecycle_change_id
       JOIN previous ON previous.id = updated.id
     )
-    SELECT * FROM updated
+    SELECT id FROM updated
   `)
   const result = rows[0] as { id: string } | undefined
   assert(result, 404, 'Dispute not found or already sent')

@@ -10,48 +10,31 @@ export async function approveReviewDispute(
 ): Promise<ReviewDisputeResponse> {
   const now = new Date()
   const { rows } = await write(sql`/* approveReviewDispute */
-    WITH lifecycle_change_id AS (
-      SELECT uuidv7() AS id
-    ),
-    updated AS (
+    WITH updated AS (
       UPDATE review_disputes
       SET approved_at = ${now},
-          approved_by_id = ${staffUserId},
-          latest_lifecycle_change_id = (SELECT id FROM lifecycle_change_id)
+          approved_by_id = ${staffUserId}
       WHERE id = ${disputeId}
         AND sent_at IS NULL
         AND resolved_at IS NULL
         AND public_response IS NOT NULL
-      RETURNING
-        id, post_id, topic_id, disputant_user_id, reason, claim_text,
-        CASE
-          WHEN resolved_at IS NULL THEN 'pending'
-          WHEN resolution_action = 'dismiss' THEN 'dismissed'
-          ELSE 'resolved'
-        END AS status,
-        recommended_action, ai_public_response, ai_internal_response, model, ai_drafted_at,
-        public_response, internal_notes, drafted_at, edited_at, edited_by_id,
-        approved_at, approved_by_id, sent_at, resolved_at, resolved_by_id,
-        resolution_action, latest_lifecycle_change_id, updated_at
+      RETURNING id
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        id,
         review_dispute_id,
         change_type,
         changed_by_id,
         metadata
       )
       SELECT
-        lifecycle_change_id.id,
         updated.id,
         'approve',
         ${staffUserId},
         '{}'::jsonb
       FROM updated
-      CROSS JOIN lifecycle_change_id
     )
-    SELECT * FROM updated
+    SELECT id FROM updated
   `)
   const result = rows[0] as { id: string } | undefined
   assert(result, 404, 'Dispute not found, already sent, or has no public response to approve')

@@ -94,10 +94,12 @@ describe('review dispute lifecycle - send-requires-approval invariant', () => {
       aiInternalResponse: 'No violation found.',
       model: 'test-model',
     })
-    await approveReviewDispute(staff.id, dispute.id)
+    const approved = await approveReviewDispute(staff.id, dispute.id)
     const sent = await sendApprovedReviewDisputeResolution(staff.id, dispute.id)
 
     expect(sent.sent_at).not.toBeNull()
+    expect(sent.latest_lifecycle_change_id).toEqual(expect.any(String))
+    expect(sent.latest_lifecycle_change_id).not.toBe(approved.latest_lifecycle_change_id)
   })
 
   it('does not let a completed AI rerun overwrite an approved response', async () => {

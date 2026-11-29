@@ -27,10 +27,6 @@ export const MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, st
     'Lifecycle ownership FK; survives moderator deletion as audit record.',
   ],
   [
-    'review_disputes.latest_lifecycle_change_id',
-    'Denormalized pointer to latest lifecycle change row; no FK needed.',
-  ],
-  [
     'review_disputes.resolved_by_id',
     'Lifecycle ownership FK; survives moderator deletion as audit record.',
   ],

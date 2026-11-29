@@ -20,6 +20,7 @@ export type Membership = {
   past_due_at: Date | null
   paused_at: Date | null
   should_cancel_at_period_end: boolean
+  /** Newest retained audit change in the membership response. */
   latest_change_id: string | null
   created_at: Date
   updated_at: Date

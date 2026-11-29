@@ -11,12 +11,12 @@ export const DISPUTE_RETURNING = sql`
   recommended_action, ai_public_response, ai_internal_response, model, ai_drafted_at,
   public_response, internal_notes, drafted_at, edited_at, edited_by_id,
   approved_at, approved_by_id, sent_at, resolved_at, resolved_by_id,
-  resolution_action, latest_lifecycle_change_id, updated_at,
+  resolution_action, updated_at,
   (SELECT community_id FROM posts WHERE posts.id = review_disputes.post_id) AS community_id,
   (SELECT created_by_id FROM posts WHERE posts.id = review_disputes.post_id) AS post_author_id
 `
 
-export type ReviewDisputeResolutionRow = ReviewDispute & {
+export type ReviewDisputeResolutionRow = Omit<ReviewDispute, 'latest_lifecycle_change_id'> & {
   community_id: string | null
   post_author_id: string | null
 }

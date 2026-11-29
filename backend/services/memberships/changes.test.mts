@@ -1,13 +1,8 @@
 import { describe, expect, it, beforeAll } from 'vitest'
 import type { PrivateUser } from '@voucha/types/entities/user'
-import {
-  createTestUser,
-  createTestMembership,
-  createTestSku,
-  getTestMembershipRaw,
-} from '@voucha/test-helpers'
+import { createTestUser, createTestMembership, createTestSku } from '@voucha/test-helpers'
 import { recordMembershipChange } from './changes.mts'
-import { getMembershipHistory } from './get.mts'
+import { getMembershipHistory, getLatestMembershipByUserId } from './get.mts'
 
 describe('changes', () => {
   let user: PrivateUser
@@ -42,7 +37,7 @@ describe('changes', () => {
       expect(change.paused_at).toBeNull()
       expect(change.created_at).toBeInstanceOf(Date)
 
-      const membership = await getTestMembershipRaw(membershipId)
+      const membership = await getLatestMembershipByUserId(user.id)
       expect(membership?.latest_change_id).toBe(change.id)
     })
 

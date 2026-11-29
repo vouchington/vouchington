@@ -2,7 +2,6 @@ import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { recordMembershipEntitlementEffects } from './entitlement-effects.mts'
 import {
   buildMembershipChangesInsert,
-  buildLatestMembershipChangeUpdate,
   type MembershipChangeInput,
 } from './membership-change-statements.mts'
 
@@ -45,23 +44,15 @@ export async function recordMembershipChanges(
   const { rows } = await run<{
     id: string
     user_id: string
-    membership_id: string
     position: number
   }>(statement)
-  const insertedIds = rows.map(row => row.id)
-  if (insertedIds.length === 0) return changes.map(() => false)
+  if (rows.length === 0) return changes.map(() => false)
 
   await recordMembershipEntitlementEffects(
     rows.map(row => ({ membershipChangeId: row.id, userId: row.user_id })),
     run,
   )
 
-  await run(
-    buildLatestMembershipChangeUpdate(
-      insertedIds,
-      rows.map(row => row.membership_id),
-    ),
-  )
   const insertedPositions = new Set(rows.map(row => row.position))
   return changes.map((_, index) => insertedPositions.has(index + 1))
 }

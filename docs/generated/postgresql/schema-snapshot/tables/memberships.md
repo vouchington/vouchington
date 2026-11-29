@@ -19,7 +19,6 @@ Not partitioned — growth: unbounded.
 | `past_due_at`                 | `timestamp with time zone` | yes      |                              |          |           |           | When the projection entered a past-due state.                                                                 |
 | `paused_at`                   | `timestamp with time zone` | yes      |                              |          |           |           | When the projection entered a paused state.                                                                   |
 | `should_cancel_at_period_end` | `boolean`                  | no       | `false`                      |          |           |           | Whether cancellation takes effect after the current period.                                                   |
-| `latest_change_id`            | `uuid`                     | yes      |                              |          |           |           | Latest append-only audit row for this projection.                                                             |
 | `created_at`                  | `timestamp with time zone` | yes      | `uuid_extract_timestamp(id)` |          | virtual   |           |                                                                                                               |
 | `updated_at`                  | `timestamp with time zone` | no       | `CURRENT_TIMESTAMP`          |          |           |           |                                                                                                               |
 | `projection_ended_at`         | `timestamp with time zone` | yes      |                              |          |           |           | When this projection stopped being the user's live membership projection; its historical ID remains retained. |
@@ -36,7 +35,6 @@ _none_
 **Foreign keys:**
 
 - `fk_memberships__source_user`: `FOREIGN KEY (membership_source_id, user_id) REFERENCES membership_sources(id, user_id) ON DELETE RESTRICT`
-- `fk_memberships_latest_change_id`: `FOREIGN KEY (latest_change_id) REFERENCES membership_changes(id) ON DELETE SET NULL`
 - `memberships_id_fkey`: `FOREIGN KEY (id) REFERENCES retained_membership_identities(id) ON DELETE RESTRICT`
 - `memberships_membership_product_id_fkey`: `FOREIGN KEY (membership_product_id) REFERENCES membership_products(id) ON DELETE RESTRICT`
 - `memberships_membership_source_id_fkey`: `FOREIGN KEY (membership_source_id) REFERENCES membership_sources(id) ON DELETE RESTRICT`
@@ -46,7 +44,6 @@ _none_
 
 - `idx_memberships__effective_user`: `CREATE UNIQUE INDEX idx_memberships__effective_user ON public.memberships USING btree (user_id) WHERE (projection_ended_at IS NULL)`
 - `idx_memberships__expires_at`: `CREATE INDEX idx_memberships__expires_at ON public.memberships USING btree (expires_at, id) WHERE ((projection_ended_at IS NULL) AND (expires_at IS NOT NULL))`
-- `idx_memberships__latest_change_id`: `CREATE INDEX idx_memberships__latest_change_id ON public.memberships USING btree (latest_change_id) WHERE (latest_change_id IS NOT NULL)`
 - `idx_memberships__live_source`: `CREATE INDEX idx_memberships__live_source ON public.memberships USING btree (membership_source_id) WHERE (projection_ended_at IS NULL)`
 - `idx_memberships__product_id`: `CREATE INDEX idx_memberships__product_id ON public.memberships USING btree (membership_product_id)`
 - `idx_memberships__source_id`: `CREATE INDEX idx_memberships__source_id ON public.memberships USING btree (membership_source_id)`

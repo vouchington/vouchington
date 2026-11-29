@@ -93,9 +93,16 @@ export async function getAppealResolutionRunOutcome(
     latest_lifecycle_change_id: string | null
   }>(sql`
     /* getAppealResolutionRunOutcome */
-    SELECT status, ai_drafted_at, latest_lifecycle_change_id
-    FROM moderation_appeal_resolution_runs
-    WHERE moderation_appeal_id = ${appealId}::uuid AND id = ${runId}::uuid
+    SELECT run.status, run.ai_drafted_at,
+      CASE WHEN run.completed_at IS NOT NULL THEN (
+        SELECT change.id FROM moderation_appeal_lifecycle_changes change
+        WHERE change.moderation_appeal_id = run.moderation_appeal_id
+          AND change.change_type = 'ai_draft'
+          AND change.metadata->>'run_id' = run.id::text
+        ORDER BY change.id DESC LIMIT 1
+      ) END AS latest_lifecycle_change_id
+    FROM moderation_appeal_resolution_runs run
+    WHERE run.moderation_appeal_id = ${appealId}::uuid AND run.id = ${runId}::uuid
   `)
   const row = rows[0]
   if (!row) return null
@@ -104,7 +111,7 @@ export async function getAppealResolutionRunOutcome(
     status: row.status,
     ai_drafted_at:
       row.status === 'succeeded' && row.ai_drafted_at ? row.ai_drafted_at.toISOString() : null,
-    latest_lifecycle_change_id: row.status === 'succeeded' ? row.latest_lifecycle_change_id : null,
+    latest_lifecycle_change_id: row.latest_lifecycle_change_id,
   }
 }
 

@@ -30,17 +30,8 @@ export async function dismissReviewDispute(
     const row = rows[0]
     if (!row) return rejectUnresolvableDispute(disputeId, { query })
 
-    // ast-grep-ignore: no-three-sequential-awaits -- all statements share one transaction client query and setLifecycle consumes lifecycleId
-    const lifecycleId = await appendLifecycleChange(
-      disputeId,
-      'dismiss',
-      staffUserId,
-      {},
-      { query },
-    )
-    await query(sql`/* dismissReviewDispute:setLifecycle */
-      UPDATE review_disputes SET latest_lifecycle_change_id = ${lifecycleId} WHERE id = ${disputeId}
-    `)
+    // ast-grep-ignore: no-three-sequential-awaits -- the audit, training feedback and moderation log share this transaction.
+    await appendLifecycleChange(disputeId, 'dismiss', staffUserId, {}, { query })
     await recordModerationTrainingFeedback(
       {
         trainingEvidence,

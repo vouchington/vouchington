@@ -77,9 +77,6 @@ CREATE TABLE IF NOT EXISTS review_disputes (
   resolved_by_id uuid REFERENCES users (id) ON DELETE SET NULL,
   resolution_action review_dispute_actions,
 
-  -- guardrails-disable-next-line uuid-must-be-key
-  latest_lifecycle_change_id uuid,
-
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -147,23 +144,6 @@ CREATE TABLE IF NOT EXISTS review_dispute_lifecycle_changes (
 CREATE INDEX IF NOT EXISTS idx_review_dispute_lifecycle_changes__dispute_created
   ON review_dispute_lifecycle_changes (review_dispute_id, id DESC);
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_review_disputes_latest_lifecycle_change_id'
-  ) THEN
-    ALTER TABLE review_disputes
-      ADD CONSTRAINT fk_review_disputes_latest_lifecycle_change_id
-      FOREIGN KEY (latest_lifecycle_change_id)
-      REFERENCES review_dispute_lifecycle_changes(id)
-      ON DELETE SET NULL;
-  END IF;
-END $$;
-
-CREATE INDEX IF NOT EXISTS idx_review_disputes__latest_lifecycle_change_id
-  ON review_disputes (latest_lifecycle_change_id)
-  WHERE latest_lifecycle_change_id IS NOT NULL;
-
 -- One row per admitted AI draft request. The row id is the request identity; the partial unique
 -- index admits one active run per dispute, so duplicate admissions read the existing run.
 CREATE TABLE IF NOT EXISTS review_dispute_resolution_runs (
@@ -173,8 +153,6 @@ CREATE TABLE IF NOT EXISTS review_dispute_resolution_runs (
   failed_at timestamptz,
   expired_at timestamptz,
   ai_drafted_at timestamptz,
-  -- guardrails-disable-next-line uuid-must-be-key
-  latest_lifecycle_change_id uuid REFERENCES review_dispute_lifecycle_changes (id) ON DELETE SET NULL,
   status moderation_ai_rerun_statuses GENERATED ALWAYS AS (
     CASE WHEN completed_at IS NOT NULL THEN 'succeeded'::moderation_ai_rerun_statuses
          WHEN failed_at IS NOT NULL THEN 'failed'::moderation_ai_rerun_statuses
@@ -198,10 +176,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_review_dispute_resolution_runs__one_active
 CREATE INDEX IF NOT EXISTS idx_review_dispute_resolution_runs__active_id
   ON review_dispute_resolution_runs (id)
   WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_review_dispute_resolution_runs__lifecycle_change_id
-  ON review_dispute_resolution_runs (latest_lifecycle_change_id)
-  WHERE latest_lifecycle_change_id IS NOT NULL;
 
 ALTER TABLE review_disputes
   ADD CONSTRAINT fk_review_disputes__ai_draft_run_id
@@ -233,7 +207,6 @@ COMMENT ON COLUMN review_dispute_resolution_runs.completed_at IS 'Committed with
 COMMENT ON COLUMN review_dispute_resolution_runs.failed_at IS 'Definitive terminal worker failure, excluding retries and provider deferrals.';
 COMMENT ON COLUMN review_dispute_resolution_runs.expired_at IS 'Worker finished without saving because this request no longer applies.';
 COMMENT ON COLUMN review_dispute_resolution_runs.ai_drafted_at IS 'Draft timestamp saved by the completing worker; set exactly when completed_at is set.';
-COMMENT ON COLUMN review_dispute_resolution_runs.latest_lifecycle_change_id IS 'Lifecycle change committed with the saved draft; cleared if that change is deleted and never supplies current dispute state.';
 COMMENT ON COLUMN review_dispute_resolution_runs.status IS 'Outcome derived from durable lifecycle facts: active, succeeded, failed or expired.';
 COMMENT ON COLUMN review_dispute_resolution_runs.updated_at IS 'Last mutation timestamp maintained by the shared trigger.';
 
@@ -284,7 +257,6 @@ COMMENT ON COLUMN review_disputes.approved_by_id IS 'Moderator who approved the 
 COMMENT ON COLUMN review_disputes.resolved_at IS 'When the dispute was resolved or dismissed.';
 COMMENT ON COLUMN review_disputes.resolved_by_id IS 'Moderator who resolved or dismissed the dispute.';
 COMMENT ON COLUMN review_disputes.resolution_action IS 'Final action taken to resolve the dispute.';
-COMMENT ON COLUMN review_disputes.latest_lifecycle_change_id IS 'Denormalized pointer to the most recent lifecycle change row for this dispute.';
 
 COMMENT ON COLUMN review_dispute_lifecycle_changes.review_dispute_id IS 'The dispute this lifecycle change belongs to.';
 COMMENT ON COLUMN review_dispute_lifecycle_changes.change_type IS 'The type of state transition recorded by this change row.';

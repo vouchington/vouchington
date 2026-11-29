@@ -87,37 +87,10 @@ export function buildMembershipChangesInsert(
       sql` ON CONFLICT (stripe_event_id) WHERE stripe_event_id IS NOT NULL DO NOTHING`,
     )
   }
-  statement.append(sql` RETURNING id, user_id, membership_id
+  statement.append(sql` RETURNING id, user_id
     )
-    SELECT inserted.id, inserted.user_id, inserted.membership_id, input.position::integer AS position
+    SELECT inserted.id, inserted.user_id, input.position::integer AS position
     FROM inserted
     INNER JOIN input ON input.id = inserted.id`)
   return statement
-}
-
-export function buildLatestMembershipChangeUpdate(
-  insertedIds: readonly string[],
-  insertedMembershipIds: readonly string[],
-) {
-  return sql`/* recordMembershipChanges:updateLatest */
-    UPDATE memberships m
-    SET latest_change_id = newest.id
-    FROM (
-      SELECT DISTINCT ON (membership_id) id, membership_id, created_at
-      FROM membership_changes
-      WHERE id = ANY(${insertedIds}::uuid[])
-      ORDER BY membership_id, created_at DESC, id DESC
-    ) newest
-    WHERE m.id = ANY(${insertedMembershipIds}::uuid[])
-      AND m.id = newest.membership_id
-      AND (
-        m.latest_change_id IS NULL
-        OR EXISTS (
-          SELECT 1
-          FROM membership_changes current_change
-          WHERE current_change.id = m.latest_change_id
-            AND (current_change.created_at, current_change.id) < (newest.created_at, newest.id)
-        )
-      )
-  `
 }

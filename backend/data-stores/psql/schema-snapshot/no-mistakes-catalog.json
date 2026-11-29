@@ -78430,7 +78430,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13
+          "ordinalPosition": 12
         },
         "effective_at": {
           "comment": "When the projected membership became effective.",
@@ -78471,16 +78471,6 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 1
-        },
-        "latest_change_id": {
-          "comment": "Latest append-only audit row for this projection.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 12
         },
         "membership_product_id": {
           "comment": "Canonical product currently projected as access.",
@@ -78530,7 +78520,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15
+          "ordinalPosition": 14
         },
         "should_cancel_at_period_end": {
           "comment": "Whether cancellation takes effect after the current period.",
@@ -78550,7 +78540,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 14
+          "ordinalPosition": 13
         },
         "user_id": {
           "comment": "User currently receiving projected membership access.",
@@ -78572,15 +78562,6 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id", "user_id"],
           "referencedTable": "membership_sources",
-          "validated": true
-        },
-        "fk_memberships_latest_change_id": {
-          "columns": ["latest_change_id"],
-          "deferrable": false,
-          "onDelete": "SET NULL",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "membership_changes",
           "validated": true
         },
         "memberships_id_fkey": {
@@ -78672,29 +78653,6 @@
           ],
           "live": true,
           "predicate": "((projection_ended_at IS NULL) AND (expires_at IS NOT NULL))",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_memberships__latest_change_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_memberships__latest_change_id ON public.memberships USING btree (latest_change_id) WHERE (latest_change_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "latest_change_id",
-              "descending": false,
-              "expression": "latest_change_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(latest_change_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -79460,6 +79418,47 @@
           "unique": false,
           "valid": true
         },
+        "idx_moderation_appeal_lifecycle_changes__draft_run": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_moderation_appeal_lifecycle_changes__draft_run ON public.moderation_appeal_lifecycle_changes USING btree (moderation_appeal_id, ((metadata ->> 'run_id'::text)), id DESC) WHERE (change_type = 'ai_draft'::moderation_appeal_lifecycle_change_types)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "moderation_appeal_id",
+              "descending": false,
+              "expression": "moderation_appeal_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": null,
+              "descending": false,
+              "expression": "(metadata ->> 'run_id'::text)",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.text_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": true,
+              "expression": "id",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(change_type = 'ai_draft'::moderation_appeal_lifecycle_change_types)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "moderation_appeal_lifecycle_changes_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -79535,7 +79534,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "expired_at": {
           "comment": "Worker completed without saving because this generation no longer applies.",
@@ -79567,16 +79566,6 @@
           "nullable": false,
           "ordinalPosition": 1
         },
-        "latest_lifecycle_change_id": {
-          "comment": "Lifecycle change committed with the saved draft; cleared if that change is deleted and never supplies current appeal state.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 7
-        },
         "moderation_appeal_id": {
           "comment": "Appeal owning this exact admitted request.",
           "dataType": "uuid",
@@ -79595,7 +79584,7 @@
           "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::moderation_ai_rerun_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::moderation_ai_rerun_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::moderation_ai_rerun_statuses\n    ELSE 'active'::moderation_ai_rerun_statuses\nEND",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "updated_at": {
           "comment": "Last mutation timestamp maintained by the shared trigger.",
@@ -79605,20 +79594,11 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         }
       },
       "comment": "Durable manual appeal AI admissions and outcomes; bounded AI rerun retention preserves recovery beyond queue cleanup.",
       "foreignKeys": {
-        "fk_moderation_appeal_resolution_runs_latest_lifecycle_change_id": {
-          "columns": ["latest_lifecycle_change_id"],
-          "deferrable": false,
-          "onDelete": "SET NULL",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "moderation_appeal_lifecycle_changes",
-          "validated": true
-        },
         "moderation_appeal_resolution_runs_moderation_appeal_id_fkey": {
           "columns": ["moderation_appeal_id"],
           "deferrable": false,
@@ -79649,29 +79629,6 @@
           ],
           "live": true,
           "predicate": "((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_moderation_appeal_resolution_runs__lifecycle_change_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_moderation_appeal_resolution_runs__lifecycle_change_id ON public.moderation_appeal_resolution_runs USING btree (latest_lifecycle_change_id) WHERE (latest_lifecycle_change_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "latest_lifecycle_change_id",
-              "descending": false,
-              "expression": "latest_lifecycle_change_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(latest_lifecycle_change_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -135917,7 +135874,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 8
         },
         "expired_at": {
           "comment": "Worker finished without saving because this request no longer applies.",
@@ -135949,16 +135906,6 @@
           "nullable": false,
           "ordinalPosition": 1
         },
-        "latest_lifecycle_change_id": {
-          "comment": "Lifecycle change committed with the saved draft; cleared if that change is deleted and never supplies current dispute state.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 7
-        },
         "review_dispute_id": {
           "comment": "Dispute owning this exact admitted request.",
           "dataType": "uuid",
@@ -135977,7 +135924,7 @@
           "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::moderation_ai_rerun_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::moderation_ai_rerun_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::moderation_ai_rerun_statuses\n    ELSE 'active'::moderation_ai_rerun_statuses\nEND",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 7
         },
         "updated_at": {
           "comment": "Last mutation timestamp maintained by the shared trigger.",
@@ -135987,20 +135934,11 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 10
+          "ordinalPosition": 9
         }
       },
       "comment": "Durable AI draft requests for review disputes and their terminal outcomes; one active run per dispute, retired by bounded AI rerun retention once terminal.",
       "foreignKeys": {
-        "review_dispute_resolution_runs_latest_lifecycle_change_id_fkey": {
-          "columns": ["latest_lifecycle_change_id"],
-          "deferrable": false,
-          "onDelete": "SET NULL",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "review_dispute_lifecycle_changes",
-          "validated": true
-        },
         "review_dispute_resolution_runs_review_dispute_id_fkey": {
           "columns": ["review_dispute_id"],
           "deferrable": false,
@@ -136031,29 +135969,6 @@
           ],
           "live": true,
           "predicate": "((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_review_dispute_resolution_runs__lifecycle_change_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_review_dispute_resolution_runs__lifecycle_change_id ON public.review_dispute_resolution_runs USING btree (latest_lifecycle_change_id) WHERE (latest_lifecycle_change_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "latest_lifecycle_change_id",
-              "descending": false,
-              "expression": "latest_lifecycle_change_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(latest_lifecycle_change_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -136254,7 +136169,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 27
+          "ordinalPosition": 26
         },
         "disputant_user_id": {
           "comment": "The verified topic claimant who filed the dispute.",
@@ -136325,16 +136240,6 @@
           "identity": null,
           "nullable": true,
           "ordinalPosition": 16
-        },
-        "latest_lifecycle_change_id": {
-          "comment": "Denormalized pointer to the most recent lifecycle change row for this dispute.",
-          "dataType": "uuid",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 26
         },
         "model": {
           "comment": "OpenAI model used for the AI draft.",
@@ -136444,7 +136349,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 28
+          "ordinalPosition": 27
         }
       },
       "comment": "Disputes filed by verified topic claimants against reviews of their topic. Resolved disputes and their lifecycle changes are deleted after 24 months; public annotations survive independently.",
@@ -136465,15 +136370,6 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["review_dispute_id", "id"],
           "referencedTable": "review_dispute_resolution_runs",
-          "validated": true
-        },
-        "fk_review_disputes_latest_lifecycle_change_id": {
-          "columns": ["latest_lifecycle_change_id"],
-          "deferrable": false,
-          "onDelete": "SET NULL",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "review_dispute_lifecycle_changes",
           "validated": true
         },
         "review_disputes_approved_by_id_fkey": {
@@ -136652,29 +136548,6 @@
           ],
           "live": true,
           "predicate": "(edited_by_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_review_disputes__latest_lifecycle_change_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_review_disputes__latest_lifecycle_change_id ON public.review_disputes USING btree (latest_lifecycle_change_id) WHERE (latest_lifecycle_change_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "latest_lifecycle_change_id",
-              "descending": false,
-              "expression": "latest_lifecycle_change_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(latest_lifecycle_change_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -176901,7 +176774,7 @@
     },
     "view_memberships": {
       "comment": "Membership projection for authorized owner and staff account reads.",
-      "definition": " SELECT 'membership'::text AS __entity_type,\n    m.id,\n    m.user_id,\n    p.plan,\n        CASE\n            WHEN m.cancelled_at IS NOT NULL THEN 'cancelled'::text\n            WHEN m.expired_at IS NOT NULL THEN 'expired'::text\n            WHEN source.source_kind = 'family'::membership_source_kinds AND (source_state.cancelled_at IS NOT NULL OR source_state.expired_at IS NOT NULL OR source_state.past_due_at IS NOT NULL OR source_state.paused_at IS NOT NULL OR source_state.effective_at > now() OR source_state.expires_at <= now() OR evidence.verified_at IS NULL OR evidence.rejected_at IS NOT NULL) THEN 'expired'::text\n            WHEN (source.source_kind = ANY (ARRAY['family'::membership_source_kinds, 'admin_grant'::membership_source_kinds])) AND m.expires_at IS NOT NULL AND m.expires_at <= now() THEN 'expired'::text\n            WHEN m.past_due_at IS NOT NULL THEN 'past_due'::text\n            WHEN m.paused_at IS NOT NULL THEN 'paused'::text\n            ELSE 'active'::text\n        END AS status,\n    m.effective_at AS started_at,\n    m.expires_at,\n        CASE\n            WHEN lineage_context.provider = 'stripe'::membership_provider_kinds AND source.source_kind = 'direct'::membership_source_kinds THEN lineage.provider_lineage_id\n            ELSE NULL::text\n        END AS stripe_subscription_id,\n        CASE\n            WHEN lineage_context.provider = 'stripe'::membership_provider_kinds AND source.source_kind = 'direct'::membership_source_kinds THEN lineage.provider_account_id\n            ELSE NULL::text\n        END AS stripe_customer_id,\n    membership_grant.granted_by_id,\n    m.cancelled_at,\n    m.expired_at,\n    m.past_due_at,\n    m.paused_at,\n    m.should_cancel_at_period_end,\n    m.latest_change_id,\n    m.created_at,\n    m.updated_at,\n    json_build_object('id', p.id, 'plan', p.plan, 'price',\n        CASE\n            WHEN stripe_mapping.provider_product_id IS NULL THEN NULL::json\n            ELSE json_build_object('amount', stripe_mapping.price_minor_units, 'currency', stripe_mapping.currency_code)\n        END, 'interval', p.billing_interval, 'stripe_price_id', stripe_mapping.provider_product_id, 'retired_at', p.retired_at) AS sku\n   FROM memberships m\n     JOIN membership_products p ON p.id = m.membership_product_id\n     JOIN membership_sources source ON source.id = m.membership_source_id\n     LEFT JOIN membership_source_states source_state ON source_state.membership_source_id = source.id\n     LEFT JOIN membership_provider_observations observation ON observation.id = source_state.membership_provider_observation_id\n     LEFT JOIN membership_provider_evidence_records evidence ON evidence.id = observation.membership_provider_evidence_record_id\n     LEFT JOIN membership_grants membership_grant ON membership_grant.membership_source_id = source.id\n     LEFT JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id\n     LEFT JOIN membership_provider_contexts lineage_context ON lineage_context.id = lineage.membership_provider_context_id\n     LEFT JOIN LATERAL ( SELECT mapping.provider_product_id,\n            mapping.price_minor_units,\n            mapping.currency_code\n           FROM membership_provider_products mapping\n             JOIN membership_provider_contexts mapping_context ON mapping_context.id = mapping.membership_provider_context_id\n          WHERE mapping.membership_product_id = p.id AND mapping_context.provider = 'stripe'::membership_provider_kinds AND source.source_kind <> 'admin_grant'::membership_source_kinds AND (source.source_kind = 'direct'::membership_source_kinds AND lineage_context.provider = 'stripe'::membership_provider_kinds AND mapping.membership_provider_context_id = lineage.membership_provider_context_id OR source.source_kind <> 'direct'::membership_source_kinds AND mapping_context.application_id = 'voucha-web'::text)\n          ORDER BY mapping.id DESC\n         LIMIT 1) stripe_mapping ON true\n  WHERE m.projection_ended_at IS NULL;",
+      "definition": " SELECT 'membership'::text AS __entity_type,\n    m.id,\n    m.user_id,\n    p.plan,\n        CASE\n            WHEN m.cancelled_at IS NOT NULL THEN 'cancelled'::text\n            WHEN m.expired_at IS NOT NULL THEN 'expired'::text\n            WHEN source.source_kind = 'family'::membership_source_kinds AND (source_state.cancelled_at IS NOT NULL OR source_state.expired_at IS NOT NULL OR source_state.past_due_at IS NOT NULL OR source_state.paused_at IS NOT NULL OR source_state.effective_at > now() OR source_state.expires_at <= now() OR evidence.verified_at IS NULL OR evidence.rejected_at IS NOT NULL) THEN 'expired'::text\n            WHEN (source.source_kind = ANY (ARRAY['family'::membership_source_kinds, 'admin_grant'::membership_source_kinds])) AND m.expires_at IS NOT NULL AND m.expires_at <= now() THEN 'expired'::text\n            WHEN m.past_due_at IS NOT NULL THEN 'past_due'::text\n            WHEN m.paused_at IS NOT NULL THEN 'paused'::text\n            ELSE 'active'::text\n        END AS status,\n    m.effective_at AS started_at,\n    m.expires_at,\n        CASE\n            WHEN lineage_context.provider = 'stripe'::membership_provider_kinds AND source.source_kind = 'direct'::membership_source_kinds THEN lineage.provider_lineage_id\n            ELSE NULL::text\n        END AS stripe_subscription_id,\n        CASE\n            WHEN lineage_context.provider = 'stripe'::membership_provider_kinds AND source.source_kind = 'direct'::membership_source_kinds THEN lineage.provider_account_id\n            ELSE NULL::text\n        END AS stripe_customer_id,\n    membership_grant.granted_by_id,\n    m.cancelled_at,\n    m.expired_at,\n    m.past_due_at,\n    m.paused_at,\n    m.should_cancel_at_period_end,\n    ( SELECT change.id\n           FROM membership_changes change\n          WHERE change.membership_id = m.id\n          ORDER BY change.id DESC\n         LIMIT 1) AS latest_change_id,\n    m.created_at,\n    m.updated_at,\n    json_build_object('id', p.id, 'plan', p.plan, 'price',\n        CASE\n            WHEN stripe_mapping.provider_product_id IS NULL THEN NULL::json\n            ELSE json_build_object('amount', stripe_mapping.price_minor_units, 'currency', stripe_mapping.currency_code)\n        END, 'interval', p.billing_interval, 'stripe_price_id', stripe_mapping.provider_product_id, 'retired_at', p.retired_at) AS sku\n   FROM memberships m\n     JOIN membership_products p ON p.id = m.membership_product_id\n     JOIN membership_sources source ON source.id = m.membership_source_id\n     LEFT JOIN membership_source_states source_state ON source_state.membership_source_id = source.id\n     LEFT JOIN membership_provider_observations observation ON observation.id = source_state.membership_provider_observation_id\n     LEFT JOIN membership_provider_evidence_records evidence ON evidence.id = observation.membership_provider_evidence_record_id\n     LEFT JOIN membership_grants membership_grant ON membership_grant.membership_source_id = source.id\n     LEFT JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id\n     LEFT JOIN membership_provider_contexts lineage_context ON lineage_context.id = lineage.membership_provider_context_id\n     LEFT JOIN LATERAL ( SELECT mapping.provider_product_id,\n            mapping.price_minor_units,\n            mapping.currency_code\n           FROM membership_provider_products mapping\n             JOIN membership_provider_contexts mapping_context ON mapping_context.id = mapping.membership_provider_context_id\n          WHERE mapping.membership_product_id = p.id AND mapping_context.provider = 'stripe'::membership_provider_kinds AND source.source_kind <> 'admin_grant'::membership_source_kinds AND (source.source_kind = 'direct'::membership_source_kinds AND lineage_context.provider = 'stripe'::membership_provider_kinds AND mapping.membership_provider_context_id = lineage.membership_provider_context_id OR source.source_kind <> 'direct'::membership_source_kinds AND mapping_context.application_id = 'voucha-web'::text)\n          ORDER BY mapping.id DESC\n         LIMIT 1) stripe_mapping ON true\n  WHERE m.projection_ended_at IS NULL;",
       "indexes": {},
       "materialized": false
     },

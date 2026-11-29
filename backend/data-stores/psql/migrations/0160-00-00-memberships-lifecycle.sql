@@ -375,7 +375,7 @@ CREATE TABLE IF NOT EXISTS memberships (
   membership_source_id UUID NOT NULL REFERENCES membership_sources(id) ON DELETE RESTRICT,
   membership_product_id UUID NOT NULL REFERENCES membership_products(id) ON DELETE RESTRICT,
   effective_at TIMESTAMPTZ NOT NULL, expires_at TIMESTAMPTZ, cancelled_at TIMESTAMPTZ, expired_at TIMESTAMPTZ, past_due_at TIMESTAMPTZ, paused_at TIMESTAMPTZ,
-  should_cancel_at_period_end BOOLEAN NOT NULL DEFAULT false, latest_change_id UUID,
+  should_cancel_at_period_end BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL, updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, projection_ended_at TIMESTAMPTZ,
   CHECK (num_nonnulls(cancelled_at, expired_at, past_due_at, paused_at) <= 1),
   CONSTRAINT fk_memberships__source_user FOREIGN KEY (membership_source_id, user_id) REFERENCES membership_sources(id, user_id) ON DELETE RESTRICT
@@ -417,8 +417,6 @@ CREATE INDEX IF NOT EXISTS idx_membership_changes__from_product_id ON membership
 CREATE INDEX IF NOT EXISTS idx_membership_changes__to_product_id ON membership_changes (to_membership_product_id) WHERE to_membership_product_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_changes__evidence_id ON membership_changes (membership_provider_evidence_record_id) WHERE membership_provider_evidence_record_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_changes__stripe_event ON membership_changes (stripe_event_id) WHERE stripe_event_id IS NOT NULL;
-DO $$ BEGIN ALTER TABLE memberships ADD CONSTRAINT fk_memberships_latest_change_id FOREIGN KEY (latest_change_id) REFERENCES membership_changes(id) ON DELETE SET NULL; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-CREATE INDEX IF NOT EXISTS idx_memberships__latest_change_id ON memberships (latest_change_id) WHERE latest_change_id IS NOT NULL;
 
 -- Compare immutable renewal facts through their observation IDs; work rows do not copy them.
 CREATE FUNCTION fn_membership_renewal_snapshot_changed(old_observation_id UUID, new_observation_id UUID)
@@ -1201,7 +1199,6 @@ COMMENT ON COLUMN memberships.expired_at IS 'When the projection entered an expi
 COMMENT ON COLUMN memberships.past_due_at IS 'When the projection entered a past-due state.';
 COMMENT ON COLUMN memberships.paused_at IS 'When the projection entered a paused state.';
 COMMENT ON COLUMN memberships.should_cancel_at_period_end IS 'Whether cancellation takes effect after the current period.';
-COMMENT ON COLUMN memberships.latest_change_id IS 'Latest append-only audit row for this projection.';
 COMMENT ON COLUMN memberships.projection_ended_at IS 'When this projection stopped being the user''s live membership projection; its historical ID remains retained.';
 
 COMMENT ON TABLE membership_changes IS 'Append-only audit log for membership projection changes.';

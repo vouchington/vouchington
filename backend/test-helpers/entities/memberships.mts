@@ -183,10 +183,6 @@ export async function createTestMembership(options: CreateTestMembershipOptions)
     membershipId: membership.id,
     userId: options.user_id,
     toProductId: skuId,
-    cancelledAt: lifecycle.cancelledAt,
-    expiredAt: lifecycle.expiredAt,
-    pastDueAt: lifecycle.pastDueAt,
-    pausedAt: lifecycle.pausedAt,
     query,
   })
   await transaction.commit()

@@ -31,6 +31,7 @@ export interface ReviewDispute {
   resolved_at: Date | null
   resolved_by_id: string | null
   resolution_action: ReviewDisputeAction | null
+  /** Newest retained lifecycle change in the staff response. */
   latest_lifecycle_change_id: string | null
   created_at: Date
   updated_at: Date

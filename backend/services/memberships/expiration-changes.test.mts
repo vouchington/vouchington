@@ -12,7 +12,7 @@ import { createMembership } from './create.mts'
 import { resumeGrantAfterDirectAccessSuspensionInTransaction as resumeDirect } from './grants/resume-after-direct-termination.mts'
 
 describe('exhausted paused grants on direct termination', () => {
-  it('records one expiration change with its entitlement effect and latest pointer per grant', async () => {
+  it('records each grant expiration as the newest change with its entitlement effect', async () => {
     const admin = await createTestUser({ administrator: true })
     const member = await createTestUser()
     const grantSku = await createTestSku({ plan: 'plus' })

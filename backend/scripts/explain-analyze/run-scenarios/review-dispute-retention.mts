@@ -3,6 +3,7 @@ import { read, write } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { cleanupReviewDisputeResolutionRuns } from '@services/data-retention/cleanup-ai-rerun-outcomes'
 import { getRetentionCutoffDate } from '@services/data-retention/cleanup-options'
+import { getReviewDisputeByIdFromPrimary } from '@services/review-disputes'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
@@ -67,6 +68,7 @@ export async function runReviewDisputeRetentionScenario(): Promise<void> {
       'deleteOldReviewDisputeResolutionRunBatch',
       { afterCapture: () => insertRuns(disputeId, ids.slice(0, PAGE_SIZE)) },
     )
+    await captureDisputeLifecycleRead(disputeId)
   } finally {
     await write(
       '/* cleanupReviewDisputeRetention:dispute */ DELETE FROM review_disputes WHERE id = $1::uuid',
@@ -74,6 +76,39 @@ export async function runReviewDisputeRetentionScenario(): Promise<void> {
     )
     await write(`/* cleanupReviewDisputeRetention:vacuum */ VACUUM (ANALYZE) ${RELATION}`)
   }
+}
+
+async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
+  await write(
+    `/* seedDisputeLifecycleHistory */
+     INSERT INTO review_dispute_lifecycle_changes (review_dispute_id, change_type)
+     SELECT $1::uuid, 'edit' FROM generate_series(1, $2::int)`,
+    [disputeId, COHORT_SIZE],
+  )
+  const { rows } = await write<{ id: string }>(
+    `/* seedDisputeLifecycleNewest */
+     INSERT INTO review_dispute_lifecycle_changes (review_dispute_id, change_type)
+     VALUES ($1::uuid, 'approve') RETURNING id`,
+    [disputeId],
+  )
+  await write('/* analyzeDisputeLifecycleHistory */ ANALYZE review_dispute_lifecycle_changes')
+  const scenario = 'review-dispute-current-lifecycle-change'
+  registerScenarioContract(scenario, {
+    seededRows: { review_dispute_lifecycle_changes: COHORT_SIZE + 1 },
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_review_dispute_lifecycle_changes__dispute_created'] },
+      { kind: 'maxProcessedRows', relation: 'review_dispute_lifecycle_changes', max: 1 },
+    ],
+  })
+  await runAndCapture(
+    scenario,
+    async () => {
+      const dispute = await getReviewDisputeByIdFromPrimary(disputeId)
+      assert.equal(dispute?.latest_lifecycle_change_id, rows[0]!.id)
+    },
+    undefined,
+    'getReviewDisputeById',
+  )
 }
 
 async function insertRuns(disputeId: string, ids: readonly string[]): Promise<void> {

@@ -36,6 +36,10 @@ export async function getTestMembershipRaw(
   const { rows } = await read(sql`/* getTestMembershipRaw */
     SELECT
       membership.*,
+      (
+        SELECT change.id FROM membership_changes change WHERE change.membership_id = membership.id
+        ORDER BY change.id DESC LIMIT 1
+      ) AS latest_change_id,
       product.plan,
       membership.membership_product_id AS sku_id,
       source_state.should_auto_renew AS source_auto_renews,

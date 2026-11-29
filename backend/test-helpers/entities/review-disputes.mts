@@ -22,12 +22,11 @@ export async function insertTestReviewDispute(input: {
   const fixtureId = input.createdAt ? uuidv7({ msecs: input.createdAt.getTime() }) : null
   const { rows } = await write<{ id: string }>(sql`/* insertTestReviewDispute */
     WITH ids AS (
-      SELECT COALESCE(${fixtureId}::uuid, uuidv7()) AS dispute_id, uuidv7() AS lifecycle_change_id
+      SELECT COALESCE(${fixtureId}::uuid, uuidv7()) AS dispute_id
     ),
     inserted_dispute AS (
       INSERT INTO review_disputes (
-        id, post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text,
-        latest_lifecycle_change_id
+        id, post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text
       )
       SELECT
         ids.dispute_id,
@@ -36,8 +35,7 @@ export async function insertTestReviewDispute(input: {
         rating.rating,
         ${input.disputantUserId},
         ${reason},
-        ${claimText},
-        ids.lifecycle_change_id
+        ${claimText}
       FROM ids
       JOIN post_review_topic_ratings rating
         ON rating.post_id = ${input.postId}
@@ -46,16 +44,14 @@ export async function insertTestReviewDispute(input: {
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        id, review_dispute_id, change_type, changed_by_id, metadata
+        review_dispute_id, change_type, changed_by_id, metadata
       )
       SELECT
-        ids.lifecycle_change_id,
         inserted_dispute.id,
         'create',
         ${input.disputantUserId},
         '{}'::jsonb
-      FROM ids
-      CROSS JOIN inserted_dispute
+      FROM inserted_dispute
     )
     SELECT id FROM inserted_dispute
   `)
