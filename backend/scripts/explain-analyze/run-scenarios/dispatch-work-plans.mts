@@ -4,6 +4,7 @@ import type { CrawlDispatchPageLimits } from '@services/crawls/work-limits'
 import { dispatchReferralLinkCrawls } from '@services/crawler-referral-links/dispatch'
 import { dispatchUnfurlReferralLinks } from '@services/referral-link-unfurl/dispatch'
 import {
+  cleanupCrawlDispatchScale,
   prepareCrawlDispatchScale,
   prepareReferralCrawlScale,
   prepareReferralUnfurlScale,
@@ -53,52 +54,66 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
   const urlPageLimits: CrawlDispatchPageLimits = { batchSize: 1000, maxRows: 1000 }
   const referralPageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
   const tierCursor = { afterId: crawl.afterId, sweepStartedAt: crawl.sweepStartedAt }
-  await runAndCapture(
-    'dispatch-hostname-url-selectivity',
-    async () => {
-      const dispatched = await dispatchCrawlUrlsPerHostname(
-        crawl.hostnameId,
-        { sweepStartedAt: crawl.sweepStartedAt, lane: 'healthy' },
-        undefined,
-        urlPageLimits,
-      )
-      if (dispatched.count !== urlPageLimits.batchSize)
-        throw new Error(`Missing hostname healthy crawl candidates (count ${dispatched.count})`)
-    },
-    undefined,
-    'dispatchCrawlUrlsPerHostname',
-  )
-  await runAndCapture(
-    'dispatch-hostname-url-failing-selectivity',
-    async () => {
-      const dispatched = await dispatchCrawlUrlsPerHostname(
-        crawl.hostnameId,
-        { sweepStartedAt: crawl.sweepStartedAt, lane: 'failing' },
-        undefined,
-        urlPageLimits,
-      )
-      if (dispatched.count !== 100)
-        throw new Error(`Missing hostname failing crawl candidates (count ${dispatched.count})`)
-    },
-    undefined,
-    'dispatchCrawlUrlsPerHostname',
-  )
-  for (const [id, fn, lane, label] of [
-    ['dispatch-tier1-url-selectivity', dispatchTier1CrawlUrls, 'healthy', 'Tier 1 healthy'],
-    ['dispatch-tier1-url-failing-selectivity', dispatchTier1CrawlUrls, 'failing', 'Tier 1 failing'],
-    ['dispatch-tier2-url-selectivity', dispatchTier2CrawlUrls, 'healthy', 'Tier 2 healthy'],
-    ['dispatch-tier2-url-failing-selectivity', dispatchTier2CrawlUrls, 'failing', 'Tier 2 failing'],
-  ] as const) {
+  try {
     await runAndCapture(
-      id,
+      'dispatch-hostname-url-selectivity',
       async () => {
-        const dispatched = await fn({ ...tierCursor, lane }, undefined, urlPageLimits)
-        if (dispatched.count !== 50)
-          throw new Error(`Missing ${label} crawl candidates (count ${dispatched.count})`)
+        const dispatched = await dispatchCrawlUrlsPerHostname(
+          crawl.hostnameId,
+          { sweepStartedAt: crawl.sweepStartedAt, lane: 'healthy' },
+          undefined,
+          urlPageLimits,
+        )
+        if (dispatched.count !== urlPageLimits.batchSize)
+          throw new Error(`Missing hostname healthy crawl candidates (count ${dispatched.count})`)
       },
       undefined,
-      'dispatchTierCrawlUrls',
+      'dispatchCrawlUrlsPerHostname',
     )
+    await runAndCapture(
+      'dispatch-hostname-url-failing-selectivity',
+      async () => {
+        const dispatched = await dispatchCrawlUrlsPerHostname(
+          crawl.hostnameId,
+          { sweepStartedAt: crawl.sweepStartedAt, lane: 'failing' },
+          undefined,
+          urlPageLimits,
+        )
+        if (dispatched.count !== 100)
+          throw new Error(`Missing hostname failing crawl candidates (count ${dispatched.count})`)
+      },
+      undefined,
+      'dispatchCrawlUrlsPerHostname',
+    )
+    for (const [id, fn, lane, label] of [
+      ['dispatch-tier1-url-selectivity', dispatchTier1CrawlUrls, 'healthy', 'Tier 1 healthy'],
+      [
+        'dispatch-tier1-url-failing-selectivity',
+        dispatchTier1CrawlUrls,
+        'failing',
+        'Tier 1 failing',
+      ],
+      ['dispatch-tier2-url-selectivity', dispatchTier2CrawlUrls, 'healthy', 'Tier 2 healthy'],
+      [
+        'dispatch-tier2-url-failing-selectivity',
+        dispatchTier2CrawlUrls,
+        'failing',
+        'Tier 2 failing',
+      ],
+    ] as const) {
+      await runAndCapture(
+        id,
+        async () => {
+          const dispatched = await fn({ ...tierCursor, lane }, undefined, urlPageLimits)
+          if (dispatched.count !== 50)
+            throw new Error(`Missing ${label} crawl candidates (count ${dispatched.count})`)
+        },
+        undefined,
+        'dispatchTierCrawlUrls',
+      )
+    }
+  } finally {
+    await cleanupCrawlDispatchScale(crawl)
   }
 
   const referral = await prepareReferralCrawlScale()

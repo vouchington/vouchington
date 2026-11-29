@@ -92,7 +92,37 @@ export async function prepareCrawlDispatchScale() {
   ])
   await analyzeTestCrawlDispatchPlanTables()
   const seededRows = await countCrawlDispatchCandidateRows()
-  return { hostnameId: target.hostname.id, afterId: target.id, sweepStartedAt, seededRows }
+  return {
+    hostnameId: target.hostname.id,
+    unrelatedHostnameId: unrelated.hostname.id,
+    postId: post.id,
+    afterId: target.id,
+    sweepStartedAt,
+    seededRows,
+  }
+}
+
+/** Remove crawl-dispatch scale fixtures so later scenarios do not inherit skewed post-URL stats. */
+export async function cleanupCrawlDispatchScale(fixture: {
+  hostnameId: string
+  unrelatedHostnameId: string
+  postId: string
+}): Promise<void> {
+  await write(
+    `/* cleanupCrawlDispatchScale:relations */ DELETE FROM relation__post__related__url WHERE subject_id = $1::uuid`,
+    [fixture.postId],
+  )
+  await write(
+    `/* cleanupCrawlDispatchScale:urls */ DELETE FROM urls WHERE hostname_id = ANY($1::uuid[])`,
+    [[fixture.hostnameId, fixture.unrelatedHostnameId]],
+  )
+  await write(
+    `/* cleanupCrawlDispatchScale:hostnames */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])`,
+    [[fixture.hostnameId, fixture.unrelatedHostnameId]],
+  )
+  await write(
+    `/* cleanupCrawlDispatchScale:vacuum */ VACUUM (ANALYZE) urls, url_crawl_states, url_hostnames, relation__post__related__url`,
+  )
 }
 
 async function countCrawlDispatchCandidateRows(): Promise<Record<string, number>> {

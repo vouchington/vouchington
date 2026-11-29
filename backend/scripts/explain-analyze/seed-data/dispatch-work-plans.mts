@@ -9,9 +9,13 @@ import {
   insertTestUnfurlDispatchPlanLinks,
   analyzeTestUnfurlDispatchPlanTable,
 } from '@voucha/test-helpers/entities/unfurl-dispatch-plans'
-import { ownedSweepAfter, prepareCrawlDispatchScale } from './crawl-dispatch-scale.mts'
+import {
+  cleanupCrawlDispatchScale,
+  ownedSweepAfter,
+  prepareCrawlDispatchScale,
+} from './crawl-dispatch-scale.mts'
 
-export { prepareCrawlDispatchScale }
+export { cleanupCrawlDispatchScale, prepareCrawlDispatchScale }
 
 export async function prepareReferralCrawlScale() {
   const owner = await createTestUser()
@@ -78,16 +82,13 @@ export async function prepareReferralUnfurlScale() {
   return { dueAt, ids }
 }
 
-/** Replay the crawl and referral-link volume once per database for plans that read it. */
+/** Replay the referral-link volume once per database for plans that read it. */
 export async function ensureDispatchWorkPlanSeeds(): Promise<void> {
   const { rows } = await write<{ seeded: boolean }>(
     `/* ensureDispatchWorkPlanSeeds:check */
-     SELECT EXISTS(
-       SELECT 1 FROM url_hostnames WHERE hostname LIKE 'crawl-plan-%.example.com'
-     ) AND (SELECT COUNT(*) FROM user_referral_program_links) >= 30000 AS seeded`,
+     SELECT (SELECT COUNT(*) FROM user_referral_program_links) >= 20000 AS seeded`,
   )
   if (rows[0]?.seeded) return
-  await prepareCrawlDispatchScale()
   await prepareReferralCrawlScale()
   await prepareReferralUnfurlScale()
 }
