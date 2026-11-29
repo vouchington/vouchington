@@ -14,21 +14,26 @@ const COMPATIBILITY_GATES = [
     index: 'idx_user_referral_program_links__topic__id',
     // Page-1 source rows plus live destination probes (tombstones skipped by One-Time Filter).
     firstMax: (limit: number) => limit * 2 - REFERRAL_LINK_FIRST_PAGE_TOMBSTONES,
+    // Page 2 is a full live page (64 source rows + 64 live destination probes = 128).
+    continuationMax: (limit: number) => limit * 2,
   },
   {
     relation: 'individual_rewards_program_point_valuations',
     index: 'idx_indvdl_rwrds_prgrm_pnt_vltns__topic_individual',
     firstMax: (limit: number) => limit + 1,
+    continuationMax: () => 2,
   },
   {
     relation: 'retailer_countries',
     index: 'retailer_countries_pkey',
     firstMax: (limit: number) => limit + 1,
+    continuationMax: () => 2,
   },
   {
     relation: 'referral_program_topic_link_validation_rule_sets',
     index: 'referral_program_topic_link_validation_rule_sets_pkey',
     firstMax: (limit: number) => limit + 1,
+    continuationMax: () => 2,
   },
 ] as const
 
@@ -55,7 +60,7 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
         {
           kind: 'maxProcessedRows',
           relation: gate.relation,
-          max: 2,
+          max: gate.continuationMax(limit),
           captureIndex: idx * 2 + 1,
         },
       ]),
@@ -73,32 +78,32 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
             source: fixture.refSource,
             destination: fixture.refDestination,
             firstCursor: fixture.orderedLinkIds[limit - 1]!,
-            continuationCursor: fixture.orderedLinkIds.at(-2)!,
-            tailCursor: fixture.orderedLinkIds.at(-1)!,
+            secondCursor: fixture.orderedLinkIds[limit * 2 - 1]!,
+            secondHasMore: true,
           },
           {
             position: 2,
             source: fixture.rewSource,
             destination: fixture.rewDestination,
             firstCursor: fixture.srcIndividuals[limit - 1]!,
-            continuationCursor: fixture.srcIndividuals[limit - 1]!,
-            tailCursor: fixture.srcIndividuals[limit]!,
+            secondCursor: fixture.srcIndividuals[limit]!,
+            secondHasMore: false,
           },
           {
             position: 3,
             source: fixture.retSource,
             destination: fixture.retDestination,
             firstCursor: fixture.srcCountries[limit - 1]!,
-            continuationCursor: String(fixture.srcCountries[limit - 1]!),
-            tailCursor: fixture.srcCountries[limit]!,
+            secondCursor: fixture.srcCountries[limit]!,
+            secondHasMore: false,
           },
           {
             position: 4,
             source: fixture.refSource,
             destination: fixture.refDestination,
             firstCursor: fixture.srcRuleSets[limit - 1]!,
-            continuationCursor: fixture.srcRuleSets[limit - 1]!,
-            tailCursor: fixture.srcRuleSets[limit]!,
+            secondCursor: fixture.srcRuleSets[limit]!,
+            secondHasMore: false,
           },
         ] as const
         for (const item of cases) {
@@ -116,12 +121,12 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
             item.source,
             item.destination,
             item.position,
-            item.continuationCursor,
+            first.cursor,
             limit,
           )
           assert.deepEqual(continuation, {
-            hasMore: false,
-            cursor: item.tailCursor,
+            hasMore: item.secondHasMore,
+            cursor: item.secondCursor,
             errorCode: 'topic_merge_reference_conflict',
           })
         }

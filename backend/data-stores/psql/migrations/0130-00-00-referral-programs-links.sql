@@ -243,10 +243,7 @@ CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__created_via_oauth_cl
   WHERE created_via_oauth_client_id IS NOT NULL;
 
 -- Current indexes for fresh schema bootstrap.
-CREATE INDEX IF NOT EXISTS idx_user_refe_prog_link__referral_program_topic_id__foreign_key
-  ON user_referral_program_links (referral_program_topic_id)
-  WHERE referral_program_topic_id IS NOT NULL;
-
+-- idx_user_referral_program_links__topic__id (below) covers the NOT NULL referral_program_topic_id FK.
 CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__url_id__foreign_key
   ON user_referral_program_links (url_id)
   WHERE url_id IS NOT NULL;

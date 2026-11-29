@@ -166848,29 +166848,6 @@
       },
       "hasDescendants": false,
       "indexes": {
-        "idx_user_refe_prog_link__referral_program_topic_id__foreign_key": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_user_refe_prog_link__referral_program_topic_id__foreign_key ON public.user_referral_program_links USING btree (referral_program_topic_id) WHERE (referral_program_topic_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "referral_program_topic_id",
-              "descending": false,
-              "expression": "referral_program_topic_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(referral_program_topic_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "idx_user_referral_program_links__active_url_id": {
           "accessMethod": "btree",
           "constraintBacked": false,

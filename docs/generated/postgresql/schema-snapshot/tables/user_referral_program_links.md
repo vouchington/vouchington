@@ -57,7 +57,6 @@ _none_
 
 **Indexes:**
 
-- `idx_user_refe_prog_link__referral_program_topic_id__foreign_key`: `CREATE INDEX idx_user_refe_prog_link__referral_program_topic_id__foreign_key ON public.user_referral_program_links USING btree (referral_program_topic_id) WHERE (referral_program_topic_id IS NOT NULL)`
 - `idx_user_referral_program_links__active_url_id`: `CREATE INDEX idx_user_referral_program_links__active_url_id ON public.user_referral_program_links USING btree (url_id, id) WHERE ((activated_at IS NOT NULL) AND (deactivated_at IS NULL) AND (deleted_at IS NULL))`
 - `idx_user_referral_program_links__crawl_due`: `CREATE INDEX idx_user_referral_program_links__crawl_due ON public.user_referral_program_links USING btree (COALESCE(last_crawl_success_at, '-infinity'::timestamp with time zone), id) WHERE ((activated_at IS NOT NULL) AND (deactivated_at IS NULL) AND (deleted_at IS NULL))`
 - `idx_user_referral_program_links__created_by_id`: `CREATE INDEX idx_user_referral_program_links__created_by_id ON public.user_referral_program_links USING btree (created_by_id) WHERE (created_by_id IS NOT NULL)`

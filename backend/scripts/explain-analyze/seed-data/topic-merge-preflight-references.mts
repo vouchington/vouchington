@@ -3,9 +3,9 @@ import { write } from '@data-stores/psql'
 const compareUuid = (left: string, right: string): number =>
   left < right ? -1 : left > right ? 1 : 0
 
-// Seed enough source links (500) alongside 50x100 background links so Postgres chooses an ordered
-// Index Scan on idx_user_referral_program_links__topic__id (no Bitmap + Sort) without INCLUDE.
-export const REFERRAL_LINK_SOURCE_COUNT = 500
+// Seed enough source links (1,000) alongside 50x100 background links so page 1 and page 2
+// stay well above LIMIT 64 in planner estimates even on CI's 30k-row referral links table.
+export const REFERRAL_LINK_SOURCE_COUNT = 1_000
 export const REFERRAL_LINK_FIRST_PAGE_TOMBSTONES = 10
 const REFERRAL_LINK_BG_PER_PROGRAM = 100
 
@@ -39,7 +39,7 @@ export async function seedTopicMergePreflightReferenceData(input: {
     `/* seedExplainTopicMergePreflightLinkConflict */
       INSERT INTO user_referral_program_links (user_id, referral_program_topic_id, url_id, created_via)
       VALUES ($1::uuid, $2::uuid, $3::uuid, 'system')`,
-    [input.actorId, input.refDestination, orderedLinks.at(-1)!.url_id],
+    [input.actorId, input.refDestination, orderedLinks[input.limit * 2 - 1]!.url_id],
   )
   await write(
     `/* seedExplainTopicMergePreflightBgLinks */
