@@ -12,7 +12,7 @@ performance budget, not a timeout or CI failure threshold. The scheduled
 of the ceiling into one issue, and the scheduled
 [`ci-log-quality.md`](../prompts/scheduled/ci-log-quality.md) prompt selects one bounded,
 diagnostics-preserving log fix. Use the
-[`review-ci-logs` skill](https://github.com/jonathanong/harness-plugins/blob/main/skills/review-ci-logs/SKILL.md) to separate real failures
+`ratchet-github:review-ci-logs` skill to separate real failures
 from source echo, cascades, and volume-only output.
 
 CI is expensive, including GitHub Actions artifact and cache storage, so every artifact and the
@@ -74,6 +74,12 @@ changed files.
   clean every job and have nothing to reconcile.
 - Tracked repository hook payloads exit immediately when `GITHUB_ACTIONS=true`: explicit workflow
   setup actions are the sole owners of CI dependency setup.
+- Git hooks (`.husky/`): there is no pre-commit hook. `post-rewrite` is the single install point
+  after a rebase, and `post-checkout` installs only for branch checkouts (`$3=1`) outside a rebase.
+  `pre-push` runs `dev/run-impacted-checks.mts`: type-aware oxlint and `oxfmt --check` on files
+  changed against the merge base with `origin/main`, nothing else; whole-repository scans, test
+  suites and anything needing a database or `.env` stay in CI. Exit 1 blocks the push; exit 2
+  (the runner could not run) only warns.
 - Checkout-only aggregate and result gates must not spend their bounded budget reconciling
   dependencies after a branch switch.
 - Image workflows build validation-local images with no remote cache (web alone uses the GHA cache),

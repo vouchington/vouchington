@@ -23,7 +23,7 @@ worktree ports, creates `.env`, starts the worktree Valkey container, prepares P
 migrations, and clears stale Next.js/Wrangler runtime output.
 
 When the worktree database or Valkey is stale, follow
-[Ephemeral worktree databases](../../../AGENTS.md).
+[Initialization modes](../../../docs/development/local-development/reference-initialization-modes.md).
 
 If setup fails because Docker, PostgreSQL, host auth, browser permissions, or local sockets are
 outside the agent sandbox, retry the exact command outside the sandbox before calling it blocked.

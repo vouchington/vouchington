@@ -2,7 +2,7 @@
 
 [Back to Tests and Checks](tests.md#local-web-validation-recovery)
 
-Use this before debugging a local web validation failure as an application bug. A reset follows [Ephemeral worktree databases](../../AGENTS.md).
+Use this before debugging a local web validation failure as an application bug. A reset follows [Initialization modes](local-development/reference-initialization-modes.md).
 
 | Symptom                                                                                                         | Likely cause                                                                                        | Next step                                                                                                                                           |
 | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -5,26 +5,19 @@
 - Keep creators idempotent where possible. Hardcoded UUIDs are UUIDv7 (version nibble `7`).
 - Never add `DROP TABLE` migrations. Fold new columns into their original creator; cross-file FKs
   use `ALTER TABLE ADD CONSTRAINT`.
-- Fixed migrations and ledger inserts are transactional; never add manual `BEGIN`/`COMMIT` or
-  online index-upgrade migrations.
+- Fixed migrations and ledger inserts are transactional; never add online index-upgrade migrations.
 - Vote schema uses [`election-schema-config.mts`](config-driven/utils/election-schema-config.mts).
 
 ## Prelaunch storage
 
-- Voucha has not launched: change the canonical creators and current callers together and rebuild
-  disposable databases. Migrations are deterministic fresh installation, ledger, checksum and
-  current seeds/views, not upgrade stages; no backfills, dual writes or compatibility readers.
-  Keep external protocols, key rotation and exact replay envelopes where the contract needs them
-  ([One current contract](../../../AGENTS.md)).
+- Prelaunch storage follows [One current contract](../../../AGENTS.md).
 - The `postgres-no-add-column` exception list in `.no-mistakes/rules/policies.yml` is empty;
   adding an entry is not a fix.
-- Seeds and generators in `config-driven/` and `views/` replay on every bootstrap and must converge.
 
 ## Relational storage
 
-- An entity reference is a column or child row with a concrete FK, including inside a primary or
-  unique key. JSON keeps data points, reviewed opaque provider documents, protocol payloads and
-  replay envelopes; a data-point field that references an entity (a topic id) is an FK column.
+- JSON keeps data points, reviewed opaque provider documents, protocol payloads and replay
+  envelopes; a data-point field that references an entity (a topic id) is an FK column.
 - [`relational-storage-catalog.mts`](../../../static-code-analysis/repo-file-policy/relational-storage-catalog.mts)
   records reviewed exceptions; remove stale entries. A UUID array has no exception. Two categories
   need no FK, each with plan review: opaque token/cursor/protocol ids with no owning row, and audit
@@ -42,15 +35,7 @@
   its enum value in its own migration first. Vote sorting uses `votes_score_sort`, vote filters use
   `votes_score_net`; the one formula-input exception is
   [crawl priority](views/2026-05-07-rss-feed-crawl-inputs.sql).
-- History tables (`_changes`, `_revisions`, `_attempts`, audit logs) are monthly `RANGE (id)`
-  partitions dropped through `cleanupPartitions`; live rows never block that, so no RESTRICT FK from
-  a live row.
-- Generated tables get their comments from their generators, and a view comment states its
-  projection or privacy boundary.
-- Large tally recomputes read the replica, run asynchronously after the throttle window plus a lag
-  margin ([elections queue timing](../../../docs/overview/architecture/queues/README.md)), and
-  write back with a freshness marker (snapshot `xmax` plus in-progress count) that only a later one
-  replaces.
+- Large tally recomputes follow the [elections queue timing](../../../docs/overview/architecture/queues/README.md).
 - Materialized views: defining query bounded by an indexed id range or window, a unique key index,
   a ranking index matching the read order, and an
   [explain-analyze scenario](../../../docs/development/postgresql/explain-analyze/README.md)

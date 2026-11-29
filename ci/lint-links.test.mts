@@ -162,7 +162,6 @@ exit 0
       'https://github.com./jonathanong',
       'https://github.com/jonathanong/vouchington-evil',
       'https://github.com/jonathanong/vurst',
-      'https://github.com/jonathanong/harness-plugins/blob/main/skills/pr-description/SKILL.md',
       'https://github.com./vouchington/vouchington-machines-evil/pull/5',
       'https://sentry.io.evil.com/settings/account/api/auth-tokens',
       'https://127.0.0.2/path',
