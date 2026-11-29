@@ -28,6 +28,9 @@ export async function getPostIdsByUrlIds(
     : buildPublicPostEligibilityFilter('posts', 'root_post')
   const linkPostEligibility = sql`posts.post_type = 'link' AND `.append(eligibilityFilter)
 
+  // Materialize the request-bounded PK lookup without canonical_url_id IS NOT NULL on urls so
+  // Postgres 18 stays on urls_pkey instead of walking idx_urls__canonical_url_id__id, and feed
+  // link_posts branch 2 via ANY(ARRAY(...)) so Postgres seeks posts.url_id instead of Merge Joining.
   const query = sql`/* getPostIdsByUrlIds */
     WITH requested_urls AS MATERIALIZED (
       SELECT id AS origin_url_id, canonical_url_id

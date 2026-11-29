@@ -36,6 +36,7 @@ async function seedPosts(
   aliasTargets: string[],
 ): Promise<{ posts: FixturePost[]; aliasRelatedPostId: string }> {
   const hotUrlId = directUrls[0]!
+  // Give one URL 51 distinct candidates across both production branches and each other URL one.
   const extraLinks = Array<string>(POSTS_PER_URL - RELATED_POSTS).fill(hotUrlId)
   const discussions = Array<null>(RELATED_POSTS + 1).fill(null)
   const { rows } = await query<FixturePost>(
@@ -131,6 +132,8 @@ export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
     max_posts_per_url: POSTS_PER_URL,
   })
   try {
+    // Refresh selectivity so Postgres sees both the background aliases and positive-vote links
+    // instead of treating the 2 base-seeded positive links as a 1-row outer loop over 400 URLs.
     await write(
       '/* analyzeRelatedPostUrlCapacity */ ANALYZE urls, posts, relation__post__related__url',
     )
