@@ -80,13 +80,9 @@ export async function searchRecentAutomodActions(
       ORDER BY confidence_score ASC NULLS LAST, action_at DESC, source_key DESC
       LIMIT ${limit + 1}
     ) paged
-    LEFT JOIN LATERAL (
-      SELECT id, post_type
-      FROM posts
-      WHERE paged.post_type = 'comment'
-        AND id = paged.root_post_id
-      LIMIT 1
-    ) root_post ON true
+    LEFT JOIN posts root_post
+      ON root_post.id = paged.root_post_id
+     AND paged.post_type = 'comment'
     ORDER BY paged.confidence_score ASC NULLS LAST, paged.action_at DESC, paged.source_key DESC
   `)
 

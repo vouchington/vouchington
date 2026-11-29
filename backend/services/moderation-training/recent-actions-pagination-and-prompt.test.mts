@@ -13,7 +13,6 @@ import {
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
 import { recordModerationTrainingFeedback } from './feedback.mts'
-import { buildRecentAutomodActionsQuery } from './recent-actions-query.mts'
 import { searchRecentAutomodActions } from './recent-actions.mts'
 
 describe('recent automod actions pagination and community_prompt coverage', () => {
@@ -212,11 +211,90 @@ describe('recent automod actions pagination and community_prompt coverage', () =
     })
   })
 
-  it('rejects an unsupported sourceType instead of emitting an empty recent CTE', () => {
-    expect(() =>
-      buildRecentAutomodActionsQuery('00000000-0000-7000-8000-000000000001', {
-        sourceType: 'invalid_source' as never,
+  it('splits same-confidence same-action_at ties and continues inside null-confidence cursors', async () => {
+    const owner = await createTestUser()
+    const random = createRandomString(8)
+    const community = await insertTestCommunity({
+      createdById: owner.id,
+      slug: `training-tie-null-cursor-${random}`,
+    })
+    const prompt = await insertTestCommunityAgentPrompt({
+      communityId: community.id,
+      createdById: owner.id,
+      slotAllocated: true,
+    })
+
+    // Two community_prompt actions sharing identical confidence_score and action_at (tie-broken by source_key DESC).
+    const tiedAt = new Date()
+    const tiedPosts = await Promise.all(
+      [1, 2].map(async idx => {
+        const postId = await insertTestPost({
+          title: `Tied ${idx} ${random}`,
+          slug: `tied-${idx}-${random}`,
+          createdById: owner.id,
+          markdown: `Tied ${idx} ${random}.`,
+          postType: 'discussion',
+        })
+        await insertTestCommunityPostReview({
+          communityId: community.id,
+          postId,
+          submittedById: owner.id,
+        })
+        await updateTestCommunityPostReviewState({
+          communityId: community.id,
+          postId,
+          unpublishedAt: tiedAt,
+        })
+        await setTestCommunityPostReviewAutomodFlag({
+          postId,
+          action: 'unpublish',
+          flaggedAt: tiedAt,
+        })
+        const modId = await insertTestAgentModeration({
+          postId,
+          agentId: prompt.agent_id,
+          promptId: prompt.id,
+          flagged: true,
+          results: { flagged: true, confidence_score: 0.4 },
+        })
+        return { postId, sourceKey: `community_prompt:${modId}` }
       }),
-    ).toThrow('Unsupported automod sourceType filter')
+    )
+    const expectedTiedKeys = tiedPosts.map(p => p.sourceKey).toSorted((a, b) => b.localeCompare(a))
+
+    // Three null-confidence openai_omni actions so a null-confidence cursor continues inside the null group.
+    const nullPostIds = await Promise.all(
+      [1, 2, 3].map(async idx => {
+        const postId = await insertTestPost({
+          title: `Null conf ${idx} ${random}`,
+          slug: `null-conf-${idx}-${random}`,
+          createdById: owner.id,
+          markdown: `Null conf ${idx} ${random}.`,
+          communityId: community.id,
+          postType: 'discussion',
+          clearanceStatus: 'rejected',
+        })
+        await setPostOpenAIModerationFlaggedOnly(postId, true)
+        return postId
+      }),
+    )
+
+    const full = await searchRecentAutomodActions(community.id, { limit: 10 })
+    expect(full.actions).toHaveLength(5)
+    expect(full.actions.slice(0, 2).map(a => a.source_key)).toEqual(expectedTiedKeys)
+    expect(full.actions.slice(2).every(a => a.confidence_score === null)).toBe(true)
+    expect(new Set(full.actions.slice(2).map(a => a.post_id))).toEqual(new Set(nullPostIds))
+
+    // Walk page-by-page (limit=1): splits tied non-null pair (p1 -> p2) and walks inside null group (p3 -> p4 -> p5).
+    const walkedKeys: string[] = []
+    let cursor: string | undefined
+    for (let pageIndex = 0; pageIndex < 5; pageIndex += 1) {
+      const page = await searchRecentAutomodActions(community.id, { limit: 1, after: cursor })
+      expect(page.actions).toHaveLength(1)
+      walkedKeys.push(page.actions[0]!.source_key)
+      expect(page.hasNextPage).toBe(pageIndex < 4)
+      cursor = page.endCursor ?? undefined
+    }
+    expect(walkedKeys).toEqual(full.actions.map(a => a.source_key))
   })
 })

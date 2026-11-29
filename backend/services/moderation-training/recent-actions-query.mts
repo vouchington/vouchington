@@ -18,37 +18,24 @@ export function buildRecentAutomodActionsQuery(
   const agentSlug = options.agentSlug ?? null
   const postType = options.postType ?? null
   const maxConfidence = options.maxConfidence ?? null
-  const branches = [
-    ...(sourceType === null || sourceType === 'community_prompt'
-      ? [communityPromptAutomodBranch(communityId, windowHours)]
-      : []),
-    ...(sourceType === null || sourceType === 'agent_moderation'
-      ? [agentModerationAutomodBranch(communityId, windowHours)]
-      : []),
-    ...(sourceType === null || sourceType === 'openai_omni'
-      ? [clearanceRejectionAutomodBranch(communityId, windowHours)]
-      : []),
-    ...(sourceType === null || sourceType === 'spam_detection'
-      ? [spamDetectionAutomodBranch(communityId, windowHours)]
-      : []),
-  ]
-  if (branches.length === 0) {
-    throw new Error(`Unsupported automod sourceType filter: ${String(sourceType)}`)
-  }
   const query = sql`/* searchRecentAutomodActions */
     WITH recent AS (`
-  for (const [index, branch] of branches.entries()) {
-    if (index > 0)
-      query.append(sql`
+    .append(communityPromptAutomodBranch(communityId, windowHours))
+    .append(sql`
       UNION ALL`)
-    query.append(branch)
-  }
-  query.append(sql`
+    .append(agentModerationAutomodBranch(communityId, windowHours))
+    .append(sql`
+      UNION ALL`)
+    .append(clearanceRejectionAutomodBranch(communityId, windowHours))
+    .append(sql`
+      UNION ALL`)
+    .append(spamDetectionAutomodBranch(communityId, windowHours)).append(sql`
     ),
     filtered AS (
       SELECT *
       FROM recent
-      WHERE (${postType}::text IS NULL OR post_type::text = ${postType})
+      WHERE (${sourceType}::text IS NULL OR source_type::text = ${sourceType})
+        AND (${postType}::text IS NULL OR post_type::text = ${postType})
         AND (${maxConfidence}::double precision IS NULL OR confidence_score IS NULL OR confidence_score <= ${maxConfidence})`)
   // Gate moderator_slug filter on agentSlug so generic plans do not push ($x IS NULL OR slug = $x) into moderator_agents.
   if (agentSlug !== null) {
