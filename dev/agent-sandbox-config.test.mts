@@ -175,11 +175,20 @@ describe('Codex project rules', () => {
     for (const script of scripts) expect(codexRules).toContain(codexRuleFor([script]))
   })
 
-  it('does not allow broad bare git, gh, or npx bypasses', () => {
-    for (const pattern of [['git'], ['gh'], ['rtk'], ['npx']]) {
+  it('does not allow broad bare git, gh, docker, or npx bypasses', () => {
+    for (const pattern of [['git'], ['gh'], ['docker'], ['rtk'], ['npx']]) {
       expect(codexRules).not.toContain(codexRuleFor(pattern))
     }
     expect(claudeSettings.permissions.allow).not.toContain('Bash(npx *)')
+  })
+
+  it('allows only `docker ps` among docker commands', () => {
+    // A prefix rule accepts any trailing arguments, and docker takes the last value of a repeated
+    // flag, so no buildx prefix stays read-only (`--call=targets --call=build --push`). Every other
+    // docker command, including the scheduled Docker preflights, prompts for approval.
+    expect(codexAllowPrefixes(codexRules).filter(prefix => prefix.startsWith('docker'))).toEqual([
+      'docker ps',
+    ])
   })
 
   it('allows the specific npx tool invocations used by the local dev loop in both agents', () => {
