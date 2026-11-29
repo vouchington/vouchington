@@ -191,18 +191,22 @@ describe('moderator digest raw source pages', () => {
       insertTestCommunity({ createdById: owner.id }),
       insertTestCommunity({ createdById: owner.id }),
     ])
+    const now = Date.now()
     const rejected = await insertTestCommunityApplication({
       communityId: target.id,
       userId: firstApplicant.id,
+      createdAt: new Date(now - 3000),
     })
     await rejectApplication(owner, rejected.id)
     await insertTestCommunityApplication({
       communityId: other.id,
       userId: firstApplicant.id,
+      createdAt: new Date(now - 2000),
     })
     const pending = await insertTestCommunityApplication({
       communityId: target.id,
       userId: secondApplicant.id,
+      createdAt: new Date(now - 1000),
     })
 
     const first = await collectRankApplicationPage(createModerationSummaryScan(target.id), 1)
@@ -218,6 +222,7 @@ describe('moderator digest raw source pages', () => {
     await insertTestCommunityApplication({
       communityId: target.id,
       userId: lateApplicant.id,
+      createdAt: new Date(now),
     })
 
     const second = await collectRankApplicationPage(first.state, 1)
