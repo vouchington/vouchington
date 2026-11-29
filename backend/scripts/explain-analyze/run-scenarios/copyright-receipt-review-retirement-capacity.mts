@@ -19,7 +19,10 @@ import {
 
 const pageSize = DEFAULT_DATA_RETENTION_CONFIG.batch_size
 const oldReviewCount = pageSize * 2 + 1
-const recentReviewCount = pageSize * 8
+// Keep the 500 scattered targets below 1% of the corpus in the post-VACUUM capture.
+const receiptStride = 65
+const recentReviewCount = (oldReviewCount - 1) * (receiptStride - 1)
+const recentHoldCount = pageSize * 8
 const seedEpoch = Date.UTC(2000, 0, 1)
 const candidateBefore = new Date('2001-01-01T00:00:00Z')
 const pageQuery = 'pageCopyrightReceiptReviewRetirement'
@@ -51,12 +54,12 @@ async function capturePage(
     seededRows: {
       copyright_notice_email_intake_receipts: oldReviewCount + recentReviewCount,
       copyright_email_receipt_preservation_holds:
-        oldReviewCount - Math.floor(oldReviewCount / 4) + recentReviewCount,
+        oldReviewCount - Math.floor(oldReviewCount / 4) + recentHoldCount,
     },
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT', queryContains: pageQuery },
       { kind: 'queryBinds', token: 'ANY', queryContains: deleteQuery },
-      { kind: 'queryBinds', token: 'unnest', queryContains: retireQuery },
+      { kind: 'queryBinds', token: 'ANY', queryContains: retireQuery },
       {
         kind: 'usesIndexes',
         indexes: ['copyright_notice_email_intake_receipts_pkey'],
@@ -139,9 +142,11 @@ async function capturePage(
 export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<void> {
   const timestamp = seedEpoch + randomInt(86_400_000)
   const recentTimestamp = Date.now()
-  const candidates = makeOldCandidates(timestamp, oldReviewCount)
+  const candidates = makeOldCandidates(timestamp, oldReviewCount, receiptStride)
   const oldIds = candidates.map(candidate => candidate.id)
-  const recentIds = makeRecentIds(timestamp, oldReviewCount, recentReviewCount)
+  const recentIds = makeRecentIds(timestamp, oldReviewCount, receiptStride)
+  assert.equal(recentIds.length, recentReviewCount)
+  const recentWithHolds = recentIds.slice(0, recentHoldCount)
   const firstPage = candidates.filter(candidate => candidate.pageIndex === 0)
   const continuation = candidates.filter(candidate => candidate.pageIndex === 1)
   assert.equal(firstPage.length, pageSize)
@@ -152,8 +157,8 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
   )
   try {
     assert.equal(
-      (await seedHolds(candidates, recentIds, recentTimestamp, candidateBefore)).rowCount,
-      candidates.filter(candidate => candidate.holdId !== null).length + recentIds.length,
+      (await seedHolds(candidates, recentWithHolds, recentTimestamp, candidateBefore)).rowCount,
+      candidates.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
     )
     await write(
       '/* analyzeCopyrightReceiptReviewCapacity */ ANALYZE copyright_notice_email_intake_receipts, copyright_email_receipt_preservation_holds',

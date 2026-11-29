@@ -11,6 +11,7 @@ import { sweepCopyrightReceiptReviews } from './retention-receipt-reviews.mts'
 
 let oldReview: Date
 const retirementCutoff = new Date('1900-01-01T00:00:00.000Z')
+const dayMs = 86_400_000
 
 describe('mixed-outcome copyright receipt review retirement pages', () => {
   useCopyrightIntakeEnvironment()
@@ -25,17 +26,19 @@ describe('mixed-outcome copyright receipt review retirement pages', () => {
       reviewerId: reviewer.id,
       reviewedAt: oldReview,
     })
-    const deferredReviewedAt = new Date(oldReview.getTime() + 86_400_000)
+    const deferredReviewedAt = new Date(oldReview.getTime() + dayMs)
     const deferred = await seedCopyrightReceiptReview({
       reviewerId: reviewer.id,
       reviewedAt: deferredReviewedAt,
       erased: false,
     })
+    const beforeSweep = Date.now()
     const result = await sweepCopyrightReceiptReviews({
       now: retirementCutoff,
       batchSize: 2,
       maxBatches: 1,
     })
+    const afterSweep = Date.now()
     expect(result).toEqual({ scanned: 2, retired: 1, hasMore: true })
     expect(await readCopyrightReceiptReview(retirable.id)).toMatchObject({
       amazon_ses_message_id: retirable.sesMessageId,
@@ -56,6 +59,7 @@ describe('mixed-outcome copyright receipt review retirement pages', () => {
     expect(deferredCheckAt).toBeInstanceOf(Date)
     if (!(deferredCheckAt instanceof Date))
       throw new Error('Expected review_retirement_check_at Date')
-    expect(deferredCheckAt.getTime()).toBeGreaterThan(deferredReviewedAt.getTime())
+    expect(deferredCheckAt.getTime()).toBeGreaterThanOrEqual(beforeSweep + dayMs)
+    expect(deferredCheckAt.getTime()).toBeLessThanOrEqual(afterSweep + dayMs)
   })
 })

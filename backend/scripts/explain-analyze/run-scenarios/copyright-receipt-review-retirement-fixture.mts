@@ -5,7 +5,6 @@ import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 const slotStepMs = 60_000
-const oldStride = 5
 
 export function seedReviews(candidates: readonly Candidate[], recentIds: string[]) {
   const oldIds = candidates.map(candidate => candidate.id)
@@ -25,7 +24,7 @@ export function seedReviews(candidates: readonly Candidate[], recentIds: string[
     ORDER BY hashtext(id::text)`)
 }
 
-export function makeOldCandidates(timestamp: number, count: number) {
+export function makeOldCandidates(timestamp: number, count: number, oldStride: number) {
   const reviewedBaseMs = timestamp + count * oldStride * slotStepMs + 86_400_000
   const holdBaseMs = reviewedBaseMs + 86_400_000
   return Array.from({ length: count }, (_, index) => {
@@ -43,13 +42,12 @@ export function makeOldCandidates(timestamp: number, count: number) {
   })
 }
 
-export function makeRecentIds(timestamp: number, oldCount: number, recentCount: number) {
-  const totalSlots = oldCount + recentCount
+export function makeRecentIds(timestamp: number, oldCount: number, oldStride: number) {
+  const lastOldSlot = (oldCount - 1) * oldStride
   const ids: string[] = []
-  for (let slot = 0; slot < totalSlots && ids.length < recentCount; slot += 1) {
+  for (let slot = 1; slot < lastOldSlot; slot += 1) {
     if (slot % oldStride !== 0) ids.push(seedUuidAtTimestamp(timestamp + slot * slotStepMs, slot))
   }
-  assert.equal(ids.length, recentCount)
   return ids
 }
 

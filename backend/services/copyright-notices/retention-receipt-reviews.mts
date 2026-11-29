@@ -69,8 +69,6 @@ async function sweepReceiptReviewPage(
         )`)
     return rowCount ?? 0
   })
-  // The scalar subquery keeps unnest() from reading the constant array length in custom plans,
-  // preserving the Nested Loop primary-key lookup even when scattered page ids span the table.
   const { rows } = await transaction<{
     retired: boolean
   }>(sql`/* retireCopyrightReceiptReviewPage */
@@ -90,8 +88,7 @@ async function sweepReceiptReviewPage(
         CASE WHEN may_retire THEN '-infinity'::timestamptz ELSE CURRENT_TIMESTAMP + interval '1 day' END
       FROM fn_copyright_receipt_review_retirement_eligible(receipt.id) AS may_retire
     )
-    FROM unnest((SELECT ${ids}::uuid[])) AS candidate(id)
-    WHERE receipt.id = candidate.id
+    WHERE receipt.id = ANY(${ids}::uuid[])
     RETURNING receipt.review_decision IS NULL AS retired`)
   await transaction.commit()
   return { scanned: candidates.length, retired: rows.filter(row => row.retired).length }
