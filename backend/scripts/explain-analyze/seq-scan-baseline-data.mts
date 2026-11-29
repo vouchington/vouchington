@@ -25,9 +25,6 @@ export const BASELINE_FINGERPRINTS = [
   'mv-rss-feed-crawl-tiers-refresh|0|mv-rss-feed-crawl-tiers-refresh:force_generic_plan|force_generic_plan:topics',
   'mv-trending-communities-refresh|0|mv-trending-communities-refresh:force_custom_plan|force_custom_plan:community_post_reviews',
   'mv-trending-communities-refresh|0|mv-trending-communities-refresh:force_generic_plan|force_generic_plan:community_post_reviews',
-  // Hosted pair 45776788119, main-4 artifact 15097307795. Remove with #6551.
-  'topic-import-reference-resolution-at-cap|0|getTopicsByReferenceBatch:force_custom_plan|force_custom_plan:topic_aliases',
-  'topic-import-reference-resolution-at-cap|0|getTopicsByReferenceBatch:force_custom_plan|force_custom_plan:topics',
   'notifications-unread-summary|0|getUnreadNotificationsSummary:force_custom_plan|force_custom_plan:notifications',
   'notifications-unread-summary|0|getUnreadNotificationsSummary:force_generic_plan|force_generic_plan:notifications',
   // Hosted artifact 15034796173 repeated both custom RSS category write scans.
