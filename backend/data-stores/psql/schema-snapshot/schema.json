@@ -36583,7 +36583,7 @@
           "validated": true
         }
       },
-      "growth": "bounded",
+      "growth": "unbounded",
       "indexes": {
         "copyright_notice_email_reviewed_recommendations_pkey": {
           "accessMethod": "btree",
