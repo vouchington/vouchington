@@ -109,6 +109,19 @@ function evaluateExpectation(
     case 'singleLeaf':
       assertSingleLeaf(result, nodes, expectation.parent, expectation.key)
       return
+    case 'maxPartitionLeaves': {
+      if (
+        expectation.captureIndex !== undefined &&
+        result.capture_index !== expectation.captureIndex
+      )
+        return
+      const executed = getExecutingLeaves(result, nodes, expectation.parent)
+      if (executed.length > expectation.max)
+        throw new Error(
+          `${result.name} read ${executed.length} leaves of ${expectation.parent}; expected at most ${expectation.max}`,
+        )
+      return
+    }
     case 'maxFunctionCalls': {
       assertFunctionCallCap(result, expectation)
       return
@@ -127,15 +140,19 @@ function assertSingleLeaf(
   parent: string,
   key?: string,
 ): void {
-  const leaves = nodes
-    .filter(node => baseRelationName(node) === parent)
-    .map(node => stringFromUnknown(node['Relation Name'] ?? ''))
-  const executed = executingPartitionLeaves(
-    result.plan as Parameters<typeof executingPartitionLeaves>[0],
-    leaves,
-  )
+  const executed = getExecutingLeaves(result, nodes, parent)
   if ((key && !new RegExp(String.raw`\b${key}\b`).test(result.query_text)) || executed.length !== 1)
     throw new Error(
       `${result.name} must constrain ${parent}${key ? `.${key}` : ''} and execute exactly one partition leaf; observed [${executed.join(', ')}]`,
     )
+}
+
+function getExecutingLeaves(result: ExplainResult, nodes: readonly PlanNode[], parent: string) {
+  const leaves = nodes
+    .filter(node => baseRelationName(node) === parent)
+    .map(node => stringFromUnknown(node['Relation Name'] ?? ''))
+  return executingPartitionLeaves(
+    result.plan as Parameters<typeof executingPartitionLeaves>[0],
+    leaves,
+  )
 }

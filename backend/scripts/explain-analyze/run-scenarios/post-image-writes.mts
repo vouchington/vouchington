@@ -98,7 +98,10 @@ async function runReplaceImages() {
   assert.equal(before.length, pageSize)
   registerScenarioContract(scenario, {
     allowEmptyResult: true,
-    expectations: [{ kind: 'maxProcessedRows', relation: 'post_images', max: pageSize }],
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'post_images', max: pageSize },
+      { kind: 'maxInputRows', nodeType: 'Function Scan', max: pageSize, captureIndex: 1 },
+    ],
     forbidSequentialScans: ['post_images'],
   })
   let replayStarted = false
@@ -121,11 +124,8 @@ async function runReplaceImages() {
             }
           }),
         )
-        assertPostImagePlacementChange(
-          before,
-          placements,
-          replacement.map(row => row.image_id),
-        )
+        const replacementIds = replacement.map(row => row.image_id)
+        assertPostImagePlacementChange(before, placements, replacementIds)
         assert.deepEqual(await readPostImageRows(seedPostId), unrelated)
         assertCapturedImageWrites([deleteImagesStatement, insertImagesStatement])
       },

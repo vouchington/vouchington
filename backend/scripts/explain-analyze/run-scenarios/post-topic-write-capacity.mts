@@ -54,7 +54,10 @@ export async function runReviewRatingWriteCapacity(): Promise<void> {
   const scenario = 'post-review-ratings-write-at-cap'
   registerScenarioContract(scenario, {
     allowEmptyResult: true,
-    expectations: [{ kind: 'custom', name: 'reviewRatingWriteBufferBound' }],
+    expectations: [
+      { kind: 'custom', name: 'reviewRatingWriteBufferBound' },
+      { kind: 'maxInputRows', nodeType: 'Function Scan', max: reviewLimit },
+    ],
   })
   const ratings = Array.from({ length: reviewLimit }, (_, index) => ({
     topic_id: seedUuid(index, '04'),

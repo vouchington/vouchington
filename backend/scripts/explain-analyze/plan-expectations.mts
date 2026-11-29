@@ -18,6 +18,7 @@ export type PlanExpectation =
   | { kind: 'noSeqScan'; relation: string; queryContains?: string }
   | { kind: 'forbidCorrelatedAggregates' }
   | { kind: 'singleLeaf'; parent: string; key?: string }
+  | { kind: 'maxPartitionLeaves'; parent: string; max: number; captureIndex?: number }
   | { kind: 'maxFunctionCalls'; function: string; max: number }
   | { kind: 'custom'; name: string }
 
@@ -99,6 +100,7 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
     'noSeqScan',
     'forbidCorrelatedAggregates',
     'singleLeaf',
+    'maxPartitionLeaves',
     'maxFunctionCalls',
     'custom',
   ])

@@ -24,9 +24,10 @@ const seededAmounts = [10, 11]
 
 export async function runAiUsageRetentionCapacityScenario() {
   const scenario = 'ai-usage-retention-full-fold-page'
+  const records = 'ai_usage_records'
   const dates = [june, july, recent]
   const months = dates.map(date =>
-    buildMonthlyPartitionName('ai_usage_records', date.getUTCFullYear(), date.getUTCMonth() + 1),
+    buildMonthlyPartitionName(records, date.getUTCFullYear(), date.getUTCMonth() + 1),
   )
   const {
     rows: [reserved],
@@ -85,7 +86,7 @@ export async function runAiUsageRetentionCapacityScenario() {
     // The late shard owns these reserved months in the disposable EXPLAIN database.
     for (const date of dates) {
       await createMonthlyPartitions(setup, {
-        tables: [{ table: 'ai_usage_records', pastMonths: 0, futureMonths: 0 }],
+        tables: [{ table: records, pastMonths: 0, futureMonths: 0 }],
         baseDate: date,
       })
     }
@@ -96,7 +97,16 @@ export async function runAiUsageRetentionCapacityScenario() {
       ANALYZE ai_usage_records, ai_usage_provider_response_keys,
         ai_usage_community_monthly_rollups, ai_usage_global_monthly_rollups`)
     registerScenarioContract(scenario, {
-      expectations: [],
+      expectations: [
+        { kind: 'maxProcessedRows', relation: records, max: pageSize + 1, captureIndex: 0 },
+        { kind: 'maxProcessedRows', relation: records, max: 2 * pageSize, captureIndex: 1 },
+        {
+          kind: 'maxPartitionLeaves',
+          parent: records,
+          max: monthStarts.length,
+          captureIndex: 1,
+        },
+      ],
       seededRows: { ai_usage_records: AI_USAGE_TOTAL_RAW_ROWS + ids.length },
       crossPartition: {
         ai_usage_records:
