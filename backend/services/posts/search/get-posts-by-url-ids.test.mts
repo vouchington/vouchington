@@ -168,4 +168,39 @@ describe('get-posts-by-url-ids', () => {
     expect(result[aliasUrlId]?.toSorted()).toEqual([aliasPostId, canonicalPostId].toSorted())
     expect(result[canonicalUrlId]).toEqual([canonicalPostId])
   })
+
+  it('matches related-URL discussion posts on a canonical URL for an alias without leaking in reverse', async () => {
+    const user = await createTestUser()
+    const suffix = crypto.randomUUID()
+    const hostname = `canonical-rel-${suffix}.com`
+    const hostnameId = await insertTestUrlHostname({ hostname })
+    const canonicalUrlId = await insertTestUrl({ url: `https://${hostname}/original`, hostnameId })
+    const aliasUrlId = await insertTestUrl({
+      url: `https://${hostname}/alias`,
+      hostnameId,
+      canonicalUrlId,
+    })
+    const [canonicalDiscussionId, aliasDiscussionId] = await Promise.all([
+      insertTestPost({
+        title: 'Canonical related discussion',
+        slug: `canonical-related-discussion-${suffix}`,
+        createdById: user.id,
+        markdown: '',
+      }),
+      insertTestPost({
+        title: 'Alias related discussion',
+        slug: `alias-related-discussion-${suffix}`,
+        createdById: user.id,
+        markdown: '',
+      }),
+    ])
+    await createEntityRelationWithElection(canonicalDiscussionId, canonicalUrlId, user.id, 1)
+    await createEntityRelationWithElection(aliasDiscussionId, aliasUrlId, user.id, 1)
+
+    const result = await getPostIdsByUrlIds(null, [aliasUrlId, canonicalUrlId])
+    expect(result[aliasUrlId]?.toSorted()).toEqual(
+      [aliasDiscussionId, canonicalDiscussionId].toSorted(),
+    )
+    expect(result[canonicalUrlId]).toEqual([canonicalDiscussionId])
+  })
 })
