@@ -215,7 +215,7 @@ describe('listModerationReports target enrichment across all target types', () =
   })
 
   it('scopes counts to the active target FK column when synthetic rows share a UUID across tables', async () => {
-    // Independent UUIDv7 PKs across posts/users/url_hostnames/rss_feed_items do not coincide in practice;
+    // Independent UUIDv7 PKs generated in posts/users/url_hostnames/rss_feed_item_guids do not coincide in practice;
     // this guards the per-column matching behavior shared by listModerationReports and cursor validation.
     const reporter = await createTestUser()
     const sharedId = await insertTestPost({

@@ -12,7 +12,8 @@ const REPORT_TARGET_FK_COLUMNS = [
 /**
  * Count same-status reports on `r`'s active target FK via four guarded branches so Postgres
  * uses each target's index without probing the three inactive entity types.
- * `posts`, `users`, `url_hostnames`, and `rss_feed_items` generate independent UUIDv7 PKs.
+ * `posts`, `users`, `url_hostnames`, and `rss_feed_item_guids` (referenced by `rss_feed_items.id`)
+ * each generate independent UUIDv7 PKs.
  */
 export function appendTargetReportCountLateral(
   query: SQLStatement,
