@@ -67,7 +67,7 @@ async function restoreHnswSavepoint(executor: TransactionQuery): Promise<void> {
  * `plan_cache_mode = 'force_custom_plan'`.
  *
  * When given an active `TransactionQuery`, executes directly on the caller's connection and
- * transaction inside a read-only `SAVEPOINT` rolled back on exit so `plan_cache_mode` and the
+ * transaction inside a `SAVEPOINT` rolled back on exit so `plan_cache_mode` and the
  * `hnsw.*` settings do not persist to later queries in the caller's transaction. When given
  * pool-level `read` (default), `write`, or `query`, opens a short-lived transaction on the
  * corresponding pool (`readPool`, or `writePool` for `write`, `query`, or an active
