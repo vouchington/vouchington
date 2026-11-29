@@ -1,19 +1,11 @@
-import {
-  assertWhitelistedSqlIdentifier,
-  type PoolClient,
-  withTransactionOptions,
-  writePool,
-} from '@data-stores/psql'
-import { refreshRssFeedCrawlTiersInTransaction } from '@data-stores/psql/migration-runner/sync-rss-feed-fetch-state-tiers'
+import { assertWhitelistedSqlIdentifier, type PoolClient, writePool } from '@data-stores/psql'
+import { refreshMaterializedView } from '@data-stores/psql/migration-runner/refresh-materialized-view'
 
 const REFRESH_ADVISORY_LOCK_NAME = 'refresh-materialized-view'
-const REFRESH_CONTENTION_MESSAGE = 'Materialized view refresh contention; retryable'
-const MAX_CONTENTION_WAITS = 5
 
-// Same names as refreshMaterializedView. Production still rejects contention; tests wait.
+// These views use the shared advisory key in production. Tests wait for it.
 const REFRESHABLE_MATERIALIZED_VIEWS = new Set([
   'mv_referral_program_link_counts',
-  'mv_rss_feed_crawl_tiers',
   'mv_top_hashtags',
   'mv_platform_stats',
   'mv_trending_rss_feeds',
@@ -24,7 +16,7 @@ const REFRESHABLE_MATERIALIZED_VIEWS = new Set([
 ])
 
 /** Wait on the shared refresh key, run `fn` while holding it, then release it. */
-export async function withMaterializedViewRefreshLockHeldForTest<Result>(
+async function withMaterializedViewRefreshLockHeldForTest<Result>(
   fn: (client: PoolClient) => Promise<Result>,
 ): Promise<Result> {
   const client = await writePool.connect()
@@ -51,38 +43,16 @@ export async function withMaterializedViewRefreshLockHeldForTest<Result>(
   return result as Result
 }
 
-/** Returns true when `err` is the retryable advisory-lock contention error from a concurrent refresh. */
-export function isRefreshContentionError(err: unknown): boolean {
-  return err instanceof Error && err.message === REFRESH_CONTENTION_MESSAGE
-}
-
-/** Wait for a concurrent test holding the shared refresh advisory lock, then invoke `fn`. */
-export async function runWithoutRefreshContentionForTest<Result>(
-  fn: () => Promise<Result>,
-): Promise<Result> {
-  for (let attempt = 0; attempt < MAX_CONTENTION_WAITS; attempt += 1) {
-    try {
-      return await fn()
-    } catch (err) {
-      if (!isRefreshContentionError(err) || attempt === MAX_CONTENTION_WAITS - 1) throw err
-      // Block on PostgreSQL's lock queue until the concurrent holder releases the lock.
-      await withMaterializedViewRefreshLockHeldForTest(async () => {})
-    }
-  }
-  throw new Error('Unreachable contention wait loop exit')
-}
-
-/** Wait on the shared refresh key, then refresh one allowlisted view. */
 export async function refreshMaterializedViewForTest(viewName: string): Promise<void> {
+  if (viewName === 'mv_rss_feed_crawl_tiers') {
+    await refreshMaterializedView(viewName)
+    return
+  }
   const quotedView = quoteAllowedView(viewName)
   await withMaterializedViewRefreshLockHeldForTest(async client => {
-    if (viewName === 'mv_rss_feed_crawl_tiers') {
-      await withTransactionOptions({ client }, tx => refreshRssFeedCrawlTiersInTransaction(tx))
-    } else {
-      await client.query(
-        `/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY ${quotedView}`,
-      )
-    }
+    await client.query(
+      `/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY ${quotedView}`,
+    )
   })
 }
 
