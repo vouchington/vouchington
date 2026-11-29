@@ -42,7 +42,12 @@ async function captureRecoveryPage(options: {
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT' },
       ...(options.scenario === RECOVERY_CONTINUATION_SCENARIO
-        ? [{ kind: 'usesIndexes' as const, indexes: ['copyright_notice_submissions_pkey'] }]
+        ? [
+            {
+              kind: 'usesIndexes' as const,
+              indexes: ['idx_copyright_notice_submissions__unassessed'],
+            },
+          ]
         : []),
       {
         kind: 'maxProcessedRows',
@@ -168,8 +173,7 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       tag: 'first',
       seededRows: recovery.seededRows,
       expectedIds: recovery.unassessedSubmissionIds.slice(0, PAGE_SIZE),
-      // Page 1 walks the assessed prefix until https://github.com/vouchington/vouchington/issues/6812 adds a partial index.
-      maxSubmissions: 32_405,
+      maxSubmissions: 205,
     })
     await captureRecoveryPage({
       scenario: RECOVERY_CONTINUATION_SCENARIO,
@@ -177,18 +181,17 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       seededRows: recovery.seededRows,
       expectedIds: recovery.unassessedSubmissionIds.slice(PAGE_SIZE, PAGE_SIZE * 2),
       after: firstEndCursor,
-      maxSubmissions: 405,
+      maxSubmissions: 205,
     })
-    // Gates the documented non-interleaved trade-off: Arm 1 probes all 500 email-only rows on
-    // uq_copyright_notice_form_intakes__submission_id before stopping on the 110-row form stop
-    // at LIMIT 101, while Arm 2 reads 101 email links/receipts immediately.
+    // The sweep assesses 100 of the 500 email-only rows before EXPLAIN replays the candidate query.
+    // The replay probes the remaining email-only rows on its way to the next eligible form row.
     await captureRecoveryPage({
       scenario: RECOVERY_EMAIL_TAIL_SCENARIO,
       tag: 'email-tail',
       seededRows: recovery.seededRows,
       expectedIds: recovery.emailOnlyTailIds.slice(0, PAGE_SIZE),
       after: encodeCursor({ id: recovery.emailOnlyTailCursor }),
-      maxSubmissions: 702,
+      maxSubmissions: 502,
     })
   } finally {
     await recovery.cleanup()

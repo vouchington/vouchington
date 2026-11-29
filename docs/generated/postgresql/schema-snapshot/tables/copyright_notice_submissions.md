@@ -62,6 +62,7 @@ Not partitioned — growth: unbounded.
 - `idx_copyright_notice_submissions__pending_enforcement`: `CREATE INDEX idx_copyright_notice_submissions__pending_enforcement ON public.copyright_notice_submissions USING btree (current_assessment_identity_id) WHERE ((kind = 'notice'::copyright_notice_submission_kinds) AND (current_assessment_identity_id IS NOT NULL) AND current_assessment_is_substantially_compliant)`
 - `idx_copyright_notice_submissions__staff_review_kinds`: `CREATE INDEX idx_copyright_notice_submissions__staff_review_kinds ON public.copyright_notice_submissions USING btree (kind) WHERE (kind = ANY (ARRAY['appeal'::copyright_notice_submission_kinds, 'counter_notice'::copyright_notice_submission_kinds, 'court_or_ccb_hold'::copyright_notice_submission_kinds]))`
 - `idx_copyright_notice_submissions__submitted_by`: `CREATE INDEX idx_copyright_notice_submissions__submitted_by ON public.copyright_notice_submissions USING btree (submitted_by_id) WHERE (submitted_by_id IS NOT NULL)`
+- `idx_copyright_notice_submissions__unassessed`: `CREATE INDEX idx_copyright_notice_submissions__unassessed ON public.copyright_notice_submissions USING btree (id) WHERE (current_assessment_identity_id IS NULL)`
 
 **Triggers:**
 
