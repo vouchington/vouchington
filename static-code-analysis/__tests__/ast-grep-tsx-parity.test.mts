@@ -86,10 +86,10 @@ describe('no-sql-in-backend-tests shrinking ignores list', () => {
   // 2 helper globs + 6 package self-tests.
   // Exact count so removing an entry requires lowering this number in the same PR.
   const EXPECTED_TOTAL_IGNORES = 8
-  // 27 synthetic ExplainResult/probe fixtures in backend/scripts/explain-analyze +
+  // 26 synthetic ExplainResult/probe fixtures in backend/scripts/explain-analyze +
   // 3 DDL-invariant parser fixtures in backend/data-stores/psql/config-driven/__tests__ +
   // 1 synthetic view definition in backend/data-stores/psql/__tests__/schema-snapshot-verification.test.mts.
-  const EXPECTED_INLINE_IGNORES = 31
+  const EXPECTED_INLINE_IGNORES = 30
   // Bare `ast-grep-ignore` (without a `: <rule-id>` list) suppresses every rule, including this one.
   const EXPECTED_BARE_INLINE_IGNORES = 0
 
