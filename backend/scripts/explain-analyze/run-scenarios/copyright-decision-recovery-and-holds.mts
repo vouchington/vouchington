@@ -10,7 +10,6 @@ import { seedCopyrightDecisionRecovery } from '../seed-data/copyright-decision-r
 import { seedCopyrightLateHoldRestrictions } from '../seed-data/copyright-late-hold-restrictions.mts'
 
 const PAGE_SIZE = 100
-const RECOVERY_ROW_CEILING = 110
 const HOLDS_SCENARIO = 'copyright-late-hold-restrictions-at-cap'
 const RECOVERY_FIRST_SCENARIO = 'copyright-decision-assessment-recovery-first'
 const RECOVERY_CONTINUATION_SCENARIO = 'copyright-decision-assessment-recovery-continuation'
@@ -35,6 +34,9 @@ async function captureRecoveryPage(options: {
   after?: string
   maxSubmissions: number
 }): Promise<string> {
+  const emailTail = options.scenario === RECOVERY_EMAIL_TAIL_SCENARIO
+  const emailRows = emailTail ? 101 : 51
+  // Summing EXPLAIN's per-loop averages can yield fractional work estimates.
   registerScenarioContract(options.scenario, {
     seededRows: options.seededRows,
     expectations: [
@@ -50,24 +52,24 @@ async function captureRecoveryPage(options: {
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_form_intakes',
-        max: RECOVERY_ROW_CEILING,
+        max: emailTail ? 0 : 51.5,
       },
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_form_intake_reviews',
-        max: RECOVERY_ROW_CEILING,
+        max: emailTail ? 1 : 52,
       },
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intake_notice_links',
-        max: RECOVERY_ROW_CEILING,
+        max: emailRows,
       },
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intake_receipts',
-        max: RECOVERY_ROW_CEILING,
+        max: emailRows,
       },
-      { kind: 'maxInputRows', nodeType: 'Sort', max: RECOVERY_ROW_CEILING },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: emailTail ? 0 : 51.5 },
       { kind: 'noSeqScan', relation: 'copyright_notice_form_intakes' },
       { kind: 'noSeqScan', relation: 'copyright_notice_form_intake_reviews' },
       { kind: 'noSeqScan', relation: 'copyright_notice_email_intake_notice_links' },
@@ -112,7 +114,7 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
         { kind: 'maxProcessedRows', relation: 'copyright_restrictions', max: 1_450 },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_targets', max: 120 },
+        { kind: 'maxProcessedRows', relation: 'copyright_notice_targets', max: 50 },
         { kind: 'noSeqScan', relation: 'copyright_notice_targets' },
         {
           kind: 'usesIndexes',
@@ -167,7 +169,7 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       seededRows: recovery.seededRows,
       expectedIds: recovery.unassessedSubmissionIds.slice(0, PAGE_SIZE),
       // Page 1 walks the assessed prefix until https://github.com/vouchington/vouchington/issues/6812 adds a partial index.
-      maxSubmissions: 35_000,
+      maxSubmissions: 32_405,
     })
     await captureRecoveryPage({
       scenario: RECOVERY_CONTINUATION_SCENARIO,
@@ -175,7 +177,7 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       seededRows: recovery.seededRows,
       expectedIds: recovery.unassessedSubmissionIds.slice(PAGE_SIZE, PAGE_SIZE * 2),
       after: firstEndCursor,
-      maxSubmissions: 500,
+      maxSubmissions: 405,
     })
     // Gates the documented non-interleaved trade-off: Arm 1 probes all 500 email-only rows on
     // uq_copyright_notice_form_intakes__submission_id before stopping on the 110-row form stop
@@ -186,7 +188,7 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       seededRows: recovery.seededRows,
       expectedIds: recovery.emailOnlyTailIds.slice(0, PAGE_SIZE),
       after: encodeCursor({ id: recovery.emailOnlyTailCursor }),
-      maxSubmissions: 900,
+      maxSubmissions: 702,
     })
   } finally {
     await recovery.cleanup()

@@ -8,12 +8,43 @@ import { appendTestCopyrightNoticeSubmission } from '@voucha/test-helpers/copyri
 import { createTestCopyrightFormIntakeReview } from '@voucha/test-helpers/data-stores/psql/copyright-form-reviews'
 import { encodeUuidCursorBefore } from '@voucha/test-helpers/modules/pagination/uuid-cursors'
 import { createCopyrightFormFixture } from '@voucha/test-helpers/copyright-route-fixtures'
+import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
+import { createSignedInCopyrightForm } from '@voucha/test-helpers/services/copyright-notices/screened-form'
 import { createCopyrightFormIntake } from './form-intakes.mts'
 import { recoverMissingDecisionAssessments } from './enforcement-recovery.mts'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { appendTestCopyrightAssessmentWhileRecoveryWaits } from '@voucha/test-helpers/copyright-recovery-concurrency'
 
 describe('durable copyright decision recovery', () => {
+  it('orders the limited review lookups and records the approved email reviewer', async () => {
+    const [{ intake }, formReviewer, emailReviewer] = await Promise.all([
+      createSignedInCopyrightForm(),
+      createTestUser({ extraRoles: ['moderator'] }),
+      createTestUser({ extraRoles: ['moderator'] }),
+    ])
+    await createTestCopyrightFormIntakeReview({
+      intakeId: intake.id,
+      moderatorId: formReviewer.id,
+      is_accepted: true,
+    })
+    await attachApprovedCopyrightEmailRootToNotice(intake.copyright_notice_id, emailReviewer.id)
+
+    const submissionId = intake.copyright_notice_submission_id
+    const { result, queries } = await withCapturedTestQueries(() =>
+      recoverMissingDecisionAssessments({ ids: [submissionId], limit: 1 }),
+    )
+    expect(result.results).toEqual([submissionId])
+    const aggregate = await getCopyrightNoticePrivateAggregate(intake.copyright_notice_id)
+    expect(aggregate?.assessments.map(row => row.assessed_by_id)).toEqual([emailReviewer.id])
+
+    // Each intake can have only one review, so persisted state cannot expose missing ordering.
+    const candidate = queries.find(({ text }) =>
+      text.startsWith('/* recoverMissingCopyrightDecisionAssessments */'),
+    )
+    expect(candidate?.text).toMatch(/ORDER BY review\.id(?: ASC)?\s+LIMIT 1/)
+    expect(candidate?.text).toMatch(/ORDER BY receipt\.id(?: ASC)?\s+LIMIT 1/)
+  })
+
   it('mutates only one page and resumes after the recovered submission without replaying it', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const submissionIds: string[] = []
