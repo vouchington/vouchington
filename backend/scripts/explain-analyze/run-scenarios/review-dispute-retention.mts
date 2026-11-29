@@ -68,7 +68,15 @@ export async function runReviewDisputeRetentionScenario(): Promise<void> {
       'deleteOldReviewDisputeResolutionRunBatch',
       { afterCapture: () => insertRuns(disputeId, ids.slice(0, PAGE_SIZE)) },
     )
-    await captureDisputeLifecycleRead(disputeId)
+    const otherDisputeIds = await seedDisputeLifecycleNoise(disputeId)
+    try {
+      await captureDisputeLifecycleRead(disputeId)
+    } finally {
+      await write(
+        '/* cleanupDisputeLifecycleNoise */ DELETE FROM review_disputes WHERE id = ANY($1::uuid[])',
+        [otherDisputeIds],
+      )
+    }
   } finally {
     await write(
       '/* cleanupReviewDisputeRetention:dispute */ DELETE FROM review_disputes WHERE id = $1::uuid',
@@ -91,10 +99,11 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
      VALUES ($1::uuid, 'approve') RETURNING id`,
     [disputeId],
   )
-  await write('/* analyzeDisputeLifecycleHistory */ ANALYZE review_dispute_lifecycle_changes')
+  await write(
+    '/* vacuumDisputeLifecycleHistory */ VACUUM (ANALYZE) review_dispute_lifecycle_changes',
+  )
   const scenario = 'review-dispute-current-lifecycle-change'
   registerScenarioContract(scenario, {
-    seededRows: { review_dispute_lifecycle_changes: COHORT_SIZE + 1 },
     expectations: [
       { kind: 'usesIndexes', indexes: ['idx_review_dispute_lifecycle_changes__dispute_created'] },
       { kind: 'maxProcessedRows', relation: 'review_dispute_lifecycle_changes', max: 1 },
@@ -109,6 +118,29 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
     undefined,
     'getReviewDisputeById',
   )
+}
+
+async function seedDisputeLifecycleNoise(disputeId: string): Promise<string[]> {
+  const { rows } = await write<{ id: string }>(
+    `/* seedDisputeLifecycleNoise */
+     WITH other_disputes AS (
+       INSERT INTO review_disputes (
+         post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text,
+         resolved_at, resolution_action
+       )
+       SELECT post_id, topic_id, disputed_rating, disputant_user_id, 'other', 'EXPLAIN noise',
+         now(), 'dismiss'
+       FROM review_disputes CROSS JOIN generate_series(1, 30)
+       WHERE id = $1::uuid
+       RETURNING id
+     ), other_history AS (
+       INSERT INTO review_dispute_lifecycle_changes (review_dispute_id, change_type)
+       SELECT id, 'edit' FROM other_disputes CROSS JOIN generate_series(1, 100)
+     )
+     SELECT id FROM other_disputes`,
+    [disputeId],
+  )
+  return rows.map(row => row.id)
 }
 
 async function insertRuns(disputeId: string, ids: readonly string[]): Promise<void> {

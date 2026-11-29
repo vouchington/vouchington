@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { buildMembershipChangesInsert } from '@services/memberships/membership-change-statements'
 import { buildMembershipEntitlementEffectsInsert } from '@services/memberships/entitlement-effects'
-import { getLatestMembershipByUserId } from '@services/memberships/get-by-id'
 import { seedUuid } from '../seed-data/common.mts'
 import { runAndCapture } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -167,10 +166,11 @@ export async function runMembershipChangeScenarios(): Promise<void> {
   await runAndCapture(
     'membership-current-audit-change',
     async () => {
-      const membership = await getLatestMembershipByUserId(userIds[1]!)
-      assert.equal(membership?.latest_change_id, changeIds[2])
+      const { rows } = await read<{ latest_change_id: string }>(sql`/* getMembershipAuditChange */
+        SELECT latest_change_id FROM view_memberships WHERE id = ${membershipIds[1]}::uuid`)
+      assert.equal(rows[0]?.latest_change_id, changeIds[2])
     },
     undefined,
-    'getLatestMembershipByUserId',
+    'getMembershipAuditChange',
   )
 }
