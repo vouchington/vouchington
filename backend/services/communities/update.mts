@@ -37,10 +37,10 @@ export async function updateCommunity(
   const updateStatement = communityUpdateReturning(
     sql`/* updateCommunity */`,
     buildCommunityUpdateStatement(communityId, input),
+    { includePriorPublication: true },
   )
   const run = (query: TransactionQuery) =>
     updateCommunityInTransaction({
-      community,
       communityId,
       actorUserId: currentUser.id,
       update: input,
