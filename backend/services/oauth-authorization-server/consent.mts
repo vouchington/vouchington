@@ -26,18 +26,24 @@ export async function decideOAuthAuthorizationRequest(
 ): Promise<{ redirect_uri: string }> {
   assertOAuthMfaTimestamp(mfaVerifiedAt)
   await using query = await beginTransaction()
-  const request = await lockAuthorizationRequest(userId, requestId, browserBindingHash, query)
+  const request = await readAuthorizationRequestForDecision(
+    userId,
+    requestId,
+    browserBindingHash,
+    query,
+  )
   if (!request) {
     throw new OAuthProtocolError('access_denied', 'authorization request is unavailable', 403)
   }
   assertOAuthClientMayAuthorizeResource(request, request.resource)
-  if (
+  const denied =
     decision === 'deny' ||
     (['admin', 'legal'].includes(findOAuthProtectedResource(request.resource)?.audience ?? '') &&
       mfaVerifiedAt === undefined) ||
     !(await mayUserAuthorizeOAuthResource(request.user_id, request.resource, query))
-  ) {
-    await denyAuthorizationRequest(request, query)
+  await updateAuthorizationRequestDecision(request.id, denied, query)
+  if (denied) {
+    await insertConsentDecision(request, 'deny', null, query)
     await query.commit()
     return {
       redirect_uri: buildAuthorizationResponseUrl(
@@ -57,17 +63,23 @@ export async function decideOAuthAuthorizationRequest(
     ),
   }
 }
-async function denyAuthorizationRequest(
-  request: AuthorizationRequestRow,
+async function updateAuthorizationRequestDecision(
+  requestId: string,
+  denied: boolean,
   query: TransactionQuery,
 ): Promise<void> {
-  await insertConsentDecision(request, 'deny', null, query)
-  await query(
-    `/* denyAuthorizationRequest */ UPDATE oauth_authorization_requests
-     SET denied_at = CURRENT_TIMESTAMP
-     WHERE id = $1`,
-    [request.id],
+  const { rowCount } = await query(
+    `/* updateAuthorizationRequestDecision */ UPDATE oauth_authorization_requests
+     SET approved_at = CASE WHEN NOT $2::boolean THEN CURRENT_TIMESTAMP END,
+         denied_at = CASE WHEN $2::boolean THEN CURRENT_TIMESTAMP END
+     WHERE id = $1
+       AND approved_at IS NULL
+       AND denied_at IS NULL
+       AND expires_at > CURRENT_TIMESTAMP`,
+    [requestId, denied],
   )
+  if (rowCount === 0)
+    throw new OAuthProtocolError('access_denied', 'authorization request is unavailable', 403)
 }
 async function approveAuthorizationRequest(
   request: AuthorizationRequestRow,
@@ -75,7 +87,9 @@ async function approveAuthorizationRequest(
   mfaVerifiedAt: number | undefined,
 ): Promise<string> {
   const grantId = await recordAuthorizationApproval(request, query, mfaVerifiedAt)
-  return issueAuthorizationCode(request, grantId, query)
+  const rawCode = generateOpaqueToken('voucha_code_')
+  await insertAuthorizationCode(request, grantId, rawCode, query)
+  return rawCode
 }
 async function recordAuthorizationApproval(
   request: AuthorizationRequestRow,
@@ -86,22 +100,6 @@ async function recordAuthorizationApproval(
   await insertConsentDecision(request, 'approve', grantId, query)
   return grantId
 }
-async function issueAuthorizationCode(
-  request: AuthorizationRequestRow,
-  grantId: string,
-  query: TransactionQuery,
-): Promise<string> {
-  const rawCode = generateOpaqueToken('voucha_code_')
-  await insertAuthorizationCode(request, grantId, rawCode, query)
-  await query(
-    `/* issueAuthorizationCode */ UPDATE oauth_authorization_requests
-     SET approved_at = CURRENT_TIMESTAMP
-     WHERE id = $1`,
-    [request.id],
-  )
-  return rawCode
-}
-
 async function insertAuthorizationCode(
   request: AuthorizationRequestRow,
   grantId: string,
@@ -147,15 +145,14 @@ async function insertConsentDecision(
   )
 }
 
-async function lockAuthorizationRequest(
+async function readAuthorizationRequestForDecision(
   userId: string,
   requestId: string,
   browserBindingHash: string,
   query: TransactionQuery,
 ): Promise<AuthorizationRequestRow | null> {
   const result = await query<AuthorizationRequestRow>(
-    // lock-reason: prevents: issuing a code or recording a second decision from the same pending request; writer: concurrent consent approval or denial.
-    `/* lockAuthorizationRequest */ SELECT request.id, request.client_id, request.user_id, request.redirect_uri, request.client_state,
+    `/* readAuthorizationRequestForDecision */ SELECT request.id, request.client_id, request.user_id, request.redirect_uri, request.client_state,
        request.resource, request.scopes::text[] AS scopes, request.code_challenge, client.owner_user_id,
        client.scopes::text[] AS client_scopes, client.redirect_uris, client.metadata_url
      FROM oauth_authorization_requests AS request
@@ -171,8 +168,7 @@ async function lockAuthorizationRequest(
        AND NOT EXISTS (SELECT 1 FROM user_suspensions WHERE user_id = request.user_id AND lifted_at IS NULL)
        AND (client.owner_user_id IS NULL OR EXISTS (
          SELECT 1 FROM users WHERE users.id = client.owner_user_id AND users.deleted_at IS NULL
-       ))
-     FOR UPDATE OF request`,
+       ))`,
     [requestId, userId, browserBindingHash],
   )
   const request = result.rows[0]
