@@ -33,16 +33,13 @@ export function pendingCopyrightEnforcementSql(
   )`
   const targetJoin =
     targetScope === 'any'
-      ? ''
-      : `JOIN copyright_notice_targets target ON target.copyright_notice_id = submission.copyright_notice_id`
-  const targetFilter =
-    targetScope === 'any'
-      ? ` AND EXISTS (
-        SELECT 1 FROM copyright_notice_targets target
+      ? `JOIN LATERAL (
+        SELECT target.id FROM copyright_notice_targets target
         WHERE target.copyright_notice_id = submission.copyright_notice_id
           AND ${unrestrictedTarget}
-      )`
-      : ` AND ${unrestrictedTarget}`
+        LIMIT 1
+      ) target ON true`
+      : `JOIN copyright_notice_targets target ON target.copyright_notice_id = submission.copyright_notice_id`
   return sql``
     .append(`SELECT ${select}
     FROM copyright_notice_submissions submission
@@ -58,6 +55,17 @@ export function pendingCopyrightEnforcementSql(
     WHERE submission.kind = 'notice'
       AND assessment.id IS NOT NULL
       AND assessment.is_substantially_compliant
+      AND (`)
+    .append(
+      // Evaluate the cheap on-period window before the 9-table screening SQL function and
+      // claimant-suspension subquery so pre-window automated notices short-circuit early.
+      sql`${automaticScope === 'all'}::boolean OR NOT (`.append(automatedAssessmentSql())
+        .append(sql`) OR (
+        ${since}::timestamptz IS NOT NULL
+        AND submission.received_at >= ${since}::timestamptz
+      ))`),
+    )
+    .append(`
       AND (assessment.copyright_notice_form_screening_id IS NULL OR
         fn_current_copyright_form_screening(submission.id, assessment.copyright_notice_form_screening_id))
       AND NOT EXISTS (
@@ -70,20 +78,16 @@ export function pendingCopyrightEnforcementSql(
       )
       AND NOT `)
     .append(territorialAssessmentRevokedSql())
-    .append(targetFilter)
+    .append(targetScope === 'all' ? ` AND ${unrestrictedTarget}` : '')
     .append(sql` AND (`)
     .append(
       sql`${automaticScope === 'all'}::boolean OR NOT (`.append(automatedAssessmentSql())
-        .append(sql`) OR (
-        ${since}::timestamptz IS NOT NULL
-        AND submission.received_at >= ${since}::timestamptz
-        AND NOT EXISTS (
-          SELECT 1
-          FROM copyright_notices claimed_notice
-          JOIN user_suspensions suspension
-            ON suspension.user_id = claimed_notice.claimant_user_id AND suspension.lifted_at IS NULL
-          WHERE claimed_notice.id = submission.copyright_notice_id
-        )
+        .append(sql`) OR NOT EXISTS (
+        SELECT 1
+        FROM copyright_notices claimed_notice
+        JOIN user_suspensions suspension
+          ON suspension.user_id = claimed_notice.claimant_user_id AND suspension.lifted_at IS NULL
+        WHERE claimed_notice.id = submission.copyright_notice_id
       ))`),
     )
 }

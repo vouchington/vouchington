@@ -7,7 +7,10 @@ import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedCopyrightPendingEnforcement } from '../seed-data/copyright-pending-enforcement.mts'
+import {
+  PENDING_ENFORCEMENT_DECOYS,
+  seedCopyrightPendingEnforcement,
+} from '../seed-data/copyright-pending-enforcement.mts'
 
 const operation = 'searchPendingCopyrightEnforcementAssessmentIds'
 
@@ -43,14 +46,23 @@ export async function runCopyrightPendingEnforcementScenarios() {
             indexes: ['idx_copyright_notice_submissions__pending_enforcement'],
             noSort: true,
           },
-          // The partial index excludes non-compliant notices; the first page crosses the two
-          // remaining compliant decoy populations (before-since and superseded screening).
+          // The partial index excludes the non-compliant decoy cohort; the first page crosses the
+          // two remaining compliant decoy cohorts (before-since and superseded screening) plus
+          // limit + 1 rows.
           {
             kind: 'maxProcessedRows',
             relation: 'copyright_notice_submissions',
-            max: index === 0 ? 1101 : 101,
+            max: index === 0 ? 2 * PENDING_ENFORCEMENT_DECOYS + limit + 1 : limit + 1,
+          },
+          // Evaluating received_at >= since before fn_current_copyright_form_screening skips the
+          // before-since cohort, leaving only the superseded-screening decoys plus limit + 1 rows.
+          {
+            kind: 'maxFunctionCalls',
+            function: 'fn_current_copyright_form_screening',
+            max: index === 0 ? PENDING_ENFORCEMENT_DECOYS + limit + 1 : limit + 1,
           },
           { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
+          { kind: 'custom', name: 'copyrightPendingEnforcementBuffers' },
         ],
       })
       await runAndCapture(

@@ -791,7 +791,6 @@ CREATE INDEX idx_copyright_notice_submissions__current_assessment_global
   WHERE current_assessment_identity_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_submissions__pending_enforcement
   ON copyright_notice_submissions(current_assessment_identity_id)
-  INCLUDE (id, copyright_notice_id, received_at, current_assessment_form_screening_id, current_assessed_by_id)
   WHERE kind = 'notice'
     AND current_assessment_identity_id IS NOT NULL
     AND current_assessment_is_substantially_compliant;
