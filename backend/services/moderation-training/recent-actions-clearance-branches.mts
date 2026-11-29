@@ -1,37 +1,17 @@
 import sql from 'sql-template-strings'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 
-type ClearanceAutomodSource = 'openai_omni' | 'spam_detection'
-
-function clearanceSourceLiteral(source: ClearanceAutomodSource) {
-  return source === 'openai_omni' ? sql`'openai_omni'` : sql`'spam_detection'`
-}
-
+// Disposition evidence is non-null. Testing it in the feedback joins keeps their probes
+// after the disposition check, so they only run for qualifying actions.
 export function clearanceRejectionAutomodBranch(communityId: string, windowHours: number) {
-  return clearanceAutomodBranch('openai_omni', communityId, windowHours)
+  return clearanceRejectionSelect().append(clearanceRejectionFrom(communityId, windowHours))
 }
 
-export function spamDetectionAutomodBranch(communityId: string, windowHours: number) {
-  return clearanceAutomodBranch('spam_detection', communityId, windowHours)
-}
-
-function clearanceAutomodBranch(
-  source: ClearanceAutomodSource,
-  communityId: string,
-  windowHours: number,
-) {
-  return clearanceSelect(source).append(clearanceFrom(source, communityId, windowHours))
-}
-
-function clearanceSelect(source: ClearanceAutomodSource) {
+function clearanceRejectionSelect() {
   return sql`
       SELECT
-        `
-    .append(source === 'openai_omni' ? sql`'openai_omni:'` : sql`'spam_detection:'`)
-    .append(sql` || p.id::text || ':' || encode(version.content_sha256, 'hex') AS source_key,
-        `)
-    .append(clearanceSourceLiteral(source))
-    .append(sql`::moderation_training_source_types AS source_type,
+        'openai_omni:' || p.id::text || ':' || encode(version.content_sha256, 'hex') AS source_key,
+        'openai_omni'::moderation_training_source_types AS source_type,
         p.id AS post_id,
         p.community_id AS community_id,
         NULL::uuid AS agent_moderation_id,
@@ -45,22 +25,16 @@ function clearanceSelect(source: ClearanceAutomodSource) {
         p.post_type,
         p.root_post_id,
         p.created_at,
-        p.rejected_at AS action_at,`)
-    .append(
-      source === 'openai_omni'
-        ? sql`
-        NULL::double precision AS confidence_score,`
-        : sql`
-        NULLIF(disposition.evidence->>'composite_score', '')::double precision AS confidence_score,`,
-    ).append(sql`
+        p.rejected_at AS action_at,
+        NULL::double precision AS confidence_score,
         TRUE AS is_flagged,
         '[]'::jsonb AS categories,
         disposition.evidence AS model_output,
         'rejected'::text AS current_state,
-        latest_feedback.label AS feedback_label`)
+        latest_feedback.label AS feedback_label`
 }
 
-function clearanceFrom(source: ClearanceAutomodSource, communityId: string, windowHours: number) {
+function clearanceRejectionFrom(communityId: string, windowHours: number) {
   return sql`
       FROM posts p
       JOIN post_moderation_versions version
@@ -72,25 +46,21 @@ function clearanceFrom(source: ClearanceAutomodSource, communityId: string, wind
         FROM (
           SELECT disposition, evidence
           FROM post_moderation_dispositions
-          WHERE version_id = version.id AND source = `
-    .append(clearanceSourceLiteral(source))
-    .append(sql`
+          WHERE version_id = version.id AND source = 'openai_omni'
           ORDER BY id DESC LIMIT 1
         ) latest
         WHERE latest.disposition IN ('review', 'reject')
       ) disposition ON true
       LEFT JOIN moderation_training_feedbacks latest_feedback
-        ON latest_feedback.source_type = `)
-    .append(clearanceSourceLiteral(source))
-    .append(sql`
+        ON disposition.evidence IS NOT NULL
+       AND latest_feedback.source_type = 'openai_omni'
        AND latest_feedback.event_type = 'automod_reviewed'
        AND latest_feedback.post_id = p.id
        AND latest_feedback.input_sha256 = version.content_sha256
        AND NOT EXISTS (
          SELECT 1
          FROM moderation_training_feedbacks newer_mtf
-         WHERE newer_mtf.source_type = `)
-    .append(clearanceSourceLiteral(source)).append(sql`
+         WHERE newer_mtf.source_type = 'openai_omni'
            AND newer_mtf.event_type = 'automod_reviewed'
            AND newer_mtf.post_id = latest_feedback.post_id
            AND newer_mtf.input_sha256 = latest_feedback.input_sha256
@@ -99,5 +69,74 @@ function clearanceFrom(source: ClearanceAutomodSource, communityId: string, wind
       WHERE p.community_id = ${communityId}
         AND p.deleted_at IS NULL
         AND p.rejected_at IS NOT NULL
-        AND p.rejected_at >= NOW() - (${windowHours}::text || ' hours')::interval`)
+        AND p.rejected_at >= NOW() - (${windowHours}::text || ' hours')::interval`
+}
+
+export function spamDetectionAutomodBranch(communityId: string, windowHours: number) {
+  return spamDetectionSelect().append(spamDetectionFrom(communityId, windowHours))
+}
+
+function spamDetectionSelect() {
+  return sql`
+      SELECT
+        'spam_detection:' || p.id::text || ':' || encode(version.content_sha256, 'hex') AS source_key,
+        'spam_detection'::moderation_training_source_types AS source_type,
+        p.id AS post_id,
+        p.community_id AS community_id,
+        NULL::uuid AS agent_moderation_id,
+        version.content_sha256 AS input_sha256,
+        NULL::text AS moderator_slug,
+        COALESCE(NULLIF(BTRIM(p.title), ''), 'Untitled post') AS title,
+        NULLIF(BTRIM(p.title), '') AS authored_title,
+        p.declared_language,
+        p.lingua_rs_detected_language,
+        LEFT(p.markdown, 500) AS markdown_preview,
+        p.post_type,
+        p.root_post_id,
+        p.created_at,
+        p.rejected_at AS action_at,
+        NULLIF(disposition.evidence->>'composite_score', '')::double precision AS confidence_score,
+        TRUE AS is_flagged,
+        '[]'::jsonb AS categories,
+        disposition.evidence AS model_output,
+        'rejected'::text AS current_state,
+        latest_feedback.label AS feedback_label`
+}
+
+function spamDetectionFrom(communityId: string, windowHours: number) {
+  return sql`
+      FROM posts p
+      JOIN post_moderation_versions version
+        ON version.post_id = p.id
+       AND version.content_sha256 = p.llm_moderation_content_sha256
+       AND version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
+      JOIN LATERAL (
+        SELECT evidence
+        FROM (
+          SELECT disposition, evidence
+          FROM post_moderation_dispositions
+          WHERE version_id = version.id AND source = 'spam_detection'
+          ORDER BY id DESC LIMIT 1
+        ) latest
+        WHERE latest.disposition IN ('review', 'reject')
+      ) disposition ON true
+      LEFT JOIN moderation_training_feedbacks latest_feedback
+        ON disposition.evidence IS NOT NULL
+       AND latest_feedback.source_type = 'spam_detection'
+       AND latest_feedback.event_type = 'automod_reviewed'
+       AND latest_feedback.post_id = p.id
+       AND latest_feedback.input_sha256 = version.content_sha256
+       AND NOT EXISTS (
+         SELECT 1
+         FROM moderation_training_feedbacks newer_mtf
+         WHERE newer_mtf.source_type = 'spam_detection'
+           AND newer_mtf.event_type = 'automod_reviewed'
+           AND newer_mtf.post_id = latest_feedback.post_id
+           AND newer_mtf.input_sha256 = latest_feedback.input_sha256
+           AND newer_mtf.id > latest_feedback.id
+       )
+      WHERE p.community_id = ${communityId}
+        AND p.deleted_at IS NULL
+        AND p.rejected_at IS NOT NULL
+        AND p.rejected_at >= NOW() - (${windowHours}::text || ' hours')::interval`
 }

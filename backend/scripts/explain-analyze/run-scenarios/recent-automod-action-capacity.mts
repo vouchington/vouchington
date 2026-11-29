@@ -40,8 +40,7 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
       },
       // Keyed latest-feedback anti-join visits feedbacks at most twice per active branch on small
       // tables (or via idx_moderation_training_feedbacks__post_id at scale), keeps moderator_agents
-      // at <= 1 row when agentSlug is unset (0 in historical_false_positives; at most a 1-row
-      // Hash Join probe short-circuit in agentModerationAutomodBranch), and avoids posts seq scans.
+      // at <= 1 row in this clearance-only fixture, and avoids posts seq scans.
       expectations: [
         ...[4, 4, 4, 4].map((branchScans, captureIndex) => ({
           kind: 'maxProcessedRows' as const,

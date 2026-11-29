@@ -27,7 +27,12 @@ export async function searchRecentAutomodActions(
       `.append(baseQuery).append(sql`
     )
     SELECT
-      paged.*,
+      paged.source_key, paged.source_type, paged.post_id, paged.community_id,
+      paged.agent_moderation_id, paged.input_sha256, paged.moderator_slug, paged.title,
+      paged.authored_title, paged.declared_language, paged.lingua_rs_detected_language,
+      paged.markdown_preview, paged.post_type, paged.root_post_id, paged.created_at,
+      paged.action_at, paged.confidence_score, paged.is_flagged, paged.categories,
+      paged.model_output, paged.current_state, paged.feedback_label,
       CASE
         WHEN paged.post_type = 'comment' AND root_post.id IS NOT NULL THEN
           '/' || CASE root_post.post_type

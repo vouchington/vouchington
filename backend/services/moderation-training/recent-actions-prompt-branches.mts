@@ -1,20 +1,5 @@
 import sql from 'sql-template-strings'
 
-function agentResultsSelect() {
-  return sql`
-        CASE
-          WHEN NULLIF(am.results->>'confidence_score', '') ~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$'
-            THEN (am.results->>'confidence_score')::double precision
-          ELSE NULL
-        END AS confidence_score,
-        am.is_flagged,
-        CASE
-          WHEN jsonb_typeof(am.results->'categories') = 'array' THEN am.results->'categories'
-          ELSE '[]'::jsonb
-        END AS categories,
-        am.results AS model_output,`
-}
-
 export function communityPromptAutomodBranch(communityId: string, windowHours: number) {
   return communityPromptSelect().append(communityPromptFrom(communityId, windowHours))
 }
@@ -37,9 +22,20 @@ function communityPromptSelect() {
         p.post_type,
         p.root_post_id,
         p.created_at,
-        cpr.unpublished_at AS action_at,`.append(agentResultsSelect()).append(sql`
+        cpr.unpublished_at AS action_at,
+        CASE
+          WHEN NULLIF(am.results->>'confidence_score', '') ~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$'
+            THEN (am.results->>'confidence_score')::double precision
+          ELSE NULL
+        END AS confidence_score,
+        am.is_flagged,
+        CASE
+          WHEN jsonb_typeof(am.results->'categories') = 'array' THEN am.results->'categories'
+          ELSE '[]'::jsonb
+        END AS categories,
+        am.results AS model_output,
         'unpublished'::text AS current_state,
-        latest_feedback.label AS feedback_label`)
+        latest_feedback.label AS feedback_label`
 }
 
 function communityPromptFrom(communityId: string, windowHours: number) {
@@ -104,18 +100,33 @@ function agentModerationSelect() {
         p.post_type,
         p.root_post_id,
         p.created_at,
-        COALESCE(p.in_review_at, p.rejected_at, am.created_at) AS action_at,`.append(
-    agentResultsSelect(),
-  ).append(sql`
+        COALESCE(p.in_review_at, p.rejected_at, am.created_at) AS action_at,
+        CASE
+          WHEN NULLIF(am.results->>'confidence_score', '') ~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$'
+            THEN (am.results->>'confidence_score')::double precision
+          ELSE NULL
+        END AS confidence_score,
+        am.is_flagged,
+        CASE
+          WHEN jsonb_typeof(am.results->'categories') = 'array' THEN am.results->'categories'
+          ELSE '[]'::jsonb
+        END AS categories,
+        am.results AS model_output,
         CASE WHEN p.rejected_at IS NOT NULL THEN 'rejected' ELSE 'in_review' END::text AS current_state,
-        latest_feedback.label AS feedback_label`)
+        latest_feedback.label AS feedback_label`
 }
 
 function agentModerationFrom(communityId: string, windowHours: number) {
+  // Look up the slug by agent_id only after a moderation row qualifies.
   return sql`
       FROM agent_moderations am
-      JOIN moderator_agents mod ON mod.agent_id = am.agent_id
       JOIN posts p ON p.id = am.post_id
+      JOIN LATERAL (
+        SELECT moderator.slug
+        FROM moderator_agents moderator
+        WHERE moderator.agent_id = am.agent_id
+        LIMIT 1
+      ) mod ON true
       LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       LEFT JOIN moderation_training_feedbacks latest_feedback
         ON latest_feedback.agent_moderation_id = am.id
