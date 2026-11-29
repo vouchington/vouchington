@@ -41,6 +41,8 @@ would omit, or the cost of a rewrite. `columnBounds` asserts a real fan-out ceil
 use of the named column. Best-effort count-then-insert admission can overshoot under concurrency,
 so cite it as context in an exception. Referral rule admission deliberately accepts that trade-off
 to avoid locks between independent edits. Its count queries and read pages have their own limits.
+Use SQL comment syntax for directives inside a query string. Keep the leading query annotation
+adjacent to the SQL command when a test fault matcher identifies the statement by both.
 
 ## Per-request query profile (API tests)
 

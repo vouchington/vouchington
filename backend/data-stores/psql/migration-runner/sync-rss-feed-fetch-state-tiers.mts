@@ -1,9 +1,8 @@
 import type { RunViewsOptions as PlatformRunViewsOptions } from '@vouchington/postgres/views'
 import type { QueryExecutor, TransactionQuery } from '../types.mts'
 
-export const SYNC_RSS_FEED_FETCH_STATE_TIERS_SQL = `/* syncRssFeedFetchStateCrawlTiers */
--- no-mistakes-disable-next-line postgres-bounded-statements -- The refresh transaction synchronizes every changed feed by its RSS feed primary key, including feeds leaving the view. A LIMIT would commit mixed crawl tiers and dispatch feeds in the wrong lane.
-UPDATE rss_feed_fetch_states s
+// no-mistakes-disable-next-line postgres-bounded-statements -- The refresh transaction synchronizes every changed feed by its RSS feed primary key, including feeds leaving the view. A LIMIT would commit mixed crawl tiers and dispatch feeds in the wrong lane.
+export const SYNC_RSS_FEED_FETCH_STATE_TIERS_SQL = `/* syncRssFeedFetchStateCrawlTiers */ UPDATE rss_feed_fetch_states s
 SET crawl_tier = next_tiers.crawl_tier
 FROM (
   -- no-mistakes-disable-next-line postgres-bounded-statements -- The diff has one row per fetch-state key and selects changed tiers. The refreshed view and full state diff commit together to keep dispatch lanes consistent.
