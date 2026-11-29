@@ -45,6 +45,7 @@ export async function lockImageDeliveryMutation(
     FROM bindings binding
     JOIN media_placements placement ON placement.id = binding.placement_id
       AND placement.id = ANY(ARRAY(SELECT placement_id FROM bindings))`)
+  // no-mistakes-disable-next-line postgres-bounded-statements -- Indexed post, image and placement probes expand only the requested identities. The complete binding set feeds one ordered advisory-lock acquisition. Truncation could leave a placement outside the delivery fence.
   const { rows } = await query<{
     placement_id: string
     post_id: string | null
@@ -84,6 +85,7 @@ export async function lockImageDeliveryMutation(
     ORDER BY placement.id
     FOR UPDATE OF placement
   `)
+  // no-mistakes-disable-next-line postgres-bounded-statements -- The same indexed probes are repeated after the advisory locks and row locks follow placement ID order. A cap could leave a delivery-authority row unlocked during publication.
   await query(lockPlacements)
 }
 

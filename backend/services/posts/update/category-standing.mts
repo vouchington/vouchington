@@ -5,6 +5,7 @@ export async function getPostCategoryStandingCount(
   postId: string,
   options?: QueryOptions,
 ): Promise<number> {
+  // no-mistakes-disable-next-line postgres-bounded-statements -- Each arm is scoped to the edited post. The union deduplicates the full category set across three sources. Capping any arm would undercount the baseline used to allow non-expanding edits.
   const { rows } = await read<{ count: number }>(
     `/* getPostCategoryStandingCount */
       SELECT COUNT(*)::integer AS count

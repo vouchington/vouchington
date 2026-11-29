@@ -13,10 +13,13 @@ export async function listReviewSuccessionGroupPage(
   // Keep the parent as a leading range so generic plans retain the ordered composite walk.
   const { rows: history } = await query<GroupRow & { id: string }>(
     `/* listReviewSuccessionHistoryPage */
-    SELECT succession.id, succession.author_user_id,
-      ARRAY(SELECT topic.topic_id FROM review_succession_topics topic
-        WHERE topic.review_succession_id = succession.id ORDER BY topic.topic_id) AS topic_ids
+    SELECT succession.id, succession.author_user_id, topics.topic_ids
     FROM review_successions succession
+    CROSS JOIN LATERAL (
+      SELECT COALESCE(array_agg(topic.topic_id ORDER BY topic.topic_id), '{}'::uuid[]) AS topic_ids
+      FROM review_succession_topics topic
+      WHERE topic.review_succession_id = succession.id
+    ) topics
     WHERE succession.successor_post_id BETWEEN $1::uuid AND $1::uuid
       AND (succession.successor_post_id, succession.id) > ($1::uuid, $2::uuid)
       AND (succession.successor_post_id, succession.id) <= ($1::uuid, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)
@@ -40,10 +43,13 @@ export async function listReviewSuccessionGroupPage(
       AND review.created_by_id IS NOT NULL
     GROUP BY review.id, review.created_by_id
     UNION ALL
-    SELECT succession.author_user_id,
-      ARRAY(SELECT topic.topic_id FROM review_succession_topics topic
-        WHERE topic.review_succession_id = succession.id ORDER BY topic.topic_id) AS topic_ids
+    SELECT succession.author_user_id, topics.topic_ids
     FROM review_successions succession
+    CROSS JOIN LATERAL (
+      SELECT COALESCE(array_agg(topic.topic_id ORDER BY topic.topic_id), '{}'::uuid[]) AS topic_ids
+      FROM review_succession_topics topic
+      WHERE topic.review_succession_id = succession.id
+    ) topics
     WHERE succession.predecessor_post_id = $1::uuid
       AND succession.automatically_restored_at IS NULL AND succession.manual_override_at IS NULL`,
           [postId],

@@ -40,6 +40,8 @@ export function getReferralLinkValidationLimit(
   })
 }
 
+// Both admission checks count a capped page before insertion. Concurrent inserts can overshoot.
+// A best-effort cap avoids serializing independent edits to a program or rule set.
 export async function assertReferralProgramRuleSetCapacity(
   referralProgramId: string,
   validationId: string,

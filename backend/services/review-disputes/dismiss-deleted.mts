@@ -4,6 +4,7 @@ import sql from 'sql-template-strings'
 export async function dismissPendingDisputesForDeletedReview(postId: string): Promise<number> {
   const { rows } = await write(sql`/* dismissPendingDisputesForDeletedReview */
     WITH dismissed AS (
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_review_disputes__post_id; a LIMIT would leave stale rows.
       UPDATE review_disputes
       SET resolution_action = 'dismiss',
           resolved_at = NOW(),

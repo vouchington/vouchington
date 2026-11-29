@@ -114,7 +114,9 @@ export async function olderTopicMergeOwnsAny(
 ): Promise<boolean> {
   if (endpointIds.length === 0) return false
   const { rows } = await query<{ id: string }>(
-    `/* olderTopicMergeOwnsAny */ WITH owner AS MATERIALIZED (
+    `/* olderTopicMergeOwnsAny */
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- The preflight starts from endpoints in one capped page and uses active source and destination indexes. Candidate admission order is checked after both probes, so an early LIMIT could miss an older conflicting merge.
+    WITH owner AS MATERIALIZED (
       SELECT id, admission_position FROM topic_merge_operations
       WHERE source_topic_id = ANY($2::uuid[])
         AND completed_at IS NULL AND failed_at IS NULL

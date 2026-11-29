@@ -35,9 +35,9 @@ export async function adminAssignItemToStory(
       SET story_id = ${storyId}, story_locked_at = CURRENT_TIMESTAMP
       WHERE id = ${itemId} AND deleted_at IS NULL
       RETURNING rss_feed_items.id, new.story_id, old.story_id AS prior_story_id,
-        (SELECT post_id FROM story_posts WHERE story_id = new.story_id) AS post_id,
+        (SELECT post_id FROM story_posts WHERE story_id = new.story_id LIMIT 1) AS post_id,
         CASE WHEN old.story_id <> new.story_id THEN
-          (SELECT post_id FROM story_posts WHERE story_id = old.story_id)
+          (SELECT post_id FROM story_posts WHERE story_id = old.story_id LIMIT 1)
         END AS prior_post_id`,
     )
     if (!row) return null

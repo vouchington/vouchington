@@ -2361,10 +2361,10 @@
 - name: statements are bounded
   rule: postgres-bounded-statements
   scope: repository
-  severity: advisory
+  severity: error
   options:
     unanalyzableSql: ignore
-    materializedBodies: require-bound
+    materializedBodies: report
     maxDomainRows: 5000
     importSpecifier: '@data-stores/psql'
     executorFactoryNames: [beginTransaction, beginBoundedTransaction]
@@ -2381,29 +2381,19 @@
         reason: 'migration ledger; one row per file in backend/data-stores/psql/migrations (id is the primary key), written only by the migration runner'
     columnBounds:
       user_landing_pages.user_id:
-        {
-          reason: 'pages_per_user (DynamicConfig landing-page-limits-config, hard max LANDING_PAGE_LIMIT_MAX_VALUES.pages_per_user = 100 in my/landing-pages/limits.mts) is enforced inside the create INSERT (create.mts) and pages are hard-deleted (delete.mts), so a user has at most 100 rows',
-        }
+        reason: 'pages_per_user (landing-page-limits-config, hard max 100) is checked in my/landing-pages/create.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       post_images.post_id:
         {
           reason: 'post_images_max (DynamicConfig post-content-limits-config, hard max POST_CONTENT_LIMITS_MAX_VALUES.post_images_max = 50 in post-content-limits/config.mts) is enforced on create/update (image-input-validation.mts, image-placements.mts)',
         }
       post_images.image_id:
-        {
-          reason: 'max_placements_per_image (DynamicConfig media-delivery-safety-work-config, hard max mediaDeliverySafetyWorkMaxValues.max_placements_per_image = 20 in media-delivery-safety/work-limits.mts) is enforced best-effort by admitImagePlacements (placement-capacity.mts)',
-        }
+        reason: 'max_placements_per_image (media-delivery-safety-work-config, hard max 20) is checked by admitImagePlacements in media-delivery-safety/placement-capacity.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       user_profile_links.user_id:
-        {
-          reason: 'profile_links_max (DynamicConfig user-product-limits-config, hard max USER_PROFILE_LINKS_MAX = 50 in user-product-limits/config.mts) caps links per user',
-        }
+        reason: 'profile_links_max (user-product-limits-config, hard max 50) is checked when creating profile links; best-effort admission cap; concurrent overshoot accepted per lock scope'
       user_landing_page_items.landing_page_id:
-        {
-          reason: 'items_per_page (DynamicConfig landing-page-limits-config, hard max LANDING_PAGE_LIMIT_MAX_VALUES.items_per_page = 1000 in my/landing-pages/limits.mts) is enforced by assertLandingPageItemLimit (replace-items.mts)',
-        }
+        reason: 'items_per_page (landing-page-limits-config, hard max 1000) is checked by assertLandingPageItemLimit in my/landing-pages/replace-items.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       user_landing_page_group_members.landing_page_item_id:
-        {
-          reason: 'items_per_page (DynamicConfig landing-page-limits-config, hard max LANDING_PAGE_LIMIT_MAX_VALUES.items_per_page = 1000 in my/landing-pages/limits.mts) caps total items and group entries per landing page in assertLandingPageItemLimit (replace-items.mts)',
-        }
+        reason: 'items_per_page (landing-page-limits-config, hard max 1000) counts items and all group entries in assertLandingPageItemLimit in my/landing-pages/replace-items.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       autotagger_agent_run_topics.run_id:
         {
           reason: 'PRIMARY KEY (run_id, topic_id) selected solely from classifier_run_candidates (autotagger/agent/facts.mts), which is capped at CLASSIFIER_MAX_TOPIC_CANDIDATES = 20 (classifiers/decision-result-limits.mts)',
@@ -2422,22 +2412,12 @@
         {
           reason: 'UNIQUE (copyright_notice_email_intake_id, ordinal) with intake check input.attachments.length <= 100 (copyright-notices/email-intake-parse-input.mts)',
         }
-      copyright_notice_counter_notice_assessment_targets.copyright_notice_submission_assessment_identity_id:
-        {
-          reason: 'PRIMARY KEY (copyright_notice_submission_assessment_identity_id, copyright_notice_target_id) subset of the notice targets (form intake hard max COPYRIGHT_CLAIMANT_TARGETS_MAX = 50 in copyright-notices/config.mts)',
-        }
-      copyright_legal_hold_restrictions.copyright_notice_legal_hold_assessment_id:
-        {
-          reason: 'PRIMARY KEY (copyright_restriction_id, copyright_notice_legal_hold_assessment_id) subset of the notice target restrictions (form intake hard max COPYRIGHT_CLAIMANT_TARGETS_MAX = 50 in copyright-notices/config.mts)',
-        }
       post_review_topic_ratings.post_id:
-        {
-          reason: 'review_topic_ratings_max_items (DynamicConfig post-content-limits-config, hard max POST_CONTENT_LIMITS_MAX_VALUES.review_topic_ratings_max_items = 100 in post-content-limits/config.mts) is enforced on create/add (posts/post-ratings.mts)',
-        }
+        reason: 'review_topic_ratings_max_items (post-content-limits-config, hard max 100) is checked on create and add in posts/validate-review-topic-ratings.mts and posts/post-ratings.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
+      review_succession_topics.review_succession_id:
+        reason: 'review_topic_ratings_max_items (post-content-limits-config, hard max 100) bounds the exact post rating set copied by posts/review-successions/mutations.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       rss_feed_categories.rss_feed_id:
-        {
-          reason: 'PRIMARY KEY (rss_feed_id, category_identity_id) written solely from extractFeedCategories (rss-feeds/podcast-extractors.mts), capped by podcast_max_categories (DynamicConfig rss-feeds-work-config, hard max rssFeedsWorkMaxValues.podcast_max_categories = 20 in rss-feeds/work-limits.mts) with dropped categories removed in upsertRssFeedCategories',
-        }
+        reason: 'podcast_max_categories (rss-feeds-work-config, hard max 20) caps extraction in rss-feeds/podcast-extractors.mts before rss-feeds/categories.mts reconciles the full set; best-effort admission cap; concurrent overshoot accepted per lock scope'
       retailer_countries.retailer_topic_id:
         {
           reason: 'PRIMARY KEY (retailer_topic_id, country_id) referencing countries (ISO 3166-1 alpha-2 CHECK ^[A-Z]{2}$), so at most 676 rows per retailer',
@@ -2447,17 +2427,11 @@
           reason: 'PRIMARY KEY (hostname_path_boilerplate_removal_id, url_id); sole writer processBoilerplateRemoval (workers/crawl-dispatch/processors/boilerplate.mts) samples at most 3 URLs and replaces prior rows in createBoilerplateRemoval',
         }
       households.owner_user_id:
-        {
-          reason: 'create counts at most 2 owned households (LIMIT 3) before insert (household-limits-config); a race may overshoot and the schema has no maximum',
-        }
+        reason: 'max_households_per_user (household-limits-config, hard max 2) is checked in individuals-households/household-limits.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       household_members.household_id:
-        {
-          reason: 'membership create counts at most 25 members (LIMIT 26) before insert (household-limits-config); a race may overshoot and the schema has no maximum',
-        }
+        reason: 'max_members_per_household (household-limits-config, hard max 25) is checked in individuals-households/household-limits.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
       household_members.individual_id:
-        {
-          reason: 'membership create counts at most 5 households per individual (LIMIT 6) before insert (household-limits-config); a race may overshoot and the schema has no maximum',
-        }
+        reason: 'max_households_per_individual (household-limits-config, hard max 5) is checked in individuals-households/household-limits.mts; best-effort admission cap; concurrent overshoot accepted per lock scope'
 
 - name: grouping does not stand in for aggregation
   rule: postgres-grouping-not-aggregation

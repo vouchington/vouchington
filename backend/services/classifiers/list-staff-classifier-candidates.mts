@@ -53,6 +53,7 @@ export async function listStaffClassifierCandidates(options: {
     ],
   )
   const page = pageOf(rows, options.limit)
+  const candidateIds = page.results.map(candidate => candidate.id)
   const { rows: revisions } = await transaction<ClassifierThresholdRevision>(
     `/* listStaffClassifierCandidates:thresholds */
     SELECT ${THRESHOLD_REVISION_SELECT}
@@ -61,8 +62,9 @@ export async function listStaffClassifierCandidates(options: {
       AND revision.deactivated_at IS NULL
       AND prompt.activated_at IS NOT NULL
       AND prompt.deactivated_at IS NULL
-      AND prompt.deleted_at IS NULL`,
-    [page.results.map(candidate => candidate.id)],
+      AND prompt.deleted_at IS NULL
+    LIMIT $2`,
+    [candidateIds, candidateIds.length],
   )
   await transaction.commit()
   const activeByCandidate = new Map(revisions.map(revision => [revision.candidate_id, revision]))

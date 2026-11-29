@@ -20,6 +20,7 @@ export async function softDeleteChildrenOfParent(
 
   const { rows } = await write<{ referral_program_topic_id: string }>(
     sql`/* softDeleteChildrenOfParent */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_user_referral_program_links__parent_link_id_active; a LIMIT would leave stale rows.
       UPDATE user_referral_program_links
       SET deleted_at = CURRENT_TIMESTAMP
       WHERE parent_link_id = ${parentLinkId}
@@ -80,6 +81,7 @@ export async function reconcileChildrenForParent(
 
   const { rows } = await write<{ referral_program_topic_id: string }>(
     sql`/* reconcileChildrenForParent */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_user_referral_program_links__parent_link_id_active; a LIMIT would leave stale rows.
       UPDATE user_referral_program_links
       SET deleted_at = CURRENT_TIMESTAMP
       WHERE parent_link_id = ${parentLinkId}

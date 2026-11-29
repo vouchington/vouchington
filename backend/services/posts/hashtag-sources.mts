@@ -30,6 +30,7 @@ export async function getExistingHashtagSources(
 ): Promise<ExistingHashtagSource[]> {
   const { rows } = await write<ExistingHashtagSource>(
     `/* getExistingHashtagSources */
+      -- no-mistakes-bound postgres-bounded-statements rows<=60: Post validation enforces MAX_MANUAL_TAGS = 20. The unique (post_id, topic_alias_id, source) key allows one row for each of the three source kinds per alias.
       SELECT contributor_user_id, source, topic_alias_id, authored_token
       FROM post_topic_alias_sources
       WHERE post_id = $1`,
@@ -45,7 +46,9 @@ export async function replacePostHashtagSources(
   options: QueryOptions,
 ): Promise<void> {
   await write(
-    `/* syncPostHashtagCategoriesInTransaction.clearSources */ DELETE FROM post_topic_alias_sources WHERE post_id = $1`,
+    `/* syncPostHashtagCategoriesInTransaction.clearSources */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by post_topic_alias_sources_post_id_topic_alias_id_source_key; a LIMIT would leave stale rows. MAX_MANUAL_TAGS = 20 and the three unique source kinds give up to 60 rows per post.
+      DELETE FROM post_topic_alias_sources WHERE post_id = $1`,
     [postId],
     options,
   )

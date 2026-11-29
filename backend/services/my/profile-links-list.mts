@@ -4,7 +4,8 @@ import type { ProfileLink } from './profile-links-types.mts'
 
 export async function listProfileLinks(userId: string): Promise<ProfileLink[]> {
   const { rows } = await read<ProfileLink>(
-    sql`/* listProfileLinks */ SELECT pl.id, pl.user_id, pl.link_type, pl.sort_order, pl.url_id, u.url, pl.handle, pl.name, pl.image_id, pl.created_at, pl.updated_at,
+    sql`/* listProfileLinks */
+    SELECT pl.id, pl.user_id, pl.link_type, pl.sort_order, pl.url_id, u.url, pl.handle, pl.name, pl.image_id, pl.created_at, pl.updated_at,
       CASE WHEN public_delivery.placement_id IS NULL THEN NULL ELSE jsonb_build_object(
         'placement_id', placement.id, 'placement_revision', placement.revision, 'image_id', surface.image_id
       ) END AS image_placement

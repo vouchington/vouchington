@@ -102,6 +102,7 @@ export async function cleanupDeletedConversationPage(
     if (receiptPage.rows.length > 0) {
       await query(
         `/* deleteDeletedConversationNotificationReceiptPage */
+         -- no-mistakes-disable-next-line postgres-bounded-statements -- The preceding locked SELECT caps the subscription IDs at the caller batchSize. They complete the receipt primary key with user and notification IDs. The scalar array subquery preserves the measured index plan.
          DELETE FROM notification_push_intent_subscription_receipts
          WHERE user_id = $1::uuid AND notification_id = $2::uuid
            -- Cost the lookup without exposing the whole locked page as constants.

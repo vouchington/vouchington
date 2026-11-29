@@ -16,6 +16,8 @@ import {
   replayEligibleCopyrightRestoreIntentsInTransaction,
   selectBlockedCopyrightRestoreIntentIds,
 } from './court-hold-restore-replay.mts'
+import { collectKeysetPages } from './bounded-reads.mts'
+import { getCopyrightSweepLimits } from './work-limits.mts'
 
 type ResolveCopyrightLegalHoldInput = {
   currentUser: PrivateUser
@@ -88,9 +90,12 @@ async function resolveCopyrightLegalHoldInTransaction(
     ON CONFLICT (copyright_restriction_id, expected_placement_revision, action) DO NOTHING
   `)
   // A fresh statement sees a competing insertion after the unique conflict has resolved.
-  const { rows: restrictionRows } = await transaction<{ intent_id: string }>(sql`
+  const restrictionRows = await collectKeysetPages<{ restriction_id: string; intent_id: string }>(
+    getCopyrightSweepLimits().batchSize,
+    async (after, limit) => {
+      const { rows: page } = await transaction<{ restriction_id: string; intent_id: string }>(sql`
     /* resolveCopyrightLegalHold:affectedRestrictions */
-    SELECT intent.id AS intent_id
+    SELECT source.copyright_restriction_id AS restriction_id, intent.id AS intent_id
     FROM copyright_legal_hold_restrictions source
     JOIN copyright_restrictions restriction ON restriction.id = source.copyright_restriction_id
     JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
@@ -100,7 +105,14 @@ async function resolveCopyrightLegalHoldInTransaction(
       AND intent.expected_placement_revision = placement.revision AND intent.action = 'restore'
     WHERE source.copyright_notice_legal_hold_assessment_id = ${input.assessmentId}
       AND restriction.lifted_at IS NULL
+      AND (${after?.restriction_id ?? null}::uuid IS NULL
+        OR source.copyright_restriction_id > ${after?.restriction_id ?? null}::uuid)
+    ORDER BY source.copyright_restriction_id
+    LIMIT ${limit}
   `)
+      return page
+    },
+  )
   const filingRestoreIds = await insertCopyrightCourtFilingRestoreIntents(
     assessment.copyright_notice_id,
     transaction,

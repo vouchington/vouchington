@@ -43,6 +43,7 @@ export async function clearRssItemCategories(
   if (locked.length === 0) return { postIds: [], rssFeedItemIds: [] }
   const { rows: cleared } = await query<{ rss_feed_item_id: string }>(
     `/* clearRssItemCategories clear */
+    -- no-mistakes-bound postgres-bounded-statements rows<=1000: the stable ctid list selects at most one row per staged key (topic_alias_unlink_page_size hard max 1000).
     UPDATE rss_feed_item_categories AS category
     SET topic_alias_id = NULL
     WHERE category.ctid = ANY(ARRAY(SELECT unnest($1::tid[])))

@@ -17,7 +17,10 @@ const EXCLUDED_USERNAMES = [
   RSS_FEED_AUTO_UPDATER_USERNAME,
 ]
 
-function workloadProjectionSql(limitParam: '$8' | '$9'): string {
+function workloadProjectionSql(
+  limitParam: '$8' | '$9',
+  actionGroupsLimitParam: '$9' | '$10',
+): string {
   return `, actor_totals AS (
       SELECT actor_user_id, SUM(count)::INT AS total
       FROM facts
@@ -31,6 +34,7 @@ function workloadProjectionSql(limitParam: '$8' | '$9'): string {
       FROM (
         SELECT actor_user_id, action_type, SUM(count)::INT AS count
         FROM selected GROUP BY actor_user_id, action_type
+        LIMIT ${actionGroupsLimitParam}
       ) counts
       GROUP BY actor_user_id
     ), weekly AS (
@@ -75,7 +79,7 @@ const COMMUNITY_WORKLOAD_SQL = `/* getModerationModeratorWorkload */
         AND totals.day < $8::date
         AND totals.action_type = ANY($5::moderator_action_types[])
         AND (u.username IS NULL OR NOT (u.username = ANY($6::text[])))
-    )${workloadProjectionSql('$9')}`
+    )${workloadProjectionSql('$9', '$10')}`
 
 const GLOBAL_WORKLOAD_SQL = `/* getModerationModeratorWorkload */
     WITH facts AS (
@@ -97,7 +101,7 @@ const GLOBAL_WORKLOAD_SQL = `/* getModerationModeratorWorkload */
         AND totals.day < $7::date
         AND totals.action_type = ANY($4::moderator_action_types[])
         AND (u.username IS NULL OR NOT (u.username = ANY($5::text[])))
-    )${workloadProjectionSql('$8')}`
+    )${workloadProjectionSql('$8', '$9')}`
 
 export async function getModeratorWorkload(
   periodStart: Date,
@@ -109,6 +113,7 @@ export async function getModeratorWorkload(
   const partialStart = getMinUuidv7ForDate(windows.firstPartial?.start ?? windows.today.start)
   const partialEnd = getMinUuidv7ForDate(windows.firstPartial?.end ?? windows.today.start)
   const todayStart = getMinUuidv7ForDate(windows.today.start)
+  const leaderboardSize = getModerationAnalyticsWorkLimit('leaderboard_page_size')
   const sharedParams = [
     partialStart,
     partialEnd,
@@ -117,7 +122,8 @@ export async function getModeratorWorkload(
     EXCLUDED_USERNAMES,
     windows.completed.start.toISOString().slice(0, 10),
     windows.completed.end.toISOString().slice(0, 10),
-    getModerationAnalyticsWorkLimit('leaderboard_page_size'),
+    leaderboardSize,
+    leaderboardSize * MODERATION_ANALYTICS_ACTION_TYPES.length,
   ]
   const { rows } =
     communityId !== null

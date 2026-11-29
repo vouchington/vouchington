@@ -94,6 +94,7 @@ async function cleanupHackerNewsReferenceBatch(
   // Plan the selected page as one array value so custom plans also use the URL key.
   await query(
     `/* deleteExpiredHackerNewsTotals */
+      -- no-mistakes-bound postgres-bounded-statements rows<=5000: url_id is the primary key and the locked ids come from the retention_batch_size page (hacker-news-work-config hard max 5000).
       DELETE FROM url_hacker_news_totals WHERE url_id = ANY((SELECT $1::uuid[])::uuid[])`,
     [ids],
   )

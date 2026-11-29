@@ -88,6 +88,7 @@ export async function getUnmappedRssFeedItemCategories(
 
   query.append(sql` ORDER BY base.item_count DESC, identity.category_text ASC LIMIT ${limit + 1}`)
 
+  // no-mistakes-disable-next-line postgres-bounded-statements -- Reads preaggregated counts and keyed rejections for the requested status, then applies the score cursor and page limit. A branch-local cutoff could hide the highest-ranked categories or lose continuation rows.
   const { rows } = await read(query)
   const hasNextPage = rows.length > limit
   const results = (rows as UnmappedCategory[]).slice(0, limit)

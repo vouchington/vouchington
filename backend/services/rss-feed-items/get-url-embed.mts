@@ -27,7 +27,7 @@ export async function getUrlEmbedByUrlId(
       LEFT JOIN media_types enclosure_media_type ON enclosure_media_type.id = rfi.enclosure_media_type_id
       WHERE rfi.url_id = ${urlId}
         AND rfi.deleted_at IS NULL
-      ORDER BY rfi.url_id, rfi.id DESC
+      ORDER BY rfi.url_id, rfi.id DESC LIMIT 1
     ),
     show_context AS (
       SELECT DISTINCT ON (rfis.rss_feed_item_id)
@@ -38,7 +38,7 @@ export async function getUrlEmbedByUrlId(
       JOIN rss_feed_item_sources rfis ON rfis.rss_feed_item_id = i.rss_feed_item_id
       JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id AND rf.deleted_at IS NULL
       JOIN topics t ON t.id = rf.topic_id AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL
-      ORDER BY rfis.rss_feed_item_id, rf.id ASC
+      ORDER BY rfis.rss_feed_item_id, rf.id ASC LIMIT 1
     ),
     canonical_url AS (
       SELECT canonical.id, canonical.url
@@ -189,7 +189,7 @@ export async function getUrlEmbedByUrlId(
     LEFT JOIN show_context sc ON sc.rss_feed_item_id = i.rss_feed_item_id
     LEFT JOIN crawl c ON c.url_id = cu.id
     LEFT JOIN embed_crawl ec ON ec.url_id = cu.id
-    WHERE u.id = ${urlId}
+    WHERE u.id = ${urlId} LIMIT 1
   `,
     options,
   )
