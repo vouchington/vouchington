@@ -136025,6 +136025,26 @@
           "unique": false,
           "valid": true
         },
+        "idx_topic_aliases__alias_trgm": {
+          "accessMethod": "gist",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_topic_aliases__alias_trgm ON public.topic_aliases USING gist (alias gist_trgm_ops)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "alias",
+              "descending": false,
+              "expression": "alias",
+              "nullsFirst": false,
+              "opclass": "gist_trgm_ops"
+            }
+          ],
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_topic_aliases__created_by_id": {
           "accessMethod": "btree",
           "constraintBacked": false,

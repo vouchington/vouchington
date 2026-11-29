@@ -7,11 +7,6 @@ import { seedUuid } from '../seed-data/common.mts'
 
 const scenario = 'top-hashtags-at-cap'
 const queryName = 'searchTopHashtags'
-// The fixture's 602-row view is a few heap pages, so a sequential scan plus Sort ties with the
-// ranking walk on cost (the filter's per-row alias lookup is priced the same either way) and the
-// winner flips with the heap's physical order (run 45744714033: 602 alias lookups, no index).
-// Production's view is far larger and always walks the ranking index; pin that plan here.
-const rankingWalk = { localSettings: { enable_seqscan: 'off', enable_sort: 'off' } }
 const query = 'capacityhashtag'
 const ids = Array.from({ length: 101 }, (_, index) => seedUuid(7_020_000 + index, 'e3'))
 const background = Array.from({ length: 500 }, (_, index) => seedUuid(7_020_101 + index, 'e3'))
@@ -67,17 +62,19 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
     registerScenarioContract(scenario, {
       seededRows: { mv_top_hashtags: aliasIds.length + 1 },
       expectations: [
-        // Both plan modes keep the ordered ranking walk and keyed alias lookup at the page cap.
-        // The tied continuation visits 501 ranked rows before reaching its one remaining match.
-        // https://github.com/vouchington/vouchington/issues/6396
-        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 501 },
-        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 501 },
+        // The text scans each find 101 matches. The deduplicated IDs drive at most 101
+        // ranked lookups, and the continuation hydrates only the one alias below the cursor.
+        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 202 },
+        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 202, captureIndex: 0 },
+        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 102, captureIndex: 1 },
+        { kind: 'maxBitmapIndexRows', max: 202 },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 303, captureIndex: 0 },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 203, captureIndex: 1 },
         { kind: 'noSeqScan', relation: 'topic_aliases' },
         { kind: 'noSeqScan', relation: 'mv_top_hashtags' },
         {
           kind: 'usesIndexes',
-          indexes: ['idx_mv_top_hashtags__ranking'],
-          noSort: true,
+          indexes: ['idx_mv_top_hashtags__display_hashtag_trgm', 'idx_topic_aliases__alias_trgm'],
         },
       ],
     })
@@ -102,7 +99,7 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
       },
       undefined,
       queryName,
-      { ...rankingWalk, exactCapturedNames: [queryName, queryName] },
+      { exactCapturedNames: [queryName, queryName] },
     )
   } finally {
     await using transaction = await beginTransaction()

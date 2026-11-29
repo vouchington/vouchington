@@ -36,10 +36,13 @@ export async function searchTopHashtags(options: {
   const limit = Math.max(1, Math.min(100, options.limit ?? 25))
   const values: Array<string | number | Date> = []
   const filters: string[] = []
-  const q = options.q ? escapeLikePattern(normalizeHashtagQuery(options.q)) : ''
-  if (q) {
+  const q = options.q ? normalizeHashtagQuery(options.q) : ''
+  const pattern = q ? `$${values.push(`%${escapeLikePattern(q)}%`)}` : null
+  // A substring with no complete trigram can require a full trigram index scan.
+  const searchByTrigram = pattern !== null && /[a-z0-9]{3}/.test(q)
+  if (pattern && !searchByTrigram) {
     filters.push(
-      `(hashtags.display_hashtag ILIKE $${values.push(`%${q}%`)} ESCAPE '\\' OR aliases.alias ILIKE $${values.push(`%${q}%`)} ESCAPE '\\')`,
+      `(hashtags.display_hashtag ILIKE ${pattern} ESCAPE '\\' OR aliases.alias ILIKE ${pattern} ESCAPE '\\')`,
     )
   }
   if (options.mapping === 'linked') filters.push('active_topic.id IS NOT NULL')
@@ -49,6 +52,23 @@ export async function searchTopHashtags(options: {
       `(hashtags.item_count, hashtags.latest_content_at, hashtags.latest_content_id, hashtags.topic_alias_id) < ($${values.push(options.after.item_count)}, $${values.push(options.after.latest_content_at)}::timestamptz, $${values.push(options.after.latest_content_id)}::uuid, $${values.push(options.after.topic_alias_id)}::uuid)`,
     )
   }
+  // Match each spelling through its own index, then deduplicate IDs that match both spellings.
+  // A scalar pattern gives custom and generic plans the same text selectivity estimate.
+  const rankedHashtags = searchByTrigram
+    ? `(
+        SELECT topic_alias_id FROM mv_top_hashtags
+        WHERE display_hashtag ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
+        UNION
+        SELECT id FROM topic_aliases
+        WHERE alias ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
+      ) matches
+      JOIN LATERAL (
+        SELECT topic_alias_id, display_hashtag, item_count, contributor_count, latest_content_at, latest_content_id
+        FROM mv_top_hashtags
+        WHERE topic_alias_id = matches.topic_alias_id
+        LIMIT 1
+      ) hashtags ON TRUE`
+    : 'mv_top_hashtags hashtags'
   const { rows } = await read<TopHashtagRow>(
     `/* searchTopHashtags */
       SELECT
@@ -59,7 +79,7 @@ export async function searchTopHashtags(options: {
         hashtags.latest_content_at,
         hashtags.latest_content_id,
         active_topic.id AS topic_id
-      FROM mv_top_hashtags hashtags
+      FROM ${rankedHashtags}
       JOIN LATERAL (
         SELECT alias.alias, alias.topic_id
         FROM topic_aliases alias

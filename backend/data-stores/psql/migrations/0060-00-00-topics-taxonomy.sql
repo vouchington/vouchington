@@ -743,6 +743,10 @@ ON topic_aliases (alias COLLATE "C") INCLUDE (topic_id);
 CREATE INDEX IF NOT EXISTS idx_topic_aliases__search_vector
 ON topic_aliases USING GIN (search_vector);
 
+-- Substring matches against the live canonical spelling in top-hashtag search.
+CREATE INDEX IF NOT EXISTS idx_topic_aliases__alias_trgm
+ON topic_aliases USING GiST (alias gist_trgm_ops);
+
 -- indexes for foreign keys
 CREATE INDEX IF NOT EXISTS idx_topic_aliases__created_by_id
 ON topic_aliases (created_by_id);

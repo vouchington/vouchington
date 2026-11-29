@@ -133,4 +133,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_mv_top_hashtags__topic_alias_id
 CREATE INDEX IF NOT EXISTS idx_mv_top_hashtags__ranking
   ON mv_top_hashtags (item_count DESC, latest_content_at DESC, latest_content_id DESC, topic_alias_id DESC);
 
+CREATE INDEX IF NOT EXISTS idx_mv_top_hashtags__display_hashtag_trgm
+  ON mv_top_hashtags USING GiST (display_hashtag gist_trgm_ops);
+
 COMMENT ON MATERIALIZED VIEW mv_top_hashtags IS 'Rolling 30-day top-hashtag recommendations from public posts and discoverable RSS items. Refreshes are debounce-enqueued from content, moderation, and topic lifecycle events and hourly as a safety net.';

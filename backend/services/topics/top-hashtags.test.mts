@@ -51,6 +51,51 @@ async function addHashtagComment(options: {
 }
 
 describe('searchTopHashtags native view', () => {
+  it('finds either spelling and returns a single row when both match', async () => {
+    const suffix = crypto.randomUUID()
+    const query = `matching-${suffix}`
+    const spellings = [
+      { alias: `different-${suffix}`, display: `#${query}-display` },
+      { alias: `${query}-canonical`, display: `#unrelated-${suffix}` },
+      { alias: `${query}-both`, display: `#${query}-both` },
+    ]
+    const aliases = await Promise.all(
+      spellings.map(async spelling => ({
+        id: (await createUnlinkedTopicAlias(spelling.alias)).id,
+        display: spelling.display,
+      })),
+    )
+    await Promise.all(
+      [0, 1, 2].map(async index => {
+        const user = (await createTestUser())!
+        const post = await createTestPost({
+          user,
+          title: `Spelling source ${index} ${query}`,
+          privacy: 'public',
+          broadcast: 'everyone',
+        })
+        await Promise.all(
+          aliases.map(alias =>
+            createTopHashtagPostSourceForTest({
+              postId: post.id,
+              topicAliasId: alias.id,
+              userId: user.id,
+              authoredToken: alias.display,
+            }),
+          ),
+        )
+      }),
+    )
+    await refreshMaterializedViewForTest('mv_top_hashtags')
+
+    const { results, hasNextPage } = await searchTopHashtags({ q: query })
+    expect(results).toHaveLength(aliases.length)
+    for (const { id, display } of aliases) {
+      expect(results.find(row => row.topic_alias_id === id)?.hashtag).toBe(display)
+    }
+    expect(hasNextPage).toBe(false)
+  })
+
   it.each<RootRestriction>(['private', 'rejected', 'suspended-author'])(
     'excludes hashtags from comments under a %s root post',
     async restriction => {
