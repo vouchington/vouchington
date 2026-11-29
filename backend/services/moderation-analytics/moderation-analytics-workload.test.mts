@@ -14,15 +14,9 @@ describe('getModeratorWorkload', () => {
   it('merges rolling first-day actions, completed daily totals and live today without overlap', async () => {
     const actor = await createTestUser()
     const community = await insertTestCommunity({ createdById: actor.id })
-    const now = new Date()
-    now.setUTCHours(12, 0, 0, 0)
-    const start = new Date(now)
-    start.setUTCDate(start.getUTCDate() - 7)
-    const completed = new Date(start)
-    completed.setUTCDate(completed.getUTCDate() + 1)
-    completed.setUTCHours(0, 0, 0, 0)
-    const today = new Date(now)
-    today.setUTCHours(0, 0, 0, 0)
+    const { now, start, startDayKey, completedDayKey } = createFixedWorkloadWindow(12)
+    const completed = new Date(`${completedDayKey}T00:00:00.000Z`)
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
     for (const [occurredAt, actionType] of [
       [start, 'approve'],
       [completed, 'remove'],
@@ -36,12 +30,12 @@ describe('getModeratorWorkload', () => {
       })
     }
     await insertTestReportingRemovalsBefore(actor.id, community.id, start)
-    for (const [date, actionType, count] of [
-      [start, 'remove', 50],
-      [completed, 'remove', 1],
+    for (const [day, actionType, count] of [
+      [startDayKey, 'remove', 50],
+      [completedDayKey, 'remove', 1],
     ] as const) {
       await insertTestModeratorWorkloadDailyTotal({
-        day: date.toISOString().slice(0, 10),
+        day,
         communityId: community.id,
         actorUserId: actor.id,
         actionType,
@@ -87,4 +81,211 @@ describe('getModeratorWorkload', () => {
       expect.objectContaining({ actor_user_id: actor.id, total: 1, counts: { approve: 1 } }),
     ])
   })
+
+  it('scopes community workload to the requested community with exact top-ten and tie order', async () => {
+    const owner = await createTestUser()
+    const [targetCommunity, otherCommunity] = await Promise.all([
+      insertTestCommunity({ createdById: owner.id }),
+      insertTestCommunity({ createdById: owner.id }),
+    ])
+    const actors = await Promise.all(Array.from({ length: 12 }, () => createTestUser()))
+    const {
+      now,
+      start,
+      completedDayKey,
+      beforeWindowDayKey,
+      atCompletedEndDayKey,
+      preWindowAt,
+      liveAt,
+    } = createFixedWorkloadWindow()
+
+    await Promise.all([
+      ...actors.flatMap((actor, index) => {
+        const targetRollup = Math.floor(index / 2) + 1
+        return [
+          insertTestModeratorWorkloadDailyTotal({
+            day: completedDayKey,
+            communityId: targetCommunity.id,
+            actorUserId: actor.id,
+            actionType: 'warn',
+            count: targetRollup,
+          }),
+          insertTestModeratorAction({
+            actorId: actor.id,
+            communityId: targetCommunity.id,
+            occurredAt: liveAt,
+            actionType: 'ban',
+          }),
+          insertTestModeratorWorkloadDailyTotal({
+            day: completedDayKey,
+            communityId: otherCommunity.id,
+            actorUserId: actor.id,
+            actionType: 'warn',
+            count: 500,
+          }),
+          insertTestModeratorAction({
+            actorId: actor.id,
+            communityId: otherCommunity.id,
+            occurredAt: liveAt,
+            actionType: 'remove',
+          }),
+        ]
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: beforeWindowDayKey,
+        communityId: targetCommunity.id,
+        actorUserId: actors[0]!.id,
+        actionType: 'warn',
+        count: 500,
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: atCompletedEndDayKey,
+        communityId: targetCommunity.id,
+        actorUserId: actors[0]!.id,
+        actionType: 'warn',
+        count: 500,
+      }),
+      insertTestModeratorAction({
+        actorId: actors[0]!.id,
+        communityId: targetCommunity.id,
+        occurredAt: preWindowAt,
+        actionType: 'remove',
+      }),
+    ])
+
+    const workload = await getModeratorWorkload(
+      start,
+      { type: 'community', communityId: targetCommunity.id },
+      now,
+    )
+    const expected = actors
+      .map((actor, index) => {
+        const warn = Math.floor(index / 2) + 1
+        return {
+          actor_user_id: actor.id,
+          total: warn + 1,
+          counts: { ban: 1, warn },
+        }
+      })
+      .toSorted(
+        (a, b) =>
+          b.total - a.total ||
+          (a.actor_user_id < b.actor_user_id ? -1 : a.actor_user_id > b.actor_user_id ? 1 : 0),
+      )
+      .slice(0, 10)
+
+    expect(
+      workload.moderators.map(({ actor_user_id, total, counts }) => ({
+        actor_user_id,
+        total,
+        counts,
+      })),
+    ).toEqual(expected)
+  })
+
+  it('keeps the separate global rollup projection without counting community-scoped rollups', async () => {
+    const actor = await createTestUser()
+    const community = await insertTestCommunity({ createdById: actor.id })
+    const { now, start, completedDayKey, liveAt } = createFixedWorkloadWindow()
+
+    await Promise.all([
+      insertTestModeratorWorkloadDailyTotal({
+        day: completedDayKey,
+        communityId: null,
+        actorUserId: actor.id,
+        actionType: 'warn',
+        count: 100_000,
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: completedDayKey,
+        communityId: community.id,
+        actorUserId: actor.id,
+        actionType: 'warn',
+        count: 500_000,
+      }),
+      insertTestModeratorAction({
+        actorId: actor.id,
+        communityId: community.id,
+        occurredAt: liveAt,
+        actionType: 'approve',
+      }),
+    ])
+
+    const globalWorkload = await getModeratorWorkload(start, { type: 'global' }, now)
+    expect(globalWorkload.moderators.find(entry => entry.actor_user_id === actor.id)).toEqual(
+      expect.objectContaining({
+        actor_user_id: actor.id,
+        total: 100_001,
+        counts: { approve: 1, warn: 100_000 },
+      }),
+    )
+  })
+
+  it('merges mid-day firstPartial live actions, completed global rollups, and today for global scope', async () => {
+    const actor = await createTestUser()
+    const community = await insertTestCommunity({ createdById: actor.id })
+    const { now, start, startDayKey, completedDayKey, liveAt } = createFixedWorkloadWindow(12)
+    const firstPartialActionAt = new Date(start.getTime() + 60_000)
+
+    await insertTestReportingRemovalsBefore(actor.id, community.id, start)
+    await Promise.all([
+      insertTestModeratorAction({
+        actorId: actor.id,
+        communityId: community.id,
+        occurredAt: firstPartialActionAt,
+        actionType: 'ban',
+      }),
+      insertTestModeratorAction({
+        actorId: actor.id,
+        communityId: community.id,
+        occurredAt: liveAt,
+        actionType: 'approve',
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: startDayKey,
+        communityId: null,
+        actorUserId: actor.id,
+        actionType: 'remove',
+        count: 50_000,
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: completedDayKey,
+        communityId: null,
+        actorUserId: actor.id,
+        actionType: 'warn',
+        count: 100_000,
+      }),
+      insertTestModeratorWorkloadDailyTotal({
+        day: completedDayKey,
+        communityId: community.id,
+        actorUserId: actor.id,
+        actionType: 'warn',
+        count: 500_000,
+      }),
+    ])
+
+    const globalWorkload = await getModeratorWorkload(start, { type: 'global' }, now)
+    expect(globalWorkload.moderators.find(entry => entry.actor_user_id === actor.id)).toEqual(
+      expect.objectContaining({
+        actor_user_id: actor.id,
+        total: 100_002,
+        counts: { approve: 1, ban: 1, warn: 100_000 },
+      }),
+    )
+  })
 })
+
+function createFixedWorkloadWindow(startHourUtc = 0) {
+  const now = new Date('2026-05-22T12:00:00.000Z')
+  const start = new Date(Date.UTC(2026, 4, 15, startHourUtc, 0, 0, 0))
+  return {
+    now,
+    start,
+    startDayKey: '2026-05-15',
+    completedDayKey: '2026-05-16',
+    beforeWindowDayKey: '2026-05-14',
+    atCompletedEndDayKey: '2026-05-22',
+    preWindowAt: new Date('2026-05-14T12:00:00.000Z'),
+    liveAt: new Date('2026-05-22T08:00:00.000Z'),
+  }
+}
