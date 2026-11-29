@@ -73,16 +73,29 @@ export async function processTopicMergeCompatibilityPage(
   const probe = probes[position - 1]
   if (!probe) return { hasMore: false, cursor, errorCode: null }
   const live = 'live' in probe ? `AND ${probe.live}` : ''
-  const { rows } = await query<{ key: string; conflict: boolean }>(
-    `/* processTopicMergeCompatibilityPage references */ WITH page AS MATERIALIZED (
-      SELECT ${probe.columns} FROM ${probe.table} s WHERE s.${probe.column} = $1::uuid
-        AND ($3::text IS NULL OR s.${probe.key} > $3::${probe.table === 'retailer_countries' ? 'smallint' : 'uuid'})
-      ORDER BY s.${probe.key} LIMIT $4
-    ) SELECT s.${probe.key} AS key, EXISTS(SELECT 1 FROM ${probe.table} d
-      WHERE d.${probe.column} = $2::uuid AND ${probe.collision} ${live}) AS conflict
-      FROM page s ORDER BY s.${probe.key}`,
-    [sourceId, destinationId, cursor, limit],
-  )
+  const keyType = probe.table === 'retailer_countries' ? 'smallint' : 'uuid'
+  const { rows } =
+    cursor === null
+      ? await query<{ key: string; conflict: boolean }>(
+          `/* processTopicMergeCompatibilityPage references first */ WITH page AS MATERIALIZED (
+            SELECT ${probe.columns} FROM ${probe.table} s
+            WHERE s.${probe.column} = $1::uuid
+            ORDER BY s.${probe.key} LIMIT $3
+          ) SELECT s.${probe.key} AS key, EXISTS(SELECT 1 FROM ${probe.table} d
+            WHERE d.${probe.column} = $2::uuid AND ${probe.collision} ${live}) AS conflict
+            FROM page s ORDER BY s.${probe.key}`,
+          [sourceId, destinationId, limit],
+        )
+      : await query<{ key: string; conflict: boolean }>(
+          `/* processTopicMergeCompatibilityPage references continuation */ WITH page AS MATERIALIZED (
+            SELECT ${probe.columns} FROM ${probe.table} s
+            WHERE s.${probe.column} = $1::uuid AND s.${probe.key} > $3::${keyType}
+            ORDER BY s.${probe.key} LIMIT $4
+          ) SELECT s.${probe.key} AS key, EXISTS(SELECT 1 FROM ${probe.table} d
+            WHERE d.${probe.column} = $2::uuid AND ${probe.collision} ${live}) AS conflict
+            FROM page s ORDER BY s.${probe.key}`,
+          [sourceId, destinationId, cursor, limit],
+        )
   return {
     hasMore: rows.length === limit,
     cursor: rows.at(-1)?.key ?? cursor,
