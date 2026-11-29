@@ -115,8 +115,9 @@ export const ANALYZE_TARGETS = [
     'relation__user__proxy_follow__community',
     'relation__user__proxy_mute__community',
     'community_list_rss_feeds',
-    // Triggers populate counts while the community seed runs; it has no direct row-count target.
-    'community_search_counts',
+    'community_list_posts',
+    'community_list_url_hostnames',
+    'community_list_urls',
   ]),
 ]
 

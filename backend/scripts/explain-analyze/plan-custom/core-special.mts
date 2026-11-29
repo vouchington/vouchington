@@ -78,7 +78,7 @@ export function assertCorePlanCheck(name: string, result: ExplainResult): void {
           node =>
             node['Node Type'] === 'Seq Scan' &&
             (baseRelationName(node) === 'communities' ||
-              baseRelationName(node) === 'community_search_counts'),
+              baseRelationName(node) === 'mv_community_search_counts'),
         )
       )
         throw new Error(
@@ -135,9 +135,9 @@ const COMMUNITY_TEXT_DRIVING_SCANS = {
     cap: 26,
   },
   'search-communities-text': { index: 'idx_communities__search_name', cap: 33 },
-  'search-communities-text-members': { index: 'idx_community_search_counts__members', cap: 40 },
+  'search-communities-text-members': { index: 'idx_mv_community_search_counts__members', cap: 40 },
   'search-communities-text-virtual-subscriptions': {
-    index: 'idx_community_search_counts__virtual_subscriptions',
+    index: 'idx_mv_community_search_counts__virtual_subscriptions',
     cap: 40,
   },
 } as const

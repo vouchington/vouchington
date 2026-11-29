@@ -27,6 +27,7 @@ const SCHEDULED_JOB_API_ORDER = [
   'refresh-platform-stats',
   'refresh-trending-rss-feeds',
   'refresh-trending-communities',
+  'refresh-community-search-counts',
   'refresh-trending-topics',
   'refresh-revenue-memberships',
   'refresh-revenue-changes',

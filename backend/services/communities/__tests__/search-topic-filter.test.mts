@@ -7,6 +7,7 @@ import {
   createRandomString,
 } from '@voucha/test-helpers'
 import { searchCommunities } from '../search.mts'
+import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import type { PrivateUser } from '@services/users/types'
 
 describe('searchCommunities – topicIds filter', () => {
@@ -111,6 +112,7 @@ describe('searchCommunities – topicIds filter', () => {
       }),
     ])
 
+    await refreshMaterializedViewForTest('mv_community_search_counts')
     const result = await searchCommunities({ topicIds: [topicId], sort: 'members' })
     const ids = result.results.map(r => r.id)
 

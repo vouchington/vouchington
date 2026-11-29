@@ -118,8 +118,14 @@ export async function searchCommunities(
     searchQuery.append(sql` AND c.list_type IS NOT NULL`)
   }
 
-  if (options?.hasListItems) {
+  if (listedVirtual) {
     searchQuery.append(sql` AND counts.list_item_count > 0`)
+  }
+  if (options?.hasListItems) {
+    // Recheck live items so a stale listed rank cannot keep an emptied list eligible.
+    searchQuery.append(sql` AND (
+      SELECT true FROM view_community_list_items items WHERE items.community_id = c.id LIMIT 1
+    ) IS TRUE`)
   }
 
   appendFeedCategoryFilter(searchQuery, options?.feedCategory)
@@ -139,25 +145,20 @@ export async function searchCommunities(
   searchQuery.append(buildCommunityImagePlacementSelect())
   if (sort === 'trending') searchQuery.append(sql`, selected.trending_score`)
   searchQuery.append(sql`,
-      vm.member_count,
+      COALESCE(selected.member_count, 0) AS member_count,
       vm.post_count,
-      selected.list_item_count,
-      vm.proxy_follow_count,
-      vm.proxy_mute_count,
-      vm.virtual_subscription_count`)
+      COALESCE(selected.list_item_count, 0) AS list_item_count,
+      COALESCE(selected.proxy_follow_count, 0) AS proxy_follow_count,
+      COALESCE(selected.proxy_mute_count, 0) AS proxy_mute_count,
+      COALESCE(selected.virtual_subscription_count, 0) AS virtual_subscription_count`)
   searchQuery.append(sql`
     FROM candidate_communities selected
     JOIN communities c ON c.id = selected.id`)
-  // Each candidate carries the maintained list count from its keyed count row.
   searchQuery.append(sql` LEFT JOIN users u ON u.id = c.created_by_id`)
-  // The transactionally maintained list count matches the metrics view. Avoid recounting
-  // every item in that view for each hydrated community.
   searchQuery.append(sql` JOIN LATERAL (
     WITH keyed_metrics AS MATERIALIZED (
-      SELECT id, member_count, post_count, proxy_follow_count, proxy_mute_count,
-        virtual_subscription_count
-      FROM view_community_metrics WHERE id = selected.id)
-    SELECT * FROM keyed_metrics
+      SELECT post_count FROM view_community_metrics WHERE id = selected.id)
+    SELECT post_count FROM keyed_metrics
   ) vm ON TRUE`)
   searchQuery.append(communitySelectedSortOrder(sort))
   const { rows } = await read(searchQuery, options)

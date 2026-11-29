@@ -30,6 +30,8 @@ export const SEARCH_AND_TOPICS_SCENARIOS = [
   'search-communities-text-trending-end',
   'search-communities-text-virtual-subscriptions',
   'search-communities-virtual-subscriptions',
+  'search-communities-members-after',
+  'search-communities-virtual-subscriptions-after',
   'search-community-posts',
   ...SEARCH_PAGE_SCENARIO_IDS,
   ...([

@@ -22,11 +22,11 @@ export function communityCandidateSortTail(
     LIMIT ${limit + 1}`
     case 'members':
       return cursorScore !== undefined && cursorId !== undefined
-        ? sql` AND (counts.member_count, c.id) < (${cursorScore}, ${cursorId})
-    ORDER BY counts.member_count DESC, c.id DESC
+        ? sql` AND (counts.member_count, counts.community_id) < (${cursorScore}, ${cursorId})
+    ORDER BY counts.member_count DESC, counts.community_id DESC
     LIMIT ${limit + 1}`
         : sql`
-    ORDER BY counts.member_count DESC, c.id DESC
+    ORDER BY counts.member_count DESC, counts.community_id DESC
     LIMIT ${limit + 1}`
     case 'virtual_subscriptions':
       return virtualSubscriptionTail(cursorScore, cursorId, limit, listedVirtual)
@@ -51,14 +51,14 @@ function virtualSubscriptionTail(
 ): SQLStatement {
   const keyset =
     cursorScore !== undefined && cursorId !== undefined
-      ? sql` AND (counts.virtual_subscription_count, c.id) < (${cursorScore}, ${cursorId})`
+      ? sql` AND (counts.virtual_subscription_count, counts.community_id) < (${cursorScore}, ${cursorId})`
       : sql``
   return listedVirtual
     ? keyset.append(
-        sql` ORDER BY counts.virtual_subscription_count DESC, c.id DESC LIMIT search_input.page_limit`,
+        sql` ORDER BY counts.virtual_subscription_count DESC, counts.community_id DESC LIMIT search_input.page_limit`,
       )
     : keyset.append(
-        sql` ORDER BY counts.virtual_subscription_count DESC, c.id DESC LIMIT ${limit + 1}`,
+        sql` ORDER BY counts.virtual_subscription_count DESC, counts.community_id DESC LIMIT ${limit + 1}`,
       )
 }
 

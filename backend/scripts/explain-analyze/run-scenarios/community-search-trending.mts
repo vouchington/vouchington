@@ -59,8 +59,12 @@ export async function runTrendingTextScenarios(): Promise<void> {
 function registerWalk(id: string): void {
   registerScenarioContract(id, {
     expectations: [
-      { kind: 'usesIndexes', indexes: [RANKING_INDEX] },
+      {
+        kind: 'usesIndexes',
+        indexes: [RANKING_INDEX, 'idx_mv_community_search_counts__community_id'],
+      },
       { kind: 'maxProcessedRows', relation: 'mv_trending_communities', max: LIMIT + 1 },
+      { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: LIMIT + 1 },
       { kind: 'custom', name: 'communityTextCandidates' },
     ],
   })

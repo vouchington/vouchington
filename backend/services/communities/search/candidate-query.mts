@@ -30,13 +30,15 @@ export function startCommunityCandidates(
   } else {
     query.append(sql`candidate_communities AS MATERIALIZED (SELECT c.id, c.name`)
   }
-  query.append(sql`, counts.list_item_count`)
-  if (sort !== 'name') query.append(sql`, counts.member_count, counts.virtual_subscription_count`)
+  query.append(sql`, counts.list_item_count, counts.member_count, counts.virtual_subscription_count,
+    counts.proxy_follow_count, counts.proxy_mute_count`)
   appendCandidateFrom(query, { listedVirtual, textFromMembers, textFromCounts, search })
   if (memberUserId && !textFromMembers)
     query.append(sql` JOIN member_matches member_match ON member_match.id = c.id`)
-  if (!listedVirtual && !textFromCounts)
-    query.append(sql` JOIN community_search_counts counts ON counts.community_id = c.id`)
+  if (sort === 'name')
+    query.append(sql` LEFT JOIN mv_community_search_counts counts ON counts.community_id = c.id`)
+  else if (!listedVirtual && !textFromCounts)
+    query.append(sql` JOIN mv_community_search_counts counts ON counts.community_id = c.id`)
   query.append(sql` WHERE c.deleted_at IS NULL`)
   return query
 }
@@ -52,7 +54,7 @@ function appendCandidateFrom(
 ): void {
   const { listedVirtual, textFromMembers, textFromCounts, search } = options
   if (listedVirtual && !search) {
-    query.append(sql` FROM community_search_counts counts
+    query.append(sql` FROM mv_community_search_counts counts
       JOIN LATERAL (SELECT * FROM communities c WHERE c.id = counts.community_id) c ON TRUE`)
     return
   }
@@ -60,7 +62,7 @@ function appendCandidateFrom(
     query.append(sql` FROM member_matches member_match
       JOIN communities c ON c.id = member_match.id`)
   } else if (listedVirtual || textFromCounts) {
-    query.append(sql` FROM community_search_counts counts
+    query.append(sql` FROM mv_community_search_counts counts
       JOIN communities c ON c.id = counts.community_id`)
   } else {
     query.append(sql` FROM communities c`)

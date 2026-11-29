@@ -174,10 +174,6 @@ export function buildUnboundedUnpartitionedTables(
       ],
       ...AI_USAGE_GROWTH_POLICIES,
       [
-        'community_search_counts',
-        'One projected row per community grows with community adoption; indexed count order and keyed hydration bound search reads.',
-      ],
-      [
         'community_agent_prompt_slot_counts',
         'At most one current-state count row per creator; rows grow with creators who have allocated prompts, remain after deallocation, and are deleted by the deferred trigger when the live user is hard-deleted. Primary-key reads stay creator-scoped.',
       ],

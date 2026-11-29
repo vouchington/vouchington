@@ -21,6 +21,7 @@ export const CORE_SCENARIOS = [
   ...(['mv-top-hashtags-refresh', 'mv-rss-feed-crawl-tiers-refresh'] as const),
   ...(['mv-platform-stats-refresh', 'mv-trending-rss-feeds-refresh'] as const),
   ...(['mv-trending-communities-refresh', 'mv-revenue-changes-refresh'] as const),
+  'mv-community-search-counts-refresh',
   'mv-revenue-memberships-refresh',
   'mv-trending-topics-refresh',
   ...INGESTION_PAGE_SCENARIO_IDS,

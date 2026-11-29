@@ -28,10 +28,12 @@ const SEARCH_COMMUNITIES_SCENARIOS = new Set([
   'search-communities',
   'search-communities-has-list-items',
   'search-communities-member',
+  'search-communities-members-after',
   'search-communities-text',
   'search-communities-text-members',
   'search-communities-text-virtual-subscriptions',
   'search-communities-virtual-subscriptions',
+  'search-communities-virtual-subscriptions-after',
 ])
 const POSTS_COMMUNITY_ID_INDEX = 'posts__default_community_id_idx'
 const MAX_MEMBER_SEARCH_CANDIDATES = 2

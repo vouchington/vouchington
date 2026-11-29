@@ -10,6 +10,10 @@ import {
   insertTestTopic,
   createRandomString,
 } from '@voucha/test-helpers'
+import {
+  refreshMaterializedViewForTest,
+  withMaterializedViewRefreshLockHeldForTest,
+} from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { searchCommunities } from '../search.mts'
 import type { PrivateUser } from '@services/users/types'
 
@@ -88,6 +92,7 @@ describe('search (sort)', () => {
           ),
         )
 
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const result = await searchCommunities({
           sort: 'members',
           limit: 100,
@@ -106,11 +111,18 @@ describe('search (sort)', () => {
         }
 
         const remainingMember = await createTestUser()
-        await insertTestCommunityMember({
-          communityId: communityFew.id,
-          userId: remainingMember!.id,
+        const stalePage = await withMaterializedViewRefreshLockHeldForTest(async () => {
+          await insertTestCommunityMember({
+            communityId: communityFew.id,
+            userId: remainingMember!.id,
+          })
+          await Promise.all(members.map(m => removeTestCommunityMember(communityMany.id, m!.id)))
+          return searchCommunities({ sort: 'members', limit: 100, search: rand })
         })
-        await Promise.all(members.map(m => removeTestCommunityMember(communityMany.id, m!.id)))
+        expect(stalePage.results.map(row => row.id)).toEqual(ids)
+        expect(stalePage.community_metrics[communityMany.id]!.member_count).toBe(members.length)
+
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const afterRemoval = await searchCommunities({ sort: 'members', limit: 100, search: rand })
         const reorderedIds = afterRemoval.results.map(r => r.id)
         expect(reorderedIds.indexOf(communityFew.id)).toBeLessThan(
@@ -133,6 +145,7 @@ describe('search (sort)', () => {
           extraMembers.map(m => insertTestCommunityMember({ communityId: c1.id, userId: m!.id })),
         )
 
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const page1 = await searchCommunities({ sort: 'members', limit: 1, search: rand })
         expect(page1.results.length).toBe(1)
         expect(page1.results[0]!.id).toBe(c1.id)
@@ -173,6 +186,7 @@ describe('search (sort)', () => {
           insertTestProxyMuteCommunity(subscribers[3]!.id, communityMany.id),
         ])
 
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const result = await searchCommunities({
           sort: 'virtual_subscriptions',
           limit: 100,
@@ -221,6 +235,7 @@ describe('search (sort)', () => {
           insertTestCommunityMember({ communityId: bare.id, userId: member.id }),
         ])
 
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const ids = (
           await searchCommunities({
             currentUser: member,

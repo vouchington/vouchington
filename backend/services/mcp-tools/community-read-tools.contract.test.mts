@@ -12,6 +12,7 @@ import {
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 type Body = Record<string, unknown>
@@ -184,6 +185,7 @@ describe('discover_communities.search and read_community.details — real DB', (
     })
 
     it('sorts by members, most first', async () => {
+      await refreshMaterializedViewForTest('mv_community_search_counts')
       const { results } = await search(outsider, { sort: 'members' })
 
       expect(ids(results)).toEqual([charlie.id, bravo.id, alpha.id])
@@ -208,6 +210,7 @@ describe('discover_communities.search and read_community.details — real DB', (
     })
 
     it('refuses a malformed cursor and a cursor from another sort', async () => {
+      await refreshMaterializedViewForTest('mv_community_search_counts')
       const byMembers = await search(outsider, { sort: 'members', limit: 1 })
       const byName = await search(outsider, { limit: 1 })
 

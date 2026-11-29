@@ -111,6 +111,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'psql/moderation-retention-cleanup-daily',
   'psql/moderation-transparency-release-daily',
   'psql/reconcile-vote-drift',
+  'psql/refresh-community-search-counts',
   'psql/refresh-platform-stats',
   'psql/refresh-referral-program-link-counts',
   'psql/refresh-revenue-changes',
