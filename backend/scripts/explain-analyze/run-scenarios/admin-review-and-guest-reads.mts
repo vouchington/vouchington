@@ -149,6 +149,7 @@ async function runGuestCapabilityPages(): Promise<void> {
         captureIndex: 0,
       },
       { kind: 'maxProcessedRows', relation: capabilityTable, max: 1, captureIndex: 1 },
+      { kind: 'maxBitmapIndexRows', max: 1, captureIndex: 1 },
       {
         kind: 'usesIndexes',
         indexes: ['idx_copyright_notice_guest_capabilities__notice'],

@@ -101,4 +101,23 @@ describe('EXPLAIN input row budgets', () => {
       'processed 502 Function Scan input rows; expected at most 500',
     )
   })
+
+  it('applies the bitmap-entry budget only to the selected capture', async () => {
+    const { assertRequiredPlanShape, registerScenarioContract } = await loadGates()
+    const scenario = 'list-copyright-guest-capabilities-at-cap'
+    registerScenarioContract(scenario, {
+      expectations: [{ kind: 'maxBitmapIndexRows', max: 1, captureIndex: 1 }],
+    })
+    const plan = (rows: number, capture_index: number) => ({
+      ...result(scenario, {
+        'Node Type': 'Bitmap Index Scan',
+        'Actual Rows': rows,
+        'Actual Loops': 1,
+      }),
+      capture_index,
+    })
+    expect(() => assertRequiredPlanShape(plan(101, 0))).not.toThrow()
+    expect(() => assertRequiredPlanShape(plan(1, 1))).not.toThrow()
+    expect(() => assertRequiredPlanShape(plan(2, 1))).toThrow('expected at most 1')
+  })
 })
