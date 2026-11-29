@@ -37,7 +37,7 @@ export function buildRecentAutomodActionsStatsQuery(
       FROM moderation_training_feedbacks mtf
       LEFT JOIN posts p ON p.id = mtf.post_id
       LEFT JOIN post_moderation_versions spam_version
-        ON spam_version.post_id = mtf.post_id
+        ON spam_version.post_id = p.id
        AND spam_version.content_sha256 = mtf.input_sha256
        AND spam_version.policy_revision = ${POST_MODERATION_POLICY_REVISION}
       LEFT JOIN LATERAL (
@@ -66,7 +66,7 @@ export function buildRecentAutomodActionsStatsQuery(
           CASE WHEN date_trunc('milliseconds', cutoff.cutoff_at) < cutoff.cutoff_at
             THEN INTERVAL '1 millisecond' ELSE INTERVAL '0 milliseconds' END
         )
-        AND (${sourceType}::text IS NULL OR mtf.source_type::text = ${sourceType})
+        AND (${sourceType}::text IS NULL OR mtf.source_type = ${sourceType})
         AND (${postType}::text IS NULL OR p.post_type::text = ${postType})`)
   if (agentSlug !== null) {
     query.append(sql`

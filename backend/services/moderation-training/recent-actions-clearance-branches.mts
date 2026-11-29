@@ -1,14 +1,13 @@
 import sql from 'sql-template-strings'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 
-// Include source_type in the distinct key so a source filter can skip this branch.
 export function clearanceRejectionAutomodBranch(communityId: string, windowHours: number) {
   return clearanceRejectionSelect().append(clearanceRejectionFrom(communityId, windowHours))
 }
 
 function clearanceRejectionSelect() {
   return sql`
-      SELECT DISTINCT ON (p.id, source_type)
+      SELECT
         'openai_omni:' || p.id::text || ':' || encode(version.content_sha256, 'hex') AS source_key,
         'openai_omni'::moderation_training_source_types AS source_type,
         p.id AS post_id,
@@ -51,21 +50,19 @@ function clearanceRejectionFrom(communityId: string, windowHours: number) {
         WHERE latest.disposition IN ('review', 'reject')
       ) disposition ON true
       LEFT JOIN LATERAL (
-        SELECT root.id, root.post_type
-        FROM posts root
-        WHERE root.id = p.root_post_id AND p.post_type = 'comment'
+        SELECT label
+        FROM moderation_training_feedbacks mtf
+        WHERE mtf.source_type = 'openai_omni' AND mtf.post_id = p.id
+          AND mtf.event_type = 'automod_reviewed'
+          AND mtf.input_sha256 = version.content_sha256
+        ORDER BY mtf.id DESC
         LIMIT 1
-      ) root_post ON true
-      LEFT JOIN moderation_training_feedbacks latest_feedback
-        ON latest_feedback.source_type = 'openai_omni'
-       AND latest_feedback.event_type = 'automod_reviewed'
-       AND latest_feedback.post_id = p.id
-       AND latest_feedback.input_sha256 = version.content_sha256
+      ) latest_feedback ON true
+      LEFT JOIN posts root_post ON root_post.id = p.root_post_id AND p.post_type = 'comment'
       WHERE p.community_id = ${communityId}
         AND p.deleted_at IS NULL
         AND p.rejected_at IS NOT NULL
-        AND p.rejected_at >= NOW() - (${windowHours}::text || ' hours')::interval
-      ORDER BY p.id, source_type, latest_feedback.id DESC`
+        AND p.rejected_at >= NOW() - (${windowHours}::text || ' hours')::interval`
 }
 
 export function spamDetectionAutomodBranch(communityId: string, windowHours: number) {
@@ -74,7 +71,7 @@ export function spamDetectionAutomodBranch(communityId: string, windowHours: num
 
 function spamDetectionSelect() {
   return sql`
-      SELECT DISTINCT ON (p.id, source_type)
+      SELECT
         'spam_detection:' || p.id::text || ':' || encode(version.content_sha256, 'hex') AS source_key,
         'spam_detection'::moderation_training_source_types AS source_type,
         p.id AS post_id,
@@ -117,19 +114,17 @@ function spamDetectionFrom(communityId: string, windowHours: number) {
         WHERE latest.disposition IN ('review', 'reject')
       ) disposition ON true
       LEFT JOIN LATERAL (
-        SELECT root.id, root.post_type
-        FROM posts root
-        WHERE root.id = p.root_post_id AND p.post_type = 'comment'
+        SELECT label
+        FROM moderation_training_feedbacks mtf
+        WHERE mtf.source_type = 'spam_detection' AND mtf.post_id = p.id
+          AND mtf.event_type = 'automod_reviewed'
+          AND mtf.input_sha256 = version.content_sha256
+        ORDER BY mtf.id DESC
         LIMIT 1
-      ) root_post ON true
-      LEFT JOIN moderation_training_feedbacks latest_feedback
-        ON latest_feedback.source_type = 'spam_detection'
-       AND latest_feedback.event_type = 'automod_reviewed'
-       AND latest_feedback.post_id = p.id
-       AND latest_feedback.input_sha256 = version.content_sha256
+      ) latest_feedback ON true
+      LEFT JOIN posts root_post ON root_post.id = p.root_post_id AND p.post_type = 'comment'
       WHERE p.community_id = ${communityId}
         AND p.deleted_at IS NULL
         AND p.rejected_at IS NOT NULL
-        AND p.rejected_at >= NOW() - (${windowHours}::text || ' hours')::interval
-      ORDER BY p.id, source_type, latest_feedback.id DESC`
+        AND p.rejected_at >= NOW() - (${windowHours}::text || ' hours')::interval`
 }

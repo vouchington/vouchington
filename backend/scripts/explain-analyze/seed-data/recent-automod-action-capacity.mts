@@ -6,6 +6,9 @@ import { seedUser } from '../run-support.mts'
 const TARGET_ROWS = 300
 const RECENT_ACTIONS = 225
 const CORPUS_ROWS = 1500
+// Distribute background feedback so the generic plan models a lookup in one community.
+const BACKGROUND_COMMUNITIES = 120
+const BACKGROUND_FEEDBACK_PER_POST = 17
 const HASH = 'ba'.repeat(32)
 
 type FixturePost = { id: string; title: string }
@@ -17,9 +20,9 @@ export async function seedRecentAutomodActionCapacity() {
     `/* seedRecentAutomodCommunities */
      INSERT INTO communities (name, slug, created_by_id, created_via)
      SELECT 'Explain recent automod', $1 || '-' || n, $2, 'system'
-     FROM generate_series(0, 4) n
+     FROM generate_series(0, $3::int) n
      RETURNING id, slug`,
-    [slug, seedUser.id],
+    [slug, seedUser.id, BACKGROUND_COMMUNITIES],
   )
   const communityIds = communities
     .toSorted((a, b) => a.slug.localeCompare(b.slug))
@@ -31,14 +34,22 @@ export async function seedRecentAutomodActionCapacity() {
        bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
      )
      SELECT 'system', 'discussion', n::text, $1,
-       ($2::uuid[])[CASE WHEN n <= $3 THEN 1 ELSE 2 + n % 4 END],
+       ($2::uuid[])[CASE WHEN n <= $3 THEN 1 ELSE 2 + n % $7::int END],
        date_trunc('milliseconds', CURRENT_TIMESTAMP) -
          CASE WHEN n > $4 AND n <= $4 + 30 THEN INTERVAL '72 hours'
            ELSE INTERVAL '1 hour' + (n % 3) * INTERVAL '1 minute' END,
        decode($5, 'hex'), decode($5, 'hex')
      FROM generate_series(1, $6) n
      RETURNING id, title`,
-    [seedUser.id, communityIds, TARGET_ROWS, RECENT_ACTIONS, HASH, CORPUS_ROWS],
+    [
+      seedUser.id,
+      communityIds,
+      TARGET_ROWS,
+      RECENT_ACTIONS,
+      HASH,
+      CORPUS_ROWS,
+      BACKGROUND_COMMUNITIES,
+    ],
   )
   const postIds = posts.toSorted((a, b) => Number(a.title) - Number(b.title)).map(row => row.id)
   await query(
@@ -63,11 +74,16 @@ export async function seedRecentAutomodActionCapacity() {
        (community_id, post_id, source_type, event_type, label, human_action, input_sha256)
      SELECT p.community_id, p.id,
        CASE WHEN n % 2 = 0 THEN 'spam_detection' ELSE 'openai_omni' END::moderation_training_source_types,
-       'automod_reviewed', 'false_positive', 'label_only', decode($2, 'hex')
+       'automod_reviewed',
+       CASE WHEN history.ordinal = 0 THEN 'false_positive' ELSE 'true_positive' END::moderation_training_labels,
+       'label_only',
+       CASE WHEN history.ordinal = 0 THEN decode($2, 'hex')
+         ELSE sha256(uuid_send(p.id) || int4send(history.ordinal)) END
      FROM unnest($1::uuid[]) WITH ORDINALITY AS input(post_id, n)
      JOIN posts p ON p.id = input.post_id
-     WHERE n % 11 = 0 AND (n <= $3 OR n > $4)`,
-    [postIds, HASH, RECENT_ACTIONS, TARGET_ROWS],
+     CROSS JOIN LATERAL generate_series(0, CASE WHEN n > $4 THEN $5::int ELSE 0 END) history(ordinal)
+     WHERE history.ordinal > 0 OR (n % 11 = 0 AND (n <= $3 OR n > $4))`,
+    [postIds, HASH, RECENT_ACTIONS, TARGET_ROWS, BACKGROUND_FEEDBACK_PER_POST],
   )
   await query.commit()
 

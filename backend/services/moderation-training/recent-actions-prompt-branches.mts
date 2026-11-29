@@ -43,13 +43,8 @@ function communityPromptFrom(communityId: string, windowHours: number) {
       FROM agent_moderations am
       JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       JOIN posts p ON p.id = am.post_id
+      LEFT JOIN posts root_post ON root_post.id = p.root_post_id AND p.post_type = 'comment'
       JOIN community_post_reviews cpr ON cpr.post_id = p.id AND cpr.community_id = cap.community_id
-      LEFT JOIN LATERAL (
-        SELECT root.id, root.post_type
-        FROM posts root
-        WHERE root.id = p.root_post_id AND p.post_type = 'comment'
-        LIMIT 1
-      ) root_post ON true
       LEFT JOIN LATERAL (
         SELECT label
         FROM moderation_training_feedbacks mtf
@@ -82,30 +77,7 @@ function communityPromptFrom(communityId: string, windowHours: number) {
 }
 
 export function agentModerationAutomodBranch(communityId: string, windowHours: number) {
-  // Filter the moderation rows before joining their agents to avoid scanning the catalog.
-  return sql`
-      WITH eligible AS MATERIALIZED (`
-    .append(agentModerationSelect())
-    .append(agentModerationFrom(communityId, windowHours)).append(sql`
-      )
-      SELECT am.source_key, am.source_type, am.post_id, am.community_id,
-        am.agent_moderation_id, am.input_sha256, mod.slug AS moderator_slug,
-        am.title, am.authored_title, am.declared_language,
-        am.lingua_rs_detected_language, am.markdown_preview, am.post_type,
-        am.post_href, am.created_at, am.action_at, am.confidence_score,
-        am.is_flagged, am.categories, am.model_output, am.current_state,
-        latest_feedback.label AS feedback_label
-      FROM eligible am
-      JOIN moderator_agents mod ON mod.agent_id = am.agent_id
-      LEFT JOIN LATERAL (
-        SELECT label
-        FROM moderation_training_feedbacks mtf
-        WHERE mtf.agent_moderation_id = am.agent_moderation_id
-          AND mtf.source_type = 'agent_moderation'
-          AND mtf.event_type = 'automod_reviewed'
-        ORDER BY mtf.id DESC
-        LIMIT 1
-      ) latest_feedback ON true`)
+  return agentModerationSelect().append(agentModerationFrom(communityId, windowHours))
 }
 
 function agentModerationSelect() {
@@ -117,7 +89,7 @@ function agentModerationSelect() {
         p.community_id AS community_id,
         am.id AS agent_moderation_id,
         NULL::bytea AS input_sha256,
-        am.agent_id,
+        mod.slug AS moderator_slug,
         COALESCE(NULLIF(BTRIM(p.title), ''), 'Untitled post') AS title,
         NULLIF(BTRIM(p.title), '') AS authored_title,
         p.declared_language,
@@ -138,20 +110,26 @@ function agentModerationSelect() {
           ELSE '[]'::jsonb
         END AS categories,
         am.results AS model_output,
-        CASE WHEN p.rejected_at IS NOT NULL THEN 'rejected' ELSE 'in_review' END::text AS current_state`
+        CASE WHEN p.rejected_at IS NOT NULL THEN 'rejected' ELSE 'in_review' END::text AS current_state,
+        latest_feedback.label AS feedback_label`
 }
 
 function agentModerationFrom(communityId: string, windowHours: number) {
   return sql`
       FROM agent_moderations am
+      JOIN moderator_agents mod ON mod.agent_id = am.agent_id
       JOIN posts p ON p.id = am.post_id
+      LEFT JOIN posts root_post ON root_post.id = p.root_post_id AND p.post_type = 'comment'
       LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       LEFT JOIN LATERAL (
-        SELECT root.id, root.post_type
-        FROM posts root
-        WHERE root.id = p.root_post_id AND p.post_type = 'comment'
+        SELECT label
+        FROM moderation_training_feedbacks mtf
+        WHERE mtf.agent_moderation_id = am.id
+          AND mtf.source_type = 'agent_moderation'
+          AND mtf.event_type = 'automod_reviewed'
+        ORDER BY mtf.id DESC
         LIMIT 1
-      ) root_post ON true
+      ) latest_feedback ON true
       WHERE p.community_id = ${communityId}
         AND cap.id IS NULL
         AND am.is_flagged IS TRUE
