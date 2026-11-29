@@ -38,7 +38,10 @@ export const getAdditionalHostnames = async (
   if (options.after) {
     query.append(sql` AND uh.id > ${options.after.id}`)
   }
-  query.append(sql` ORDER BY uh.id ASC LIMIT ${limit + 1}`)
+  query.append(' ORDER BY uh.id ASC')
+  // Cost continuation pages with an unknown limit so custom plans prefer the ordered seek
+  // over reading and sorting the topic's remaining hostnames.
+  query.append(options.after ? sql` LIMIT (SELECT ${limit + 1}::bigint)` : sql` LIMIT ${limit + 1}`)
   const { rows } = await read(query)
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit) as TopicAdditionalHostname[]
