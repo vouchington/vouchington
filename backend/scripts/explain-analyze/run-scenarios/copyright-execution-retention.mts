@@ -58,14 +58,24 @@ async function runLane(
         [attempts]: rows.length,
         [results]: rows.filter(row => row.finishedAt !== null).length,
       },
-      // Eligibility currently scans both tables in custom mode and the results in generic mode.
       expectations: [
+        { kind: 'noSeqScan', relation: attempts },
+        { kind: 'noSeqScan', relation: results },
+        {
+          kind: 'maxProcessedRows',
+          relation: attempts,
+          max: pageIds.length * 2,
+          captureIndex: 0,
+        },
+        { kind: 'maxProcessedRows', relation: results, max: pageIds.length, captureIndex: 0 },
         { kind: 'usesIndexes', indexes: [`${results}_pkey`], queryContains: `/* ${markers[1]} */` },
+        { kind: 'maxProcessedRows', relation: results, max: deletedIds.length, captureIndex: 1 },
         {
           kind: 'usesIndexes',
           indexes: [`${attempts}_pkey`],
           queryContains: `/* ${markers[2]} */`,
         },
+        { kind: 'maxProcessedRows', relation: attempts, max: deletedIds.length, captureIndex: 2 },
       ],
     })
     await runAndCapture(

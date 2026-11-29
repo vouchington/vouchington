@@ -39,6 +39,8 @@ CREATE TABLE copyright_notice_submission_guidance_runs (
 );
 CREATE UNIQUE INDEX uq_copyright_notice_submission_guidance_runs__active ON copyright_notice_submission_guidance_runs(copyright_notice_submission_id)
   WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL;
+CREATE INDEX idx_copyright_notice_submission_guidance_runs__active_id ON copyright_notice_submission_guidance_runs(id)
+  WHERE status = 'active';
 CREATE INDEX idx_copyright_notice_submission_guidance_runs__submission ON copyright_notice_submission_guidance_runs(copyright_notice_submission_id, id DESC);
 CREATE INDEX idx_copyright_notice_submission_guidance_runs__result ON copyright_notice_submission_guidance_runs(copyright_notice_submission_guidance_id) WHERE copyright_notice_submission_guidance_id IS NOT NULL;
 COMMENT ON TABLE copyright_notice_submission_guidance_runs IS 'Per-attempt AI submission guidance runs; the immutable guidance stays success-only evidence and terminal runs expire under bounded operational retention.';
