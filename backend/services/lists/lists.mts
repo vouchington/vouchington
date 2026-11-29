@@ -131,10 +131,11 @@ export async function searchUserLists(
   assert(limit > 0 && limit <= 100, 422, 'limit must be between 1 and 100')
 
   const params: unknown[] = [ownerUserId]
+  // Keep the owner and limit as execution parameters so custom plans can use the ordered owner index.
   let sql = `/* searchUserLists */
     SELECT id, owner_user_id, name, description, visibility, created_at, updated_at, removed_at
     FROM user_lists
-    WHERE owner_user_id = $1
+    WHERE owner_user_id = (SELECT $1::uuid)
       AND removed_at IS NULL
   `
   // Private lists are included unless the caller leaves them out; the filter runs in SQL so the
@@ -151,7 +152,7 @@ export async function searchUserLists(
     sql += ` AND id < $${params.length}::uuid`
   }
 
-  sql += ` ORDER BY id DESC LIMIT $${params.length + 1}`
+  sql += ` ORDER BY id DESC LIMIT (SELECT $${params.length + 1}::bigint)`
   params.push(limit + 1)
 
   const { rows } = await read(sql, params)

@@ -14,12 +14,13 @@ export const getTopicAliasRecords = async (
     filters.push(`alias > $${values.push(options.after)}`)
   }
 
+  // Keep the limit as an execution parameter so custom plans can use the ordered alias index.
   const query = `/* getTopicAliasRecords */
     SELECT id, alias, topic_id
     FROM topic_aliases
     WHERE ${filters.join(' AND ')}
     ORDER BY alias
-    LIMIT $${values.push(limit + 1)}
+    LIMIT (SELECT $${values.push(limit + 1)}::bigint)
   `
 
   const { rows } = await read<{ id: string; alias: string; topic_id: string }>(query, values)
