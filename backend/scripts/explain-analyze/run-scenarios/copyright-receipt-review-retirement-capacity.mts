@@ -7,11 +7,11 @@ import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 import {
   inspectOutcome,
   makeOldCandidates,
+  makeRecentIds,
   seedHolds,
   seedReviews,
   type Candidate,
@@ -19,7 +19,10 @@ import {
 
 const pageSize = DEFAULT_DATA_RETENTION_CONFIG.batch_size
 const oldReviewCount = pageSize * 2 + 1
-const recentReviewCount = pageSize * 8
+// Keep the 500 scattered targets below 1% of the corpus in the post-VACUUM capture.
+const receiptStride = 65
+const recentReviewCount = (oldReviewCount - 1) * (receiptStride - 1)
+const recentHoldCount = pageSize * 8
 const seedEpoch = Date.UTC(2000, 0, 1)
 const candidateBefore = new Date('2001-01-01T00:00:00Z')
 const pageQuery = 'pageCopyrightReceiptReviewRetirement'
@@ -51,12 +54,18 @@ async function capturePage(
     seededRows: {
       copyright_notice_email_intake_receipts: oldReviewCount + recentReviewCount,
       copyright_email_receipt_preservation_holds:
-        oldReviewCount - Math.floor(oldReviewCount / 4) + recentReviewCount,
+        oldReviewCount - Math.floor(oldReviewCount / 4) + recentHoldCount,
     },
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT', queryContains: pageQuery },
       { kind: 'queryBinds', token: 'ANY', queryContains: deleteQuery },
       { kind: 'queryBinds', token: 'ANY', queryContains: retireQuery },
+      {
+        kind: 'usesIndexes',
+        indexes: ['copyright_notice_email_intake_receipts_pkey'],
+        queryContains: retireQuery,
+        noSort: true,
+      },
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intake_receipts',
@@ -70,12 +79,12 @@ async function capturePage(
         captureIndex: 1,
         max: 750,
       },
-      // The gate counts both primary-key reads and the UPDATE output.
+      // The gate counts the indexed target read and the UPDATE output.
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intake_receipts',
         captureIndex: 2,
-        max: 3 * pageSize,
+        max: 2 * pageSize,
       },
       // This limits calls, not the work inside each call. See #6568.
       {
@@ -133,21 +142,23 @@ async function capturePage(
 export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<void> {
   const timestamp = seedEpoch + randomInt(86_400_000)
   const recentTimestamp = Date.now()
-  const candidates = makeOldCandidates(timestamp, oldReviewCount)
+  const candidates = makeOldCandidates(timestamp, oldReviewCount, receiptStride)
   const oldIds = candidates.map(candidate => candidate.id)
-  const recentIds = Array.from({ length: recentReviewCount }, (_, index) =>
-    seedUuidAtTimestamp(recentTimestamp - 31_536_000_000, index),
-  )
-  const firstPage = candidates.slice(0, pageSize)
-  const continuation = candidates.slice(pageSize, 2 * pageSize)
+  const recentIds = makeRecentIds(timestamp, oldReviewCount, receiptStride)
+  assert.equal(recentIds.length, recentReviewCount)
+  const recentWithHolds = recentIds.slice(0, recentHoldCount)
+  const firstPage = candidates.filter(candidate => candidate.pageIndex === 0)
+  const continuation = candidates.filter(candidate => candidate.pageIndex === 1)
+  assert.equal(firstPage.length, pageSize)
+  assert.equal(continuation.length, pageSize)
   assert.equal(
-    (await seedReviews(timestamp, oldIds, recentIds)).rowCount,
+    (await seedReviews(candidates, recentIds)).rowCount,
     oldIds.length + recentIds.length,
   )
   try {
     assert.equal(
-      (await seedHolds(candidates, recentIds, recentTimestamp, candidateBefore)).rowCount,
-      candidates.filter(candidate => candidate.holdId !== null).length + recentIds.length,
+      (await seedHolds(candidates, recentWithHolds, recentTimestamp, candidateBefore)).rowCount,
+      candidates.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
     )
     await write(
       '/* analyzeCopyrightReceiptReviewCapacity */ ANALYZE copyright_notice_email_intake_receipts, copyright_email_receipt_preservation_holds',
@@ -159,6 +170,10 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
       retired: pageSize / 2,
       hasMore: true,
     })
+    // Exercise the post-autovacuum visibility-map and stats state directly (#6778).
+    await write(
+      '/* vacuumAnalyzeCopyrightReceiptReviewContinuation */ VACUUM (ANALYZE) copyright_notice_email_intake_receipts',
+    )
     await capturePage(
       'copyright-receipt-review-retirement-continuation',
       continuation,
