@@ -33,6 +33,7 @@ export type SourcePlan = {
   predicate: string
   deletePredicate?: string
   deletePredicateUsesCutoff?: boolean
+  recheckCutoffOnDelete?: true
   cutoffAt: Date
 }
 
@@ -162,6 +163,7 @@ export function sourcePlan(source: Source, now: Date): SourcePlan {
         keyAt: 'target.last_observed_at',
         cutoffAt: ninetyDaysAgo,
         predicate: 'target.last_observed_at < $1',
+        recheckCutoffOnDelete: true,
       }
     case 'copyright_rationales_attempts':
       return {

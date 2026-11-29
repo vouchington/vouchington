@@ -2,6 +2,20 @@ import { v7 as uuidv7 } from 'uuid'
 import type { TransactionQuery } from '../data-stores/psql/index.mts'
 import { encryptSecret } from '../modules/token-secrets/index.mts'
 
+/** Start a rollback-scoped friend sweep at the first timestamp in its fixture's window. */
+export async function positionTestGithubFriendRetentionCursor(
+  query: TransactionQuery,
+  start: Date,
+): Promise<void> {
+  await query(
+    `/* positionTestGithubFriendRetentionCursor */
+     INSERT INTO security_retention_cleanup_cursors (source, cursor_at, cursor_id)
+     VALUES ('github_friends', $1::timestamptz, '00000000-0000-7000-8000-000000000000')
+     ON CONFLICT (source) DO UPDATE SET cursor_at = EXCLUDED.cursor_at, cursor_id = EXCLUDED.cursor_id`,
+    [start],
+  )
+}
+
 /** Scope a committed rationale sweep to an owned window while restoring its shared cursor. */
 export async function withTestRationaleRetentionPosition<Result>(
   query: TransactionQuery,
