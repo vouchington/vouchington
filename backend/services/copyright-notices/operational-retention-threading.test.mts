@@ -15,6 +15,7 @@ import {
   seedTestCopyrightAncestorEdge,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
+import { eraseUnheldCopyrightThreadFixture } from '@voucha/test-helpers/copyright-thread-retention-control'
 import {
   seedCopyrightThreadTokenAtForTest,
   seedCopyrightThreadRetirement,
@@ -222,12 +223,13 @@ describe('copyright operational thread retention', () => {
     await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
     await seedCopyrightThreadProofAfterSubmissions(notice.noticeId)
     await seedCopyrightThreadPartySubmission(notice.noticeId, party.id)
-    await assertCopyrightThreadProofRestartsForHeldCase(
-      notice.noticeId,
-      intake.id,
-      before,
-      future(181),
-    )
+    const now = future(181)
+    await assertCopyrightThreadProofRestartsForHeldCase(notice.noticeId, intake.id, before, now)
+    await expect(eraseUnheldCopyrightThreadFixture(now)).resolves.toEqual({
+      deleted: 1,
+      referenceCount: 0,
+    })
+    expect(await readCopyrightThreadReferenceState(intake.id)).toEqual(before)
   })
 
   it('keeps thread references while the case has an active restriction', async () => {

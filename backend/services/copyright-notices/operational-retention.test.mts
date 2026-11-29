@@ -25,6 +25,7 @@ import {
   seedCopyrightIntakeAuditReview,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
+import { sweepOwnedCopyrightEmailIntakeForCommit } from '@voucha/test-helpers/copyright-email-erasure-transaction'
 import { readCopyrightUnlinkedEmailOperationalCursor } from '@voucha/test-helpers/copyright-unlinked-email-cursor'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { createRetentionParsedEmail } from '@voucha/test-helpers/services/copyright-notices/retention-parsed-email'
@@ -159,12 +160,14 @@ describe('copyright operational retention', () => {
     const key = intake.raw_storage_key
     await bucket.put(key, { versions: 2, deleteMarker: true })
     await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
-    await sweepUnlinkedCopyrightEmailIntakes({
-      now: future(89),
-      retentionDays: 90,
-      childLimit: 20,
-      maxBatches: 10,
-    })
+    await expect(
+      sweepOwnedCopyrightEmailIntakeForCommit({
+        now: future(89),
+        retentionDays: 90,
+        childLimit: 20,
+        maxBatches: 1,
+      }),
+    ).resolves.toEqual({ scanned: 0, erased: 0, hasMore: false })
     expect(await bucket.countVersions(key)).toBe(3)
     expect((await readCopyrightIntakeRetentionState(intake.id)).intakeExists).toBe(true)
 
@@ -176,7 +179,7 @@ describe('copyright operational retention', () => {
       maxBatches: 10,
     }
     await bucket.refuse(key)
-    await expect(sweepUnlinkedCopyrightEmailIntakes(expired)).rejects.toThrow(
+    await expect(sweepOwnedCopyrightEmailIntakeForCommit(expired)).rejects.toThrow(
       'Copyright evidence delete refused',
     )
     expect(await bucket.countVersions(key)).toBe(3)
@@ -196,26 +199,21 @@ describe('copyright operational retention', () => {
       }),
     ).rejects.toBeInstanceOf(ErasedCopyrightEmailIntakeReplay)
     await bucket.allow(key)
-    const before = await readCopyrightIntakeRetentionState(intake.id)
     const cursor = await readCopyrightUnlinkedEmailOperationalCursor()
-    const result = await sweepUnlinkedCopyrightEmailIntakes({ ...expired, maxBatches: 1 })
-    const committed = result.scanned === 1
-    expect(result).toEqual(
-      committed
-        ? { scanned: 1, erased: 1, hasMore: true }
-        : { scanned: 0, erased: 0, hasMore: false },
-    )
-    expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject(
-      committed
-        ? { intakeExists: false, receiptExists: true, hasRawObject: false, parseCount: 0 }
-        : before,
-    )
-    expect(await readCopyrightUnlinkedEmailOperationalCursor()).toEqual(
-      committed ? { ...cursor, cursor_record_id: intake.id } : cursor,
-    )
-    // Object storage is external to PostgreSQL. A rolled-back page can already have deleted it.
-    const remainingVersions = await bucket.countVersions(key)
-    expect(committed ? [0] : [0, 3]).toContain(remainingVersions)
+    await expect(
+      sweepOwnedCopyrightEmailIntakeForCommit({ ...expired, maxBatches: 1 }),
+    ).resolves.toEqual({ scanned: 1, erased: 1, hasMore: true })
+    expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
+      intakeExists: false,
+      receiptExists: true,
+      hasRawObject: false,
+      parseCount: 0,
+    })
+    expect(await readCopyrightUnlinkedEmailOperationalCursor()).toEqual({
+      ...cursor,
+      cursor_record_id: intake.id,
+    })
+    expect(await bucket.countVersions(key)).toBe(0)
     await expect(
       createCopyrightEmailIntake({
         sesMessageId: intake.amazon_ses_message_id,
@@ -230,7 +228,7 @@ describe('copyright operational retention', () => {
         },
       }),
     ).rejects.toBeInstanceOf(ErasedCopyrightEmailIntakeReplay)
-    expect(await bucket.countVersions(key)).toBe(remainingVersions)
+    expect(await bucket.countVersions(key)).toBe(0)
   })
 
   it('commits partial version erasure while retaining the live pointer until confirmation', async () => {
