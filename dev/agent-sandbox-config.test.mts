@@ -175,11 +175,21 @@ describe('Codex project rules', () => {
     for (const script of scripts) expect(codexRules).toContain(codexRuleFor([script]))
   })
 
-  it('does not allow broad bare git, gh, or npx bypasses', () => {
-    for (const pattern of [['git'], ['gh'], ['rtk'], ['npx']]) {
+  it('does not allow broad bare git, gh, docker, or npx bypasses', () => {
+    for (const pattern of [['git'], ['gh'], ['docker'], ['rtk'], ['npx']]) {
       expect(codexRules).not.toContain(codexRuleFor(pattern))
     }
     expect(claudeSettings.permissions.allow).not.toContain('Bash(npx *)')
+  })
+
+  it('allows only the read-only docker commands the docs tell agents to run', () => {
+    // `docker ps` diagnoses stopped services; the buildx preflights only list targets or print the
+    // bake plan. Any other docker command (run, exec, build) prompts for approval.
+    expect(codexAllowPrefixes(codexRules).filter(prefix => prefix.startsWith('docker'))).toEqual([
+      'docker ps',
+      'docker buildx build --call=targets',
+      'docker buildx bake --file backend/docker-bake.hcl --print',
+    ])
   })
 
   it('allows the specific npx tool invocations used by the local dev loop in both agents', () => {

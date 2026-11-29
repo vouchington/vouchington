@@ -1,4 +1,6 @@
-prefix_rule(pattern=["docker"], decision="allow")
+prefix_rule(pattern=["docker", "ps"], decision="allow")
+prefix_rule(pattern=["docker", "buildx", "build", "--call=targets"], decision="allow")
+prefix_rule(pattern=["docker", "buildx", "bake", "--file", "backend/docker-bake.hcl", "--print"], decision="allow")
 prefix_rule(pattern=["pnpm", "exec"], decision="allow")
 prefix_rule(pattern=["pnpm", "run"], decision="allow")
 prefix_rule(pattern=["pnpm", "install"], decision="allow")
