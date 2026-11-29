@@ -16,6 +16,8 @@ type TopicMatchRow = {
 
 type SlugMatch = { topic: Topic; sourceId: string; isMerged: boolean }
 
+// Each LATERAL (... LIMIT 1) relies on the unique topics_pkey, idx_topics__slug,
+// idx_topics__name, and topic_aliases_alias_key indexes so LIMIT 1 can never drop a match.
 const RESOLVE_TOPICS_BATCH_SQL = `/* getTopicsByReferenceBatch */
 WITH all_hits AS (
   SELECT 'id'::text AS kind, k.id::text AS lookup_key,
@@ -78,9 +80,7 @@ matched_topics AS (
 )
 SELECT vt.*, matched_topics.matches
 FROM matched_topics
-JOIN LATERAL (
-  SELECT * FROM view_topics vt WHERE vt.id = matched_topics.resolved_id LIMIT 1
-) vt ON TRUE`
+JOIN view_topics vt ON vt.id = matched_topics.resolved_id`
 
 /**
  * Resolves topic references in one statement. Order is id, exact slug, derived slug, exact
@@ -135,10 +135,7 @@ export async function getTopicsByReferenceBatch(
     }
   }
 
-  return parsed.map(entry => {
-    const winner = pickTopicMatch(entry, byId, bySlug, byName, byAlias)
-    return winner ? { ...winner } : null
-  })
+  return parsed.map(entry => pickTopicMatch(entry, byId, bySlug, byName, byAlias))
 }
 
 function pickTopicMatch(

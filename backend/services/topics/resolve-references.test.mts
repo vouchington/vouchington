@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import { createSlugFromTitle, isSlug } from '@modules/utils'
 import { createTestUser } from '@voucha/test-helpers'
 import { insertTestTopic } from '@voucha/test-helpers/entities/topics'
 import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
@@ -8,7 +9,7 @@ import { insertTopicAliasForTest } from '@voucha/test-helpers/sql-topics'
 import { getTopicsByReferenceBatch } from './resolve-references.mts'
 
 describe('getTopicsByReferenceBatch', () => {
-  it('resolves duplicates, uppercase UUIDs, misses, and whitespace while keeping input order', async () => {
+  it('resolves duplicates, different keys for one topic, uppercase UUIDs, misses, and whitespace while keeping input order', async () => {
     const user = await createTestUser()
     const suffix = crypto.randomUUID().slice(0, 8)
     const slugTopic = await insertTestTopic({
@@ -32,9 +33,11 @@ describe('getTopicsByReferenceBatch', () => {
       '   ',
       slugTopic.toUpperCase(),
       `batch-alpha-${suffix}`,
+      `BATCH ALPHA ${suffix}`,
       `BATCH BETA ${suffix}`,
       `batch-beta-${suffix}`,
       `batch-alias-${suffix}`,
+      `batch-gamma-${suffix}`,
       `batch-alpha-${suffix}`,
       `batch-missing-${suffix}`,
       '',
@@ -44,19 +47,33 @@ describe('getTopicsByReferenceBatch', () => {
       null,
       slugTopic,
       slugTopic,
+      slugTopic,
       nameTopic,
       null,
+      aliasTopic,
       aliasTopic,
       slugTopic,
       null,
       null,
     ])
-    expect(results[1]).not.toBe(results[2])
   })
 
   it('enforces exact precedence across slug, derived slug, name, alias, and merged source', async () => {
     const user = await createTestUser()
     const suffix = crypto.randomUUID().slice(0, 8)
+
+    // Active slug beats an alias on another topic with the same string.
+    const slugOverAliasWinner = await insertTestTopic({
+      createdById: user.id,
+      name: `Slug Over Alias ${suffix}`,
+      slug: `precedence-slug-alias-${suffix}`,
+    })
+    const slugOverAliasLoser = await insertTestTopic({
+      createdById: user.id,
+      name: `Alias Collision Loser ${suffix}`,
+      slug: `precedence-slug-alias-loser-${suffix}`,
+    })
+    await insertTopicAliasForTest(slugOverAliasLoser, `precedence-slug-alias-${suffix}`)
 
     // Derived slug beats case-insensitive exact name.
     const derivedTopic = await insertTestTopic({
@@ -83,7 +100,7 @@ describe('getTopicsByReferenceBatch', () => {
     })
     await insertTopicAliasForTest(aliasLoser, `precedence-name-${suffix}`)
 
-    // Active exact case-insensitive name beats a merged-source slug.
+    // Merged-source slug redirects when uncontested, loses to an active name, and loses to an alias.
     const mergedSource = await insertTestTopic({
       createdById: user.id,
       name: `Merged Name ${suffix}`,
@@ -108,22 +125,67 @@ describe('getTopicsByReferenceBatch', () => {
       slug: `precedence-name-over-mslug-${suffix}`,
     })
 
-    const [byDerived, byName, byMergedId, byMergedSlug, byMergedName, byNameOverMergedSlug] =
-      await getTopicsByReferenceBatch([
-        `Precedence Derived ${suffix}`,
-        `PRECEDENCE NAME ${suffix}`,
-        mergedSource.toUpperCase(),
-        `precedence-merged-${suffix}`,
-        `MERGED NAME ${suffix}`,
-        `precedence-mslug-${suffix}`,
-      ])
+    const mergedAliasLoser = await insertTestTopic({
+      createdById: user.id,
+      name: `Merged Alias Loser ${suffix}`,
+      slug: `precedence-malias-${suffix}`,
+    })
+    await mergeTopicForTest(mergedAliasLoser, mergedDestination, user.id)
+    const aliasOverMergedSlug = await insertTestTopic({
+      createdById: user.id,
+      name: `Alias Over Merged ${suffix}`,
+      slug: `precedence-alias-over-merged-${suffix}`,
+    })
+    await insertTopicAliasForTest(aliasOverMergedSlug, `precedence-malias-${suffix}`)
 
+    // Active derived slug (priority 2) beats a merged exact slug (priority 5).
+    const longMergedExactSlug = `precedence-derived-active-padding-${suffix}-merged-suffix-extra`
+    const activeDerivedSlug = createSlugFromTitle(longMergedExactSlug)
+    expect(isSlug(longMergedExactSlug)).toBe(true)
+    expect(activeDerivedSlug).not.toBe(longMergedExactSlug)
+    const mergedLongExact = await insertTestTopic({
+      createdById: user.id,
+      name: `Merged Long Exact ${suffix}`,
+      slug: longMergedExactSlug,
+    })
+    await mergeTopicForTest(mergedLongExact, mergedDestination, user.id)
+    const activeDerivedOverMergedExact = await insertTestTopic({
+      createdById: user.id,
+      name: `Active Derived Winner ${suffix}`,
+      slug: activeDerivedSlug,
+    })
+
+    const [
+      bySlugOverAlias,
+      byDerived,
+      byName,
+      byMergedId,
+      byMergedSlug,
+      byMergedName,
+      byNameOverMergedSlug,
+      byAliasOverMergedSlug,
+      byActiveDerivedOverMergedExact,
+    ] = await getTopicsByReferenceBatch([
+      `precedence-slug-alias-${suffix}`,
+      `Precedence Derived ${suffix}`,
+      `PRECEDENCE NAME ${suffix}`,
+      mergedSource.toUpperCase(),
+      `precedence-merged-${suffix}`,
+      `MERGED NAME ${suffix}`,
+      `precedence-mslug-${suffix}`,
+      `precedence-malias-${suffix}`,
+      longMergedExactSlug,
+    ])
+
+    expect(bySlugOverAlias?.id).toBe(slugOverAliasWinner)
     expect(byDerived?.id).toBe(derivedTopic)
     expect(byName?.id).toBe(nameWinner)
     expect(byMergedId?.id).toBe(mergedDestination)
     expect(byMergedSlug?.id).toBe(mergedDestination)
     expect(byMergedName?.id).toBe(mergedDestination)
     expect(byNameOverMergedSlug?.id).toBe(nameOverMergedSlug)
+    expect(byAliasOverMergedSlug?.id).toBe(aliasOverMergedSlug)
+    expect(byActiveDerivedOverMergedExact?.id).toBe(activeDerivedOverMergedExact)
   })
 
   it('returns null when a topic or its merge destination is soft-deleted', async () => {

@@ -30,6 +30,9 @@ export async function runTopicReferenceCapacityScenario(): Promise<void> {
 
 async function captureTopicReferences(cohort: string, limit: number): Promise<void> {
   const background = 12_000
+  const caseKinds = 5 // slug, name, alias, merged-source slug, missing
+  assert.equal(limit % caseKinds, 0)
+  const casesPerKind = limit / caseKinds
   const { rows: topics } = await write<FixtureTopic>(sql`/* seedExplainTopicReferenceCatalog */
     INSERT INTO topics (name, slug, created_via, bedrock_nova_multimodal_v1_content_sha256)
     SELECT ${cohort} || ' catalog ' || entry.n, ${cohort} || '-slug-' || entry.n,
@@ -44,13 +47,13 @@ async function captureTopicReferences(cohort: string, limit: number): Promise<vo
   const targetIds = new Set(topicsForInputs.map(topic => topic.id))
   const backgroundIds = topics.filter(topic => !targetIds.has(topic.id)).map(topic => topic.id)
   const merges = topicsForInputs.flatMap((topic, index) =>
-    index % 5 === 3 ? [{ source: `${cohort}-merged-${index}`, destination: topic.id }] : [],
+    index % caseKinds === 3 ? [{ source: `${cohort}-merged-${index}`, destination: topic.id }] : [],
   )
   await write(sql`/* seedExplainTopicReferenceAliases */
     INSERT INTO topic_aliases (alias, topic_id)
     SELECT ${cohort} || '-alias-' || (entry.ordinal - 1), entry.topic_id
     FROM unnest(${topicsForInputs.map(topic => topic.id)}::uuid[]) WITH ORDINALITY AS entry(topic_id, ordinal)
-    WHERE (entry.ordinal - 1) % 5 = 2
+    WHERE (entry.ordinal - 1) % ${caseKinds}::int = 2
     UNION ALL
     SELECT topic.slug || '-old', topic.id FROM topics topic
     WHERE topic.id = ANY(${backgroundIds}::uuid[])`)
@@ -63,7 +66,7 @@ async function captureTopicReferences(cohort: string, limit: number): Promise<vo
   await write('/* analyzeExplainTopicReferenceCatalog */ ANALYZE topics, topic_aliases')
 
   const cases = topicsForInputs.map((topic, index): { reference: string; id: string | null } => {
-    switch (index % 5) {
+    switch (index % caseKinds) {
       case 0:
         return { reference: topic.slug, id: topic.id }
       case 1:
@@ -84,6 +87,12 @@ async function captureTopicReferences(cohort: string, limit: number): Promise<vo
       (SELECT count(*)::int FROM topic_aliases) AS aliases`)
   assert.ok(corpus)
   const scenario = 'topic-import-reference-resolution-at-cap'
+  const resolvedCases = (caseKinds - 1) * casesPerKind
+  // Per-kind topic row reads: direct slug (1) + merged slug (1) + direct name (1) + merged name
+  // (1) + merge destination pk for slug & name (2) + alias target pk (1) + view_topics pk (4).
+  const expectedTopicRows = 7 * casesPerKind + resolvedCases
+  const maxTopicRows = expectedTopicRows + Math.ceil(casesPerKind * 0.5)
+  const maxAliasRows = casesPerKind + Math.ceil(casesPerKind * 0.1)
   registerScenarioContract(scenario, {
     seededRows: { topics: corpus.topics, topic_aliases: corpus.aliases },
     forbidSequentialScans: ['topics', 'topic_aliases'],
@@ -94,12 +103,8 @@ async function captureTopicReferences(cohort: string, limit: number): Promise<vo
         kind: 'usesIndexes',
         indexes: ['idx_topics__slug', 'idx_topics__name', 'topic_aliases_alias_key', 'topics_pkey'],
       },
-      // 100 slug + 100 merged-source slug + 100 name + 100 merged-source name +
-      // 200 merge destination pk + 100 alias target pk + 400 view_topics pk = 1,100 rows
-      // (+ per-loop JSON EXPLAIN rounding margin).
-      { kind: 'maxProcessedRows', relation: 'topics', max: 1_150 },
-      // 100 alias hits (+ per-loop JSON EXPLAIN rounding margin).
-      { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 110 },
+      { kind: 'maxProcessedRows', relation: 'topics', max: maxTopicRows },
+      { kind: 'maxProcessedRows', relation: 'topic_aliases', max: maxAliasRows },
     ],
   })
   await runAndCapture(
