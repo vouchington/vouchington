@@ -51,12 +51,14 @@ describe('semantic RSS feed scope', () => {
     expect(outsidePage.results.map(item => item.id).toSorted()).toEqual(
       [hiddenItem, disabledItem].toSorted(),
     )
-    const [hiddenPage, disabledPage] = await Promise.all([
+    const [hiddenPage, disabledPage, missingPage] = await Promise.all([
       search([hidden.id]),
       search([disabled.id]),
+      search([randomUUID()]),
     ])
     expect(hiddenPage.results).toEqual([])
     expect(disabledPage.results).toEqual([])
+    expect(missingPage.results).toEqual([])
     const scopedPage = await search([visible.id, alsoVisible.id, hidden.id, disabled.id])
     expect(scopedPage.results.map(item => item.id)).toEqual([shared])
   })

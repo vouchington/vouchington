@@ -140,17 +140,17 @@ describe('searchRssFeedItemsBySemantic', () => {
     expect(secondPage.page_info.start_cursor).toEqual(expect.any(String))
   })
 
-  it('orders equal relevance scores by published_at then id', async () => {
+  it('pages equal relevance scores by published_at then id', async () => {
     const feed = await insertTestRssFeedDirect({})
     const random = randomUUID()
     const samePublishedAt = new Date(2025, 0, 10).toISOString()
     const items = await upsertRssFeedItems(
       feed.id,
-      ['a', 'b', 'c'].map(key => ({
+      ['a', 'b', 'c', 'older'].map(key => ({
         link: `https://example.com/semantic-tie-${key}-${random}`,
         guid: `semantic-tie-${key}-${random}`,
         title: `Semantic tie ${key} ${random}`,
-        pubDate: samePublishedAt,
+        pubDate: key === 'older' ? new Date(2025, 0, 9).toISOString() : samePublishedAt,
       })),
     )
     const embeddings = await Promise.allSettled(
@@ -164,18 +164,28 @@ describe('searchRssFeedItemsBySemantic', () => {
       if (result.status === 'rejected') throw result.reason
     }
 
-    const result = await searchRssFeedItemsBySemantic({
+    const options = {
       semantic_search_query: 'developer tools',
       rss_feed_ids: [feed.id],
-      limit: 10,
+      limit: 2,
       dependencies: { getCachedSearchEmbedding: async () => TIE_QUERY_EMBEDDING },
+    }
+    const tiedIds = items
+      .slice(0, 3)
+      .map(item => item.id)
+      .toSorted()
+      .toReversed()
+    const first = await searchRssFeedItemsBySemantic(options)
+    expect(first.results.map(item => item.id)).toEqual(tiedIds.slice(0, 2))
+    expect(first.page_info.has_next_page).toBe(true)
+    expect(first.page_info.end_cursor).toEqual(expect.any(String))
+    const last = await searchRssFeedItemsBySemantic({
+      ...options,
+      after: first.page_info.end_cursor ?? undefined,
     })
-    expect(result.results.map(item => item.id)).toEqual(
-      items
-        .map(item => item.id)
-        .toSorted()
-        .toReversed(),
-    )
+    expect(last.results.map(item => item.id)).toEqual([tiedIds[2], items[3].id])
+    expect(last.page_info.has_next_page).toBe(false)
+    expect(last.page_info.end_cursor).toBeNull()
   })
 
   it('deduplicates story candidates before applying a page keyset', async () => {
@@ -203,7 +213,8 @@ describe('searchRssFeedItemsBySemantic', () => {
     const story = await insertTestStory({})
     const assignments = await Promise.allSettled([
       setTestItemStoryId(items[0].id, story.id),
-      setTestItemStoryId(items[1].id, story.id),
+      // This losing item sorts after the first page's cursor.
+      setTestItemStoryId(items[3].id, story.id),
     ])
     for (const result of assignments) {
       if (result.status === 'rejected') throw result.reason
@@ -227,7 +238,8 @@ describe('searchRssFeedItemsBySemantic', () => {
     )
     expect(returnedStoryItems).toHaveLength(1)
     const returnedIds = [...firstPage.results, ...secondPage.results].map(item => item.id)
-    expect(returnedIds).toEqual([items[0].id, items[2].id, items[3].id, items[4].id])
+    expect(firstPage.results.map(item => item.id)).toEqual([items[0].id, items[1].id])
+    expect(secondPage.results.map(item => item.id)).toEqual([items[2].id, items[4].id])
     expect(new Set(returnedIds)).toHaveLength(4)
     expect(secondPage.page_info.has_next_page).toBe(false)
     expect(secondPage.page_info.end_cursor).toBeNull()

@@ -48,7 +48,48 @@ function buildHasRelatedPostsFilter(currentUserId?: string, isAdministrator = fa
   )`)
 }
 
-export function buildRssFeedItemFilters(options: SearchRssFeedItemsOptions): SQLStatement[] {
+function buildRssFeedScopeFilter(
+  feedIds: readonly string[],
+  mode: 'recency' | 'semantic',
+): SQLStatement {
+  const visibility = feedIsEnabledAndDiscoverableSql('rf')
+  if (mode === 'semantic' && feedIds.length === 1) {
+    const feedId = feedIds[0]
+    // Read visibility once by feed ID, then use that feed's source keys to drive item scoring.
+    return sql`rss_feed_items.id = ANY(ARRAY(
+      SELECT rfis.rss_feed_item_id
+      FROM rss_feed_item_sources rfis
+      WHERE rfis.rss_feed_id = ${feedId}::uuid
+        AND (
+          SELECT rf.deleted_at IS NULL AND `.append(visibility).append(sql`
+          FROM rss_feeds rf
+          WHERE rf.id = ${feedId}::uuid
+        )
+    ))`)
+  }
+
+  const feedKey =
+    feedIds.length === 1
+      ? sql`rfis.rss_feed_id = ${feedIds[0]}::uuid`
+      : sql`rfis.rss_feed_id = ANY(${feedIds})`
+  return sql`EXISTS (
+    SELECT 1
+    FROM rss_feed_item_sources rfis
+    JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id
+    WHERE rfis.rss_feed_item_id = rss_feed_items.id
+      AND `
+    .append(feedKey)
+    .append(sql`
+      AND rf.deleted_at IS NULL
+      AND `)
+    .append(visibility).append(sql`
+  )`)
+}
+
+export function buildRssFeedItemFilters(
+  options: SearchRssFeedItemsOptions,
+  mode: 'recency' | 'semantic' = 'recency',
+): SQLStatement[] {
   const {
     after,
     rss_feed_ids = [],
@@ -73,25 +114,7 @@ export function buildRssFeedItemFilters(options: SearchRssFeedItemsOptions): SQL
     )
   }
 
-  if (rss_feed_ids.length > 0) {
-    const sourceFeed =
-      rss_feed_ids.length === 1
-        ? sql`rfis.rss_feed_id = ${rss_feed_ids[0]}::uuid`
-        : sql`rfis.rss_feed_id = ANY(${rss_feed_ids})`
-    filters.push(
-      sql`EXISTS (
-      SELECT 1 FROM rss_feed_item_sources rfis
-      JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id
-      WHERE rfis.rss_feed_item_id = rss_feed_items.id
-        AND `
-        .append(sourceFeed)
-        .append(sql`
-        AND rf.deleted_at IS NULL
-        AND `)
-        .append(feedIsEnabledAndDiscoverableSql('rf')).append(sql`
-    )`),
-    )
-  }
+  if (rss_feed_ids.length > 0) filters.push(buildRssFeedScopeFilter(rss_feed_ids, mode))
   if (topic_ids.length > 0) {
     filters.push(buildFeedOwnerTopicFilter(topic_ids))
   }
