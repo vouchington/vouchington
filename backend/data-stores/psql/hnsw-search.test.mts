@@ -6,7 +6,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HNSW_SEARCH_DEFAULT_SETTINGS, readWithHnswSettings } from './hnsw-search.mts'
 import { query, read, readPool, withPrimaryReads, write, writePool } from './runtime.mts'
-import type { QueryExecutor } from './types.mts'
+import type { PoolClient, QueryExecutor, TransactionQuery } from './types.mts'
 
 describe('readWithHnswSettings pool and transaction routing', () => {
   afterEach(() => {
@@ -96,6 +96,37 @@ describe('readWithHnswSettings pool and transaction routing', () => {
       max_scan_tuples: HNSW_SEARCH_DEFAULT_SETTINGS['hnsw.max_scan_tuples'],
     })
     expect(after).toEqual(before)
+  })
+
+  it('preserves the original query error when savepoint rollback also fails', async () => {
+    const queryFailure = new Error('original hnsw failure')
+    const rollbackFailure = new Error('savepoint rollback failure')
+    const makeFailingTransaction = (failQuery: boolean) =>
+      Object.assign(
+        async (input: string | { text: string }) => {
+          const text = typeof input === 'string' ? input : input.text
+          if (text.includes('readWithHnswSettingsRestore')) throw rollbackFailure
+          if (failQuery && text.includes('boundedCursorObject')) throw queryFailure
+          return { rows: [] }
+        },
+        { client: {} as PoolClient },
+      ) as unknown as TransactionQuery
+
+    await expect(
+      readWithHnswSettings(
+        createBoundedCursorSeriesInputForTest(1),
+        HNSW_SEARCH_DEFAULT_SETTINGS,
+        makeFailingTransaction(true),
+      ),
+    ).rejects.toBe(queryFailure)
+
+    await expect(
+      readWithHnswSettings(
+        createBoundedCursorSeriesInputForTest(1),
+        HNSW_SEARCH_DEFAULT_SETTINGS,
+        makeFailingTransaction(false),
+      ),
+    ).rejects.toBe(rollbackFailure)
   })
 
   it('rejects a bare QueryExecutor without a pool identity or transaction client', async () => {

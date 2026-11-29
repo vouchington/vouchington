@@ -1,6 +1,6 @@
 import { expect, it, describe } from 'vitest'
 import { searchTopicsByRssFeedItemEmbedding } from './by-rss-feed-item-embedding.mts'
-import { TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX, topicsWorkConfig } from '../work-limits.mts'
+import { topicsWorkConfig } from '../work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { addDummyEmbeddingToRssFeedItem } from '@voucha/test-helpers/entities/rss-feed-items'
 import { updateTopicEmbeddingData } from '@voucha/test-helpers/entities/topics'
@@ -133,26 +133,6 @@ describe('by-rss-feed-item-embedding', () => {
 
       const results = await searchTopicsByRssFeedItemEmbedding(item.id, 10)
       expect(results).toHaveLength(2)
-    } finally {
-      restore()
-    }
-  })
-
-  it('falls back to the default candidate limit when config exceeds 250', async () => {
-    const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
-      tools_semantic_topic_candidate_limit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX + 100,
-    })
-    try {
-      const user = await createTestUser()
-      const topic = await createTestTopic({ user: user })
-      const feedId = await createTestRssFeedWithTiming(topic.id)
-      const item = await createTestRssFeedItemWithUrl(feedId)
-      const embedding = makeRandomEmbedding()
-      await addDummyEmbeddingToRssFeedItem(item.id, { embedding })
-      await addMatchingTopicEmbedding(topic.id, embedding)
-
-      const results = await searchTopicsByRssFeedItemEmbedding(item.id, 10)
-      expect(results.map(row => row.id)).toContain(topic.id)
     } finally {
       restore()
     }

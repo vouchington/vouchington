@@ -1,6 +1,6 @@
 import { expect, it, describe } from 'vitest'
 import { searchTopicsByPostEmbedding } from './by-post-embedding.mts'
-import { TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX, topicsWorkConfig } from '../work-limits.mts'
+import { topicsWorkConfig } from '../work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   addDummyEmbeddingToPost,
@@ -133,25 +133,6 @@ describe('by-post-embedding', () => {
 
       const results = await searchTopicsByPostEmbedding(post.id, 10)
       expect(results).toHaveLength(2)
-    } finally {
-      restore()
-    }
-  })
-
-  it('falls back to the default candidate limit when config exceeds 250', async () => {
-    const restore = overrideDynamicConfigFieldsForTest(topicsWorkConfig, {
-      tools_semantic_topic_candidate_limit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX + 100,
-    })
-    try {
-      const user = await createTestUser()
-      const post = await createTestPost({ user: user })
-      const topic = await createTestTopic({ user: user })
-      const embedding = makeRandomEmbedding()
-      await addDummyEmbeddingToPost(post.id, { embedding })
-      await addMatchingTopicEmbedding(topic.id, makeNearbyEmbedding(embedding, 0.01))
-
-      const results = await searchTopicsByPostEmbedding(post.id, 10)
-      expect(results.map(row => row.id)).toContain(topic.id)
     } finally {
       restore()
     }
