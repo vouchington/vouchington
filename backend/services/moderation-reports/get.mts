@@ -14,6 +14,7 @@ import {
   reportTargetIsRestrictedSql,
   reportTargetJoinsSql,
 } from './target-metadata.mts'
+import { assertMutableSortCursorIsCurrent } from './cursor-sort-keys.mts'
 import { applyDeletedTargetLabel } from './deleted-target-label.mts'
 import { attachJudgements } from './judgement-attach.mts'
 import { attachPostModerationContext } from './post-moderation-context-attach.mts'
@@ -21,7 +22,6 @@ import {
   appendModerationReportCursorPredicate,
   appendModerationReportOrder,
   appendModerationReportStatusPredicate,
-  assertMutableSortCursorIsCurrent,
   severityRankSql,
   type ModerationReportCursor,
   type ModerationReportSort,

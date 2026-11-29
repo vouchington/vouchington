@@ -16,7 +16,7 @@ import {
 import type { PrivateUser } from '@services/users/types'
 import { listModerationReports } from '../get.mts'
 import { listRedactedModerationReports } from '../redaction.mts'
-import { assertMutableSortCursorIsCurrent } from '../sort-sql.mts'
+import { assertMutableSortCursorIsCurrent } from '../cursor-sort-keys.mts'
 
 describe('listModerationReports target enrichment across all target types', () => {
   let releaseLock: () => Promise<void>

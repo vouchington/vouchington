@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
-import { assertMutableSortCursorIsCurrent } from '@services/moderation-reports/sort-sql'
+import { assertMutableSortCursorIsCurrent } from '@services/moderation-reports/cursor-sort-keys'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
