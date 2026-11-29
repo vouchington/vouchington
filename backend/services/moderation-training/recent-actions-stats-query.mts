@@ -25,9 +25,7 @@ export function buildRecentAutomodActionsStatsQuery(
         mtf.source_type,
         mtf.post_id,
         mtf.agent_moderation_id,
-        mtf.input_sha256`)
-  if (maxConfidence !== null) {
-    query.append(sql`,
+        mtf.input_sha256,
         CASE
           WHEN mtf.source_type IN ('agent_moderation', 'community_prompt')
             AND NULLIF(am.results->>'confidence_score', '') ~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$'
@@ -35,15 +33,9 @@ export function buildRecentAutomodActionsStatsQuery(
           WHEN mtf.source_type = 'spam_detection'
             THEN NULLIF(spam_disposition.evidence->>'composite_score', '')::double precision
           ELSE NULL
-        END AS confidence_score`)
-  }
-  query.append(sql`
-      FROM moderation_training_feedbacks mtf`)
-  if (postType !== null)
-    query.append(sql`
-      LEFT JOIN posts p ON p.id = mtf.post_id`)
-  if (maxConfidence !== null) {
-    query.append(sql`
+        END AS confidence_score
+      FROM moderation_training_feedbacks mtf
+      LEFT JOIN posts p ON p.id = mtf.post_id
       LEFT JOIN post_moderation_versions spam_version
         ON spam_version.post_id = mtf.post_id
        AND spam_version.content_sha256 = mtf.input_sha256
@@ -55,13 +47,10 @@ export function buildRecentAutomodActionsStatsQuery(
           AND source = 'spam_detection'
         ORDER BY id DESC
         LIMIT 1
-      ) spam_disposition ON true`)
-  }
-  if (agentSlug !== null || maxConfidence !== null) {
-    query.append(sql`
+      ) spam_disposition ON true
       LEFT JOIN agent_moderations am
         ON am.id = mtf.agent_moderation_id AND am.post_id = mtf.post_id`)
-  }
+  // Gate moderator_agents join on agentSlug so generic stats plans skip moderator_agents when unset.
   if (agentSlug !== null) {
     query.append(sql`
       LEFT JOIN moderator_agents mod ON mod.agent_id = am.agent_id`)
@@ -76,27 +65,19 @@ export function buildRecentAutomodActionsStatsQuery(
           date_trunc('milliseconds', cutoff.cutoff_at) +
           CASE WHEN date_trunc('milliseconds', cutoff.cutoff_at) < cutoff.cutoff_at
             THEN INTERVAL '1 millisecond' ELSE INTERVAL '0 milliseconds' END
-        )`)
-  if (sourceType !== null)
-    query.append(sql`
-        AND mtf.source_type::text = ${sourceType}`)
-  if (agentSlug !== null)
+        )
+        AND (${sourceType}::text IS NULL OR mtf.source_type::text = ${sourceType})
+        AND (${postType}::text IS NULL OR p.post_type::text = ${postType})`)
+  if (agentSlug !== null) {
     query.append(sql`
         AND mod.slug = ${agentSlug}`)
-  if (postType !== null)
-    query.append(sql`
-        AND p.post_type::text = ${postType}`)
+  }
   query.append(sql`
     ),
     historical_stats AS (
       SELECT COUNT(*) AS false_positive_count
       FROM historical_false_positives hfp
-      WHERE true`)
-  if (maxConfidence !== null) {
-    query.append(sql`
-        AND (hfp.confidence_score IS NULL OR hfp.confidence_score <= ${maxConfidence})`)
-  }
-  query.append(sql`
+      WHERE (${maxConfidence}::double precision IS NULL OR hfp.confidence_score IS NULL OR hfp.confidence_score <= ${maxConfidence})
         AND NOT EXISTS (
           SELECT 1
           FROM filtered_actions fa

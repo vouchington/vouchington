@@ -19,7 +19,7 @@ export async function searchRecentAutomodActions(
   options: SearchRecentAutomodActionsOptions = {},
 ): Promise<SearchRecentAutomodActionsResult> {
   const limit = Math.min(Math.max(Math.floor(options.limit ?? 25), 1), 100)
-  const baseQuery = buildRecentAutomodActionsQuery(communityId, options, { unreviewedOnly: true })
+  const baseQuery = buildRecentAutomodActionsQuery(communityId, options)
   const statsQuery = buildRecentAutomodActionsStatsQuery(communityId, options)
   const cursor = options.after ? decodeRecentAutomodActionsCursor(options.after) : null
   const query = sql`/* searchRecentAutomodActions:paged */
@@ -48,7 +48,7 @@ export async function searchRecentAutomodActions(
     FROM (
       SELECT *
       FROM filtered_actions
-      WHERE true
+      WHERE feedback_label IS NULL
   `)
 
   if (cursor) {

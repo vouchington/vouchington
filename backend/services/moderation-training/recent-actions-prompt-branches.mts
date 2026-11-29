@@ -1,13 +1,5 @@
 import sql from 'sql-template-strings'
 
-function feedbackLabelSelect(unreviewedOnly: boolean) {
-  return unreviewedOnly
-    ? sql`
-        NULL::moderation_training_labels AS feedback_label`
-    : sql`
-        latest_feedback.label AS feedback_label`
-}
-
 function agentResultsSelect() {
   return sql`
         CASE
@@ -23,18 +15,11 @@ function agentResultsSelect() {
         am.results AS model_output,`
 }
 
-export function communityPromptAutomodBranch(
-  communityId: string,
-  windowHours: number,
-  options: { unreviewedOnly?: boolean } = {},
-) {
-  const unreviewedOnly = options.unreviewedOnly ?? false
-  return communityPromptSelect(unreviewedOnly).append(
-    communityPromptFrom(communityId, windowHours, unreviewedOnly),
-  )
+export function communityPromptAutomodBranch(communityId: string, windowHours: number) {
+  return communityPromptSelect().append(communityPromptFrom(communityId, windowHours))
 }
 
-function communityPromptSelect(unreviewedOnly: boolean) {
+function communityPromptSelect() {
   return sql`
       SELECT
         'community_prompt:' || am.id::text AS source_key,
@@ -52,21 +37,17 @@ function communityPromptSelect(unreviewedOnly: boolean) {
         p.post_type,
         p.root_post_id,
         p.created_at,
-        cpr.unpublished_at AS action_at,`
-    .append(agentResultsSelect())
-    .append(sql`
-        'unpublished'::text AS current_state,`)
-    .append(feedbackLabelSelect(unreviewedOnly))
+        cpr.unpublished_at AS action_at,`.append(agentResultsSelect()).append(sql`
+        'unpublished'::text AS current_state,
+        latest_feedback.label AS feedback_label`)
 }
 
-function communityPromptFrom(communityId: string, windowHours: number, unreviewedOnly: boolean) {
-  const query = sql`
+function communityPromptFrom(communityId: string, windowHours: number) {
+  return sql`
       FROM agent_moderations am
       JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       JOIN posts p ON p.id = am.post_id
-      JOIN community_post_reviews cpr ON cpr.post_id = p.id AND cpr.community_id = cap.community_id`
-  if (!unreviewedOnly) {
-    query.append(sql`
+      JOIN community_post_reviews cpr ON cpr.post_id = p.id AND cpr.community_id = cap.community_id
       LEFT JOIN moderation_training_feedbacks latest_feedback
         ON latest_feedback.agent_moderation_id = am.id
        AND latest_feedback.source_type = 'community_prompt'
@@ -78,9 +59,7 @@ function communityPromptFrom(communityId: string, windowHours: number, unreviewe
            AND newer_mtf.source_type = 'community_prompt'
            AND newer_mtf.event_type = 'automod_reviewed'
            AND newer_mtf.id > latest_feedback.id
-       )`)
-  }
-  query.append(sql`
+       )
       WHERE cap.community_id = ${communityId}
         AND am.is_flagged IS TRUE
         AND am.deleted_at IS NULL
@@ -100,32 +79,14 @@ function communityPromptFrom(communityId: string, windowHours: number, unreviewe
             AND newer_am.input_sha256 IS NOT DISTINCT FROM p.llm_moderation_content_sha256
             AND newer_am.id > am.id
         )
-        AND cpr.unpublished_at >= NOW() - (${windowHours}::text || ' hours')::interval`)
-  if (unreviewedOnly) {
-    query.append(sql`
-        AND NOT EXISTS (
-          SELECT 1
-          FROM moderation_training_feedbacks mtf
-          WHERE mtf.agent_moderation_id = am.id
-            AND mtf.source_type = 'community_prompt'
-            AND mtf.event_type = 'automod_reviewed'
-        )`)
-  }
-  return query
+        AND cpr.unpublished_at >= NOW() - (${windowHours}::text || ' hours')::interval`
 }
 
-export function agentModerationAutomodBranch(
-  communityId: string,
-  windowHours: number,
-  options: { unreviewedOnly?: boolean } = {},
-) {
-  const unreviewedOnly = options.unreviewedOnly ?? false
-  return agentModerationSelect(unreviewedOnly).append(
-    agentModerationFrom(communityId, windowHours, unreviewedOnly),
-  )
+export function agentModerationAutomodBranch(communityId: string, windowHours: number) {
+  return agentModerationSelect().append(agentModerationFrom(communityId, windowHours))
 }
 
-function agentModerationSelect(unreviewedOnly: boolean) {
+function agentModerationSelect() {
   return sql`
       SELECT
         'agent_moderation:' || am.id::text AS source_key,
@@ -143,21 +104,19 @@ function agentModerationSelect(unreviewedOnly: boolean) {
         p.post_type,
         p.root_post_id,
         p.created_at,
-        COALESCE(p.in_review_at, p.rejected_at, am.created_at) AS action_at,`
-    .append(agentResultsSelect())
-    .append(sql`
-        CASE WHEN p.rejected_at IS NOT NULL THEN 'rejected' ELSE 'in_review' END::text AS current_state,`)
-    .append(feedbackLabelSelect(unreviewedOnly))
+        COALESCE(p.in_review_at, p.rejected_at, am.created_at) AS action_at,`.append(
+    agentResultsSelect(),
+  ).append(sql`
+        CASE WHEN p.rejected_at IS NOT NULL THEN 'rejected' ELSE 'in_review' END::text AS current_state,
+        latest_feedback.label AS feedback_label`)
 }
 
-function agentModerationFrom(communityId: string, windowHours: number, unreviewedOnly: boolean) {
-  const query = sql`
+function agentModerationFrom(communityId: string, windowHours: number) {
+  return sql`
       FROM agent_moderations am
       JOIN moderator_agents mod ON mod.agent_id = am.agent_id
       JOIN posts p ON p.id = am.post_id
-      LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id`
-  if (!unreviewedOnly) {
-    query.append(sql`
+      LEFT JOIN community_agent_prompts cap ON cap.id = am.prompt_id
       LEFT JOIN moderation_training_feedbacks latest_feedback
         ON latest_feedback.agent_moderation_id = am.id
        AND latest_feedback.source_type = 'agent_moderation'
@@ -169,9 +128,7 @@ function agentModerationFrom(communityId: string, windowHours: number, unreviewe
            AND newer_mtf.source_type = 'agent_moderation'
            AND newer_mtf.event_type = 'automod_reviewed'
            AND newer_mtf.id > latest_feedback.id
-       )`)
-  }
-  query.append(sql`
+       )
       WHERE p.community_id = ${communityId}
         AND cap.id IS NULL
         AND am.is_flagged IS TRUE
@@ -185,16 +142,5 @@ function agentModerationFrom(communityId: string, windowHours: number, unreviewe
             p.in_review_at IS NULL
             AND p.rejected_at >= NOW() - (${windowHours}::text || ' hours')::interval
           )
-        )`)
-  if (unreviewedOnly) {
-    query.append(sql`
-        AND NOT EXISTS (
-          SELECT 1
-          FROM moderation_training_feedbacks mtf
-          WHERE mtf.agent_moderation_id = am.id
-            AND mtf.source_type = 'agent_moderation'
-            AND mtf.event_type = 'automod_reviewed'
-        )`)
-  }
-  return query
+        )`
 }
