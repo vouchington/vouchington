@@ -46,8 +46,8 @@ async function capturePendingCategories(
       SELECT category_text FROM unnest(${categories}::text[]) AS source(category_text)
       RETURNING id, category_text
     )
-    INSERT INTO rss_feed_item_unmapped_category_counts (category_identity_id, item_count)
-    SELECT identity.id, CASE WHEN fixture.ordinal <= ${ranked.length}
+    INSERT INTO rss_feed_item_unmapped_category_counts (category_identity_id, category_text, item_count)
+    SELECT identity.id, identity.category_text, CASE WHEN fixture.ordinal <= ${ranked.length}
       THEN 2000 ELSE 1 + fixture.ordinal % ${backgroundBuckets} END
     FROM identities identity
     JOIN unnest(${categories}::text[]) WITH ORDINALITY AS fixture(category_text, ordinal)
@@ -70,10 +70,9 @@ async function capturePendingCategories(
       (SELECT count(*)::int FROM rss_category_identities) AS identities`)
   assert.ok(corpus)
   const expected = ranked.filter((_, index) => index !== 7)
-  // Incremental Sort terminates the item_count = 2000 group upon reading one non-rejected row at
-  // the next rank (item_count = 25), skipping the 20 rejected background rows that precede it.
-  const rejectedAtNextRank = rejectedBackgroundCount / backgroundBuckets
-  const maxCountsRead = ranked.length + rejectedAtNextRank + 1
+  // Page 1 reads limit + 1 visible rows plus the single rejected row (ranked[7]) inside the
+  // top window; page 2 seeks directly past the cursor with ROW(-item_count, category_text) > ...
+  // and reads limit + 1 rows with zero sort and zero rss_category_identities probes.
   const scenario = 'rss-unmapped-categories-at-cap'
   registerScenarioContract(scenario, {
     seededRows: {
@@ -83,23 +82,24 @@ async function capturePendingCategories(
     },
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT' },
-      { kind: 'usesIndexes', indexes: ['idx_rss_feed_item_unmapped_category_counts__rank'] },
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_rss_feed_item_unmapped_category_counts__rank'],
+        noSort: true,
+      },
       { kind: 'noSeqScan', relation: 'rss_feed_item_unmapped_category_counts' },
-      { kind: 'noSeqScan', relation: 'rss_category_identities' },
       { kind: 'noSeqScan', relation: 'rss_feed_item_category_rejections' },
       {
         kind: 'maxProcessedRows',
         relation: 'rss_feed_item_unmapped_category_counts',
-        max: maxCountsRead,
+        max: limit + 2,
       },
-      { kind: 'maxProcessedRows', relation: 'rss_category_identities', max: maxCountsRead },
+      // 1 rejected row (ranked[7]) across 102 loops: PG rounds 1/102 to 0.01 -> 0.01 * 102 = 1.02.
       {
         kind: 'maxProcessedRows',
         relation: 'rss_feed_item_category_rejections',
-        max: rejectedAtNextRank + 1,
+        max: 2,
       },
-      { kind: 'maxInputRows', nodeType: 'Sort', max: expected.length + 1, captureIndex: 0 },
-      { kind: 'maxInputRows', nodeType: 'Sort', max: limit + 2, captureIndex: 1 },
     ],
   })
   await runAndCapture(

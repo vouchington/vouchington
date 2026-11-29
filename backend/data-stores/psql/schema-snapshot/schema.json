@@ -1670,7 +1670,7 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_project_record_user_data_request_attempt()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.processing_started_at IS NOT NULL THEN\n    INSERT INTO user_data_request_attempts (\n      request_id,\n      processing_attempt_id,\n      started_at,\n      upload_lease_expires_at\n    ) VALUES (\n      NEW.id,\n      NEW.processing_attempt_id,\n      NEW.processing_started_at,\n      NULL\n    )\n    ON CONFLICT (request_id, processing_attempt_id) DO NOTHING;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_project_refresh_rss_feed_item_unmapped_category_count": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_refresh_rss_feed_item_unmapped_category_count()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  current_item_count BIGINT;\nBEGIN\n  IF TG_OP != 'INSERT' AND OLD.topic_id IS NULL THEN\n    SELECT item_count INTO current_item_count\n    FROM rss_feed_item_unmapped_category_counts\n    WHERE category_identity_id = OLD.category_identity_id\n    FOR UPDATE;\n\n    IF current_item_count = 1 THEN\n      DELETE FROM rss_feed_item_unmapped_category_counts\n      WHERE category_identity_id = OLD.category_identity_id;\n    ELSIF current_item_count > 1 THEN\n      UPDATE rss_feed_item_unmapped_category_counts\n      SET item_count = item_count - 1\n      WHERE category_identity_id = OLD.category_identity_id;\n    END IF;\n  END IF;\n\n  IF TG_OP != 'DELETE' AND NEW.topic_id IS NULL THEN\n    INSERT INTO rss_feed_item_unmapped_category_counts (category_identity_id, item_count)\n    VALUES (NEW.category_identity_id, 1)\n    ON CONFLICT (category_identity_id) DO UPDATE\n    SET item_count = rss_feed_item_unmapped_category_counts.item_count + 1;\n  END IF;\n\n  RETURN NULL;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_refresh_rss_feed_item_unmapped_category_count()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  current_item_count BIGINT;\nBEGIN\n  IF TG_OP != 'INSERT' AND OLD.topic_id IS NULL THEN\n    SELECT item_count INTO current_item_count\n    FROM rss_feed_item_unmapped_category_counts\n    WHERE category_identity_id = OLD.category_identity_id\n    FOR UPDATE;\n\n    IF current_item_count = 1 THEN\n      DELETE FROM rss_feed_item_unmapped_category_counts\n      WHERE category_identity_id = OLD.category_identity_id;\n    ELSIF current_item_count > 1 THEN\n      UPDATE rss_feed_item_unmapped_category_counts\n      SET item_count = item_count - 1\n      WHERE category_identity_id = OLD.category_identity_id;\n    END IF;\n  END IF;\n\n  IF TG_OP != 'DELETE' AND NEW.topic_id IS NULL THEN\n    INSERT INTO rss_feed_item_unmapped_category_counts (\n      category_identity_id,\n      category_text,\n      item_count\n    )\n    SELECT id, category_text, 1\n    FROM rss_category_identities\n    WHERE id = NEW.category_identity_id\n    ON CONFLICT (category_identity_id) DO UPDATE\n    SET item_count = rss_feed_item_unmapped_category_counts.item_count + 1;\n  END IF;\n\n  RETURN NULL;\nEND;\n$function$\n"
     },
     "fn_project_retire_deleted_profile_link_image_surfaces": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_project_retire_deleted_profile_link_image_surfaces()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  PERFORM fn_sync_image_surface_placement('user-profile-link-image', NULL, NULL, NULL, NULL, OLD.id);\n  UPDATE image_surface_placements SET user_profile_link_id = NULL\n  WHERE surface_kind = 'user-profile-link-image' AND user_profile_link_id = OLD.id;\n  RETURN OLD;\nEND;\n$function$\n"
@@ -130258,6 +130258,7 @@
     },
     "rss_feed_item_unmapped_category_counts": {
       "checkConstraints": {
+        "chk_rss_feed_item_unmapped_category_counts__normalized_text": "CHECK (((category_text <> ''::text) AND (category_text = lower(TRIM(BOTH FROM category_text)))))",
         "rss_feed_item_unmapped_category_counts_item_count_check": "CHECK ((item_count > 0))"
       },
       "columns": {
@@ -130272,6 +130273,17 @@
           "ordinalPosition": 1,
           "type": "uuid"
         },
+        "category_text": {
+          "collation": null,
+          "comment": "Canonical normalized category text copied from rss_category_identities for sorted rank-index pagination.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2,
+          "type": "text"
+        },
         "item_count": {
           "collation": null,
           "comment": "Number of RSS feed items currently carrying this unmapped category.",
@@ -130280,7 +130292,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 2,
+          "ordinalPosition": 3,
           "type": "bigint"
         },
         "updated_at": {
@@ -130291,7 +130303,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 3,
+          "ordinalPosition": 4,
           "type": "timestamp with time zone"
         }
       },
@@ -130312,15 +130324,22 @@
         "idx_rss_feed_item_unmapped_category_counts__rank": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (item_count DESC, category_identity_id)",
+          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (((- item_count)), category_text, category_identity_id)",
           "includedColumns": [],
           "keys": [
             {
-              "column": "item_count",
-              "descending": true,
-              "expression": "item_count",
-              "nullsFirst": true,
+              "column": null,
+              "descending": false,
+              "expression": "(- item_count)",
+              "nullsFirst": false,
               "opclass": "int8_ops"
+            },
+            {
+              "column": "category_text",
+              "descending": false,
+              "expression": "category_text",
+              "nullsFirst": false,
+              "opclass": "text_ops"
             },
             {
               "column": "category_identity_id",

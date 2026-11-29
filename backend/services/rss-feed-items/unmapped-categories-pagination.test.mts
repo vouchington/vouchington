@@ -26,8 +26,15 @@ describe('getUnmappedRssFeedItemCategories pending pagination', () => {
     const suffix = r()
     const topic = await createTestTopic({ user: adminUser })
     const feedId = await createTestRssFeedWithTiming(topic.id)
+
+    // Seed counts strictly above whatever already exists in the shared test database so our
+    // fixtures sit at the head of the pending queue without needing an arbitrary page cap.
+    const head = await getUnmappedRssFeedItemCategories({ status: 'pending', limit: 1 })
+    const highCount = Math.max((head.results[0]?.item_count ?? 0) + 2, 6)
+    const lowerCount = highCount - 1
+
     const items = await Promise.all(
-      Array.from({ length: 6 }, () => createTestRssFeedItemWithUrl(feedId)),
+      Array.from({ length: highCount }, () => createTestRssFeedItemWithUrl(feedId)),
     )
     const catA = `tie-pending-a-${suffix}`
     const catB = `tie-pending-b-${suffix}`
@@ -42,32 +49,41 @@ describe('getUnmappedRssFeedItemCategories pending pagination', () => {
         insertUnmappedRssFeedItemCategory(item.id, catC),
         insertUnmappedRssFeedItemCategory(item.id, catRejected),
       ]),
-      ...items.slice(0, 5).map(item => insertUnmappedRssFeedItemCategory(item.id, catLower)),
+      ...items
+        .slice(0, lowerCount)
+        .map(item => insertUnmappedRssFeedItemCategory(item.id, catLower)),
     ])
     await rejectRssFeedItemCategory(adminUser, catRejected)
 
     const owned = new Set([catA, catB, catC, catRejected, catLower])
     const seen: Array<{ category_text: string; item_count: number; rejected: boolean }> = []
     let after: string | undefined
+    let pagesVisited = 0
 
-    for (let pageIndex = 0; pageIndex < 50; pageIndex += 1) {
+    for (;;) {
       const page = await getUnmappedRssFeedItemCategories({
         status: 'pending',
         limit: 2,
         after,
       })
+      pagesVisited += 1
       for (const row of page.results) {
         if (owned.has(row.category_text)) seen.push(row)
       }
-      if (seen.length >= 4 || !page.page_info.has_next_page || !page.page_info.end_cursor) break
+      const reachedBelowLowerCount =
+        page.results.length > 0 && page.results.every(row => row.item_count < lowerCount)
+      if (!page.page_info.has_next_page || !page.page_info.end_cursor || reachedBelowLowerCount) {
+        break
+      }
       after = page.page_info.end_cursor
     }
 
+    expect(pagesVisited).toBeGreaterThanOrEqual(2)
     expect(seen).toEqual([
-      { category_text: catA, item_count: 6, rejected: false },
-      { category_text: catB, item_count: 6, rejected: false },
-      { category_text: catC, item_count: 6, rejected: false },
-      { category_text: catLower, item_count: 5, rejected: false },
+      { category_text: catA, item_count: highCount, rejected: false },
+      { category_text: catB, item_count: highCount, rejected: false },
+      { category_text: catC, item_count: highCount, rejected: false },
+      { category_text: catLower, item_count: lowerCount, rejected: false },
     ])
   })
 })
