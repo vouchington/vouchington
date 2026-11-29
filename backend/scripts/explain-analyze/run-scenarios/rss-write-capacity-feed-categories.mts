@@ -17,14 +17,17 @@ import {
 export async function runRssFeedCategoryWriteScenario(fixture: RssWriteCapacityFixture) {
   const scenario = 'rss-feed-category-upsert-at-cap'
   const marker = 'upsertRssFeedCategories'
+  const removeMarker = 'upsertRssFeedCategories:deleteRemoved'
   const categories = Array.from(
     { length: rssWriteFeedCategoryCapacity },
     (_, index) => `${fixture.prefix}f${String(index).padStart(2, '0')}`,
   )
   const mappedCategories = categories.filter((_, index) => index % 2 === 0)
   const mapped = new Set(mappedCategories)
-  const existing = [...categories.slice(0, categories.length / 2), `${fixture.prefix}obsolete`]
-  await registerRssCategoryIdentities([...categories, existing.at(-1)!], write)
+  const obsolete = `${fixture.prefix}obsolete`
+  const existing = [...categories.slice(0, categories.length / 2), obsolete]
+  const beforeRemoval = [...categories, obsolete]
+  await registerRssCategoryIdentities(beforeRemoval, write)
   await write(
     `/* seedRssWriteCapacityFeedCategoryAliases */
      INSERT INTO topic_aliases (alias, topic_id)
@@ -33,12 +36,27 @@ export async function runRssFeedCategoryWriteScenario(fixture: RssWriteCapacityF
   )
   await seedFeedCategoryBackground(categories)
   await restoreFeedCategoryBaseline(fixture.feedId, existing)
+  const otherFeedId = seedUuid(0, '08')
+  const unrelated = await getRssFeedCategories(otherFeedId)
+  assert.ok(unrelated.some(row => row.category_text === categories[0]))
 
   registerScenarioContract(scenario, {
     allowEmptyResult: true,
     expectations: [
-      { kind: 'maxInputRows', nodeType: 'Sort', max: categories.length },
-      { kind: 'maxInputRows', nodeType: 'Function Scan', max: categories.length },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: categories.length, captureIndex: 0 },
+      { kind: 'maxInputRows', nodeType: 'Function Scan', max: categories.length, captureIndex: 0 },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'rss_feed_categories',
+        max: beforeRemoval.length,
+        captureIndex: 1,
+      },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'rss_category_identities',
+        max: beforeRemoval.length,
+        captureIndex: 1,
+      },
     ],
   })
   await runAndCapture(
@@ -52,9 +70,10 @@ export async function runRssFeedCategoryWriteScenario(fixture: RssWriteCapacityF
           topic_id: mapped.has(category_text) ? fixture.topicId : null,
         })),
       )
+      assert.deepEqual(await getRssFeedCategories(otherFeedId), unrelated)
     },
     undefined,
-    marker,
+    [marker, removeMarker],
     {
       exactCapturedNames: [
         'registerRssCategoryIdentities',
@@ -63,10 +82,15 @@ export async function runRssFeedCategoryWriteScenario(fixture: RssWriteCapacityF
         'upsertRssFeedCategories:lockExisting',
         'resolveRssFeedCategoryTopics',
         marker,
-        'upsertRssFeedCategories:deleteRemoved',
+        removeMarker,
+        'getRssFeedCategories',
         'getRssFeedCategories',
       ],
-      afterCapture: () => restoreFeedCategoryBaseline(fixture.feedId, existing),
+      beforeExplain: ({ text }) =>
+        restoreFeedCategoryBaseline(
+          fixture.feedId,
+          text.startsWith(`/* ${removeMarker} */`) ? beforeRemoval : existing,
+        ),
     },
   )
   await captureFeedCategoryReadAndDelete(fixture, categories, mapped)

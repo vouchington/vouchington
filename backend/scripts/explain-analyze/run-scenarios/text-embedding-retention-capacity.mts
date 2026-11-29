@@ -45,7 +45,15 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
       '/* analyzeTextEmbeddingRetentionCapacity */ ANALYZE bedrock_nova_multimodal_v1_embeddings',
     )
     registerScenarioContract(scenario, {
-      expectations: [],
+      expectations: [
+        // The custom plan visits the 501-row eligible range twice and returns 500 deletes.
+        {
+          kind: 'maxProcessedRows',
+          relation: 'bedrock_nova_multimodal_v1_embeddings',
+          max: 3 * pageSize + 2,
+        },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: pageSize + 1 },
+      ],
       seededRows: { bedrock_nova_multimodal_v1_embeddings: totalRows },
     })
     const expectedSurvivors = [

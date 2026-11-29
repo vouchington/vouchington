@@ -116,6 +116,8 @@ async function runCategoryInsert(fixture: RssWriteCapacityFixture, rows: ItemCat
       { kind: 'noSeqScan', relation: 'topic_aliases' },
       { kind: 'maxProcessedRows', relation: 'rss_category_identities', max: rows.length },
       { kind: 'maxProcessedRows', relation: 'topic_aliases', max: rows.length },
+      { kind: 'maxProcessedRows', relation: 'rss_feed_item_categories', max: half },
+      { kind: 'maxInputRows', nodeType: 'Function Scan', max: rows.length },
     ],
   })
   await runAndCapture(
@@ -126,13 +128,9 @@ async function runCategoryInsert(fixture: RssWriteCapacityFixture, rows: ItemCat
         rows.map(row => ({ ...row, topicId: fixture.topicId })),
         query,
       )
-      assert.deepEqual(
-        inserted.map(row => row.rss_feed_item_id).toSorted(),
-        rows
-          .slice(half)
-          .map(row => row.rss_feed_item_id)
-          .toSorted(),
-      )
+      const insertedIds = inserted.map(row => row.rss_feed_item_id).toSorted()
+      const expectedIds = rows.slice(half).map(row => row.rss_feed_item_id)
+      assert.deepEqual(insertedIds, expectedIds.toSorted())
       assert.ok(
         inserted.every(row => row.topic_id === fixture.topicId && row.topic_alias_id !== null),
       )
@@ -174,6 +172,7 @@ async function runCategoryUpdate(fixture: RssWriteCapacityFixture, rows: ItemCat
       { kind: 'maxProcessedRows', relation: 'rss_category_identities', max: rows.length },
       // One candidate lookup, one target lookup, and one returned update per pair.
       { kind: 'maxProcessedRows', relation: 'rss_feed_item_categories', max: rows.length * 3 },
+      { kind: 'maxInputRows', nodeType: 'Function Scan', max: rows.length * 3 },
     ],
   })
   await runAndCapture(

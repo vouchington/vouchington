@@ -109,11 +109,14 @@ async function cleanupAiUsagePage(
 
   let deleted = 0
   if (scannedIds.length > 0) {
+    // The ordered page endpoints let generic plans prune partitions before probing the IDs.
     const { rows: folded } = await transaction<{ deleted_count: string }>(sql`
       /* cleanupAiUsagePage.foldAndDelete */
       WITH deleted AS (
         DELETE FROM ai_usage_records record
         WHERE record.id = ANY(${scannedIds}::uuid[])
+          AND record.id >= ${scannedIds[0]!}::uuid
+          AND record.id <= ${scannedIds.at(-1)!}::uuid
           AND NOT EXISTS (
             SELECT 1 FROM ai_usage_provider_response_keys key
             WHERE key.ai_usage_record_id = record.id AND key.id >= ${responseKeyCutoff}::uuid
