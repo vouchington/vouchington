@@ -123,6 +123,21 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
           tx,
         )
         assert.deepEqual(intentIds, [])
+        const { rows: stateRows } = await tx<{ active_count: number; bound_count: number }>(
+          `/* verifyLateHoldState */
+          SELECT
+            COUNT(*)::int AS active_count,
+            COUNT(*) FILTER (WHERE EXISTS (
+              SELECT 1 FROM copyright_legal_hold_restrictions b
+              WHERE b.copyright_restriction_id = r.id
+                AND b.copyright_notice_legal_hold_assessment_id = $2::uuid
+            ))::int AS bound_count
+          FROM copyright_restrictions r
+          WHERE r.copyright_notice_target_id = ANY($1::uuid[])
+            AND r.lifted_at IS NULL`,
+          [holds.chunkTargetIds, holds.assessmentId],
+        )
+        assert.deepEqual(stateRows[0], { active_count: 100, bound_count: 100 })
         await tx.rollback()
       },
       undefined,
