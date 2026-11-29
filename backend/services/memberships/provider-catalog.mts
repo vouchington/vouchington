@@ -45,12 +45,7 @@ type CatalogRow = {
 export async function getActiveMembershipCatalogFromPrimary(): Promise<MembershipCatalogProduct[]> {
   const [stripe, apple, google, microsoft] = CATALOG_PROVIDERS.map(getMembershipProviderContext)
   const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
-    SELECT product.id, product.plan, product.billing_interval AS interval,
-      selected.provider, selected.environment, selected.application_id,
-      selected.provider_product_id, selected.base_plan_id, selected.offer_id, selected.sku_id,
-      selected.price_minor_units, selected.currency_code
-    FROM membership_products product
-    LEFT JOIN (
+    WITH selected_mappings AS MATERIALIZED (
       SELECT mapping.id AS mapping_id, mapping.membership_product_id,
         context.provider, context.environment, context.application_id,
         mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id, mapping.sku_id,
@@ -67,7 +62,13 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
           AND context.application_id = ${google!.applicationId})
         OR (context.provider = 'microsoft_store' AND context.environment = ${microsoft!.environment}
           AND context.application_id = ${microsoft!.applicationId})
-    ) selected ON selected.membership_product_id = product.id
+    )
+    SELECT product.id, product.plan, product.billing_interval AS interval,
+      selected.provider, selected.environment, selected.application_id,
+      selected.provider_product_id, selected.base_plan_id, selected.offer_id, selected.sku_id,
+      selected.price_minor_units, selected.currency_code
+    FROM membership_products product
+    LEFT JOIN selected_mappings selected ON selected.membership_product_id = product.id
     WHERE product.retired_at IS NULL
     ORDER BY product.plan, product.billing_interval, selected.provider, selected.application_id,
       selected.mapping_id DESC
