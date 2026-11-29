@@ -132,12 +132,13 @@ describe('search (sort)', () => {
         expect(afterRemoval.community_metrics![communityMany.id]!.member_count).toBe(0)
       })
 
-      it('paginates using score cursor', async () => {
+      it('paginates from a positive snapshot rank to a newly created community', async () => {
         const rand = createRandomString(8)
-        const [c1, c2] = await Promise.all([
-          insertTestCommunity({ createdById: user.id, name: `${rand} One`, slug: `${rand}-one` }),
-          insertTestCommunity({ createdById: user.id, name: `${rand} Two`, slug: `${rand}-two` }),
-        ])
+        const c1 = await insertTestCommunity({
+          createdById: user.id,
+          name: `${rand} One`,
+          slug: `${rand}-one`,
+        })
 
         // Give c1 more members
         const extraMembers = await Promise.all(Array.from({ length: 3 }, () => createTestUser()))
@@ -146,19 +147,26 @@ describe('search (sort)', () => {
         )
 
         await refreshMaterializedViewForTest('mv_community_search_counts')
-        const page1 = await searchCommunities({ sort: 'members', limit: 1, search: rand })
-        expect(page1.results.length).toBe(1)
-        expect(page1.results[0]!.id).toBe(c1.id)
-        expect(page1.page_info.has_next_page).toBe(true)
+        await withMaterializedViewRefreshLockHeldForTest(async () => {
+          const c2 = await insertTestCommunity({
+            createdById: user.id,
+            name: `${rand} Two`,
+            slug: `${rand}-two`,
+          })
+          const page1 = await searchCommunities({ sort: 'members', limit: 1, search: rand })
+          expect(page1.results.map(row => row.id)).toEqual([c1.id])
+          expect(page1.page_info.has_next_page).toBe(true)
 
-        const page2 = await searchCommunities({
-          sort: 'members',
-          limit: 1,
-          after: page1.page_info.end_cursor!,
-          search: rand,
+          const page2 = await searchCommunities({
+            sort: 'members',
+            limit: 1,
+            after: page1.page_info.end_cursor!,
+            search: rand,
+          })
+          expect(page2.results.map(row => row.id)).toEqual([c2.id])
+          expect(page2.community_metrics[c2.id]!.member_count).toBe(0)
+          expect(page2.page_info.has_next_page).toBe(false)
         })
-        expect(page2.results.length).toBe(1)
-        expect(page2.results[0]!.id).toBe(c2.id)
       })
     })
 

@@ -11,7 +11,10 @@ import { appendEligiblePostTypeFilter } from './search/eligible-post-type-filter
 import { parseCommunitySearchCursor } from './search/cursor.mts'
 import { communityCandidateSortTail, communitySelectedSortOrder } from './search/sort-tail.mts'
 import { buildCommunityImagePlacementSelect } from './search/image-placements.mts'
-import { startCommunityCandidates } from './search/candidate-query.mts'
+import {
+  appendZeroRankCommunityCandidates,
+  startCommunityCandidates,
+} from './search/candidate-query.mts'
 import { communityColumns } from './columns.mts'
 import type { CommunityRootPostType } from './post-type-settings.mts'
 import type {
@@ -50,8 +53,11 @@ export async function searchCommunities(
 
   const sort = options?.sort ?? 'name'
 
-  const { cursorName, cursorId, cursorScore } = parseCommunitySearchCursor(options?.after, sort)
+  const cursor = parseCommunitySearchCursor(options?.after, sort)
   const listedVirtual = !!options?.hasListItems && sort === 'virtual_subscriptions'
+  const includesZeroRank =
+    !listedVirtual && (sort === 'members' || sort === 'virtual_subscriptions')
+  const rankColumn = sort === 'members' ? 'member_count' : 'virtual_subscription_count'
   const searchQuery = startCommunityCandidates(
     sort,
     !!options?.hasListItems,
@@ -60,12 +66,13 @@ export async function searchCommunities(
     options?.memberUserId,
   )
 
-  appendEligiblePostTypeFilter(searchQuery, options?.currentUser, options?.eligiblePostType)
-  if (options?.hashtagHasNoMatches) searchQuery.append(sql` AND FALSE`)
+  const eligibility = sql``
+  appendEligiblePostTypeFilter(eligibility, options?.currentUser, options?.eligiblePostType)
+  if (options?.hashtagHasNoMatches) eligibility.append(sql` AND FALSE`)
 
   if (options?.listScope === 'mine') {
     assert(options.currentUser, 401, 'Unauthorized')
-    searchQuery.append(sql`
+    eligibility.append(sql`
       AND (
         EXISTS (
           SELECT 1 FROM community_members cm
@@ -95,7 +102,7 @@ export async function searchCommunities(
   if (!isOwnMemberFilter && !isAdministrator) {
     const currentUserId = options?.currentUser?.id
     if (currentUserId) {
-      searchQuery.append(sql`
+      eligibility.append(sql`
       AND (
         c.visibility = 'public'
         OR EXISTS (
@@ -106,33 +113,42 @@ export async function searchCommunities(
         )
       )`)
     } else {
-      searchQuery.append(sql` AND c.visibility = 'public'`)
+      eligibility.append(sql` AND c.visibility = 'public'`)
     }
   }
 
   if (options?.listType) {
-    searchQuery.append(sql` AND c.list_type = ${options.listType}`)
+    eligibility.append(sql` AND c.list_type = ${options.listType}`)
   }
 
   if (options?.hasListType) {
-    searchQuery.append(sql` AND c.list_type IS NOT NULL`)
+    eligibility.append(sql` AND c.list_type IS NOT NULL`)
   }
 
-  if (listedVirtual) {
-    searchQuery.append(sql` AND counts.list_item_count > 0`)
-  }
   if (options?.hasListItems) {
     // Recheck live items so a stale listed rank cannot keep an emptied list eligible.
-    searchQuery.append(sql` AND (
+    eligibility.append(sql` AND (
       SELECT true FROM view_community_list_items items WHERE items.community_id = c.id LIMIT 1
     ) IS TRUE`)
   }
 
-  appendFeedCategoryFilter(searchQuery, options?.feedCategory)
-  appendTopicIdsFilter(searchQuery, options?.topicIds)
-  searchQuery.append(
-    communityCandidateSortTail(sort, { cursorName, cursorId, cursorScore }, limit, listedVirtual),
-  )
+  appendFeedCategoryFilter(eligibility, options?.feedCategory)
+  appendTopicIdsFilter(eligibility, options?.topicIds)
+  searchQuery.append(eligibility)
+  if (listedVirtual) searchQuery.append(sql` AND counts.list_item_count > 0`)
+  if (includesZeroRank) searchQuery.append(` AND counts.${rankColumn} > 0`)
+  searchQuery.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual))
+
+  if (includesZeroRank) {
+    appendZeroRankCommunityCandidates(searchQuery, {
+      rankColumn,
+      eligibility,
+      limit,
+      cursor,
+      search: options?.search,
+      memberUserId: options?.memberUserId,
+    })
+  }
 
   if (listedVirtual) searchQuery.append(sql` ) picked`)
   searchQuery.append(sql`
