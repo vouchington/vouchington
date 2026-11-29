@@ -58,8 +58,7 @@ export async function activateLateCopyrightLegalHoldRestrictions(
         ON CONFLICT (copyright_notice_target_id) WHERE lifted_at IS NULL DO NOTHING
         RETURNING id, copyright_notice_target_id
       ), active_restrictions AS (
-        -- Disjoint arms: inserted only returns targets without a pre-existing active row, and the
-        -- second arm reads the pre-statement snapshot (which cannot see newly inserted rows).
+        -- The second arm reads the pre-statement snapshot. inserted returns only new rows.
         SELECT inserted.id, inserted.copyright_notice_target_id
         FROM inserted
         UNION ALL
