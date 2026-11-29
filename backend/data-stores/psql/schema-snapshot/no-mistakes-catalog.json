@@ -38129,10 +38129,10 @@
           "unique": true,
           "valid": true
         },
-        "idx_copyright_notice_email_intake_recommendation_runs__active": {
+        "idx_copyright_notice_email_intake_recommend_runs__active_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommendation_runs__active ON public.copyright_notice_email_intake_recommendation_runs USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
+          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommend_runs__active_id ON public.copyright_notice_email_intake_recommendation_runs USING btree (id) WHERE (status = 'active'::copyright_notice_ai_run_statuses)",
           "immediate": true,
           "keys": [
             {

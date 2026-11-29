@@ -17,7 +17,7 @@ const scenarios = [
     kind: 'email',
     id: 'copyright-stuck-email-runs-at-cap',
     relation: 'copyright_notice_email_intake_recommendation_runs',
-    index: 'idx_copyright_notice_email_intake_recommendation_runs__active',
+    index: 'idx_copyright_notice_email_intake_recommend_runs__active_id',
     queryName: 'expireStuckCopyrightEmailRecommendationRuns',
     expire: expireStuckCopyrightEmailRecommendationRunPage,
   },
