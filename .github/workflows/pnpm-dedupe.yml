@@ -15,4 +15,4 @@ jobs:
   dedupe:
     uses: vouchington/vouchington-tooling/.github/workflows/pnpm-dedupe.yml@abdf0163718e038ab2c9499274dd85b4f65e7b19 # v3.11.0
     secrets:
-      PUSH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+      PUSH_TOKEN: ${{ secrets.CI_PUSH_TOKEN }}

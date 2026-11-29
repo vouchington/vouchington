@@ -237,7 +237,7 @@ jobs:
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
-          SNAPSHOT_PUBLISH_TOKEN: ${{ secrets.DEPENDABOT_AUTOMERGE_TOKEN }}
+          SNAPSHOT_PUBLISH_TOKEN: ${{ secrets.CI_PUSH_TOKEN }}
           SNAPSHOT_PR_NUMBER: ${{ needs.prepare.outputs.pr_number }}
           SNAPSHOT_HEAD_REF: ${{ needs.prepare.outputs.head_ref }}
           SNAPSHOT_HEAD_SHA: ${{ needs.prepare.outputs.head_sha }}
