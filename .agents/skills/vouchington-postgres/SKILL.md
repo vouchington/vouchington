@@ -5,7 +5,7 @@ description: Write or review Vouchington SQL - queries in services, transactions
 
 # Vouchington PostgreSQL queries
 
-Load `postgres-node-performance-tuning`, `postgres-schema-design`, `postgres-locking`, `postgresql-rules` first.
+Load `postgres-node-performance-tuning`, `postgres-schema-design`, `postgres-locking`, `postgres-partitioning-uuid-v7`, `postgresql-rules` first.
 
 Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../../backend/data-stores/psql/AGENTS.md).
 
