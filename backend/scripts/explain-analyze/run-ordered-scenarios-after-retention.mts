@@ -41,8 +41,8 @@ export const AFTER_RETENTION_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runCopyrightRetainedEmailLookupScenarios,
   runCopyrightEmailFormDispatchCapacityScenarios,
   runCopyrightEmailAncestorRetentionScenarios,
+  runCopyrightDecisionRecoveryAndHoldsScenarios,
   runTextEmbeddingRetentionCapacityScenario,
   runAiUsageRetentionCapacityScenario,
   runDeletedConversationRetentionCapacityScenarios,
-  runCopyrightDecisionRecoveryAndHoldsScenarios,
 ]
