@@ -6,12 +6,12 @@ import { seedUuidAtTimestamp } from './common.mts'
 import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cleanup.mts'
 import { seedCopyrightPendingEnforcementReceipts } from './copyright-pending-enforcement-receipts.mts'
 
-const backgroundPerOutcome = 500
+export const PENDING_ENFORCEMENT_DECOYS = 500
 
 export async function seedCopyrightPendingEnforcement(pendingCount: number) {
   // Put the fixture before the shared corpus in UUID order without scoping the production query.
   const timestamp = Date.UTC(1970, 0, 7) + randomInt(86_400_000)
-  const count = 3 * backgroundPerOutcome + pendingCount
+  const count = 3 * PENDING_ENFORCEMENT_DECOYS + pendingCount
   const ids = (group: number) =>
     Array.from({ length: count }, (_, index) =>
       seedUuidAtTimestamp(timestamp, count * group + index),
@@ -26,14 +26,14 @@ export async function seedCopyrightPendingEnforcement(pendingCount: number) {
   )
   // Place all excluded cohorts before the eligible page so a missing guard changes its IDs.
   const assessments = [
-    ...orderedAssessmentIds.slice(0, 2 * backgroundPerOutcome),
-    ...orderedAssessmentIds.slice(3 * backgroundPerOutcome),
-    ...orderedAssessmentIds.slice(2 * backgroundPerOutcome, 3 * backgroundPerOutcome),
+    ...orderedAssessmentIds.slice(0, 2 * PENDING_ENFORCEMENT_DECOYS),
+    ...orderedAssessmentIds.slice(3 * PENDING_ENFORCEMENT_DECOYS),
+    ...orderedAssessmentIds.slice(2 * PENDING_ENFORCEMENT_DECOYS, 3 * PENDING_ENFORCEMENT_DECOYS),
   ]
   const image = seedUuidAtTimestamp(timestamp, 5 * count)
   const placement = seedUuidAtTimestamp(timestamp, 5 * count + 1)
   const since = new Date(timestamp)
-  const automaticCount = count - backgroundPerOutcome
+  const automaticCount = count - PENDING_ENFORCEMENT_DECOYS
   const automaticIntakes = intakes.slice(0, automaticCount)
   const automaticScreenings = screenings.slice(0, automaticCount)
   await using query = await beginTransaction()
@@ -67,7 +67,7 @@ export async function seedCopyrightPendingEnforcement(pendingCount: number) {
      SELECT intake_id, notice_id, submission_id, $5::uuid, sha256(uuid_send($5::uuid)),
        intake_id, sha256(uuid_send(intake_id)), TRUE, TRUE, 'v1:synthetic-signature'
      FROM cohort JOIN submissions ON submissions.id = submission_id`,
-    [notices, submissions, intakes, since, seedUser.id, backgroundPerOutcome],
+    [notices, submissions, intakes, since, seedUser.id, PENDING_ENFORCEMENT_DECOYS],
   )
   assert.equal(admitted.rowCount, count)
 
@@ -162,14 +162,14 @@ export async function seedCopyrightPendingEnforcement(pendingCount: number) {
      INSERT INTO copyright_notice_form_screening_attempts
        (copyright_notice_form_intake_id, attempt_number, started_at)
      SELECT id, 2, CURRENT_TIMESTAMP FROM unnest($1::uuid[]) AS input(id)`,
-    [automaticIntakes.slice(backgroundPerOutcome, 2 * backgroundPerOutcome)],
+    [automaticIntakes.slice(PENDING_ENFORCEMENT_DECOYS, 2 * PENDING_ENFORCEMENT_DECOYS)],
   )
-  assert.equal(superseded.rowCount, backgroundPerOutcome)
+  assert.equal(superseded.rowCount, PENDING_ENFORCEMENT_DECOYS)
   await query.commit()
 
   return {
     since,
-    pendingIds: assessments.slice(2 * backgroundPerOutcome, automaticCount),
+    pendingIds: assessments.slice(2 * PENDING_ENFORCEMENT_DECOYS, automaticCount),
     seededRows: {
       copyright_notices: count,
       copyright_notice_submissions: count,
@@ -177,7 +177,7 @@ export async function seedCopyrightPendingEnforcement(pendingCount: number) {
       copyright_notice_target_images: count,
       copyright_notice_form_intakes: count,
       copyright_notice_form_screenings: automaticCount,
-      copyright_notice_form_screening_attempts: automaticCount + backgroundPerOutcome,
+      copyright_notice_form_screening_attempts: automaticCount + PENDING_ENFORCEMENT_DECOYS,
       copyright_notice_submission_assessment_identities: count,
       copyright_notice_submission_assessments: count,
       copyright_notice_delivery_work_items: automaticCount,

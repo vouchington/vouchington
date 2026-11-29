@@ -6,6 +6,7 @@ import { assertAppleNotificationRecoveryPlan } from './plan-custom/membership-ap
 import { assertAdminEmailIndexPlan } from './plan-custom/admin-email.mts'
 import { assertBatchPickEvaluatedOnce } from './plan-custom/batch-pick-once.mts'
 import { assertClassifierHumanVoteComparisonPlanIfApplicable } from './plan-custom/classifier-human-vote-comparison.mts'
+import { assertCopyrightPendingEnforcementBuffers } from './plan-custom/copyright-pending-enforcement.mts'
 import { assertCopyrightStatementFactsIsTargetBounded } from './plan-custom/copyright-statement-facts.mts'
 import { assertClaimantMisuseCursorSeek } from './plan-custom/claimant-misuse-cursor.mts'
 import { assertEmbeddingReconciliationPlanIfApplicable } from './plan-custom/embedding-reconciliation.mts'
@@ -45,6 +46,7 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   batchPickEvaluatedOnce: assertBatchPickEvaluatedOnce,
   classifierBatch: assertClassifierHumanVoteComparisonPlanIfApplicable,
   copyrightFacts: assertCopyrightStatementFactsIsTargetBounded,
+  copyrightPendingEnforcementBuffers: assertCopyrightPendingEnforcementBuffers,
   claimantMisuseCursorSeek: assertClaimantMisuseCursorSeek,
   embeddingFirstPost: assertEmbeddingReconciliationPlanIfApplicable,
   paginationSpecial: assertPaginationPlanShape,

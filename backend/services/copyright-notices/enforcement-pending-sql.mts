@@ -55,6 +55,18 @@ export function pendingCopyrightEnforcementSql(
     WHERE submission.kind = 'notice'
       AND assessment.id IS NOT NULL
       AND assessment.is_substantially_compliant
+      AND (`)
+    .append(
+      // PostgreSQL orders WHERE quals by estimated cost, not source order. Splitting the
+      // on-period window out of the claimant-suspension NOT EXISTS makes this clause cheap
+      // enough to run ahead of fn_current_copyright_form_screening; maxFunctionCalls guards it.
+      sql`${automaticScope === 'all'}::boolean OR NOT (`.append(automatedAssessmentSql())
+        .append(sql`) OR (
+        ${since}::timestamptz IS NOT NULL
+        AND submission.received_at >= ${since}::timestamptz
+      ))`),
+    )
+    .append(`
       AND (assessment.copyright_notice_form_screening_id IS NULL OR
         fn_current_copyright_form_screening(submission.id, assessment.copyright_notice_form_screening_id))
       AND NOT EXISTS (
@@ -71,16 +83,12 @@ export function pendingCopyrightEnforcementSql(
     .append(sql` AND (`)
     .append(
       sql`${automaticScope === 'all'}::boolean OR NOT (`.append(automatedAssessmentSql())
-        .append(sql`) OR (
-        ${since}::timestamptz IS NOT NULL
-        AND submission.received_at >= ${since}::timestamptz
-        AND NOT EXISTS (
-          SELECT 1
-          FROM copyright_notices claimed_notice
-          JOIN user_suspensions suspension
-            ON suspension.user_id = claimed_notice.claimant_user_id AND suspension.lifted_at IS NULL
-          WHERE claimed_notice.id = submission.copyright_notice_id
-        )
+        .append(sql`) OR NOT EXISTS (
+        SELECT 1
+        FROM copyright_notices claimed_notice
+        JOIN user_suspensions suspension
+          ON suspension.user_id = claimed_notice.claimant_user_id AND suspension.lifted_at IS NULL
+        WHERE claimed_notice.id = submission.copyright_notice_id
       ))`),
     )
 }
