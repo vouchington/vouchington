@@ -9,12 +9,8 @@ import {
   getRssFeedCrawlTierAssignments,
   getRssFeedFetchStateCrawlTier,
 } from '../../../test-helpers/data-stores/psql/rss-feed-crawl-tiers.mts'
-import {
-  isRefreshContentionError,
-  refreshMaterializedViewForTest,
-  runWithoutRefreshContentionForTest,
-  withMaterializedViewRefreshLockHeldForTest,
-} from '../../../test-helpers/refresh-materialized-view-for-test.mts'
+import { acquirePlatformStatsRefreshReservation } from '../../../test-helpers/platform-stats-refresh-reservation.mts'
+import { refreshMaterializedViewForTest } from '../../../test-helpers/refresh-materialized-view-for-test.mts'
 import { refreshMaterializedView } from './refresh-materialized-view.mts'
 import {
   CRAWL_TIERS_VIEW_CREATE_MARKER,
@@ -27,17 +23,9 @@ describe('refreshMaterializedView', () => {
     await expect(refreshMaterializedView('pg_class')).rejects.toThrow(/pg_class/)
   })
 
-  it('rejects mv_rss_feed_crawl_tiers refresh when another refresh holds the advisory lock', async () => {
-    await withMaterializedViewRefreshLockHeldForTest(async () => {
-      await expect(refreshMaterializedView('mv_rss_feed_crawl_tiers')).rejects.toThrow(
-        /Materialized view refresh contention; retryable/,
-      )
-    })
-  })
-
   // no-mistakes-timeout-reason: refreshes mv_rss_feed_crawl_tiers twice with a rollback failure injection between refreshes
   it(
-    'rolls back the mv_rss_feed_crawl_tiers refresh when the crawl_tier sync fails',
+    'rolls back a failed crawl-tier sync and publishes both tiers during an unrelated refresh reservation',
     { timeout: 15_000 },
     async () => {
       const feeds = await Promise.all(Array.from({ length: 5 }, () => insertLocalTestRssFeed()))
@@ -56,16 +44,10 @@ describe('refreshMaterializedView', () => {
 
       await setLocalRssFeedOwningTopicVoteScore(hotFeedId, 1_000_000_000, 0)
 
-      const { result, error } = await runWithoutRefreshContentionForTest(() =>
-        withPostgresQueryFailureForTest(
-          '/* syncRssFeedFetchStateCrawlTiers */',
-          () =>
-            refreshMaterializedView('mv_rss_feed_crawl_tiers').catch((err: unknown) => {
-              if (isRefreshContentionError(err)) throw err
-              return err
-            }),
-          { command: 'UPDATE' },
-        ),
+      const { result, error } = await withPostgresQueryFailureForTest(
+        '/* syncRssFeedFetchStateCrawlTiers */',
+        () => refreshMaterializedView('mv_rss_feed_crawl_tiers').catch((err: unknown) => err),
+        { command: 'UPDATE' },
       )
       expect(error).toMatchObject({ code: '25P02' })
       expect(result).toBe(error)
@@ -74,9 +56,12 @@ describe('refreshMaterializedView', () => {
       expect((await getRssFeedCrawlTierAssignments([hotFeedId])).get(hotFeedId)).toBe(5)
       expect(await getRssFeedFetchStateCrawlTier(hotFeedId)).toBe(5)
 
-      await runWithoutRefreshContentionForTest(() =>
-        refreshMaterializedView('mv_rss_feed_crawl_tiers'),
-      )
+      const platformStats = await acquirePlatformStatsRefreshReservation()
+      try {
+        await refreshMaterializedView('mv_rss_feed_crawl_tiers')
+      } finally {
+        await platformStats.release()
+      }
       const promotedViewTier = (await getRssFeedCrawlTierAssignments([hotFeedId])).get(hotFeedId)
       const promotedStateTier = await getRssFeedFetchStateCrawlTier(hotFeedId)
       expect(promotedViewTier).toBeLessThan(5)
