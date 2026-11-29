@@ -1,5 +1,7 @@
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
+import { URL_CRAWL_TIER_AGE_DAYS } from '@services/crawlers/url-crawl-tiers'
+import type { UrlCrawlTier } from '@services/entity-relations/url-tables'
 import { consumeCappedWalkPage } from './capped-walk-page.mts'
 import {
   CRAWL_DISPATCH_BATCH_MAX,
@@ -10,11 +12,8 @@ import { enqueueBulkByHostname } from './dispatch-url-batches.mts'
 import { peekTierFailingLane, readTierLanePage } from './dispatch-tier-sql.mts'
 import type { CrawlDispatchLane, TierCrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 
-const TIER_1_AGE_DAYS = 7
-const TIER_2_AGE_DAYS = 30
-
 /**
- * Dispatch Tier 1 URLs for crawling (every 7 days).
+ * Dispatch Tier 1 URLs that are due for crawling.
  * Tier 1: URLs referenced by entity relations with positive votes,
  * or user profile links.
  */
@@ -24,7 +23,7 @@ export const dispatchTier1CrawlUrls = (
   limits?: CrawlDispatchPageLimits,
 ) => dispatchTierCrawlUrls(1, cursor, saveProgress, limits)
 
-/** Dispatch non-positive relation URLs outside Tier 1, with the 30-day eligibility cutoff. */
+/** Dispatch due URLs from non-positive relations outside Tier 1. */
 export const dispatchTier2CrawlUrls = (
   cursor?: TierCrawlDispatchCursor,
   saveProgress?: (cursor: TierCrawlDispatchCursor) => Promise<void>,
@@ -32,7 +31,7 @@ export const dispatchTier2CrawlUrls = (
 ) => dispatchTierCrawlUrls(2, cursor, saveProgress, limits)
 
 async function dispatchTierCrawlUrls(
-  tier: 1 | 2,
+  tier: UrlCrawlTier,
   cursor?: TierCrawlDispatchCursor,
   saveProgress?: (cursor: TierCrawlDispatchCursor) => Promise<void>,
   limits?: CrawlDispatchPageLimits,
@@ -49,9 +48,7 @@ async function dispatchTierCrawlUrls(
 
   const sweepMs = new Date(sweepStartedAt).getTime()
   const upperId = getMinUuidv7ForDate(new Date(sweepMs))
-  const healthyCutoff = new Date(
-    sweepMs - (tier === 1 ? TIER_1_AGE_DAYS : TIER_2_AGE_DAYS) * 86_400_000,
-  )
+  const healthyCutoff = new Date(sweepMs - URL_CRAWL_TIER_AGE_DAYS[tier] * 86_400_000)
   const failingCutoff = new Date(sweepMs - getFetchRetryIntervalMs())
 
   let totalDispatched = 0

@@ -1,40 +1,16 @@
 import sql from 'sql-template-strings'
-import {
-  getEntityRelationUrlTables,
-  getEntityRelationUrlTablesWithElections,
-} from '@services/entity-relations'
+import { buildUrlCrawlTierMembershipSql, URL_CRAWL_TIER_AGE_DAYS } from './url-crawl-tiers.mts'
 
 export const CRAWLER_REFRESH_CANDIDATE_HARD_MAX = 20
 const CRAWLER_REFRESH_HEALTHY_RAW_MULTIPLIER = 5
 const CRAWLER_REFRESH_HEALTHY_RAW_HARD_MAX =
   CRAWLER_REFRESH_CANDIDATE_HARD_MAX * CRAWLER_REFRESH_HEALTHY_RAW_MULTIPLIER
-const TIER_1_AGE_DAYS = 7
-const TIER_2_AGE_DAYS = 30
+
 export function getHealthyRefreshRawLimit(limit: number, excludeCount: number): number {
   return Math.min(
     limit * CRAWLER_REFRESH_HEALTHY_RAW_MULTIPLIER + excludeCount,
     CRAWLER_REFRESH_HEALTHY_RAW_HARD_MAX,
   )
-}
-
-function buildTier1UrlConditionSql(): string {
-  const positive = getEntityRelationUrlTablesWithElections().map(
-    table =>
-      `EXISTS (SELECT 1 FROM "${table}" er WHERE er.object_id = bw.url_id AND er.deleted_at IS NULL AND er.votes_score_net > 0)`,
-  )
-  return [
-    ...positive,
-    'EXISTS (SELECT 1 FROM user_profile_links upl WHERE upl.url_id = bw.url_id)',
-  ].join(' OR ')
-}
-
-function buildTier2UrlConditionSql(): string {
-  return getEntityRelationUrlTables()
-    .map(
-      table =>
-        `EXISTS (SELECT 1 FROM "${table}" er WHERE er.object_id = bw.url_id AND er.deleted_at IS NULL)`,
-    )
-    .join(' OR ')
 }
 
 export function buildHealthyHostnameRefreshQuery(params: {
@@ -46,13 +22,15 @@ export function buildHealthyHostnameRefreshQuery(params: {
   after?: { afterTimestamp: string | null; afterId: string }
 }) {
   const { hostnameId, ageThresholdDays, nowMs, limit, excludeUrlIds, after } = params
-  // Bound the healthy index walk by the latest due cutoff across Tier 1 (7d), Tier 2 (30d),
+  // Bound the healthy index walk by the latest due cutoff across both tiers
   // and the hostname's age_threshold_days, with a capped raw-read walk; evaluate tier/hostname
   // eligibility outside the CTE so non-due tier rows never cause an unbounded scan.
-  const latestCutoff = new Date(nowMs - Math.min(ageThresholdDays, TIER_1_AGE_DAYS) * 86_400_000)
+  const latestCutoff = new Date(
+    nowMs - Math.min(ageThresholdDays, ...Object.values(URL_CRAWL_TIER_AGE_DAYS)) * 86_400_000,
+  )
   const hostnameCutoff = new Date(nowMs - ageThresholdDays * 86_400_000)
-  const tier1Cutoff = new Date(nowMs - TIER_1_AGE_DAYS * 86_400_000)
-  const tier2Cutoff = new Date(nowMs - TIER_2_AGE_DAYS * 86_400_000)
+  const tier1Cutoff = new Date(nowMs - URL_CRAWL_TIER_AGE_DAYS[1] * 86_400_000)
+  const tier2Cutoff = new Date(nowMs - URL_CRAWL_TIER_AGE_DAYS[2] * 86_400_000)
   const rawLimit = getHealthyRefreshRawLimit(limit, excludeUrlIds.length)
 
   const query = sql`WITH bounded_walk AS NOT MATERIALIZED (
@@ -83,10 +61,10 @@ export function buildHealthyHostnameRefreshQuery(params: {
     .append(sql`bw.last_fetch_succeeded_at IS NULL
         OR CASE
           WHEN (`)
-    .append(buildTier1UrlConditionSql())
+    .append(buildUrlCrawlTierMembershipSql(1, 'bw.url_id'))
     .append(sql`) THEN bw.last_fetch_succeeded_at <= ${tier1Cutoff}::timestamptz
           WHEN (`)
-    .append(buildTier2UrlConditionSql())
+    .append(buildUrlCrawlTierMembershipSql(2, 'bw.url_id'))
     .append(sql`) THEN bw.last_fetch_succeeded_at <= ${tier2Cutoff}::timestamptz
           ELSE bw.last_fetch_succeeded_at <= ${hostnameCutoff}::timestamptz
         END`)

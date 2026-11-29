@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
+  createEntityRelationWithElection,
+  createTestPost,
   createTestUser,
   createTestUserProfileLink,
   insertTestUrl,
   insertTestUrlHostname,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { deleteTestPostRelatedUrlsByPostIds } from '@voucha/test-helpers/entities/dispatch'
 import { setTestHostnameRateLimitedUntil } from '@voucha/test-helpers/entities/url-hostname-network-backoff'
 import { updateUrlHostname } from '@services/urls-hostnames/update'
 import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
@@ -199,6 +202,33 @@ describe('crawler refresh recency', () => {
     })
     const atEightDays = await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 4)
     expect(atEightDays.map(row => row.id)).toEqual([tier1UrlId, plainUrlId])
+  })
+
+  it('waits 30 days for Tier 2 URLs and uses 7 days when a URL matches both tiers', async () => {
+    const { hostnameId, urlIds, user } = await createFixture(3)
+    const [bothTiers, freshTier2, dueTier2] = urlIds as [string, string, string]
+    const post = await createTestPost({ user })
+    onTestFinished(() => deleteTestPostRelatedUrlsByPostIds([post.id]))
+    const now = Date.now()
+    await Promise.all([
+      createTestUserProfileLink(user.id, bothTiers),
+      createEntityRelationWithElection(post.id, bothTiers, user.id, 0),
+      createEntityRelationWithElection(post.id, freshTier2, user.id, -1),
+      createEntityRelationWithElection(post.id, dueTier2, user.id, 0),
+      ...[bothTiers, freshTier2].map(id =>
+        setTestCrawlRefreshState(id, {
+          last_fetch_failed_at: null,
+          last_fetch_succeeded_at: new Date(now - 8 * 86_400_000),
+        }),
+      ),
+      setTestCrawlRefreshState(dueTier2, {
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: new Date(now - 31 * 86_400_000),
+      }),
+    ])
+
+    const candidates = await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId)
+    expect(candidates.map(row => row.id)).toEqual([dueTier2, bothTiers])
   })
 
   it('advances past many non-due tier rows ahead of a due URL within a few runs', async () => {
