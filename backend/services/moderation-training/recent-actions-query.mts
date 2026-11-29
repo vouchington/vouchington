@@ -7,11 +7,13 @@ import {
 import {
   clearanceRejectionAutomodBranch,
   spamDetectionAutomodBranch,
+  type ClearanceFeedbackMode,
 } from './recent-actions-clearance-branches.mts'
 
 export function buildRecentAutomodActionsQuery(
   communityId: string,
   options: SearchRecentAutomodActionsOptions,
+  clearanceFeedbackMode: ClearanceFeedbackMode,
 ) {
   const windowHours = options.windowHours ?? 48
   const sourceType = options.sourceType ?? null
@@ -25,10 +27,10 @@ export function buildRecentAutomodActionsQuery(
     .append(agentModerationAutomodBranch(communityId, windowHours))
     .append(sql`
       UNION ALL`)
-    .append(clearanceRejectionAutomodBranch(communityId, windowHours))
+    .append(clearanceRejectionAutomodBranch(communityId, windowHours, clearanceFeedbackMode))
     .append(sql`
       UNION ALL`)
-    .append(spamDetectionAutomodBranch(communityId, windowHours)).append(sql`
+    .append(spamDetectionAutomodBranch(communityId, windowHours, clearanceFeedbackMode)).append(sql`
     ),
     filtered AS (
       SELECT *
