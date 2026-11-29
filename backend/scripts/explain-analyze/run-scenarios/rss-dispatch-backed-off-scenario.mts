@@ -31,15 +31,16 @@ export function registerBackedOffPrefixContract(): void {
     ],
   })
   // Production raw_read_budget is ~10x batch_size (1000 vs 100). When all rows are eligible,
-  // the single statement hydrates all rawBudget rows (1 lateral probe per raw row) before JS
-  // trims to limit and anchors nextCursor at the last consumed row.
+  // PostgreSQL's WindowAgg Run Condition stops hydration at row limit + 2 (26 emitted + 1 stop
+  // row = 27) instead of hydrating all 250 rawBudget rows.
   registerScenarioContract('rss-feeds-to-fetch-eligible-raw-budget', {
     expectations: [
-      { kind: 'maxProcessedRows', relation: 'rss_feed_fetch_states', max: 250 },
-      { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 250 },
-      { kind: 'maxProcessedRows', relation: 'mv_rss_feed_crawl_tiers', max: 250 },
-      { kind: 'maxProcessedRows', relation: 'urls', max: 250 },
-      { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 250 },
+      { kind: 'maxProcessedRows', relation: 'rss_feed_fetch_states', max: 27 },
+      { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 27 },
+      { kind: 'maxProcessedRows', relation: 'mv_rss_feed_crawl_tiers', max: 27 },
+      { kind: 'maxProcessedRows', relation: 'urls', max: 27 },
+      { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 27 },
+      { kind: 'custom', name: 'rssDispatchEligibleRawBudgetBuffers' },
       { kind: 'noSeqScan', relation: 'rss_feed_fetch_states', queryContains },
       { kind: 'noSeqScan', relation: 'rss_feeds', queryContains },
       { kind: 'noSeqScan', relation: 'urls', queryContains },
@@ -103,15 +104,15 @@ export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void
         assert.equal(shortPage.nextCursor?.afterLastSucceededAt, null)
         assert.equal(shortPage.nextCursor?.afterId, shortPage.feeds.at(-1)?.id)
 
-        // Full page: 80 backed-off + 20 eligible > limit 10; cursor stops at the 10th eligible row,
-        // not the 100th raw row read.
+        // Full page: 80 backed-off + 20 eligible > limit 10; Run Condition stops after the 11th
+        // eligible row (91 returned), and cursor stops at the 10th eligible row.
         const fullPage = await getRssFeedsToFetch({
           limit: 10,
           rawBudget: 100,
           asOf: anchorAsOf,
           cursor: { lane: 5, afterLastSucceededAt: null, afterId: seedUuid(2100, '08') },
         })
-        assert.equal(fullPage.rawRowsRead, 100)
+        assert.equal(fullPage.rawRowsRead, 91)
         assert.equal(fullPage.feeds.length, 10)
         assert.equal(fullPage.nextCursor?.lane, 5)
         assert.equal(fullPage.nextCursor?.afterLastSucceededAt, null)
@@ -141,7 +142,7 @@ export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void
         asOf: anchorAsOf,
         cursor: { lane: 5, afterLastSucceededAt: null, afterId: seedUuid(2100, '08') },
       })
-      assert.equal(page.rawRowsRead, 250)
+      assert.equal(page.rawRowsRead, 26)
       assert.equal(page.feeds.length, 25)
       assert.equal(page.nextCursor?.lane, 5)
       assert.equal(page.nextCursor?.afterLastSucceededAt, null)

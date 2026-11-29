@@ -204,8 +204,8 @@ describe('RSS dispatch lane backed-off host prefixes', () => {
       expect(page1.nextCursor?.lane).toBe(lane)
       expect(page1.nextCursor?.afterId).toBe(backedOff1)
 
-      // Full rawBudget read (3 rows) reads [eligible1, eligible2, backedOff2] past limit=1.
-      // Cursor saves eligible1 (last consumed, dispatched), not backedOff2 (last read).
+      // Stops after limit + 1 eligible rows ([eligible1, eligible2]) without hydrating backedOff2.
+      // Cursor saves eligible1 (last consumed, dispatched), not eligible2 (lookahead row).
       const page2 = await getRssFeedsToFetch({
         limit: 1,
         rawBudget: 3,
@@ -213,7 +213,7 @@ describe('RSS dispatch lane backed-off host prefixes', () => {
         cursor: page1.nextCursor,
       })
       expect(page2.feeds.map(row => row.id)).toEqual([eligible1])
-      expect(page2.rawRowsRead).toBe(3)
+      expect(page2.rawRowsRead).toBe(2)
       expect(page2.nextCursor?.lane).toBe(lane)
       expect(page2.nextCursor?.afterId).toBe(eligible1)
 

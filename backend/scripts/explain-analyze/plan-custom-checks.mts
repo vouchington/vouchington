@@ -20,6 +20,7 @@ import { assertRemoteFollowerPagePlanShapeIfApplicable } from './plan-custom/rem
 import { assertReviewRatingWriteBufferBound } from './plan-custom/review-rating-writes.mts'
 import { assertReviewSuccessionCandidatePlanIfApplicable } from './plan-custom/review-succession.mts'
 import { assertRssFeedPageWorkloadIsBounded } from './plan-custom/rss-feed-page-workload.mts'
+import { assertRssDispatchEligibleRawBudgetBuffers } from './plan-custom/rss-dispatch-raw-budget.mts'
 import { assertRssRecencyLateCursorPlan } from './plan-custom/rss-recency-cursor.mts'
 import {
   assertSearchCommunitiesEligibilityIsIndexed,
@@ -59,6 +60,7 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   reviewRatingWriteBufferBound: assertReviewRatingWriteBufferBound,
   reviewSuccession: assertReviewSuccessionCandidatePlanIfApplicable,
   rssFeedPageWorkload: assertRssFeedPageWorkloadIsBounded,
+  rssDispatchEligibleRawBudgetBuffers: assertRssDispatchEligibleRawBudgetBuffers,
   rssHardDeleteRecoverySeek: assertRssHardDeleteRecoverySeek,
   rssRecencyCursor: assertRssRecencyLateCursorPlan,
   searchCommunitiesEligibility: assertSearchCommunitiesEligibilityIsIndexed,

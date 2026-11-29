@@ -66,9 +66,13 @@ export async function readRssFeedDispatchLane<CursorTs extends string | null>(
   const baseParam = spec.walkParams.length
   const rawBudgetParam = baseParam + 1
   const rawHardMaxParam = baseParam + 2
-  const priorityGroupParam = baseParam + 3
-  const laneParam = baseParam + 4
+  const eligibleCapParam = baseParam + 3
+  const priorityGroupParam = baseParam + 4
+  const laneParam = baseParam + 5
 
+  // Stop hydrating via PostgreSQL's WindowAgg Run Condition once limit + 1 eligible rows have been
+  // seen (prev_eligible_count < limit + 1), while keeping rawBudget inside bounded_walk so short
+  // pages still return all skipped rows in one statement without a second count query.
   const query = `/* ${spec.queryName} */
     WITH bounded_walk AS NOT MATERIALIZED (
       SELECT
@@ -80,25 +84,42 @@ export async function readRssFeedDispatchLane<CursorTs extends string | null>(
       WHERE ${spec.walkWhere}
       ORDER BY ${spec.walkOrder}
       LIMIT LEAST($${rawBudgetParam}::int, $${rawHardMaxParam}::int)
+    ),
+    walk_with_eligible_count AS NOT MATERIALIZED (
+      SELECT
+        bw.raw_id, bw.sort_key, bw.raw_cursor_ts,
+        (feed.id IS NOT NULL) AS eligible,
+        COUNT(feed.id) OVER (
+          ORDER BY bw.sort_key ASC, bw.raw_id ASC
+          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+        ) AS prev_eligible_count,
+        feed.id, feed.url, feed.url_hostname_id, feed.crawlable,
+        feed.title, feed.declared_language, feed.last_modified_at, feed.etag,
+        bw.last_fetch_succeeded_at, bw.last_fetch_failed_at,
+        feed.feed_type, feed.feed_ignore_robots_txt, feed.hostname_ignore_robots_txt,
+        feed.feed_unreliable_status_codes, feed.hostname_unreliable_status_codes,
+        feed.crawl_score, bw.crawl_tier
+      FROM bounded_walk bw
+      ${FEED_HYDRATION_LATERAL}
     )
     SELECT
-      bw.raw_id, bw.raw_cursor_ts,
-      (feed.id IS NOT NULL) AS eligible,
-      feed.id, feed.url, feed.url_hostname_id, feed.crawlable,
-      feed.title, feed.declared_language, feed.last_modified_at, feed.etag,
-      bw.last_fetch_succeeded_at, bw.last_fetch_failed_at,
-      feed.feed_type, feed.feed_ignore_robots_txt, feed.hostname_ignore_robots_txt,
-      feed.feed_unreliable_status_codes, feed.hostname_unreliable_status_codes,
-      feed.crawl_score, bw.crawl_tier,
+      raw_id, raw_cursor_ts, eligible,
+      id, url, url_hostname_id, crawlable,
+      title, declared_language, last_modified_at, etag,
+      last_fetch_succeeded_at, last_fetch_failed_at,
+      feed_type, feed_ignore_robots_txt, hostname_ignore_robots_txt,
+      feed_unreliable_status_codes, hostname_unreliable_status_codes,
+      crawl_score, crawl_tier,
       $${priorityGroupParam}::int AS priority_group, $${laneParam}::int AS dispatch_lane
-    FROM bounded_walk bw
-    ${FEED_HYDRATION_LATERAL}
-    ORDER BY bw.sort_key ASC, bw.raw_id ASC`
+    FROM walk_with_eligible_count
+    WHERE prev_eligible_count < $${eligibleCapParam}::int
+    ORDER BY sort_key ASC, raw_id ASC`
 
   const { rows } = await read<LaneWalkRow<CursorTs>>(query, [
     ...spec.walkParams,
     spec.rawBudget,
     rawHardMax,
+    spec.limit + 1,
     spec.priorityGroup,
     spec.lane,
   ])
