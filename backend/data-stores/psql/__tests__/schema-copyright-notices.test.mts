@@ -22,6 +22,10 @@ import {
   rejectCopyrightTargetWithUnknownPlacement,
   type CopyrightNoticeSchemaFixture,
 } from '../../../test-helpers/data-stores/psql/copyright-notice-schema.mts'
+import {
+  rejectCopyrightDeliveryIntentTargetMutation,
+  rejectCopyrightDeliveryIntentTargetPathMutation,
+} from '../../../test-helpers/data-stores/psql/copyright-notice-schema-rejections.mts'
 import { onGracefulShutdown } from '../index.mts'
 
 let fixture: CopyrightNoticeSchemaFixture
@@ -104,5 +108,16 @@ describe('copyright notice schema', () => {
 
   it('retains the expected placement revision on the action intent', async () => {
     await expect(readCopyrightActionIntentRevision(fixture)).resolves.toBe(1)
+  })
+
+  it('keeps copyright_notice_target_id and target_path immutable on delivery intents', async () => {
+    await expect(rejectCopyrightDeliveryIntentTargetMutation(fixture)).rejects.toMatchObject({
+      code: '23514',
+      message: 'copyright delivery intent facts are immutable',
+    })
+    await expect(rejectCopyrightDeliveryIntentTargetPathMutation(fixture)).rejects.toMatchObject({
+      code: '23514',
+      message: 'copyright delivery intent facts are immutable',
+    })
   })
 })
