@@ -16,9 +16,23 @@ import { buildPerHostnameLaneQuery } from './dispatch-per-hostname-sql.mts'
 import type { CrawlDispatchCursor, CrawlDispatchLane } from '@queues/crawl-dispatch/types'
 
 type PerHostnameLaneRow = { id: string; cursor_ts: string | null; eligible: boolean }
+type HostnameCrawlerDetails = Awaited<ReturnType<typeof getUrlHostnameCrawlerDetailsById>>
 
 function isTimestampInFuture(value: Date | null | undefined, nowMs: number): boolean {
   return value != null && value.getTime() > nowMs
+}
+
+function isHostnameDispatchEligible(
+  hostname: HostnameCrawlerDetails,
+  nowMs: number,
+): hostname is NonNullable<HostnameCrawlerDetails> {
+  return (
+    hostname != null &&
+    hostname.is_crawlable &&
+    !hostname.is_blocked &&
+    !isTimestampInFuture(hostname.network_backoff_ends_at, nowMs) &&
+    !isTimestampInFuture(hostname.rate_limit_ends_at, nowMs)
+  )
 }
 
 /**
@@ -46,14 +60,7 @@ export const dispatchCrawlUrlsPerHostname = async (
 
   const nowMs = Date.now()
   const hostname = await getUrlHostnameCrawlerDetailsById(hostnameId, { readOnly: false })
-  if (
-    !hostname ||
-    !hostname.is_crawlable ||
-    hostname.is_blocked ||
-    isTimestampInFuture(hostname.network_backoff_ends_at, nowMs) ||
-    isTimestampInFuture(hostname.rate_limit_ends_at, nowMs)
-  )
-    return { count: 0, hasMore: false }
+  if (!isHostnameDispatchEligible(hostname, nowMs)) return { count: 0, hasMore: false }
 
   const sweepMs = new Date(sweepStartedAt).getTime()
   const healthyCutoff = new Date(sweepMs - hostname.age_threshold_days * 86_400_000)
@@ -92,6 +99,17 @@ export const dispatchCrawlUrlsPerHostname = async (
     const { rows } = await write<PerHostnameLaneRow>(statement) // oxlint-disable-line no-await-in-loop -- each page advances the retained lane cursor after its enqueue succeeds
 
     const page = consumeCappedWalkPage(rows, batchLimit, rawLimit)
+    if (page.rawRowsRead > 0 && page.dispatched.length === 0) {
+      // If the hostname became rate-limited, backed off, blocked, or disabled mid-run, stop
+      // without advancing the cursor or crawl_swept_at so remaining rows stay due on recovery.
+      // oxlint-disable-next-line no-await-in-loop -- only runs when an entire page is ineligible
+      const currentHostname = await getUrlHostnameCrawlerDetailsById(hostnameId, {
+        readOnly: false,
+      })
+      if (!isHostnameDispatchEligible(currentHostname, Date.now())) {
+        return { count: totalDispatched, hasMore: false }
+      }
+    }
     if (page.dispatched.length > 0) {
       totalDispatched += page.dispatched.length
       // oxlint-disable-next-line no-await-in-loop -- enqueue must commit before the retained cursor advances
@@ -151,6 +169,8 @@ export const dispatchCrawlUrlsPerHostname = async (
       SET crawl_swept_at = GREATEST(crawl_swept_at, ${sweepStartedAt}::timestamptz)
       WHERE id = ${hostnameId}::uuid
         AND is_crawlable AND NOT is_blocked
+        AND (network_backoff_ends_at IS NULL OR network_backoff_ends_at <= CURRENT_TIMESTAMP)
+        AND (rate_limit_ends_at IS NULL OR rate_limit_ends_at <= CURRENT_TIMESTAMP)
         AND crawl_policy_changed_at <= ${sweepStartedAt}::timestamptz
     `)
   }

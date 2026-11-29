@@ -50,6 +50,7 @@ export async function peekTierFailingLane(params: {
   cutoff: Date
   rawLimit: number
 }): Promise<Array<{ id: string; due: boolean }>> {
+  // The failing-lane cursor advances while applying hostname backoff, Tier 1 exclusion for Tier 2, and HTML eligibility.
   const { tier, upperId, cutoff, rawLimit } = params
   const statement = sql`/* dispatchTierCrawlUrls:peekFailing */ `.append(
     buildTierWorkCandidates(tier === 1, upperId, rawLimit),

@@ -2,6 +2,7 @@ import type { CrawlUrlJobData } from '../crawler/types.mts'
 import type {
   CrawlDispatchCursor,
   CrawlHostnameDispatchCursor,
+  HostnameCrawlerRefreshUrlCursor,
   TierCrawlDispatchCursor,
 } from '../crawl-dispatch/types.mts'
 import type {
@@ -81,7 +82,10 @@ export type BackgroundCpuJobPayloads = {
   'crawl.crawl_tier1_dispatcher': { cursor?: TierCrawlDispatchCursor }
   'crawl.crawl_tier2_dispatcher': { cursor?: TierCrawlDispatchCursor }
   'crawl.refresh_hostname_crawler_dispatcher': { cursor?: CrawlDispatchCursor }
-  'crawl.refresh_hostname_crawler': { hostname_id: string }
+  'crawl.refresh_hostname_crawler': {
+    hostname_id: string
+    cursor?: HostnameCrawlerRefreshUrlCursor
+  }
   'crawl.crawl_cleanup': { cutoffId?: string }
   'crawl.boilerplate_removal_dispatcher': {
     continuation?: {

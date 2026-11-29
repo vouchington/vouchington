@@ -10,6 +10,12 @@ const CRAWLER_REFRESH_HEALTHY_RAW_HARD_MAX =
   CRAWLER_REFRESH_CANDIDATE_HARD_MAX * CRAWLER_REFRESH_HEALTHY_RAW_MULTIPLIER
 const TIER_1_AGE_DAYS = 7
 const TIER_2_AGE_DAYS = 30
+export function getHealthyRefreshRawLimit(limit: number, excludeCount: number): number {
+  return Math.min(
+    limit * CRAWLER_REFRESH_HEALTHY_RAW_MULTIPLIER + excludeCount,
+    CRAWLER_REFRESH_HEALTHY_RAW_HARD_MAX,
+  )
+}
 
 function buildTier1UrlConditionSql(): string {
   const positive = getEntityRelationUrlTablesWithElections().map(
@@ -37,19 +43,17 @@ export function buildHealthyHostnameRefreshQuery(params: {
   nowMs: number
   limit: number
   excludeUrlIds: string[]
+  after?: { afterTimestamp: string | null; afterId: string }
 }) {
-  const { hostnameId, ageThresholdDays, nowMs, limit, excludeUrlIds } = params
-  // Bound the healthy index walk by the earliest due cutoff across Tier 1 (7d), Tier 2 (30d),
+  const { hostnameId, ageThresholdDays, nowMs, limit, excludeUrlIds, after } = params
+  // Bound the healthy index walk by the latest due cutoff across Tier 1 (7d), Tier 2 (30d),
   // and the hostname's age_threshold_days, with a capped raw-read walk; evaluate tier/hostname
   // eligibility outside the CTE so non-due tier rows never cause an unbounded scan.
-  const earliestCutoff = new Date(nowMs - Math.min(ageThresholdDays, TIER_1_AGE_DAYS) * 86_400_000)
+  const latestCutoff = new Date(nowMs - Math.min(ageThresholdDays, TIER_1_AGE_DAYS) * 86_400_000)
   const hostnameCutoff = new Date(nowMs - ageThresholdDays * 86_400_000)
   const tier1Cutoff = new Date(nowMs - TIER_1_AGE_DAYS * 86_400_000)
   const tier2Cutoff = new Date(nowMs - TIER_2_AGE_DAYS * 86_400_000)
-  const rawLimit = Math.min(
-    limit * CRAWLER_REFRESH_HEALTHY_RAW_MULTIPLIER + excludeUrlIds.length,
-    CRAWLER_REFRESH_HEALTHY_RAW_HARD_MAX,
-  )
+  const rawLimit = getHealthyRefreshRawLimit(limit, excludeUrlIds.length)
 
   const query = sql`WITH bounded_walk AS NOT MATERIALIZED (
       SELECT s.url_id, s.last_fetch_succeeded_at,
@@ -57,14 +61,21 @@ export function buildHealthyHostnameRefreshQuery(params: {
       FROM url_crawl_states s
       WHERE s.hostname_id = ${hostnameId}::uuid
         AND (s.last_fetch_failed_at IS NULL OR s.last_fetch_failed_at < s.last_fetch_succeeded_at)
-        AND COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) <= ${earliestCutoff}::timestamptz
+        AND COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) <= ${latestCutoff}::timestamptz`
+  if (after) {
+    query.append(sql`
+        AND (COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz), s.url_id)
+          > (${after.afterTimestamp ?? '-infinity'}::timestamptz, ${after.afterId}::uuid)`)
+  }
+  query.append(sql`
       ORDER BY COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) ASC, s.url_id ASC
       LIMIT LEAST(${rawLimit}::int, ${CRAWLER_REFRESH_HEALTHY_RAW_HARD_MAX}::int)
     )
-    SELECT bw.url_id AS id, u.url, (elig.due AND u.url IS NOT NULL) AS eligible
+    SELECT bw.url_id AS id, u.url, (elig.due AND u.url IS NOT NULL) AS eligible,
+      to_char(bw.last_fetch_succeeded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_ts
     FROM bounded_walk bw
     LEFT JOIN LATERAL (
-      SELECT (`
+      SELECT (`)
   if (excludeUrlIds.length > 0) {
     query.append(sql`NOT (bw.url_id = ANY(${excludeUrlIds}::uuid[])) AND (`)
   }

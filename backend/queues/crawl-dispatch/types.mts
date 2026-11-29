@@ -32,4 +32,11 @@ export type CrawlHostnameDispatchCursor = {
   bucketDays?: number
   afterId?: string
 }
+/** Keyset position for a per-hostname healthy refresh walk when non-due tier rows fill a page. */
+export type HostnameCrawlerRefreshUrlCursor = {
+  afterTimestamp: string | null
+  afterId: string
+  selectedUrlIds: string[]
+}
+
 export type BoilerplateRemovalJobs = 'boilerplate_removal_dispatcher' | 'boilerplate_removal'

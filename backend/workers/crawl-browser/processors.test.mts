@@ -229,13 +229,16 @@ describe('processBrowserCrawl', () => {
     expect(linkStatus.deactivated_at).toBeNull()
   })
 
-  it('rethrows browser rate-limit errors without changing referral-link crawl status', async () => {
+  it('rethrows browser rate-limit errors and records the URL failure for retry', async () => {
     const fixture = await createBrowserCrawlFixture()
 
     await expect(
       runBrowserCrawl(fixture, new CrawlerRateLimitError('https://example.com/ref', 429, 5, 1000)),
     ).rejects.toBeInstanceOf(CrawlerRateLimitError)
 
+    expect((await readTestCrawlRefreshState(fixture.url.id)).last_fetch_failed_at).toBeInstanceOf(
+      Date,
+    )
     const linkStatus = await getReferralLinkCrawlStatus(fixture.linkId)
     expect(linkStatus.consecutive_crawl_failures).toBe(0)
     expect(linkStatus.last_crawl_failure_at).toBeNull()

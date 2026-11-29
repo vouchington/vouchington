@@ -17,7 +17,10 @@ import {
   setTestCrawlRefreshState,
 } from '@voucha/test-helpers/entities/crawl-refresh-state'
 import { createCrawler } from '@services/crawlers'
-import { searchCrawlerRefreshUrlCandidatesByHostnameId } from '@services/crawlers/refresh'
+import {
+  refreshHostnameCrawler,
+  searchCrawlerRefreshUrlCandidatesByHostnameId,
+} from '@services/crawlers/refresh'
 
 async function createFixture(urlCount = 4) {
   const hostname = `refresh-recency-${randomUUID()}.example.com`
@@ -198,10 +201,11 @@ describe('crawler refresh recency', () => {
     expect(atEightDays.map(row => row.id)).toEqual([tier1UrlId, plainUrlId])
   })
 
-  it('caps raw reads when many non-due tier rows sort ahead of a due URL', async () => {
-    const { hostnameId, urlIds, user } = await createFixture(21)
+  it('advances past many non-due tier rows ahead of a due URL within a few runs', async () => {
+    const { hostnameId, urlIds, user } = await createFixture(22)
     const nonDueTier1Ids = urlIds.slice(0, 20)
     const duePlainUrlId = urlIds[20]!
+    const neverCrawledUrlId = urlIds[21]!
     const fiveDaysAgo = new Date(Date.now() - 5 * 86_400_000)
     const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)
     await Promise.all([
@@ -218,11 +222,12 @@ describe('crawler refresh recency', () => {
       }),
     ])
 
-    // limit=3 caps the healthy raw walk at 5*3=15 rows, so 20 non-due Tier 1 rows ahead are not all scanned.
-    expect(await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 3)).toEqual([])
-    // limit=5 caps the healthy raw walk at 5*5=25 rows, skipping all 20 non-due Tier 1 rows to return the due URL.
-    expect(
-      (await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 5)).map(row => row.id),
-    ).toEqual([duePlainUrlId])
+    const first = await refreshHostnameCrawler(hostnameId)
+    expect(first.url_ids_to_crawl).toEqual([])
+    expect(first.nextCursor).toMatchObject({ selectedUrlIds: [neverCrawledUrlId] })
+
+    const second = await refreshHostnameCrawler(hostnameId, first.nextCursor)
+    expect(second.nextCursor).toBeUndefined()
+    expect(second.url_ids_to_crawl).toEqual([neverCrawledUrlId, duePlainUrlId])
   })
 })

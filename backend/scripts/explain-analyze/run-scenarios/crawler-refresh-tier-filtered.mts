@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import onError from '@modules/on-error'
 import { write } from '@data-stores/psql'
-import { searchCrawlerRefreshUrlCandidatesByHostnameId } from '@services/crawlers/refresh'
+import { refreshHostnameCrawler } from '@services/crawlers/refresh'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -10,9 +10,9 @@ import { seedUuid } from '../seed-data/common.mts'
 /** Verify healthy refresh caps raw reads when many non-due Tier 1 rows sort ahead of a due URL. */
 export async function runCrawlerRefreshTierFilteredScenario(hostnameId: string): Promise<void> {
   const actor = await createTestUser()
-  const leadNonDueTier1Ids = Array.from({ length: 10 }, (_, index) => seedUuid(1000 + index, '9e'))
-  const trailingNonDueTier1Ids = Array.from({ length: 190 }, (_, index) =>
-    seedUuid(1010 + index, '9e'),
+  const leadNonDueTier1Ids = Array.from({ length: 20 }, (_, index) => seedUuid(1000 + index, '9e'))
+  const trailingNonDueTier1Ids = Array.from({ length: 180 }, (_, index) =>
+    seedUuid(1020 + index, '9e'),
   )
   const duePlainUrlId = seedUuid(1500, '9e')
   let runError: Error | undefined
@@ -49,11 +49,13 @@ export async function runCrawlerRefreshTierFilteredScenario(hostnameId: string):
     await runAndCapture(
       'crawler-refresh-tier-filtered',
       async () => {
-        const candidates = await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 3)
-        assert.deepEqual(
-          candidates.map(candidate => candidate.id),
-          [duePlainUrlId],
-        )
+        const first = await refreshHostnameCrawler(hostnameId)
+        assert.ok(first.nextCursor)
+        assert.deepEqual(first.nextCursor.selectedUrlIds, [])
+
+        const second = await refreshHostnameCrawler(hostnameId, first.nextCursor)
+        assert.ok(second.nextCursor)
+        assert.deepEqual(second.nextCursor.selectedUrlIds, [duePlainUrlId])
       },
       undefined,
       'searchCrawlerRefreshUrlCandidatesByHostnameId',

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
+import type { CrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 import { createCrawler } from '@services/crawlers'
 import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
 import { addUrl } from '@services/urls/upsert'
@@ -9,6 +10,7 @@ import type { PrivateUser } from '@services/users/types'
 import { createTestUser, setTestRobotsTxtCache } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setTestCrawlRefreshState } from '@voucha/test-helpers/entities/crawl-refresh-state'
+import { getTestHostnameCrawlSweep } from '@voucha/test-helpers/entities/hostname-crawl-sweeps'
 import { setTestHostnameRateLimitedUntil } from '@voucha/test-helpers/entities/url-hostname-network-backoff'
 import { createCrawl } from '../create.mts'
 import { dispatchCrawlUrlsPerHostname } from '../dispatch-per-hostname.mts'
@@ -167,5 +169,44 @@ describe('dispatch-per-hostname two-lane scheduling', () => {
       const jobs = await crawlUrls.searchJobs({ name: 'crawl.crawl_url', data: { url_id: u!.id } })
       expect(jobs).toHaveLength(1)
     }
+  })
+
+  it('stops without advancing the cursor or crawl_swept_at when rate-limited mid-run', async () => {
+    const hostnameValue = `dispatch-midrun-rl-${randomUUID()}.localhost`
+    await setTestRobotsTxtCache(hostnameValue, 'User-agent: *\nAllow: /')
+    const urls = await Promise.all(
+      Array.from({ length: 3 }, (_, i) => addUrl(user.id, `https://${hostnameValue}/p/${i}`)),
+    )
+    const hostnameId = urls[0]!.hostname.id
+    await updateUrlHostname(hostnameId, { is_crawlable: true })
+    const sweepStartedAt = new Date(Date.now() + 60_000).toISOString()
+    const sortedIds = urls.map(u => u!.id).toSorted()
+    const cursors: CrawlDispatchCursor[] = []
+    const result = await dispatchCrawlUrlsPerHostname(
+      hostnameId,
+      { sweepStartedAt },
+      async next => {
+        cursors.push(next)
+        if (cursors.length === 2) {
+          await setTestHostnameRateLimitedUntil(hostnameId, new Date(Date.now() + 60_000))
+        }
+      },
+      { batchSize: 1, maxRows: 4 },
+    )
+
+    expect(result).toEqual({ count: 1, hasMore: false })
+    expect(cursors).toEqual([
+      { sweepStartedAt },
+      { sweepStartedAt, lane: 'healthy', afterId: sortedIds[0], afterTimestamp: null },
+    ])
+    expect(await getTestHostnameCrawlSweep(hostnameId)).toBeNull()
+
+    await setTestHostnameRateLimitedUntil(hostnameId, new Date(Date.now() - 1_000))
+    const resumed = await dispatchCrawlUrlsPerHostname(hostnameId, cursors.at(-1), undefined, {
+      batchSize: 4,
+      maxRows: 4,
+    })
+    expect(resumed).toEqual({ count: 2, hasMore: false })
+    expect(await getTestHostnameCrawlSweep(hostnameId)).not.toBeNull()
   })
 })

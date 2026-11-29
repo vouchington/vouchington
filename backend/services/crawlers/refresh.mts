@@ -1,23 +1,20 @@
-import { read, write } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { getMaxUuidv7ForDate } from '@modules/utils/ids'
 import sql from 'sql-template-strings'
 import { getUrlHostnameCrawlerDetailsById } from '@services/urls-hostnames'
-import { getFetchRetryIntervalMs } from './fetch-retry-config.mts'
+import type { HostnameCrawlerRefreshUrlCursor } from '../../queues/crawl-dispatch/types.mts'
 import { getOrCreateCrawlerForHostname } from './get-or-create.mts'
 import { getRetryCrawlUrlCount } from './refresh-limits.mts'
 import {
-  buildFailingHostnameRefreshQuery,
-  buildHealthyHostnameRefreshQuery,
-  CRAWLER_REFRESH_CANDIDATE_HARD_MAX,
-} from './refresh-sql.mts'
+  readFailingRefreshCandidates,
+  readHealthyRefreshPage,
+  type CrawlerRefreshCandidateUrl,
+} from './refresh-candidates.mts'
+import { CRAWLER_REFRESH_CANDIDATE_HARD_MAX } from './refresh-sql.mts'
 
 export type HostnameCrawlerRefreshCursor = { sweepStartedAt: string; afterId?: string }
 
-type CrawlerRefreshCandidateUrl = { id: string; url: string }
-type HealthyRefreshWalkRow =
-  | { id: string; url: string; eligible: true }
-  | { id: string; url: null; eligible: false }
 type HostnameCrawlerDetails = NonNullable<
   Awaited<ReturnType<typeof getUrlHostnameCrawlerDetailsById>>
 >
@@ -81,7 +78,6 @@ export const searchCrawlerRefreshUrlCandidatesByHostnameId = async (
 ): Promise<CrawlerRefreshCandidateUrl[]> => {
   const boundedLimit = Math.min(Math.max(0, Math.trunc(limit)), CRAWLER_REFRESH_CANDIDATE_HARD_MAX)
   if (boundedLimit === 0) return []
-
   const nowMs = Date.now()
   // Immediate retry selection must observe a reservation or rate limit just written on the primary.
   const hostname = await getUrlHostnameCrawlerDetailsById(hostnameId, {
@@ -89,61 +85,21 @@ export const searchCrawlerRefreshUrlCandidatesByHostnameId = async (
     readOnly: false,
   })
   if (!isHostnameRefreshEligible(hostname, nowMs)) return []
-
-  return selectCrawlerRefreshUrlCandidates(
+  const healthy = await readHealthyRefreshPage(
     hostname,
     boundedLimit,
     nowMs,
     queryOptions,
     excludeUrlIds,
   )
-}
-
-async function selectCrawlerRefreshUrlCandidates(
-  hostname: HostnameCrawlerDetails,
-  boundedLimit: number,
-  nowMs: number,
-  queryOptions: QueryOptions,
-  excludeUrlIds: string[],
-): Promise<CrawlerRefreshCandidateUrl[]> {
-  const healthyStatement = sql`/* searchCrawlerRefreshUrlCandidatesByHostnameId */ `.append(
-    buildHealthyHostnameRefreshQuery({
-      hostnameId: hostname.id,
-      ageThresholdDays: hostname.age_threshold_days,
-      nowMs,
-      limit: boundedLimit,
-      excludeUrlIds,
-    }),
-  )
-  // Immediate retry selection must observe a reservation just written on the primary.
-  const { rows: healthyWalkRows } = await write<HealthyRefreshWalkRow>(
-    healthyStatement,
-    undefined,
+  const failing = await readFailingRefreshCandidates(
+    hostnameId,
+    boundedLimit - healthy.urls.length,
+    nowMs,
     queryOptions,
+    [...excludeUrlIds, ...healthy.urls.map(url => url.id)],
   )
-  const healthyRows: CrawlerRefreshCandidateUrl[] = []
-  for (const row of healthyWalkRows) {
-    if (!row.eligible) continue
-    healthyRows.push({ id: row.id, url: row.url })
-    if (healthyRows.length >= boundedLimit) break
-  }
-  if (healthyRows.length >= boundedLimit) return healthyRows
-
-  const failingCutoff = new Date(nowMs - getFetchRetryIntervalMs())
-  const failingStatement = sql`/* searchCrawlerRefreshFailingCandidatesByHostnameId */ `.append(
-    buildFailingHostnameRefreshQuery({
-      hostnameId: hostname.id,
-      cutoff: failingCutoff,
-      limit: boundedLimit - healthyRows.length,
-      excludeUrlIds,
-    }),
-  )
-  const { rows: failingRows } = await write<CrawlerRefreshCandidateUrl>(
-    failingStatement,
-    undefined,
-    queryOptions,
-  )
-  return [...healthyRows, ...failingRows]
+  return [...healthy.urls, ...failing]
 }
 
 type RefreshHostnameCrawlerResult = {
@@ -152,10 +108,12 @@ type RefreshHostnameCrawlerResult = {
   urls_considered: number
   urls_selected_for_crawl: number
   url_ids_to_crawl: string[]
+  nextCursor?: HostnameCrawlerRefreshUrlCursor
 }
 
 export async function refreshHostnameCrawler(
   hostnameId: string,
+  cursor?: HostnameCrawlerRefreshUrlCursor,
 ): Promise<RefreshHostnameCrawlerResult> {
   const nowMs = Date.now()
   const hostname = await getUrlHostnameCrawlerDetailsById(hostnameId, { readOnly: false })
@@ -168,21 +126,44 @@ export async function refreshHostnameCrawler(
       url_ids_to_crawl: [],
     }
   }
-
-  const crawler = await getOrCreateCrawlerForHostname(null, hostname.id)
   const boundedLimit = Math.min(
     Math.max(0, Math.trunc(getRetryCrawlUrlCount())),
     CRAWLER_REFRESH_CANDIDATE_HARD_MAX,
   )
-  const urls =
-    boundedLimit === 0
-      ? []
-      : await selectCrawlerRefreshUrlCandidates(hostname, boundedLimit, nowMs, {}, [])
-  const urlIdsToCrawl = urls.length < 2 ? [] : urls.map(url => url.id)
+  const priorIds = cursor?.selectedUrlIds.slice(0, boundedLimit) ?? []
+  const healthy = await readHealthyRefreshPage(
+    hostname,
+    boundedLimit - priorIds.length,
+    nowMs,
+    {},
+    priorIds,
+    cursor,
+  )
+  const selectedUrlIds = [...priorIds, ...healthy.urls.map(url => url.id)]
+  if (healthy.after) {
+    return {
+      hostname_id: hostnameId,
+      hostname_crawler_configuration_id: null,
+      urls_considered: selectedUrlIds.length,
+      urls_selected_for_crawl: 0,
+      url_ids_to_crawl: [],
+      nextCursor: { ...healthy.after, selectedUrlIds },
+    }
+  }
+  const failing = await readFailingRefreshCandidates(
+    hostnameId,
+    boundedLimit - selectedUrlIds.length,
+    nowMs,
+    {},
+    selectedUrlIds,
+  )
+  selectedUrlIds.push(...failing.map(url => url.id))
+  const crawler = await getOrCreateCrawlerForHostname(null, hostnameId)
+  const urlIdsToCrawl = selectedUrlIds.length < 2 ? [] : selectedUrlIds
   return {
     hostname_id: hostnameId,
     hostname_crawler_configuration_id: crawler.id,
-    urls_considered: urls.length,
+    urls_considered: selectedUrlIds.length,
     urls_selected_for_crawl: urlIdsToCrawl.length,
     url_ids_to_crawl: urlIdsToCrawl,
   }
