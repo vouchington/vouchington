@@ -110,3 +110,54 @@ export function rejectCopyrightActionIntentDeletion(fixture: CopyrightNoticeSche
   return write(sql`/* rejectCopyrightIntentDelete */
     DELETE FROM copyright_notice_action_work_items WHERE id = ${fixture.actionIntentId}`)
 }
+
+async function createOwnerInfoDeliveryIntent(fixture: CopyrightNoticeSchemaFixture) {
+  const { rows } = await write<{ id: string }>(sql`/* createOwnerInfoDeliveryIntent */
+    WITH recipient AS (
+      INSERT INTO users DEFAULT VALUES RETURNING id
+    )
+    INSERT INTO copyright_notice_delivery_work_items (
+      copyright_notice_id, copyright_notice_target_id, recipient_user_id, recipient_role,
+      delivery_kind, target_path, channel, idempotency_key
+    )
+    SELECT
+      ${fixture.noticeId}, ${fixture.targetId}, recipient.id, 'informed_owner',
+      'owner_information_notice', '/communities/original', 'in_app',
+      ${`delivery-immutability-${randomUUID()}`}
+    FROM recipient
+    RETURNING id`)
+  return rows[0]!.id
+}
+
+export async function rejectCopyrightDeliveryIntentTargetMutation(
+  fixture: CopyrightNoticeSchemaFixture,
+) {
+  const intentId = await createOwnerInfoDeliveryIntent(fixture)
+  const otherPlacementId = randomUUID()
+  const { rows } = await write<{ id: string }>(sql`/* createSecondCopyrightDeliveryTarget */
+    WITH binding AS (
+      INSERT INTO retained_image_placement_bindings (placement_id, image_id, binding_family)
+      VALUES (${otherPlacementId}, ${fixture.imageId}, 'post')
+      RETURNING placement_id
+    )
+    INSERT INTO copyright_notice_targets (
+      copyright_notice_id, placement_id, placement_revision, hosted_use_url
+    )
+    SELECT ${fixture.noticeId}, placement_id, 1, ${`https://example.test/other-${randomUUID()}`}
+    FROM binding
+    RETURNING id`)
+  return write(sql`/* rejectCopyrightDeliveryIntentTargetMutation */
+    UPDATE copyright_notice_delivery_work_items
+    SET copyright_notice_target_id = ${rows[0]!.id}
+    WHERE id = ${intentId}`)
+}
+
+export async function rejectCopyrightDeliveryIntentTargetPathMutation(
+  fixture: CopyrightNoticeSchemaFixture,
+) {
+  const intentId = await createOwnerInfoDeliveryIntent(fixture)
+  return write(sql`/* rejectCopyrightDeliveryIntentTargetPathMutation */
+    UPDATE copyright_notice_delivery_work_items
+    SET target_path = '/communities/changed'
+    WHERE id = ${intentId}`)
+}
