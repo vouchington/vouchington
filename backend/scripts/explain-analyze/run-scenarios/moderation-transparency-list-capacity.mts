@@ -38,15 +38,44 @@ async function captureTransparency(scope: 'global' | 'community', communityId?: 
       ? 'hasOlderGlobalModerationTransparencyEvents'
       : 'hasOlderCommunityModerationTransparencyEvents'
   const relation = 'moderation_transparency_released_daily_rollups'
-  const pageRows = scope === 'global' ? 682 : 341
+  const pageDays = 365
+  const pageRows = scope === 'global' ? pageDays * 2 : pageDays
+  const indexExpectations =
+    scope === 'global'
+      ? [
+          {
+            kind: 'usesIndexes' as const,
+            indexes: ['idx_moderation_transparency_released_daily_rollups__global_page'],
+          },
+        ]
+      : [
+          {
+            kind: 'usesIndexes' as const,
+            indexes: ['idx_moderatio_transparen_released_daily_rollups__community_page'],
+            queryContains: queryName,
+          },
+          {
+            kind: 'usesIndexes' as const,
+            indexes: [
+              'idx_moderatio_transparen_released_daily_rollups__community_page',
+              'moderation_transparency_released_daily_rollups_key',
+            ],
+            anyOf: true,
+            queryContains: probeName,
+          },
+        ]
   registerScenarioContract(scenario, {
     allowEmptyResult: true,
-    expectations: [pageRows, 1, pageRows, 0].map((max, captureIndex) => ({
-      kind: 'maxProcessedRows',
-      relation,
-      max,
-      captureIndex,
-    })),
+    forbidSequentialScans: [relation],
+    expectations: [
+      ...[pageRows, 1, pageRows, 0].map((max, captureIndex) => ({
+        kind: 'maxProcessedRows' as const,
+        relation,
+        max,
+        captureIndex,
+      })),
+      ...indexExpectations,
+    ],
   })
   const list = (after?: string) =>
     communityId
@@ -74,7 +103,7 @@ function expectedBuckets(lastYear: number, scope: 'global' | 'community') {
     const daysInMonth = new Date(Date.UTC(lastYear, 1 - offset, 0)).getUTCDate()
     const common = {
       date: start.toISOString().slice(0, 10),
-      count: (daysInMonth - 2) * ROUNDED_COUNT,
+      count: daysInMonth * ROUNDED_COUNT,
     }
     const automated = {
       ...common,
@@ -93,8 +122,6 @@ async function seedDailyRollups(scopes: string[]) {
     WITH days AS (
       SELECT day::date AS day
       FROM generate_series(${FIRST_DAY}::date, ${LAST_DAY}::date, interval '1 day') fixture(day)
-      -- Boundary-day behavior is tracked by #6573. These pages exercise interior daily cohorts.
-      WHERE extract(day FROM day) <> 1 AND extract(day FROM day + interval '1 day') <> 1
     ), dimensions AS (
       SELECT NULL::uuid AS community_id, 'reports'::moderation_transparency_metrics AS metric,
              'spam'::moderation_transparency_categories AS category

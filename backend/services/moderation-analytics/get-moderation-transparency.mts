@@ -10,6 +10,7 @@ import {
 } from './sanitize-moderation-transparency.mts'
 import type { ModerationAnalyticsRange } from './types.mts'
 import {
+  formatUtcDay,
   getTransparencyWindow,
   hasOlderCommunityTransparencyEvents,
   hasOlderGlobalTransparencyEvents,
@@ -30,11 +31,13 @@ export async function getModerationTransparency(
 ): Promise<ModerationTransparency> {
   const cutoff = getCompleteDailyCohortCutoff(now)
   const { periodStart, periodEnd, cursorScope } = getTransparencyWindow(range, cutoff, after)
+  const periodStartDay = formatUtcDay(periodStart)
+  const periodEndDay = formatUtcDay(periodEnd)
   const { rows } = await write(sql`/* getModerationTransparency */
     SELECT day::text AS date, latest_occurred_at AS occurred_at, metric, category, count
     FROM moderation_transparency_released_daily_rollups
     WHERE community_id IS NULL
-      AND day >= ${periodStart}::date AND day <= ${periodEnd}::date
+      AND day >= ${periodStartDay}::date AND day <= ${periodEndDay}::date
     ORDER BY day, metric, category
   `)
   const rawBuckets = rows.map(row => {
@@ -81,12 +84,14 @@ export async function getCommunityModerationTransparency(
     after,
     `moderation-transparency:community:${communityId}:month-desc`,
   )
+  const periodStartDay = formatUtcDay(periodStart)
+  const periodEndDay = formatUtcDay(periodEnd)
   const { rows } = await write(sql`/* getCommunityModerationTransparency */
     SELECT day::text AS date, latest_occurred_at AS occurred_at,
       metric, category, count
     FROM moderation_transparency_released_daily_rollups
     WHERE community_id = ${communityId}::uuid
-      AND day >= ${periodStart}::date AND day <= ${periodEnd}::date
+      AND day >= ${periodStartDay}::date AND day <= ${periodEndDay}::date
       AND metric = 'automated_moderation'
     ORDER BY day
   `)
