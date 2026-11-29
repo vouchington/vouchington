@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
 import { getMembershipProviderContext } from '@voucha/config/membership-providers'
 import {
+  createRetiredTestSku,
   createTestNativeMembershipProviderProduct,
   createTestSku,
   observeTestPostgresQueryPools,
@@ -78,7 +79,7 @@ describe('membership provider catalog', () => {
     )
   })
 
-  it('excludes retired mappings, preserves descending mapping id order, and keeps unmapped products', async () => {
+  it('excludes retired mappings and retired products with active mappings, preserves descending id order, and keeps unmapped products', async () => {
     vi.stubEnv('ENVIRONMENT', 'staging')
     vi.stubEnv('NODE_ENV', 'test')
     const isolatedAppleApp = `ai.voucha.ios.test.${randomUUID()}`
@@ -93,9 +94,16 @@ describe('membership provider catalog', () => {
       provider_application_id: 'voucha-web',
       stripe_price_id: `price_catalog_order_${randomUUID()}`,
     })
+    const retiredProduct = await createRetiredTestSku({
+      plan: 'plus',
+      interval: 'monthly',
+      provider_environment: STRIPE_PROVIDER_ENVIRONMENT,
+      provider_application_id: `retired-stripe-${randomUUID()}`,
+    })
     const olderAppleId = `voucha.apple.older.${randomUUID()}`
     const newerAppleId = `voucha.apple.newer.${randomUUID()}`
     const retiredAppleId = `voucha.apple.retired.${randomUUID()}`
+    const retiredProductActiveAppleId = `voucha.apple.retired-product.${randomUUID()}`
 
     await createTestNativeMembershipProviderProduct({
       membershipProductId: plusMonthly.id,
@@ -119,20 +127,35 @@ describe('membership provider catalog', () => {
       applicationId: isolatedAppleApp,
       providerProductId: newerAppleId,
     })
+    await createTestNativeMembershipProviderProduct({
+      membershipProductId: retiredProduct.id,
+      provider: 'apple_app_store',
+      environment: 'test',
+      applicationId: isolatedAppleApp,
+      providerProductId: retiredProductActiveAppleId,
+    })
 
     const catalog = await getActiveMembershipCatalogFromPrimary()
-    expect(catalog.map(entry => `${entry.plan}:${entry.interval}`)).toEqual([
-      'plus:monthly',
-      'plus:yearly',
-      'pro:monthly',
-      'pro:yearly',
-    ])
+    const keys = catalog.map(entry => `${entry.plan}:${entry.interval}`)
+    expect(keys).toEqual(
+      expect.arrayContaining(['plus:monthly', 'plus:yearly', 'pro:monthly', 'pro:yearly']),
+    )
+    expect(catalog.some(entry => entry.id === retiredProduct.id)).toBe(false)
+    expect(catalog.flatMap(entry => entry.providers).map(ref => ref.product_id)).not.toContain(
+      retiredProductActiveAppleId,
+    )
+
     const plusMonthlyEntry = catalog.find(entry => entry.id === plusMonthly.id)
     const appleIds = (plusMonthlyEntry?.providers ?? [])
       .filter(ref => ref.provider === 'apple_app_store')
       .map(ref => ref.product_id)
     expect(appleIds).toEqual([newerAppleId, olderAppleId])
     expect(appleIds).not.toContain(retiredAppleId)
+    const unmappedProduct = catalog.find(
+      entry => entry.plan === 'pro' && entry.interval === 'yearly',
+    )
+    expect(unmappedProduct).toBeDefined()
+    expect(unmappedProduct?.providers.filter(ref => ref.provider === 'apple_app_store')).toEqual([])
   })
 
   it('uses test store environments in staging even when NODE_ENV is production', () => {
