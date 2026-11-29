@@ -1,0 +1,208 @@
+import { randomUUID } from 'node:crypto'
+import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
+import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
+import { updateUrlHostname } from '@services/urls-hostnames/update'
+import type { PrivateUser } from '@services/users/types'
+import { getMaxUuidv7ForDate } from '@modules/utils'
+import {
+  createEntityRelationWithElection,
+  createTestPost,
+  createTestUser,
+  deleteTestRobotsTxtCache,
+  insertTestUrlDirect,
+  setTestRobotsTxtCache,
+} from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { setTestCrawlRefreshState } from '@voucha/test-helpers/entities/crawl-refresh-state'
+import { dispatchTier2CrawlUrls } from '../dispatch-tier-urls.mts'
+
+let user: PrivateUser
+let ownedHostnames: string[] = []
+
+function ownedUrlWindow(size: number) {
+  const historicalRangeMs = Date.UTC(2021, 0, 1) - Date.UTC(1971, 0, 1)
+  const time = new Date(
+    Date.UTC(1971, 0, 1) +
+      Number(
+        BigInt(`0x${randomUUID().replaceAll('-', '').slice(0, 12)}`) % BigInt(historicalRangeMs),
+      ),
+  )
+  const upperId = getMaxUuidv7ForDate(time)
+  const upper = BigInt(`0x${upperId.replaceAll('-', '')}`)
+  const idAtOffset = (offset: number) => {
+    const hex = (upper - BigInt(offset)).toString(16).padStart(32, '0')
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  }
+  return {
+    ids: Array.from({ length: size }, (_, index) => idAtOffset(size - index - 1)),
+    cursor: {
+      sweepStartedAt: new Date(time.getTime() + 1).toISOString(),
+      afterId: idAtOffset(size),
+    },
+  }
+}
+
+async function createTestUrl(hostname: string, pathname: string, id: string) {
+  await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
+  if (!ownedHostnames.includes(hostname)) ownedHostnames.push(hostname)
+  const url = await insertTestUrlDirect(user.id, `https://${hostname}${pathname}`, { id })
+  expect(url).toBeTruthy()
+  await updateUrlHostname(url!.hostname.id, { is_crawlable: true })
+  onTestFinished(async () => {
+    await updateUrlHostname(url!.hostname.id, { is_crawlable: false })
+  })
+  return url!
+}
+
+async function countJobs(urlId: string) {
+  const jobs = await crawlUrls.searchJobs({ name: 'crawl.crawl_url', data: { url_id: urlId } })
+  return jobs.length
+}
+
+describe('dispatch-tier2-urls two-lane scheduling', () => {
+  beforeAll(async () => {
+    user = await createTestUser()
+  })
+
+  afterEach(async () => {
+    if (ownedHostnames.length > 0) await deleteTestRobotsTxtCache(...ownedHostnames)
+    ownedHostnames = []
+  })
+
+  it('dispatches Tier 2 healthy (votes_score_net <= 0) with 30d freshness and excludes Tier 1', async () => {
+    const window = ownedUrlWindow(4)
+    const hostname = `tier2-healthy-${randomUUID()}.localhost`
+    const [dueZeroVote, freshNegVote, positiveTier1, dueFailing] = await Promise.all(
+      window.ids.map((id, i) => createTestUrl(hostname, `/t2/${i}`, id)),
+    )
+    const [p1, p2, p3, p4] = await Promise.all(
+      Array.from({ length: 4 }, () => createTestPost({ user })),
+    )
+    await Promise.all([
+      createEntityRelationWithElection(p1.id, dueZeroVote!.id, user.id, 0),
+      createEntityRelationWithElection(p2.id, freshNegVote!.id, user.id, -1),
+      createEntityRelationWithElection(p3.id, positiveTier1!.id, user.id, 1),
+      createEntityRelationWithElection(p4.id, dueFailing!.id, user.id, 0),
+    ])
+
+    const sweepMs = new Date(window.cursor.sweepStartedAt).getTime()
+    await Promise.all([
+      setTestCrawlRefreshState(dueZeroVote!.id, {
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: new Date(sweepMs - 31 * 86_400_000),
+      }),
+      setTestCrawlRefreshState(freshNegVote!.id, {
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: new Date(sweepMs - 10 * 86_400_000),
+      }),
+      setTestCrawlRefreshState(dueFailing!.id, {
+        last_fetch_failed_at: new Date(sweepMs - 2 * 60 * 60_000),
+        last_fetch_succeeded_at: null,
+      }),
+    ])
+
+    const healthyRes = await dispatchTier2CrawlUrls(
+      { ...window.cursor, lane: 'healthy' },
+      undefined,
+      { batchSize: 4, maxRows: 4 },
+    )
+    expect(healthyRes.count).toBe(1)
+    expect(await countJobs(dueZeroVote!.id)).toBe(1)
+    expect(await countJobs(freshNegVote!.id)).toBe(0)
+    expect(await countJobs(positiveTier1!.id)).toBe(0)
+    expect(await countJobs(dueFailing!.id)).toBe(0)
+  })
+
+  it('dispatches Tier 2 failing lane URLs based on retry_interval_ms with no DB write', async () => {
+    const window = ownedUrlWindow(2)
+    const hostname = `tier2-failing-${randomUUID()}.localhost`
+    const [recentFail, oldFail] = await Promise.all(
+      window.ids.map((id, i) => createTestUrl(hostname, `/t2f/${i}`, id)),
+    )
+    const [p1, p2] = await Promise.all([createTestPost({ user }), createTestPost({ user })])
+    await Promise.all([
+      createEntityRelationWithElection(p1.id, recentFail!.id, user.id, 0),
+      createEntityRelationWithElection(p2.id, oldFail!.id, user.id, -1),
+    ])
+
+    const sweepMs = new Date(window.cursor.sweepStartedAt).getTime()
+    await Promise.all([
+      setTestCrawlRefreshState(recentFail!.id, {
+        last_fetch_failed_at: new Date(sweepMs - 20 * 60_000),
+        last_fetch_succeeded_at: null,
+      }),
+      setTestCrawlRefreshState(oldFail!.id, {
+        last_fetch_failed_at: new Date(sweepMs - 80 * 60_000),
+        last_fetch_succeeded_at: null,
+      }),
+    ])
+
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(fetchRetryConfig, { retry_interval_ms: 60 * 60_000 }),
+    )
+    await dispatchTier2CrawlUrls({ ...window.cursor, lane: 'failing' }, undefined, {
+      batchSize: 2,
+      maxRows: 2,
+    })
+    expect(await countJobs(oldFail!.id)).toBe(1)
+    expect(await countJobs(recentFail!.id)).toBe(0)
+
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(fetchRetryConfig, { retry_interval_ms: 10 * 60_000 }),
+    )
+    await dispatchTier2CrawlUrls({ ...window.cursor, lane: 'failing' }, undefined, {
+      batchSize: 2,
+      maxRows: 2,
+    })
+    expect(await countJobs(recentFail!.id)).toBe(1)
+  })
+
+  it('peeks failing lane at cap boundary when healthy finishes on the last raw row', async () => {
+    const window = ownedUrlWindow(2)
+    const hostname = `tier2-cap-peek-${randomUUID()}.localhost`
+    const [dueHealthy, dueFailing] = await Promise.all(
+      window.ids.map((id, i) => createTestUrl(hostname, `/t2p/${i}`, id)),
+    )
+    const [p1, p2] = await Promise.all([createTestPost({ user }), createTestPost({ user })])
+    await Promise.all([
+      createEntityRelationWithElection(p1.id, dueHealthy!.id, user.id, 0),
+      createEntityRelationWithElection(p2.id, dueFailing!.id, user.id, 0),
+    ])
+
+    const sweepMs = new Date(window.cursor.sweepStartedAt).getTime()
+    await Promise.all([
+      setTestCrawlRefreshState(dueHealthy!.id, {
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: new Date(sweepMs - 40 * 86_400_000),
+      }),
+      setTestCrawlRefreshState(dueFailing!.id, {
+        last_fetch_failed_at: new Date(sweepMs - 2 * 60 * 60_000),
+        last_fetch_succeeded_at: null,
+      }),
+    ])
+
+    const cursors: Array<{ lane?: string; afterId?: string; sweepStartedAt: string }> = []
+    const first = await dispatchTier2CrawlUrls(
+      { ...window.cursor, lane: 'healthy' },
+      async next => {
+        cursors.push(next)
+      },
+      { batchSize: 2, maxRows: 2 },
+    )
+    expect(first).toEqual({ count: 1, hasMore: true })
+    expect(cursors.at(-1)).toEqual({
+      sweepStartedAt: window.cursor.sweepStartedAt,
+      lane: 'failing',
+    })
+    expect(await countJobs(dueHealthy!.id)).toBe(1)
+    expect(await countJobs(dueFailing!.id)).toBe(0)
+
+    const second = await dispatchTier2CrawlUrls({ ...window.cursor, lane: 'failing' }, undefined, {
+      batchSize: 2,
+      maxRows: 2,
+    })
+    expect(second).toEqual({ count: 1, hasMore: false })
+    expect(await countJobs(dueFailing!.id)).toBe(1)
+  })
+})

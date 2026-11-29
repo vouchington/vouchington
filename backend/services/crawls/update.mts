@@ -78,9 +78,6 @@ export const updateCrawl = async (
                 WHEN url_crawl_states.last_fetch_failed_at = updated.created_at THEN NULL
                 ELSE url_crawl_states.last_fetch_failed_at
               END
-            WHEN updated.network_error IS NULL
-              AND updated.response_status_code IN (301, 302, 303, 307, 308)
-              THEN url_crawl_states.last_fetch_failed_at
             ELSE GREATEST(url_crawl_states.last_fetch_failed_at, updated.completed_at)
           END
       FROM updated

@@ -1,0 +1,106 @@
+import sql from 'sql-template-strings'
+import {
+  getEntityRelationUrlTables,
+  getEntityRelationUrlTablesWithElections,
+} from '@services/entity-relations'
+
+export const CRAWLER_REFRESH_CANDIDATE_HARD_MAX = 20
+const TIER_1_AGE_DAYS = 7
+const TIER_2_AGE_DAYS = 30
+
+function buildTier1UrlConditionSql(): string {
+  const positive = getEntityRelationUrlTablesWithElections().map(
+    table =>
+      `EXISTS (SELECT 1 FROM "${table}" er WHERE er.object_id = s.url_id AND er.deleted_at IS NULL AND er.votes_score_net > 0)`,
+  )
+  return [
+    ...positive,
+    'EXISTS (SELECT 1 FROM user_profile_links upl WHERE upl.url_id = s.url_id)',
+  ].join(' OR ')
+}
+
+function buildTier2UrlConditionSql(): string {
+  return getEntityRelationUrlTables()
+    .map(
+      table =>
+        `EXISTS (SELECT 1 FROM "${table}" er WHERE er.object_id = s.url_id AND er.deleted_at IS NULL)`,
+    )
+    .join(' OR ')
+}
+
+export function buildHealthyHostnameRefreshQuery(params: {
+  hostnameId: string
+  ageThresholdDays: number
+  nowMs: number
+  limit: number
+  excludeUrlIds: string[]
+}) {
+  const { hostnameId, ageThresholdDays, nowMs, limit, excludeUrlIds } = params
+  // Bound the healthy index walk by the earliest due cutoff across Tier 1 (7d), Tier 2 (30d),
+  // and the hostname's age_threshold_days, then enforce the URL's tier-or-hostname interval.
+  const earliestCutoff = new Date(nowMs - Math.min(ageThresholdDays, TIER_1_AGE_DAYS) * 86_400_000)
+  const hostnameCutoff = new Date(nowMs - ageThresholdDays * 86_400_000)
+  const tier1Cutoff = new Date(nowMs - TIER_1_AGE_DAYS * 86_400_000)
+  const tier2Cutoff = new Date(nowMs - TIER_2_AGE_DAYS * 86_400_000)
+
+  const query = sql`WITH bounded_walk AS NOT MATERIALIZED (
+      SELECT s.url_id, COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) AS sort_key
+      FROM url_crawl_states s
+      WHERE s.hostname_id = ${hostnameId}::uuid
+        AND (s.last_fetch_failed_at IS NULL OR s.last_fetch_failed_at < s.last_fetch_succeeded_at)
+        AND COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) <= ${earliestCutoff}::timestamptz
+        AND (
+          s.last_fetch_succeeded_at IS NULL
+          OR CASE
+            WHEN (`
+    .append(buildTier1UrlConditionSql())
+    .append(sql`) THEN s.last_fetch_succeeded_at <= ${tier1Cutoff}::timestamptz
+            WHEN (`)
+    .append(buildTier2UrlConditionSql())
+    .append(sql`) THEN s.last_fetch_succeeded_at <= ${tier2Cutoff}::timestamptz
+            ELSE s.last_fetch_succeeded_at <= ${hostnameCutoff}::timestamptz
+          END
+        )`)
+  if (excludeUrlIds.length > 0) {
+    query.append(sql` AND NOT (s.url_id = ANY(${excludeUrlIds}::uuid[]))`)
+  }
+  return query.append(sql`
+      ORDER BY COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) ASC, s.url_id ASC
+      LIMIT LEAST(${limit}::int, ${CRAWLER_REFRESH_CANDIDATE_HARD_MAX}::int)
+    )
+    SELECT bw.url_id AS id, u.url
+    FROM bounded_walk bw
+    JOIN LATERAL (
+      SELECT id, url FROM urls WHERE id = bw.url_id AND hostname_id = ${hostnameId}::uuid LIMIT 1
+    ) u ON TRUE
+    ORDER BY bw.sort_key ASC, bw.url_id ASC`)
+}
+
+export function buildFailingHostnameRefreshQuery(params: {
+  hostnameId: string
+  cutoff: Date
+  limit: number
+  excludeUrlIds: string[]
+}) {
+  const { hostnameId, cutoff, limit, excludeUrlIds } = params
+  const query = sql`WITH bounded_walk AS NOT MATERIALIZED (
+      SELECT s.url_id, s.last_fetch_failed_at AS sort_key
+      FROM url_crawl_states s
+      WHERE s.hostname_id = ${hostnameId}::uuid
+        AND s.last_fetch_failed_at IS NOT NULL
+        AND (s.last_fetch_succeeded_at IS NULL OR s.last_fetch_failed_at >= s.last_fetch_succeeded_at)
+        AND s.last_fetch_failed_at <= ${cutoff}::timestamptz`
+  if (excludeUrlIds.length > 0) {
+    query.append(sql` AND NOT (s.url_id = ANY(${excludeUrlIds}::uuid[]))`)
+  }
+  return query.append(sql`
+      ORDER BY s.last_fetch_failed_at ASC, s.url_id ASC
+      LIMIT LEAST(${limit}::int, ${CRAWLER_REFRESH_CANDIDATE_HARD_MAX}::int)
+    )
+    SELECT bw.url_id AS id, u.url
+    FROM bounded_walk bw
+    JOIN LATERAL (
+      SELECT id, url FROM urls WHERE id = bw.url_id AND hostname_id = ${hostnameId}::uuid LIMIT 1
+    ) u ON TRUE
+    ORDER BY bw.sort_key ASC, bw.url_id ASC`)
+}

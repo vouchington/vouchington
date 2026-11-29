@@ -163,7 +163,9 @@ export async function runCrawlerRefreshScenario(): Promise<void> {
        WHERE hostname_id = $1::uuid`,
       [HOSTNAME_ID],
     )
-    await write(`/* seedExplainCrawlerRefreshBacklogAnalyze */ ANALYZE urls, url_crawl_states`)
+    await write(
+      `/* seedExplainCrawlerRefreshBacklogAnalyze */ VACUUM (ANALYZE, INDEX_CLEANUP ON) urls, url_crawl_states`,
+    )
     registerScenarioContract('crawler-refresh-backlog', {
       expectations: [
         { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'], noSort: true },

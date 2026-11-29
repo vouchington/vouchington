@@ -27,11 +27,28 @@ export function buildTierLaneQuery(params: {
         elig.requests_per_second_limit
       FROM bounded_walk bw
       LEFT JOIN LATERAL (
-        SELECT h.id AS hostname_id, h.hostname, h.requests_per_second_limit
+        SELECT s.url_id
         FROM url_crawl_states s
-        JOIN urls u ON u.id = s.url_id
+        WHERE s.url_id = bw.url_id`)
+  if (lane === 'healthy') {
+    queryStatement.append(sql`
+          AND (s.last_fetch_failed_at IS NULL OR s.last_fetch_failed_at < s.last_fetch_succeeded_at)
+          AND COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) <= ${cutoff}::timestamptz`)
+  } else {
+    queryStatement.append(sql`
+          AND s.last_fetch_failed_at IS NOT NULL
+          AND (s.last_fetch_succeeded_at IS NULL OR s.last_fetch_failed_at >= s.last_fetch_succeeded_at)
+          AND s.last_fetch_failed_at <= ${cutoff}::timestamptz`)
+  }
+  queryStatement.append(sql`
+        LIMIT 1
+      ) due ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT h.id AS hostname_id, h.hostname, h.requests_per_second_limit
+        FROM urls u
         JOIN url_hostnames h ON h.id = u.hostname_id
-        WHERE s.url_id = bw.url_id
+        WHERE due.url_id IS NOT NULL
+          AND u.id = due.url_id
           AND h.is_crawlable
           AND NOT h.is_blocked
           AND (h.network_backoff_ends_at IS NULL OR h.network_backoff_ends_at <= CURRENT_TIMESTAMP)
@@ -44,16 +61,6 @@ export function buildTierLaneQuery(params: {
     ) `)
   }
   queryStatement.append(HTML_CRAWL_EXCLUSIVITY_SQL)
-  if (lane === 'healthy') {
-    queryStatement.append(sql`
-          AND (s.last_fetch_failed_at IS NULL OR s.last_fetch_failed_at < s.last_fetch_succeeded_at)
-          AND COALESCE(s.last_fetch_succeeded_at, '-infinity'::timestamptz) <= ${cutoff}::timestamptz`)
-  } else {
-    queryStatement.append(sql`
-          AND s.last_fetch_failed_at IS NOT NULL
-          AND (s.last_fetch_succeeded_at IS NULL OR s.last_fetch_failed_at >= s.last_fetch_succeeded_at)
-          AND s.last_fetch_failed_at <= ${cutoff}::timestamptz`)
-  }
   return queryStatement.append(sql`
         LIMIT 1
       ) elig ON TRUE

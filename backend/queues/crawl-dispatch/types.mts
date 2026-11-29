@@ -17,6 +17,13 @@ export type CrawlDispatchCursor = {
   afterId?: string
 }
 
+/** Two-lane relation-walk cursor for Tier 1 and Tier 2 URL sweeps (keyed by lane and url_id only). */
+export type TierCrawlDispatchCursor = {
+  sweepStartedAt: string
+  lane?: CrawlDispatchLane
+  afterId?: string
+}
+
 /** Each bounded pass retains the position within its threshold and index range. */
 export type CrawlHostnameDispatchCursor = {
   sweepStartedAt: string

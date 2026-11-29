@@ -1,8 +1,18 @@
+type EligibleRow<Row extends { eligible: boolean }> = [Extract<Row, { eligible: true }>] extends [
+  never,
+]
+  ? Row
+  : Extract<Row, { eligible: true }>
+
 export type CappedWalkPageResult<Row extends { eligible: boolean }> = {
-  dispatched: Row[]
+  dispatched: Array<EligibleRow<Row>>
   lastConsumed: Row | undefined
   rawRowsRead: number
   laneHasMore: boolean
+}
+
+function isEligibleRow<Row extends { eligible: boolean }>(row: Row): row is EligibleRow<Row> {
+  return row.eligible
 }
 
 /**
@@ -17,15 +27,14 @@ export function consumeCappedWalkPage<Row extends { eligible: boolean }>(
   rawLimit: number,
 ): CappedWalkPageResult<Row> {
   const visible = rows.length > rawLimit ? rows.slice(0, rawLimit) : rows
-  const dispatched: Row[] = []
+  const dispatched: Array<EligibleRow<Row>> = []
   let lastConsumed: Row | undefined
   let consumedCount = 0
 
   for (const row of visible) {
-    if (row.eligible && dispatched.length >= batchLimit) break
     consumedCount += 1
     lastConsumed = row
-    if (row.eligible) dispatched.push(row)
+    if (isEligibleRow(row)) dispatched.push(row)
     if (dispatched.length >= batchLimit) break
   }
 

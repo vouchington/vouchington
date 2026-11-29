@@ -10,18 +10,28 @@ import {
 } from './work-limits.mts'
 import { enqueueBulkByHostname } from './dispatch-url-batches.mts'
 import { buildTierLaneQuery } from './dispatch-tier-sql.mts'
-import type { CrawlDispatchCursor, CrawlDispatchLane } from '@queues/crawl-dispatch/types'
+import type { CrawlDispatchLane, TierCrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 
 const TIER_1_AGE_DAYS = 7
 const TIER_2_AGE_DAYS = 30
 
-type TierLaneRow = {
+type EligibleTierLaneRow = {
   id: string
-  eligible: boolean
-  hostname_id: string | null
-  hostname: string | null
+  eligible: true
+  hostname_id: string
+  hostname: string
   requests_per_second_limit: number | null
 }
+
+type IneligibleTierLaneRow = {
+  id: string
+  eligible: false
+  hostname_id: null
+  hostname: null
+  requests_per_second_limit: null
+}
+
+type TierLaneRow = EligibleTierLaneRow | IneligibleTierLaneRow
 
 /**
  * Dispatch Tier 1 URLs for crawling (every 7 days).
@@ -29,22 +39,22 @@ type TierLaneRow = {
  * or user profile links.
  */
 export const dispatchTier1CrawlUrls = (
-  cursor?: CrawlDispatchCursor,
-  saveProgress?: (cursor: CrawlDispatchCursor) => Promise<void>,
+  cursor?: TierCrawlDispatchCursor,
+  saveProgress?: (cursor: TierCrawlDispatchCursor) => Promise<void>,
   limits?: CrawlDispatchPageLimits,
 ) => dispatchTierCrawlUrls(1, cursor, saveProgress, limits)
 
 /** Dispatch non-positive relation URLs outside Tier 1, with the 30-day eligibility cutoff. */
 export const dispatchTier2CrawlUrls = (
-  cursor?: CrawlDispatchCursor,
-  saveProgress?: (cursor: CrawlDispatchCursor) => Promise<void>,
+  cursor?: TierCrawlDispatchCursor,
+  saveProgress?: (cursor: TierCrawlDispatchCursor) => Promise<void>,
   limits?: CrawlDispatchPageLimits,
 ) => dispatchTierCrawlUrls(2, cursor, saveProgress, limits)
 
 async function dispatchTierCrawlUrls(
   tier: 1 | 2,
-  cursor?: CrawlDispatchCursor,
-  saveProgress?: (cursor: CrawlDispatchCursor) => Promise<void>,
+  cursor?: TierCrawlDispatchCursor,
+  saveProgress?: (cursor: TierCrawlDispatchCursor) => Promise<void>,
   limits?: CrawlDispatchPageLimits,
 ) {
   const resolved = resolveCrawlDispatchPageLimits(limits)
@@ -67,6 +77,7 @@ async function dispatchTierCrawlUrls(
   let totalDispatched = 0
   let totalRawRead = 0
   let hasMore = true
+  let checkFailingAfterCap = false
 
   while (totalRawRead < resolved.maxRows && totalDispatched < resolved.maxRows) {
     const remainingRaw = resolved.maxRows - totalRawRead
@@ -87,22 +98,10 @@ async function dispatchTierCrawlUrls(
     const { rows } = await write<TierLaneRow>(statement) // oxlint-disable-line no-await-in-loop -- each page advances the retained lane cursor after its enqueue succeeds
 
     const page = consumeCappedWalkPage(rows, batchLimit, rawLimit)
-    const eligibleRows = page.dispatched.flatMap(row =>
-      row.hostname_id && row.hostname
-        ? [
-            {
-              id: row.id,
-              hostname_id: row.hostname_id,
-              hostname: row.hostname,
-              requests_per_second_limit: row.requests_per_second_limit,
-            },
-          ]
-        : [],
-    )
-    if (eligibleRows.length > 0) {
-      totalDispatched += eligibleRows.length
+    if (page.dispatched.length > 0) {
+      totalDispatched += page.dispatched.length
       // oxlint-disable-next-line no-await-in-loop -- enqueue must commit before the retained cursor advances
-      await enqueueBulkByHostname(eligibleRows)
+      await enqueueBulkByHostname(page.dispatched)
     }
 
     totalRawRead += page.rawRowsRead
@@ -116,12 +115,35 @@ async function dispatchTierCrawlUrls(
       if (lane === 'healthy') {
         lane = 'failing'
         afterId = undefined
+        if (totalRawRead >= resolved.maxRows || totalDispatched >= resolved.maxRows) {
+          checkFailingAfterCap = true
+          break
+        }
         // oxlint-disable-next-line no-await-in-loop -- retained lane transition must survive restart
         await saveProgress?.({ sweepStartedAt, lane })
         continue
       }
       hasMore = false
       break
+    }
+  }
+
+  if (checkFailingAfterCap) {
+    const peek = await write<TierLaneRow>(
+      sql`/* dispatchTierCrawlUrls */ `.append(
+        buildTierLaneQuery({
+          tier,
+          lane: 'failing',
+          upperId,
+          cutoff: failingCutoff,
+          rawLimit: 1,
+        }),
+      ),
+    )
+    if (peek.rows.length === 0) {
+      hasMore = false
+    } else {
+      await saveProgress?.({ sweepStartedAt, lane: 'failing' })
     }
   }
 

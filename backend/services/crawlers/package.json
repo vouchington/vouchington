@@ -28,6 +28,7 @@
     "@jongleberry/vurst-html": "^0.4.4",
     "@modules/pagination": "workspace:^",
     "@modules/utils": "workspace:^",
+    "@services/entity-relations": "workspace:^",
     "@services/moderator-actions": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/urls-hostnames": "workspace:^",

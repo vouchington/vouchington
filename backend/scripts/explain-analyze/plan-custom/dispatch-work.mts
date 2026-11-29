@@ -1,17 +1,27 @@
 import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
 
-/** Relocated original unit plan obligations, with the original realistic fixture scale. */
+export type DispatchUrlCheckKind = 'hostname-healthy' | 'hostname-failing' | 'tier1' | 'tier2'
+
+const DISPATCH_URL_MAX_BUFFERS: Readonly<Record<DispatchUrlCheckKind, number>> = {
+  'hostname-healthy': 6_000,
+  'hostname-failing': 1_200,
+  tier1: 4_500,
+  tier2: 4_800,
+}
+
+/** Relocated original unit plan obligations, plus buffer and index bounds for crawl dispatchers. */
 export function assertDispatchWorkPlan(
-  kind: 'urls' | 'crawl' | 'unfurl',
+  kind: DispatchUrlCheckKind | 'crawl' | 'unfurl',
   result: ExplainResult,
 ): void {
   const nodes = collectPlanNodes(result.plan)
-  const relation = kind === 'urls' ? 'urls' : 'user_referral_program_links'
+  const isUrlKind = kind !== 'crawl' && kind !== 'unfurl'
+  const relation = isUrlKind ? 'urls' : 'user_referral_program_links'
   const scans = nodes.filter(node => node['Relation Name'] === relation)
   if (scans.length === 0 || scans.some(node => node['Node Type'] === 'Seq Scan'))
     throw new Error(`${result.name} must retain indexed ${relation} access`)
   const indexes = nodes.map(node => node['Index Name'])
-  if (kind === 'urls') {
+  if (isUrlKind) {
     if (!indexes.some(index => typeof index === 'string' && index.includes('urls')))
       throw new Error('Missing URL index probe')
     const stateScans = nodes.filter(node => node['Relation Name'] === 'url_crawl_states')
@@ -24,6 +34,16 @@ export function assertDispatchWorkPlan(
       )
     )
       throw new Error(`${result.name} must not scan crawls history`)
+    const root = nodes[0]
+    const hits = root?.['Shared Hit Blocks']
+    const reads = root?.['Shared Read Blocks']
+    if (typeof hits !== 'number' || typeof reads !== 'number')
+      throw new Error(`${result.name} must report shared buffers`)
+    const maxBuffers = DISPATCH_URL_MAX_BUFFERS[kind]
+    if (hits + reads > maxBuffers)
+      throw new Error(
+        `${result.name} accessed ${hits + reads} shared buffers; expected at most ${maxBuffers}`,
+      )
   } else if (kind === 'crawl') {
     if (!indexes.includes('idx_user_referral_program_links__crawl_due'))
       throw new Error('Missing due-crawl index')

@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { createTestUser, insertTestUrl, insertTestUrlHostname } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  createTestUserProfileLink,
+  insertTestUrl,
+  insertTestUrlHostname,
+} from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setTestHostnameRateLimitedUntil } from '@voucha/test-helpers/entities/url-hostname-network-backoff'
 import { updateUrlHostname } from '@services/urls-hostnames/update'
@@ -24,7 +29,7 @@ async function createFixture(urlCount = 4) {
   for (let index = 0; index < urlCount; index += 1) {
     urlIds.push(await insertTestUrl({ hostnameId, url: `https://${hostname}/${index}` }))
   }
-  return { hostnameId, crawlerId: crawler.id, urlIds }
+  return { hostnameId, crawlerId: crawler.id, urlIds, user }
 }
 
 describe('crawler refresh recency', () => {
@@ -163,5 +168,33 @@ describe('crawler refresh recency', () => {
     expect(
       (await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 4)).map(row => row.id),
     ).toEqual([oldFailId, recentFailId])
+  })
+
+  it('waits 7 days for a Tier 1 URL even when hostname age_threshold_days is 1', async () => {
+    const { hostnameId, urlIds, user } = await createFixture(2)
+    // url_hostnames.age_threshold_days defaults to 1.
+    const [tier1UrlId, plainUrlId] = urlIds
+    await createTestUserProfileLink(user.id, tier1UrlId!)
+    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)
+    await Promise.all([
+      setTestCrawlRefreshState(tier1UrlId!, {
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: twoDaysAgo,
+      }),
+      setTestCrawlRefreshState(plainUrlId!, {
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: twoDaysAgo,
+      }),
+    ])
+
+    const atTwoDays = await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 4)
+    expect(atTwoDays.map(row => row.id)).toEqual([plainUrlId])
+
+    await setTestCrawlRefreshState(tier1UrlId!, {
+      last_fetch_failed_at: null,
+      last_fetch_succeeded_at: new Date(Date.now() - 8 * 86_400_000),
+    })
+    const atEightDays = await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 4)
+    expect(atEightDays.map(row => row.id)).toEqual([tier1UrlId, plainUrlId])
   })
 })

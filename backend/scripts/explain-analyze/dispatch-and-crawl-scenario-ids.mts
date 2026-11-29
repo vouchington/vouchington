@@ -1,7 +1,10 @@
 export const DISPATCH_AND_CRAWL_SCENARIO_IDS = [
   'dispatch-hostname-url-selectivity',
+  'dispatch-hostname-url-failing-selectivity',
   'dispatch-tier1-url-selectivity',
+  'dispatch-tier1-url-failing-selectivity',
   'dispatch-tier2-url-selectivity',
+  'dispatch-tier2-url-failing-selectivity',
   'dispatch-referral-crawl-due-selectivity',
   'dispatch-referral-unfurl-due-selectivity',
   'bloom-repair-window',

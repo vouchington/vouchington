@@ -1,6 +1,6 @@
 import { dispatchCrawlUrlsPerHostname } from '@services/crawls/dispatch-per-hostname'
 import { dispatchTier1CrawlUrls, dispatchTier2CrawlUrls } from '@services/crawls/dispatch-tier-urls'
-import type { CrawlDispatchPageLimits } from '@services/crawls/work-limits'
+import { getCrawlDispatchLimits, type CrawlDispatchPageLimits } from '@services/crawls/work-limits'
 import { dispatchReferralLinkCrawls } from '@services/crawler-referral-links/dispatch'
 import { dispatchUnfurlReferralLinks } from '@services/referral-link-unfurl/dispatch'
 import {
@@ -13,31 +13,77 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 
 export async function runDispatchWorkPlanScenarios(): Promise<void> {
   const crawl = await prepareCrawlDispatchScale()
-  for (const id of [
-    'dispatch-hostname-url-selectivity',
-    'dispatch-tier1-url-selectivity',
-    'dispatch-tier2-url-selectivity',
-  ]) {
+  registerScenarioContract('dispatch-hostname-url-selectivity', {
+    seededRows: crawl.seededRows,
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'] },
+      { kind: 'maxBitmapIndexRows', max: 1005 },
+      { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1005 },
+      { kind: 'maxProcessedRows', relation: 'urls', max: 1005 },
+      { kind: 'custom', name: 'dispatchUrlHostnameHealthy' },
+    ],
+  })
+  registerScenarioContract('dispatch-hostname-url-failing-selectivity', {
+    seededRows: crawl.seededRows,
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'] },
+      { kind: 'maxBitmapIndexRows', max: 105 },
+      { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 105 },
+      { kind: 'maxProcessedRows', relation: 'urls', max: 105 },
+      { kind: 'custom', name: 'dispatchUrlHostnameFailing' },
+    ],
+  })
+  for (const [id, customName] of [
+    ['dispatch-tier1-url-selectivity', 'dispatchUrlTier1'],
+    ['dispatch-tier1-url-failing-selectivity', 'dispatchUrlTier1'],
+    ['dispatch-tier2-url-selectivity', 'dispatchUrlTier2'],
+    ['dispatch-tier2-url-failing-selectivity', 'dispatchUrlTier2'],
+  ] as const) {
     registerScenarioContract(id, {
       seededRows: crawl.seededRows,
-      expectations: [{ kind: 'custom', name: 'dispatchUrlSelectivity' }],
+      expectations: [
+        { kind: 'usesIndexes', indexes: ['url_crawl_states_pkey', 'urls_pkey'] },
+        { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1100 },
+        { kind: 'maxProcessedRows', relation: 'urls', max: 60 },
+        { kind: 'custom', name: customName },
+      ],
     })
   }
-  const cursor = { afterId: crawl.afterId, sweepStartedAt: crawl.sweepStartedAt }
-  // The shared DynamicConfig map is replaced by Valkey refresh. Pass the page
-  // directly so a refresh cannot widen these selectivity probes mid-run.
-  const pageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
+  // Match production batch_size (1000) in one bounded page so EXPLAIN gates cover real batch sizes
+  // rather than a 1-row probe, while still avoiding mid-run DynamicConfig Valkey drift.
+  const prodBatchSize = getCrawlDispatchLimits().batchSize
+  const urlPageLimits: CrawlDispatchPageLimits = {
+    batchSize: prodBatchSize,
+    maxRows: prodBatchSize,
+  }
+  const referralPageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
+  const tierCursor = { afterId: crawl.afterId, sweepStartedAt: crawl.sweepStartedAt }
   await runAndCapture(
     'dispatch-hostname-url-selectivity',
     async () => {
       const dispatched = await dispatchCrawlUrlsPerHostname(
         crawl.hostnameId,
-        cursor,
+        { sweepStartedAt: crawl.sweepStartedAt, lane: 'healthy' },
         undefined,
-        pageLimits,
+        urlPageLimits,
       )
-      if (dispatched.count !== 1)
-        throw new Error(`Missing hostname crawl candidate (count ${dispatched.count})`)
+      if (dispatched.count !== prodBatchSize)
+        throw new Error(`Missing hostname healthy crawl candidates (count ${dispatched.count})`)
+    },
+    undefined,
+    'dispatchCrawlUrlsPerHostname',
+  )
+  await runAndCapture(
+    'dispatch-hostname-url-failing-selectivity',
+    async () => {
+      const dispatched = await dispatchCrawlUrlsPerHostname(
+        crawl.hostnameId,
+        { sweepStartedAt: crawl.sweepStartedAt, lane: 'failing' },
+        undefined,
+        urlPageLimits,
+      )
+      if (dispatched.count !== 100)
+        throw new Error(`Missing hostname failing crawl candidates (count ${dispatched.count})`)
     },
     undefined,
     'dispatchCrawlUrlsPerHostname',
@@ -45,9 +91,27 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
   await runAndCapture(
     'dispatch-tier1-url-selectivity',
     async () => {
-      const dispatched = await dispatchTier1CrawlUrls(cursor, undefined, pageLimits)
-      if (dispatched.count !== 1)
-        throw new Error(`Missing positive-relation crawl candidate (count ${dispatched.count})`)
+      const dispatched = await dispatchTier1CrawlUrls(
+        { ...tierCursor, lane: 'healthy' },
+        undefined,
+        urlPageLimits,
+      )
+      if (dispatched.count !== 50)
+        throw new Error(`Missing Tier 1 healthy crawl candidates (count ${dispatched.count})`)
+    },
+    undefined,
+    'dispatchTierCrawlUrls',
+  )
+  await runAndCapture(
+    'dispatch-tier1-url-failing-selectivity',
+    async () => {
+      const dispatched = await dispatchTier1CrawlUrls(
+        { ...tierCursor, lane: 'failing' },
+        undefined,
+        urlPageLimits,
+      )
+      if (dispatched.count !== 50)
+        throw new Error(`Missing Tier 1 failing crawl candidates (count ${dispatched.count})`)
     },
     undefined,
     'dispatchTierCrawlUrls',
@@ -55,9 +119,27 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
   await runAndCapture(
     'dispatch-tier2-url-selectivity',
     async () => {
-      const dispatched = await dispatchTier2CrawlUrls(cursor, undefined, pageLimits)
-      if (dispatched.count !== 1)
-        throw new Error(`Missing non-positive-relation crawl candidate (count ${dispatched.count})`)
+      const dispatched = await dispatchTier2CrawlUrls(
+        { ...tierCursor, lane: 'healthy' },
+        undefined,
+        urlPageLimits,
+      )
+      if (dispatched.count !== 50)
+        throw new Error(`Missing Tier 2 healthy crawl candidates (count ${dispatched.count})`)
+    },
+    undefined,
+    'dispatchTierCrawlUrls',
+  )
+  await runAndCapture(
+    'dispatch-tier2-url-failing-selectivity',
+    async () => {
+      const dispatched = await dispatchTier2CrawlUrls(
+        { ...tierCursor, lane: 'failing' },
+        undefined,
+        urlPageLimits,
+      )
+      if (dispatched.count !== 50)
+        throw new Error(`Missing Tier 2 failing crawl candidates (count ${dispatched.count})`)
     },
     undefined,
     'dispatchTierCrawlUrls',
@@ -76,7 +158,7 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
           sweepStartedAt: referral.sweepStartedAt,
           afterWork: { dueAt: '-infinity', id: referral.skipped[0] },
         },
-        limits: pageLimits,
+        limits: referralPageLimits,
       })
       if (
         result.count !== 0 ||
@@ -107,7 +189,7 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
           },
         },
         undefined,
-        { limits: pageLimits },
+        { limits: referralPageLimits },
       )
       if (result.count !== 1 || !result.hasMore)
         throw new Error('Missing bounded pending-unfurl page')
