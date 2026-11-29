@@ -674,7 +674,7 @@ CREATE TABLE IF NOT EXISTS rss_feed_item_unmapped_category_counts (
 -- (-item_count, category_text) makes (item_count DESC, category_text ASC) a uniform (ASC, ASC)
 -- B-tree walk so ROW() keyset pagination seeks directly into any tie group without sorting.
 CREATE INDEX IF NOT EXISTS idx_rss_feed_item_unmapped_category_counts__rank
-  ON rss_feed_item_unmapped_category_counts ((-item_count), category_text, category_identity_id);
+  ON rss_feed_item_unmapped_category_counts ((-item_count), category_text);
 
 CREATE OR REPLACE TRIGGER trigger_rss_feed_item_unmapped_category_counts_updated_at
 BEFORE UPDATE ON rss_feed_item_unmapped_category_counts

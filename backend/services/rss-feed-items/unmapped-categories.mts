@@ -43,9 +43,8 @@ export async function getUnmappedRssFeedItemCategories(
     cursorId = cursor.id
   }
 
-  // pending walks idx_rss_feed_item_unmapped_category_counts__rank ((-item_count), category_text,
-  // category_identity_id) directly: negating item_count turns (item_count DESC, category_text ASC)
-  // into a uniform (ASC, ASC) ROW() keyset seek so tie groups of any size stay O(limit) with no sort.
+  // Negating item_count lets the pending query seek directly into a tie group with one ROW()
+  // comparison over the rank index, even when the tie contains thousands of categories.
   let query: ReturnType<typeof sql>
   if (status === 'pending') {
     query = sql`/* getUnmappedRssFeedItemCategories */
@@ -56,8 +55,11 @@ export async function getUnmappedRssFeedItemCategories(
         WHERE r.category_identity_id = c.category_identity_id
       )`
     if (cursorScore !== null && cursorId !== null) {
+      // A strict row bound underestimates a cursor at the lowest count because PostgreSQL
+      // estimates selectivity from the first key. Keep the tie in the estimate and skip the cursor row.
       query.append(
-        sql` AND ROW(-c.item_count, c.category_text) > ROW(-${cursorScore}::bigint, ${cursorId})`,
+        sql` AND ROW(-c.item_count, c.category_text) >= ROW(-${cursorScore}::bigint, ${cursorId})
+          AND ROW(c.item_count, c.category_text) <> ROW(${cursorScore}::bigint, ${cursorId})`,
       )
     }
     query.append(sql` ORDER BY (-c.item_count) ASC, c.category_text ASC LIMIT ${limit + 1}`)

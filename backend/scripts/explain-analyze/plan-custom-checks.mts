@@ -27,6 +27,7 @@ import { assertReviewSuccessionCandidatePlanIfApplicable } from './plan-custom/r
 import { assertRssFeedPageWorkloadIsBounded } from './plan-custom/rss-feed-page-workload.mts'
 import { assertRssDispatchEligibleRawBudgetBuffers } from './plan-custom/rss-dispatch-raw-budget.mts'
 import { assertRssRecencyLateCursorPlan } from './plan-custom/rss-recency-cursor.mts'
+import { assertRssPendingCategoryRankPlan } from './plan-custom/rss-pending-category-rank.mts'
 import {
   assertSearchCommunitiesEligibilityIsIndexed,
   assertSearchCommunityMemberCandidates,
@@ -71,6 +72,7 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   rssDispatchEligibleRawBudgetBuffers: assertRssDispatchEligibleRawBudgetBuffers,
   rssHardDeleteRecoverySeek: assertRssHardDeleteRecoverySeek,
   rssRecencyCursor: assertRssRecencyLateCursorPlan,
+  rssPendingCategoryRank: assertRssPendingCategoryRankPlan,
   searchCommunitiesEligibility: assertSearchCommunitiesEligibilityIsIndexed,
   searchCommunityMemberCandidates: assertSearchCommunityMemberCandidates,
   semanticPost: assertSemanticPostCandidatePlan,

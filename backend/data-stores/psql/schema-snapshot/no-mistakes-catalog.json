@@ -139897,7 +139897,7 @@
         "idx_rss_feed_item_unmapped_category_counts__rank": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (((- item_count)), category_text, category_identity_id)",
+          "definition": "CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (((- item_count)), category_text)",
           "immediate": true,
           "keys": [
             {
@@ -139916,15 +139916,6 @@
               "expression": "category_text",
               "nullsFirst": false,
               "opclass": "pg_catalog.text_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "category_identity_id",
-              "descending": false,
-              "expression": "category_identity_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
             }
           ],
