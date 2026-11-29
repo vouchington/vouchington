@@ -171,6 +171,7 @@ export async function runTopicHostnameCapacityScenario(): Promise<void> {
           relation: 'url_hostnames',
           max: additional.length - (index + 1) * PAGE_LIMIT,
           captureIndex: index + 1,
+          maxByPlanCacheMode: { force_generic_plan: PAGE_LIMIT + 1 },
         })),
       ],
       seededRows: { url_hostnames: (SEEDED_ROWS_BY_RELATION.url_hostnames ?? 0) + records.length },

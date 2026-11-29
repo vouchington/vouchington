@@ -12,11 +12,13 @@ export function assertMaxProcessedRows(
 ): void {
   if (expectation.captureIndex !== undefined && result.capture_index !== expectation.captureIndex)
     return
+  const modeMax = expectation.maxByPlanCacheMode?.[result.plan_cache_mode ?? 'auto']
+  const max = Math.min(expectation.max, modeMax ?? expectation.max)
   const total = nodes
     .filter(node => baseRelationName(node) === expectation.relation)
     .reduce((sum, node) => sum + processedRows(node), 0)
-  if (total > expectation.max)
+  if (total > max)
     throw new Error(
-      `${result.name} processed ${total} rows from ${expectation.relation}; expected at most ${expectation.max}`,
+      `${result.name} processed ${total} rows from ${expectation.relation}; expected at most ${max}`,
     )
 }

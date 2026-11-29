@@ -1,9 +1,17 @@
+import type { ExplainPlanCacheMode } from '@vouchington/explain-plan'
 import { EXPLAIN_SCENARIO_MANIFEST } from './scenario-manifest.mts'
 import { SEEDED_ROWS_BY_RELATION } from './plan-seeded-rows.mts'
 import { isKnownCustomPlanCheck } from './plan-custom-checks.mts'
 
 export type PlanExpectation =
-  | { kind: 'maxProcessedRows'; relation: string; max: number; captureIndex?: number }
+  | {
+      kind: 'maxProcessedRows'
+      relation: string
+      max: number
+      captureIndex?: number
+      /** A stricter cap for a measured plan mode. The shared cap still applies. */
+      maxByPlanCacheMode?: Readonly<Partial<Record<ExplainPlanCacheMode, number>>>
+    }
   | { kind: 'maxBitmapIndexRows'; max: number; captureIndex?: number }
   | { kind: 'maxInputRows'; nodeType: 'Sort' | 'Function Scan'; max: number; captureIndex?: number }
   | {
