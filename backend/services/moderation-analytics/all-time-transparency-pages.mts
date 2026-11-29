@@ -92,6 +92,10 @@ function isUuidV7Timestamp(timestamp: number): boolean {
   return Number.isSafeInteger(timestamp) && timestamp >= 0 && timestamp <= MAX_UUIDV7_TIMESTAMP_MS
 }
 
+export function formatUtcDay(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
 /**
  * A continuation is itself a disclosure signal, so it is offered only when an
  * older UTC daily cohort can pass the same release boundary as page data.
@@ -100,10 +104,11 @@ export async function hasOlderGlobalTransparencyEvents(
   periodStart: Date,
   cutoff: Date,
 ): Promise<boolean> {
+  const periodStartDay = formatUtcDay(periodStart)
   const { rows } = await write(sql`/* hasOlderGlobalModerationTransparencyEvents */
     SELECT day::text AS date, latest_occurred_at AS occurred_at, metric, category, count
     FROM moderation_transparency_released_daily_rollups
-    WHERE community_id IS NULL AND day < ${periodStart}::date
+    WHERE community_id IS NULL AND day < ${periodStartDay}::date
       AND count >= 20 AND latest_occurred_at <= ${cutoff}
       AND category <> 'community_ai'
     ORDER BY day DESC
@@ -117,10 +122,11 @@ export async function hasOlderCommunityTransparencyEvents(
   periodStart: Date,
   cutoff: Date,
 ): Promise<boolean> {
+  const periodStartDay = formatUtcDay(periodStart)
   const { rows } = await write(sql`/* hasOlderCommunityModerationTransparencyEvents */
     SELECT day::text AS date, latest_occurred_at AS occurred_at, metric, category, count
     FROM moderation_transparency_released_daily_rollups
-    WHERE community_id = ${communityId}::uuid AND day < ${periodStart}::date
+    WHERE community_id = ${communityId}::uuid AND day < ${periodStartDay}::date
       AND count >= 20 AND latest_occurred_at <= ${cutoff}
     ORDER BY day DESC
     LIMIT 1
