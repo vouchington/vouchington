@@ -90,12 +90,13 @@ Applied at job-queue level via `glide-mq` `ordering.rateLimit` — jobs for the 
 
 ### Domain Rate Limit (429 Lock)
 
-When a server returns 429, the domain is locked in Valkey with a TTL:
+An HTTP 429 sets a Valkey lock for the hostname. A regular URL crawl completes as rate-limited and records `rate_limit_ends_at` on the hostname.
 
-- Lock duration = `Retry-After` header value (if present) or 60s default
-  - `retryAfterMs = 0` re-enqueues the original job with no per-job delay, but still sets a 1s lock so subsequent same-hostname jobs may defer briefly in preflight
+- The lock uses `Retry-After` when present and defaults to 60s. A value of zero sets a 1s lock.
 - Overlapping 429 locks preserve the longest remaining TTL, so a later short Retry-After cannot shorten an existing longer lock
-- Subsequent crawl jobs for that domain read the lock and throw `CrawlerRateLimitError`
+- A crawl job that encounters the lock in preflight raises `CrawlerRateLimitError`
+
+RSS import discovery keeps `rate_limit_retry_count` and moves the same job to delayed while retries remain.
 
 ## Triggered Crawls
 

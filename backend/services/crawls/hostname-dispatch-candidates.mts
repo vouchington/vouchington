@@ -25,8 +25,9 @@ export async function getCrawlHostnameCandidates(
 ) {
   const statement = sql`/* dispatchCrawlHostnames */
     SELECT id,
-      (crawl_swept_at IS NULL OR crawl_swept_at < ${cursor.sweepStartedAt}::timestamptz
-        - ${cursor.bucketDays}::integer * INTERVAL '1 day') AS is_due,
+      (uh.crawl_swept_at IS NULL OR uh.crawl_swept_at < ${cursor.sweepStartedAt}::timestamptz
+        - ${cursor.bucketDays}::integer * INTERVAL '1 day'
+        OR (uh.rate_limit_ends_at > uh.crawl_swept_at) IS TRUE) AS is_due,
       EXISTS (SELECT 1 FROM urls WHERE urls.hostname_id = uh.id) AS has_url
     FROM url_hostnames uh
     WHERE uh.is_crawlable AND NOT uh.is_blocked

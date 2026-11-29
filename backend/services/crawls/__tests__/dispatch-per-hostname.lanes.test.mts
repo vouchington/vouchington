@@ -5,15 +5,21 @@ import type { CrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 import { createCrawler } from '@services/crawlers'
 import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
 import { addUrl } from '@services/urls/upsert'
+import { recordHostnameRateLimitUntil } from '@services/urls-hostnames/rate-limit'
 import { updateUrlHostname } from '@services/urls-hostnames/update'
 import type { PrivateUser } from '@services/users/types'
 import { createTestUser, setTestRobotsTxtCache } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setTestCrawlRefreshState } from '@voucha/test-helpers/entities/crawl-refresh-state'
-import { getTestHostnameCrawlSweep } from '@voucha/test-helpers/entities/hostname-crawl-sweeps'
+import {
+  acquireTestHostnameSweepBucket,
+  getTestHostnameCrawlSweep,
+  setTestHostnameCrawlSweep,
+} from '@voucha/test-helpers/entities/hostname-crawl-sweeps'
 import { setTestHostnameRateLimitedUntil } from '@voucha/test-helpers/entities/url-hostname-network-backoff'
 import { createCrawl } from '../create.mts'
 import { dispatchCrawlUrlsPerHostname } from '../dispatch-per-hostname.mts'
+import { getCrawlHostnameCandidates } from '../hostname-dispatch-candidates.mts'
 
 describe('dispatch-per-hostname two-lane scheduling', () => {
   let user: PrivateUser
@@ -169,6 +175,45 @@ describe('dispatch-per-hostname two-lane scheduling', () => {
       const jobs = await crawlUrls.searchJobs({ name: 'crawl.crawl_url', data: { url_id: u!.id } })
       expect(jobs).toHaveLength(1)
     }
+  })
+
+  it('dispatches a plain URL after a rate limit that started after its hostname sweep', async () => {
+    const bucket = await acquireTestHostnameSweepBucket()
+    onTestFinished(() => bucket.release())
+    const hostname = `rate-limited-sweep-${randomUUID()}.localhost`
+    await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
+    const url = (await addUrl(user.id, `https://${hostname}/plain`))!
+    const hostnameId = url.hostname.id
+    await updateUrlHostname(hostnameId, { is_crawlable: true })
+    const previousSweep = new Date(Date.now() - 60_000).toISOString()
+    await setTestHostnameCrawlSweep(hostnameId, bucket.bucketDays, previousSweep)
+
+    const candidates = () =>
+      getCrawlHostnameCandidates(
+        {
+          sweepStartedAt: new Date().toISOString(),
+          rangeLimit: 1,
+          afterBucketDays: bucket.bucketDays - 1,
+          bucketDays: bucket.bucketDays,
+        },
+        1,
+      )
+    const candidate = { id: hostnameId, has_url: true, is_due: false }
+    expect(await candidates()).toEqual([candidate])
+    await recordHostnameRateLimitUntil(hostnameId, 60_000)
+    expect(await candidates()).toEqual([])
+    await setTestHostnameRateLimitedUntil(hostnameId, new Date(Date.now() - 1_000))
+    expect(await candidates()).toEqual([{ ...candidate, is_due: true }])
+
+    const resumedSweep = new Date().toISOString()
+    expect(
+      await dispatchCrawlUrlsPerHostname(hostnameId, { sweepStartedAt: resumedSweep }),
+    ).toEqual({ count: 1, hasMore: false })
+    expect(
+      await crawlUrls.searchJobs({ name: 'crawl.crawl_url', data: { url_id: url.id } }),
+    ).toHaveLength(1)
+    expect(await getTestHostnameCrawlSweep(hostnameId)).toBe(resumedSweep)
+    expect(await candidates()).toEqual([candidate])
   })
 
   it('stops without advancing the cursor or crawl_swept_at when rate-limited mid-run', async () => {

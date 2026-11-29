@@ -17,7 +17,7 @@ All errors are recorded in the `crawls` row:
 | `CrawlerHttpClientError`           | 4xx                    | `null`          |
 | `HttpNoBodyError`                  | 502                    | `null`          |
 
-The crawler system retries with exponential backoff. 429 errors re-enqueue with the `Retry-After` delay. Fetch/host crawl failures may enqueue alternate same-hostname retry candidates; local persistence and S3 upload failures use only the original job's bounded retry budget. DNS lookup failures and RSS TLS certificate hostname mismatches count toward the shared hostname auto-disable counter; stale failures older than 7 days do not compound, and 3 counted failures mark the hostname non-crawlable until an admin re-enables it.
+The crawler system retries with exponential backoff. On HTTP 429, a regular URL crawl completes as rate-limited and records `rate_limit_ends_at` on the hostname. RSS import discovery keeps `rate_limit_retry_count` and delays the same job while retries remain. Fetch/host crawl failures may enqueue alternate same-hostname retry candidates; local persistence and S3 upload failures use only the original job's bounded retry budget. DNS lookup failures and RSS TLS certificate hostname mismatches count toward the shared hostname auto-disable counter; stale failures older than 7 days do not compound, and 3 counted failures mark the hostname non-crawlable until an admin re-enables it.
 
 ### Network backoff
 
