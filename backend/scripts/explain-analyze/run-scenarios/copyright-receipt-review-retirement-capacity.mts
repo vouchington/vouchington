@@ -24,6 +24,8 @@ const oldReviewCount = pageSize * 2 + 1
 const receiptStride = 65
 const recentReviewCount = (oldReviewCount - 1) * (receiptStride - 1)
 const recentHoldCount = pageSize * 8
+// makeOldCandidates cycles holdState 0..3: 1/4 expired (0), 1/4 open (1), 1/4 recent (2), 1/4 none (3).
+const expiredHoldsPerPage = pageSize / 4
 const seedEpoch = Date.UTC(2000, 0, 1)
 const candidateBefore = new Date('2001-01-01T00:00:00Z')
 const pageQuery = 'pageCopyrightReceiptReviewRetirement'
@@ -75,12 +77,13 @@ async function capturePage(
         captureIndex: 0,
         max: isContinuation ? remainingDue : pageSize,
       },
-      // The gate counts the indexed expired-hold candidate scan (125) and primary-key DELETE lookup (125).
+      // The gate counts the indexed expired-hold candidate scan and primary-key DELETE lookup
+      // (expiredHoldsPerPage each = 250 for the 500-row page).
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_email_receipt_preservation_holds',
         captureIndex: 1,
-        max: 250,
+        max: 2 * expiredHoldsPerPage,
       },
       {
         kind: 'usesIndexes',
@@ -104,12 +107,12 @@ async function capturePage(
         captureIndex: 2,
         max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
-      // The hold delete makes 125 calls in its predicate and 125 in its BEFORE DELETE trigger.
+      // The hold delete makes one call per expired hold in its predicate and one in its BEFORE DELETE trigger.
       {
         kind: 'maxFunctionCalls',
         function: 'fn_copyright_receipt_review_retirement_eligible',
         captureIndex: 1,
-        max: 250,
+        max: 2 * expiredHoldsPerPage,
       },
       {
         kind: 'maxFunctionCalls',
