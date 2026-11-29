@@ -1,3 +1,4 @@
+import { refreshMaterializedView } from '@data-stores/psql/migration-runner/refresh-materialized-view'
 import { encodeCursor } from '@modules/pagination'
 import { createTestTopic, createTestUser } from '@voucha/test-helpers'
 import { insertTestUserReferralProgramLink } from '@voucha/test-helpers/entities/referral-links'
@@ -8,6 +9,7 @@ import {
 import { readReferralProgramRankedLinkCount } from '@voucha/test-helpers/entities/referral-program-link-counts'
 import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entities/topics'
 import { createTestUrlWithHostname } from '@voucha/test-helpers/entities/urls'
+import { acquirePlatformStatsRefreshReservation } from '@voucha/test-helpers/platform-stats-refresh-reservation'
 import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { describe, expect, it } from 'vitest'
 import { getTopicIds } from './get-ids.mts'
@@ -45,7 +47,15 @@ describe('referral program link-count ranking', () => {
     // The ranking is deliberately stale until the next refresh.
     expect(await readReferralProgramRankedLinkCount(ranked)).toBe(0)
     expect(await firstAfter(ranked, 1)).not.toBe(ranked)
-    await refreshMaterializedViewForTest('mv_referral_program_link_counts')
+    const reservation = await acquirePlatformStatsRefreshReservation()
+    try {
+      await Promise.all([
+        refreshMaterializedView('mv_referral_program_link_counts'),
+        refreshMaterializedView('mv_referral_program_link_counts'),
+      ])
+    } finally {
+      await reservation.release()
+    }
     expect(await readReferralProgramRankedLinkCount(ranked)).toBe(1)
     for (const id of [ranked, disabled, deleted, merged]) expect(await firstAfter(id, 1)).toBe(id)
 
