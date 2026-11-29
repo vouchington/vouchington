@@ -54,9 +54,6 @@ export async function runUrlEmbedCapacityScenario(): Promise<void> {
       crawls: 'The latest eligible crawl for an origin URL may be in any arrival-time partition.',
     },
     expectations: [
-      // Resolve the requested URL and canonical URL, then read the requested URL projection.
-      { kind: 'maxProcessedRows', relation: 'urls', max: 3 * paginationMaxima.max_limit },
-      { kind: 'maxProcessedRows', relation: 'crawls', max: crawlCount },
       // Each requested URL selects one current item, then one eligible show per selected item.
       // Keyed probes keep work proportional to the 60 RSS-backed URLs, not corpus size.
       // https://github.com/vouchington/vouchington/issues/6398

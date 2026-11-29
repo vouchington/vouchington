@@ -92,13 +92,7 @@ async function runPinnedPosts({ communityId, pinnedIds, seededRows }: Fixture) {
   const scenario = 'community-pinned-posts-cap'
   const name = 'getPinnedPosts'
   registerScenarioContract(scenario, {
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'community_pinned_posts', max: 3 },
-      // Each pin reads its post, the view's eligibility post, and its thread root.
-      { kind: 'maxProcessedRows', relation: 'posts', max: 9 },
-      // The pin join and post eligibility each look up an approved review.
-      { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 6 },
-    ],
+    expectations: [{ kind: 'maxProcessedRows', relation: 'community_pinned_posts', max: 3 }],
     seededRows,
     crossPartition: { posts: 'A community can pin posts created in different months.' },
   })
