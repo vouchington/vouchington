@@ -9,7 +9,7 @@ import { contentHash } from '../seed-data/common.mts'
 
 const PAGE_SIZE = 100
 const APPELLANT_PENDING = 2 * PAGE_SIZE + 1
-const APPEAL_COUNT = 2_401
+const APPEAL_COUNT = 6_001
 const APPELLANT_COUNT = 24
 
 export async function runModerationAppealListCapacity(): Promise<void> {
@@ -41,9 +41,8 @@ async function captureAppealPages(
 ) {
   const name = 'listModerationAppeals'
   const args = { appellantUserId, limit: PAGE_SIZE }
-  // The compact 2,401-row fixture puts all 201 of the user's pending rows on ~40 heap pages, so
-  // forced custom plans can bitmap-scan and sort those 201 indexed pending rows on page 1 instead
-  // of 101 random heap fetches; continuation and forced generic plans stay at PAGE_SIZE + 1 (101).
+  // On the compact fixture PostgreSQL can bitmap-scan and sort all 201 pending rows on page 1.
+  // Either plan must use the pending index and visit only the remaining pending rows.
   const rowBounds = appellantUserId
     ? [APPELLANT_PENDING, PAGE_SIZE + 1]
     : [PAGE_SIZE + 1, PAGE_SIZE + 1]
