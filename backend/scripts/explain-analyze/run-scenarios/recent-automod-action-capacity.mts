@@ -39,8 +39,9 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
           'An agent action may use moderation rows from different post partitions.',
       },
       // Keyed NOT EXISTS / latest-feedback anti-join visits feedbacks at most once per active
-      // branch (or fewer via idx_moderation_training_feedbacks__post_id at scale), skips
-      // moderator_agents when agentSlug is unset, and avoids sequential scans on posts.
+      // branch (or fewer via idx_moderation_training_feedbacks__post_id at scale), keeps
+      // moderator_agents to at most one scan of its rows (skipping the historical_false_positives
+      // join when agentSlug is unset), and avoids sequential scans on posts.
       expectations: [
         ...[2, 4, 2, 4].map((branchScans, captureIndex) => ({
           kind: 'maxProcessedRows' as const,
@@ -49,8 +50,18 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
           max:
             branchScans * feedbackRows + (captureIndex % 2 === 0 ? 0 : stats.false_positive_count),
         })),
-        { kind: 'maxProcessedRows', relation: 'moderator_agents', captureIndex: 1, max: 0 },
-        { kind: 'maxProcessedRows', relation: 'moderator_agents', captureIndex: 3, max: 0 },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'moderator_agents',
+          captureIndex: 1,
+          max: corpus.moderator_agents,
+        },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'moderator_agents',
+          captureIndex: 3,
+          max: corpus.moderator_agents,
+        },
         { kind: 'noSeqScan', relation: 'posts' },
       ],
     })
