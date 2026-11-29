@@ -25,7 +25,6 @@ export async function aggregateCommunityActivityDigestBatch(input: {
   windowEndId: string
 }): Promise<Array<CommunityActivityDigestCounts & { user_id: string }>> {
   const now = input.now ?? new Date()
-  // no-mistakes-disable-next-line postgres-bounded-statements: the read is keyed by the recipient page (cm.user_id = ANY(recipientIds)) and the eligible active memberships of each recipient (at most communities_per_user, default 1000 and hard maximum 10000 from COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES in entity-cache/community-memberships.mts:21, enforced at admission by communities/membership-limits.mts); the activity aggregates read only the UUIDv7 id window [windowStartId, windowEndId) of the digest week, and totals must be complete, so a LIMIT would undercount the digest.
   const { rows } = await read<CommunityActivityDigestCounts & { user_id: string }>(sql`
     /* aggregateCommunityActivityDigestBatch */
     WITH eligible AS (
@@ -112,6 +111,7 @@ export async function aggregateCommunityActivityDigestBatch(input: {
       (array_agg(top_post_id ORDER BY top_replies DESC, top_post_id) FILTER (WHERE top_post_id IS NOT NULL))[1] AS top_post_id,
       COALESCE((array_agg(top_replies ORDER BY top_replies DESC, top_post_id) FILTER (WHERE top_post_id IS NOT NULL))[1], 0)::int AS top_discussion_replies
     FROM active GROUP BY user_id
+    LIMIT ${input.recipientIds.length}
   `)
   return rows
 }

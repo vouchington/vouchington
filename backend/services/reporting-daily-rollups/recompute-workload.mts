@@ -5,6 +5,7 @@ import { getReportingDayBounds } from './windows.mts'
 export async function recomputeModeratorWorkloadDay(day: string, query: TransactionQuery) {
   const { firstId, afterLastId } = getReportingDayBounds(day)
   await query(sql`/* replaceModeratorWorkloadDay */
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- The ordered reporting lane replaces one UTC day in a transaction. A partial delete would retain stale actor and community totals beside the newly recomputed day.
     DELETE FROM moderator_workload_daily_totals WHERE day = ${day}::date
   `)
   await query(sql`/* insertModeratorWorkloadDay */

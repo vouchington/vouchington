@@ -21,6 +21,7 @@ export async function deactivateCommunityPromptsForUser(
   // preventing replica-lag from causing a missed deactivation.
   await using query = await beginTransaction()
 
+  // no-mistakes-disable-next-line postgres-bounded-statements -- One creator and community, allocated live slots only. Prompt admission uses prompts_per_user_per_community (hard max 100, best effort). Auditing every affected prompt requires retaining any overage.
   const { rows } = await query<CommunityAgentPrompt>(
     sql`/* deactivateCommunityPromptsForUser */
       SELECT
@@ -54,6 +55,7 @@ export async function deactivateCommunityPromptsForUser(
   }
   await query(
     sql`/* deactivateCommunityPromptsForUser */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- One creator and community, allocated live slots only. The best-effort prompts_per_user_per_community admission limit constrains fan-out. Demotion must free every slot, including any concurrent-admission overage.
       UPDATE community_agent_prompts
       SET is_slot_allocated = false,
           activated_at = NULL,

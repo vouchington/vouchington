@@ -32,6 +32,7 @@ export async function reviveClassifierRunRequests(
       : sql`request.rss_feed_item_id = ${input.subject.rssFeedItemId}`
   await query(
     sql`/* reviveClassifierRunRequests */
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- One subject and exact content digest select requests, with one row per classifier by the request unique keys. Revive the full classifier set with the eligibility write so a cutoff cannot strand a classifier.
     UPDATE classifier_run_requests request
     SET stale_at = NULL
     WHERE request.input_sha256 = ${input.inputSha256}

@@ -109,6 +109,7 @@ async function readRssFeedItems(ids: string[]) {
     WHERE item.id = ANY(${ids}::uuid[]) AND item.deleted_at IS NULL AND `
   query.append(itemHasDiscoverableSourceSql('item.id')).append(sql`
     ORDER BY item.id, source.created_at ASC
+    LIMIT ${ids.length}
   `)
   const { rows } = await read<{
     id: string

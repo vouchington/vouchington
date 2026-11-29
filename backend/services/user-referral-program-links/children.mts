@@ -20,6 +20,7 @@ export async function softDeleteChildrenOfParent(
 
   const { rows } = await write<{ referral_program_topic_id: string }>(
     sql`/* softDeleteChildrenOfParent */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The active-parent index scopes the delete to one parent link. Parent deletion requires all children to disappear in the same transaction and returns every affected program for invalidation.
       UPDATE user_referral_program_links
       SET deleted_at = CURRENT_TIMESTAMP
       WHERE parent_link_id = ${parentLinkId}
@@ -80,6 +81,7 @@ export async function reconcileChildrenForParent(
 
   const { rows } = await write<{ referral_program_topic_id: string }>(
     sql`/* reconcileChildrenForParent */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The active-parent index scopes reconciliation to one parent and excludes the current keep set. A LIMIT would leave obsolete children published after reconciliation reports success.
       UPDATE user_referral_program_links
       SET deleted_at = CURRENT_TIMESTAMP
       WHERE parent_link_id = ${parentLinkId}

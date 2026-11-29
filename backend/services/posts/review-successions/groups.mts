@@ -14,6 +14,7 @@ export async function listReviewSuccessionGroupPage(
   const { rows: history } = await query<GroupRow & { id: string }>(
     `/* listReviewSuccessionHistoryPage */
     SELECT succession.id, succession.author_user_id,
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The outer keyset page limits succession IDs and each topic set is keyed by its succession. Restoration compares complete historical topic sets, so trimming one set could match the wrong review.
       ARRAY(SELECT topic.topic_id FROM review_succession_topics topic
         WHERE topic.review_succession_id = succession.id ORDER BY topic.topic_id) AS topic_ids
     FROM review_successions succession
@@ -41,6 +42,7 @@ export async function listReviewSuccessionGroupPage(
     GROUP BY review.id, review.created_by_id
     UNION ALL
     SELECT succession.author_user_id,
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The first page looks up the predecessor’s succession by post ID and hydrates its keyed topic set. Restoration needs the original complete set, including overages from best-effort rating admission.
       ARRAY(SELECT topic.topic_id FROM review_succession_topics topic
         WHERE topic.review_succession_id = succession.id ORDER BY topic.topic_id) AS topic_ids
     FROM review_successions succession

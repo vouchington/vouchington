@@ -131,6 +131,7 @@ async function updateMatchedCategoriesChunk(
   // lock-reason: prevents: publication using a superseded topic or alias mapping; writer: clearUnlinkedTopicAliasCategoryBatch
   const { rows } = await query<CategoryTopicMutation>(
     `/* updateMatchedCategories */
+      -- no-mistakes-bound postgres-bounded-statements rows<=10000: orderedCategoryChunks limits category_sql_batch_size to 10000. Each input resolves at most one identity and the locked candidates and update match the complete item-category primary key.
       WITH updates AS (
         SELECT input.rss_feed_item_id, identity.id AS category_identity_id,
           input.topic_id, input.topic_alias_id

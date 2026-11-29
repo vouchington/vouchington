@@ -6,6 +6,8 @@ import { createDeterministicCopyrightCorrespondenceInTransaction } from './corre
 import { createCopyrightDeliveryIntent } from './delivery-intents.mts'
 import { copyrightSubmissionPurpose } from './submissions.mts'
 import { COPYRIGHT_AI_ASSISTED_SENTENCE } from './statement-of-reasons-wording.mts'
+import { collectKeysetPages } from './bounded-reads.mts'
+import { getCopyrightSweepLimits } from './work-limits.mts'
 
 /** Called only by the qualifying-deadline transaction after human compliance review. */
 export async function createCounterNoticeForwardingInTransaction(
@@ -51,14 +53,22 @@ export async function createCounterNoticeForwardingInTransaction(
     goodFaithMisidentificationUnderPenaltyOfPerjury: boolean
     electronicSignature: string
   }
-  const { rows: targets } = await transaction<{ id: string; hosted_use_url: string }>(
-    sql`/* createCounterNoticeForwardingInTransaction:targets */
+  const targets = await collectKeysetPages<{ id: string; hosted_use_url: string }>(
+    getCopyrightSweepLimits().batchSize,
+    async (after, limit) => {
+      const { rows: page } = await transaction<{ id: string; hosted_use_url: string }>(
+        sql`/* createCounterNoticeForwardingInTransaction:targets */
       SELECT target.id, target.hosted_use_url
       FROM copyright_notice_counter_notice_assessment_targets scoped
       JOIN copyright_notice_targets target ON target.id = scoped.copyright_notice_target_id
       WHERE scoped.copyright_notice_submission_assessment_identity_id = ${input.assessmentId}
-      ORDER BY target.id
+        AND (${after?.id ?? null}::uuid IS NULL OR scoped.copyright_notice_target_id > ${after?.id ?? null}::uuid)
+      ORDER BY scoped.copyright_notice_target_id
+      LIMIT ${limit}
     `,
+      )
+      return page
+    },
   )
   const correspondence = await createDeterministicCopyrightCorrespondenceInTransaction(
     {

@@ -15,6 +15,7 @@ async function getGroupMemberRows(groupItemIds: string[], options?: QueryOptions
   const { rows } = await read(
     sql`/* getGroupMemberRows */
     SELECT id, landing_page_item_id, member_type, review_post_id, referral_link_id
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- Only group IDs from one selected landing page are hydrated. Replacement validates items_per_page across items and members. An output cap would silently omit stored group members.
     FROM user_landing_page_group_members
     WHERE landing_page_item_id = ANY(${groupItemIds}::uuid[])
     ORDER BY sort_order ASC, id ASC

@@ -188,7 +188,7 @@ export async function getRssFeedItemEmbedsByItems(
     FROM item i
     JOIN canonical_urls cu ON cu.rss_feed_item_id = i.rss_feed_item_id
     LEFT JOIN crawl c ON c.rss_feed_item_id = i.rss_feed_item_id
-    LEFT JOIN embed_crawl ec ON ec.rss_feed_item_id = i.rss_feed_item_id
+    LEFT JOIN embed_crawl ec ON ec.rss_feed_item_id = i.rss_feed_item_id LIMIT ${itemIds.length}
   `,
     options,
   )

@@ -43,6 +43,7 @@ export async function upsertRssFeedCategories(
   // Remove categories the publisher dropped between crawls.
   await write(
     sql`/* upsertRssFeedCategories:deleteRemoved */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The feed-leading key scopes the delete to one feed. Podcast extraction caps incoming categories, but interrupted replacements can leave old categories. Removing only a prefix would retain obsolete publisher metadata.
       DELETE FROM rss_feed_categories category
       WHERE category.rss_feed_id = ${rssFeedId}
         AND NOT EXISTS (
@@ -61,6 +62,7 @@ export async function upsertRssFeedCategories(
 export async function deleteRssFeedCategories(rssFeedId: string): Promise<void> {
   await write(
     sql`/* deleteRssFeedCategories */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The feed-leading key scopes this to one feed whose category metadata disappeared. A LIMIT would leave old categories visible until another reconciliation.
       DELETE FROM rss_feed_categories WHERE rss_feed_id = ${rssFeedId}
     `,
   )
@@ -72,6 +74,7 @@ export async function deleteRssFeedCategories(rssFeedId: string): Promise<void> 
 export async function getRssFeedCategories(
   rssFeedId: string,
 ): Promise<Array<{ category_text: string; topic_id: string | null }>> {
+  // no-mistakes-disable-next-line postgres-bounded-statements -- One feed’s indexed category keys join to unique identities. Podcast extraction limits incoming categories, but interrupted writes can accumulate a larger stored set. Truncation would hide valid stored categories.
   const { rows } = await read(
     sql`/* getRssFeedCategories */
       SELECT identity.category_text, category.topic_id

@@ -27,6 +27,21 @@ the `vouchington-postgres` skill (queries, locks, views).
   just each string.
 - Ordered cleanup and keyset scans need an index matching their stable filter and `ORDER BY`.
 
+## Statement bounds
+
+[`postgres-bounded-statements`](../../../.no-mistakes/rules/policies.yml) enforces bounds on
+statements and on candidate pools built inside them. Use a schema key, a finite domain, or a
+SQL limit over the rows the statement needs. When the proof comes from a validated input or
+caller-side batch, use the analyzer's `no-mistakes-bound postgres-bounded-statements rows<=N`
+declaration and cite the enforcement site. Improve shared proof patterns in
+[no-mistakes](https://github.com/jongleberry/no-mistakes) when they apply across callers.
+
+A statement-local exception names the scope that constrains work in practice and what a cap
+would omit, or the cost of a rewrite. `columnBounds` asserts a real fan-out ceiling for every
+use of the named column. Best-effort count-then-insert admission can overshoot under concurrency,
+so cite it as context in an exception. Referral rule admission deliberately accepts that trade-off
+to avoid locks between independent edits. Its count queries and read pages have their own limits.
+
 ## Per-request query profile (API tests)
 
 The API test server wraps every request in an `AsyncLocalStorage` profile fed by the

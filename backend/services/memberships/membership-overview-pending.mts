@@ -48,12 +48,14 @@ export async function getMembershipPendingState(userId: string) {
         | 'collision_resolution'
       status: 'pending' | 'failed'
     }>(sql`/* getMembershipPendingState.operations */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- Only this member’s sources and unfinished operations enter the indexed pool, and the final page is capped. An early cap can hide pending refunds or cancellations. The ordinary join regressed to a sequential scan and the lateral rewrite exceeded the sort budget.
       WITH member_operations AS MATERIALIZED (
         SELECT operation.id, operation.membership_provider_context_id,
           operation.operation_kind, operation.failed_at
         FROM membership_operations operation
         WHERE operation.completed_at IS NULL
           AND operation.membership_source_id = ANY(ARRAY(
+            -- no-mistakes-disable-next-line postgres-bounded-statements -- The source index restricts this to the same member. Source age does not determine operation age, so capping source IDs could exclude the newest pending operation on an older source.
             SELECT source.id FROM membership_sources source
             WHERE source.user_id = ${userId}
           ))

@@ -28,6 +28,7 @@ export async function requestClassifierRuns(
   const slugs = [...input.classifierSlugs]
   await query(
     sql`/* markStaleClassifierRunRequests */
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- One subject and the caller-selected classifier slugs limit the scan to unresolved prior digests. Invalidating only a prefix alongside the new request would leave obsolete content eligible for dispatch.
     UPDATE classifier_run_requests request
     SET stale_at = clock_timestamp()
     FROM classifiers classifier
@@ -74,6 +75,7 @@ export async function requestRssFeedItemClassifierRuns(
   const ids = [...rssFeedItemIds]
   const slugs = [...classifierSlugs]
   await query(sql`/* markStaleRssFeedItemClassifierRunRequests */
+    -- no-mistakes-disable-next-line postgres-bounded-statements -- Only the just-upserted feed item IDs and selected classifier slugs are eligible. Atomic invalidation covers all unsettled prior digests so a cutoff cannot leave stale work eligible after the item upsert.
     UPDATE classifier_run_requests request
     SET stale_at = clock_timestamp()
     FROM classifiers classifier, rss_feed_items item

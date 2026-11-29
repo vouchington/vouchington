@@ -14,6 +14,7 @@ export async function getPreviousPostPublicationTopicIds(
 ): Promise<string[]> {
   if (!shouldLoad) return []
 
+  // no-mistakes-disable-next-line postgres-bounded-statements -- Each arm starts from the edited post’s ID and topic joins use identity keys. Publication needs every prior topic to invalidate all affected projections, including linked categories with uncapped fan-out.
   const { rows } = await query<{ topic_id: string }>(
     `/* updatePost:previousPublicationTopics */
     SELECT DISTINCT topic_id FROM (

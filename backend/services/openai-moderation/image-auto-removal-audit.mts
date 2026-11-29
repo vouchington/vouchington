@@ -27,6 +27,7 @@ export async function recordImageAutoRemoval(
 async function getImagePostTargets(
   imageId: string,
 ): Promise<Array<{ post_id: string; community_id: string | null }>> {
+  // no-mistakes-disable-next-line postgres-bounded-statements -- The image-leading index restricts this to one moderated image, with a best-effort placement admission limit. The audit must attribute the removal to every affected post, including admission overages.
   const { rows } = await read<{ post_id: string; community_id: string | null }>(
     sql`/* getImagePostTargets */
     SELECT pi.post_id, p.community_id

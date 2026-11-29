@@ -4,6 +4,7 @@ import sql from 'sql-template-strings'
 export async function dismissPendingDisputesForDeletedReview(postId: string): Promise<number> {
   const { rows } = await write(sql`/* dismissPendingDisputesForDeletedReview */
     WITH dismissed AS (
+      // no-mistakes-disable-next-line postgres-bounded-statements -- Only unresolved disputes for the indexed deleted review are selected. The statement dismisses all of them and appends matching lifecycle events atomically. A cap could leave an open dispute for a deleted review.
       UPDATE review_disputes
       SET resolution_action = 'dismiss',
           resolved_at = NOW(),

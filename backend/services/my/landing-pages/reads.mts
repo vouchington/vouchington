@@ -62,6 +62,7 @@ export async function getLandingPageItemRows(
   pageId: string,
   options?: QueryOptions,
 ): Promise<LandingPageItemRow[]> {
+  // no-mistakes-disable-next-line postgres-bounded-statements -- One indexed landing page and the items_per_page input limit bound normal writes. Rendering must include all stored items, including overages from concurrent replacements.
   const { rows } = await read(
     sql`/* getLandingPageItemRows */
     SELECT item.id, item.item_type, item.profile_link_id, item.review_post_id, item.referral_link_id,

@@ -31,6 +31,7 @@ export async function getExistingHashtagSources(
   const { rows } = await write<ExistingHashtagSource>(
     `/* getExistingHashtagSources */
       SELECT contributor_user_id, source, topic_alias_id, authored_token
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The source index and post ID scope this to one post. Edits need every existing authored token to retain explicit hashtags and compare the full set, including data admitted under earlier limits.
       FROM post_topic_alias_sources
       WHERE post_id = $1`,
     [postId],
@@ -45,7 +46,9 @@ export async function replacePostHashtagSources(
   options: QueryOptions,
 ): Promise<void> {
   await write(
-    `/* syncPostHashtagCategoriesInTransaction.clearSources */ DELETE FROM post_topic_alias_sources WHERE post_id = $1`,
+    `/* syncPostHashtagCategoriesInTransaction.clearSources */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The delete is scoped to one post and clears its complete old source set before replacement. Truncating would leave stale hashtag provenance and incorrect category counts.
+      DELETE FROM post_topic_alias_sources WHERE post_id = $1`,
     [postId],
     options,
   )
