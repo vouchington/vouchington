@@ -133,7 +133,10 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
         await query.rollback()
       },
       undefined,
-      'processTopicMergeCompatibilityPage references',
+      [
+        'processTopicMergeCompatibilityPage references first',
+        'processTopicMergeCompatibilityPage references continuation',
+      ],
     )
 
     await runTopicMergePriorityPreflightCapacity({

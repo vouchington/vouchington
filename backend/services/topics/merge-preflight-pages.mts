@@ -77,7 +77,7 @@ export async function processTopicMergeCompatibilityPage(
   const { rows } =
     cursor === null
       ? await query<{ key: string; conflict: boolean }>(
-          `/* processTopicMergeCompatibilityPage references */ WITH page AS MATERIALIZED (
+          `/* processTopicMergeCompatibilityPage references first */ WITH page AS MATERIALIZED (
             SELECT ${probe.columns} FROM ${probe.table} s
             WHERE s.${probe.column} = $1::uuid
             ORDER BY s.${probe.key} LIMIT $3
@@ -87,7 +87,7 @@ export async function processTopicMergeCompatibilityPage(
           [sourceId, destinationId, limit],
         )
       : await query<{ key: string; conflict: boolean }>(
-          `/* processTopicMergeCompatibilityPage references */ WITH page AS MATERIALIZED (
+          `/* processTopicMergeCompatibilityPage references continuation */ WITH page AS MATERIALIZED (
             SELECT ${probe.columns} FROM ${probe.table} s
             WHERE s.${probe.column} = $1::uuid AND s.${probe.key} > $3::${keyType}
             ORDER BY s.${probe.key} LIMIT $4
