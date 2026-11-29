@@ -38,18 +38,3 @@ export async function assertNoThreadCorrespondenceDecision(
   `)
   assert(!rows[0], 409, 'Thread-linked copyright email cannot be approved as an initial intake')
 }
-
-export async function assertRecommendationScope(
-  transaction: TransactionQuery,
-  recommendationId: string | null,
-  intakeId: string,
-): Promise<void> {
-  if (!recommendationId) return
-  const { rows } = await transaction<{
-    id: string
-  }>(sql`/* promoteCopyrightEmailIntake:recommendation */
-    SELECT id FROM copyright_notice_email_intake_recommendation_identities
-    WHERE id = ${recommendationId} AND copyright_notice_email_intake_receipt_id = ${intakeId}
-  `)
-  assert(rows[0], 422, 'Email recommendation does not belong to this intake')
-}

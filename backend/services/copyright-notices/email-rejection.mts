@@ -9,7 +9,11 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import { createCopyrightEmailIntakeResponseInTransaction } from './email-intake-reply.mts'
-import { retainReviewedCopyrightEmailRecommendation } from './email-reviewed-recommendations.mts'
+import {
+  assertEmailReviewSource,
+  assertRecommendationScope,
+  retainReviewedCopyrightEmailRecommendation,
+} from './email-reviewed-recommendations.mts'
 import { assertCopyrightEmailUnresolvedReply } from './email-thread-review-path.mts'
 
 /**
@@ -78,9 +82,9 @@ export async function rejectCopyrightEmailIntake(input: {
     FOR UPDATE OF intake
   `)
   const intake = rows[0]
-  assert(intake, 404, 'Copyright email intake not found')
+  assertEmailReviewSource(intake, input.recommendationId)
   await assertNoInitialIntakeThreadBarrier(transaction, input.intakeId)
-  await assertRecommendationScope(transaction, input.recommendationId, input.intakeId)
+  await assertRecommendationScope(transaction, input.intakeId, input.recommendationId)
   const { rows: decisions } = await transaction<{ decision: string; response_id: string | null }>(
     sql`/* rejectCopyrightEmailIntake:existing */
       SELECT receipt.review_decision AS decision, response.id AS response_id
@@ -181,18 +185,4 @@ async function assertNoThreadCorrespondenceDecision(
     LIMIT 1
   `)
   assert(!rows[0], 409, 'Thread-linked copyright email cannot be rejected as an initial intake')
-}
-
-async function assertRecommendationScope(
-  transaction: TransactionQuery,
-  recommendationId: string | null,
-  intakeId: string,
-): Promise<void> {
-  if (!recommendationId) return
-  const { rows } = await transaction<{ id: string }>(
-    sql`/* rejectCopyrightEmailIntake:recommendation */
-      SELECT id FROM copyright_notice_email_intake_recommendation_identities
-      WHERE id = ${recommendationId} AND copyright_notice_email_intake_receipt_id = ${intakeId}`,
-  )
-  assert(rows[0], 422, 'Email recommendation does not belong to this intake')
 }

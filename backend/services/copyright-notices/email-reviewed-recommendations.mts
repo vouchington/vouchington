@@ -2,6 +2,30 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 
+const unavailableRecommendation = 'Email recommendation output is unavailable for review'
+
+export function assertEmailReviewSource<T>(
+  source: T | null | undefined,
+  recommendationId: string | null,
+  notFoundMessage = 'Copyright email intake not found',
+): asserts source is T {
+  if (recommendationId !== null) assert(source, 422, unavailableRecommendation)
+  assert(source, 404, notFoundMessage)
+}
+
+/** A replay may verify the retained identity after its operational output has expired. */
+export async function assertRecommendationScope(
+  transaction: TransactionQuery,
+  intakeId: string,
+  recommendationId: string | null,
+): Promise<void> {
+  if (recommendationId === null) return
+  const { rows } = await transaction(sql`/* checkReviewedCopyrightEmailRecommendationScope */
+    SELECT id FROM copyright_notice_email_intake_recommendation_identities
+    WHERE id = ${recommendationId} AND copyright_notice_email_intake_receipt_id = ${intakeId}`)
+  assert(rows[0], 422, unavailableRecommendation)
+}
+
 /** Saves the exact ciphertext as part of the transaction recording the first legal decision. */
 export async function retainReviewedCopyrightEmailRecommendation(
   transaction: TransactionQuery,
@@ -30,5 +54,5 @@ export async function retainReviewedCopyrightEmailRecommendation(
       structured_output_ciphertext
     )
     SELECT ${intakeId}, ${recommendationId}, ciphertext FROM selected WHERE ciphertext IS NOT NULL`)
-  assert(rowCount === 1, 422, 'Email recommendation output is unavailable for review')
+  assert(rowCount === 1, 422, unavailableRecommendation)
 }

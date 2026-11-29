@@ -417,16 +417,7 @@ A qualifying court or CCB hold blocks the restore but does not resolve the deadl
 paging while every still-restricted counter-notice target is covered by an unresolved qualifying hold
 and no filing on the case is unassessed; it pages again after resolution if restoration is incomplete.
 
-## Unlinked email source erasure and reviewed recommendations
-
-The operational sweep considers unlinked email after its last activity crosses
-`copyright_unlinked_email_intake_days` (90 days by default). A current case link, promoted review,
-pending delivery, or preservation hold can block admission to the sweep. The committed erasure
-marker removes access before physical cleanup. The worker deletes exclusive raw object versions,
-then clears the pointer and drains private parses, attachments, recommendation outputs, source
-references, and unlinked thread data in bounded pages before removing the live intake. Shared
-objects stay available to their other owners. An incomplete object deletion keeps the current
-intake pending for another page.
+## Copyright email recommendation retention
 
 A staff decision that selects an AI recommendation records the exact original ciphertext as legal
 evidence of what staff reviewed. The operational output is erased with the source even when staff
@@ -437,9 +428,6 @@ through its six-calendar-year legal clock and any hold that blocks purge. The le
 purge page erases the ciphertext when that record becomes eligible. Opaque SES receipt identifiers
 and digests remain reserved for replay deduplication.
 
-Thread routing follows only the ancestor edges already derived at admission. If staff promote a
-referenced intake before its waiting edges are derived, a subsequent reply can still join the older
-notice through the stored graph. Existing links remain immutable.
 [vouchington/vouchington#5617](https://github.com/vouchington/vouchington/issues/5617)
 
 ## Copyright case purge

@@ -9,9 +9,12 @@ import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import {
   assertNoInitialIntakeReview,
   assertRecommendationOrFallback,
-  assertRecommendationScope,
   type CopyrightEmailCorrespondenceKind,
 } from './email-correspondence-guards.mts'
+import {
+  assertEmailReviewSource,
+  assertRecommendationScope,
+} from './email-reviewed-recommendations.mts'
 import { recordRejectedCopyrightCorrespondenceReview } from './email-correspondence-review.mts'
 
 export async function rejectCopyrightEmailCorrespondence(input: {
@@ -36,7 +39,11 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
     WHERE copyright_notice_email_intake_id = ${input.intakeId} AND link_kind = 'thread'
   `)
-  assert(owners[0], 404, 'Matched copyright email correspondence not found')
+  assertEmailReviewSource(
+    owners[0],
+    input.recommendationId,
+    'Matched copyright email correspondence not found',
+  )
   // Rejection writes link, review and event rows whose triggers write the case generation; own
   // that row first, in the same order as admission, then lock only the link it updates.
   await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
@@ -52,7 +59,11 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     FOR UPDATE OF link
   `)
   const pending = rows[0]
-  assert(pending, 404, 'Matched copyright email correspondence not found')
+  assertEmailReviewSource(
+    pending,
+    input.recommendationId,
+    'Matched copyright email correspondence not found',
+  )
   await assertNoInitialIntakeReview(transaction, input.intakeId)
   await assertRecommendationScope(transaction, input.intakeId, input.recommendationId)
   const { rows: existingRows } = await transaction<{

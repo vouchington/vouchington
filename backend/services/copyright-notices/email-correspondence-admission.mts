@@ -9,13 +9,17 @@ import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
+import {
+  assertEmailReviewSource,
+  assertRecommendationScope,
+  retainReviewedCopyrightEmailRecommendation,
+} from './email-reviewed-recommendations.mts'
 import { recordClaimantMisuseEvent } from './claimant-misuse-ledger.mts'
 import { COPYRIGHT_ERASED_KEY_PREFIX } from './email-erased-key.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import {
   assertNoInitialIntakeReview,
   assertRecommendationOrFallback,
-  assertRecommendationScope,
   type CopyrightEmailAppealSubmission,
   type CopyrightEmailCorrespondenceKind,
   type CopyrightEmailCounterNoticeSubmission,
@@ -24,6 +28,8 @@ import {
 import { insertAdmittedCopyrightEmailSubmission } from './email-correspondence-admission-submission.mts'
 import { recordAdmittedCopyrightCorrespondenceReview } from './email-correspondence-review.mts'
 import { revokeCopyrightGuestCapabilitiesForWithdrawal } from './guest-capability-withdrawal.mts'
+
+const missingCorrespondence = 'Matched copyright email correspondence not found'
 
 type PendingCorrespondence = {
   id: string
@@ -62,8 +68,9 @@ export async function admitCopyrightEmailCorrespondence(input: {
   correspondenceId: string
   isDuplicate: boolean
 }> {
+  const { intakeId, recommendationId } = input
   assert(currentUserCanReviewCopyrightNotices(input.currentUser), 403, 'Forbidden')
-  assertRecommendationOrFallback(input.recommendationId, input.manualFallbackReason)
+  assertRecommendationOrFallback(recommendationId, input.manualFallbackReason)
   assert(
     (input.kind !== 'appeal' && input.kind !== 'counter_notice') || input.targetIds.length > 0,
     422,
@@ -83,9 +90,9 @@ export async function admitCopyrightEmailCorrespondence(input: {
   const { rows: owners } = await transaction<{ copyright_notice_id: string }>(sql`
     /* admitCopyrightEmailCorrespondence:identity */
     SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${input.intakeId} AND link_kind = 'thread'
+    WHERE copyright_notice_email_intake_id = ${intakeId} AND link_kind = 'thread'
   `)
-  assert(owners[0], 404, 'Matched copyright email correspondence not found')
+  assertEmailReviewSource(owners[0], recommendationId, missingCorrespondence)
   await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
   // Resolve current case facts after the trigger-written generation row is owned.
   // Only the link receives an explicit lock because its admission result is updated.
@@ -93,9 +100,9 @@ export async function admitCopyrightEmailCorrespondence(input: {
     /* admitCopyrightEmailCorrespondence:lockNotice */
     SELECT notice.jurisdiction FROM copyright_notice_email_intake_notice_links link
     JOIN copyright_notices notice ON notice.id = link.copyright_notice_id
-    WHERE link.copyright_notice_email_intake_id = ${input.intakeId} AND link.link_kind = 'thread'
+    WHERE link.copyright_notice_email_intake_id = ${intakeId} AND link.link_kind = 'thread'
   `)
-  assert(notices[0], 404, 'Matched copyright email correspondence not found')
+  assert(notices[0], 404, missingCorrespondence)
   const { rows } =
     await transaction<PendingCorrespondence>(sql`/* admitCopyrightEmailCorrespondence:lock */
     SELECT intake.id, intake.amazon_ses_message_id, intake.received_at,
@@ -110,13 +117,13 @@ export async function admitCopyrightEmailCorrespondence(input: {
       ON link.copyright_notice_email_intake_id = intake.id AND link.link_kind = 'thread'
     JOIN copyright_notice_email_intake_parses parse
       ON parse.copyright_notice_email_intake_id = intake.id AND parse.status = 'succeeded'
-    WHERE intake.id = ${input.intakeId}
+    WHERE intake.id = ${intakeId}
     FOR UPDATE OF link
   `)
   const pending = rows[0]
-  assert(pending, 404, 'Matched copyright email correspondence not found')
-  await assertNoInitialIntakeReview(transaction, input.intakeId)
-  await assertRecommendationScope(transaction, input.intakeId, input.recommendationId)
+  assertEmailReviewSource(pending, recommendationId, missingCorrespondence)
+  await assertNoInitialIntakeReview(transaction, intakeId)
+  await assertRecommendationScope(transaction, intakeId, recommendationId)
   const { rows: admittedRows } = await transaction<
     AdmittedCorrespondence & { action: 'admitted' | 'rejected' }
   >(sql`/* admitCopyrightEmailCorrespondence:existing */
@@ -124,7 +131,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
       correspondence_message_id AS correspondence_id,
       correspondence_action AS action
     FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}
+    WHERE copyright_notice_email_intake_id = ${intakeId}
       AND correspondence_action IN ('admitted', 'rejected')
   `)
   const prior = admittedRows[0]
@@ -144,6 +151,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
     422,
     'Correspondence kind does not apply to this jurisdiction',
   )
+  await retainReviewedCopyrightEmailRecommendation(transaction, intakeId, recommendationId)
   const { submissionId, correspondenceId, withholdIntentIds, denialRecordIds } =
     await insertAdmittedCopyrightEmailSubmission(transaction, input, pending)
   const rationaleCiphertext = encryptSecret(

@@ -33,12 +33,6 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
   } = result
   await runSequentially([
     () =>
-      retainReviewedCopyrightEmailRecommendation(
-        transaction,
-        input.intakeId,
-        input.recommendationId,
-      ),
-    () =>
       transaction(sql`/* admitCopyrightEmailCorrespondence:review */
     INSERT INTO copyright_notice_email_correspondence_reviews (
       copyright_notice_email_intake_id, copyright_notice_id, action, kind,
