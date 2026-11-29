@@ -54,10 +54,17 @@ export async function collectRankApplicationPage(
     id: string
     approved_at: Date | null
     rejected_at: Date | null
-  }>(sql`/* collectModerationSummaryApplicationPage */
-      SELECT id,approved_at,rejected_at FROM community_applications
-      WHERE community_id=${scan.communityId} AND id>${scan.afterId} AND id<=${upperId}
-      ORDER BY id LIMIT ${size}`)
+  }>(
+    `/* collectModerationSummaryApplicationPage */
+      SELECT id, approved_at, rejected_at
+      FROM community_applications
+      WHERE community_id = $1
+        AND (community_id, id) > ($1, $2)
+        AND (community_id, id) <= ($1, $3)
+      ORDER BY community_id, id
+      LIMIT $4`,
+    [scan.communityId, scan.afterId, upperId, size],
+  )
   const pendingRows = rows.filter(row => !row.approved_at && !row.rejected_at).length
   const pending = Math.min(100, scan.metrics.pending_applications + pendingRows)
   const state = {
