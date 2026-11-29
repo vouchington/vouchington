@@ -75,7 +75,7 @@ async function resetFailedCopyrightDeliveryIntent(
       attempt_count = 0, failure_ciphertext = NULL
     WHERE `
       .append(scope)
-      .append(sql` AND state = 'failed' AND `)
+      .append(sql` AND state = 'failed' AND intake_source_retired_at IS NULL AND `)
       .append(COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE)
       .append(sql` RETURNING id, copyright_notice_id`),
   )

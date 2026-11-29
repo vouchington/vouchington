@@ -43,7 +43,6 @@ async function declineWithFailedReply() {
 describe('unlinked source erasure during reply replay', () => {
   useCopyrightOperationalCursorReservation()
   useCopyrightEvidenceBucket()
-
   it('finishes source erasure after a replay resets the reply across the erasure marker', async () => {
     const { intakeId, intentId } = await declineWithFailedReply()
     const currentUser = await createStaff()
@@ -61,7 +60,6 @@ describe('unlinked source erasure during reply replay', () => {
     }
     const pending = await readTestCopyrightDeliveryIntentReplayFacts(intentId)
     expect(pending.state).toBe('pending')
-
     await positionCopyrightOperationalCursor('unlinked_email_intakes', intakeId)
     await sweepCopyrightUnlinkedEmailUntilCommitted(intakeId, {
       now: new Date(Date.now() + 91 * 86_400_000),
@@ -73,7 +71,11 @@ describe('unlinked source erasure during reply replay', () => {
       intakeExists: false,
       receiptExists: true,
     })
-    await expect(readTestCopyrightDeliveryIntentReplayFacts(intentId)).resolves.toEqual(pending)
+    await expect(readTestCopyrightDeliveryIntentReplayFacts(intentId)).resolves.toEqual({
+      ...pending,
+      state: 'failed',
+      intake_source_retired_at: expect.any(Date),
+    })
   })
 })
 

@@ -1,6 +1,7 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
 import sql from 'sql-template-strings'
+import { retireCopyrightIntakeDeliveries } from './delivery-live-source.mts'
 import { deleteCopyrightEvidenceObjectVersionPage } from './evidence-object-version-page.mts'
 
 type OwnerCursor = CopyrightCasePurgeJobData['evidenceOwner']
@@ -135,10 +136,11 @@ export async function eraseCopyrightCaseEvidencePage(
     await query(sql`/* unlinkCopyrightCaseEvidenceArtifact */
       UPDATE copyright_notice_evidence_artifacts SET storage_object_id = NULL
       WHERE id = ${source.id}::uuid AND storage_object_id = ${object.id}::uuid`)
-  } else {
-    await query(sql`/* unlinkCopyrightCaseEmailEvidence */
+  } else if (source.intake_id) {
+    const { rowCount } = await query(sql`/* unlinkCopyrightCaseEmailEvidence */
       UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
       WHERE id = ${source.intake_id}::uuid AND raw_storage_object_id = ${object.id}::uuid`)
+    if (rowCount === 1) await retireCopyrightIntakeDeliveries(query, source.intake_id)
   }
   await query(sql`/* deleteUnreferencedCopyrightEvidenceRegistry */
     DELETE FROM copyright_notice_storage_objects object WHERE object.id = ${object.id}::uuid

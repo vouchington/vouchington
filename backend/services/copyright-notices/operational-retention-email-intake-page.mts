@@ -1,5 +1,6 @@
 import type { QueryExecutor, TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
+import { retireCopyrightIntakeDeliveries } from './delivery-live-source.mts'
 import {
   deleteChildPage,
   deleteUnlinkedAncestorEdgePage,
@@ -47,8 +48,9 @@ export async function eraseIntakePage(
       UPDATE copyright_notice_email_intake_receipts
       SET erased_at = COALESCE(erased_at, CURRENT_TIMESTAMP)
       WHERE id = ${intakeId}`)
-    return { complete: false, erased: true }
   }
+  await retireCopyrightIntakeDeliveries(transaction, intakeId)
+  if (state.erased_at === null) return { complete: false, erased: true }
   let storage: Awaited<ReturnType<typeof eraseStorage>>
   try {
     storage = await eraseStorage(

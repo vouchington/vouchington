@@ -1,4 +1,6 @@
 import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql/types'
+import sql from 'sql-template-strings'
 
 // The scalar probe follows one receipt key. Case-owned deliveries do not depend on an intake.
 export const COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE = `(
@@ -26,4 +28,18 @@ export async function canDispatchCopyrightIntakeEmail(
     [intentId, leaseToken],
   )
   return rows.length === 1
+}
+
+/** Includes failed replies so a replay using a pre-erasure snapshot cannot reopen one. */
+export async function retireCopyrightIntakeDeliveries(
+  query: TransactionQuery,
+  intakeId: string,
+): Promise<void> {
+  await query(sql`/* retireCopyrightIntakeDeliveries */
+    UPDATE copyright_notice_delivery_work_items
+    SET intake_source_retired_at = CURRENT_TIMESTAMP
+    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}
+      AND delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information', 'email_intake_received')
+      AND state IN ('pending', 'claimed', 'failed')
+      AND intake_source_retired_at IS NULL`)
 }
