@@ -31,7 +31,8 @@ export async function searchRecentAutomodActions(
       markdown_preview, post_type, post_href, created_at, action_at, confidence_score,
       is_flagged, categories, model_output, current_state, feedback_label
     FROM filtered_actions
-    WHERE feedback_label IS NULL
+    WHERE true
+      AND feedback_label IS NULL
   `)
 
   if (cursor) {

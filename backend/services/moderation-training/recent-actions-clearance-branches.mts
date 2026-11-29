@@ -54,7 +54,7 @@ function clearanceRejectionFrom(communityId: string, windowHours: number) {
         FROM moderation_training_feedbacks mtf
         WHERE mtf.source_type = 'openai_omni' AND mtf.post_id = p.id
           AND mtf.event_type = 'automod_reviewed'
-          AND mtf.input_sha256 = version.content_sha256
+          AND mtf.input_sha256 IS NOT DISTINCT FROM version.content_sha256
         ORDER BY mtf.id DESC
         LIMIT 1
       ) latest_feedback ON true
@@ -118,7 +118,7 @@ function spamDetectionFrom(communityId: string, windowHours: number) {
         FROM moderation_training_feedbacks mtf
         WHERE mtf.source_type = 'spam_detection' AND mtf.post_id = p.id
           AND mtf.event_type = 'automod_reviewed'
-          AND mtf.input_sha256 = version.content_sha256
+          AND mtf.input_sha256 IS NOT DISTINCT FROM version.content_sha256
         ORDER BY mtf.id DESC
         LIMIT 1
       ) latest_feedback ON true

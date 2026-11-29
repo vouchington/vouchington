@@ -13,7 +13,7 @@ export function buildRecentAutomodActionsStatsQuery(
   const maxConfidence = options.maxConfidence ?? null
   const postType = options.postType ?? null
   const baseQuery = buildRecentAutomodActionsQuery(communityId, options)
-  const query = sql`/* searchRecentAutomodActions:stats */
+  return sql`/* searchRecentAutomodActions:stats */
     WITH filtered_actions AS (
       `.append(baseQuery).append(sql`
     ),
@@ -26,6 +26,8 @@ export function buildRecentAutomodActionsStatsQuery(
         mtf.post_id,
         mtf.agent_moderation_id,
         mtf.input_sha256,
+        p.post_type,
+        mod.slug AS moderator_slug,
         CASE
           WHEN mtf.source_type IN ('agent_moderation', 'community_prompt')
             AND NULLIF(am.results->>'confidence_score', '') ~ '^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$'
@@ -49,13 +51,8 @@ export function buildRecentAutomodActionsStatsQuery(
         LIMIT 1
       ) spam_disposition ON true
       LEFT JOIN agent_moderations am
-        ON am.id = mtf.agent_moderation_id AND am.post_id = mtf.post_id`)
-  // Gate moderator_agents join on agentSlug so generic stats plans skip moderator_agents when unset.
-  if (agentSlug !== null) {
-    query.append(sql`
-      LEFT JOIN moderator_agents mod ON mod.agent_id = am.agent_id`)
-  }
-  query.append(sql`
+        ON am.id = mtf.agent_moderation_id AND am.post_id = mtf.post_id
+      LEFT JOIN moderator_agents mod ON mod.agent_id = am.agent_id
       CROSS JOIN window_cutoff cutoff
       WHERE mtf.community_id = ${communityId}
         AND mtf.event_type = 'automod_reviewed'
@@ -66,13 +63,9 @@ export function buildRecentAutomodActionsStatsQuery(
           CASE WHEN date_trunc('milliseconds', cutoff.cutoff_at) < cutoff.cutoff_at
             THEN INTERVAL '1 millisecond' ELSE INTERVAL '0 milliseconds' END
         )
-        AND (${sourceType}::text IS NULL OR mtf.source_type = ${sourceType})
-        AND (${postType}::text IS NULL OR p.post_type::text = ${postType})`)
-  if (agentSlug !== null) {
-    query.append(sql`
-        AND mod.slug = ${agentSlug}`)
-  }
-  query.append(sql`
+        AND (${sourceType}::text IS NULL OR mtf.source_type::text = ${sourceType})
+        AND (${agentSlug}::text IS NULL OR mod.slug = ${agentSlug})
+        AND (${postType}::text IS NULL OR p.post_type::text = ${postType})
     ),
     historical_stats AS (
       SELECT COUNT(*) AS false_positive_count
@@ -96,5 +89,4 @@ export function buildRecentAutomodActionsStatsQuery(
       COUNT(*) FILTER (WHERE feedback_label = 'false_positive') + (SELECT false_positive_count FROM historical_stats) AS false_positive_count
     FROM filtered_actions
   `)
-  return query
 }
