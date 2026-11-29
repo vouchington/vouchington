@@ -103,20 +103,19 @@ export async function rearmNextPostBanEvasionEmbedding(
 export async function markEnqueuedPostBanEvasionEmbeddings(
   rows: Array<{ post_id: string; input_sha256: Buffer }>,
 ): Promise<void> {
-  const updates = sql``
-  rows.forEach((row, index) => {
-    if (index > 0) updates.append(sql`, `)
-    updates.append(sql`(${row.post_id}::uuid, ${row.input_sha256}::bytea)`)
-  })
+  const postIds = rows.map(row => row.post_id)
+  const inputSha256s = rows.map(row => row.input_sha256)
 
   await write(
     sql`/* markEnqueuedPostBanEvasionEmbeddings */
     UPDATE posts p
     SET ban_evasion_post_embedding_input_sha256 = enqueued.input_sha256
-    FROM (VALUES `.append(updates).append(sql`) AS enqueued(post_id, input_sha256)
+    FROM unnest(${postIds}::uuid[], ${inputSha256s}::bytea[]) AS enqueued(post_id, input_sha256)
     WHERE p.id = enqueued.post_id
+      -- Semantically redundant with p.id = enqueued.post_id; kept only to steer the planner onto posts_pkey.
+      AND p.id = ANY(${postIds}::uuid[])
       AND p.bedrock_nova_multimodal_v1_input_sha256 = enqueued.input_sha256
       AND p.bedrock_nova_multimodal_v1_content_sha256 = enqueued.input_sha256
-  `),
+  `,
   )
 }
