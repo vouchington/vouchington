@@ -20,10 +20,12 @@ export function useDispatchTierLanesHarness() {
     ownedHostnames = []
   })
 
-  function ownedUrlWindow(size: number) {
-    const historicalRangeMs = Date.UTC(2021, 0, 1) - Date.UTC(1971, 0, 1)
+  function ownedUrlWindow(size: number, options?: { earliestEpoch?: boolean }) {
+    const startMs = options?.earliestEpoch ? Date.UTC(1970, 0, 2) : Date.UTC(1971, 0, 1)
+    const endMs = options?.earliestEpoch ? Date.UTC(1970, 6, 1) : Date.UTC(2021, 0, 1)
+    const historicalRangeMs = endMs - startMs
     const time = new Date(
-      Date.UTC(1971, 0, 1) +
+      startMs +
         Number(
           BigInt(`0x${randomUUID().replaceAll('-', '').slice(0, 12)}`) % BigInt(historicalRangeMs),
         ),

@@ -43,6 +43,34 @@ export async function readTierLanePage(params: TierLaneQueryParams): Promise<Tie
   return rows
 }
 
+/** Bounded peek for due failing tier rows at the cap boundary after the healthy lane ends. */
+export async function peekTierFailingLane(params: {
+  tier: 1 | 2
+  upperId: string
+  cutoff: Date
+  rawLimit: number
+}): Promise<Array<{ id: string; due: boolean }>> {
+  const { tier, upperId, cutoff, rawLimit } = params
+  const statement = sql`/* dispatchTierCrawlUrls:peekFailing */ `.append(
+    buildTierWorkCandidates(tier === 1, upperId, rawLimit),
+  ).append(sql`
+      SELECT bw.url_id AS id, (due.url_id IS NOT NULL) AS due
+      FROM bounded_walk bw
+      LEFT JOIN LATERAL (
+        SELECT s.url_id
+        FROM url_crawl_states s
+        WHERE s.url_id = bw.url_id
+          AND s.last_fetch_failed_at IS NOT NULL
+          AND (s.last_fetch_succeeded_at IS NULL OR s.last_fetch_failed_at >= s.last_fetch_succeeded_at)
+          AND s.last_fetch_failed_at <= ${cutoff}::timestamptz
+        LIMIT 1
+      ) due ON TRUE
+      ORDER BY bw.url_id ASC
+    `)
+  const { rows } = await write<{ id: string; due: boolean }>(statement)
+  return rows
+}
+
 function buildTierLaneQuery(params: TierLaneQueryParams) {
   const { tier, lane, upperId, afterId, cutoff, rawLimit } = params
   const queryStatement = buildTierWorkCandidates(tier === 1, upperId, rawLimit, afterId)

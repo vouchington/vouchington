@@ -15,6 +15,9 @@ import {
 export type HostnameCrawlerRefreshCursor = { sweepStartedAt: string; afterId?: string }
 
 type CrawlerRefreshCandidateUrl = { id: string; url: string }
+type HealthyRefreshWalkRow =
+  | { id: string; url: string; eligible: true }
+  | { id: string; url: null; eligible: false }
 type HostnameCrawlerDetails = NonNullable<
   Awaited<ReturnType<typeof getUrlHostnameCrawlerDetailsById>>
 >
@@ -113,11 +116,17 @@ async function selectCrawlerRefreshUrlCandidates(
     }),
   )
   // Immediate retry selection must observe a reservation just written on the primary.
-  const { rows: healthyRows } = await write<CrawlerRefreshCandidateUrl>(
+  const { rows: healthyWalkRows } = await write<HealthyRefreshWalkRow>(
     healthyStatement,
     undefined,
     queryOptions,
   )
+  const healthyRows: CrawlerRefreshCandidateUrl[] = []
+  for (const row of healthyWalkRows) {
+    if (!row.eligible) continue
+    healthyRows.push({ id: row.id, url: row.url })
+    if (healthyRows.length >= boundedLimit) break
+  }
   if (healthyRows.length >= boundedLimit) return healthyRows
 
   const failingCutoff = new Date(nowMs - getFetchRetryIntervalMs())

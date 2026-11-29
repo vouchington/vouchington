@@ -14,47 +14,49 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 
 export async function runDispatchWorkPlanScenarios(): Promise<void> {
   const crawl = await prepareCrawlDispatchScale()
-  registerScenarioContract('dispatch-hostname-url-selectivity', {
-    seededRows: crawl.seededRows,
-    expectations: [
-      { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'] },
-      { kind: 'maxBitmapIndexRows', max: 1005 },
-      { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1005 },
-      { kind: 'maxProcessedRows', relation: 'urls', max: 1005 },
-      { kind: 'custom', name: 'dispatchUrlHostnameHealthy' },
-    ],
-  })
-  registerScenarioContract('dispatch-hostname-url-failing-selectivity', {
-    seededRows: crawl.seededRows,
-    expectations: [
-      { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'] },
-      { kind: 'maxBitmapIndexRows', max: 105 },
-      { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 105 },
-      { kind: 'maxProcessedRows', relation: 'urls', max: 105 },
-      { kind: 'custom', name: 'dispatchUrlHostnameFailing' },
-    ],
-  })
-  for (const [id, customName] of [
-    ['dispatch-tier1-url-selectivity', 'dispatchUrlTier1'],
-    ['dispatch-tier1-url-failing-selectivity', 'dispatchUrlTier1'],
-    ['dispatch-tier2-url-selectivity', 'dispatchUrlTier2'],
-    ['dispatch-tier2-url-failing-selectivity', 'dispatchUrlTier2'],
-  ] as const) {
-    registerScenarioContract(id, {
-      seededRows: crawl.seededRows,
-      expectations: [
-        { kind: 'usesIndexes', indexes: ['url_crawl_states_pkey', 'urls_pkey'] },
-        { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1100 },
-        { kind: 'maxProcessedRows', relation: 'urls', max: 60 },
-        { kind: 'custom', name: customName },
-      ],
-    })
-  }
   // Pin to production default batch_size (1000) so EXPLAIN gates do not drift with live Valkey config.
   const urlPageLimits: CrawlDispatchPageLimits = { batchSize: 1000, maxRows: 1000 }
   const referralPageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
   const tierCursor = { afterId: crawl.afterId, sweepStartedAt: crawl.sweepStartedAt }
+  let runError: Error | undefined
+  let cleanupError: Error | undefined
   try {
+    registerScenarioContract('dispatch-hostname-url-selectivity', {
+      seededRows: crawl.seededRows,
+      expectations: [
+        { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'] },
+        { kind: 'maxBitmapIndexRows', max: 1005 },
+        { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1005 },
+        { kind: 'maxProcessedRows', relation: 'urls', max: 1005 },
+        { kind: 'custom', name: 'dispatchUrlHostnameHealthy' },
+      ],
+    })
+    registerScenarioContract('dispatch-hostname-url-failing-selectivity', {
+      seededRows: crawl.seededRows,
+      expectations: [
+        { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'] },
+        { kind: 'maxBitmapIndexRows', max: 105 },
+        { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 105 },
+        { kind: 'maxProcessedRows', relation: 'urls', max: 105 },
+        { kind: 'custom', name: 'dispatchUrlHostnameFailing' },
+      ],
+    })
+    for (const [id, customName] of [
+      ['dispatch-tier1-url-selectivity', 'dispatchUrlTier1'],
+      ['dispatch-tier1-url-failing-selectivity', 'dispatchUrlTier1'],
+      ['dispatch-tier2-url-selectivity', 'dispatchUrlTier2'],
+      ['dispatch-tier2-url-failing-selectivity', 'dispatchUrlTier2'],
+    ] as const) {
+      registerScenarioContract(id, {
+        seededRows: crawl.seededRows,
+        expectations: [
+          { kind: 'usesIndexes', indexes: ['url_crawl_states_pkey', 'urls_pkey'] },
+          { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1100 },
+          { kind: 'maxProcessedRows', relation: 'urls', max: 60 },
+          { kind: 'custom', name: customName },
+        ],
+      })
+    }
     await runAndCapture(
       'dispatch-hostname-url-selectivity',
       async () => {
@@ -112,9 +114,21 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
         'dispatchTierCrawlUrls',
       )
     }
+  } catch (err) {
+    runError = err instanceof Error ? err : new Error(String(err))
   } finally {
-    await cleanupCrawlDispatchScale(crawl)
+    try {
+      await cleanupCrawlDispatchScale(crawl)
+    } catch (err) {
+      cleanupError = err instanceof Error ? err : new Error(String(err))
+    }
   }
+  if (runError !== undefined) {
+    if (cleanupError !== undefined)
+      console.error('cleanupCrawlDispatchScale failed after scenario error:', cleanupError)
+    throw runError
+  }
+  if (cleanupError !== undefined) throw cleanupError
 
   const referral = await prepareReferralCrawlScale()
   registerScenarioContract('dispatch-referral-crawl-due-selectivity', {

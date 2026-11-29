@@ -37,7 +37,7 @@ export async function recordCrawlError(params: {
     requestUrl,
     urlId,
   } = params
-  await lockRateLimitedHostname(error, hostname)
+  const hostnameRateLimitRecorded = await lockRateLimitedHostname(error, hostname)
   trackDnsFailure(error, hostname.id, dependencies.resolveDnsCanary)
   await trackNetworkReachability(error, hostname, requestUrl)
 
@@ -48,15 +48,19 @@ export async function recordCrawlError(params: {
     await updateCrawl(crawlId, urlId, {
       completed_at: new Date(),
       ...getCrawlErrorState(error),
+      preserveFailureStampOnRateLimit: !hostnameRateLimitRecorded,
     })
   }
 }
 
-async function lockRateLimitedHostname(error: unknown, hostname: CrawlHostnameRecord) {
-  if (!(error instanceof CrawlerRateLimitError)) return
+async function lockRateLimitedHostname(
+  error: unknown,
+  hostname: CrawlHostnameRecord,
+): Promise<boolean> {
+  if (!(error instanceof CrawlerRateLimitError)) return true
 
   const errorHostname = safeHostname(error.url)
-  if (errorHostname && errorHostname !== hostname.hostname) return
+  if (errorHostname && errorHostname !== hostname.hostname) return false
 
   const retryAfterMs = error.retryAfterMs ?? undefined
   const action = resolveFetchOutcomeAction({ kind: 'rate_limited' })
@@ -72,10 +76,13 @@ async function lockRateLimitedHostname(error: unknown, hostname: CrawlHostnameRe
   if (action.recordHostnameRateLimit) {
     try {
       await recordHostnameRateLimitUntil(hostname.id, lockMs)
+      return true
     } catch (err) {
       onError(err instanceof Error ? err : new Error(String(err)))
+      return false
     }
   }
+  return false
 }
 
 function trackDnsFailure(

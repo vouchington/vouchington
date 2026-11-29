@@ -4,7 +4,11 @@ import { getDateFromUuidv7, mintUuidv7 } from '@modules/utils'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { createTestPost } from '@voucha/test-helpers/entities/create-test-entities'
 import { insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
-import { setTestRobotsTxtCache } from '@voucha/test-helpers/entities/dispatch'
+import {
+  deleteTestRobotsTxtCache,
+  removeTestCrawlUrlJobs,
+  setTestRobotsTxtCache,
+} from '@voucha/test-helpers/entities/dispatch'
 import { insertTestPostRelatedUrlBatch } from '@voucha/test-helpers/entities/hostname-blocking'
 import {
   insertTestCrawlDispatchPlanUrls,
@@ -63,10 +67,14 @@ export async function prepareCrawlDispatchScale() {
     hostnameId: target.hostname.id,
     actorId: actor.id,
   })
-  const sweepStartedAt = ownedSweepAfter(
-    [target.id, ...tier1Ids, ...tier2Ids, ...nonTierDueHealthyIds, ...nonTierFreshFailingIds],
-    1,
-  )
+  const ownedUrlIds = [
+    target.id,
+    ...tier1Ids,
+    ...tier2Ids,
+    ...nonTierDueHealthyIds,
+    ...nonTierFreshFailingIds,
+  ]
+  const sweepStartedAt = ownedSweepAfter(ownedUrlIds, 1)
   const sweepMs = new Date(sweepStartedAt).getTime()
   await Promise.all([
     setTestCrawlDispatchPlanStates({
@@ -93,9 +101,12 @@ export async function prepareCrawlDispatchScale() {
   await analyzeTestCrawlDispatchPlanTables()
   const seededRows = await countCrawlDispatchCandidateRows()
   return {
+    actorId: actor.id,
+    hostname,
     hostnameId: target.hostname.id,
     unrelatedHostnameId: unrelated.hostname.id,
     postId: post.id,
+    ownedUrlIds,
     afterId: target.id,
     sweepStartedAt,
     seededRows,
@@ -104,14 +115,22 @@ export async function prepareCrawlDispatchScale() {
 
 /** Remove crawl-dispatch scale fixtures so later scenarios do not inherit skewed post-URL stats. */
 export async function cleanupCrawlDispatchScale(fixture: {
+  actorId: string
+  hostname: string
   hostnameId: string
   unrelatedHostnameId: string
   postId: string
+  ownedUrlIds: readonly string[]
 }): Promise<void> {
+  await removeTestCrawlUrlJobs(fixture.ownedUrlIds)
+  await deleteTestRobotsTxtCache(fixture.hostname)
   await write(
     `/* cleanupCrawlDispatchScale:relations */ DELETE FROM relation__post__related__url WHERE subject_id = $1::uuid`,
     [fixture.postId],
   )
+  await write(`/* cleanupCrawlDispatchScale:post */ DELETE FROM posts WHERE id = $1::uuid`, [
+    fixture.postId,
+  ])
   await write(
     `/* cleanupCrawlDispatchScale:urls */ DELETE FROM urls WHERE hostname_id = ANY($1::uuid[])`,
     [[fixture.hostnameId, fixture.unrelatedHostnameId]],
@@ -120,6 +139,9 @@ export async function cleanupCrawlDispatchScale(fixture: {
     `/* cleanupCrawlDispatchScale:hostnames */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])`,
     [[fixture.hostnameId, fixture.unrelatedHostnameId]],
   )
+  await write(`/* cleanupCrawlDispatchScale:actor */ DELETE FROM users WHERE id = $1::uuid`, [
+    fixture.actorId,
+  ])
   await write(
     `/* cleanupCrawlDispatchScale:vacuum */ VACUUM (ANALYZE) urls, url_crawl_states, url_hostnames, relation__post__related__url`,
   )

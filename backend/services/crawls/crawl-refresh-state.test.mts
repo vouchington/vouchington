@@ -90,22 +90,48 @@ describe('crawl refresh state', () => {
     })
   })
 
+  it('keeps the failure stamp on HTTP 429 when preserveFailureStampOnRateLimit is set', async () => {
+    const { urlId, crawlerId } = await createFixture()
+    const crawl = await createCrawl(urlId, crawlerId)
+    const completedAt = new Date(crawl.created_at.getTime() + 5_000)
+    await updateCrawl(crawl.id, urlId, {
+      completed_at: completedAt,
+      response_status_code: 429,
+      network_error: null,
+      preserveFailureStampOnRateLimit: true,
+    })
+    expect(await readTestCrawlRefreshState(urlId)).toEqual({
+      last_fetch_failed_at: completedAt,
+      last_fetch_succeeded_at: null,
+    })
+  })
+
   it.each([
-    { status: 200, completed: false, networkError: null },
-    { status: 301, completed: true, networkError: null },
-    { status: 302, completed: true, networkError: null },
-    { status: 307, completed: true, networkError: null },
-    { status: 308, completed: true, networkError: null },
-    { status: 404, completed: true, networkError: null },
-    { status: 500, completed: true, networkError: null },
-    { status: 200, completed: true, networkError: 'timeout' as const },
-    { status: 304, completed: true, networkError: 'dns' as const },
+    { status: 200, completed: false, networkError: null, expectedStamp: 'reservation' as const },
+    { status: 301, completed: true, networkError: null, expectedStamp: 'reservation' as const },
+    { status: 302, completed: true, networkError: null, expectedStamp: 'reservation' as const },
+    { status: 307, completed: true, networkError: null, expectedStamp: 'reservation' as const },
+    { status: 308, completed: true, networkError: null, expectedStamp: 'reservation' as const },
+    { status: 404, completed: true, networkError: null, expectedStamp: 'completed' as const },
+    { status: 500, completed: true, networkError: null, expectedStamp: 'completed' as const },
+    {
+      status: 200,
+      completed: true,
+      networkError: 'timeout' as const,
+      expectedStamp: 'completed' as const,
+    },
+    {
+      status: 304,
+      completed: true,
+      networkError: 'dns' as const,
+      expectedStamp: 'completed' as const,
+    },
   ])(
     'does not record success for $status, completed=$completed, error=$networkError',
-    async ({ status, completed, networkError }) => {
+    async ({ status, completed, networkError, expectedStamp }) => {
       const { urlId, crawlerId } = await createFixture()
       const crawl = await createCrawl(urlId, crawlerId)
-      const completedAt = new Date('2026-01-20T12:00:00Z')
+      const completedAt = new Date(crawl.created_at.getTime() + 5_000)
       await updateCrawl(crawl.id, urlId, {
         response_status_code: status,
         completed_at: completed ? completedAt : null,
@@ -113,7 +139,9 @@ describe('crawl refresh state', () => {
       })
       const state = await readTestCrawlRefreshState(urlId)
       expect(state.last_fetch_succeeded_at).toBeNull()
-      expect(state.last_fetch_failed_at).toEqual(crawl.created_at)
+      expect(state.last_fetch_failed_at).toEqual(
+        expectedStamp === 'completed' ? completedAt : crawl.created_at,
+      )
     },
   )
 

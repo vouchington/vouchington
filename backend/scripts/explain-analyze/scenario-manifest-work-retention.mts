@@ -70,6 +70,7 @@ export const RETENTION_WORK_SCENARIOS = [
   'crawler-boilerplate-candidates',
   'crawler-refresh-candidates',
   'crawler-refresh-backlog',
+  'crawler-refresh-tier-filtered',
   'crawler-refresh-attempt-write',
   'crawler-refresh-success-write',
   'copyright-review-target-breaches',

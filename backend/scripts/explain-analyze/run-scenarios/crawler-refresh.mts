@@ -5,6 +5,7 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 import { resolveSeedAnchor } from '../seed-data/seed-anchor.mts'
+import { runCrawlerRefreshTierFilteredScenario } from './crawler-refresh-tier-filtered.mts'
 import { runCrawlerRefreshWriteScenarios } from './crawler-refresh-writes.mts'
 
 const HOSTNAME_ID = seedUuid(0, '9d')
@@ -180,6 +181,7 @@ export async function runCrawlerRefreshScenario(): Promise<void> {
       undefined,
       'searchCrawlerRefreshFailingCandidatesByHostnameId',
     )
+    await runCrawlerRefreshTierFilteredScenario(HOSTNAME_ID)
     await runCrawlerRefreshWriteScenarios(HOSTNAME_ID, seedUuid(0, '9e'))
   } finally {
     await cleanupCrawlerRefreshScenario()

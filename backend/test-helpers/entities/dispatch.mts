@@ -5,6 +5,7 @@
 import { write } from '@data-stores/psql'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import sql from 'sql-template-strings'
+import { backgroundCpu } from '../../queues/background-cpu/queues.mts'
 
 const robotsTxtCache = new ValkeyCache({
   prefix: 'urls-domains-robots',
@@ -17,6 +18,23 @@ export async function setTestRobotsTxtCache(hostname: string, robotsTxt: string)
 
 export async function deleteTestRobotsTxtCache(...hostnames: string[]): Promise<void> {
   await robotsTxtCache.delete(...hostnames)
+}
+
+export async function removeTestCrawlUrlJobs(urlIds: readonly string[]): Promise<void> {
+  const owned = new Set(urlIds)
+  if (owned.size === 0) return
+  const jobs = await backgroundCpu.searchJobs({
+    name: 'crawl.crawl_url',
+    limit: owned.size + 1_000,
+  })
+  const matched = jobs.filter(job => {
+    const urlId = (job.data as { url_id?: unknown }).url_id
+    return typeof urlId === 'string' && owned.has(urlId)
+  })
+  const chunkSize = 50
+  for (let offset = 0; offset < matched.length; offset += chunkSize) {
+    await Promise.all(matched.slice(offset, offset + chunkSize).map(job => job.remove()))
+  }
 }
 
 /**
@@ -69,6 +87,26 @@ export async function createTestUserProfileLink(userId: string, urlId: string): 
     sql`/* createTestUserProfileLink */
     INSERT INTO user_profile_links (user_id, link_type, url_id)
     VALUES (${userId}, 'url', ${urlId})
+  `,
+  )
+}
+
+export async function deleteTestUserProfileLinksByUrlIds(urlIds: readonly string[]): Promise<void> {
+  if (urlIds.length === 0) return
+  await write(
+    sql`/* deleteTestUserProfileLinksByUrlIds */
+    DELETE FROM user_profile_links WHERE url_id = ANY(${urlIds}::uuid[])
+  `,
+  )
+}
+
+export async function deleteTestPostRelatedUrlsByPostIds(
+  postIds: readonly string[],
+): Promise<void> {
+  if (postIds.length === 0) return
+  await write(
+    sql`/* deleteTestPostRelatedUrlsByPostIds */
+    DELETE FROM relation__post__related__url WHERE subject_id = ANY(${postIds}::uuid[])
   `,
   )
 }

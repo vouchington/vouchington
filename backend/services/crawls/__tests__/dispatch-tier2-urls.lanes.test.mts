@@ -4,7 +4,9 @@ import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
 import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
 import { createEntityRelationWithElection, createTestPost } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { deleteTestPostRelatedUrlsByPostIds } from '@voucha/test-helpers/entities/dispatch'
 import { setTestCrawlRefreshState } from '@voucha/test-helpers/entities/crawl-refresh-state'
+import { setTestHostnameRateLimitedUntil } from '@voucha/test-helpers/entities/url-hostname-network-backoff'
 import { useDispatchTierLanesHarness } from '@voucha/test-helpers/services/crawls/dispatch-tier-lanes-harness'
 import { dispatchTier2CrawlUrls } from '../dispatch-tier-urls.mts'
 
@@ -140,10 +142,12 @@ describe('dispatch-tier2-urls two-lane scheduling', () => {
       { batchSize: 2, maxRows: 2 },
     )
     expect(first).toEqual({ count: 1, hasMore: true })
-    expect(cursors.at(-1)).toEqual({
+    expect(cursors.at(-1)).toMatchObject({
       sweepStartedAt: window.cursor.sweepStartedAt,
       lane: 'failing',
     })
+    const savedAfterId = cursors.at(-1)?.afterId
+    expect(savedAfterId === undefined || savedAfterId < dueFailing!.id).toBe(true)
     expect(await countJobs(dueHealthy!.id)).toBe(1)
     expect(await countJobs(dueFailing!.id)).toBe(0)
 
@@ -153,5 +157,84 @@ describe('dispatch-tier2-urls two-lane scheduling', () => {
     })
     expect(second).toEqual({ count: 1, hasMore: false })
     expect(await countJobs(dueFailing!.id)).toBe(1)
+  })
+
+  it('returns hasMore false when the cap-boundary failing peek finds no due failing Tier 2 rows', async () => {
+    const user = getUser()
+    const window = ownedUrlWindow(2, { earliestEpoch: true })
+    const hostname = `tier2-peek-empty-${randomUUID()}.localhost`
+    const urls = await Promise.all(
+      window.ids.map((id, i) => createTestUrl(hostname, `/t2pe/${i}`, id)),
+    )
+    const posts = await Promise.all(urls.map(() => createTestPost({ user })))
+    await Promise.all(
+      urls.map((u, i) => createEntityRelationWithElection(posts[i]!.id, u.id, user.id, 0)),
+    )
+    onTestFinished(() => deleteTestPostRelatedUrlsByPostIds(posts.map(p => p.id)))
+    const sweepMs = new Date(window.cursor.sweepStartedAt).getTime()
+    await Promise.all(
+      urls.map(u =>
+        setTestCrawlRefreshState(u.id, {
+          last_fetch_failed_at: null,
+          last_fetch_succeeded_at: new Date(sweepMs - 40 * 86_400_000),
+        }),
+      ),
+    )
+
+    const cursors: Array<{ lane?: string; afterId?: string }> = []
+    const result = await dispatchTier2CrawlUrls(
+      { ...window.cursor, lane: 'healthy' },
+      async next => {
+        cursors.push(next)
+      },
+      { batchSize: 2, maxRows: 2 },
+    )
+    expect(result).toEqual({ count: 2, hasMore: false })
+    expect(cursors.at(-1)?.lane).toBe('healthy')
+  })
+
+  it('advances past a rate-limited host holding more due Tier 2 rows than the read cap within a few runs', async () => {
+    const user = getUser()
+    const window = ownedUrlWindow(5)
+    const rateLimitedHost = `tier2-rl-front-${randomUUID()}.localhost`
+    const healthyHost = `tier2-healthy-behind-${randomUUID()}.localhost`
+    const blockedUrls = await Promise.all(
+      window.ids.slice(0, 3).map((id, i) => createTestUrl(rateLimitedHost, `/rl/${i}`, id)),
+    )
+    const healthyUrls = await Promise.all(
+      window.ids.slice(3).map((id, i) => createTestUrl(healthyHost, `/ok/${i}`, id)),
+    )
+    const allUrls = [...blockedUrls, ...healthyUrls]
+    const posts = await Promise.all(allUrls.map(() => createTestPost({ user })))
+    await Promise.all(
+      allUrls.map((u, i) => createEntityRelationWithElection(posts[i]!.id, u.id, user.id, 0)),
+    )
+    await setTestHostnameRateLimitedUntil(
+      blockedUrls[0]!.hostname.id,
+      new Date(Date.now() + 60_000),
+    )
+
+    let cursor: { sweepStartedAt: string; lane?: 'healthy' | 'failing'; afterId?: string } = {
+      ...window.cursor,
+      lane: 'healthy',
+    }
+    let totalDispatched = 0
+    for (let run = 0; run < 4 && totalDispatched < healthyUrls.length; run += 1) {
+      let saved = cursor
+      const res = await dispatchTier2CrawlUrls(
+        cursor,
+        async next => {
+          saved = next
+        },
+        { batchSize: 2, maxRows: 2 },
+      )
+      totalDispatched += res.count
+      cursor = saved
+      if (!res.hasMore) break
+    }
+
+    expect(totalDispatched).toBe(healthyUrls.length)
+    for (const u of blockedUrls) expect(await countJobs(u.id)).toBe(0)
+    for (const u of healthyUrls) expect(await countJobs(u.id)).toBe(1)
   })
 })

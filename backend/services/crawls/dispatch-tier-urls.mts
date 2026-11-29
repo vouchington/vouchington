@@ -7,7 +7,7 @@ import {
   type CrawlDispatchPageLimits,
 } from './work-limits.mts'
 import { enqueueBulkByHostname } from './dispatch-url-batches.mts'
-import { readTierLanePage } from './dispatch-tier-sql.mts'
+import { peekTierFailingLane, readTierLanePage } from './dispatch-tier-sql.mts'
 import type { CrawlDispatchLane, TierCrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 
 const TIER_1_AGE_DAYS = 7
@@ -106,17 +106,20 @@ async function dispatchTierCrawlUrls(
   }
 
   if (checkFailingAfterCap) {
-    const peekRows = await readTierLanePage({
+    const peekLimit = Math.min(resolved.batchSize, CRAWL_DISPATCH_BATCH_MAX)
+    const peekRows = await peekTierFailingLane({
       tier,
-      lane: 'failing',
       upperId,
       cutoff: failingCutoff,
-      rawLimit: 1,
+      rawLimit: peekLimit + 1,
     })
-    if (peekRows.length === 0) {
-      hasMore = false
-    } else {
+    const visible = peekRows.length > peekLimit ? peekRows.slice(0, peekLimit) : peekRows
+    if (visible.some(row => row.due)) {
       await saveProgress?.({ sweepStartedAt, lane: 'failing' })
+    } else if (peekRows.length > peekLimit) {
+      await saveProgress?.({ sweepStartedAt, lane: 'failing', afterId: visible.at(-1)!.id })
+    } else {
+      hasMore = false
     }
   }
 

@@ -197,4 +197,32 @@ describe('crawler refresh recency', () => {
     const atEightDays = await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 4)
     expect(atEightDays.map(row => row.id)).toEqual([tier1UrlId, plainUrlId])
   })
+
+  it('caps raw reads when many non-due tier rows sort ahead of a due URL', async () => {
+    const { hostnameId, urlIds, user } = await createFixture(21)
+    const nonDueTier1Ids = urlIds.slice(0, 20)
+    const duePlainUrlId = urlIds[20]!
+    const fiveDaysAgo = new Date(Date.now() - 5 * 86_400_000)
+    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000)
+    await Promise.all([
+      ...nonDueTier1Ids.map(urlId => createTestUserProfileLink(user.id, urlId)),
+      ...nonDueTier1Ids.map(urlId =>
+        setTestCrawlRefreshState(urlId, {
+          last_fetch_failed_at: null,
+          last_fetch_succeeded_at: fiveDaysAgo,
+        }),
+      ),
+      setTestCrawlRefreshState(duePlainUrlId, {
+        last_fetch_failed_at: null,
+        last_fetch_succeeded_at: twoDaysAgo,
+      }),
+    ])
+
+    // limit=3 caps the healthy raw walk at 5*3=15 rows, so 20 non-due Tier 1 rows ahead are not all scanned.
+    expect(await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 3)).toEqual([])
+    // limit=5 caps the healthy raw walk at 5*5=25 rows, skipping all 20 non-due Tier 1 rows to return the due URL.
+    expect(
+      (await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 5)).map(row => row.id),
+    ).toEqual([duePlainUrlId])
+  })
 })
