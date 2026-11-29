@@ -8,18 +8,24 @@ import { seedUuid } from './common.mts'
 
 const grantLimit = membershipAdditionalWorkMaxValues.outstanding_grants_per_user
 const grantStart = 705_000
+const heavyGrantStart = 706_000
+export const HEAVY_OUTSTANDING_GRANT_LIVE_COUNT = 500
 const catalogPrefix = 'explain-catalog-capacity-'
 const catalogProviders = ['stripe', 'apple_app_store', 'google_play', 'microsoft_store'] as const
 // Leave room in each selected context for the baseline catalog mapping.
 const mappingsPerProductContext = membershipAdditionalWorkMaxValues.active_provider_mappings - 1
 
-export async function seedOutstandingMembershipGrantCapacity() {
-  const userId = seedUuid(grantStart, '01')
-  const otherUserId = seedUuid(grantStart + 1, '01')
+async function seedOutstandingGrantFixture(
+  start: number,
+  usernamePrefix: string,
+  liveGrantCount: number,
+) {
+  const userId = seedUuid(start, '01')
+  const otherUserId = seedUuid(start + 1, '01')
   // Each excluded row sorts before the target grants, so omitting a filter displaces a valid ID.
-  const grants = Array.from({ length: grantLimit + 3 }, (_, index) => ({
-    id: seedUuid(grantStart + index, '3a'),
-    sourceId: seedUuid(grantStart + index, '33'),
+  const grants = Array.from({ length: liveGrantCount + 3 }, (_, index) => ({
+    id: seedUuid(start + index, '3a'),
+    sourceId: seedUuid(start + index, '33'),
     userId: index === 0 ? otherUserId : userId,
     revoked: index === 1,
     expired: index === 2,
@@ -27,7 +33,7 @@ export async function seedOutstandingMembershipGrantCapacity() {
   await using query = await beginTransaction()
   await query(sql`/* seedOutstandingGrantCapacity:users */
     INSERT INTO users (id, username)
-    VALUES (${userId}, 'explaincapacitygrantowner'), (${otherUserId}, 'explaincapacitygrantother')
+    VALUES (${userId}, ${`${usernamePrefix}owner`}), (${otherUserId}, ${`${usernamePrefix}other`})
     ON CONFLICT (id) DO NOTHING`)
   await query(sql`/* seedOutstandingGrantCapacity:sources */
     INSERT INTO membership_sources (id, user_id, source_kind)
@@ -62,7 +68,19 @@ export async function seedOutstandingMembershipGrantCapacity() {
   await write(
     '/* analyzeOutstandingGrantCapacity */ ANALYZE membership_grants, membership_source_states',
   )
-  return { userId, ids: grants.slice(3).map(grant => grant.id) }
+  return { userId, ids: grants.slice(3, 3 + grantLimit).map(grant => grant.id) }
+}
+
+export async function seedOutstandingMembershipGrantCapacity() {
+  return seedOutstandingGrantFixture(grantStart, 'explaincapacitygrant', grantLimit)
+}
+
+export async function seedHeavyOutstandingMembershipGrantCapacity() {
+  return seedOutstandingGrantFixture(
+    heavyGrantStart,
+    'explainheavygrant',
+    HEAVY_OUTSTANDING_GRANT_LIVE_COUNT,
+  )
 }
 
 export async function seedMembershipCatalogReadCapacity(): Promise<{
