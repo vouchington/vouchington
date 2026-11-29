@@ -119,15 +119,7 @@ export async function verifyOAuthClient(
   reviewed: OAuthClientVerificationReview,
 ): Promise<OAuthClientVerificationResult> {
   return runWithTransaction(undefined, async (query: TransactionQuery) => {
-    // lock-reason: prevents: stale before-state in the verification audit; writer: concurrent OAuth client verification or owner edits.
-    // Both client-verification prelocks can go once CI and production run PostgreSQL 18.6 or later.
-    // 18.6 fixes stale UPDATE RETURNING OLD values after a concurrent update on a table with a
-    // BEFORE UPDATE trigger. See https://www.postgresql.org/docs/18/release-18-6.html.
-    const { rows: previous } = await query<{ verified_at: Date | null }>(
-      '/* verifyOAuthClient:previous */ SELECT verified_at FROM oauth_clients WHERE id = $1 FOR UPDATE',
-      [id],
-    )
-    const { rows } = await query<AdminOAuthClientView>(
+    const { rows } = await query<AdminOAuthClientView & { previous_verified_at: Date | null }>(
       `/* verifyOAuthClient */ UPDATE oauth_clients
      SET verified_at = CURRENT_TIMESTAMP,
          verified_by_id = $2
@@ -137,18 +129,19 @@ export async function verifyOAuthClient(
        AND metadata_url IS NULL
        AND revoked_at IS NULL
      RETURNING id, client_id, client_name, client_type, redirect_uris, scopes::text[] AS scopes, owner_user_id,
-       verified_at, verified_by_id, created_at`,
+       verified_at, verified_by_id, created_at, OLD.verified_at AS previous_verified_at`,
       [id, currentUserId, reviewed.client_name, reviewed.redirect_uris],
     )
-    const client = rows[0]
-    if (client) {
+    const updated = rows[0]
+    if (updated) {
+      const { previous_verified_at, ...client } = updated
       await recordModeratorAction(
         currentUserId,
         {
           actionType: 'oauth_client_verify',
           oauthClientId: id,
           metadata: {
-            before: { verified_at: previous[0]?.verified_at ?? null },
+            before: { verified_at: previous_verified_at },
             after: {
               verified_at: client.verified_at,
               client_name: client.client_name,
@@ -171,19 +164,14 @@ export async function verifyOAuthClient(
 /** Clears verification. Returns false when no such client exists. */
 export async function unverifyOAuthClient(currentUserId: string, id: string): Promise<boolean> {
   return runWithTransaction(undefined, async (query: TransactionQuery) => {
-    // lock-reason: prevents: stale before-state in the unverification audit; writer: concurrent OAuth client verification or owner edits.
-    // Remove this prelock under the same PostgreSQL 18.6 rollout condition as verifyOAuthClient.
     const { rows } = await query<OAuthClientVerificationReview & { verified_at: Date | null }>(
-      '/* unverifyOAuthClient:previous */ SELECT client_name, redirect_uris, verified_at FROM oauth_clients WHERE id = $1 FOR UPDATE',
+      `/* unverifyOAuthClient */ UPDATE oauth_clients
+    SET verified_at = NULL, verified_by_id = NULL WHERE id = $1
+    RETURNING OLD.client_name, OLD.redirect_uris, OLD.verified_at`,
       [id],
     )
     const previous = rows[0]
     if (!previous) return false
-    await query(
-      `/* unverifyOAuthClient */ UPDATE oauth_clients
-    SET verified_at = NULL, verified_by_id = NULL WHERE id = $1`,
-      [id],
-    )
     await recordModeratorAction(
       currentUserId,
       {
