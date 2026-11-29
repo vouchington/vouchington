@@ -155,6 +155,7 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       tag: 'first',
       seededRows: recovery.seededRows,
       expectedIds: recovery.unassessedSubmissionIds.slice(0, PAGE_SIZE),
+      // Page 1 walks the assessed prefix until https://github.com/vouchington/vouchington/issues/6812 adds a partial index.
       maxSubmissions: 35_000,
       maxFormRows: 150,
     })
