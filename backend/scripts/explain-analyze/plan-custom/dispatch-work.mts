@@ -3,7 +3,9 @@ import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
 export type DispatchUrlCheckKind = 'hostname-healthy' | 'hostname-failing' | 'tier1' | 'tier2'
 
 const DISPATCH_URL_MAX_BUFFERS: Readonly<Record<DispatchUrlCheckKind, number>> = {
-  'hostname-healthy': 6_000,
+  // Full seeded CI corpus adds +1 B-tree level (~1,000 buffers across 1,001 exclusivity probes)
+  // vs an empty database (6,047 measured in CI for a 1,000-URL batch).
+  'hostname-healthy': 7_000,
   'hostname-failing': 1_200,
   tier1: 4_500,
   tier2: 4_800,
