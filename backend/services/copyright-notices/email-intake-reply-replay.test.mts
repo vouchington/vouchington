@@ -2,6 +2,7 @@ import { readTestCopyrightDeliveryAttempts } from '@voucha/test-helpers/copyrigh
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import {
+  makeTestCopyrightDeliverySourceUnavailable,
   readTestCopyrightDeliveryIntentReplayEvents,
   readTestCopyrightDeliveryIntentReplayFacts,
 } from '@voucha/test-helpers/data-stores/psql/copyright-email-intake-reply-replays'
@@ -15,6 +16,8 @@ import {
 } from '@voucha/test-helpers/services/copyright-notices/declined-email-intake'
 import { markCopyrightDeliveryIntentSent, prepareCopyrightEmailDelivery } from './index.mts'
 import { replayFailedCopyrightEmailIntakeReply } from './email-intake-reply-replay.mts'
+import { claimCopyrightDeliveryIntent } from './delivery-intents.mts'
+import { searchRecoverableCopyrightDeliveryIntentIds } from './delivery-intent-recovery.mts'
 
 async function createStaff(role = 'moderator') {
   const user = await createTestUser()
@@ -28,6 +31,45 @@ async function declineWithFailedReply() {
 }
 
 describe('replaying the failed reply to a declined email intake', () => {
+  it.each(['erased receipt', 'cleared pointer'] as const)(
+    'hides a pending delivery with a %s from recovery and claiming',
+    async cause => {
+      const declined = await declineTestCopyrightEmailIntake()
+      const search = () =>
+        searchRecoverableCopyrightDeliveryIntentIds({
+          channel: 'email',
+          ids: [declined.intentId],
+        })
+      expect((await search()).results).toEqual([declined.intentId])
+      const pending = await readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)
+
+      await makeTestCopyrightDeliverySourceUnavailable(declined.intakeId, cause)
+
+      expect((await search()).results).toEqual([])
+      await expect(claimCopyrightDeliveryIntent(declined.intentId)).resolves.toBeNull()
+      await expect(readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)).resolves.toEqual(
+        pending,
+      )
+    },
+  )
+
+  it('keeps the failed delivery record when erasure prevents a staff replay', async () => {
+    const declined = await declineWithFailedReply()
+    const staff = await createStaff()
+    const failed = await readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)
+    await makeTestCopyrightDeliverySourceUnavailable(declined.intakeId, 'erased receipt')
+
+    await expect(
+      replayFailedCopyrightEmailIntakeReply({ currentUser: staff, intakeId: declined.intakeId }),
+    ).resolves.toBeNull()
+    await expect(readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)).resolves.toEqual(
+      failed,
+    )
+    await expect(readTestCopyrightDeliveryIntentReplayEvents(declined.intentId)).resolves.toEqual(
+      [],
+    )
+  })
+
   it('resets it once, resends the exact stored text, and audits the staff actor', async () => {
     const declined = await declineTestCopyrightEmailIntake()
     const firstSend = await prepareCopyrightEmailDelivery(declined.intentId)

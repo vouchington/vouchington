@@ -452,6 +452,27 @@ not restore deleted evidence. Place a [preservation hold](#dmca-512h-subpoenas) 
 if new legal process requires it. Email intakes that were never linked to a case follow their own
 retention review.
 
+### Unlinked email source erasure
+
+The operational sweep considers unlinked email after its last activity crosses
+`copyright_unlinked_email_intake_days` (90 days by default). A current link, promoted review,
+pending delivery, or preservation hold can block admission. A committed erasure marker makes the
+source unavailable even while the raw pointer and private data still await physical cleanup.
+Intake-owned deliveries require an unerased receipt and live raw pointer to be recovered, claimed,
+or replayed. Case-owned deliveries follow the case's own delivery contract.
+
+The sweep deletes exclusive raw object versions, clears the pointer, and removes private parse and
+attachment data, disposable recommendation payloads, and unlinked thread data in bounded pages.
+Shared objects keep their other owners. Retained receipts identify the intake for deduplication and
+legal history. Reviews, decision rationales, legal delivery records, and linked-case ancestry
+remain under their existing retention rules. An encrypted outbound reply and recipient can remain
+as part of the legal delivery record, with replay eligibility determined by the live-source check.
+
+Thread routing uses ancestor edges already derived at admission. If a referenced intake is
+promoted before its waiting edges are projected, a later reply can still join the older notice
+through the stored graph. Existing links remain immutable. See the owner decisions in
+[vouchington/vouchington#5617](https://github.com/vouchington/vouchington/issues/5617).
+
 ## Data requests from email-only claimants
 
 A claimant who only emailed the designated-agent mailbox has no account, so no self-serve
