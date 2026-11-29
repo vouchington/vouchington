@@ -48,14 +48,16 @@ export async function readTestCopyrightDeliveryIntentReplayFacts(intentId: strin
   attempt_count: number
   failed_at: Date | null
   body_ciphertext: string | null
+  snapshot: Record<string, unknown>
 }> {
   const { rows } = await read<{
     state: string
     attempt_count: number
     failed_at: Date | null
     body_ciphertext: string | null
+    snapshot: Record<string, unknown>
   }>(sql`/* readTestCopyrightDeliveryIntentReplayFacts */
-    SELECT state, attempt_count, failed_at, body_ciphertext
+    SELECT state, attempt_count, failed_at, body_ciphertext, lease_token, leased_at, lease_expires_at
     FROM copyright_notice_delivery_work_items
     WHERE id = ${intentId}
   `)

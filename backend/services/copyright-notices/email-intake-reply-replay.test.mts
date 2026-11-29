@@ -1,6 +1,7 @@
 import { readTestCopyrightDeliveryAttempts } from '@voucha/test-helpers/copyright-attempt-history'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
+import { expireTestCopyrightDeliveryIntentClaim } from '@voucha/test-helpers/data-stores/psql/copyright-delivery-claims'
 import {
   makeTestCopyrightDeliverySourceUnavailable,
   readTestCopyrightDeliveryIntentReplayEvents,
@@ -49,6 +50,36 @@ describe('replaying the failed reply to a declined email intake', () => {
       await expect(claimCopyrightDeliveryIntent(declined.intentId)).resolves.toBeNull()
       await expect(readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)).resolves.toEqual(
         pending,
+      )
+    },
+  )
+
+  it.each([
+    ['erased receipt', 1],
+    ['erased receipt', 5],
+    ['cleared pointer', 1],
+    ['cleared pointer', 5],
+  ] as const)(
+    'leaves an expired claim with a %s and %i attempts unchanged',
+    async (cause, attempts) => {
+      const declined = await declineTestCopyrightEmailIntake()
+      const search = () =>
+        searchRecoverableCopyrightDeliveryIntentIds({
+          channel: 'email',
+          ids: [declined.intentId],
+        })
+      await claimCopyrightDeliveryIntent(declined.intentId)
+      await expireTestCopyrightDeliveryIntentClaim(declined.intentId, attempts)
+      expect((await search()).results).toEqual([declined.intentId])
+      const claimed = await readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)
+      expect(claimed).toMatchObject({ state: 'claimed', attempt_count: attempts, failed_at: null })
+
+      await makeTestCopyrightDeliverySourceUnavailable(declined.intakeId, cause)
+
+      expect((await search()).results).toEqual([])
+      await expect(claimCopyrightDeliveryIntent(declined.intentId)).resolves.toBeNull()
+      await expect(readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)).resolves.toEqual(
+        claimed,
       )
     },
   )
