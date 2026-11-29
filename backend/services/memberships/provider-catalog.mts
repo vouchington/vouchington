@@ -7,6 +7,12 @@ import type { MembershipBillingInterval, MembershipPlanSlug } from './types.mts'
 import type { MembershipPurchaseProvider } from './purchase-intents.mts'
 import { membershipAdditionalWorkMaxValues } from './work-limits.mts'
 
+// Match the PostgreSQL enum order in the membership lifecycle migration.
+const CATALOG_PLAN_ORDER = { plus: 0, pro: 1 } satisfies Record<MembershipPlanSlug, number>
+const CATALOG_INTERVAL_ORDER = { monthly: 0, yearly: 1 } satisfies Record<
+  MembershipBillingInterval,
+  number
+>
 const CATALOG_PROVIDERS = ['stripe', 'apple_app_store', 'google_play', 'microsoft_store'] as const
 
 type MembershipCatalogProviderReference = {
@@ -31,6 +37,7 @@ type CatalogRow = {
   id: string
   plan: MembershipPlanSlug
   interval: MembershipBillingInterval
+  mapping_id: string | null
   provider: MembershipPurchaseProvider | null
   environment: 'test' | 'production' | null
   application_id: string | null
@@ -46,12 +53,9 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
   const [stripe, apple, google, microsoft] = CATALOG_PROVIDERS.map(getMembershipProviderContext)
   const catalogRowLimit =
     4 * CATALOG_PROVIDERS.length * membershipAdditionalWorkMaxValues.active_provider_mappings
-  // selected_mappings's LIMIT 800 caps materialized output, not reads: its Sort still reads every
-  // active mapping in the selected contexts. The real read bound is Stripe's 50 per (context,
-  // product); Apple, Google and Microsoft currently have no writer and no cap yet.
-  // Provider order within each product relies on Append emitting active_products before
-  // selected_mappings and on selected_mappings keeping its (provider, application_id, mapping.id
-  // DESC) sort; avoiding an outer Sort keeps total Sort input at most 788 rows.
+  // The LIMIT derived from active_provider_mappings caps materialized output. The Sort reads
+  // every active mapping in the selected contexts. Stripe's per-context, per-product cap
+  // bounds its reads. Native providers have no catalog writers.
   const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
     WITH active_products AS MATERIALIZED (
       SELECT id, plan, billing_interval
@@ -60,7 +64,7 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
     ),
     selected_mappings AS MATERIALIZED (
       SELECT active_product.id, active_product.plan, active_product.billing_interval AS interval,
-        context.provider, context.environment, context.application_id,
+        mapping.id AS mapping_id, context.provider, context.environment, context.application_id,
         mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id, mapping.sku_id,
         mapping.price_minor_units, mapping.currency_code
       FROM membership_provider_contexts context
@@ -82,6 +86,7 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
       LIMIT ${catalogRowLimit}
     )
     SELECT product.id, product.plan, product.billing_interval AS interval,
+      NULL::UUID AS mapping_id,
       NULL::membership_provider_kinds AS provider,
       NULL::membership_provider_environments AS environment,
       NULL::TEXT AS application_id,
@@ -93,13 +98,23 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
       NULL::currency_codes AS currency_code
     FROM active_products product
     UNION ALL
-    SELECT id, plan, interval,
+    SELECT id, plan, interval, mapping_id,
       provider, environment, application_id,
       provider_product_id, base_plan_id, offer_id, sku_id,
       price_minor_units, currency_code
     FROM selected_mappings`)
   const products = new Map<string, MembershipCatalogProduct>()
-  for (const row of rows) {
+  const orderedRows = rows.toSorted((left, right) => {
+    const leftProvider = left.provider === null ? -1 : CATALOG_PROVIDERS.indexOf(left.provider)
+    const rightProvider = right.provider === null ? -1 : CATALOG_PROVIDERS.indexOf(right.provider)
+    const enumOrder =
+      CATALOG_PLAN_ORDER[left.plan] - CATALOG_PLAN_ORDER[right.plan] ||
+      CATALOG_INTERVAL_ORDER[left.interval] - CATALOG_INTERVAL_ORDER[right.interval] ||
+      leftProvider - rightProvider
+    if (enumOrder !== 0 || left.mapping_id === right.mapping_id) return enumOrder
+    return (left.mapping_id ?? '') < (right.mapping_id ?? '') ? 1 : -1
+  })
+  for (const row of orderedRows) {
     const product = products.get(row.id) ?? {
       id: row.id,
       plan: row.plan,
@@ -133,8 +148,5 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
     }
     products.set(row.id, { ...product, providers: [...product.providers, reference] })
   }
-  return [...products.values()].toSorted(
-    (left, right) =>
-      left.plan.localeCompare(right.plan) || left.interval.localeCompare(right.interval),
-  )
+  return [...products.values()]
 }
