@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
-import { assertMutableSortCursorIsCurrent } from '@services/moderation-reports/sort-sql'
+import { assertMutableSortCursorIsCurrent } from '@services/moderation-reports/cursor-sort-keys'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -49,11 +49,17 @@ export async function runModerationReportOrderCursorCapacity(): Promise<void> {
   try {
     const { id, report_rows, judgement_rows } = await seedCursorReport(targetUserId)
     registerScenarioContract(SCENARIO, {
-      // Main can scan each history once in addition to fetching the cursor report by ID.
-      // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7189010536
+      seededRows: {
+        moderation_reports: report_rows,
+        moderation_report_judgements: judgement_rows,
+      },
+      forbidSequentialScans: ['moderation_reports', 'moderation_report_judgements'],
+      // Fetch the cursor report by PK (1 row) plus the 7 pending reports on its target user via
+      // idx_moderation_reports__pending_reported_user_id, and 0 judgement rows via
+      // idx_moderation_report_judgements__user_id.
       expectations: [
-        { kind: 'maxProcessedRows', relation: 'moderation_reports', max: report_rows + 1 },
-        { kind: 'maxProcessedRows', relation: 'moderation_report_judgements', max: judgement_rows },
+        { kind: 'maxProcessedRows', relation: 'moderation_reports', max: 8 },
+        { kind: 'maxProcessedRows', relation: 'moderation_report_judgements', max: 0 },
       ],
     })
     await runAndCapture(
