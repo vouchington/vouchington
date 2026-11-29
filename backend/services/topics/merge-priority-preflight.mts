@@ -59,15 +59,15 @@ export async function processTopicMergePriorityPreflightPage(
     throw new RangeError('Topic merge priority cursor must set both page and row keys')
   }
   const singleKey = column === rowKey
-  const selectClause = `/* processTopicMergePriorityPreflightPage raw page */
-      SELECT p.${column} AS page_key, p.${rowKey} AS row_key,
+  const selectClause = `SELECT p.${column} AS page_key, p.${rowKey} AS row_key,
         ARRAY[${columns.map(endpoint => `p.${endpoint}`).join(', ')}] AS topic_ids
       FROM ${table} p`
   const orderByClause = `ORDER BY p.${column}${singleKey ? '' : `, p.${rowKey}`}`
   const { rows } =
     cursorPageKey === null
       ? await query<IncidentRow>(
-          `${selectClause}
+          `/* processTopicMergePriorityPreflightPage raw page first */
+      ${selectClause}
       WHERE p.${column} = ANY($1::uuid[])
       ${orderByClause}
       LIMIT $2::integer`,
@@ -75,7 +75,8 @@ export async function processTopicMergePriorityPreflightPage(
         )
       : singleKey
         ? await query<IncidentRow>(
-            `${selectClause}
+            `/* processTopicMergePriorityPreflightPage raw page single-key continuation */
+      ${selectClause}
       WHERE p.${column} = ANY($1::uuid[])
         AND p.${column} > $2::uuid
       ${orderByClause}
@@ -83,7 +84,8 @@ export async function processTopicMergePriorityPreflightPage(
             [participantIds, cursorPageKey, limit],
           )
         : await query<IncidentRow>(
-            `${selectClause}
+            `/* processTopicMergePriorityPreflightPage raw page composite continuation */
+      ${selectClause}
       WHERE p.${column} = ANY($1::uuid[])
         AND (p.${column}, p.${rowKey}) > ($2::uuid, $3::uuid)
       ${orderByClause}

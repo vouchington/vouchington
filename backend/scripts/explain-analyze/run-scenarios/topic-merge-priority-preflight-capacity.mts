@@ -125,6 +125,10 @@ export async function runTopicMergePriorityPreflightCapacity(options: {
       await query.rollback()
     },
     undefined,
-    'processTopicMergePriorityPreflightPage raw page',
+    [
+      'processTopicMergePriorityPreflightPage raw page first',
+      'processTopicMergePriorityPreflightPage raw page single-key continuation',
+      'processTopicMergePriorityPreflightPage raw page composite continuation',
+    ],
   )
 }
