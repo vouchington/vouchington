@@ -3,6 +3,7 @@ import { beginTransaction, write } from '@data-stores/psql'
 import { RSS_FEED_FETCH_MAX_ITEMS } from '@services/rss-feed-items/processing-limits'
 import { buildUpsertRssFeedItemsQuery } from '@services/rss-feed-items/upsert-content-query'
 import { rssFeedItemsWorkMaxValues } from '@services/rss-feed-items/work-limits'
+import { readTestRetainedRssIdentityIndexScans } from '@voucha/test-helpers/entities/retained-identities'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { contentHash, seedUuid } from '../seed-data/common.mts'
@@ -24,17 +25,31 @@ export async function runRssIngestCapacityScenario(): Promise<void> {
       scenario,
       async () => {
         await using query = await beginTransaction()
-        const { rows } = await query<{ previous_url_id: string | null }>(
+        const before = await readTestRetainedRssIdentityIndexScans(query)
+        const { rows } = await query<{ id: string; previous_url_id: string | null }>(
           statement.text,
           statement.values,
         )
-        assert.equal(rows.length, capacity)
+        assert.deepEqual(rows.map(row => row.id).toSorted(), ids.toSorted())
         assert.equal(rows.filter(row => row.previous_url_id !== null).length, existingCount)
+        const scans = (await readTestRetainedRssIdentityIndexScans(query)) - before
+        // Each root has a uniqueness probe, then either the insert FK check or the conflict lookup.
+        const maxScans = 2 * capacity
+        assert.ok(
+          scans <= maxScans,
+          `Retained RSS identity index scans ${scans} exceed ${maxScans}`,
+        )
         await query.rollback()
       },
       undefined,
       'upsertRssFeedItems',
-      { exactCapturedNames: ['upsertRssFeedItems'] },
+      {
+        exactCapturedNames: [
+          'readTestRetainedRssIdentityIndexScans',
+          'upsertRssFeedItems',
+          'readTestRetainedRssIdentityIndexScans',
+        ],
+      },
     )
   } finally {
     await write(
