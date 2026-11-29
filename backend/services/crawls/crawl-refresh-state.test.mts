@@ -23,6 +23,14 @@ async function createFixture() {
   return { urlId: url.id, crawlerId: crawler.id }
 }
 
+async function createStrictlyNewerCrawl(urlId: string, crawlerId: string, afterMs: number) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const crawl = await createCrawl(urlId, crawlerId)
+    if (crawl.created_at.getTime() > afterMs) return crawl
+  }
+  throw new Error('Expected a strictly newer crawl timestamp')
+}
+
 describe('crawl refresh state', () => {
   it('keeps URL reconciliation revisions unchanged when crawl markers advance', async () => {
     const { urlId, crawlerId } = await createFixture()
@@ -162,7 +170,7 @@ describe('crawl refresh state', () => {
   it('preserves newer reservations and newer completion timestamps under concurrent crawls', async () => {
     const { urlId, crawlerId } = await createFixture()
     const older = await createCrawl(urlId, crawlerId)
-    const newer = await createCrawl(urlId, crawlerId)
+    const newer = await createStrictlyNewerCrawl(urlId, crawlerId, older.created_at.getTime())
     const olderCompletion = new Date('2026-01-19T12:00:00Z')
     await updateCrawl(older.id, urlId, { completed_at: olderCompletion })
     // Older completion must NOT clear newer's in-flight reservation.
