@@ -1,5 +1,3 @@
-import { write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
 import { consumeCappedWalkPage } from './capped-walk-page.mts'
@@ -9,29 +7,11 @@ import {
   type CrawlDispatchPageLimits,
 } from './work-limits.mts'
 import { enqueueBulkByHostname } from './dispatch-url-batches.mts'
-import { buildTierLaneQuery } from './dispatch-tier-sql.mts'
+import { readTierLanePage } from './dispatch-tier-sql.mts'
 import type { CrawlDispatchLane, TierCrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 
 const TIER_1_AGE_DAYS = 7
 const TIER_2_AGE_DAYS = 30
-
-type EligibleTierLaneRow = {
-  id: string
-  eligible: true
-  hostname_id: string
-  hostname: string
-  requests_per_second_limit: number | null
-}
-
-type IneligibleTierLaneRow = {
-  id: string
-  eligible: false
-  hostname_id: null
-  hostname: null
-  requests_per_second_limit: null
-}
-
-type TierLaneRow = EligibleTierLaneRow | IneligibleTierLaneRow
 
 /**
  * Dispatch Tier 1 URLs for crawling (every 7 days).
@@ -83,19 +63,16 @@ async function dispatchTierCrawlUrls(
     const remainingRaw = resolved.maxRows - totalRawRead
     const batchLimit = Math.min(resolved.batchSize, resolved.maxRows - totalDispatched)
     const rawLimit = Math.min(batchLimit * 2, remainingRaw, CRAWL_DISPATCH_BATCH_MAX)
-    const queryStatement = buildTierLaneQuery({
+    const pageParams = {
       tier,
       lane,
       upperId,
       afterId,
       cutoff: lane === 'healthy' ? healthyCutoff : failingCutoff,
       rawLimit: rawLimit + 1,
-    })
-
-    const statement = sql`/* dispatchTierCrawlUrls */ `.append(queryStatement)
-    // Read the writer so in-flight crawl reservations are visible immediately.
+    }
     // no-mistakes-disable-next-line query-reached-per-item: bounded by max_rows_per_run visible rows across the two lanes; each page depends on the previous page's cursor and enqueue.
-    const { rows } = await write<TierLaneRow>(statement) // oxlint-disable-line no-await-in-loop -- each page advances the retained lane cursor after its enqueue succeeds
+    const rows = await readTierLanePage(pageParams) // oxlint-disable-line no-await-in-loop -- each page advances the retained lane cursor after its enqueue succeeds
 
     const page = consumeCappedWalkPage(rows, batchLimit, rawLimit)
     if (page.dispatched.length > 0) {
@@ -129,18 +106,14 @@ async function dispatchTierCrawlUrls(
   }
 
   if (checkFailingAfterCap) {
-    const peek = await write<TierLaneRow>(
-      sql`/* dispatchTierCrawlUrls */ `.append(
-        buildTierLaneQuery({
-          tier,
-          lane: 'failing',
-          upperId,
-          cutoff: failingCutoff,
-          rawLimit: 1,
-        }),
-      ),
-    )
-    if (peek.rows.length === 0) {
+    const peekRows = await readTierLanePage({
+      tier,
+      lane: 'failing',
+      upperId,
+      cutoff: failingCutoff,
+      rawLimit: 1,
+    })
+    if (peekRows.length === 0) {
       hasMore = false
     } else {
       await saveProgress?.({ sweepStartedAt, lane: 'failing' })

@@ -101,6 +101,7 @@ export const updateCrawl = async (
           OR (
             (
               updated.network_error IS NOT NULL
+              OR updated.response_status_code IS NULL
               OR (
                 NOT (updated.response_status_code BETWEEN 200 AND 299)
                 AND updated.response_status_code NOT IN (301, 302, 303, 304, 307, 308, 429)

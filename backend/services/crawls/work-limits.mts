@@ -39,13 +39,14 @@ export type CrawlDispatchPageLimits = {
   maxRows: number
 }
 
+export const CRAWL_DISPATCH_DEFAULT_BATCH_SIZE = 1000
 export const CRAWL_DISPATCH_BATCH_MAX = 5000
 const crawlDispatchRowsMax = 100000
 
 export function getCrawlDispatchLimits(): CrawlDispatchPageLimits {
   return {
     batchSize: getBoundedPositiveIntegerField(crawlDispatchConfig, 'batch_size', {
-      defaultValue: 1000,
+      defaultValue: CRAWL_DISPATCH_DEFAULT_BATCH_SIZE,
       maxValue: CRAWL_DISPATCH_BATCH_MAX,
     }),
     maxRows: getBoundedPositiveIntegerField(crawlDispatchConfig, 'max_rows_per_run', {

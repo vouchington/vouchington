@@ -1,3 +1,4 @@
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   getEntityRelationUrlTables,
@@ -8,14 +9,41 @@ import type { CrawlDispatchLane } from '@queues/crawl-dispatch/types'
 import { HTML_CRAWL_EXCLUSIVITY_SQL } from './html-crawl-eligibility-sql.mts'
 import { CRAWL_DISPATCH_BATCH_MAX } from './work-limits.mts'
 
-export function buildTierLaneQuery(params: {
+type EligibleTierLaneRow = {
+  id: string
+  eligible: true
+  hostname_id: string
+  hostname: string
+  requests_per_second_limit: number | null
+}
+
+type IneligibleTierLaneRow = {
+  id: string
+  eligible: false
+  hostname_id: null
+  hostname: null
+  requests_per_second_limit: null
+}
+
+type TierLaneRow = EligibleTierLaneRow | IneligibleTierLaneRow
+
+type TierLaneQueryParams = {
   tier: 1 | 2
   lane: CrawlDispatchLane
   upperId: string
   afterId?: string
   cutoff: Date
   rawLimit: number
-}) {
+}
+
+/** Read one bounded tier lane page from the primary so in-flight reservations are visible immediately. */
+export async function readTierLanePage(params: TierLaneQueryParams): Promise<TierLaneRow[]> {
+  const statement = sql`/* dispatchTierCrawlUrls */ `.append(buildTierLaneQuery(params))
+  const { rows } = await write<TierLaneRow>(statement)
+  return rows
+}
+
+function buildTierLaneQuery(params: TierLaneQueryParams) {
   const { tier, lane, upperId, afterId, cutoff, rawLimit } = params
   const queryStatement = buildTierWorkCandidates(tier === 1, upperId, rawLimit, afterId)
   queryStatement.append(sql`

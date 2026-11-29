@@ -1,6 +1,9 @@
 import { dispatchCrawlUrlsPerHostname } from '@services/crawls/dispatch-per-hostname'
 import { dispatchTier1CrawlUrls, dispatchTier2CrawlUrls } from '@services/crawls/dispatch-tier-urls'
-import { getCrawlDispatchLimits, type CrawlDispatchPageLimits } from '@services/crawls/work-limits'
+import {
+  CRAWL_DISPATCH_DEFAULT_BATCH_SIZE,
+  type CrawlDispatchPageLimits,
+} from '@services/crawls/work-limits'
 import { dispatchReferralLinkCrawls } from '@services/crawler-referral-links/dispatch'
 import { dispatchUnfurlReferralLinks } from '@services/referral-link-unfurl/dispatch'
 import {
@@ -49,12 +52,10 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
       ],
     })
   }
-  // Match production batch_size (1000) in one bounded page so EXPLAIN gates cover real batch sizes
-  // rather than a 1-row probe, while still avoiding mid-run DynamicConfig Valkey drift.
-  const prodBatchSize = getCrawlDispatchLimits().batchSize
+  // Pin to production default batch_size (1000) so EXPLAIN gates do not drift with live Valkey config.
   const urlPageLimits: CrawlDispatchPageLimits = {
-    batchSize: prodBatchSize,
-    maxRows: prodBatchSize,
+    batchSize: CRAWL_DISPATCH_DEFAULT_BATCH_SIZE,
+    maxRows: CRAWL_DISPATCH_DEFAULT_BATCH_SIZE,
   }
   const referralPageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
   const tierCursor = { afterId: crawl.afterId, sweepStartedAt: crawl.sweepStartedAt }
@@ -67,7 +68,7 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
         undefined,
         urlPageLimits,
       )
-      if (dispatched.count !== prodBatchSize)
+      if (dispatched.count !== CRAWL_DISPATCH_DEFAULT_BATCH_SIZE)
         throw new Error(`Missing hostname healthy crawl candidates (count ${dispatched.count})`)
     },
     undefined,
@@ -88,62 +89,23 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
     undefined,
     'dispatchCrawlUrlsPerHostname',
   )
-  await runAndCapture(
-    'dispatch-tier1-url-selectivity',
-    async () => {
-      const dispatched = await dispatchTier1CrawlUrls(
-        { ...tierCursor, lane: 'healthy' },
-        undefined,
-        urlPageLimits,
-      )
-      if (dispatched.count !== 50)
-        throw new Error(`Missing Tier 1 healthy crawl candidates (count ${dispatched.count})`)
-    },
-    undefined,
-    'dispatchTierCrawlUrls',
-  )
-  await runAndCapture(
-    'dispatch-tier1-url-failing-selectivity',
-    async () => {
-      const dispatched = await dispatchTier1CrawlUrls(
-        { ...tierCursor, lane: 'failing' },
-        undefined,
-        urlPageLimits,
-      )
-      if (dispatched.count !== 50)
-        throw new Error(`Missing Tier 1 failing crawl candidates (count ${dispatched.count})`)
-    },
-    undefined,
-    'dispatchTierCrawlUrls',
-  )
-  await runAndCapture(
-    'dispatch-tier2-url-selectivity',
-    async () => {
-      const dispatched = await dispatchTier2CrawlUrls(
-        { ...tierCursor, lane: 'healthy' },
-        undefined,
-        urlPageLimits,
-      )
-      if (dispatched.count !== 50)
-        throw new Error(`Missing Tier 2 healthy crawl candidates (count ${dispatched.count})`)
-    },
-    undefined,
-    'dispatchTierCrawlUrls',
-  )
-  await runAndCapture(
-    'dispatch-tier2-url-failing-selectivity',
-    async () => {
-      const dispatched = await dispatchTier2CrawlUrls(
-        { ...tierCursor, lane: 'failing' },
-        undefined,
-        urlPageLimits,
-      )
-      if (dispatched.count !== 50)
-        throw new Error(`Missing Tier 2 failing crawl candidates (count ${dispatched.count})`)
-    },
-    undefined,
-    'dispatchTierCrawlUrls',
-  )
+  for (const [id, fn, lane, label] of [
+    ['dispatch-tier1-url-selectivity', dispatchTier1CrawlUrls, 'healthy', 'Tier 1 healthy'],
+    ['dispatch-tier1-url-failing-selectivity', dispatchTier1CrawlUrls, 'failing', 'Tier 1 failing'],
+    ['dispatch-tier2-url-selectivity', dispatchTier2CrawlUrls, 'healthy', 'Tier 2 healthy'],
+    ['dispatch-tier2-url-failing-selectivity', dispatchTier2CrawlUrls, 'failing', 'Tier 2 failing'],
+  ] as const) {
+    await runAndCapture(
+      id,
+      async () => {
+        const dispatched = await fn({ ...tierCursor, lane }, undefined, urlPageLimits)
+        if (dispatched.count !== 50)
+          throw new Error(`Missing ${label} crawl candidates (count ${dispatched.count})`)
+      },
+      undefined,
+      'dispatchTierCrawlUrls',
+    )
+  }
 
   const referral = await prepareReferralCrawlScale()
   registerScenarioContract('dispatch-referral-crawl-due-selectivity', {

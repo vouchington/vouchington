@@ -7,6 +7,7 @@ import { BACKGROUND_CPU_QUEUE_NAME as CRAWL_URLS_QUEUE_NAME } from '@queues/back
 import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
 import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
 import { insertTestUrl, insertTestUrlHostname } from '@voucha/test-helpers'
+import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { handleCrawlerProcessorError } from '../processors/outcomes.mts'
 
 vi.hoisted(() => {
@@ -27,12 +28,10 @@ describe('crawler rate-limit handling with real GlideMQ', () => {
       CRAWL_URLS_QUEUE_NAME,
       async (_job: Job) => {
         processedCount += 1
-        const result = await handleCrawlerProcessorError(
+        return handleCrawlerProcessorError(
           urlId,
           new CrawlerRateLimitError(url, 429, 10, RETRY_AFTER_MS),
         )
-        completed.resolve(result)
-        return result
       },
       {
         connection: workerQueueConnection,
@@ -41,17 +40,24 @@ describe('crawler rate-limit handling with real GlideMQ', () => {
         blockTimeout: 1000,
       },
     )
+    const onCompleted = (job: Job, returnvalue: unknown) => {
+      if ((job.data as { url_id?: string } | undefined)?.url_id === urlId) {
+        completed.resolve(returnvalue)
+      }
+    }
+    worker.on('completed', onCompleted)
     try {
       await worker.waitUntilReady()
 
       await enqueueBulkCrawlUrls([{ urlId }])
-      const result = await completed.promise
+      const result = await waitForRealGlideEvent(completed.promise, 'rate-limited crawl completion')
       expect(result).toEqual({ rate_limited: true })
       expect(processedCount).toBe(1)
       const jobs = await crawlUrls.searchJobs({ name: 'crawl.crawl_url', data: { url_id: urlId } })
       expect(jobs).toHaveLength(1)
       expect(jobs[0]?.opts.deduplication?.id).toBe(`crawl.crawl_url__${urlId}`)
     } finally {
+      worker.off('completed', onCompleted)
       await worker.close(true)
       await crawlUrls.obliterate({ force: true })
       await crawlUrls.close()
