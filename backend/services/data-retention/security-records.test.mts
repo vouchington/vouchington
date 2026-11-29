@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { beginTransaction, createTestUser } from '@voucha/test-helpers'
@@ -8,7 +8,20 @@ import {
 } from '@voucha/test-helpers/copyright-mcp-audit'
 import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
-import { withTestRationaleRetentionPosition } from '@voucha/test-helpers/security-retention'
+import {
+  positionTestGithubFriendRetentionCursor,
+  withTestRationaleRetentionPosition,
+} from '@voucha/test-helpers/security-retention'
+import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { createExactRetentionWindow } from '@voucha/test-helpers/retention-window'
+import {
+  insertTestGithubFriend,
+  testGithubFriendExists,
+} from '@voucha/test-helpers/entities/oauth-account-retention'
+import {
+  connectTestOAuthAccount,
+  insertTestOAuthAccount,
+} from '@voucha/test-helpers/entities/oauth-accounts'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import {
   createTestPendingOAuthAuthorization,
@@ -47,6 +60,7 @@ import {
 import { cleanupSecurityRecords } from './cleanup-security-records.mts'
 import { cleanupSecuritySourcePageInTransaction } from './security-record-page.mts'
 import { SOURCES, sourcePlan } from './security-record-plans.mts'
+import { persistGithubFriendPage } from '../oauth-github/friends-persistence.mts'
 
 describe('security record cleanup', () => {
   it('records concurrent first grants without upgrading shared client locks', async () => {
@@ -80,11 +94,57 @@ describe('security record cleanup', () => {
     expect(await testSecurityRetentionCursorAt(query, blockedRevokedAt)).toBe(true)
     expect(await cleanupSecuritySourcePageInTransaction(query, 'oauth_grants', 1, now)).toEqual({
       deleted: 1,
+      hasMore: true,
+    })
+    expect(await cleanupSecuritySourcePageInTransaction(query, 'oauth_grants', 1, now)).toEqual({
+      deleted: 0,
       hasMore: false,
     })
     expect(await testOAuthGrantExists(query, blockedId)).toBe(true)
     expect(await testOAuthGrantExists(query, deletableId)).toBe(false)
     // The transaction rolls back both fixture rows and its temporary cursor position.
+  })
+
+  it('keeps a friend observation refreshed after selection and deletes the still-expired edge', async () => {
+    const user = await createTestUserDirect()
+    const providerId = randomUUID()
+    const { account_id: accountId } = await insertTestOAuthAccount('github', providerId)
+    if (!accountId) throw new Error('GitHub account ID missing')
+    await connectTestOAuthAccount('github', user.id, providerId)
+    const { aged, now } = createExactRetentionWindow(90)
+    const refreshedProviderId = randomUUID()
+    const [refreshedId, expiredId] = await Promise.all([
+      insertTestGithubFriend(accountId, refreshedProviderId, aged),
+      insertTestGithubFriend(accountId, randomUUID(), aged),
+    ])
+    const restore = beforePostgresTransactionQueryForTest(
+      'deleteSecurityRetentionPage:github_friends',
+      ([ids]) => Array.isArray(ids) && ids.includes(refreshedId),
+      async () => {
+        expect(
+          await persistGithubFriendPage(
+            accountId,
+            user.id,
+            [refreshedProviderId],
+            now.toISOString(),
+          ),
+        ).toBe(true)
+      },
+    )
+    try {
+      await using query = await beginTransaction()
+      await positionTestGithubFriendRetentionCursor(query, aged)
+      expect(await cleanupSecuritySourcePageInTransaction(query, 'github_friends', 2, now)).toEqual(
+        {
+          deleted: 1,
+          hasMore: false,
+        },
+      )
+      expect(await testGithubFriendExists(refreshedId, query)).toBe(true)
+      expect(await testGithubFriendExists(expiredId, query)).toBe(false)
+    } finally {
+      restore()
+    }
   })
 
   it('does not cascade a never-granted client into pending consent requests', async () => {

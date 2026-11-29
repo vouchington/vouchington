@@ -36,16 +36,16 @@ export async function cleanupSecuritySourcePageInTransaction(
     ? '($2::uuid IS NULL OR target.id > $2::uuid)'
     : `($2::timestamptz IS NULL OR (${plan.keyAt}, target.id) > ($2::timestamptz, $3::uuid))`
   const order = idKeyed ? 'target.id' : `${plan.keyAt}, target.id`
-  // Every prepared-statement parameter must occur in its branch's SQL. Supplying the timestamp
-  // cursor to an id-keyed page leaves $1/$2 untyped and PostgreSQL rejects the statement.
-  const pageParameters: unknown[] = idKeyed
-    ? [cutoffId, cursor.cursor_id, batchSize + 1]
-    : [plan.cutoffAt, cursor.cursor_at, cursor.cursor_id, batchSize + 1]
-  const limitParameter = idKeyed ? '$3::integer' : '$4::integer'
   const needsAccountLocks =
     source === 'copyright_rationales_attempts' ||
     source === 'oauth_events' ||
     source === 'oauth_native_mints'
+  const lockPage = !needsAccountLocks && !plan.recheckCutoffOnDelete
+  const pageLimit = lockPage ? batchSize : batchSize + 1
+  const pageParameters: unknown[] = idKeyed
+    ? [cutoffId, cursor.cursor_id, pageLimit]
+    : [plan.cutoffAt, cursor.cursor_at, cursor.cursor_id, pageLimit]
+  const limitParameter = idKeyed ? '$3::integer' : '$4::integer'
   // lock-reason: prevents: cascading new OAuth client authorizations outside the guarded cleanup page; writer: OAuth authorization admission.
   const page = await query<{ id: string; key_at: string }>(
     `/* listSecurityRetentionPage:${source} */
@@ -53,7 +53,7 @@ export async function cleanupSecuritySourcePageInTransaction(
      FROM ${plan.table} target
      WHERE ${plan.predicate} AND ${keyset}
      ORDER BY ${order} LIMIT ${limitParameter}
-     ${needsAccountLocks ? '' : 'FOR UPDATE OF target SKIP LOCKED'}`,
+     ${lockPage ? 'FOR UPDATE OF target SKIP LOCKED' : ''}`,
     pageParameters,
   )
   const scanned = page.rows.slice(0, batchSize)
@@ -94,16 +94,21 @@ export async function cleanupSecuritySourcePageInTransaction(
   let deleted = 0
   if (selected.length > 0) {
     const deleteParameters: unknown[] = [selected.map(row => row.id)]
-    if (plan.deletePredicateUsesCutoff) deleteParameters.push(plan.cutoffAt)
+    if (plan.deletePredicateUsesCutoff || plan.recheckCutoffOnDelete)
+      deleteParameters.push(plan.cutoffAt)
+    const deletePredicate = plan.recheckCutoffOnDelete
+      ? `${plan.keyAt} < $2::timestamptz`
+      : (plan.deletePredicate ?? 'TRUE')
     const result = await query(
       `/* deleteSecurityRetentionPage:${source} */
        DELETE FROM ${plan.table} target
-       WHERE target.id = ANY($1::uuid[]) AND ${plan.deletePredicate ?? 'TRUE'}`,
+       WHERE target.id = ANY($1::uuid[]) AND ${deletePredicate}`,
       deleteParameters,
     )
     deleted = result.rowCount ?? 0
   }
-  const hasMore = page.rows.length > batchSize
+  // ast-grep-ignore: pagination-no-exact-limit-has-next -- this sweep can confirm a full locked page with an empty continuation instead of locking a lookahead row.
+  const hasMore = page.rows.length === pageLimit
   const last = hasMore ? scanned.at(-1)! : null
   await query(
     `/* checkpointSecurityRetentionCursor */

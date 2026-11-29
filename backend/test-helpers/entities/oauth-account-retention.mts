@@ -1,4 +1,4 @@
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 import { v7 as uuidv7 } from 'uuid'
 import { getOAuthTableConfig, type OAuthProvider } from './_oauth-config-support.mts'
 
@@ -116,8 +116,11 @@ export async function observeGithubFriendBeforeQueuedUnlink(
   }
 }
 
-export async function testGithubFriendExists(id: string): Promise<boolean> {
-  const { rows } = await read(
+export async function testGithubFriendExists(
+  id: string,
+  query: QueryExecutor = read,
+): Promise<boolean> {
+  const { rows } = await query(
     `/* testGithubFriendExists */ SELECT 1 FROM github_friends WHERE id = $1`,
     [id],
   )
