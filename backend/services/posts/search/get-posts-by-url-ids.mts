@@ -29,11 +29,15 @@ export async function getPostIdsByUrlIds(
   const linkPostEligibility = sql`posts.post_type = 'link' AND `.append(eligibilityFilter)
 
   const query = sql`/* getPostIdsByUrlIds */
-    WITH canonical_aliases AS (
+    WITH requested_urls AS MATERIALIZED (
       SELECT id AS origin_url_id, canonical_url_id
       FROM urls
       WHERE id = ANY(${urlIds}::uuid[])
-        AND canonical_url_id IS NOT NULL
+    ),
+    canonical_aliases AS (
+      SELECT origin_url_id, canonical_url_id
+      FROM requested_urls
+      WHERE canonical_url_id IS NOT NULL
     ),
     canonical_urls AS (
       SELECT DISTINCT input.id AS origin_url_id, input.id
