@@ -28,6 +28,7 @@ export async function getCrawlHostnameCandidates(
   const sweepStartedAt = new Date(cursor.sweepStartedAt)
   const failingCutoff = new Date(sweepStartedAt.getTime() - getFetchRetryIntervalMs())
   // Probe each candidate hostname's failing lane until the first HTML-eligible URL.
+  // Read at most one URL for has_url so the generic plan cannot hash the URL table.
   const statement = sql`/* dispatchCrawlHostnames */
     SELECT id,
       (uh.crawl_swept_at IS NULL OR uh.crawl_swept_at < ${cursor.sweepStartedAt}::timestamptz
@@ -42,7 +43,7 @@ export async function getCrawlHostnameCandidates(
     HTML_CRAWL_EXCLUSIVITY_SQL,
   ).append(sql`
           LIMIT 1) IS TRUE) AS is_due,
-      EXISTS (SELECT 1 FROM urls WHERE urls.hostname_id = uh.id) AS has_url
+      (SELECT TRUE FROM urls WHERE urls.hostname_id = uh.id LIMIT 1) IS TRUE AS has_url
     FROM url_hostnames uh
     WHERE uh.is_crawlable AND NOT uh.is_blocked
       AND (uh.network_backoff_ends_at IS NULL

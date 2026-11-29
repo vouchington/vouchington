@@ -70,6 +70,7 @@ export async function withHostnameFailingWakeupFixture(
     await analyzeFailingWakeupTables()
     await run()
   } finally {
+    // Hostname deletion cascades to URLs and their crawl states, RSS feeds, and referral links.
     await write(
       '/* cleanupExplainHostnameFailingWakeupHosts */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])',
       [FAILING_WAKEUP_HOST_IDS],

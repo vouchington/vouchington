@@ -11,14 +11,17 @@ import {
 
 export async function runHostnameFailingWakeupScenario(sweepStartedAt: string): Promise<void> {
   const scenario = 'crawl-hostnames-failing-wakeup'
+  const failingUrls = FAILING_WAKEUP_HOST_IDS.length * INELIGIBLE_FAILURES_PER_HOST + 1
   registerScenarioContract(scenario, {
     expectations: [
       { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'] },
       { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 2 },
+      { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: failingUrls },
+      // The failing probe checks eligibility by URL ID and has_url reads one URL per hostname.
       {
         kind: 'maxProcessedRows',
-        relation: 'url_crawl_states',
-        max: 2 * INELIGIBLE_FAILURES_PER_HOST + 1,
+        relation: 'urls',
+        max: failingUrls + FAILING_WAKEUP_HOST_IDS.length,
       },
       { kind: 'noSeqScan', relation: 'rss_feeds' },
       { kind: 'noSeqScan', relation: 'user_referral_program_links' },
