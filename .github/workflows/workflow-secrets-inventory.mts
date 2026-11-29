@@ -52,7 +52,8 @@ export const SECRET_INVENTORY = {
   },
   DEPENDABOT_AUTOMERGE_TOKEN: {
     provisioned: true,
-    notes: 'PAT for Dependabot automerge and dependency-bump PR pushes (repo secret).',
+    notes:
+      'PAT that pushes the weekly pnpm dedupe branch and generated PostgreSQL snapshots to PR branches (repo secret).',
   },
   LIGHTPANDA_TOKEN: {
     provisioned: true,

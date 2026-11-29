@@ -7,10 +7,11 @@ Two bots keep this repo's dependencies fresh:
 
 ## Review and merge
 
-Dependency-bot PRs require a human merge decision. The Dependabot auto-merge workflow was removed,
-and Renovate sets `automerge: false`; neither bot arms GitHub auto-merge. This does not change the
-CI trust boundary: a human who queues a same-repository dependency-bot PR still causes a merge-group
-run with the existing CI credential policy. Review the PR before placing it in the merge queue.
+The supervisor session merges dependency-bot PRs after a code-reviewer review and a passing policy
+check. The Dependabot auto-merge workflow was removed, and Renovate sets `automerge: false`; neither
+bot arms GitHub auto-merge. This does not change the CI trust boundary: queueing a same-repository
+dependency-bot PR still causes a merge-group run with the existing CI credential policy, so the
+review comes before the PR enters the merge queue.
 
 Dependabot waits seven days after a release (`cooldown`), except for first-party packages. pnpm's
 `minimumReleaseAge` is 10080 minutes (seven days) with the same first-party exclusions, so both gates
