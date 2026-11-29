@@ -21,11 +21,7 @@ export const staticCommands: CiLocalCommand[] = [
     'static-code-analysis.yml',
     'pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check',
   ),
-  workflowCommand(
-    'squawk',
-    'pnpm exec squawk backend/data-stores/psql/migrations/*.sql backend/data-stores/psql/config-driven/*.sql backend/data-stores/psql/views/*.sql',
-    'prepare-postgres.yml',
-  ),
+  workflowCommand('squawk', 'pnpm run squawk', 'prepare-postgres.yml'),
   workflowCommand(
     'backend dependency-cruiser',
     'pnpm exec depcruise --config backend/.dependency-cruiser.cjs --output-type err backend ts-shared',

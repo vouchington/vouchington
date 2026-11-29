@@ -57,7 +57,7 @@ jobs:
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 6
       - name: Check PostgreSQL SQL safety
-        run: pnpm exec squawk backend/data-stores/psql/migrations/*.sql backend/data-stores/psql/config-driven/*.sql backend/data-stores/psql/views/*.sql
+        run: pnpm run squawk
         timeout-minutes: 2
       - name: Migrate and verify backend test database
         working-directory: backend

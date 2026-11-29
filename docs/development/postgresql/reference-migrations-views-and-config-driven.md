@@ -16,6 +16,11 @@
   being silently removed. Removing a view file leaves the view on existing databases, because the
   runner only knows views that still have a file, so a removal needs a reset or a manual drop.
 
+`pnpm run squawk` checks fixed migrations in transaction-aware mode because the migration runner
+owns their transaction. Top-level `BEGIN` and `COMMIT` fail the check. The standard Squawk pass
+also checks migrations, seeds, and views. On fresh bootstrap the runner can add and validate a
+constraint in one transaction, so the transaction-aware pass permits that validation pattern.
+
 Canonical config-driven generators are explicit lazy dependencies of the runner so static analysis
 can verify their runtime use without export exceptions. Lazy loading preserves bootstrap ordering
 and avoids initializing later generators before earlier files finish. Bootstrap APIs stay on the

@@ -35,6 +35,7 @@ export const toolingProjects = [
         'static-code-analysis/helper-file-names.test.mts',
         'static-code-analysis/__tests__/run-node-checks.test.mts',
         'static-code-analysis/__tests__/run-node-checks.mock.test.mts',
+        'static-code-analysis/__tests__/run-squawk.test.mts',
         'static-code-analysis/__tests__/tooling-dependency-cruiser.test.mts',
         'static-code-analysis/config-inventory/**/*.test.mts',
         'static-code-analysis/dependency-license-policy/**/*.test.mts',

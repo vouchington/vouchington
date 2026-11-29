@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "sites": [
+    {
+      "key": "0ddb15484a09eefbd873a618fd02eb71#1",
+      "file": "backend/services/curated-aside-items/reorder.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "0decfdae0439c05b4710d6e894b1bd9e#1",
+      "file": "backend/services/stripe/membership-provider-facts/observation.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "13254c8681ad4d90c8be21e5380cb4dc#1",
+      "file": "backend/services/notifications-push/push-intents.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "41c7603b4ec1a9abd9cda152e3abc400#1",
+      "file": "backend/services/bluesky-follows/followee-receipt-cleanup.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "659028c02c9c369804884fec698fcdc5#1",
+      "file": "backend/services/memberships/pause-collection/dispatch.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "a1d5a55138abc8b335f9e67393d81abd#1",
+      "file": "backend/services/communities/bans/lift.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "c2d0e1444875f965a2639ce1dfc0dc00#1",
+      "file": "backend/services/memberships/pause-collection/dispatch.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "cbb99ace65667ad4146e43c7279270cb#1",
+      "file": "backend/services/memberships/pause-collection/dispatch.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "de3280b69a4b705d94a20d9563c15d4c#1",
+      "file": "backend/services/memberships/pause-collection/dispatch.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "e363a59b829f3540d4d666463cd6f7b5#1",
+      "file": "backend/services/communities/bans/lift.mts",
+      "category": "for-update"
+    }
+  ]
+}
