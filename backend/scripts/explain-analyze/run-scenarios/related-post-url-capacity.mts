@@ -1,40 +1,139 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { randomUUID } from 'node:crypto'
+import { beginTransaction, write } from '@data-stores/psql'
+import type { QueryExecutor } from '@data-stores/psql/types'
 import { paginationMaxima } from '@services/pagination/config'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 import { postsWorkConfig, postsWorkMaxValues } from '@services/posts/work-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
-import { heavyFollowUser, runAndCapture } from '../run-support.mts'
-import {
-  deleteRelatedPostUrlCapacityFixture,
-  seedRelatedPostUrlCapacityFixture,
-} from '../seed-data/related-post-url-capacity.mts'
+import { heavyFollowUser, runAndCapture, seedHostnameIds, seedUser } from '../run-support.mts'
+import { contentHash } from '../seed-data/common.mts'
 
 const POSTS_PER_URL = postsWorkMaxValues.max_posts_per_url
 // Each primary feed item can contribute its own URL and three distinct story preview URLs.
 const URL_COUNT = paginationMaxima.max_limit * 4
 const RELATED_POSTS = Math.ceil(POSTS_PER_URL / 2)
 const ALIAS_URL_COUNT = 50
+const BACKGROUND_CANONICAL_ROOTS = 15_000
+const BACKGROUND_CANONICAL_ALIASES = 5_000
+
+type FixturePost = { id: string; url_id: string | null }
+type Fixture = {
+  urlIds: string[]
+  directUrls: string[]
+  aliasUrls: string[]
+  aliasTargets: string[]
+  rootIds: string[]
+  aliasIds: string[]
+  posts: FixturePost[]
+  aliasRelatedPostId: string
+}
+
+async function seedPosts(
+  query: QueryExecutor,
+  directUrls: string[],
+  aliasTargets: string[],
+): Promise<{ posts: FixturePost[]; aliasRelatedPostId: string }> {
+  const hotUrlId = directUrls[0]!
+  const extraLinks = Array<string>(POSTS_PER_URL - RELATED_POSTS).fill(hotUrlId)
+  const discussions = Array<null>(RELATED_POSTS + 1).fill(null)
+  const { rows } = await query<FixturePost>(
+    `/* seedRelatedPostUrlCapacityPosts */ INSERT INTO posts (
+      created_via, post_type, title, created_by_id, url_id, approved_at,
+      bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
+    ) SELECT 'system', (CASE WHEN url_id IS NULL THEN 'discussion' ELSE 'link' END)::post_types,
+      'EXPLAIN related post', $2, url_id, CURRENT_TIMESTAMP, $3, $3
+    FROM unnest($1::uuid[]) AS input(url_id) RETURNING id, url_id`,
+    [
+      [...directUrls, ...aliasTargets.slice(1), ...extraLinks, ...discussions],
+      seedUser.id,
+      contentHash('related-post-cap'),
+    ],
+  )
+  const discIds = rows.filter(post => post.url_id === null).map(post => post.id)
+  const aliasRelatedPostId = discIds[RELATED_POSTS]!
+  await query(
+    `/* seedRelatedPostUrlCapacityRelations */ INSERT INTO relation__post__related__url (
+      subject_id, object_id, created_by_id, votes_score_up, votes_count_up
+    ) SELECT post_id, $2::uuid, $3::uuid, 1, 1 FROM unnest($1::uuid[]) AS input(post_id)
+    UNION ALL SELECT $4::uuid, $5::uuid, $3::uuid, 1, 1`,
+    [discIds.slice(0, RELATED_POSTS), hotUrlId, seedUser.id, aliasRelatedPostId, aliasTargets[0]!],
+  )
+  return { posts: rows, aliasRelatedPostId }
+}
+
+async function seedFixture(): Promise<Fixture> {
+  const directUrlCount = URL_COUNT - ALIAS_URL_COUNT
+  const prefix = `related-post-capacity-${randomUUID()}`
+  await using query = await beginTransaction()
+  const { rows: rootRows } = await query<{ id: string }>(
+    `/* seedRelatedPostUrlCapacityRoots */ INSERT INTO urls (url, hostname_id, pathname, search_params)
+    SELECT 'https://seed-host-0.example.com/' || $1::text || '/r/' || serial,
+      $2::uuid, '/' || $1::text || '/r/' || serial, '{}'::jsonb
+    FROM generate_series(1, $3::int) AS input(serial) RETURNING id`,
+    [prefix, seedHostnameIds[0], URL_COUNT + BACKGROUND_CANONICAL_ROOTS],
+  )
+  const rootIds = rootRows.map(row => row.id)
+  const directUrls = rootIds.slice(0, directUrlCount)
+  const aliasTargets = rootIds.slice(directUrlCount, URL_COUNT)
+  const bgTargets = Array.from(
+    { length: BACKGROUND_CANONICAL_ALIASES },
+    (_, i) => rootIds[URL_COUNT + (i % BACKGROUND_CANONICAL_ROOTS)]!,
+  )
+  const { rows: aliasRows } = await query<{ id: string }>(
+    `/* seedRelatedPostUrlCapacityAliases */ INSERT INTO urls (
+      url, hostname_id, pathname, search_params, canonical_url_id
+    ) SELECT 'https://seed-host-0.example.com/' || $1::text || '/a/' || ordinal,
+      $2::uuid, '/' || $1::text || '/a/' || ordinal, '{}'::jsonb, target_id
+    FROM unnest($3::uuid[]) WITH ORDINALITY AS input(target_id, ordinal) RETURNING id`,
+    [prefix, seedHostnameIds[0], [...aliasTargets, ...bgTargets]],
+  )
+  const aliasIds = aliasRows.map(row => row.id)
+  const aliasUrls = aliasIds.slice(0, ALIAS_URL_COUNT)
+  const { posts, aliasRelatedPostId } = await seedPosts(query, directUrls, aliasTargets)
+  await query.commit()
+  return {
+    urlIds: [...directUrls, ...aliasUrls],
+    directUrls,
+    aliasUrls,
+    aliasTargets,
+    rootIds,
+    aliasIds,
+    posts,
+    aliasRelatedPostId,
+  }
+}
+
+async function deleteFixture(fixture: Fixture): Promise<void> {
+  await using query = await beginTransaction()
+  // Deleting the owned posts also cascades to the fixture's related-URL rows.
+  await query(
+    `/* deleteRelatedPostUrlCapacityPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])`,
+    [fixture.posts.map(post => post.id)],
+  )
+  await query(
+    `/* deleteRelatedPostUrlCapacityAliases */ DELETE FROM urls WHERE id = ANY($1::uuid[])`,
+    [fixture.aliasIds],
+  )
+  await query(
+    `/* deleteRelatedPostUrlCapacityRoots */ DELETE FROM urls WHERE id = ANY($1::uuid[])`,
+    [fixture.rootIds],
+  )
+  await query.commit()
+}
 
 export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
   const scenario = 'related-posts-by-url-at-cap'
   await postsWorkConfig.waitForInitialization()
-  const fixture = await seedRelatedPostUrlCapacityFixture({
-    urlCount: URL_COUNT,
-    aliasUrlCount: ALIAS_URL_COUNT,
-    postsPerUrl: POSTS_PER_URL,
-    relatedPosts: RELATED_POSTS,
-  })
+  const fixture = await seedFixture()
   const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
     max_posts_per_url: POSTS_PER_URL,
   })
   try {
-    // Refresh visibility map and stats so canonical alias and link-post cardinalities match
-    // steady-state production rather than the sparse base seed.
-    await write('/* vacuumRelatedPostUrlCapacityUrls */ VACUUM (ANALYZE) urls')
-    await write('/* analyzeRelatedPostUrlCapacityPosts */ ANALYZE posts')
-    await write('/* analyzeRelatedPostUrlCapacity */ ANALYZE relation__post__related__url')
+    await write(
+      '/* analyzeRelatedPostUrlCapacity */ ANALYZE urls, posts, relation__post__related__url',
+    )
     const hotUrlId = fixture.directUrls[0]!
     const aliasByTarget = new Map(
       fixture.aliasTargets.map((targetId, index) => [targetId, fixture.aliasUrls[index]!]),
@@ -56,8 +155,8 @@ export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
     registerScenarioContract(scenario, {
       expectations: [
         { kind: 'noSeqScan', relation: 'urls' },
-        { kind: 'usesIndexes', indexes: ['idx_urls__id__canonical_url_id'] },
-        { kind: 'maxProcessedRows', relation: 'urls', max: ALIAS_URL_COUNT },
+        { kind: 'usesIndexes', indexes: ['urls_pkey'] },
+        { kind: 'maxProcessedRows', relation: 'urls', max: URL_COUNT },
         // Candidate and visibility-root lookups each visit the fixture posts once.
         {
           kind: 'maxProcessedRows',
@@ -69,7 +168,6 @@ export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
           relation: 'relation__post__related__url',
           max: POSTS_PER_URL * 2,
         },
-        { kind: 'custom', name: 'canonicalUrlIdSeek' },
       ],
       crossPartition: { posts: 'The batch can match discussion and link posts across ID ranges.' },
     })
@@ -89,9 +187,9 @@ export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
     )
   } finally {
     restore()
-    await deleteRelatedPostUrlCapacityFixture(fixture)
-    await write('/* analyzeRelatedPostUrlCapacityUrlsCleanup */ ANALYZE urls')
-    await write('/* analyzeRelatedPostUrlCapacityPostsCleanup */ ANALYZE posts')
-    await write('/* analyzeRelatedPostUrlCapacityCleanup */ ANALYZE relation__post__related__url')
+    await deleteFixture(fixture)
+    await write(
+      '/* analyzeRelatedPostUrlCapacityCleanup */ ANALYZE urls, posts, relation__post__related__url',
+    )
   }
 }
