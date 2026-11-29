@@ -1,6 +1,12 @@
 import { assertNever } from '@modules/utils/assert-never'
 import { mintUuidv7 } from '@modules/utils/ids'
-import { beginTransaction, read, write, type QueryOptions } from '@data-stores/psql'
+import {
+  beginTransaction,
+  read,
+  write,
+  type QueryOptions,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import { getRetainedRelationConfig } from './retained-relation-config.mts'
 
 type RetainedIdentityFamily =
@@ -124,6 +130,18 @@ export async function hasTestRetainedIdentityRoot(
     [id],
   )
   return (rowCount ?? 0) > 0
+}
+
+export async function readTestRetainedRssIdentityIndexScans(
+  query: TransactionQuery,
+): Promise<number> {
+  const { rows } = await query<{ scans: number }>(
+    `/* readTestRetainedRssIdentityIndexScans */
+     SELECT COALESCE(SUM(idx_scan), 0)::int AS scans
+     FROM pg_stat_xact_user_tables
+     WHERE relid IN (SELECT relid FROM pg_partition_tree('retained_rss_feed_item_identities'))`,
+  )
+  return rows[0]!.scans
 }
 
 export async function readTestRetainedIdentityTraversalBound(
