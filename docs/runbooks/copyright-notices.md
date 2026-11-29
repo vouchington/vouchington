@@ -417,29 +417,7 @@ A qualifying court or CCB hold blocks the restore but does not resolve the deadl
 paging while every still-restricted counter-notice target is covered by an unresolved qualifying hold
 and no filing on the case is unassessed; it pages again after resolution if restoration is incomplete.
 
-## Copyright case purge
-
-The approved legal clock retains each copyright case for six calendar years after its latest legal
-activity, including the final decision's complaint window. Open legal process, unresolved review,
-restriction, dispute, and account suspension can keep a case longer. The daily admission job resumes
-eligible cases in bounded pages. It removes all versions of exclusive evidence objects before deleting
-case rows, then removes the remaining party associations in the same job. A held case is rechecked
-before every physical deletion page.
-A hold that lands after a purge has started stops further deletion pages, but it does not restore
-pointer cuts already made. Most cut fields keep their facts in append-only history rows, so the legal
-record survives. Two cuts lose information: a decision no longer records which decision it
-superseded (the decisions still order by id and decision time), and a submission no longer records
-which guest capability filed it. The owner accepted this limit in #4797.
-
-The worker needs `s3:ListBucketVersions`, `s3:DeleteObjectVersion`, and `s3:DeleteObject` on the
-copyright evidence bucket. Check these permissions and resolve failed worker pages before expecting
-old cases to drain. To pause case deletion during an incident or legal review, set
-`evidenceRetentionDeletion` to `false`; restore it to `true` once the issue is resolved. A pause does
-not restore deleted evidence. Place a [preservation hold](#dmca-512h-subpoenas) before deleting a case
-if new legal process requires it. Email intakes that were never linked to a case follow their own
-retention review.
-
-### Unlinked email source erasure and reviewed recommendations
+## Unlinked email source erasure and reviewed recommendations
 
 The operational sweep considers unlinked email after its last activity crosses
 `copyright_unlinked_email_intake_days` (90 days by default). A current case link, promoted review,
@@ -463,6 +441,28 @@ Thread routing follows only the ancestor edges already derived at admission. If 
 referenced intake before its waiting edges are derived, a subsequent reply can still join the older
 notice through the stored graph. Existing links remain immutable.
 [vouchington/vouchington#5617](https://github.com/vouchington/vouchington/issues/5617)
+
+## Copyright case purge
+
+The approved legal clock retains each copyright case for six calendar years after its latest legal
+activity, including the final decision's complaint window. Open legal process, unresolved review,
+restriction, dispute, and account suspension can keep a case longer. The daily admission job resumes
+eligible cases in bounded pages. It removes all versions of exclusive evidence objects before deleting
+case rows, then removes the remaining party associations in the same job. A held case is rechecked
+before every physical deletion page.
+A hold that lands after a purge has started stops further deletion pages, but it does not restore
+pointer cuts already made. Most cut fields keep their facts in append-only history rows, so the legal
+record survives. Two cuts lose information: a decision no longer records which decision it
+superseded (the decisions still order by id and decision time), and a submission no longer records
+which guest capability filed it. The owner accepted this limit in #4797.
+
+The worker needs `s3:ListBucketVersions`, `s3:DeleteObjectVersion`, and `s3:DeleteObject` on the
+copyright evidence bucket. Check these permissions and resolve failed worker pages before expecting
+old cases to drain. To pause case deletion during an incident or legal review, set
+`evidenceRetentionDeletion` to `false`; restore it to `true` once the issue is resolved. A pause does
+not restore deleted evidence. Place a [preservation hold](#dmca-512h-subpoenas) before deleting a case
+if new legal process requires it. Email intakes that were never linked to a case follow their own
+retention review.
 
 ## Data requests from email-only claimants
 
