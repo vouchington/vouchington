@@ -36,8 +36,10 @@ the timeout as a query-plan failure or rerunning the job.
   sample or a large ratio on a tiny query does not block CI.
 - **Function calls.** `track_functions` is read before and after the replay to count non-inlined
   user-function calls. Parallel workers keep separate counters, so scenarios with a
-  `maxFunctionCalls` cap get a second serial replay for deterministic counts. Set a cap loose enough for small plan changes and tight enough to expose
-  per-row call growth.
+  `maxFunctionCalls` cap get a second serial replay for deterministic counts. An optional
+  `captureIndex` limits the cap to one statement. A cap of `max: 0` requires recorded call counts
+  for a matching capture and fails if the function was called. Set positive caps tight enough to
+  expose per-row call growth while allowing small plan changes.
 
 ## Determinism
 

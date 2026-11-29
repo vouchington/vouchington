@@ -211,3 +211,72 @@ describe('maxPartitionLeaves', () => {
     expect(() => assertRequiredPlanShape({ ...plan, capture_index: 1 })).not.toThrow()
   })
 })
+
+describe('scan row budgets', () => {
+  afterEach(() => {
+    vi.resetModules()
+  })
+
+  it('budgets bitmap index entries even when the heap returns one row', async () => {
+    const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
+    registerScenarioContract('topic-viewer-counts-dense', {
+      expectations: [{ kind: 'maxBitmapIndexRows', max: 1_000 }],
+    })
+    const plan = result('topic-viewer-counts-dense', {
+      'Node Type': 'Bitmap Heap Scan',
+      'Relation Name': 'relation__post__category__topic__default',
+      'Actual Rows': 1,
+      'Actual Loops': 1,
+      Plans: [
+        {
+          'Node Type': 'Bitmap Index Scan',
+          'Index Name': 'global_positive_score_index',
+          'Actual Rows': 20_000,
+          'Actual Loops': 1,
+        },
+      ],
+    })
+
+    expect(() => assertRequiredPlanShape(plan)).toThrow('processed 20000 bitmap index entries')
+  })
+
+  it('rejects sequential scans only above the declared seeded-row threshold', async () => {
+    const scan = result('post-search-new', {
+      'Node Type': 'Seq Scan',
+      'Relation Name': 'posts__default',
+      'Actual Rows': 1,
+      'Actual Loops': 1,
+    })
+    const above = await loadGates()
+    above.registerScenarioContract('post-search-new', {
+      expectations: [],
+      seededRows: { posts: 150_000 + 1 },
+    })
+    expect(() => above.assertRequiredPlanShape(scan)).toThrow('sequentially scanned posts')
+
+    const atThreshold = await loadGates()
+    atThreshold.registerScenarioContract('post-search-new', {
+      expectations: [],
+      seededRows: { posts: 150_000 },
+    })
+    expect(() => atThreshold.assertRequiredPlanShape(scan)).not.toThrow()
+  })
+
+  it('requires a seeded-row declaration for a nonempty unbounded sequential scan', async () => {
+    const { assertRequiredPlanShape } = await loadGates()
+    const scan = result('post-search-new', {
+      'Node Type': 'Seq Scan',
+      'Relation Name': 'web_push_endpoint_owners',
+      'Actual Rows': 1,
+      'Actual Loops': 1,
+    })
+    expect(() => assertRequiredPlanShape(scan)).toThrow('without a declared seeded row count')
+    const empty = result('post-search-new', {
+      'Node Type': 'Seq Scan',
+      'Relation Name': 'web_push_endpoint_owners',
+      'Actual Rows': 0,
+      'Actual Loops': 1,
+    })
+    expect(() => assertRequiredPlanShape(empty)).not.toThrow()
+  })
+})

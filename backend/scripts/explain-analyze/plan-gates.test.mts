@@ -97,29 +97,6 @@ describe('plan expectation registry', () => {
     ).toThrow('posts_pkey')
   })
 
-  it('budgets bitmap index entries even when the heap returns one row', async () => {
-    const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
-    registerScenarioContract('topic-viewer-counts-dense', {
-      expectations: [{ kind: 'maxBitmapIndexRows', max: 1_000 }],
-    })
-    const plan = result('topic-viewer-counts-dense', {
-      'Node Type': 'Bitmap Heap Scan',
-      'Relation Name': 'relation__post__category__topic__default',
-      'Actual Rows': 1,
-      'Actual Loops': 1,
-      Plans: [
-        {
-          'Node Type': 'Bitmap Index Scan',
-          'Index Name': 'global_positive_score_index',
-          'Actual Rows': 20_000,
-          'Actual Loops': 1,
-        },
-      ],
-    })
-
-    expect(() => assertRequiredPlanShape(plan)).toThrow('processed 20000 bitmap index entries')
-  })
-
   it('accepts any one of equivalent indexes when anyOf is set', async () => {
     const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
     registerScenarioContract('post-metrics-batch', {
@@ -210,46 +187,6 @@ describe('plan expectation registry', () => {
     expect(() => assertRequiredPlanShape(scan)).toThrow('relation__post__category__topic__votes')
   })
 
-  it('rejects sequential scans only above the declared seeded-row threshold', async () => {
-    const scan = result('post-search-new', {
-      'Node Type': 'Seq Scan',
-      'Relation Name': 'posts__default',
-      'Actual Rows': 1,
-      'Actual Loops': 1,
-    })
-    const above = await loadGates()
-    above.registerScenarioContract('post-search-new', {
-      expectations: [],
-      seededRows: { posts: 150_000 + 1 },
-    })
-    expect(() => above.assertRequiredPlanShape(scan)).toThrow('sequentially scanned posts')
-
-    const atThreshold = await loadGates()
-    atThreshold.registerScenarioContract('post-search-new', {
-      expectations: [],
-      seededRows: { posts: 150_000 },
-    })
-    expect(() => atThreshold.assertRequiredPlanShape(scan)).not.toThrow()
-  })
-
-  it('requires a seeded-row declaration for a nonempty unbounded sequential scan', async () => {
-    const { assertRequiredPlanShape } = await loadGates()
-    const scan = result('post-search-new', {
-      'Node Type': 'Seq Scan',
-      'Relation Name': 'web_push_endpoint_owners',
-      'Actual Rows': 1,
-      'Actual Loops': 1,
-    })
-    expect(() => assertRequiredPlanShape(scan)).toThrow('without a declared seeded row count')
-    const empty = result('post-search-new', {
-      'Node Type': 'Seq Scan',
-      'Relation Name': 'web_push_endpoint_owners',
-      'Actual Rows': 0,
-      'Actual Loops': 1,
-    })
-    expect(() => assertRequiredPlanShape(empty)).not.toThrow()
-  })
-
   it('caps actual function calls and rejects a cap no captured query exercises', async () => {
     const { registerScenarioContract, assertRequiredPlanShape, assertScenarioFunctionCalls } =
       await loadGates()
@@ -268,6 +205,56 @@ describe('plan expectation registry', () => {
     expect(() => assertScenarioFunctionCalls('post-search-new', [captured])).toThrow(
       'never called capped function fn_image_policy',
     )
+  })
+
+  it('applies a function-call cap and its presence check only to the selected capture', async () => {
+    const { registerScenarioContract, assertRequiredPlanShape, assertScenarioFunctionCalls } =
+      await loadGates()
+    registerScenarioContract('post-search-new', {
+      expectations: [
+        { kind: 'maxFunctionCalls', function: 'fn_image_policy', captureIndex: 1, max: 2 },
+      ],
+    })
+    const captured = result('post-search-new', { 'Node Type': 'Result' })
+    captured.capture_index = 1
+    captured.function_calls = [
+      { funcname: 'fn_image_policy', calls: 3, total_time: 1, self_time: 1 },
+    ]
+    const other = { ...captured, capture_index: 2 }
+    expect(() => assertRequiredPlanShape(other)).not.toThrow()
+    expect(() => assertScenarioFunctionCalls('post-search-new', [other])).toThrow(
+      'never called capped function',
+    )
+    expect(() => assertRequiredPlanShape(captured)).toThrow('called fn_image_policy 3 times')
+    captured.function_calls[0]!.calls = 2
+    expect(() => assertRequiredPlanShape(captured)).not.toThrow()
+    expect(() => assertScenarioFunctionCalls('post-search-new', [other, captured])).not.toThrow()
+  })
+
+  it('requires recorded counts and rejects any call on a capture with a zero cap', async () => {
+    const { registerScenarioContract, assertRequiredPlanShape, assertScenarioFunctionCalls } =
+      await loadGates()
+    registerScenarioContract('post-search-new', {
+      expectations: [
+        { kind: 'maxFunctionCalls', function: 'fn_image_policy', captureIndex: 0, max: 0 },
+      ],
+    })
+    const page = result('post-search-new', { 'Node Type': 'Result' })
+    page.capture_index = 0
+    const other = {
+      ...page,
+      capture_index: 1,
+      function_calls: [{ funcname: 'fn_image_policy', calls: 1, total_time: 1, self_time: 1 }],
+    }
+    expect(() => assertRequiredPlanShape(other)).not.toThrow()
+    expect(() => assertScenarioFunctionCalls('post-search-new', [page, other])).toThrow(
+      'did not capture call counts',
+    )
+    page.function_calls = []
+    expect(() => assertRequiredPlanShape(page)).not.toThrow()
+    expect(() => assertScenarioFunctionCalls('post-search-new', [page, other])).not.toThrow()
+    page.function_calls = other.function_calls
+    expect(() => assertRequiredPlanShape(page)).toThrow('called fn_image_policy 1 times')
   })
 
   it('rejects a function-call cap when launched parallel workers make leader counts incomplete', async () => {
