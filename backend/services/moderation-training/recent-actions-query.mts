@@ -48,9 +48,14 @@ export function buildRecentAutomodActionsQuery(
     filtered AS (
       SELECT *
       FROM recent
-      WHERE (${agentSlug}::text IS NULL OR moderator_slug = ${agentSlug})
-        AND (${postType}::text IS NULL OR post_type::text = ${postType})
-        AND (${maxConfidence}::double precision IS NULL OR confidence_score IS NULL OR confidence_score <= ${maxConfidence})
+      WHERE (${postType}::text IS NULL OR post_type::text = ${postType})
+        AND (${maxConfidence}::double precision IS NULL OR confidence_score IS NULL OR confidence_score <= ${maxConfidence})`)
+  // Gate moderator_slug filter on agentSlug so generic plans do not push ($x IS NULL OR slug = $x) into moderator_agents.
+  if (agentSlug !== null) {
+    query.append(sql`
+        AND moderator_slug = ${agentSlug}`)
+  }
+  query.append(sql`
     )
     SELECT *
     FROM filtered
