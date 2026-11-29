@@ -19,6 +19,7 @@ import { runCopyrightEmailFormDispatchCapacityScenarios } from './run-scenarios/
 import { runTextEmbeddingRetentionCapacityScenario } from './run-scenarios/text-embedding-retention-capacity.mts'
 import { runAiUsageRetentionCapacityScenario } from './run-scenarios/ai-usage-retention-capacity.mts'
 import { runDeletedConversationRetentionCapacityScenarios } from './run-scenarios/deleted-conversation-retention-capacity.mts'
+import { runCopyrightDecisionRecoveryAndHoldsScenarios } from './run-scenarios/copyright-decision-recovery-and-holds.mts'
 
 export const AFTER_RETENTION_RUNNERS: readonly (() => Promise<unknown>)[] = [
   // The retained form corpus changes question statistics. Analyze it after ordinary plans.
@@ -43,4 +44,5 @@ export const AFTER_RETENTION_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runTextEmbeddingRetentionCapacityScenario,
   runAiUsageRetentionCapacityScenario,
   runDeletedConversationRetentionCapacityScenarios,
+  runCopyrightDecisionRecoveryAndHoldsScenarios,
 ]
