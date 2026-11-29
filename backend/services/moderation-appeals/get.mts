@@ -101,9 +101,11 @@ export async function listModerationAppeals(
   `)
   if (appellantUserId) {
     query.append(sql` AND ma.appellant_user_id = ${appellantUserId}`)
-    query.append(sql`
-      AND (ma.resolved_at IS NULL OR ma.resolved_at >= CURRENT_TIMESTAMP - make_interval(months => ${MODERATION_APPEAL_HISTORY_RETENTION_MONTHS}))
-    `)
+    if (status !== 'pending') {
+      query.append(sql`
+        AND ma.resolved_at >= CURRENT_TIMESTAMP - make_interval(months => ${MODERATION_APPEAL_HISTORY_RETENTION_MONTHS})
+      `)
+    }
   }
   if (beforeId) {
     query.append(sql` AND ma.id < ${beforeId}`)

@@ -161,6 +161,11 @@ CREATE INDEX IF NOT EXISTS idx_moderation_appeals__user_suspension_id
 CREATE INDEX IF NOT EXISTS idx_moderation_appeals__appellant
   ON moderation_appeals (appellant_user_id, id DESC);
 
+-- Owner-scoped pending appeal pagination in newest-first order
+CREATE INDEX IF NOT EXISTS idx_moderation_appeals__appellant_pending
+  ON moderation_appeals (appellant_user_id, id DESC)
+  WHERE resolved_at IS NULL;
+
 CREATE INDEX IF NOT EXISTS idx_moderation_appeals__community_id
   ON moderation_appeals (community_id)
   WHERE community_id IS NOT NULL;
