@@ -67,7 +67,7 @@ export function useApiKeysManager(
       .finally(() => setLoading(false))
   }
   useEffect(() => {
-    if (!initialData) loadApiKeys()
+    if (!initialData) loadApiKeys() // eslint-disable-line react-you-might-not-need-an-effect/no-initialize-state -- client-only mount fetch when the server supplied no initialData
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- run once on mount; loadApiKeys reads latest state/t via closure
   }, [])
   async function handleCreate() {
