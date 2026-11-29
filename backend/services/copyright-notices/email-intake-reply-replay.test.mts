@@ -84,22 +84,25 @@ describe('replaying the failed reply to a declined email intake', () => {
     },
   )
 
-  it('keeps the failed delivery record when erasure prevents a staff replay', async () => {
-    const declined = await declineWithFailedReply()
-    const staff = await createStaff()
-    const failed = await readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)
-    await makeTestCopyrightDeliverySourceUnavailable(declined.intakeId, 'erased receipt')
+  it.each(['erased receipt', 'cleared pointer'] as const)(
+    'keeps the failed delivery when a %s prevents staff replay',
+    async cause => {
+      const declined = await declineWithFailedReply()
+      const staff = await createStaff()
+      const failed = await readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)
+      await makeTestCopyrightDeliverySourceUnavailable(declined.intakeId, cause)
 
-    await expect(
-      replayFailedCopyrightEmailIntakeReply({ currentUser: staff, intakeId: declined.intakeId }),
-    ).resolves.toBeNull()
-    await expect(readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)).resolves.toEqual(
-      failed,
-    )
-    await expect(readTestCopyrightDeliveryIntentReplayEvents(declined.intentId)).resolves.toEqual(
-      [],
-    )
-  })
+      await expect(
+        replayFailedCopyrightEmailIntakeReply({ currentUser: staff, intakeId: declined.intakeId }),
+      ).resolves.toBeNull()
+      await expect(readTestCopyrightDeliveryIntentReplayFacts(declined.intentId)).resolves.toEqual(
+        failed,
+      )
+      await expect(readTestCopyrightDeliveryIntentReplayEvents(declined.intentId)).resolves.toEqual(
+        [],
+      )
+    },
+  )
 
   it('resets it once, resends the exact stored text, and audits the staff actor', async () => {
     const declined = await declineTestCopyrightEmailIntake()
