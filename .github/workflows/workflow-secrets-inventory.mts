@@ -50,10 +50,10 @@ export const SECRET_INVENTORY = {
     provisioned: true,
     notes: 'AWS role used by credentialed tests and validation builds (repo secret).',
   },
-  DEPENDABOT_AUTOMERGE_TOKEN: {
+  CI_PUSH_TOKEN: {
     provisioned: true,
     notes:
-      'PAT that pushes the weekly pnpm dedupe branch and generated PostgreSQL snapshots to PR branches (repo secret).',
+      'Fine-grained PAT that pushes the weekly pnpm dedupe branch and generated PostgreSQL snapshots to PR branches, so the pushed commits start CI (org secret).',
   },
   LIGHTPANDA_TOKEN: {
     provisioned: true,
