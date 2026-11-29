@@ -12,7 +12,7 @@ export async function runWebPushSubscriptionCapacityScenario(): Promise<void> {
   const limit = 100 // Settings route ceiling in api/v1/my/notifications.mts.
   const ownerCount = 1_000
   const activePerBackgroundOwner = 5
-  const inactiveGenerations = 300
+  const inactiveGenerations = 1_000
   const cohort = `explain-web-push-${randomUUID()}`
   const { rows: users } = await write<{ id: string }>(sql`/* seedExplainWebPushUsers */
     INSERT INTO users (username)
