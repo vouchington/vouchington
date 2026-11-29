@@ -34,7 +34,7 @@ export async function refreshMaterializedView(viewName: string): Promise<void> {
     )
     return
   }
-  // The shared-database API tests reserve the published aggregate across requests.
+  // lock-reason: keeps the published aggregate stable across shared-database API requests; writer: platform-stats refresh; reader: platform-stats test reservation.
   await refreshPlatformMaterializedView({
     pool: writePool,
     viewName,
