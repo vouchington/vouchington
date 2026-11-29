@@ -1,3 +1,4 @@
+import { read } from '@data-stores/psql'
 import { seedCommunityAgentPromptPages } from './community-agent-prompt-pages.mts'
 import { seedCommunityMembershipCaps } from './community-membership-caps.mts'
 import { seedPrivateSearchCommunity } from './community-search-exclusions.mts'
@@ -17,6 +18,18 @@ import { seedViewDrivenLists } from './view-driven-lists.mts'
 import { seedViewDrivenPrompts } from './view-driven-prompts.mts'
 import { seedModerationSummaryRecipient } from './view-driven-reads.mts'
 import { seedCommunityHotPosts } from './community-hot.mts'
+
+export async function getCommunityMemberRankingTail(): Promise<{ id: string; score: number }[]> {
+  const { rows } = await read<{ id: string; score: number }>(
+    `/* communitySearchFixtureTail */
+    SELECT counts.community_id AS id, counts.member_count AS score
+    FROM mv_community_search_counts counts
+    JOIN communities c ON c.id = counts.community_id
+    WHERE c.deleted_at IS NULL AND c.visibility = 'public'
+    ORDER BY counts.member_count ASC, counts.community_id ASC LIMIT 2`,
+  )
+  return rows
+}
 
 export async function seedCommunitySearchFixtures() {
   await seedCommunityMembershipCaps()

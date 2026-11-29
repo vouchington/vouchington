@@ -12,7 +12,7 @@ import { parseCommunitySearchCursor } from './search/cursor.mts'
 import { communityCandidateSortTail, communitySelectedSortOrder } from './search/sort-tail.mts'
 import { buildCommunityImagePlacementSelect } from './search/image-placements.mts'
 import {
-  appendZeroRankCommunityCandidates,
+  appendNewCommunityCandidates,
   startCommunityCandidates,
 } from './search/candidate-query.mts'
 import { communityColumns } from './columns.mts'
@@ -55,7 +55,7 @@ export async function searchCommunities(
 
   const cursor = parseCommunitySearchCursor(options?.after, sort)
   const listedVirtual = !!options?.hasListItems && sort === 'virtual_subscriptions'
-  const includesZeroRank =
+  const includesNewCommunities =
     !listedVirtual && (sort === 'members' || sort === 'virtual_subscriptions')
   const rankColumn = sort === 'members' ? 'member_count' : 'virtual_subscription_count'
   const searchQuery = startCommunityCandidates(
@@ -136,11 +136,10 @@ export async function searchCommunities(
   appendTopicIdsFilter(eligibility, options?.topicIds)
   searchQuery.append(eligibility)
   if (listedVirtual) searchQuery.append(sql` AND counts.list_item_count > 0`)
-  if (includesZeroRank) searchQuery.append(` AND counts.${rankColumn} > 0`)
   searchQuery.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual))
 
-  if (includesZeroRank) {
-    appendZeroRankCommunityCandidates(searchQuery, {
+  if (includesNewCommunities) {
+    appendNewCommunityCandidates(searchQuery, {
       rankColumn,
       eligibility,
       limit,

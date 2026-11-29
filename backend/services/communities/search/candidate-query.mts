@@ -6,10 +6,6 @@ import type { CommunitySearchCursor } from './cursor.mts'
 
 type RankColumn = 'member_count' | 'virtual_subscription_count'
 
-const COUNT_COLUMNS =
-  'list_item_count, member_count, virtual_subscription_count, proxy_follow_count, proxy_mute_count'
-const CANDIDATE_COLUMNS = `id, name, ${COUNT_COLUMNS}`
-
 export function startCommunityCandidates(
   sort: CommunitySortMode,
   hasListItems: boolean,
@@ -38,7 +34,7 @@ export function startCommunityCandidates(
     query.append(
       sort === 'name'
         ? sql`candidate_communities AS MATERIALIZED (SELECT c.id, c.name`
-        : sql`ranked_communities AS MATERIALIZED (SELECT c.id, c.name`,
+        : sql`candidate_communities AS MATERIALIZED ((SELECT c.id, c.name`,
     )
   }
   query.append(sql`, counts.list_item_count, counts.member_count, counts.virtual_subscription_count,
@@ -81,7 +77,7 @@ function appendCandidateFrom(
   if (search) appendCommunityTextProbe(query, search)
 }
 
-export function appendZeroRankCommunityCandidates(
+export function appendNewCommunityCandidates(
   query: SQLStatement,
   input: {
     rankColumn: RankColumn
@@ -94,34 +90,27 @@ export function appendZeroRankCommunityCandidates(
 ): void {
   const { rankColumn, eligibility, limit, cursor, search, memberUserId } = input
   query.append(sql`
-    ), zero_rank_communities AS MATERIALIZED (
-      SELECT c.id, c.name,
-        COALESCE(counts.list_item_count, 0) AS list_item_count,
-        COALESCE(counts.member_count, 0) AS member_count,
-        COALESCE(counts.virtual_subscription_count, 0) AS virtual_subscription_count,
-        COALESCE(counts.proxy_follow_count, 0) AS proxy_follow_count,
-        COALESCE(counts.proxy_mute_count, 0) AS proxy_mute_count
+    ) UNION ALL (
+      SELECT c.id, c.name, 0 AS list_item_count, 0 AS member_count,
+        0 AS virtual_subscription_count, 0 AS proxy_follow_count, 0 AS proxy_mute_count
       FROM communities c`)
   if (memberUserId) query.append(sql` JOIN member_matches member_match ON member_match.id = c.id`)
   if (search) appendCommunityTextProbe(query, search)
   query.append(sql`
-      LEFT JOIN LATERAL (SELECT `)
-  query.append(COUNT_COLUMNS)
-  query.append(sql`
-        FROM mv_community_search_counts
-        WHERE community_id = c.id LIMIT 1
-      ) counts ON TRUE
       WHERE c.deleted_at IS NULL`)
-  query.append(` AND COALESCE(counts.${rankColumn}, 0) = 0`).append(eligibility)
+  // Snapshot rows with zero counts are already ranked. Seek from the newest snapshot ID.
+  query
+    .append(sql`
+      AND c.id > COALESCE((
+        SELECT community_id FROM mv_community_search_counts ORDER BY community_id DESC LIMIT 1
+      ), '00000000-0000-0000-0000-000000000000'::uuid)`)
+    .append(eligibility)
   if (cursor.cursorScore === 0 && cursor.cursorId !== undefined)
     query.append(sql` AND c.id < ${cursor.cursorId}`)
   if (cursor.cursorScore !== undefined && cursor.cursorScore < 0) query.append(sql` AND FALSE`)
-  // A full ranked page leaves zero work for the live zero-score branch.
   query.append(sql`
-      ORDER BY c.id DESC
-      LIMIT GREATEST(${limit + 1} - (SELECT count(*) FROM ranked_communities), 0)
-    ), candidate_communities AS (`)
-  query.append(` SELECT ${CANDIDATE_COLUMNS} FROM ranked_communities
-      UNION ALL
-      SELECT ${CANDIDATE_COLUMNS} FROM zero_rank_communities`)
+      ORDER BY c.id DESC LIMIT ${limit + 1}
+    )`)
+  query.append(` ORDER BY ${rankColumn} DESC, id DESC`)
+  query.append(sql` LIMIT ${limit + 1}`)
 }
