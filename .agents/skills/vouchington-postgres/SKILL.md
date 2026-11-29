@@ -22,7 +22,8 @@ Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../
 
 - Use `pgvector.toSql()` for vector parameters. Query partition parents except for operator maintenance and bounded DEFAULT retention, and constrain the partition key ([pruning](../../../docs/overview/architecture/partition-pruning-hints.md)).
 - Time windows compare the raw `id` against `getMinUUIDv7ForDate` bounds.
-- Never widen an explain-analyze gate to pass a failing query.- List reads follow `ratchet-backend:list-reads`. Vector search is the exception: it may bound its candidates with an HNSW k-nearest prefix (`ORDER BY embedding <=> query LIMIT k`), with `k` a `DynamicConfig` field that has a hard maximum, gated by an explain-analyze scenario (this is how vector search is bounded, not a filtered pool of the listed entity). No new write caps.
+- Never widen an explain-analyze gate to pass a failing query.
+- List reads follow `ratchet-backend:list-reads`. Vector search is the exception: it may bound its candidates with an HNSW k-nearest prefix (`ORDER BY embedding <=> query LIMIT k`), with `k` a `DynamicConfig` field that has a hard maximum, gated by an explain-analyze scenario (this is how vector search is bounded, not a filtered pool of the listed entity). No new write caps.
 - Cap filter terms (for example `#slug` terms per query, ANDed, same validation error in REST and MCP). Do not cap product data (aliases per topic) to make a query cheap. Each cap is a `DynamicConfig` field.
 - An enforced best-effort admission cap qualifies for `columnBounds` when it applies to each value of the named column. Record its DynamicConfig field and hard maximum. See [statement bounds](../../../docs/development/postgresql/README.md#statement-bounds).
 - A stored, indexed per-row score such as the post hot score stays an index walk.
