@@ -68,7 +68,21 @@ export async function runTopicAliasCapacityScenario(): Promise<void> {
     `)
     await write('/* analyzeTopicAliasCapacity */ ANALYZE topic_aliases')
     registerScenarioContract(scenario, {
-      expectations: [],
+      expectations: [
+        {
+          kind: 'maxProcessedRows',
+          relation: 'topic_aliases',
+          captureIndex: 0,
+          max: PAGE_LIMIT + 1,
+        },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'topic_aliases',
+          captureIndex: 1,
+          max: TARGET_ROWS - PAGE_LIMIT,
+        },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
+      ],
       seededRows: { topic_aliases: (SEEDED_ROWS_BY_RELATION.topic_aliases ?? 0) + records.length },
     })
     await runAndCapture(

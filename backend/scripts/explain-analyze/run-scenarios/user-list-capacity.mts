@@ -42,7 +42,15 @@ export async function runUserListCapacityScenario(): Promise<void> {
     `)
     await write('/* analyzeUserListCapacity */ ANALYZE user_lists')
     registerScenarioContract(SCENARIO_ID, {
-      expectations: [],
+      expectations: [
+        // Owner first page with lookahead, then the remaining key range (including removed lists).
+        { kind: 'maxProcessedRows', relation: 'user_lists', captureIndex: 0, max: PAGE_LIMIT + 1 },
+        { kind: 'maxProcessedRows', relation: 'user_lists', captureIndex: 1, max: 38 },
+        // Excluding private lists costs 18 extra visits on the first page of this fixture.
+        { kind: 'maxProcessedRows', relation: 'user_lists', captureIndex: 2, max: PAGE_LIMIT + 19 },
+        { kind: 'maxProcessedRows', relation: 'user_lists', captureIndex: 3, max: 18 },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
+      ],
       seededRows: { user_lists: (SEEDED_ROWS_BY_RELATION.user_lists ?? 0) + lists.length },
     })
     await runAndCapture(
@@ -71,6 +79,7 @@ export async function runUserListCapacityScenario(): Promise<void> {
             expectedIds.slice(PAGE_LIMIT),
           )
           assert.equal(next.page_info.has_next_page, false)
+          assert.equal(next.page_info.end_cursor, null)
         }
       },
       undefined,
