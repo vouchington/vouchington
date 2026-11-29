@@ -43,6 +43,7 @@ export async function recoverMissingDecisionAssessments(
             ON review.copyright_notice_form_intake_id = intake.id
           WHERE intake.copyright_notice_submission_id = submission.id
             AND review.is_accepted
+          ORDER BY review.id ASC
           LIMIT 1
         ) matched
         WHERE submission.current_assessment_identity_id IS NULL`
@@ -66,6 +67,7 @@ export async function recoverMissingDecisionAssessments(
           WHERE link.copyright_notice_id = submission.copyright_notice_id
             AND link.link_kind = 'initial'
             AND receipt.review_decision = 'approved'
+          ORDER BY receipt.id ASC
           LIMIT 1
         ) matched
         WHERE submission.kind = 'notice'
