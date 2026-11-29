@@ -1,12 +1,14 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE } from '@modules/on-error/error-codes'
 import assert from 'http-assert'
+import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 
 function assertRecommendationAvailable(value: unknown): asserts value {
-  assert(value, 422, 'Email recommendation output is unavailable for review', {
-    code: COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
-  })
+  if (!value)
+    throw createHttpError(422, 'Email recommendation output is unavailable for review', {
+      code: COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
+    })
 }
 
 export function assertEmailReviewSource<T>(
