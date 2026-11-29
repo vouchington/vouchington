@@ -108,26 +108,13 @@ async function capturePage(
         captureIndex: 2,
         max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
-      { kind: 'maxFunctionCalls', function: eligibilityFunction, captureIndex: 0, max: 0 },
-      // One predicate and one BEFORE DELETE trigger call per expired hold.
-      {
-        kind: 'maxFunctionCalls',
+      // The hold delete visits each expired hold in its predicate and its trigger.
+      ...[0, 2 * expiredHoldsPerPage, 2 * pageSize, 2 * pageSize].map((max, captureIndex) => ({
+        kind: 'maxFunctionCalls' as const,
         function: eligibilityFunction,
-        captureIndex: 1,
-        max: 2 * expiredHoldsPerPage,
-      },
-      {
-        kind: 'maxFunctionCalls',
-        function: eligibilityFunction,
-        captureIndex: 2,
-        max: 2 * pageSize,
-      },
-      {
-        kind: 'maxFunctionCalls',
-        function: eligibilityFunction,
-        captureIndex: 3,
-        max: 2 * pageSize,
-      },
+        captureIndex,
+        max,
+      })),
       {
         kind: 'maxInputRows',
         nodeType: 'Sort',
