@@ -15,7 +15,8 @@ export async function seedPendingStateOperationExtras(
   const { ownSourceIds, ownRows, historyIds, noiseAnchorIds, timestampTag } = options
   const inserted = await query(sql`/* seedMembershipPendingStateCapacity:completedHistory */
     WITH own_sources AS (
-      SELECT id, membership_provider_lineage_id, membership_lineage_binding_id,
+      -- Each seeded pending operation reuses its membership_source_id as id.
+      SELECT membership_source_id, membership_provider_lineage_id, membership_lineage_binding_id,
         membership_provider_context_id, row_number() OVER (ORDER BY id) AS slot
       FROM membership_operations
       WHERE membership_source_id = ANY(${ownSourceIds}::uuid[])
@@ -23,7 +24,7 @@ export async function seedPendingStateOperationExtras(
     INSERT INTO membership_operations (id, membership_source_id, membership_provider_lineage_id,
       membership_lineage_binding_id, membership_provider_context_id, operation_kind,
       idempotency_key, completed_at)
-    SELECT history.id, own_sources.id, own_sources.membership_provider_lineage_id,
+    SELECT history.id, own_sources.membership_source_id, own_sources.membership_provider_lineage_id,
       own_sources.membership_lineage_binding_id, own_sources.membership_provider_context_id,
       'cancel_source', 'explain-pending-completed-' || history.id, CURRENT_TIMESTAMP
     FROM unnest(${historyIds}::uuid[]) WITH ORDINALITY AS history(id, ordinal)
