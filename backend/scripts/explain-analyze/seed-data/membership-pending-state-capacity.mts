@@ -3,9 +3,11 @@ import { randomInt } from 'node:crypto'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { seedUuidAtTimestamp } from './common.mts'
+import { seedPendingStateOperationExtras } from './membership-pending-state-operations.mts'
 
 const pageSize = 50
 const ownRows = 64
+const ownCompletedHistoryRows = 500
 const backgroundUsers = 80
 const recordsPerBackgroundUser = 20
 const focusedGrants = 100
@@ -115,6 +117,9 @@ export async function seedMembershipPendingState() {
   const records = Array.from({ length: corpusRows }, (_, index) =>
     seedUuidAtTimestamp(timestamp, users.length + grantIds.length + index),
   )
+  const completedHistoryIds = Array.from({ length: ownCompletedHistoryRows }, (_, index) =>
+    seedUuidAtTimestamp(timestamp, users.length + grantIds.length + records.length + index),
+  )
   await using query = await beginTransaction()
   const inserted = await query(sql`/* seedMembershipPendingStateCapacity:users */
     INSERT INTO users (id, username)
@@ -123,28 +128,13 @@ export async function seedMembershipPendingState() {
   assert.equal(inserted.rowCount, users.length)
   assert.equal((await seedGrants(query, users, grantIds)).rowCount, 2)
   assert.equal((await seedProviderRecords(query, users, records, users[0]!)).rowCount, corpusRows)
-  // Keep membership_operations large enough for a hash join when this domain runs without payment-ledger-retention.
-  const { rows: opCounts } = await query<{ count: number }>(
-    sql`/* seedMembershipPendingStateCapacity:operationCount */ SELECT count(*)::int AS count FROM membership_operations`,
-  )
-  if ((opCounts[0]?.count ?? 0) < 5_000) {
-    await query(sql`/* seedMembershipPendingStateCapacity:operationNoise */
-      WITH anchors AS (
-        SELECT membership_source_id, membership_provider_lineage_id,
-          membership_lineage_binding_id, membership_provider_context_id
-        FROM membership_operations
-        WHERE id = ANY(${records.slice(ownRows, ownRows + 3)}::uuid[])
-      )
-      INSERT INTO membership_operations (
-        membership_source_id, membership_provider_lineage_id, membership_lineage_binding_id,
-        membership_provider_context_id, operation_kind, idempotency_key, failed_at, failure_message)
-      SELECT anchors.membership_source_id, anchors.membership_provider_lineage_id,
-        anchors.membership_lineage_binding_id, anchors.membership_provider_context_id,
-        'cancel_source',
-        'explain-pending-noise-' || ${timestamp.toString(36)} || '-' || anchors.membership_source_id || '-' || n,
-        CURRENT_TIMESTAMP, 'Synthetic explain noise'
-      FROM anchors CROSS JOIN generate_series(1, 500) AS n`)
-  }
+  await seedPendingStateOperationExtras(query, {
+    ownSourceIds: records.slice(0, ownRows),
+    ownRows,
+    historyIds: completedHistoryIds,
+    noiseAnchorIds: records.slice(ownRows, ownRows + 3),
+    timestampTag: timestamp.toString(36),
+  })
   await query.commit()
 
   await write(`/* analyzeMembershipPendingStateCapacity */
@@ -180,7 +170,7 @@ export async function seedMembershipPendingState() {
       membership_grant_activation_periods: 2,
       membership_verifications: corpusRows,
       membership_sources: grantRows + corpusRows,
-      membership_operations: corpusRows,
+      membership_operations: corpusRows + ownCompletedHistoryRows,
       membership_provider_contexts: 1,
     },
   }
