@@ -10,10 +10,8 @@ import {
   insertTestTopic,
   createRandomString,
 } from '@voucha/test-helpers'
-import {
-  refreshMaterializedViewForTest,
-  withMaterializedViewRefreshLockHeldForTest,
-} from '@voucha/test-helpers/refresh-materialized-view-for-test'
+import { acquirePlatformStatsRefreshReservation } from '@voucha/test-helpers/platform-stats-refresh-reservation'
+import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { searchCommunities } from '../search.mts'
 import type { PrivateUser } from '@services/users/types'
 
@@ -111,16 +109,19 @@ describe('search (sort)', () => {
         }
 
         const remainingMember = await createTestUser()
-        const stalePage = await withMaterializedViewRefreshLockHeldForTest(async () => {
+        const reservation = await acquirePlatformStatsRefreshReservation()
+        try {
           await insertTestCommunityMember({
             communityId: communityFew.id,
             userId: remainingMember!.id,
           })
           await Promise.all(members.map(m => removeTestCommunityMember(communityMany.id, m!.id)))
-          return searchCommunities({ sort: 'members', limit: 100, search: rand })
-        })
-        expect(stalePage.results.map(row => row.id)).toEqual(ids)
-        expect(stalePage.community_metrics[communityMany.id]!.member_count).toBe(members.length)
+          const stalePage = await searchCommunities({ sort: 'members', limit: 100, search: rand })
+          expect(stalePage.results.map(row => row.id)).toEqual(ids)
+          expect(stalePage.community_metrics[communityMany.id]!.member_count).toBe(members.length)
+        } finally {
+          await reservation.release()
+        }
 
         await refreshMaterializedViewForTest('mv_community_search_counts')
         const afterRemoval = await searchCommunities({ sort: 'members', limit: 100, search: rand })
@@ -147,7 +148,8 @@ describe('search (sort)', () => {
         )
 
         await refreshMaterializedViewForTest('mv_community_search_counts')
-        await withMaterializedViewRefreshLockHeldForTest(async () => {
+        const reservation = await acquirePlatformStatsRefreshReservation()
+        try {
           const c2 = await insertTestCommunity({
             createdById: user.id,
             name: `${rand} Two`,
@@ -166,7 +168,9 @@ describe('search (sort)', () => {
           expect(page2.results.map(row => row.id)).toEqual([c2.id])
           expect(page2.community_metrics[c2.id]!.member_count).toBe(0)
           expect(page2.page_info.has_next_page).toBe(false)
-        })
+        } finally {
+          await reservation.release()
+        }
       })
     })
 

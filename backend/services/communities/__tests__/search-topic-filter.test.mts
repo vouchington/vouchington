@@ -7,7 +7,7 @@ import {
   createRandomString,
 } from '@voucha/test-helpers'
 import { searchCommunities } from '../search.mts'
-import { withMaterializedViewRefreshLockHeldForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
+import { acquirePlatformStatsRefreshReservation } from '@voucha/test-helpers/platform-stats-refresh-reservation'
 import type { PrivateUser } from '@services/users/types'
 
 describe('searchCommunities – topicIds filter', () => {
@@ -80,7 +80,8 @@ describe('searchCommunities – topicIds filter', () => {
   it.each(['members', 'virtual_subscriptions'] as const)(
     'paginates newly created topic matches at zero rank for %s',
     async sort => {
-      await withMaterializedViewRefreshLockHeldForTest(async () => {
+      const reservation = await acquirePlatformStatsRefreshReservation()
+      try {
         const rand = createRandomString(8)
 
         const [communityC, communityD] = await Promise.all([
@@ -127,7 +128,9 @@ describe('searchCommunities – topicIds filter', () => {
           member_count: 0,
           virtual_subscription_count: 0,
         })
-      })
+      } finally {
+        await reservation.release()
+      }
     },
   )
 
