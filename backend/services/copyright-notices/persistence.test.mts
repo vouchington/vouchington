@@ -1,6 +1,7 @@
 import { createAssessedUsDmcaCopyrightNoticeFixture } from '@voucha/test-helpers/copyright-us-dmca-notice-fixture'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { interceptCopyrightImpositionForTest } from '@voucha/test-helpers/copyright-imposition-intercept'
+import { rewritePostgresTransactionRowsForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import {
   completeCopyrightMandatoryHumanReview,
   createCopyrightCounterNotice,
@@ -24,6 +25,31 @@ async function createFixture() {
   })
 }
 describe('copyright notice persistence', () => {
+  it('returns 404 when the guarded acceptance update yields no notice', async () => {
+    const { aggregate, notice, noticeAssessment } = await createFixture()
+    const restore = rewritePostgresTransactionRowsForTest(
+      '/* acceptCopyrightNoticeAndImposeRestriction:accept */',
+      values => values.includes(notice.id),
+      () => [],
+    )
+    onTestFinished(restore)
+
+    await expect(
+      acceptCopyrightNoticeAndImposeRestriction({
+        noticeId: notice.id,
+        targetId: aggregate.targets[0]!.id,
+        assessmentId: noticeAssessment.id,
+        imposedAt: new Date(),
+        imposedById: null,
+      }),
+    ).rejects.toMatchObject({ status: 404 })
+    await expect(getCopyrightNoticePrivateAggregate(notice.id)).resolves.toMatchObject({
+      notice: { accepted_at: null, provisional_withholding_at: null },
+      restrictions: [],
+      actionIntents: [],
+    })
+  })
+
   it('recovers an owed restriction after a post-assessment failure', async () => {
     const { notice, noticeAssessment } = await createFixture()
     interceptCopyrightImpositionForTest(notice.id, async () => {
