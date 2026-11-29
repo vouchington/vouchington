@@ -117,6 +117,10 @@ export async function seedDeletedConversationRetentionCapacity() {
       await write(sql`/* cleanupConversationRetentionCapacity:subscriptions */
         DELETE FROM web_push_subscriptions WHERE user_id = ${seedUser.id}
           AND id = ANY(${subscriptions.map(row => row.id)}::uuid[])`)
+      // Use FULL because plain VACUUM cannot shrink the bloated index before conversation-messages-at-cap.
+      await write(
+        '/* restoreConversationRetentionStats */ VACUUM (FULL, ANALYZE) conversations, conversation_messages, conversation_participants',
+      )
     },
   }
 }
