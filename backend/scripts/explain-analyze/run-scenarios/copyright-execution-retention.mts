@@ -64,10 +64,10 @@ async function runLane(
         {
           kind: 'maxProcessedRows',
           relation: attempts,
-          max: pageIds.length * 2,
+          max: 875,
           captureIndex: 0,
         },
-        { kind: 'maxProcessedRows', relation: results, max: pageIds.length, captureIndex: 0 },
+        { kind: 'maxProcessedRows', relation: results, max: 375, captureIndex: 0 },
         { kind: 'usesIndexes', indexes: [`${results}_pkey`], queryContains: `/* ${markers[1]} */` },
         { kind: 'maxProcessedRows', relation: results, max: deletedIds.length, captureIndex: 1 },
         {

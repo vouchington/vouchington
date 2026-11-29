@@ -8,7 +8,7 @@ import sql from 'sql-template-strings'
  * dispatch sweep admits a fresh run with a new id. The update is conditional on the run still being
  * active, so a run that finished meanwhile is left alone. Returns the rows marked: a full page means
  * another page may follow. `runIds` only scopes a test to rows it owns.
- * Reading the limit from a subquery keeps both plan modes on the ordered active-run index.
+ * The scalar limit keeps the candidate read on the ordered active-run index in both plan modes.
  */
 
 export async function expireStuckCopyrightEmailRecommendationRunPage(
@@ -19,12 +19,12 @@ export async function expireStuckCopyrightEmailRecommendationRunPage(
   const query = sql`/* expireStuckCopyrightEmailRecommendationRuns */
     UPDATE copyright_notice_email_intake_recommendation_runs SET failed_at = clock_timestamp()
     WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
-      AND id = ANY(ARRAY(
+      AND id IN (
         SELECT id FROM copyright_notice_email_intake_recommendation_runs
         WHERE id < ${cutoffId}::uuid
           AND status = 'active'`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
-  query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int)))
+  query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int))
     RETURNING id`)
   return (await write<{ id: string }>(query)).rows.length
 }
@@ -37,12 +37,12 @@ export async function expireStuckCopyrightAppealRecommendationRunPage(
   const query = sql`/* expireStuckCopyrightAppealRecommendationRuns */
     UPDATE copyright_notice_appeal_recommendation_runs SET failed_at = clock_timestamp()
     WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
-      AND id = ANY(ARRAY(
+      AND id IN (
         SELECT id FROM copyright_notice_appeal_recommendation_runs
         WHERE id < ${cutoffId}::uuid
           AND status = 'active'`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
-  query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int)))
+  query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int))
     RETURNING id`)
   return (await write<{ id: string }>(query)).rows.length
 }
@@ -55,12 +55,12 @@ export async function expireStuckCopyrightSubmissionGuidanceRunPage(
   const query = sql`/* expireStuckCopyrightSubmissionGuidanceRuns */
     UPDATE copyright_notice_submission_guidance_runs SET failed_at = clock_timestamp()
     WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
-      AND id = ANY(ARRAY(
+      AND id IN (
         SELECT id FROM copyright_notice_submission_guidance_runs
         WHERE id < ${cutoffId}::uuid
           AND status = 'active'`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
-  query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int)))
+  query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int))
     RETURNING id`)
   return (await write<{ id: string }>(query)).rows.length
 }

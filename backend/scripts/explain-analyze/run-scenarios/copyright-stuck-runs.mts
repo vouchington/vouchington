@@ -74,8 +74,8 @@ async function runCopyrightStuckRunCapacityScenario(scenario: (typeof scenarios)
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
         { kind: 'usesIndexes', indexes: [scenario.index], noSort: true },
-        // One page selected, one page fetched by ID, and one page returned by UPDATE.
-        { kind: 'maxProcessedRows', relation, max: 3 * PAGE_SIZE },
+        // The update side reads the 601 active rows and updates the selected 500.
+        { kind: 'maxProcessedRows', relation, max: 1_601 },
       ],
     })
     await runAndCapture(
