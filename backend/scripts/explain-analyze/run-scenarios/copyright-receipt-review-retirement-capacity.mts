@@ -93,7 +93,7 @@ async function capturePage(
         kind: 'maxProcessedRows',
         relation: reviewedRecommendationRelation,
         captureIndex: 2,
-        max: pageSize,
+        max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
       // This limits calls, not the work inside each call. See #6568.
       {
