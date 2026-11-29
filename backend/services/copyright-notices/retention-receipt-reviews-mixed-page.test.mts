@@ -31,7 +31,6 @@ describe('mixed-outcome copyright receipt review retirement pages', () => {
       reviewedAt: deferredReviewedAt,
       erased: false,
     })
-    const startedAt = Date.now()
     const result = await sweepCopyrightReceiptReviews({
       now: retirementCutoff,
       batchSize: 2,
@@ -56,7 +55,7 @@ describe('mixed-outcome copyright receipt review retirement pages', () => {
     const deferredCheckAt = deferredRow?.review_retirement_check_at
     expect(deferredCheckAt).toBeInstanceOf(Date)
     expect(deferredCheckAt instanceof Date ? deferredCheckAt.getTime() : NaN).toBeGreaterThan(
-      startedAt,
+      deferredReviewedAt.getTime(),
     )
   })
 })

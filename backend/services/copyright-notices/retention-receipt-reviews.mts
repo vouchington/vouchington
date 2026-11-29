@@ -46,8 +46,7 @@ async function sweepReceiptReviewPage(
     ORDER BY review_retirement_check_at, reviewed_at, id
     LIMIT ${batchSize} FOR UPDATE SKIP LOCKED`,
   )
-  const firstCandidate = candidates[0]
-  if (!firstCandidate) {
+  if (candidates.length === 0) {
     await transaction.commit()
     return { scanned: 0, retired: 0 }
   }
@@ -56,12 +55,6 @@ async function sweepReceiptReviewPage(
   await transaction(sql`/* enableCopyrightReceiptReviewRetirement */
     SELECT set_config('app.copyright_receipt_review_retirement', 'on', true)`)
   const ids = candidates.map(candidate => candidate.id)
-  let minId = firstCandidate.id
-  let maxId = firstCandidate.id
-  for (const id of ids) {
-    if (id < minId) minId = id
-    if (id > maxId) maxId = id
-  }
   // Children first, in their own statement: the hold trigger must still see the final review facts.
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
@@ -76,6 +69,8 @@ async function sweepReceiptReviewPage(
         )`)
     return rowCount ?? 0
   })
+  // The scalar subquery keeps unnest() from reading the constant array length in custom plans,
+  // preserving the Nested Loop primary-key lookup even when scattered page ids span the table.
   const { rows } = await transaction<{
     retired: boolean
   }>(sql`/* retireCopyrightReceiptReviewPage */
@@ -95,9 +90,8 @@ async function sweepReceiptReviewPage(
         CASE WHEN may_retire THEN '-infinity'::timestamptz ELSE CURRENT_TIMESTAMP + interval '1 day' END
       FROM fn_copyright_receipt_review_retirement_eligible(receipt.id) AS may_retire
     )
-    WHERE receipt.id = ANY(${ids}::uuid[])
-      AND receipt.id >= ${minId}::uuid
-      AND receipt.id <= ${maxId}::uuid
+    FROM unnest((SELECT ${ids}::uuid[])) AS candidate(id)
+    WHERE receipt.id = candidate.id
     RETURNING receipt.review_decision IS NULL AS retired`)
   await transaction.commit()
   return { scanned: candidates.length, retired: rows.filter(row => row.retired).length }

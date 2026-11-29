@@ -4,7 +4,12 @@ import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
-export function seedReviews(timestamp: number, oldIds: string[], recentIds: string[]) {
+const slotStepMs = 60_000
+const oldStride = 5
+
+export function seedReviews(candidates: readonly Candidate[], recentIds: string[]) {
+  const oldIds = candidates.map(candidate => candidate.id)
+  const oldReviewedAts = candidates.map(candidate => candidate.reviewedAt)
   return write(sql`/* seedCopyrightReceiptReviewCapacity */
     INSERT INTO copyright_notice_email_intake_receipts
       (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size,
@@ -12,18 +17,40 @@ export function seedReviews(timestamp: number, oldIds: string[], recentIds: stri
     SELECT id, 'explain-retirement-' || id::text, sha256(id::text::bytea), sha256(id::text::bytea), 12,
       reviewed_at, 'rejected', reviewed_at, ${seedUser.id}::uuid, 'v1:fixture'
     FROM (
-      SELECT id, ${new Date(timestamp + 86_400_000)}::timestamptz AS reviewed_at FROM unnest(${oldIds}::uuid[]) AS old(id)
+      SELECT id, reviewed_at
+      FROM unnest(${oldIds}::uuid[], ${oldReviewedAts}::timestamptz[]) AS old(id, reviewed_at)
       UNION ALL
       SELECT id, CURRENT_TIMESTAMP - interval '1 year' FROM unnest(${recentIds}::uuid[]) AS recent(id)
-    ) AS fixture`)
+    ) AS fixture
+    ORDER BY hashtext(id::text)`)
 }
 
 export function makeOldCandidates(timestamp: number, count: number) {
-  return Array.from({ length: count }, (_, index) => ({
-    id: seedUuidAtTimestamp(timestamp, index),
-    holdId: index % 4 === 3 ? null : seedUuidAtTimestamp(timestamp + 172_800_000, index),
-    holdState: index % 4,
-  }))
+  const reviewedBaseMs = timestamp + count * oldStride * slotStepMs + 86_400_000
+  const holdBaseMs = reviewedBaseMs + 86_400_000
+  return Array.from({ length: count }, (_, index) => {
+    const slot = index * oldStride
+    const pageIndex = index === count - 1 ? 2 : index % 2
+    const positionInPage = Math.floor(index / 2)
+    const holdState = index === count - 1 ? 0 : positionInPage % 4
+    return {
+      id: seedUuidAtTimestamp(timestamp + slot * slotStepMs, slot),
+      holdId: holdState === 3 ? null : seedUuidAtTimestamp(holdBaseMs + slot * slotStepMs, slot),
+      holdState,
+      pageIndex,
+      reviewedAt: new Date(reviewedBaseMs + pageIndex * slotStepMs),
+    }
+  })
+}
+
+export function makeRecentIds(timestamp: number, oldCount: number, recentCount: number) {
+  const totalSlots = oldCount + recentCount
+  const ids: string[] = []
+  for (let slot = 0; slot < totalSlots && ids.length < recentCount; slot += 1) {
+    if (slot % oldStride !== 0) ids.push(seedUuidAtTimestamp(timestamp + slot * slotStepMs, slot))
+  }
+  assert.equal(ids.length, recentCount)
+  return ids
 }
 
 export type Candidate = ReturnType<typeof makeOldCandidates>[number]

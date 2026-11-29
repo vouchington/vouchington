@@ -7,11 +7,11 @@ import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 import {
   inspectOutcome,
   makeOldCandidates,
+  makeRecentIds,
   seedHolds,
   seedReviews,
   type Candidate,
@@ -56,7 +56,13 @@ async function capturePage(
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT', queryContains: pageQuery },
       { kind: 'queryBinds', token: 'ANY', queryContains: deleteQuery },
-      { kind: 'queryBinds', token: 'ANY', queryContains: retireQuery },
+      { kind: 'queryBinds', token: 'unnest', queryContains: retireQuery },
+      {
+        kind: 'usesIndexes',
+        indexes: ['copyright_notice_email_intake_receipts_pkey'],
+        queryContains: retireQuery,
+        noSort: true,
+      },
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intake_receipts',
@@ -135,13 +141,13 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
   const recentTimestamp = Date.now()
   const candidates = makeOldCandidates(timestamp, oldReviewCount)
   const oldIds = candidates.map(candidate => candidate.id)
-  const recentIds = Array.from({ length: recentReviewCount }, (_, index) =>
-    seedUuidAtTimestamp(recentTimestamp - 31_536_000_000, index),
-  )
-  const firstPage = candidates.slice(0, pageSize)
-  const continuation = candidates.slice(pageSize, 2 * pageSize)
+  const recentIds = makeRecentIds(timestamp, oldReviewCount, recentReviewCount)
+  const firstPage = candidates.filter(candidate => candidate.pageIndex === 0)
+  const continuation = candidates.filter(candidate => candidate.pageIndex === 1)
+  assert.equal(firstPage.length, pageSize)
+  assert.equal(continuation.length, pageSize)
   assert.equal(
-    (await seedReviews(timestamp, oldIds, recentIds)).rowCount,
+    (await seedReviews(candidates, recentIds)).rowCount,
     oldIds.length + recentIds.length,
   )
   try {
