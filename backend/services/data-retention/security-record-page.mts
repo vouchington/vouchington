@@ -46,7 +46,8 @@ export async function cleanupSecuritySourcePageInTransaction(
     ? [cutoffId, cursor.cursor_id, pageLimit]
     : [plan.cutoffAt, cursor.cursor_at, cursor.cursor_id, pageLimit]
   const limitParameter = idKeyed ? '$3::integer' : '$4::integer'
-  // lock-reason: prevents: cascading new OAuth client authorizations outside the guarded cleanup page; writer: OAuth authorization admission.
+  // lock-reason: when lockPage is true, the candidate lock prevents newly admitted OAuth client
+  // authorizations from cascading outside the guarded cleanup page. Writer: OAuth authorization admission.
   const page = await query<{ id: string; key_at: string }>(
     `/* listSecurityRetentionPage:${source} */
      SELECT target.id, (${plan.keyAt})::text AS key_at
