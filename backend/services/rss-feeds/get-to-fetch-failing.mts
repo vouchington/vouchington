@@ -10,29 +10,26 @@ const FAILING_WALK_ORDER = `s.last_fetch_failed_at ASC, s.rss_feed_id ASC`
 const FAILING_CURSOR_EXPR = `to_char(s.last_fetch_failed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
 const FAILING_BASE_WHERE = `s.last_fetch_failed_at IS NOT NULL
   AND (s.last_fetch_succeeded_at IS NULL OR s.last_fetch_failed_at >= s.last_fetch_succeeded_at)
-  AND s.last_fetch_failed_at <= $1::timestamptz
-  AND s.rss_feed_id <= $2::uuid`
+  AND s.last_fetch_failed_at <= $1::timestamptz`
 const FAILING_CURSOR_WHERE = `${FAILING_BASE_WHERE}
-  AND (s.last_fetch_failed_at, s.rss_feed_id) > ($3::timestamptz, $4::uuid)`
+  AND (s.last_fetch_failed_at, s.rss_feed_id) > ($2::timestamptz, $3::uuid)`
 
 function buildFailingWalk(
   retryCutoff: Date,
-  throughId: string,
   after?: { afterLastFailedAt: string; afterId: string },
 ) {
   return after
     ? {
         where: FAILING_CURSOR_WHERE,
-        params: [retryCutoff, throughId, after.afterLastFailedAt, after.afterId],
+        params: [retryCutoff, after.afterLastFailedAt, after.afterId],
       }
-    : { where: FAILING_BASE_WHERE, params: [retryCutoff, throughId] }
+    : { where: FAILING_BASE_WHERE, params: [retryCutoff] }
 }
 
 export async function getRssFeedsFailing(
   limit: number,
   rawBudget: number,
   asOf: Date,
-  throughId: string,
   cursor?: RssFeedDispatchCursor,
 ): Promise<RssFeedDispatchPage> {
   const retryCutoff = new Date(asOf.getTime() - crawlConfig.getFetchRetryIntervalMs())
@@ -40,11 +37,10 @@ export async function getRssFeedsFailing(
     typeof cursor?.afterLastFailedAt === 'string'
       ? { afterLastFailedAt: cursor.afterLastFailedAt, afterId: cursor.afterId ?? NIL_UUID }
       : undefined
-  const initialWalk = buildFailingWalk(retryCutoff, throughId, initialAfter)
+  const initialWalk = buildFailingWalk(retryCutoff, initialAfter)
 
   return readRssFeedDispatchLane<string>({
     queryName: 'getRssFeedsFailing',
-    countQueryName: 'countSkippedFailingRssFeeds',
     lane: FAILING_DISPATCH_LANE,
     priorityGroup: 1,
     limit,
@@ -55,21 +51,12 @@ export async function getRssFeedsFailing(
     walkWhere: initialWalk.where,
     walkParams: initialWalk.params,
     nextLaneCursor: {
-      nextCursor: { lane: FAILING_DISPATCH_LANE + 1, afterId: NIL_UUID, throughId },
+      nextCursor: { lane: FAILING_DISPATCH_LANE + 1, afterId: NIL_UUID },
     },
-    buildResumeWalk: lastRow =>
-      buildFailingWalk(
-        retryCutoff,
-        throughId,
-        lastRow
-          ? { afterLastFailedAt: lastRow.raw_cursor_ts, afterId: lastRow.raw_id }
-          : initialAfter,
-      ),
     buildCursor: row => ({
       lane: FAILING_DISPATCH_LANE,
       afterId: row.raw_id,
       afterLastFailedAt: row.raw_cursor_ts,
-      throughId,
     }),
   })
 }

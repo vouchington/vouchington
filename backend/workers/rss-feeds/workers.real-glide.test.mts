@@ -46,7 +46,7 @@ describe('rss feed paged dispatch', () => {
 
       firstJob = await background.add(
         RSS_FEEDS_DISPATCH_JOB.name,
-        { cursor: { lane: 5, afterId: uuidBefore(feedIds[0]!), throughId: feedIds[2] } },
+        { cursor: { lane: 5, afterId: uuidBefore(feedIds[0]!) } },
         { ...RSS_FEEDS_DISPATCH_JOB.options, ordering: RSS_FEEDS_ORDERING.dispatcher },
       )
       if (!firstJob) throw new Error('RSS dispatcher job admission')

@@ -70,7 +70,6 @@ describe('rss feed tier lane dispatch', () => {
           cursor: {
             lane: newerTier,
             afterId: uuidBefore(olderId),
-            throughId: newerId,
           },
         },
         { ...RSS_FEEDS_DISPATCH_JOB.options, ordering: RSS_FEEDS_ORDERING.dispatcher },

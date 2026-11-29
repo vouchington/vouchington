@@ -120,6 +120,12 @@ describe('get-to-fetch', () => {
     )
   })
 
+  it.each([0, -1, Number.NaN, 1.5])('rejects invalid feed limit %s', limit => {
+    expect(() => getRssFeedsToFetch({ limit })).toThrow(
+      'RSS feed limit must be a positive safe integer',
+    )
+  })
+
   it('getRssFeedByIdToFetch returns feed_ignore_robots_txt=null by default', async () => {
     const feed = await getRssFeedByIdToFetch(neverFetchedId, { ttl: TTL_MS })
     expect(feed).not.toBeNull()
@@ -173,7 +179,7 @@ describe('get-to-fetch', () => {
       const feeds = await Promise.all(Array.from({ length: 5 }, () => insertTestRssFeedDirect({})))
       const ids = feeds.map(feed => feed.id).toSorted()
       onTestFinished(() => deleteRssFeedsByIds(ids))
-      const asOf = new Date('2012-06-01T00:00:00.000Z')
+      const asOf = new Date('2012-06-05T00:00:00.000Z')
       const baseMs = asOf.getTime() - 48 * 60 * 60_000
       const stamp = lane === 5 ? updateRssFeedTiming : updateRssFeedFailedTiming
       await Promise.all(ids.map((id, i) => stamp(id, new Date(baseMs + i * 1000))))
@@ -195,13 +201,11 @@ describe('get-to-fetch', () => {
               lane,
               afterLastSucceededAt: startTs,
               afterId: uuidBefore(ids[0]!),
-              throughId: eligibleId,
             }
           : {
               lane,
               afterLastFailedAt: startTs,
               afterId: uuidBefore(ids[0]!),
-              throughId: eligibleId,
             }
 
       const page1 = await getRssFeedsToFetch({ limit: 2, rawBudget: 2, asOf, cursor: startCursor })
@@ -241,7 +245,7 @@ describe('get-to-fetch', () => {
       const feeds = await Promise.all(Array.from({ length: 5 }, () => insertTestRssFeedDirect({})))
       const ids = feeds.map(feed => feed.id).toSorted()
       onTestFinished(() => deleteRssFeedsByIds(ids))
-      const asOf = new Date('2012-06-02T00:00:00.000Z')
+      const asOf = new Date('2012-06-06T00:00:00.000Z')
       const baseMs = asOf.getTime() - 48 * 60 * 60_000
       const stamp = lane === 5 ? updateRssFeedTiming : updateRssFeedFailedTiming
       await Promise.all(ids.map((id, i) => stamp(id, new Date(baseMs + i * 1000))))
@@ -262,13 +266,11 @@ describe('get-to-fetch', () => {
               lane,
               afterLastSucceededAt: startTs,
               afterId: uuidBefore(ids[0]!),
-              throughId: ids[4]!,
             }
           : {
               lane,
               afterLastFailedAt: startTs,
               afterId: uuidBefore(ids[0]!),
-              throughId: ids[4]!,
             }
 
       const page1 = await getRssFeedsToFetch({ limit: 5, rawBudget: 4, asOf, cursor: startCursor })
