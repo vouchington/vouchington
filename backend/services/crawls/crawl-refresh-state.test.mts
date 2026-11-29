@@ -156,10 +156,13 @@ describe('crawl refresh state', () => {
   it('uses persisted status and error across sparse completion updates', async () => {
     const { urlId, crawlerId } = await createFixture()
     const crawl = await createCrawl(urlId, crawlerId)
-    const completedAt = new Date('2026-01-20T12:00:00Z')
+    const completedAt = new Date(crawl.created_at.getTime() + 5_000)
     await updateCrawl(crawl.id, urlId, { response_status_code: 304, network_error: 'timeout' })
     await updateCrawl(crawl.id, urlId, { completed_at: completedAt })
-    expect((await readTestCrawlRefreshState(urlId)).last_fetch_succeeded_at).toBeNull()
+    expect(await readTestCrawlRefreshState(urlId)).toEqual({
+      last_fetch_failed_at: completedAt,
+      last_fetch_succeeded_at: null,
+    })
     await updateCrawl(crawl.id, urlId, { network_error: null })
     expect(await readTestCrawlRefreshState(urlId)).toEqual({
       last_fetch_failed_at: null,

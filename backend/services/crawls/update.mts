@@ -86,7 +86,7 @@ export const updateCrawl = async (
                 OR (updated.response_status_code = 429 AND ${clear429Param}::boolean)
               )
               THEN CASE
-                WHEN url_crawl_states.last_fetch_failed_at = updated.created_at THEN NULL
+                WHEN url_crawl_states.last_fetch_failed_at IN (updated.created_at, updated.completed_at) THEN NULL
                 ELSE url_crawl_states.last_fetch_failed_at
               END
             ELSE GREATEST(url_crawl_states.last_fetch_failed_at, updated.completed_at)
@@ -101,14 +101,14 @@ export const updateCrawl = async (
             AND (
               url_crawl_states.last_fetch_succeeded_at IS NULL
               OR url_crawl_states.last_fetch_succeeded_at < updated.completed_at
-              OR url_crawl_states.last_fetch_failed_at = updated.created_at
+              OR url_crawl_states.last_fetch_failed_at IN (updated.created_at, updated.completed_at)
             )
           )
           OR (
             updated.network_error IS NULL
             AND updated.response_status_code = 429
             AND ${clear429Param}::boolean
-            AND url_crawl_states.last_fetch_failed_at = updated.created_at
+            AND url_crawl_states.last_fetch_failed_at IN (updated.created_at, updated.completed_at)
           )
           OR (
             (

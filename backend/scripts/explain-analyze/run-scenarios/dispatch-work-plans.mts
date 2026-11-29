@@ -1,3 +1,4 @@
+import onError from '@modules/on-error'
 import { dispatchCrawlUrlsPerHostname } from '@services/crawls/dispatch-per-hostname'
 import { dispatchTier1CrawlUrls, dispatchTier2CrawlUrls } from '@services/crawls/dispatch-tier-urls'
 import type { CrawlDispatchPageLimits } from '@services/crawls/work-limits'
@@ -124,8 +125,7 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
     }
   }
   if (runError !== undefined) {
-    if (cleanupError !== undefined)
-      console.error('cleanupCrawlDispatchScale failed after scenario error:', cleanupError)
+    if (cleanupError !== undefined) onError(cleanupError)
     throw runError
   }
   if (cleanupError !== undefined) throw cleanupError

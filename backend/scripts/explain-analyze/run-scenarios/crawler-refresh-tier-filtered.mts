@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import onError from '@modules/on-error'
 import { write } from '@data-stores/psql'
 import { searchCrawlerRefreshUrlCandidatesByHostnameId } from '@services/crawlers/refresh'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
@@ -74,12 +75,7 @@ export async function runCrawlerRefreshTierFilteredScenario(hostnameId: string):
     }
   }
   if (runError !== undefined) {
-    if (cleanupError !== undefined) {
-      console.error(
-        'cleanupExplainCrawlerRefreshTierFiltered failed after scenario error:',
-        cleanupError,
-      )
-    }
+    if (cleanupError !== undefined) onError(cleanupError)
     throw runError
   }
   if (cleanupError !== undefined) throw cleanupError
