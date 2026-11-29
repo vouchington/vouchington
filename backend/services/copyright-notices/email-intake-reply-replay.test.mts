@@ -1,6 +1,15 @@
 import { readTestCopyrightDeliveryAttempts } from '@voucha/test-helpers/copyright-attempt-history'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
+import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
+import { positionCopyrightOperationalCursor } from '@voucha/test-helpers/copyright-operational-retention'
+import {
+  commitCopyrightEmailReceiptErasureMarker,
+  readCopyrightIntakeRetentionState,
+} from '@voucha/test-helpers/copyright-email-retention-state'
+import { sweepCopyrightUnlinkedEmailUntilCommitted } from '@voucha/test-helpers/copyright-unlinked-email-retention-ticks'
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import { expireTestCopyrightDeliveryIntentClaim } from '@voucha/test-helpers/data-stores/psql/copyright-delivery-claims'
 import {
   makeTestCopyrightDeliverySourceUnavailable,
@@ -30,6 +39,43 @@ async function declineWithFailedReply() {
   await failTestCopyrightDeliveryIntent(declined.intentId)
   return declined
 }
+
+describe('unlinked source erasure during reply replay', () => {
+  useCopyrightOperationalCursorReservation()
+  useCopyrightEvidenceBucket()
+
+  it('finishes source erasure after a replay resets the reply across the erasure marker', async () => {
+    const { intakeId, intentId } = await declineWithFailedReply()
+    const currentUser = await createStaff()
+    const restore = afterPostgresTransactionQueryForTest(
+      '/* replayFailedCopyrightDeliveryIntent */',
+      values => values.includes(intakeId),
+      () => commitCopyrightEmailReceiptErasureMarker(intakeId),
+    )
+    try {
+      await expect(replayFailedCopyrightEmailIntakeReply({ currentUser, intakeId })).resolves.toBe(
+        intentId,
+      )
+    } finally {
+      restore()
+    }
+    const pending = await readTestCopyrightDeliveryIntentReplayFacts(intentId)
+    expect(pending.state).toBe('pending')
+
+    await positionCopyrightOperationalCursor('unlinked_email_intakes', intakeId)
+    await sweepCopyrightUnlinkedEmailUntilCommitted(intakeId, {
+      now: new Date(Date.now() + 91 * 86_400_000),
+      retentionDays: 90,
+      childLimit: 20,
+      maxTicks: 6,
+    })
+    await expect(readCopyrightIntakeRetentionState(intakeId)).resolves.toMatchObject({
+      intakeExists: false,
+      receiptExists: true,
+    })
+    await expect(readTestCopyrightDeliveryIntentReplayFacts(intentId)).resolves.toEqual(pending)
+  })
+})
 
 describe('replaying the failed reply to a declined email intake', () => {
   it.each(['erased receipt', 'cleared pointer'] as const)(

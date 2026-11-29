@@ -59,7 +59,7 @@ export async function lastActivityAndBlockers(transaction: TransactionQuery, int
     last_activity_at: Date
     is_linked: boolean
     has_promoted_review: boolean
-    has_pending_delivery: boolean
+    has_active_delivery: boolean
     has_preservation_hold: boolean
     erased_at: Date | null
   }>(sql`/* inspectUnlinkedCopyrightEmailIntakeActivity */
@@ -87,9 +87,11 @@ export async function lastActivityAndBlockers(transaction: TransactionQuery, int
         WHERE correspondence.copyright_notice_email_intake_id = intake.id)
       AS is_linked,
     (receipt.review_decision = 'approved') AS has_promoted_review,
-    EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
-      WHERE delivery.copyright_notice_email_intake_receipt_id = intake.id
-        AND delivery.state IN ('pending', 'claimed')) AS has_pending_delivery,
+    (receipt.erased_at IS NULL
+      AND intake.raw_storage_object_id IS NOT NULL
+      AND EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
+        WHERE delivery.copyright_notice_email_intake_receipt_id = intake.id
+          AND delivery.state IN ('pending', 'claimed'))) AS has_active_delivery,
     receipt.erased_at,
     EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds hold
       WHERE hold.copyright_notice_email_intake_receipt_id = receipt.id

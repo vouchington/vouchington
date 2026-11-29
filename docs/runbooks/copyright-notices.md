@@ -455,7 +455,8 @@ retention review.
 ### Intake delivery after source erasure
 
 Intake-owned deliveries require an unerased receipt and live raw pointer to be recovered, claimed,
-or replayed. Case-owned deliveries are unaffected.
+or replayed. An inactive intake delivery cannot block private source cleanup, even if a concurrent
+replay reset the stored delivery to pending. Case-owned deliveries are unaffected.
 
 ## Data requests from email-only claimants
 
