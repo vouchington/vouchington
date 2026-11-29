@@ -8,7 +8,9 @@ import {
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
+  HEAVY_OUTSTANDING_GRANT_LIVE_COUNT,
   deleteMembershipCatalogReadCapacityMappings,
+  seedHeavyOutstandingMembershipGrantCapacity,
   seedMembershipCatalogReadCapacity,
   seedOutstandingMembershipGrantCapacity,
 } from '../seed-data/membership-read-capacity.mts'
@@ -19,10 +21,13 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
     seededRows: { membership_grants: 103, membership_source_states: 11_114 },
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT' },
-      { kind: 'maxProcessedRows', relation: 'membership_grants', max: 103 },
-      // The full main-4 corpus shows this custom scan. Tighten after #6557.
-      { kind: 'maxProcessedRows', relation: 'membership_source_states', max: 11_114 },
+      { kind: 'maxProcessedRows', relation: 'membership_grants', max: 102 },
+      { kind: 'maxProcessedRows', relation: 'membership_source_states', max: 101 },
       { kind: 'maxInputRows', nodeType: 'Sort', max: 100 },
+      { kind: 'usesIndexes', indexes: ['idx_membership_grants__user_id'] },
+      { kind: 'usesIndexes', indexes: ['membership_source_states_pkey'] },
+      { kind: 'noSeqScan', relation: 'membership_grants' },
+      { kind: 'noSeqScan', relation: 'membership_source_states' },
     ],
   })
   await runAndCapture(
@@ -30,6 +35,38 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
     async () => {
       await using query = await beginTransaction()
       assert.deepEqual(await getOutstandingMembershipGrantIds(grants.userId, query), grants.ids)
+    },
+    undefined,
+    'getOutstandingMembershipGrantIds',
+    { exactCapturedNames: ['getOutstandingMembershipGrantIds'] },
+  )
+
+  const heavyGrants = await seedHeavyOutstandingMembershipGrantCapacity()
+  registerScenarioContract('membership-outstanding-grants-heavy-user', {
+    seededRows: {
+      membership_grants: 103 + HEAVY_OUTSTANDING_GRANT_LIVE_COUNT + 3,
+      membership_source_states: 11_114 + HEAVY_OUTSTANDING_GRANT_LIVE_COUNT + 3,
+    },
+    expectations: [
+      { kind: 'queryBinds', token: 'LIMIT' },
+      // User has 502 grants (>5x LIMIT 100): a Bitmap Heap Scan + Sort would probe all 501
+      // non-revoked grants before sorting and fail both row bounds and noSort.
+      { kind: 'maxProcessedRows', relation: 'membership_grants', max: 102 },
+      { kind: 'maxProcessedRows', relation: 'membership_source_states', max: 101 },
+      { kind: 'usesIndexes', indexes: ['idx_membership_grants__user_id'], noSort: true },
+      { kind: 'usesIndexes', indexes: ['membership_source_states_pkey'], noSort: true },
+      { kind: 'noSeqScan', relation: 'membership_grants' },
+      { kind: 'noSeqScan', relation: 'membership_source_states' },
+    ],
+  })
+  await runAndCapture(
+    'membership-outstanding-grants-heavy-user',
+    async () => {
+      await using query = await beginTransaction()
+      assert.deepEqual(
+        await getOutstandingMembershipGrantIds(heavyGrants.userId, query),
+        heavyGrants.ids,
+      )
     },
     undefined,
     'getOutstandingMembershipGrantIds',
