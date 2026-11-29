@@ -40,16 +40,19 @@ async function resolveTypedReferences(
 }
 
 /**
- * One id per reference, in order. A UUID passes through with no query, so an unknown or deleted
- * UUID is left for the caller's own guard to answer. Every other reference is looked up in one
- * statement for the entity type, and null means it names nothing.
+ * One id per reference, in order. A UUID of any type but topic passes through with no query, so
+ * an unknown or deleted UUID is left for the caller's own guard to answer. Topic UUIDs and every
+ * other reference are looked up in one statement for the entity type, and null means it names
+ * nothing.
  */
 export async function canonicalEntityIds(
   entityType: string,
   references: readonly string[],
 ): Promise<Array<string | null>> {
+  // A topic UUID is looked up too, in the same statement, so a merged topic's old id follows
+  // the merge to its destination. An unknown or deleted topic UUID is still returned unchanged.
   const lookups = references.flatMap((reference, order) =>
-    isUUID(reference.trim()) ? [] : [{ reference, order }],
+    isUUID(reference.trim()) && entityType !== 'topic' ? [] : [{ reference, order }],
   )
   const resolved =
     lookups.length === 0
@@ -63,7 +66,7 @@ export async function canonicalEntityIds(
   )
   return references.map((reference, order) => {
     const trimmed = reference.trim()
-    return isUUID(trimmed) ? trimmed : (idsByOrder.get(order) ?? null)
+    return idsByOrder.get(order) ?? (isUUID(trimmed) ? trimmed : null)
   })
 }
 

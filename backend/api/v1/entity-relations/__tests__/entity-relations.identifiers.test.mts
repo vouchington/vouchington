@@ -4,8 +4,10 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUserWithAge,
   CONTRIBUTING_USER_AGE_MS,
+  insertTestPost,
   insertTestTopic,
 } from '@voucha/test-helpers'
+import { mergeTopicForTest } from '@voucha/test-helpers/entities/topics/deletion'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 
@@ -80,21 +82,48 @@ describe('entity relation identifiers', () => {
         .expect(404)
     })
 
-    it('makes no lookup for a UUID and one lookup for a slug', async () => {
+    it('looks a topic up once by id or slug, and a post id not at all', async () => {
       const subject = await insertTopic('ident-lookup')
+      const postId = await insertTestPost({
+        title: 'Ident lookup post',
+        slug: `ident-lookup-post-${crypto.randomUUID().slice(0, 8)}`,
+        createdById: user.id,
+        markdown: 'content',
+      })
       const request = createRequest()
+      const lookups = async (path: string) =>
+        (
+          await captureScopedTestQueries(async () => {
+            await request.get(path).expect(200)
+          })
+        ).filter(
+          query => query.text.includes(TOPIC_LOOKUP) || query.text.includes('getPostsByAnyBatch'),
+        )
 
-      const byId = await captureScopedTestQueries(async () => {
-        await request.get(`/api/v1/entity-relations/topic/${subject.id}/related/topic`).expect(200)
-      })
-      const bySlug = await captureScopedTestQueries(async () => {
-        await request
-          .get(`/api/v1/entity-relations/topic/${subject.slug}/related/topic`)
-          .expect(200)
-      })
+      expect(
+        await lookups(`/api/v1/entity-relations/topic/${subject.id}/related/topic`),
+      ).toHaveLength(1)
+      expect(
+        await lookups(`/api/v1/entity-relations/topic/${subject.slug}/related/topic`),
+      ).toHaveLength(1)
+      expect(await lookups(`/api/v1/entity-relations/post/${postId}/category/topic`)).toHaveLength(
+        0,
+      )
+    })
 
-      expect(byId.filter(query => query.text.includes(TOPIC_LOOKUP))).toHaveLength(0)
-      expect(bySlug.filter(query => query.text.includes(TOPIC_LOOKUP))).toHaveLength(1)
+    it('follows a merged topic id to the destination topic', async () => {
+      const source = await insertTopic('ident-merged-source')
+      const destination = await insertTopic('ident-merged-destination')
+      const object = await insertTopic('ident-merged-object')
+      await relateTopics(destination, object)
+      await mergeTopicForTest(source.id, destination.id, user.id)
+
+      const response = await createRequest()
+        .get(`/api/v1/entity-relations/topic/${source.id}/related/topic`)
+        .expect(200)
+      expect(Object.values<{ subject_id: string }>(response.body.entity_relations)).toEqual([
+        expect.objectContaining({ subject_id: destination.id }),
+      ])
     })
 
     it('resolves a username for a user subject and rejects a contact identifier', async () => {

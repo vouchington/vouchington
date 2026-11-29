@@ -163,25 +163,47 @@ describe('entity reference resolvers', () => {
     }
   })
 
-  it('passes a UUID through with no lookup and resolves the rest in one statement', async () => {
+  it('follows a merged topic UUID to its destination in one statement', async () => {
     const user = await createTestUser()
     const suffix = crypto.randomUUID().slice(0, 8)
-    const topic = await insertTestTopic({
+    const source = await insertTestTopic({
       createdById: user.id,
-      name: `Pass ${suffix}`,
-      slug: `pass-${suffix}`,
+      name: `Merged ${suffix}`,
+      slug: `merged-${suffix}`,
     })
+    const destination = await insertTestTopic({
+      createdById: user.id,
+      name: `Kept ${suffix}`,
+      slug: `kept-${suffix}`,
+    })
+    await mergeTopicForTest(source, destination, user.id)
     const unknownId = crypto.randomUUID()
-    const idsOnly = await captureScopedTestQueries(async () => {
-      expect(await canonicalEntityIds('topic', [topic, unknownId])).toEqual([topic, unknownId])
-    })
-    expect(idsOnly.filter(query => query.text.includes(TOPIC_LOOKUP))).toHaveLength(0)
-    const mixed = await captureScopedTestQueries(async () => {
+    const queries = await captureScopedTestQueries(async () => {
       expect(
-        await canonicalEntityIds('topic', [topic, `pass-${suffix}`, `missing-${suffix}`]),
-      ).toEqual([topic, topic, null])
+        await canonicalEntityIds('topic', [
+          source,
+          destination,
+          unknownId,
+          `kept-${suffix}`,
+          `missing-${suffix}`,
+        ]),
+      ).toEqual([destination, destination, unknownId, destination, null])
     })
-    expect(mixed.filter(query => query.text.includes(TOPIC_LOOKUP))).toHaveLength(1)
+    expect(queries.filter(query => query.text.includes(TOPIC_LOOKUP))).toHaveLength(1)
+  })
+
+  it('passes a user UUID through with no lookup', async () => {
+    const user = await createTestUser()
+    const username = createTestUsername()
+    const named = await createTestUserDirect({ username })
+    const queries = await captureScopedTestQueries(async () => {
+      expect(await canonicalEntityIds('user', [user.id])).toEqual([user.id])
+    })
+    expect(queries.filter(query => query.text.includes('getUsersByReferenceBatch'))).toHaveLength(0)
+    const byName = await captureScopedTestQueries(async () => {
+      expect(await canonicalEntityIds('user', [user.id, username])).toEqual([user.id, named.id])
+    })
+    expect(byName.filter(query => query.text.includes('getUsersByReferenceBatch'))).toHaveLength(1)
   })
 
   it('looks up each entity type once for a mixed request', async () => {
