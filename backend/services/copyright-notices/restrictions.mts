@@ -40,8 +40,8 @@ export async function acceptCopyrightNoticeAndImposeRestriction(input: {
     await lockAssessmentForm(formAuthorities[0].copyright_notice_submission_id, transaction)
   await lockCopyrightActionGenerationForWrite(input.noticeId, transaction)
   const { rows: noticeRows } = await transaction<{ id: string }>(
-    sql`/* acceptCopyrightNoticeAndImposeRestriction:lockNotice */
-    SELECT id FROM copyright_notices WHERE id = ${input.noticeId} FOR UPDATE
+    sql`/* acceptCopyrightNoticeAndImposeRestriction:notice */
+    SELECT id FROM copyright_notices WHERE id = ${input.noticeId}
   `,
   )
   assert(noticeRows[0], 404, 'Copyright notice not found')
