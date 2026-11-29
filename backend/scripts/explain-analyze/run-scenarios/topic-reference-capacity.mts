@@ -86,10 +86,20 @@ async function captureTopicReferences(cohort: string, limit: number): Promise<vo
   const scenario = 'topic-import-reference-resolution-at-cap'
   registerScenarioContract(scenario, {
     seededRows: { topics: corpus.topics, topic_aliases: corpus.aliases },
+    forbidSequentialScans: ['topics', 'topic_aliases'],
     expectations: [
-      // Main custom scans topics twice and aliases once. https://github.com/vouchington/vouchington/issues/6551
-      { kind: 'maxProcessedRows', relation: 'topics', max: 2 * corpus.topics + 2 * limit },
-      { kind: 'maxProcessedRows', relation: 'topic_aliases', max: corpus.aliases },
+      { kind: 'noSeqScan', relation: 'topics' },
+      { kind: 'noSeqScan', relation: 'topic_aliases' },
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_topics__slug', 'idx_topics__name', 'topic_aliases_alias_key', 'topics_pkey'],
+      },
+      // 100 slug + 100 merged-source slug + 100 name + 100 merged-source name +
+      // 200 merge destination pk + 100 alias target pk + 400 view_topics pk = 1,100 rows
+      // (+ per-loop JSON EXPLAIN rounding margin).
+      { kind: 'maxProcessedRows', relation: 'topics', max: 1_150 },
+      // 100 alias hits (+ per-loop JSON EXPLAIN rounding margin).
+      { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 110 },
     ],
   })
   await runAndCapture(
