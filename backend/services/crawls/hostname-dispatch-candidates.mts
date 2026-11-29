@@ -1,5 +1,6 @@
 import { read } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
+import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
 import sql from 'sql-template-strings'
 import type { CrawlHostnameDispatchCursor } from '@queues/crawl-dispatch/types'
 
@@ -23,11 +24,20 @@ export async function getCrawlHostnameCandidates(
   cursor: CrawlHostnameDispatchCursor & { bucketDays: number },
   remaining: number,
 ) {
+  const sweepStartedAt = new Date(cursor.sweepStartedAt)
+  const failingCutoff = new Date(sweepStartedAt.getTime() - getFetchRetryIntervalMs())
+  // The limited scalar subquery probes the failing-state index for each candidate hostname.
   const statement = sql`/* dispatchCrawlHostnames */
     SELECT id,
       (uh.crawl_swept_at IS NULL OR uh.crawl_swept_at < ${cursor.sweepStartedAt}::timestamptz
         - ${cursor.bucketDays}::integer * INTERVAL '1 day'
-        OR (uh.rate_limit_ends_at > uh.crawl_swept_at) IS TRUE) AS is_due,
+        OR (uh.rate_limit_ends_at > uh.crawl_swept_at) IS TRUE
+        OR (SELECT TRUE FROM url_crawl_states s
+          WHERE s.hostname_id = uh.id
+            AND s.last_fetch_failed_at IS NOT NULL
+            AND (s.last_fetch_succeeded_at IS NULL OR s.last_fetch_failed_at >= s.last_fetch_succeeded_at)
+            AND s.last_fetch_failed_at <= ${failingCutoff}::timestamptz
+          LIMIT 1) IS TRUE) AS is_due,
       EXISTS (SELECT 1 FROM urls WHERE urls.hostname_id = uh.id) AS has_url
     FROM url_hostnames uh
     WHERE uh.is_crawlable AND NOT uh.is_blocked
@@ -36,7 +46,7 @@ export async function getCrawlHostnameCandidates(
       AND (uh.rate_limit_ends_at IS NULL
         OR uh.rate_limit_ends_at <= CURRENT_TIMESTAMP)
       AND uh.age_threshold_days = ${cursor.bucketDays}
-      AND uh.id < ${getMinUuidv7ForDate(new Date(cursor.sweepStartedAt))}::uuid
+      AND uh.id < ${getMinUuidv7ForDate(sweepStartedAt)}::uuid
 `
   if (cursor.afterId) statement.append(sql` AND uh.id > ${cursor.afterId}::uuid`)
   statement.append(sql` ORDER BY uh.id LIMIT ${remaining}`)
