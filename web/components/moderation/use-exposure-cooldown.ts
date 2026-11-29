@@ -110,6 +110,7 @@ export function useExposureCooldown(): UseExposureCooldownReturn {
         })
     }
 
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-external-store-subscription -- polls the server for cooldown expiry on a timer; this is not a subscribable external store
     confirmExpiredCooldown()
     const intervalId = setInterval(confirmExpiredCooldown, COOLDOWN_CONFIRMATION_INTERVAL_MS)
 

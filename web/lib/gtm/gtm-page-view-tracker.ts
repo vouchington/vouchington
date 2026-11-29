@@ -13,6 +13,7 @@ export function GtmPageViewTracker({ gtmId }: { gtmId?: string }) {
   const validGtmId = getValidGtmId(gtmId)
 
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- pushes page_view to the external GTM dataLayer on each route change
     if (!validGtmId) return
     pushEvent({ event: 'page_view', page_path: pathname })
   }, [pathname, validGtmId])

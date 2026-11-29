@@ -12,6 +12,7 @@ export function useScrollCurrentRssItemIntoView(currentItemId: string) {
     const elements = [
       ...document.querySelectorAll<HTMLElement>(`[data-rss-item-id="${currentItemId}"]`),
     ]
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- scrolls DOM nodes outside React after the current item changes; synchronizes with the DOM, not an event
     if (elements.length === 0) return
 
     const viewportCenter = window.innerHeight / 2

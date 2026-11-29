@@ -21,6 +21,7 @@ export function GtmConsentLoader({ gtmId, nonce }: { gtmId?: string; nonce?: str
 
   // Initialize dataLayer when consent is granted
   useEffect(() => {
+    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- initializes the external window.dataLayer once consent is granted
     if (!hasConsent || !validGtmId) return
     window.dataLayer ??= []
     window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' })

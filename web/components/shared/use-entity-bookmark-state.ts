@@ -1,6 +1,5 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-adjust-state-on-prop-change */
 'use client'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { bookmarkEntity, getEntityBookmarks, unbookmarkEntity } from '@/lib/api/client/bookmarks'
 import { emitBookmarkChange, onBookmarkChange } from '@/hooks/use-bookmark-invalidation'
@@ -22,6 +21,7 @@ const IMPLICIT_UNFOLLOW: Record<string, string> = {
 }
 interface BookmarkButtonState {
   key: string
+  initialActive: boolean | undefined
   isActive: boolean
   isPending: boolean
   didLoadInitial: boolean
@@ -44,39 +44,35 @@ export function useEntityBookmarkState({
   const t = useTranslations()
   const instanceId = useId()
   const bookmarkKey = `${entityType}:${entityId}:${resolvedPredicate}`
-  const [bookmarkState, setBookmarkState] = useState<BookmarkButtonState>(() =>
+  const [storedBookmarkState, setStoredBookmarkState] = useState<BookmarkButtonState>(() =>
     makeBookmarkState(bookmarkKey, initialActive),
   )
   const didHydrate = useDidHydrate()
-  const didMountRef = useRef(false)
-  const isStateCurrent = bookmarkState.key === bookmarkKey
-  const isActive = isStateCurrent ? bookmarkState.isActive : (initialActive ?? false)
-  const isPending = isStateCurrent ? bookmarkState.isPending : false
-  const didLoadInitial = isStateCurrent ? bookmarkState.didLoadInitial : initialActive !== undefined
+  // Reset during render when the bookmark or its server-provided initial value changes.
+  const bookmarkState =
+    storedBookmarkState.key === bookmarkKey && storedBookmarkState.initialActive === initialActive
+      ? storedBookmarkState
+      : makeBookmarkState(bookmarkKey, initialActive)
+  if (bookmarkState !== storedBookmarkState) setStoredBookmarkState(bookmarkState)
+  const { isActive, isPending, didLoadInitial } = bookmarkState
   const canToggle = didHydrate && didLoadInitial
-  useEffect(() => {
-    if (!didMountRef.current) {
-      didMountRef.current = true
-      return
-    }
-    setBookmarkState(makeBookmarkState(bookmarkKey, initialActive))
-  }, [bookmarkKey, initialActive])
   useEffect(() => {
     if (didLoadInitial) return undefined
     let cancelled = false
     getEntityBookmarks(entityType, entityId)
       .then(response => {
         if (cancelled) return
-        setBookmarkState({
+        setStoredBookmarkState(state => ({
+          ...state,
           key: bookmarkKey,
           isActive: response.bookmarks[resolvedPredicate] === true,
           isPending: false,
           didLoadInitial: true,
-        })
+        }))
       })
       .catch(() => {
         if (cancelled) return
-        setBookmarkState(state => ({ ...state, didLoadInitial: state.key === bookmarkKey }))
+        setStoredBookmarkState(state => ({ ...state, didLoadInitial: state.key === bookmarkKey }))
       })
     return () => {
       cancelled = true
@@ -95,7 +91,7 @@ export function useEntityBookmarkState({
       getEntityBookmarks(entityType, entityId)
         .then(response => {
           if (cancelled) return
-          setBookmarkState(state =>
+          setStoredBookmarkState(state =>
             state.key === bookmarkKey
               ? { ...state, isActive: response.bookmarks[resolvedPredicate] === true }
               : state,
@@ -111,7 +107,7 @@ export function useEntityBookmarkState({
   const handleToggle = async () => {
     if (isPending || !canToggle) return
     const next = !isActive
-    setBookmarkState(state =>
+    setStoredBookmarkState(state =>
       state.key === bookmarkKey ? { ...state, isActive: next, isPending: true } : state,
     )
     try {
@@ -129,7 +125,9 @@ export function useEntityBookmarkState({
       }
       onChange?.(next)
     } catch (err) {
-      setBookmarkState(state => (state.key === bookmarkKey ? { ...state, isActive: !next } : state))
+      setStoredBookmarkState(state =>
+        state.key === bookmarkKey ? { ...state, isActive: !next } : state,
+      )
       toast.error(
         getRelationLimitMessage(err, resolvedPredicate, t) ??
           (isRateLimitError(err)
@@ -139,7 +137,7 @@ export function useEntityBookmarkState({
               })),
       )
     } finally {
-      setBookmarkState(state =>
+      setStoredBookmarkState(state =>
         state.key === bookmarkKey ? { ...state, isPending: false } : state,
       )
     }
@@ -150,6 +148,7 @@ export function useEntityBookmarkState({
 function makeBookmarkState(key: string, initialActive?: boolean): BookmarkButtonState {
   return {
     key,
+    initialActive,
     isActive: initialActive ?? false,
     isPending: false,
     didLoadInitial: initialActive !== undefined,
