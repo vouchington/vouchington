@@ -6,11 +6,11 @@ Canonical normalized RSS category identities shared across feeds and items.
 
 Not partitioned — growth: unbounded.
 
-| Column          | Type                       | Nullable | Default                      | Identity | Generated | Collation | Comment                                                                               |
-| --------------- | -------------------------- | -------- | ---------------------------- | -------- | --------- | --------- | ------------------------------------------------------------------------------------- |
-| `id`            | `uuid`                     | no       | `uuidv7()`                   |          |           |           | UUIDv7 relational identity of the normalized external category value.                 |
-| `created_at`    | `timestamp with time zone` | yes      | `uuid_extract_timestamp(id)` |          | virtual   |           | Creation time derived from the UUIDv7 identity.                                       |
-| `category_text` | `text`                     | no       |                              |          |           |           | Trimmed, lowercased category value used only to resolve external RSS and staff input. |
+| Column          | Type                       | Nullable | Default                      | Identity | Generated | Collation | Comment                                                                                    |
+| --------------- | -------------------------- | -------- | ---------------------------- | -------- | --------- | --------- | ------------------------------------------------------------------------------------------ |
+| `id`            | `uuid`                     | no       | `uuidv7()`                   |          |           |           | UUIDv7 relational identity of the normalized external category value.                      |
+| `created_at`    | `timestamp with time zone` | yes      | `uuid_extract_timestamp(id)` |          | virtual   |           | Creation time derived from the UUIDv7 identity.                                            |
+| `category_text` | `text`                     | no       |                              |          |           |           | Immutable trimmed, lowercased category value used to resolve external RSS and staff input. |
 
 **Primary key:** `PRIMARY KEY (id)`
 
@@ -31,4 +31,5 @@ _none_
 - `rss_category_identities_pkey`: `CREATE UNIQUE INDEX rss_category_identities_pkey ON public.rss_category_identities USING btree (id)`
 
 **Triggers:**
-_none_
+
+- `trigger_assert_rss_category_identity_text_immutable`: `CREATE TRIGGER trigger_assert_rss_category_identity_text_immutable BEFORE UPDATE OF category_text ON public.rss_category_identities FOR EACH ROW WHEN ((old.category_text IS DISTINCT FROM new.category_text)) EXECUTE FUNCTION fn_reject_always('RSS category identity text is immutable')`

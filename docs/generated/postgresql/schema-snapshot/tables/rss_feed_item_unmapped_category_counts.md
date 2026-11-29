@@ -6,11 +6,12 @@ Transactionally refreshed counts of RSS category identities whose item topic_id 
 
 Not partitioned — growth: unbounded.
 
-| Column                 | Type                       | Nullable | Default             | Identity | Generated | Collation | Comment                                                             |
-| ---------------------- | -------------------------- | -------- | ------------------- | -------- | --------- | --------- | ------------------------------------------------------------------- |
-| `category_identity_id` | `uuid`                     | no       |                     |          |           |           | Canonical category identity with no current topic mapping.          |
-| `item_count`           | `bigint`                   | no       |                     |          |           |           | Number of RSS feed items currently carrying this unmapped category. |
-| `updated_at`           | `timestamp with time zone` | no       | `CURRENT_TIMESTAMP` |          |           |           | When this category count last changed.                              |
+| Column                 | Type                       | Nullable | Default             | Identity | Generated | Collation | Comment                                                                                                  |
+| ---------------------- | -------------------------- | -------- | ------------------- | -------- | --------- | --------- | -------------------------------------------------------------------------------------------------------- |
+| `category_identity_id` | `uuid`                     | no       |                     |          |           |           | Canonical category identity with no current topic mapping.                                               |
+| `category_text`        | `text`                     | no       |                     |          |           |           | Canonical normalized category text copied from rss_category_identities for sorted rank-index pagination. |
+| `item_count`           | `bigint`                   | no       |                     |          |           |           | Number of RSS feed items currently carrying this unmapped category.                                      |
+| `updated_at`           | `timestamp with time zone` | no       | `CURRENT_TIMESTAMP` |          |           |           | When this category count last changed.                                                                   |
 
 **Primary key:** `PRIMARY KEY (category_identity_id)`
 
@@ -19,6 +20,7 @@ _none_
 
 **Check constraints:**
 
+- `chk_rss_feed_item_unmapped_category_counts__normalized_text`: `CHECK (((category_text <> ''::text) AND (category_text = lower(TRIM(BOTH FROM category_text)))))`
 - `rss_feed_item_unmapped_category_counts_item_count_check`: `CHECK ((item_count > 0))`
 
 **Foreign keys:**
@@ -27,6 +29,7 @@ _none_
 
 **Indexes:**
 
+- `idx_rss_feed_item_unmapped_category_counts__rank`: `CREATE INDEX idx_rss_feed_item_unmapped_category_counts__rank ON public.rss_feed_item_unmapped_category_counts USING btree (((- item_count)), category_text)`
 - `rss_feed_item_unmapped_category_counts_pkey`: `CREATE UNIQUE INDEX rss_feed_item_unmapped_category_counts_pkey ON public.rss_feed_item_unmapped_category_counts USING btree (category_identity_id)`
 
 **Triggers:**

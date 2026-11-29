@@ -553,10 +553,15 @@ CREATE TABLE IF NOT EXISTS rss_category_identities (
     CHECK (category_text <> '' AND category_text = LOWER(TRIM(category_text)))
 );
 
+CREATE TRIGGER trigger_assert_rss_category_identity_text_immutable
+BEFORE UPDATE OF category_text ON rss_category_identities
+FOR EACH ROW WHEN (OLD.category_text IS DISTINCT FROM NEW.category_text)
+EXECUTE FUNCTION fn_reject_always('RSS category identity text is immutable');
+
 COMMENT ON TABLE rss_category_identities IS 'Canonical normalized RSS category identities shared across feeds and items.';
 COMMENT ON COLUMN rss_category_identities.id IS 'UUIDv7 relational identity of the normalized external category value.';
 COMMENT ON COLUMN rss_category_identities.created_at IS 'Creation time derived from the UUIDv7 identity.';
-COMMENT ON COLUMN rss_category_identities.category_text IS 'Trimmed, lowercased category value used only to resolve external RSS and staff input.';
+COMMENT ON COLUMN rss_category_identities.category_text IS 'Immutable trimmed, lowercased category value used to resolve external RSS and staff input.';
 
 -------------------------------------------------------------------------------
 -- rss_feed_item_category_rejections
@@ -664,9 +669,17 @@ ON rss_feed_item_categories (category_identity_id, rss_feed_item_id);
 -- in the same transaction as category writes avoids stale queue results.
 CREATE TABLE IF NOT EXISTS rss_feed_item_unmapped_category_counts (
   category_identity_id UUID PRIMARY KEY REFERENCES rss_category_identities ON DELETE RESTRICT,
+  category_text TEXT NOT NULL,
   item_count BIGINT NOT NULL CHECK (item_count > 0),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT chk_rss_feed_item_unmapped_category_counts__normalized_text
+    CHECK (category_text <> '' AND category_text = LOWER(TRIM(category_text)))
 );
+
+-- (-item_count, category_text) makes (item_count DESC, category_text ASC) a uniform (ASC, ASC)
+-- B-tree walk so ROW() keyset pagination seeks directly into any tie group without sorting.
+CREATE INDEX IF NOT EXISTS idx_rss_feed_item_unmapped_category_counts__rank
+  ON rss_feed_item_unmapped_category_counts ((-item_count), category_text);
 
 CREATE OR REPLACE TRIGGER trigger_rss_feed_item_unmapped_category_counts_updated_at
 BEFORE UPDATE ON rss_feed_item_unmapped_category_counts
@@ -694,8 +707,14 @@ BEGIN
   END IF;
 
   IF TG_OP != 'DELETE' AND NEW.topic_id IS NULL THEN
-    INSERT INTO rss_feed_item_unmapped_category_counts (category_identity_id, item_count)
-    VALUES (NEW.category_identity_id, 1)
+    INSERT INTO rss_feed_item_unmapped_category_counts (
+      category_identity_id,
+      category_text,
+      item_count
+    )
+    SELECT id, category_text, 1
+    FROM rss_category_identities
+    WHERE id = NEW.category_identity_id
     ON CONFLICT (category_identity_id) DO UPDATE
     SET item_count = rss_feed_item_unmapped_category_counts.item_count + 1;
   END IF;
@@ -717,6 +736,7 @@ COMMENT ON COLUMN rss_feed_item_categories.topic_id IS 'The mapped internal topi
 COMMENT ON COLUMN rss_feed_item_categories.topic_alias_id IS 'The valid canonical hashtag alias. NULL for non-hashtag RSS labels.';
 COMMENT ON TABLE rss_feed_item_unmapped_category_counts IS 'Transactionally refreshed counts of RSS category identities whose item topic_id is NULL.';
 COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.category_identity_id IS 'Canonical category identity with no current topic mapping.';
+COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.category_text IS 'Canonical normalized category text copied from rss_category_identities for sorted rank-index pagination.';
 COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.item_count IS 'Number of RSS feed items currently carrying this unmapped category.';
 COMMENT ON COLUMN rss_feed_item_unmapped_category_counts.updated_at IS 'When this category count last changed.';
 

@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
+import { encodeCursor } from '@modules/pagination'
 import { getUnmappedRssFeedItemCategories } from '@services/rss-feed-items/unmapped-categories'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
+
+const COUNT_ONE_ROWS = 3_000
+const COUNT_TWO_ROWS = 750
 
 export async function runRssUnmappedCategoryCapacityScenario(): Promise<void> {
   const limit = 100
@@ -13,7 +17,10 @@ export async function runRssUnmappedCategoryCapacityScenario(): Promise<void> {
     { length: 2 * limit + 2 },
     (_, index) => `${cohort}-ranked-${String(index).padStart(3, '0')}`,
   )
-  const background = Array.from({ length: 5_000 }, (_, index) => `${cohort}-background-${index}`)
+  const background = Array.from(
+    { length: 5_000 },
+    (_, index) => `${cohort}-background-${String(index).padStart(4, '0')}`,
+  )
   const categories = [...ranked, ...background]
   try {
     await capturePendingCategories(limit, ranked, background, categories)
@@ -38,21 +45,25 @@ async function capturePendingCategories(
   background: string[],
   categories: string[],
 ): Promise<void> {
+  const rejectedBackgroundCount = 500
   await write(sql`/* seedExplainUnmappedCategoryCounts */
     WITH identities AS (
       INSERT INTO rss_category_identities (category_text)
       SELECT category_text FROM unnest(${categories}::text[]) AS source(category_text)
       RETURNING id, category_text
     )
-    INSERT INTO rss_feed_item_unmapped_category_counts (category_identity_id, item_count)
-    SELECT identity.id, CASE WHEN fixture.ordinal <= ${ranked.length}
-      THEN 2000 ELSE 1 + fixture.ordinal % 25 END
+    INSERT INTO rss_feed_item_unmapped_category_counts (category_identity_id, category_text, item_count)
+    SELECT identity.id, identity.category_text, CASE
+      WHEN fixture.ordinal <= ${ranked.length} THEN 2000
+      WHEN fixture.ordinal <= ${ranked.length + COUNT_ONE_ROWS} THEN 1
+      WHEN fixture.ordinal <= ${ranked.length + COUNT_ONE_ROWS + COUNT_TWO_ROWS} THEN 2
+      ELSE 3 + fixture.ordinal % 498 END
     FROM identities identity
     JOIN unnest(${categories}::text[]) WITH ORDINALITY AS fixture(category_text, ordinal)
       USING (category_text)`)
   await write(sql`/* seedExplainRejectedCategories */
     INSERT INTO rss_feed_item_category_rejections (category_identity_id)
-    SELECT id FROM rss_category_identities WHERE category_text = ANY(${[ranked[7]!, ...background.slice(0, 500)]}::text[])`)
+    SELECT id FROM rss_category_identities WHERE category_text = ANY(${[ranked[7]!, ...background.slice(0, rejectedBackgroundCount)]}::text[])`)
   await write(
     '/* analyzeExplainUnmappedCategoryCounts */ ANALYZE rss_feed_item_unmapped_category_counts, rss_feed_item_category_rejections, rss_category_identities',
   )
@@ -67,6 +78,9 @@ async function capturePendingCategories(
       (SELECT count(*)::int FROM rss_feed_item_category_rejections) AS rejections,
       (SELECT count(*)::int FROM rss_category_identities) AS identities`)
   assert.ok(corpus)
+  const expected = ranked.filter((_, index) => index !== 7)
+  const deepCursorIndex = COUNT_ONE_ROWS / 2
+  const deepCursorCategory = background[deepCursorIndex]!
   const scenario = 'rss-unmapped-categories-at-cap'
   registerScenarioContract(scenario, {
     seededRows: {
@@ -75,15 +89,22 @@ async function capturePendingCategories(
       rss_category_identities: corpus.identities,
     },
     expectations: [
-      // Current plans examine one full corpus per page. https://github.com/vouchington/vouchington/issues/6545
+      { kind: 'queryBinds', token: 'LIMIT' },
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_rss_feed_item_unmapped_category_counts__rank'],
+        noSort: true,
+      },
+      { kind: 'noSeqScan', relation: 'rss_feed_item_unmapped_category_counts' },
+      { kind: 'noSeqScan', relation: 'rss_feed_item_category_rejections' },
       {
         kind: 'maxProcessedRows',
         relation: 'rss_feed_item_unmapped_category_counts',
-        max: corpus.counts,
+        max: limit + 2,
       },
+      { kind: 'custom', name: 'rssPendingCategoryRank' },
     ],
   })
-  const expected = ranked.filter((_, index) => index !== 7)
   await runAndCapture(
     scenario,
     async () => {
@@ -105,8 +126,26 @@ async function capturePendingCategories(
       )
       assert.equal(second.page_info.has_next_page, true)
       assert.ok(second.page_info.end_cursor)
+      const deep = await getUnmappedRssFeedItemCategories({
+        status: 'pending',
+        limit,
+        after: encodeCursor({ score: 1, id: deepCursorCategory }),
+      })
+      assert.deepEqual(
+        deep.results,
+        background.slice(deepCursorIndex + 1, deepCursorIndex + 1 + limit).map(category_text => ({
+          category_text,
+          item_count: 1,
+          rejected: false,
+        })),
+      )
+      assert.equal(deep.page_info.has_next_page, true)
+      assert.ok(deep.page_info.end_cursor)
     },
     undefined,
     'getUnmappedRssFeedItemCategories',
+    {
+      exactCapturedNames: Array<string>(3).fill('getUnmappedRssFeedItemCategories'),
+    },
   )
 }

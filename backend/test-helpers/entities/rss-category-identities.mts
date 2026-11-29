@@ -18,6 +18,17 @@ export async function registerTestRssCategoryIdentity(
   return rows[0]!.id
 }
 
+export async function updateTestRssCategoryIdentityText(
+  id: string,
+  categoryText: string,
+): Promise<void> {
+  await write(
+    `/* updateTestRssCategoryIdentityText */
+      UPDATE rss_category_identities SET category_text = $2 WHERE id = $1`,
+    [id, categoryText],
+  )
+}
+
 /** Observe the four category relations for one test-owned feed and item. */
 export async function getTestRssCategoryIdentityUsage(
   categoryText: string,
