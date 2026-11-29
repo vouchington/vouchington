@@ -82,6 +82,7 @@ _none_
 - `idx_moderation_appeals__ai_draft_requested_run_id`: `CREATE INDEX idx_moderation_appeals__ai_draft_requested_run_id ON public.moderation_appeals USING btree (ai_draft_requested_run_id) WHERE (ai_draft_requested_run_id IS NOT NULL)`
 - `idx_moderation_appeals__ai_draft_run_id`: `CREATE INDEX idx_moderation_appeals__ai_draft_run_id ON public.moderation_appeals USING btree (ai_draft_run_id) WHERE (ai_draft_run_id IS NOT NULL)`
 - `idx_moderation_appeals__appellant`: `CREATE INDEX idx_moderation_appeals__appellant ON public.moderation_appeals USING btree (appellant_user_id, id DESC)`
+- `idx_moderation_appeals__appellant_pending`: `CREATE INDEX idx_moderation_appeals__appellant_pending ON public.moderation_appeals USING btree (appellant_user_id, id DESC) WHERE (resolved_at IS NULL)`
 - `idx_moderation_appeals__approved_by_id`: `CREATE INDEX idx_moderation_appeals__approved_by_id ON public.moderation_appeals USING btree (approved_by_id) WHERE (approved_by_id IS NOT NULL)`
 - `idx_moderation_appeals__case_id`: `CREATE INDEX idx_moderation_appeals__case_id ON public.moderation_appeals USING btree (case_id)`
 - `idx_moderation_appeals__community_ban`: `CREATE INDEX idx_moderation_appeals__community_ban ON public.moderation_appeals USING btree (community_ban_id) WHERE (community_ban_id IS NOT NULL)`

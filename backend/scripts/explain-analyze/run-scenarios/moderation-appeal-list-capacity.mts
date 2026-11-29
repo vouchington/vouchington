@@ -41,8 +41,12 @@ async function captureAppealPages(
 ) {
   const name = 'listModerationAppeals'
   const args = { appellantUserId, limit: PAGE_SIZE }
-  // The appellant plan has a separate follow-up: https://github.com/vouchington/vouchington/issues/6544
-  const rowBounds = appellantUserId ? [1301, 1101] : [PAGE_SIZE + 1, PAGE_SIZE + 1]
+  // The compact 2,401-row fixture puts all 201 of the user's pending rows on ~40 heap pages, so
+  // forced custom plans can bitmap-scan and sort those 201 indexed pending rows on page 1 instead
+  // of 101 random heap fetches; continuation and forced generic plans stay at PAGE_SIZE + 1 (101).
+  const rowBounds = appellantUserId
+    ? [APPELLANT_PENDING, PAGE_SIZE + 1]
+    : [PAGE_SIZE + 1, PAGE_SIZE + 1]
   registerScenarioContract(scenario, {
     seededRows: { moderation_appeals: APPEAL_COUNT },
     expectations: [
@@ -53,7 +57,24 @@ async function captureAppealPages(
         captureIndex,
       })),
       ...(appellantUserId
-        ? []
+        ? [
+            {
+              kind: 'usesIndexes' as const,
+              indexes: ['idx_moderation_appeals__appellant_pending'],
+            },
+            {
+              kind: 'maxInputRows' as const,
+              nodeType: 'Sort' as const,
+              captureIndex: 0,
+              max: APPELLANT_PENDING,
+            },
+            {
+              kind: 'maxInputRows' as const,
+              nodeType: 'Sort' as const,
+              captureIndex: 1,
+              max: PAGE_SIZE + 1,
+            },
+          ]
         : [
             {
               kind: 'usesIndexes' as const,
