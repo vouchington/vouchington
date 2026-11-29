@@ -19,10 +19,16 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
     seededRows: { membership_grants: 103, membership_source_states: 11_114 },
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT' },
-      { kind: 'maxProcessedRows', relation: 'membership_grants', max: 103 },
-      // The full main-4 corpus shows this custom scan. Tighten after #6557.
-      { kind: 'maxProcessedRows', relation: 'membership_source_states', max: 11_114 },
-      { kind: 'maxInputRows', nodeType: 'Sort', max: 100 },
+      { kind: 'maxProcessedRows', relation: 'membership_grants', max: 102 },
+      { kind: 'maxProcessedRows', relation: 'membership_source_states', max: 101 },
+      { kind: 'usesIndexes', indexes: ['membership_source_states_pkey'], noSort: true },
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_membership_grants__user_id', 'idx_membership_grants__id_user_id'],
+        anyOf: true,
+        noSort: true,
+      },
+      { kind: 'noSeqScan', relation: 'membership_source_states' },
     ],
   })
   await runAndCapture(
