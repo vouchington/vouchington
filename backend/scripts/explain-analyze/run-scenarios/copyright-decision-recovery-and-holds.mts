@@ -13,9 +13,11 @@ const PAGE_SIZE = 100
 const HOLDS_SCENARIO = 'copyright-late-hold-restrictions-at-cap'
 const RECOVERY_FIRST_SCENARIO = 'copyright-decision-assessment-recovery-first'
 const RECOVERY_CONTINUATION_SCENARIO = 'copyright-decision-assessment-recovery-continuation'
+const RECOVERY_EMAIL_TAIL_SCENARIO = 'copyright-decision-assessment-recovery-email-tail'
 const HOLDS_OP = 'activateLateCopyrightLegalHoldRestrictions'
 const RECOVERY_OP = 'recoverMissingCopyrightDecisionAssessments'
 
+// activateLateCopyrightLegalHoldRestrictions asserts legal edge enforcement once inserted returns rows.
 const MEDIA_ENFORCEMENT_ENV = {
   MEDIA_DELIVERY_EDGE_ENFORCEMENT_MODE: 'enforce',
   MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED: 'true',
@@ -24,11 +26,73 @@ const MEDIA_ENFORCEMENT_ENV = {
   MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID: 'explain-only',
 }
 
+async function captureRecoveryPage(options: {
+  scenario: string
+  tag: string
+  seededRows: Record<string, number>
+  expectedIds: string[]
+  after?: string
+  maxSubmissions: number
+  maxFormRows: number
+}): Promise<string> {
+  registerScenarioContract(options.scenario, {
+    seededRows: options.seededRows,
+    expectations: [
+      { kind: 'queryBinds', token: 'LIMIT' },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'copyright_notice_submissions',
+        max: options.maxSubmissions,
+      },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'copyright_notice_form_intakes',
+        max: options.maxFormRows,
+      },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'copyright_notice_form_intake_reviews',
+        max: options.maxFormRows,
+      },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'copyright_notice_email_intake_notice_links',
+        max: 150,
+      },
+      { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_receipts', max: 150 },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: 150 },
+    ],
+  })
+  let endCursor: string | null = null
+  await runAndCapture(
+    options.scenario,
+    async () => {
+      const page = await recoverMissingDecisionAssessments({
+        limit: PAGE_SIZE,
+        ...(options.after !== undefined ? { after: options.after } : {}),
+      })
+      assert.deepEqual(page, {
+        results: options.expectedIds,
+        page_info: {
+          has_next_page: true,
+          start_cursor: encodeCursor({ id: options.expectedIds[0]! }),
+          end_cursor: encodeCursor({ id: options.expectedIds.at(-1)! }),
+        },
+      })
+      endCursor = page.page_info.end_cursor
+    },
+    options.tag,
+    RECOVERY_OP,
+  )
+  assert.ok(endCursor)
+  return endCursor
+}
+
 export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<void> {
   const { batchSize } = getCopyrightSweepLimits()
   assert.equal(batchSize, PAGE_SIZE)
+
   const holds = await seedCopyrightLateHoldRestrictions()
-  const recovery = await seedCopyrightDecisionRecovery()
   const previousEnv = process.env
   try {
     process.env = { ...previousEnv, ...MEDIA_ENFORCEMENT_ENV }
@@ -64,94 +128,43 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       undefined,
       HOLDS_OP,
     )
-
-    const firstExpected = recovery.unassessedSubmissionIds.slice(0, PAGE_SIZE)
-    const secondExpected = recovery.unassessedSubmissionIds.slice(PAGE_SIZE, PAGE_SIZE * 2)
-    registerScenarioContract(RECOVERY_FIRST_SCENARIO, {
-      seededRows: recovery.seededRows,
-      expectations: [
-        { kind: 'queryBinds', token: 'LIMIT' },
-        // Page 1 skips the interleaved assessed prefix on submissions_pkey, then probes only
-        // unassessed intakes/links via LATERAL until LIMIT 101.
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_submissions', max: 35_000 },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_form_intakes', max: 150 },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_form_intake_reviews', max: 150 },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'copyright_notice_email_intake_notice_links',
-          max: 150,
-        },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'copyright_notice_email_intake_receipts',
-          max: 150,
-        },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 150 },
-      ],
-    })
-    let firstEndCursor: string | null = null
-    await runAndCapture(
-      RECOVERY_FIRST_SCENARIO,
-      async () => {
-        const page = await recoverMissingDecisionAssessments({ limit: PAGE_SIZE })
-        assert.deepEqual(page, {
-          results: firstExpected,
-          page_info: {
-            has_next_page: true,
-            start_cursor: encodeCursor({ id: firstExpected[0]! }),
-            end_cursor: encodeCursor({ id: firstExpected.at(-1)! }),
-          },
-        })
-        firstEndCursor = page.page_info.end_cursor
-      },
-      'first',
-      RECOVERY_OP,
-    )
-    assert.ok(firstEndCursor)
-
-    registerScenarioContract(RECOVERY_CONTINUATION_SCENARIO, {
-      seededRows: recovery.seededRows,
-      expectations: [
-        { kind: 'queryBinds', token: 'LIMIT' },
-        // Continuation seeks afterId directly past the assessed prefix in both arms.
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_submissions', max: 500 },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_form_intakes', max: 150 },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_form_intake_reviews', max: 150 },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'copyright_notice_email_intake_notice_links',
-          max: 150,
-        },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'copyright_notice_email_intake_receipts',
-          max: 150,
-        },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 150 },
-      ],
-    })
-    await runAndCapture(
-      RECOVERY_CONTINUATION_SCENARIO,
-      async () => {
-        const page = await recoverMissingDecisionAssessments({
-          limit: PAGE_SIZE,
-          after: firstEndCursor!,
-        })
-        assert.deepEqual(page, {
-          results: secondExpected,
-          page_info: {
-            has_next_page: true,
-            start_cursor: encodeCursor({ id: secondExpected[0]! }),
-            end_cursor: encodeCursor({ id: secondExpected.at(-1)! }),
-          },
-        })
-      },
-      'continuation',
-      RECOVERY_OP,
-    )
   } finally {
     process.env = previousEnv
-    await recovery.cleanup()
     await holds.cleanup()
+  }
+
+  const recovery = await seedCopyrightDecisionRecovery()
+  try {
+    const firstEndCursor = await captureRecoveryPage({
+      scenario: RECOVERY_FIRST_SCENARIO,
+      tag: 'first',
+      seededRows: recovery.seededRows,
+      expectedIds: recovery.unassessedSubmissionIds.slice(0, PAGE_SIZE),
+      maxSubmissions: 35_000,
+      maxFormRows: 150,
+    })
+    await captureRecoveryPage({
+      scenario: RECOVERY_CONTINUATION_SCENARIO,
+      tag: 'continuation',
+      seededRows: recovery.seededRows,
+      expectedIds: recovery.unassessedSubmissionIds.slice(PAGE_SIZE, PAGE_SIZE * 2),
+      after: firstEndCursor,
+      maxSubmissions: 500,
+      maxFormRows: 150,
+    })
+    // Gates the documented non-interleaved trade-off: Arm 1 probes all 500 email-only rows on
+    // uq_copyright_notice_form_intakes__submission_id before stopping on the 110-row form stop
+    // at LIMIT 101, while Arm 2 reads 101 email links/receipts immediately.
+    await captureRecoveryPage({
+      scenario: RECOVERY_EMAIL_TAIL_SCENARIO,
+      tag: 'email-tail',
+      seededRows: recovery.seededRows,
+      expectedIds: recovery.emailOnlyTailIds.slice(0, PAGE_SIZE),
+      after: encodeCursor({ id: recovery.emailOnlyTailCursor }),
+      maxSubmissions: 900,
+      maxFormRows: 150,
+    })
+  } finally {
+    await recovery.cleanup()
   }
 }

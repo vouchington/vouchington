@@ -3,10 +3,16 @@ import { write } from '@data-stores/psql'
 import { upsertMediaTypes } from '@services/urls/media-types'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
+import {
+  RECOVERY_ANALYZE_SQL,
+  cleanupCopyrightDecisionRecovery,
+} from './copyright-decision-recovery-cleanup.mts'
 
 const RECOVERY_ASSESSED_PER_ARM = 8_000
 const RECOVERY_UNASSESSED_PER_ARM = 1_500
 const RECOVERY_EXTRA_STAFF = 200
+const RECOVERY_EMAIL_ONLY_TAIL = 500
+const RECOVERY_TAIL_FORM_STOP = 110
 
 function makeTimestampedIds(baseMs: number, count: number, stepMs = 1, offsetMs = 0): string[] {
   return Array.from({ length: count }, (_, index) =>
@@ -15,23 +21,33 @@ function makeTimestampedIds(baseMs: number, count: number, stepMs = 1, offsetMs 
 }
 
 export async function seedCopyrightDecisionRecovery() {
-  // Earliest 1970 timestamps keep this recovery cohort ahead of any shared 2026 fixtures.
-  const baseMs = Date.UTC(1970, 0, 1, 1) + randomInt(60_000)
+  // 1970-01-01 00:10 UTC sits strictly ahead of all other copyright seeds (1970-01-02 onward).
+  const baseMs = Date.UTC(1970, 0, 1, 0, 10) + randomInt(60_000)
   const perArm = RECOVERY_ASSESSED_PER_ARM + RECOVERY_UNASSESSED_PER_ARM
   // Interleave form (even ms) and email (odd ms) IDs so unassessed rows from both arms sit
   // together at the tail behind the assessed prefix, matching chronological UUIDv7 arrival.
-  const formNotices = makeTimestampedIds(baseMs, perArm, 2, 0)
-  const formSubs = makeTimestampedIds(baseMs, perArm, 2, 0)
-  const formIntakes = makeTimestampedIds(baseMs + 500_000, perArm)
-  const formReviews = makeTimestampedIds(baseMs + 600_000, perArm)
+  const interleavedFormNotices = makeTimestampedIds(baseMs, perArm, 2, 0)
+  const interleavedFormSubs = makeTimestampedIds(baseMs, perArm, 2, 0)
+  const interleavedEmailNotices = makeTimestampedIds(baseMs, perArm, 2, 1)
+  const interleavedEmailSubs = makeTimestampedIds(baseMs, perArm, 2, 1)
+  const extraStaffSubs = makeTimestampedIds(baseMs + perArm * 2 + 100, RECOVERY_EXTRA_STAFF)
+  // Small non-interleaved email-only block followed by 110 form submissions so Arm 1 probes all
+  // 500 email-only rows and then stops at LIMIT 101 without walking into later shared-DB rows.
+  const tailEmailNotices = makeTimestampedIds(baseMs + perArm * 2 + 500, RECOVERY_EMAIL_ONLY_TAIL)
+  const tailEmailSubs = makeTimestampedIds(baseMs + perArm * 2 + 500, RECOVERY_EMAIL_ONLY_TAIL)
+  const tailFormNotices = makeTimestampedIds(baseMs + perArm * 2 + 1_200, RECOVERY_TAIL_FORM_STOP)
+  const tailFormSubs = makeTimestampedIds(baseMs + perArm * 2 + 1_200, RECOVERY_TAIL_FORM_STOP)
+  const formNotices = [...interleavedFormNotices, ...tailFormNotices]
+  const formSubs = [...interleavedFormSubs, ...tailFormSubs]
+  const formIntakes = makeTimestampedIds(baseMs + 500_000, formNotices.length)
+  const formReviews = makeTimestampedIds(baseMs + 600_000, formNotices.length)
   const formAssessIds = makeTimestampedIds(baseMs + 700_000, RECOVERY_ASSESSED_PER_ARM)
 
-  const emailNotices = makeTimestampedIds(baseMs, perArm, 2, 1)
-  const emailSubs = makeTimestampedIds(baseMs, perArm, 2, 1)
-  const emailReceipts = makeTimestampedIds(baseMs + 800_000, perArm)
-  const emailLinks = makeTimestampedIds(baseMs + 900_000, perArm)
+  const emailNotices = [...interleavedEmailNotices, ...tailEmailNotices]
+  const emailSubs = [...interleavedEmailSubs, ...tailEmailSubs]
+  const emailReceipts = makeTimestampedIds(baseMs + 800_000, emailNotices.length)
+  const emailLinks = makeTimestampedIds(baseMs + 900_000, emailNotices.length)
   const emailAssessIds = makeTimestampedIds(baseMs + 1_000_000, RECOVERY_ASSESSED_PER_ARM)
-  const extraStaffSubs = makeTimestampedIds(baseMs + perArm * 2 + 100, RECOVERY_EXTRA_STAFF)
   const mediaTypeId = await upsertMediaTypes('message/rfc822')
 
   await write(
@@ -123,11 +139,11 @@ export async function seedCopyrightDecisionRecovery() {
   const assessedIds = [...formAssessIds, ...emailAssessIds]
   const assessedNotices = [
     ...formNotices.slice(0, RECOVERY_ASSESSED_PER_ARM),
-    ...emailNotices.slice(0, RECOVERY_ASSESSED_PER_ARM),
+    ...interleavedEmailNotices.slice(0, RECOVERY_ASSESSED_PER_ARM),
   ]
   const assessedSubs = [
     ...formSubs.slice(0, RECOVERY_ASSESSED_PER_ARM),
-    ...emailSubs.slice(0, RECOVERY_ASSESSED_PER_ARM),
+    ...interleavedEmailSubs.slice(0, RECOVERY_ASSESSED_PER_ARM),
   ]
   await write(
     `/* seedRec:assessIds */ INSERT INTO copyright_notice_submission_assessment_identities
@@ -144,45 +160,29 @@ export async function seedCopyrightDecisionRecovery() {
       WHERE s.id = a.sub_id`,
     [assessedIds, assessedSubs, seedUser.id],
   )
-  await write(`/* analyzeCopyrightDecisionRecovery */
-    ANALYZE copyright_notices, copyright_notice_submissions, copyright_notice_form_intakes,
-      copyright_notice_form_intake_reviews, copyright_notice_email_intake_receipts,
-      copyright_notice_email_intake_notice_links`)
+  // Without fresh stats on the newly seeded 19.7k cohort, Postgres sees reltuples=0 and seq-scans.
+  // cleanupCopyrightDecisionRecovery deletes all deletable rows and re-analyzes to restore stats.
+  await write(RECOVERY_ANALYZE_SQL)
 
   const unassessedSubmissionIds = [
-    ...formSubs.slice(RECOVERY_ASSESSED_PER_ARM),
-    ...emailSubs.slice(RECOVERY_ASSESSED_PER_ARM),
+    ...interleavedFormSubs.slice(RECOVERY_ASSESSED_PER_ARM),
+    ...interleavedEmailSubs.slice(RECOVERY_ASSESSED_PER_ARM),
     ...extraStaffSubs,
   ].toSorted()
-
-  const cleanup = async () => {
-    await write(
-      `/* cleanupCopyrightDecisionRecovery:retire */
-      WITH remaining AS (
-        SELECT id, copyright_notice_id FROM copyright_notice_submissions
-        WHERE id = ANY($1::uuid[]) AND current_assessment_identity_id IS NULL
-      ), identities AS (
-        INSERT INTO copyright_notice_submission_assessment_identities (copyright_notice_id, copyright_notice_submission_id)
-        SELECT copyright_notice_id, id FROM remaining
-        RETURNING id, copyright_notice_submission_id
-      )
-      UPDATE copyright_notice_submissions s
-      SET current_assessment_identity_id = i.id, current_assessment_is_substantially_compliant = true,
-        current_assessed_at = CURRENT_TIMESTAMP, current_assessed_by_id = $2::uuid
-      FROM identities i WHERE s.id = i.copyright_notice_submission_id`,
-      [unassessedSubmissionIds, seedUser.id],
-    )
-  }
+  const emailOnlyTailCursor = extraStaffSubs.at(-1)!
+  const allNoticeIds = [...formNotices, ...emailNotices]
 
   return {
     unassessedSubmissionIds,
+    emailOnlyTailCursor,
+    emailOnlyTailIds: tailEmailSubs,
     seededRows: {
-      copyright_notice_submissions: perArm * 2 + RECOVERY_EXTRA_STAFF,
-      copyright_notice_form_intakes: perArm,
-      copyright_notice_form_intake_reviews: perArm,
-      copyright_notice_email_intake_receipts: perArm,
-      copyright_notice_email_intake_notice_links: perArm,
+      copyright_notice_submissions: formSubs.length + emailSubs.length + RECOVERY_EXTRA_STAFF,
+      copyright_notice_form_intakes: formNotices.length,
+      copyright_notice_form_intake_reviews: formNotices.length,
+      copyright_notice_email_intake_receipts: emailNotices.length,
+      copyright_notice_email_intake_notice_links: emailNotices.length,
     },
-    cleanup,
+    cleanup: () => cleanupCopyrightDecisionRecovery(allNoticeIds, emailReceipts),
   }
 }

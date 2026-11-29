@@ -160,4 +160,5 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'copyright-late-hold-restrictions-at-cap',
   'copyright-decision-assessment-recovery-first',
   'copyright-decision-assessment-recovery-continuation',
+  'copyright-decision-assessment-recovery-email-tail',
 ] as const
