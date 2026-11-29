@@ -28,14 +28,14 @@ export async function getPostIdsByUrlIds(
     : buildPublicPostEligibilityFilter('posts', 'root_post')
   const linkPostEligibility = sql`posts.post_type = 'link' AND `.append(eligibilityFilter)
 
-  // Evaluate the ID array at execution so custom plans price a bounded PK lookup.
-  // Keep the canonical filter outside the materialized lookup to avoid a partial-index walk.
+  // The ID semijoin lets both plan modes probe urls_pkey when the batch array comparison
+  // would choose a sequential scan. Keep the canonical filter outside the materialized lookup.
   // The posts.url_id array in the second link branch keeps its lookups on the posts index.
   const query = sql`/* getPostIdsByUrlIds */
     WITH requested_urls AS MATERIALIZED (
       SELECT id AS origin_url_id, canonical_url_id
       FROM urls
-      WHERE id = ANY((SELECT ${urlIds}::uuid[])::uuid[])
+      WHERE EXISTS (SELECT 1 FROM unnest(${urlIds}::uuid[]) AS input(id) WHERE input.id = urls.id)
     ),
     canonical_urls AS (
       SELECT DISTINCT input.id AS origin_url_id, input.id
