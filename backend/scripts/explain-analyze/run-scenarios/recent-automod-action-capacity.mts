@@ -30,7 +30,6 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
              (SELECT count(*)::int FROM post_moderation_dispositions) AS post_moderation_dispositions,
              (SELECT count(*)::int FROM moderator_agents) AS moderator_agents`)
     const corpus = rows[0]!
-    const feedbackRows = corpus.moderation_training_feedbacks
     registerScenarioContract(SCENARIO, {
       seededRows: corpus,
       crossPartition: {
@@ -38,13 +37,13 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
         agent_moderations:
           'An agent action may use moderation rows from different post partitions.',
       },
-      // Main performs a full feedback scan per action. Allow one rounding row per EXPLAIN loop.
-      // https://github.com/vouchington/vouchington/issues/6571 tracks the keyed lookup.
-      expectations: [225, 225, 116, 225].map((scans, captureIndex) => ({
+      // First page, stats, continuation, stats. The stats reads also visit 20 history rows.
+      // Round the measured totals up because EXPLAIN reports average rows per loop.
+      expectations: [21, 42, 12, 42].map((max, captureIndex) => ({
         kind: 'maxProcessedRows',
         relation: 'moderation_training_feedbacks',
         captureIndex,
-        max: scans * (feedbackRows + 1) + (captureIndex % 2 === 0 ? 0 : stats.false_positive_count),
+        max,
       })),
     })
     assert.equal(expectedKeys.length, 205)

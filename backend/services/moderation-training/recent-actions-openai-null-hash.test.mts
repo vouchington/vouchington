@@ -9,7 +9,8 @@ import {
   setPostSpamDetectionResults,
 } from '@voucha/test-helpers'
 import { recordAutomodActionFeedback } from './automod-feedback.mts'
-import { searchRecentAutomodActions } from './recent-actions.mts'
+import { recordModerationTrainingFeedback } from './feedback.mts'
+import { parseAutomodActionSourceKey, searchRecentAutomodActions } from './recent-actions.mts'
 
 describe('recent automod actions OpenAI source keys', () => {
   it('uses the canonical content digest in OpenAI source keys', async () => {
@@ -75,5 +76,56 @@ describe('recent automod actions OpenAI source keys', () => {
       approved_at: null,
       rejected_at: expect.any(Date),
     })
+  })
+
+  it('hides reviewed actions and counts only the latest label for their current input', async () => {
+    const owner = await createTestUser()
+    const random = createRandomString(8)
+    const community = await insertTestCommunity({ createdById: owner.id })
+    const postId = await insertTestPost({
+      title: 'Reviewed automod action',
+      slug: `reviewed-automod-action-${random}`,
+      markdown: 'An action with feedback for two content versions.',
+      createdById: owner.id,
+      communityId: community.id,
+      postType: 'discussion',
+      clearanceStatus: 'rejected',
+    })
+    await setPostOpenAIModerationFlaggedOnly(postId, true)
+    const readActions = () =>
+      searchRecentAutomodActions(community.id, { sourceType: 'openai_omni' })
+    const { actions } = await readActions()
+    const action = actions.find(candidate => candidate.post_id === postId)!
+    const inputSha256 = parseAutomodActionSourceKey(action.source_key)?.inputSha256
+    expect(inputSha256).toBeInstanceOf(Buffer)
+
+    const feedback = {
+      trainingEvidence: 'staff_or_user',
+      eventType: 'automod_reviewed',
+      humanAction: 'label_only',
+      sourceType: 'openai_omni',
+      communityId: community.id,
+      postId,
+    } as const
+    await recordModerationTrainingFeedback({
+      ...feedback,
+      inputSha256: Buffer.from(inputSha256!.map(byte => byte ^ 255)),
+      label: 'false_positive',
+    })
+    const afterOlderInput = await readActions()
+    expect(afterOlderInput.actions.map(candidate => candidate.source_key)).toEqual([
+      action.source_key,
+    ])
+    expect(afterOlderInput.stats).toEqual({
+      total_count: 2,
+      false_positive_count: 1,
+      false_positive_rate: 0.5,
+    })
+
+    await recordModerationTrainingFeedback({ ...feedback, inputSha256, label: 'false_positive' })
+    await recordModerationTrainingFeedback({ ...feedback, inputSha256, label: 'true_positive' })
+    const afterCurrentInput = await readActions()
+    expect(afterCurrentInput.actions).toEqual([])
+    expect(afterCurrentInput.stats).toEqual(afterOlderInput.stats)
   })
 })

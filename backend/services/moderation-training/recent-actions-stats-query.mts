@@ -12,7 +12,7 @@ export function buildRecentAutomodActionsStatsQuery(
   const agentSlug = options.agentSlug ?? null
   const maxConfidence = options.maxConfidence ?? null
   const postType = options.postType ?? null
-  const baseQuery = buildRecentAutomodActionsQuery(communityId, options)
+  const baseQuery = buildRecentAutomodActionsQuery(communityId, options, 'latest')
   return sql`/* searchRecentAutomodActions:stats */
     WITH filtered_actions AS (
       `.append(baseQuery).append(sql`
