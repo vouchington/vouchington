@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
 import {
+  REFERRAL_LINK_SOURCE_COUNT,
   seedTopicMergePreflightReferenceData,
   seedTopicMergePriorityFixture,
 } from './topic-merge-preflight-references.mts'
@@ -15,11 +16,11 @@ const SYNTHETIC_COUNTRY_CODES = ['X', 'Y', 'Z'].flatMap(prefix =>
 
 export async function seedTopicMergePreflightCapacityFixture(limit: number) {
   const cohort = `explain-merge-preflight-${randomUUID()}`
-  const {
-    rows: [actor],
-  } = await write<{ id: string }>(
-    '/* findExplainTopicMergePreflightActor */ SELECT id FROM users ORDER BY id LIMIT 1',
-  )
+  const actor = (
+    await write<{ id: string }>(
+      '/* findExplainTopicMergePreflightActor */ SELECT id FROM users ORDER BY id LIMIT 1',
+    )
+  ).rows[0]
   assert.ok(actor)
   const { rows: insertedCountries } = await write<{ id: number }>(
     `/* seedExplainTopicMergePreflightCountries */
@@ -36,19 +37,19 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
   const countryIds = allCountries.map(row => row.id)
   assert.ok(countryIds.length >= limit + 1)
 
-  const {
-    rows: [hostname],
-  } = await write<{ id: string }>(
-    `/* seedExplainTopicMergePreflightHostname */ INSERT INTO url_hostnames (hostname) VALUES ($1) RETURNING id`,
-    [`${cohort}.example.com`],
-  )
+  const hostname = (
+    await write<{ id: string }>(
+      `/* seedExplainTopicMergePreflightHostname */ INSERT INTO url_hostnames (hostname) VALUES ($1) RETURNING id`,
+      [`${cohort}.example.com`],
+    )
+  ).rows[0]
   assert.ok(hostname)
   const { rows: urlRows } = await write<{ id: string }>(
     `/* seedExplainTopicMergePreflightUrls */
       INSERT INTO urls (url, hostname_id, pathname, search_params)
       SELECT 'https://' || $1 || '/p/' || entry.n, $2::uuid, '/p/' || entry.n, '{}'::jsonb
       FROM generate_series(1, $3::int) AS entry(n) RETURNING id`,
-    [`${cohort}.example.com`, hostname.id, limit + 1],
+    [`${cohort}.example.com`, hostname.id, Math.max(limit + 1, REFERRAL_LINK_SOURCE_COUNT)],
   )
   const urlIds = urlRows.map(row => row.id)
 
@@ -77,16 +78,8 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
   const retTopics = plainTopics.slice(0, 22)
   const [retSource, retDestination, ...retBackground] = retTopics
   const [prioSource, prioDestination, ...prioRest] = plainTopics.slice(22)
-  assert.ok(
-    refSource &&
-      refDestination &&
-      rewSource &&
-      rewDestination &&
-      retSource &&
-      retDestination &&
-      prioSource &&
-      prioDestination,
-  )
+  assert.ok(refSource && refDestination && rewSource && rewDestination)
+  assert.ok(retSource && retDestination && prioSource && prioDestination)
 
   const individualIds: string[] = []
   const ruleSetIds: string[] = []

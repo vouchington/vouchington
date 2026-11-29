@@ -3,6 +3,12 @@ import { write } from '@data-stores/psql'
 const compareUuid = (left: string, right: string): number =>
   left < right ? -1 : left > right ? 1 : 0
 
+// Seed enough source links (500) alongside 50x100 background links so Postgres chooses an ordered
+// Index Scan on idx_user_referral_program_links__topic__id (no Bitmap + Sort) without INCLUDE.
+export const REFERRAL_LINK_SOURCE_COUNT = 500
+export const REFERRAL_LINK_FIRST_PAGE_TOMBSTONES = 10
+const REFERRAL_LINK_BG_PER_PROGRAM = 100
+
 export async function seedTopicMergePreflightReferenceData(input: {
   actorId: string
   cohort: string
@@ -24,9 +30,9 @@ export async function seedTopicMergePreflightReferenceData(input: {
   const { rows: srcLinks } = await write<{ id: string; url_id: string }>(
     `/* seedExplainTopicMergePreflightLinks */
       INSERT INTO user_referral_program_links (user_id, referral_program_topic_id, url_id, created_via, deleted_at)
-      SELECT $1::uuid, $2::uuid, u.id, 'system', CASE WHEN u.ordinal <= 10 THEN CURRENT_TIMESTAMP END
+      SELECT $1::uuid, $2::uuid, u.id, 'system', CASE WHEN u.ordinal <= $4::int THEN CURRENT_TIMESTAMP END
       FROM unnest($3::uuid[]) WITH ORDINALITY AS u(id, ordinal) RETURNING id, url_id`,
-    [input.actorId, input.refSource, input.urlIds],
+    [input.actorId, input.refSource, input.urlIds, REFERRAL_LINK_FIRST_PAGE_TOMBSTONES],
   )
   const orderedLinks = srcLinks.toSorted((left, right) => compareUuid(left.id, right.id))
   await write(
@@ -39,7 +45,7 @@ export async function seedTopicMergePreflightReferenceData(input: {
     `/* seedExplainTopicMergePreflightBgLinks */
       INSERT INTO user_referral_program_links (user_id, referral_program_topic_id, url_id, created_via)
       SELECT $1::uuid, t.id, u.id, 'system' FROM unnest($2::uuid[]) AS t(id) CROSS JOIN unnest($3::uuid[]) AS u(id)`,
-    [input.actorId, input.refBackground, input.urlIds.slice(0, 40)],
+    [input.actorId, input.refBackground, input.urlIds.slice(0, REFERRAL_LINK_BG_PER_PROGRAM)],
   )
 
   const { rows: indRows } = await write<{ id: string }>(

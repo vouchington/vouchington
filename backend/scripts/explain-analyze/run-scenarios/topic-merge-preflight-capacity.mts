@@ -5,14 +5,15 @@ import { getTopicMergeWorkLimit } from '@services/topics/merge-work-limits'
 import { registerScenarioContract, type PlanExpectation } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedTopicMergePreflightCapacityFixture } from '../seed-data/topic-merge-preflight-capacity.mts'
+import { REFERRAL_LINK_FIRST_PAGE_TOMBSTONES } from '../seed-data/topic-merge-preflight-references.mts'
 import { runTopicMergePriorityPreflightCapacity } from './topic-merge-priority-preflight-capacity.mts'
 
 const COMPATIBILITY_GATES = [
   {
     relation: 'user_referral_program_links',
     index: 'idx_user_referral_program_links__topic__id',
-    // 64 source rows (10 tombstones skipped by One-Time Filter) + 54 live destination probes = 118.
-    firstMax: (limit: number) => limit * 2 - 10,
+    // Page-1 source rows plus live destination probes (tombstones skipped by One-Time Filter).
+    firstMax: (limit: number) => limit * 2 - REFERRAL_LINK_FIRST_PAGE_TOMBSTONES,
   },
   {
     relation: 'individual_rewards_program_point_valuations',
@@ -72,13 +73,15 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
             source: fixture.refSource,
             destination: fixture.refDestination,
             firstCursor: fixture.orderedLinkIds[limit - 1]!,
-            tailCursor: fixture.orderedLinkIds[limit]!,
+            continuationCursor: fixture.orderedLinkIds.at(-2)!,
+            tailCursor: fixture.orderedLinkIds.at(-1)!,
           },
           {
             position: 2,
             source: fixture.rewSource,
             destination: fixture.rewDestination,
             firstCursor: fixture.srcIndividuals[limit - 1]!,
+            continuationCursor: fixture.srcIndividuals[limit - 1]!,
             tailCursor: fixture.srcIndividuals[limit]!,
           },
           {
@@ -86,6 +89,7 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
             source: fixture.retSource,
             destination: fixture.retDestination,
             firstCursor: fixture.srcCountries[limit - 1]!,
+            continuationCursor: String(fixture.srcCountries[limit - 1]!),
             tailCursor: fixture.srcCountries[limit]!,
           },
           {
@@ -93,6 +97,7 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
             source: fixture.refSource,
             destination: fixture.refDestination,
             firstCursor: fixture.srcRuleSets[limit - 1]!,
+            continuationCursor: fixture.srcRuleSets[limit - 1]!,
             tailCursor: fixture.srcRuleSets[limit]!,
           },
         ] as const
@@ -111,7 +116,7 @@ export async function runTopicMergePreflightCapacityScenarios(): Promise<void> {
             item.source,
             item.destination,
             item.position,
-            first.cursor,
+            item.continuationCursor,
             limit,
           )
           assert.deepEqual(continuation, {
