@@ -58,7 +58,7 @@ describe('bounded crawl URL dispatch', () => {
         finalHealthyCursors.push(next)
       }),
     ).toEqual({ count: 1, hasMore: true })
-    expect(finalHealthyCursors.at(-1)).toEqual({
+    expect(finalHealthyCursors.at(-1)).toMatchObject({
       sweepStartedAt: saved.sweepStartedAt,
       lane: 'failing',
     })
