@@ -5,7 +5,9 @@ import { v7 } from 'uuid'
 /**
  * Seeds a released hold relative to the sweep transaction's own CURRENT_TIMESTAMP so boundary
  * tests check exact equality (released_at = cutoff) and 1 microsecond inside the retention window.
- * Replacing beginBoundedTransaction is safe because the tests in this file run sequentially.
+ * Vitest runs tests within a file sequentially by default. Files running in parallel use
+ * separate workers, and `finally` restores `psql.beginBoundedTransaction` before the worker
+ * can reuse the module. Do not use this helper with concurrent tests.
  */
 export async function withTransactionCutoffHold<T>(
   input: { receiptId: string; staffId: string; offsetMicros: number },

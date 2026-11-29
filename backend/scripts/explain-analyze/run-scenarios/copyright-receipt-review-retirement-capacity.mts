@@ -78,8 +78,8 @@ async function capturePage(
         captureIndex: 0,
         max: isContinuation ? remainingDue : pageSize,
       },
-      // The gate counts the indexed expired-hold candidate scan and primary-key DELETE lookup
-      // (expiredHoldsPerPage each = 250 for the 500-row page).
+      // A 500-receipt page has 125 expired holds, so the candidate scan and primary-key
+      // DELETE lookup each visit 125 rows, for 250 total.
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_email_receipt_preservation_holds',
