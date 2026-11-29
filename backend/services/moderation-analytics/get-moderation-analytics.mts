@@ -51,30 +51,21 @@ export async function getModerationAnalytics(
   }
 }
 
+export const MODERATION_ANALYTICS_RANGE_DAYS = {
+  '7d': 7,
+  '30d': 30,
+  '90d': 90,
+  // The raw moderation sources have finite windows. "All" means the full
+  // available analytics window, not an unbounded scan back to the epoch.
+  all: 90,
+} as const
+
 function getRangeStart(range: ModerationAnalyticsRange, now: Date): Date {
   const d = new Date(now)
-  switch (range) {
-    case 'today': {
-      d.setUTCHours(0, 0, 0, 0)
-      return d
-    }
-    case '7d': {
-      d.setUTCDate(d.getUTCDate() - 7)
-      return d
-    }
-    case '30d': {
-      d.setUTCDate(d.getUTCDate() - 30)
-      return d
-    }
-    case '90d': {
-      d.setUTCDate(d.getUTCDate() - 90)
-      return d
-    }
-    case 'all': {
-      // The raw moderation sources have finite windows. "All" means the full
-      // available analytics window, not an unbounded scan back to the epoch.
-      d.setUTCDate(d.getUTCDate() - 90)
-      return d
-    }
+  if (range === 'today') {
+    d.setUTCHours(0, 0, 0, 0)
+    return d
   }
+  d.setUTCDate(d.getUTCDate() - MODERATION_ANALYTICS_RANGE_DAYS[range])
+  return d
 }

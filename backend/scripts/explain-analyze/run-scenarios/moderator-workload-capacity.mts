@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write } from '@data-stores/psql'
+import { MODERATION_ANALYTICS_RANGE_DAYS } from '@services/moderation-analytics/get-moderation-analytics'
 import { getModeratorWorkload } from '@services/moderation-analytics/moderation-analytics-workload'
 import { moderationAnalyticsWorkConfig } from '@services/moderation-analytics/work-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -11,14 +12,20 @@ import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 const LEADERBOARD_SIZE = 10
 const ACTORS = 60
-// Matches the 7 inclusive UTC days seeded in seedModeratorWorkload ('2024-05-15'..'2024-05-21').
-const COMPLETED_DAYS = 7
+const COMPLETED_DAYS = MODERATION_ANALYTICS_RANGE_DAYS['7d']
 const OTHER_COMMUNITIES = 10
-const OUT_OF_WINDOW_ACTORS = 5
-const PRE_WINDOW_INSTANT = new Date('2024-05-14T12:00:00.000Z')
+const PRE_WINDOW_ACTION_DAYS = 10
 const LIVE_INSTANT = new Date('2024-05-22T08:00:00.000Z')
 const NOW = new Date('2024-05-22T12:00:00.000Z')
-const START = new Date('2024-05-15T00:00:00.000Z')
+const utcDay = (offsetDays: number) =>
+  new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth(), NOW.getUTCDate() + offsetDays))
+const START = utcDay(-COMPLETED_DAYS)
+const COMPLETED_START_DAY = START.toISOString().slice(0, 10)
+const COMPLETED_LAST_DAY = utcDay(-1).toISOString().slice(0, 10)
+const BEFORE_WINDOW_DAY = utcDay(-COMPLETED_DAYS - 1)
+  .toISOString()
+  .slice(0, 10)
+const AT_COMPLETED_END_DAY = utcDay(0).toISOString().slice(0, 10)
 
 export async function runModeratorWorkloadCapacity(): Promise<void> {
   const fixture = await seedModeratorWorkload()
@@ -103,23 +110,29 @@ async function seedModeratorWorkload() {
     SELECT ${slug} || '-actor-' || n FROM generate_series(1, ${ACTORS}) n RETURNING id`)
   const actorIds = actors.map(row => row.id)
   const targetCommunityId = communityIds[0]!
-  const outOfWindowActorIds = actorIds.slice(0, OUT_OF_WINDOW_ACTORS)
   await query(sql`
     /* seedModeratorWorkloadCapacityDailyTotals */
     INSERT INTO moderator_workload_daily_totals (day, community_id, actor_user_id, action_type, count)
     SELECT day::date, community.id, actor.id, 'warn'::moderator_action_types, (n / 2 + 1)
     FROM unnest(${actorIds}::uuid[]) WITH ORDINALITY actor(id, n)
     CROSS JOIN unnest(${communityIds}::uuid[]) community(id)
-    CROSS JOIN generate_series('2024-05-15'::date, '2024-05-21'::date, interval '1 day') days(day)
+    CROSS JOIN generate_series(${COMPLETED_START_DAY}::date, ${COMPLETED_LAST_DAY}::date, interval '1 day') days(day)
     UNION ALL
     SELECT day::date, ${targetCommunityId}::uuid, actor.id, 'warn'::moderator_action_types, 500
-    FROM unnest(${outOfWindowActorIds}::uuid[]) actor(id)
-    CROSS JOIN (VALUES ('2024-05-14'::date), ('2024-05-22'::date)) days(day)`)
+    FROM unnest(${actorIds}::uuid[]) actor(id)
+    CROSS JOIN (VALUES (${BEFORE_WINDOW_DAY}::date), (${AT_COMPLETED_END_DAY}::date)) days(day)`)
   const liveActionIds = Array.from({ length: ACTORS * communityIds.length }, (_, i) =>
     seedUuidAtTimestamp(LIVE_INSTANT.getTime(), 90_000 + i),
   )
-  const preWindowActionIds = Array.from({ length: OUT_OF_WINDOW_ACTORS }, (_, i) =>
-    seedUuidAtTimestamp(PRE_WINDOW_INSTANT.getTime(), 95_000 + i),
+  const preWindowPerCommunity = ACTORS * PRE_WINDOW_ACTION_DAYS
+  const preWindowActionIds = Array.from(
+    { length: preWindowPerCommunity * communityIds.length },
+    (_, i) => {
+      const withinCommunity = i % preWindowPerCommunity
+      const dayOffset = Math.floor(withinCommunity / ACTORS) + 1
+      const instantMs = utcDay(-COMPLETED_DAYS - dayOffset).getTime() + 12 * 3_600_000
+      return seedUuidAtTimestamp(instantMs, 95_000 + i)
+    },
   )
   const actionIds = [...liveActionIds, ...preWindowActionIds]
   await query(sql`
@@ -131,10 +144,12 @@ async function seedModeratorWorkload() {
     JOIN unnest(${liveActionIds}::uuid[]) WITH ORDINALITY action(id, ordinal)
       ON action.ordinal = (community.community_number - 1) * ${ACTORS} + actor.member_number
     UNION ALL
-    SELECT action.id, ${targetCommunityId}::uuid, actor.id, ${seedUser.id}::uuid, 'remove'::moderator_action_types, 'Explain pre-window workload action'
-    FROM unnest(${outOfWindowActorIds}::uuid[]) WITH ORDINALITY actor(id, ordinal)
+    SELECT action.id, community.id, actor.id, ${seedUser.id}::uuid, 'remove'::moderator_action_types, 'Explain pre-window workload action'
+    FROM unnest(${actorIds}::uuid[]) WITH ORDINALITY actor(id, member_number)
+    CROSS JOIN unnest(${communityIds}::uuid[]) WITH ORDINALITY community(id, community_number)
+    CROSS JOIN generate_series(0, ${PRE_WINDOW_ACTION_DAYS - 1}) day_slot(n)
     JOIN unnest(${preWindowActionIds}::uuid[]) WITH ORDINALITY action(id, ordinal)
-      USING (ordinal)`)
+      ON action.ordinal = (community.community_number - 1) * ${preWindowPerCommunity} + day_slot.n * ${ACTORS} + actor.member_number`)
   await query.commit()
   const expected = actorIds
     .map((id, index) => {

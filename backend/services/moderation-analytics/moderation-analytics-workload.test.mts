@@ -14,15 +14,9 @@ describe('getModeratorWorkload', () => {
   it('merges rolling first-day actions, completed daily totals and live today without overlap', async () => {
     const actor = await createTestUser()
     const community = await insertTestCommunity({ createdById: actor.id })
-    const now = new Date()
-    now.setUTCHours(12, 0, 0, 0)
-    const start = new Date(now)
-    start.setUTCDate(start.getUTCDate() - 7)
-    const completed = new Date(start)
-    completed.setUTCDate(completed.getUTCDate() + 1)
-    completed.setUTCHours(0, 0, 0, 0)
-    const today = new Date(now)
-    today.setUTCHours(0, 0, 0, 0)
+    const { now, start, startDayKey, completedDayKey } = createFixedWorkloadWindow(12)
+    const completed = new Date(`${completedDayKey}T00:00:00.000Z`)
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
     for (const [occurredAt, actionType] of [
       [start, 'approve'],
       [completed, 'remove'],
@@ -36,12 +30,12 @@ describe('getModeratorWorkload', () => {
       })
     }
     await insertTestReportingRemovalsBefore(actor.id, community.id, start)
-    for (const [date, actionType, count] of [
-      [start, 'remove', 50],
-      [completed, 'remove', 1],
+    for (const [day, actionType, count] of [
+      [startDayKey, 'remove', 50],
+      [completedDayKey, 'remove', 1],
     ] as const) {
       await insertTestModeratorWorkloadDailyTotal({
-        day: date.toISOString().slice(0, 10),
+        day,
         communityId: community.id,
         actorUserId: actor.id,
         actionType,
