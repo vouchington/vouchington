@@ -46,6 +46,12 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
   const [stripe, apple, google, microsoft] = CATALOG_PROVIDERS.map(getMembershipProviderContext)
   const catalogRowLimit =
     4 * CATALOG_PROVIDERS.length * membershipAdditionalWorkMaxValues.active_provider_mappings
+  // selected_mappings's LIMIT 800 caps materialized output, not reads: its Sort still reads every
+  // active mapping in the selected contexts. The real read bound is Stripe's 50 per (context,
+  // product); Apple, Google and Microsoft currently have no writer and no cap yet.
+  // Provider order within each product relies on Append emitting active_products before
+  // selected_mappings and on selected_mappings keeping its (provider, application_id, mapping.id
+  // DESC) sort; avoiding an outer Sort keeps total Sort input at most 788 rows.
   const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
     WITH active_products AS MATERIALIZED (
       SELECT id, plan, billing_interval
