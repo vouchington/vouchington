@@ -15,13 +15,11 @@ const SEEDED_REPORTS = 420
 export async function runModerationReportListCapacity(): Promise<void> {
   const fixture = await seedReports()
   try {
-    await write('/* analyzeModerationReportListCapacity */ ANALYZE moderation_reports')
-    const { rows } = await write<{ count: number }>(
-      '/* countModerationReportListCorpus */ SELECT count(*)::int AS count FROM moderation_reports',
+    await write(
+      '/* analyzeModerationReportListCapacity */ ANALYZE moderation_reports, moderation_report_judgements',
     )
-    const corpusRows = rows[0]!.count
-    await captureReportPages('staff', fixture.staffIds, fixture.upperId, corpusRows)
-    await captureReportPages('member', fixture.memberIds, fixture.upperId, corpusRows)
+    await captureReportPages('staff', fixture.staffIds, fixture.upperId)
+    await captureReportPages('member', fixture.memberIds, fixture.upperId)
   } finally {
     await using cleanup = await beginTransaction()
     await cleanup(sql`/* cleanupModerationReportListUsers */
@@ -34,17 +32,22 @@ async function captureReportPages(
   audience: 'staff' | 'member',
   expected: string[],
   upperId: string,
-  corpusRows: number,
 ) {
   const scenario = `moderation-reports-${audience}-unclustered-at-cap`
   const name = 'listModerationReports'
-  // Main scans the whole relation once per returned SQL row. Tighten in #6555.
+  const outerReportBound = audience === 'staff' ? 127 : 148
   registerScenarioContract(scenario, {
+    forbidSequentialScans: ['moderation_reports', 'moderation_report_judgements'],
     expectations: [
       {
         kind: 'maxProcessedRows',
         relation: 'moderation_reports',
-        max: (PAGE_SIZE + 1) * corpusRows + (audience === 'staff' ? 127 : 148),
+        max: outerReportBound + PAGE_SIZE + 1,
+      },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'moderation_report_judgements',
+        max: 0,
       },
     ],
   })

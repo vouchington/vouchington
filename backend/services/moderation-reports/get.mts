@@ -5,6 +5,10 @@ import type { ModerationReportStatus } from './config.mts'
 export type { CommunityBanEvasionContext } from './config.mts'
 import { reportAutomaticJudgementEnabledSql } from './automatic-judgement-eligibility.mts'
 import {
+  appendLatestJudgementLateral,
+  appendTargetReportCountLateral,
+} from './target-enrichment-sql.mts'
+import {
   appendReportTargetColumns,
   moderationReportsWithEntitySql,
   reportTargetIsRestrictedSql,
@@ -114,37 +118,8 @@ export async function listModerationReports(options: ListModerationReportsOption
     LEFT JOIN view_users_public resolver_profile ON resolver_profile.id = r.resolved_by_id
   `)
   query.append(reportTargetJoinsSql())
-  query.append(sql`
-    LEFT JOIN LATERAL (
-      SELECT COUNT(*)::integer AS report_count
-      FROM moderation_reports rc
-      WHERE COALESCE(rc.post_id, rc.reported_user_id, rc.hostname_id, rc.rss_feed_item_id)
-              = COALESCE(r.post_id, r.reported_user_id, r.hostname_id, r.rss_feed_item_id)
-        AND `)
-  appendModerationReportStatusPredicate(query, 'rc', status)
-  query.append(sql`
-  `)
-  if (excludeSystemGenerated) {
-    query.append(sql`
-        AND NOT EXISTS (
-          SELECT 1
-          FROM users rcu
-          WHERE rcu.id = rc.reporter_user_id
-            AND rcu.username = ${BAN_EVASION_SYSTEM_USERNAME}
-        )
-    `)
-  }
-  query.append(sql`
-    ) report_counts ON true
-    LEFT JOIN LATERAL (
-      SELECT mj.recommended_action
-      FROM moderation_report_judgements mj
-      WHERE COALESCE(mj.post_id, mj.reported_user_id, mj.hostname_id, mj.rss_feed_item_id)
-              = COALESCE(r.post_id, r.reported_user_id, r.hostname_id, r.rss_feed_item_id)
-      ORDER BY mj.id DESC
-      LIMIT 1
-    ) latest_judgement ON true
-  `)
+  appendTargetReportCountLateral(query, status, excludeSystemGenerated)
+  appendLatestJudgementLateral(query)
   query.append(sql`
     WHERE `)
   appendModerationReportStatusPredicate(query, 'r', status)
