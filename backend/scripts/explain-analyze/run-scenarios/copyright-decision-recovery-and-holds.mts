@@ -10,6 +10,7 @@ import { seedCopyrightDecisionRecovery } from '../seed-data/copyright-decision-r
 import { seedCopyrightLateHoldRestrictions } from '../seed-data/copyright-late-hold-restrictions.mts'
 
 const PAGE_SIZE = 100
+const RECOVERY_ROW_CEILING = 110
 const HOLDS_SCENARIO = 'copyright-late-hold-restrictions-at-cap'
 const RECOVERY_FIRST_SCENARIO = 'copyright-decision-assessment-recovery-first'
 const RECOVERY_CONTINUATION_SCENARIO = 'copyright-decision-assessment-recovery-continuation'
@@ -33,12 +34,14 @@ async function captureRecoveryPage(options: {
   expectedIds: string[]
   after?: string
   maxSubmissions: number
-  maxFormRows: number
 }): Promise<string> {
   registerScenarioContract(options.scenario, {
     seededRows: options.seededRows,
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT' },
+      ...(options.scenario === RECOVERY_CONTINUATION_SCENARIO
+        ? [{ kind: 'usesIndexes' as const, indexes: ['copyright_notice_submissions_pkey'] }]
+        : []),
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_submissions',
@@ -47,20 +50,28 @@ async function captureRecoveryPage(options: {
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_form_intakes',
-        max: options.maxFormRows,
+        max: RECOVERY_ROW_CEILING,
       },
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_form_intake_reviews',
-        max: options.maxFormRows,
+        max: RECOVERY_ROW_CEILING,
       },
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intake_notice_links',
-        max: 150,
+        max: RECOVERY_ROW_CEILING,
       },
-      { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_receipts', max: 150 },
-      { kind: 'maxInputRows', nodeType: 'Sort', max: 150 },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'copyright_notice_email_intake_receipts',
+        max: RECOVERY_ROW_CEILING,
+      },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: RECOVERY_ROW_CEILING },
+      { kind: 'noSeqScan', relation: 'copyright_notice_form_intakes' },
+      { kind: 'noSeqScan', relation: 'copyright_notice_form_intake_reviews' },
+      { kind: 'noSeqScan', relation: 'copyright_notice_email_intake_notice_links' },
+      { kind: 'noSeqScan', relation: 'copyright_notice_email_intake_receipts' },
     ],
   })
   let endCursor: string | null = null
@@ -157,7 +168,6 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       expectedIds: recovery.unassessedSubmissionIds.slice(0, PAGE_SIZE),
       // Page 1 walks the assessed prefix until https://github.com/vouchington/vouchington/issues/6812 adds a partial index.
       maxSubmissions: 35_000,
-      maxFormRows: 150,
     })
     await captureRecoveryPage({
       scenario: RECOVERY_CONTINUATION_SCENARIO,
@@ -166,7 +176,6 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       expectedIds: recovery.unassessedSubmissionIds.slice(PAGE_SIZE, PAGE_SIZE * 2),
       after: firstEndCursor,
       maxSubmissions: 500,
-      maxFormRows: 150,
     })
     // Gates the documented non-interleaved trade-off: Arm 1 probes all 500 email-only rows on
     // uq_copyright_notice_form_intakes__submission_id before stopping on the 110-row form stop
@@ -178,7 +187,6 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       expectedIds: recovery.emailOnlyTailIds.slice(0, PAGE_SIZE),
       after: encodeCursor({ id: recovery.emailOnlyTailCursor }),
       maxSubmissions: 900,
-      maxFormRows: 150,
     })
   } finally {
     await recovery.cleanup()

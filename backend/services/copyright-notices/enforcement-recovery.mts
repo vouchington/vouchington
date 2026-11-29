@@ -25,7 +25,8 @@ export async function recoverMissingDecisionAssessments(
   // arm 1 via uq_copyright_notice_form_intakes__submission_id and uq_copyright_notice_form_intake_reviews__intake_id;
   // arm 2 via idx_copyright_notice_email_intake_notice_links__initial_case and copyright_notice_email_intake_receipts_pkey.
   // Driving both arms from copyright_notice_submissions with CROSS JOIN LATERAL (... LIMIT 1)
-  // keeps an ordered Merge Append walk over copyright_notice_submissions_pkey even when
+  // guarantees at most one row per submission in each arm and keeps an ordered Merge Append
+  // walk over copyright_notice_submissions_pkey even when
   // afterId sits in an unassessed tail (where independence underestimation would flip a flat
   // join to Hash Join + Sort + Seq Scan on email links).
   const candidateQuery = sql`/* recoverMissingCopyrightDecisionAssessments */
