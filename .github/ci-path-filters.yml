@@ -202,6 +202,7 @@ web-integration:
 postgres-schema:
   - '.github/ci-path-filters.yml'
   - '.squawk.toml'
+  - 'static-code-analysis/run-squawk.mts'
   - 'vitest.config.mts'
   - 'package.json'
   - 'pnpm-lock.yaml'
