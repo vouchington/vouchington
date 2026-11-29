@@ -6,6 +6,7 @@ import {
   seedTopicMergePreflightReferenceData,
   seedTopicMergePriorityFixture,
 } from './topic-merge-preflight-references.mts'
+import { vacuumFixtureAllVisible } from './vacuum-all-visible.mts'
 
 const compareUuid = (left: string, right: string): number =>
   left < right ? -1 : left > right ? 1 : 0
@@ -163,12 +164,14 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
     })
     operationId = priority.operationId
 
-    await write(
-      `/* vacuumAnalyzeExplainTopicMergePreflight */ VACUUM (ANALYZE)
-        user_referral_program_links, individual_rewards_program_point_valuations,
-        retailer_countries, referral_program_topic_link_validation_rule_sets,
-        relation__topic__category__topic, topics`,
-    )
+    await vacuumFixtureAllVisible('topic-merge-preflight', [
+      'user_referral_program_links',
+      'individual_rewards_program_point_valuations',
+      'retailer_countries',
+      'referral_program_topic_link_validation_rule_sets',
+      'relation__topic__category__topic',
+      'topics',
+    ])
     const priorityTopicIds = [prioSource, prioDestination, ...prioRest]
       .slice(0, limit + 5)
       .toSorted(compareUuid)
