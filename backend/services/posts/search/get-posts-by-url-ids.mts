@@ -75,10 +75,11 @@ export async function getPostIdsByUrlIds(
       SELECT
         origin.origin_url_id,
         posts.id AS post_id
-      FROM canonical_aliases origin
-      INNER JOIN posts ON posts.url_id = origin.canonical_url_id
+      FROM posts
+      INNER JOIN canonical_aliases origin ON origin.canonical_url_id = posts.url_id
       INNER JOIN posts root_post ON root_post.id = COALESCE(posts.root_post_id, posts.id)
-      WHERE `)
+      WHERE posts.url_id = ANY(ARRAY(SELECT canonical_url_id FROM canonical_aliases))
+        AND `)
     .append(linkPostEligibility)
 
   query.append(sql`
