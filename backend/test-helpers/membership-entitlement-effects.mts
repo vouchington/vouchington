@@ -1,6 +1,6 @@
 import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
-import { recordMembershipEntitlementEffects } from '@services/memberships/entitlement-effects'
 import sql from 'sql-template-strings'
+import { recordMembershipEntitlementEffects } from '../services/memberships/entitlement-effects.mts'
 import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
 import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
 
