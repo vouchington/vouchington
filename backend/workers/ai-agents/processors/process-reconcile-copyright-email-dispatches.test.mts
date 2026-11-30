@@ -31,7 +31,10 @@ describe('scheduled copyright email dispatch', () => {
       await Promise.all(jobIdsToRemove.map(removeTrackedJob))
     })
     const after = encodeUuidCursorBefore(intakeId)
-    const { page_info: pageInfo } = await getPendingCopyrightAgentDispatches({ kind: 'email', after })
+    const { page_info: pageInfo } = await getPendingCopyrightAgentDispatches({
+      kind: 'email',
+      after,
+    })
     const end = pageInfo.end_cursor!
 
     await expect(copyrightAgentDispatchProcessors.email({ after })).resolves.toEqual({
