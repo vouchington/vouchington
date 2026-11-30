@@ -52,13 +52,15 @@ describe('ServiceWorkerRegistrar authenticated boundary', () => {
   it.each([{ status: 'uninitialized' }, { status: 'disabled', revision: 'disabled-revision' }])(
     'makes no authenticated request when the worker holds no binding ($status)',
     async state => {
+      vi.useFakeTimers()
       const registration = { active: {} } as ServiceWorkerRegistration
       vi.mocked(navigator.serviceWorker.register).mockResolvedValue(registration)
       vi.mocked(readOrInitializePushBinding).mockResolvedValue(state as never)
 
       render(<ServiceWorkerRegistrar />)
 
-      await vi.waitFor(() => expect(readOrInitializePushBinding).toHaveBeenCalledWith(registration))
+      await settleFakeTimers()
+      expect(readOrInitializePushBinding).toHaveBeenCalledWith(registration)
       expect(getMyWebPushSubscriptionsClient).not.toHaveBeenCalled()
       expect(clearPushBinding).not.toHaveBeenCalled()
     },
