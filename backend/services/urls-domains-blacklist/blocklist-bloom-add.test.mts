@@ -1,18 +1,29 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { bloomFilterRebuildJobId } from '@queues/bloom-filters/config'
 import * as bloomFilterEnqueues from '@queues/bloom-filters/enqueues'
+import { bloomFilters } from '@queues/bloom-filters/queues'
 import { bloomValkeyClient } from '@data-stores/valkey'
 import { sentryCaptureExceptionMock as captureException } from '../../test-helpers/vitest.setup.sentry-mock.mts'
+import { waitForEmitterEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { withOwnedBlocklistBloomFilter } from '@voucha/test-helpers/owned-blocklist-bloom-filter'
-import * as rebuildEnqueue from './rebuild-enqueue.mts'
 import {
   addDomainsToBlocklistBloomFilter,
   blocklistBloomAddTarget,
   repairStaleBlocklistReadyMarker,
 } from './blocklist-bloom-add.mts'
 
+const rebuildJobId = bloomFilterRebuildJobId('url-blocklist')
+
+async function removeQueuedRebuildJob(): Promise<void> {
+  await (await bloomFilters.getJob(rebuildJobId))?.remove()
+}
+
 describe('blocklist bloom add recovery', () => {
-  afterEach(() => {
+  beforeEach(removeQueuedRebuildJob)
+
+  afterEach(async () => {
     vi.restoreAllMocks()
+    await removeQueuedRebuildJob()
   })
 
   it('adds only domains that normalize', async () => {
@@ -32,8 +43,6 @@ describe('blocklist bloom add recovery', () => {
   })
 
   it('leaves the ready marker in place when the live filter exists', async () => {
-    const enqueueSpy = vi.spyOn(rebuildEnqueue, 'enqueueRebuildBloomFilterBestEffort')
-
     await withOwnedBlocklistBloomFilter(
       'url-blocklist',
       async ({ bloomFilter, readyKey, addTarget }) => {
@@ -42,15 +51,13 @@ describe('blocklist bloom add recovery', () => {
 
         await addTarget.repairStaleReadyMarker()
 
-        expect(enqueueSpy).not.toHaveBeenCalled()
+        expect(await bloomFilters.getJob(rebuildJobId)).toBeNull()
         expect(await bloomValkeyClient.get(readyKey)).toBe('stale-ready')
       },
     )
   })
 
   it('repairs a readable ready marker when the ready read fails after an add error', async () => {
-    const enqueueSpy = vi.spyOn(rebuildEnqueue, 'enqueueRebuildBloomFilterBestEffort')
-
     await withOwnedBlocklistBloomFilter(
       'url-blocklist',
       async ({ bloomFilter, readyKey, addTarget }) => {
@@ -66,18 +73,18 @@ describe('blocklist bloom add recovery', () => {
           return originalGet.call(bloomValkeyClient, key)
         })
 
+        const queued = waitForEmitterEvent(bloomFilters, 'added')
         await expect(
           addDomainsToBlocklistBloomFilter(['blocked.com'], addTarget),
         ).resolves.toBeUndefined()
 
         expect(rejectedReadyRead).toBe(true)
-        expect(enqueueSpy).toHaveBeenCalledWith('url-blocklist', expect.any(Function))
-        await Promise.allSettled(
-          enqueueSpy.mock.results.flatMap(result =>
-            result.type === 'return' ? [result.value] : [],
-          ),
-        )
+        await queued
         expect(await bloomValkeyClient.get(readyKey)).toBeNull()
+        expect(await bloomFilters.getJob(rebuildJobId)).toMatchObject({
+          name: 'processRebuildBloomFilter',
+          data: { filter: 'url-blocklist' },
+        })
       },
     )
   })
