@@ -12,7 +12,7 @@ import type { DeclaredConfig } from 'no-mistakes'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
-import { checkMigrationSqlGuard } from './migration-sql-guard.mts'
+import { checkMigrationTables } from './migration-table-policy.mts'
 import { checkExtraGeneratedColumnsFreshness } from './extra-generated-columns-freshness.mts'
 import { checkUuidv7CreatedAtDdl } from './uuidv7-created-at-ddl-guard.mts'
 import { checkModerationHistoryGuard } from './moderation-history-guard.mts'
@@ -82,7 +82,7 @@ export async function checkRepoFilePolicy(
     ),
   )
 
-  const migrationCreateTableNames = await checkMigrationSqlGuard(ctx.repoRoot, trackedFiles, errors)
+  const migrationCreateTableNames = checkMigrationTables(ctx.repoRoot, trackedFiles, errors)
   errors.push(
     ...(await checkExtraGeneratedColumnsFreshness(
       ctx.repoRoot,
