@@ -4,7 +4,10 @@ import {
   getLargeTableSeqScanRelations,
   processedRows,
 } from '@vouchington/explain-plan'
-import { rssFeedItemsWorkMaxValues } from '@services/rss-feed-items/work-limits'
+import {
+  getRssFeedItemsWorkLimit,
+  rssFeedItemsWorkMaxValues,
+} from '@services/rss-feed-items/work-limits'
 import { SEEDED_ROWS_BY_RELATION } from '../plan-seeded-rows.mts'
 import { SEMANTIC_RSS_STORY_MEMBER_COUNT } from '../seed-data/semantic-rss-feed-items.mts'
 import { STORY_POST_RELATED_URL_PROJECTION_SEED_COUNT } from '../seed-data/story-post-related-url-projection.mts'
@@ -105,7 +108,7 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
     )
   if (
     scenarioId === 'rss-feed-item-feed-weekly-selective-text' &&
-    inspectedRows !== INSPECTED_ROW_CAP
+    inspectedRows !== getRssFeedItemsWorkLimit('feed_inspected_row_cap')
   )
     throw new Error(`${result.name} must exercise the RSS feed inspection cap`)
   if (rssItemsProcessed > TOTAL_RSS_ITEM_ROWS * 2)

@@ -1,14 +1,7 @@
-import { write } from '@data-stores/psql'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { getPostFeedIds, getPostIds, getRssFeedItemFeedIds } from '../run-services.mts'
 import {
-  RSS_FEED_WEEKLY_STORY_ID,
-  RSS_FEED_WEEKLY_STORY_TOKEN,
-  RSS_FEED_WEEKLY_WORKLOAD_RARE_TOKEN,
-} from '../seed-data/rss-feed-weekly-workload.mts'
-import {
-  readSparseRssFeed,
   registerRssFeedPageScenario,
   runRssFeedFirstAndContinuationScenarios,
 } from './rss-feed-pages.mts'
@@ -134,33 +127,6 @@ export async function runHeavyFollowScenarios() {
       }),
     'heavy-all',
   )
-  registerRssFeedPageScenario('rss-feed-item-feed-heavy-story-skew')
-  const story = await readSparseRssFeed(
-    heavyFollowUser,
-    {
-      feed_type: 'all',
-      limit: 25,
-      time_range: '1w',
-      text_search_query: RSS_FEED_WEEKLY_STORY_TOKEN,
-    },
-    'rss-feed-item-feed-heavy-story-skew',
-  )
-  if (story.length !== 1 || story[0]?.story_id !== RSS_FEED_WEEKLY_STORY_ID)
-    throw new Error('RSS story-skew scenario must return one canonical direct representative')
-  await write('/* flushWeeklyRssSearchPendingList */ VACUUM rss_feed_items')
-  registerRssFeedPageScenario('rss-feed-item-feed-weekly-selective-text')
-  const rare = await readSparseRssFeed(
-    heavyFollowUser,
-    {
-      feed_type: 'all',
-      limit: 25,
-      time_range: 'all',
-      text_search_query: RSS_FEED_WEEKLY_WORKLOAD_RARE_TOKEN,
-    },
-    'rss-feed-item-feed-weekly-selective-text',
-  )
-  if (rare.length !== 2)
-    throw new Error('Weekly selective RSS text search must find its two oldest in-window items')
   await runRssFeedWeeklyFilterScenarios()
   await runRssFeedWeeklyProxyScenario()
 

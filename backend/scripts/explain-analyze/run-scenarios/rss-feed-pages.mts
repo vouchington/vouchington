@@ -39,17 +39,11 @@ export function registerRssFeedPageScenario(scenarioId: string, allowEmptyResult
 export async function readSparseRssFeed(
   user: PrivateUser,
   options: RssFeedItemFeedOptions,
-  scenarioId?: string,
+  firstPage?: RssFeedItemFeedResponse,
 ): Promise<RssFeedItemFeedResponse['results']> {
-  let page: RssFeedItemFeedResponse | undefined
   const read = (after?: string) =>
     withSeedAnchorClock(() => getRssFeedItemFeedIds(user, { ...options, after }))
-  if (scenarioId)
-    await runAndCapture(scenarioId, async () => {
-      page = await getRssFeedItemFeedIds(user, options)
-    })
-  else page = await read()
-  if (!page) throw new Error(`${scenarioId} did not return its first RSS feed page`)
+  let page = firstPage ?? (await read(options.after))
   const results = [...page.results]
   const cap = getRssFeedItemsWorkLimit('feed_inspected_row_cap')
   const maximumPages = Math.ceil(RSS_FEED_SEEDED_ITEM_ROWS / cap) + 1
@@ -65,6 +59,28 @@ export async function readSparseRssFeed(
   return results
 }
 
+export async function runSparseRssFeedScenario(
+  scenarioId: string,
+  user: PrivateUser,
+  options: RssFeedItemFeedOptions,
+  assertResults: (results: RssFeedItemFeedResponse['results']) => void,
+): Promise<void> {
+  let first: RssFeedItemFeedResponse | undefined
+  await runAndCapture(
+    scenarioId,
+    async () => {
+      first = await getRssFeedItemFeedIds(user, options)
+    },
+    undefined,
+    undefined,
+    {
+      // Validate the complete walk under this scenario's failure handler. The plan gate measures
+      // the first page, so finish the functional walk after its SQL capture is closed.
+      afterCapture: async () => assertResults(await readSparseRssFeed(user, options, first)),
+    },
+  )
+}
+
 export async function runRssFeedFirstAndContinuationScenarios(
   scenarioId: string,
   user: PrivateUser,
@@ -76,14 +92,15 @@ export async function runRssFeedFirstAndContinuationScenarios(
   await runAndCapture(
     scenarioId,
     async () => {
-      first = await getRssFeedItemFeedIds(user, options)
+      const page = await getRssFeedItemFeedIds(user, options)
+      if (!page.page_info.has_next_page || !page.page_info.end_cursor)
+        throw new Error(`${scenarioId} must contain a continuation page`)
+      first = page
     },
     suffix,
   )
   const after = first?.page_info.end_cursor
-  if (!first?.page_info.has_next_page || !after) {
-    throw new Error(`${scenarioId} must contain a continuation page`)
-  }
+  if (!first || !after) return
   const previousIds = new Set(first.results.map(row => row.id))
   const previousDirectStories = new Set(
     first.results
