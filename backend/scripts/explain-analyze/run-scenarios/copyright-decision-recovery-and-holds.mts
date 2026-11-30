@@ -69,7 +69,7 @@ async function captureRecoveryPage(options: {
         relation: 'copyright_notice_email_intake_receipts',
         max: emailRows,
       },
-      { kind: 'maxInputRows', nodeType: 'Sort', max: emailTail ? 0 : 51.5 },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
       { kind: 'noSeqScan', relation: 'copyright_notice_form_intakes' },
       { kind: 'noSeqScan', relation: 'copyright_notice_form_intake_reviews' },
       { kind: 'noSeqScan', relation: 'copyright_notice_email_intake_notice_links' },
