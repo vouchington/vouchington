@@ -100,6 +100,8 @@ export async function searchCopyrightStaffEmailIntakes(
   const matches = rows.filter(row => row.matches_filters)
   const tail = rows.at(-1)
   // Keep the matching lookahead reachable. Otherwise continue past the last inspected row.
+  // Hitting the cap at the last intake still reports has_next_page, even on an empty page.
+  // One more request confirms the end with an empty terminal page.
   const continuation =
     matches.length > options.limit
       ? matches[options.limit - 1]
