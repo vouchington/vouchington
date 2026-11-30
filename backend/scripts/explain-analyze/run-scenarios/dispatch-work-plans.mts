@@ -1,9 +1,13 @@
-import onError from '@modules/on-error'
+import {
+  fetchRetryConfig,
+  FETCH_RETRY_INTERVAL_DEFAULT_MS,
+} from '@services/crawlers/fetch-retry-config'
 import { dispatchCrawlUrlsPerHostname } from '@services/crawls/dispatch-per-hostname'
 import { dispatchTier1CrawlUrls, dispatchTier2CrawlUrls } from '@services/crawls/dispatch-tier-urls'
 import type { CrawlDispatchPageLimits } from '@services/crawls/work-limits'
 import { dispatchReferralLinkCrawls } from '@services/crawler-referral-links/dispatch'
 import { dispatchUnfurlReferralLinks } from '@services/referral-link-unfurl/dispatch'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   cleanupCrawlDispatchScale,
   prepareCrawlDispatchScale,
@@ -12,13 +16,18 @@ import {
 } from '../seed-data/dispatch-work-plans.mts'
 import { runAndCapture } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { recordScenarioFailure } from '../scenario-failures.mts'
 
 export async function runDispatchWorkPlanScenarios(): Promise<void> {
+  await fetchRetryConfig.waitForInitialization()
   const crawl = await prepareCrawlDispatchScale()
   // Pin to production default batch_size (1000) so EXPLAIN gates do not drift with live Valkey config.
   const urlPageLimits: CrawlDispatchPageLimits = { batchSize: 1000, maxRows: 1000 }
   const referralPageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
   const tierCursor = { afterId: crawl.afterId, sweepStartedAt: crawl.sweepStartedAt }
+  const restoreRetryInterval = overrideDynamicConfigFieldsForTest(fetchRetryConfig, {
+    retry_interval_ms: FETCH_RETRY_INTERVAL_DEFAULT_MS,
+  })
   let runError: Error | undefined
   let cleanupError: Error | undefined
   try {
@@ -118,17 +127,15 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
   } catch (err) {
     runError = err instanceof Error ? err : new Error(String(err))
   } finally {
+    restoreRetryInterval()
     try {
       await cleanupCrawlDispatchScale(crawl)
     } catch (err) {
       cleanupError = err instanceof Error ? err : new Error(String(err))
     }
   }
-  if (runError !== undefined) {
-    if (cleanupError !== undefined) onError(cleanupError)
-    throw runError
-  }
-  if (cleanupError !== undefined) throw cleanupError
+  if (runError !== undefined) recordScenarioFailure('dispatch-url-scale', runError)
+  if (cleanupError !== undefined) recordScenarioFailure('dispatch-url-scale-cleanup', cleanupError)
 
   const referral = await prepareReferralCrawlScale()
   registerScenarioContract('dispatch-referral-crawl-due-selectivity', {

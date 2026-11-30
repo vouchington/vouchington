@@ -15,7 +15,12 @@ import {
 import { buildPerHostnameLaneQuery } from './dispatch-per-hostname-sql.mts'
 import type { CrawlDispatchCursor, CrawlDispatchLane } from '@queues/crawl-dispatch/types'
 
-type PerHostnameLaneRow = { id: string; cursor_ts: string | null; eligible: boolean }
+type PerHostnameLaneRow = {
+  id: string
+  cursor_ts: string | null
+  eligible: boolean
+  hostname_eligible: boolean
+}
 type HostnameCrawlerDetails = Awaited<ReturnType<typeof getUrlHostnameCrawlerDetailsById>>
 
 function isTimestampInFuture(value: Date | null | undefined, nowMs: number): boolean {
@@ -98,18 +103,11 @@ export const dispatchCrawlUrlsPerHostname = async (
     // no-mistakes-disable-next-line query-reached-per-item: bounded by max_rows_per_run visible rows across the two lanes; each page depends on the previous page's cursor and enqueue.
     const { rows } = await write<PerHostnameLaneRow>(statement) // oxlint-disable-line no-await-in-loop -- each page advances the retained lane cursor after its enqueue succeeds
 
-    const page = consumeCappedWalkPage(rows, batchLimit, rawLimit)
-    if (page.rawRowsRead > 0 && page.dispatched.length === 0) {
-      // If the hostname became rate-limited, backed off, blocked, or disabled mid-run, stop
-      // without advancing the cursor or crawl_swept_at so remaining rows stay due on recovery.
-      // oxlint-disable-next-line no-await-in-loop -- only runs when an entire page is ineligible
-      const currentHostname = await getUrlHostnameCrawlerDetailsById(hostnameId, {
-        readOnly: false,
-      })
-      if (!isHostnameDispatchEligible(currentHostname, Date.now())) {
-        return { count: totalDispatched, hasMore: false }
-      }
+    // Use the same eligibility snapshot that filtered the page so an expiry cannot hide skipped work.
+    if (rows.length > 0 && !rows[0]!.hostname_eligible) {
+      return { count: totalDispatched, hasMore: false }
     }
+    const page = consumeCappedWalkPage(rows, batchLimit, rawLimit)
     if (page.dispatched.length > 0) {
       totalDispatched += page.dispatched.length
       // oxlint-disable-next-line no-await-in-loop -- enqueue must commit before the retained cursor advances

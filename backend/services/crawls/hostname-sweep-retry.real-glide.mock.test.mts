@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { backgroundCpu } from '@queues/background-cpu/queues'
+import type { CrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 import { deactivateUserReferralLink } from '@services/user-referral-program-links/activate'
 import { updateUrlHostname } from '@services/urls-hostnames/update'
 import {
@@ -9,18 +10,47 @@ import {
   insertTestRssFeedDirect,
   insertTestUrlDirect,
   insertTestUserReferralProgramLink,
+  setTestRobotsTxtCache,
 } from '@voucha/test-helpers'
 import { setTestCrawlRefreshState } from '@voucha/test-helpers/entities/crawl-refresh-state'
 import {
   acquireTestHostnameSweepBucket,
+  getTestHostnameCrawlSweep,
   setTestHostnameCrawlSweep,
 } from '@voucha/test-helpers/entities/hostname-crawl-sweeps'
+import { setTestHostnameRateLimitedUntil } from '@voucha/test-helpers/entities/url-hostname-network-backoff'
 import { dispatchCrawlHostnames } from './dispatch-crawl-hostnames.mts'
+import { dispatchCrawlUrlsPerHostname } from './dispatch-per-hostname.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async original => original())
 
 describe('hostname sweep retry eligibility', () => {
   afterAll(() => backgroundCpu.close())
+
+  it('keeps skipped URLs due when the worker clock is ahead of PostgreSQL', async () => {
+    const user = await createTestUser()
+    const hostname = `sweep-clock-skew-${randomUUID()}.localhost`
+    await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
+    const url = (await insertTestUrlDirect(user.id, `https://${hostname}/page`))!
+    const hostnameId = url.hostname.id
+    await updateUrlHostname(hostnameId, { is_crawlable: true })
+    const rateLimitEndsAt = Date.now() + 60_000
+    await setTestHostnameRateLimitedUntil(hostnameId, new Date(rateLimitEndsAt))
+    const sweepStartedAt = new Date(rateLimitEndsAt).toISOString()
+    const cursors: CrawlDispatchCursor[] = []
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(rateLimitEndsAt + 60_000)
+    const result = await dispatchCrawlUrlsPerHostname(
+      hostnameId,
+      { sweepStartedAt },
+      async cursor => {
+        cursors.push(cursor)
+      },
+    ).finally(() => clock.mockRestore())
+
+    expect(result).toEqual({ count: 0, hasMore: false })
+    expect(cursors).toEqual([{ sweepStartedAt }])
+    expect(await getTestHostnameCrawlSweep(hostnameId)).toBeNull()
+  })
 
   it('does not wake a hostname for due failed URLs reserved for RSS and referral crawlers', async () => {
     const bucket = await acquireTestHostnameSweepBucket()

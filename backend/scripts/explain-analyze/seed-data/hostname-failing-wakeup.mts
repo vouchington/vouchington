@@ -1,3 +1,4 @@
+import onError from '@modules/on-error'
 import { write } from '@data-stores/psql'
 import { seedUuid } from './common.mts'
 
@@ -12,6 +13,8 @@ export async function withHostnameFailingWakeupFixture(
   run: () => Promise<void>,
 ): Promise<void> {
   const sweepMs = new Date(sweepStartedAt).getTime()
+  let runError: Error | undefined
+  let cleanupError: Error | undefined
   try {
     await write(
       `/* seedExplainHostnameFailingWakeupHosts */ INSERT INTO url_hostnames
@@ -69,20 +72,31 @@ export async function withHostnameFailingWakeupFixture(
     )
     await analyzeFailingWakeupTables()
     await run()
+  } catch (err) {
+    runError = err instanceof Error ? err : new Error(String(err))
   } finally {
-    // Hostname deletion cascades to URLs and their crawl states, RSS feeds, and referral links.
-    await write(
-      '/* cleanupExplainHostnameFailingWakeupHosts */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])',
-      [FAILING_WAKEUP_HOST_IDS],
-    )
-    await write(
-      `/* cleanupExplainHostnameFailingWakeupFeedTopics */
-       WITH removed AS (DELETE FROM topics WHERE id = ANY($1::uuid[]) RETURNING id)
-       DELETE FROM retained_topic_identities identity USING removed WHERE identity.id = removed.id`,
-      [feedTopicIds],
-    )
-    await analyzeFailingWakeupTables()
+    try {
+      // Hostname deletion cascades to URLs and their crawl states, RSS feeds, and referral links.
+      await write(
+        '/* cleanupExplainHostnameFailingWakeupHosts */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])',
+        [FAILING_WAKEUP_HOST_IDS],
+      )
+      await write(
+        `/* cleanupExplainHostnameFailingWakeupFeedTopics */
+         WITH removed AS (DELETE FROM topics WHERE id = ANY($1::uuid[]) RETURNING id)
+         DELETE FROM retained_topic_identities identity USING removed WHERE identity.id = removed.id`,
+        [feedTopicIds],
+      )
+      await analyzeFailingWakeupTables()
+    } catch (err) {
+      cleanupError = err instanceof Error ? err : new Error(String(err))
+    }
   }
+  if (runError !== undefined) {
+    if (cleanupError !== undefined) onError(cleanupError)
+    throw runError
+  }
+  if (cleanupError !== undefined) throw cleanupError
 }
 
 async function analyzeFailingWakeupTables(): Promise<void> {

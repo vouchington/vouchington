@@ -47,20 +47,23 @@ export function buildPerHostnameLaneQuery(params: {
 
   return walk
     .append(sql`
-      SELECT bw.url_id AS id, bw.cursor_ts, (elig.ok IS NOT NULL) AS eligible
+      , hostname_eligibility AS MATERIALIZED (
+        SELECT EXISTS (
+          SELECT 1 FROM url_hostnames h
+          WHERE h.id = ${hostnameId}::uuid
+            AND h.is_crawlable AND NOT h.is_blocked
+            AND (h.network_backoff_ends_at IS NULL OR h.network_backoff_ends_at <= CURRENT_TIMESTAMP)
+            AND (h.rate_limit_ends_at IS NULL OR h.rate_limit_ends_at <= CURRENT_TIMESTAMP)
+        ) AS allowed
+      )
+      SELECT bw.url_id AS id, bw.cursor_ts, (elig.ok IS NOT NULL) AS eligible,
+        (SELECT allowed FROM hostname_eligibility) AS hostname_eligible
       FROM bounded_walk bw
       LEFT JOIN LATERAL (
         SELECT 1 AS ok
         FROM urls u
         WHERE u.id = bw.url_id
-          AND EXISTS (
-            SELECT 1
-            FROM url_hostnames h
-            WHERE h.id = ${hostnameId}::uuid
-              AND h.is_crawlable AND NOT h.is_blocked
-              AND (h.network_backoff_ends_at IS NULL OR h.network_backoff_ends_at <= CURRENT_TIMESTAMP)
-              AND (h.rate_limit_ends_at IS NULL OR h.rate_limit_ends_at <= CURRENT_TIMESTAMP)
-          )`)
+          AND (SELECT allowed FROM hostname_eligibility)`)
     .append(HTML_CRAWL_EXCLUSIVITY_SQL)
     .append(sql` LIMIT 1) elig ON TRUE ORDER BY bw.sort_key ASC, bw.url_id ASC`)
 }

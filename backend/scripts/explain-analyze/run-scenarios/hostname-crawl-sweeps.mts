@@ -17,6 +17,7 @@ import {
 } from '../seed-data/boilerplate-removal-batch.mts'
 import { crawlSeedUuid, seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 import { runHostnameFailingWakeupScenario } from './hostname-failing-wakeup.mts'
+import { continueAfterFailure } from '../scenario-failures.mts'
 
 export async function runHostnameCrawlSweepScenarios(): Promise<void> {
   registerHostnameCrawlSweepContracts()
@@ -51,7 +52,9 @@ export async function runHostnameCrawlSweepScenarios(): Promise<void> {
     if (rows.length !== 1 || !rows[0]?.is_due)
       throw new Error('Expected a single never-swept candidate at the run cap')
   })
-  await runHostnameFailingWakeupScenario(sweepStartedAt)
+  await continueAfterFailure('crawl-hostnames-failing-wakeup', () =>
+    runHostnameFailingWakeupScenario(sweepStartedAt),
+  )
   await withBoilerplateRemovalBatch(() =>
     runAndCapture(
       'boilerplate-removal-hostname-batch',
