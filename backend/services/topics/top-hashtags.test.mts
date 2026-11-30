@@ -25,6 +25,23 @@ import { searchTopHashtags } from './top-hashtags.mts'
 
 type RootRestriction = 'private' | 'rejected' | 'suspended-author'
 
+async function searchAllHashtagPages(q: string) {
+  let page = await searchTopHashtags({ q })
+  const results = [...page.results]
+  const seenCursors = new Set<string>()
+  while (page.hasNextPage) {
+    const after = page.endCursor
+    if (!after) throw new Error('Top hashtag search is missing a continuation cursor')
+    const cursor = JSON.stringify(after)
+    if (seenCursors.has(cursor))
+      throw new Error('Top hashtag search repeated a continuation cursor')
+    seenCursors.add(cursor)
+    page = await searchTopHashtags({ q, after })
+    results.push(...page.results)
+  }
+  return results
+}
+
 async function addHashtagComment(options: {
   alias: { id: string }
   hashtag: string
@@ -83,7 +100,7 @@ describe('searchTopHashtags native view', () => {
       }
       await refreshMaterializedViewForTest('mv_top_hashtags')
 
-      expect((await searchTopHashtags({ q: hashtag })).results).toEqual([])
+      expect(await searchAllHashtagPages(hashtag)).toEqual([])
     },
   )
 
@@ -118,7 +135,7 @@ describe('searchTopHashtags native view', () => {
     )
     await refreshMaterializedViewForTest('mv_top_hashtags')
 
-    const approved = (await searchTopHashtags({ q: hashtag })).results
+    const approved = await searchAllHashtagPages(hashtag)
     expect(approved).toHaveLength(1)
     expect(approved[0]?.topic_alias_id).toBe(alias.id)
     expect(approved[0]?.item_count).toBe(3)
@@ -156,7 +173,7 @@ describe('searchTopHashtags native view', () => {
     await archiveTestCommunity({ communityId: community.id, archivedById: owner!.id })
     await refreshMaterializedViewForTest('mv_top_hashtags')
 
-    expect((await searchTopHashtags({ q: hashtag })).results).toEqual([])
+    expect(await searchAllHashtagPages(hashtag)).toEqual([])
   })
 
   it('drops a deleted author from the view while the post keeps its token', async () => {
@@ -194,7 +211,7 @@ describe('searchTopHashtags native view', () => {
     expect(search.results.some(row => row.id === sourcePost!.id)).toBe(false)
 
     await refreshMaterializedViewForTest('mv_top_hashtags')
-    const { results } = await searchTopHashtags({ q: hashtag })
+    const results = await searchAllHashtagPages(hashtag)
     expect(results.some(row => row.topic_alias_id === alias.id)).toBe(false)
   })
 })
