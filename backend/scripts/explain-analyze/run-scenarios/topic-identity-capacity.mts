@@ -158,11 +158,10 @@ export async function runTopicHostnameCapacityScenario(): Promise<void> {
     await write('/* analyzeTopicHostnameCapacity */ ANALYZE topics, url_hostnames')
     registerScenarioContract(scenario, {
       expectations: [
-        // The first page reads one lookahead and skips the topic's primary hostname.
         {
           kind: 'maxProcessedRows',
           relation: 'url_hostnames',
-          max: PAGE_LIMIT + 2,
+          max: PAGE_LIMIT + 2, // Lookahead plus the excluded primary hostname.
           captureIndex: 0,
         },
         // The planner can choose a bitmap scan on short tails. Bound it to the topic's suffix.
