@@ -56,8 +56,11 @@ jobs:
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           cache: false
-          install_args: aqua:gitleaks/gitleaks aqua:lycheeverse/lychee
+          install: false
         timeout-minutes: 3
+      - name: Install Gitleaks and Lychee (retry transient downloads)
+        run: ci/mise-install-with-retry.sh aqua:gitleaks/gitleaks aqua:lycheeverse/lychee
+        timeout-minutes: 6
       - name: Verify Gitleaks and Lychee are active for tooling tests
         run: gitleaks version && lychee --version
         timeout-minutes: 1

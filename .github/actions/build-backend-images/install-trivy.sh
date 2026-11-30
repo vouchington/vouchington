@@ -17,9 +17,9 @@ BASE_URL="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSI
 ARCHIVE="trivy_${TRIVY_VERSION}_${os}-${arch}.tar.gz"
 TRIVY_ARCHIVE="${RUNNER_TEMP:-/tmp}/${ARCHIVE}"
 source "$GITHUB_WORKSPACE/ci/curl-to.sh"
-ci_download_to "${BASE_URL}/${ARCHIVE}" "$TRIVY_ARCHIVE" --retry 3 --retry-all-errors
+ci_download_to "${BASE_URL}/${ARCHIVE}" "$TRIVY_ARCHIVE"
 CHECKSUMS="${RUNNER_TEMP:-/tmp}/trivy_${TRIVY_VERSION}_checksums.txt"
-ci_download_to "${BASE_URL}/trivy_${TRIVY_VERSION}_checksums.txt" "$CHECKSUMS" --retry 3 --retry-all-errors
+ci_download_to "${BASE_URL}/trivy_${TRIVY_VERSION}_checksums.txt" "$CHECKSUMS"
 EXPECTED=$(grep "${ARCHIVE}" "$CHECKSUMS" | awk '{print $1}')
 if command -v sha256sum >/dev/null 2>&1; then
   echo "${EXPECTED}  $TRIVY_ARCHIVE" | sha256sum -c -
