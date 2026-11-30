@@ -28,7 +28,10 @@
     "@services/posts": "workspace:^",
     "@services/rss-feeds": "workspace:^",
     "@services/topics": "workspace:^",
+    "@services/urls": "workspace:^",
+    "@services/urls-hostnames": "workspace:^",
     "@services/users": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "http-errors": "^2.0.1"
   },
   "devDependencies": {

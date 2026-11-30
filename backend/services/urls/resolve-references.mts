@@ -1,0 +1,56 @@
+import { read } from '@data-stores/psql'
+import { isUUID, normalizeUrlForUrlTable } from '@modules/utils'
+
+export type UrlReference = { id: string }
+
+/**
+ * URL id or URL, in one statement. A URL is normalized as the URL table stores it. A value that is
+ * neither a UUID nor a URL names nothing.
+ */
+export async function getUrlsByReferenceBatch(
+  references: readonly string[],
+): Promise<Array<UrlReference | null>> {
+  const ids: string[] = []
+  const idOrders: number[] = []
+  const urls: string[] = []
+  const urlOrders: number[] = []
+  for (const [order, reference] of references.entries()) {
+    const trimmed = reference.trim()
+    if (isUUID(trimmed)) {
+      ids.push(trimmed)
+      idOrders.push(order)
+      continue
+    }
+    try {
+      urls.push(normalizeUrlForUrlTable(trimmed).toString())
+      urlOrders.push(order)
+    } catch {
+      // Not a URL, so it names nothing.
+    }
+  }
+  if (ids.length + urls.length === 0) return references.map(() => null)
+  const { rows } = await read<{ id: string; input_order: number }>(
+    `/* getUrlsByReferenceBatch */
+    WITH id_input AS (
+      SELECT unnest($1::uuid[]) AS id, unnest($2::int[]) AS input_order
+    ),
+    url_input AS (
+      SELECT unnest($3::text[]) AS url, unnest($4::int[]) AS input_order
+    ),
+    hits AS (
+      SELECT u.id, id_input.input_order
+      FROM urls u
+      JOIN id_input ON u.id = id_input.id
+      UNION ALL
+      SELECT u.id, url_input.input_order
+      FROM urls u
+      JOIN url_input ON u.url = url_input.url
+    )
+    SELECT DISTINCT ON (input_order) id, input_order
+    FROM hits
+    ORDER BY input_order, id`,
+    [ids, idOrders, urls, urlOrders],
+  )
+  const byOrder = new Map(rows.map(row => [row.input_order, { id: row.id }]))
+  return references.map((_reference, order) => byOrder.get(order) ?? null)
+}
