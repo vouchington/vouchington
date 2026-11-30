@@ -35,11 +35,10 @@ describe('bookmarks', () => {
         await request.get('/api/v1/bookmarks/invalid_entity_type/some-id').expect(422)
       })
 
-      it('should return 422 for malformed RSS feed item ID', async () => {
+      it('should return 404 for a RSS feed item identifier that names nothing', async () => {
         const request = createRequest()
         await request.authenticateAs(user)
-        // RSS feed item ID must be in format "feed_id:guid", missing guid should error
-        await request.get('/api/v1/bookmarks/rss_feed_item/feed-id-without-colon').expect(422)
+        await request.get('/api/v1/bookmarks/rss_feed_item/feed-id-without-colon').expect(404)
       })
     })
 
@@ -105,10 +104,10 @@ describe('bookmarks', () => {
         await request.put(`/api/v1/bookmarks/rss_feed_item/${validUuid}/save`).expect(404)
       })
 
-      it('should return 422 for invalid RSS feed item UUID in PUT', async () => {
+      it('should return 404 for an RSS feed item identifier that names nothing in PUT', async () => {
         const request = createRequest()
         await request.authenticateAs(user)
-        await request.put('/api/v1/bookmarks/rss_feed_item/not-a-valid-uuid/save').expect(422)
+        await request.put('/api/v1/bookmarks/rss_feed_item/not-a-valid-uuid/save').expect(404)
       })
     })
 
@@ -158,10 +157,10 @@ describe('bookmarks', () => {
         expect(getResponse.body.bookmarks.follow).toBeUndefined()
       })
 
-      it('should return 422 for invalid RSS feed item UUID in DELETE', async () => {
+      it('should return 404 for an RSS feed item identifier that names nothing in DELETE', async () => {
         const request = createRequest()
         await request.authenticateAs(user)
-        await request.delete('/api/v1/bookmarks/rss_feed_item/not-a-valid-uuid/save').expect(422)
+        await request.delete('/api/v1/bookmarks/rss_feed_item/not-a-valid-uuid/save').expect(404)
       })
     })
 
@@ -216,10 +215,10 @@ describe('bookmarks', () => {
         expect(getResponse.body.bookmarks.follow).toBeUndefined()
       })
 
-      it('should return 422 for invalid user UUID', async () => {
+      it('should return 404 for a username that names no user', async () => {
         const request = createRequest()
         await request.authenticateAs(user)
-        await request.put('/api/v1/bookmarks/user/not-a-uuid/follow').expect(422)
+        await request.put('/api/v1/bookmarks/user/not-a-uuid/follow').expect(404)
       })
     })
   })

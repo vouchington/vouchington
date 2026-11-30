@@ -13,7 +13,7 @@ import { createSourceFromUrl } from '@services/rss-feeds/create-source'
 import type { CreateSourceOptions } from '@services/rss-feeds/create-source-types'
 import { findExistingFeedByUrl } from '@services/rss-feeds/find-existing-feed'
 import { assertUrlsAllowedByWebRisk } from '@services/web-risk/check'
-import { validateRssFeedUrl } from './validate-rss-feed-url.mts'
+import { validateRssFeedUrl } from '@services/rss-feeds/validate-rss-feed-url'
 
 export type ImportRssFeedResult = {
   input: string

@@ -29,6 +29,7 @@
     "@services/contribution-gating": "workspace:^",
     "@services/elections-votes": "workspace:^",
     "@services/entity-fetch": "workspace:^",
+    "@services/entity-references": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/rss-feed-items": "workspace:^",

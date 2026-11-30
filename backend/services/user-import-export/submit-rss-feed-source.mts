@@ -3,7 +3,7 @@ import type { BasicUser } from '@services/users/types'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { assertWithinContributionSubmissionLimit } from '@services/contribution-gating/limits'
 import { submitAndDispatchRssFeedImport } from '@services/user-import-export/rss-feed-imports'
-import { validateRssFeedUrl } from '@services/user-import-export/validate-rss-feed-url'
+import { validateRssFeedUrl } from '@services/rss-feeds/validate-rss-feed-url'
 import { getUserActivePlan } from '@services/memberships'
 
 export async function submitRssFeedSource(

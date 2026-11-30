@@ -7177,9 +7177,6 @@ importers:
       '@services/topics':
         specifier: workspace:^
         version: link:../topics
-      '@services/user-import-export':
-        specifier: workspace:^
-        version: link:../user-import-export
       '@services/users':
         specifier: workspace:^
         version: link:../users
@@ -7217,6 +7214,9 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../entity-fetch
+      '@services/entity-references':
+        specifier: workspace:^
+        version: link:../entity-references
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
