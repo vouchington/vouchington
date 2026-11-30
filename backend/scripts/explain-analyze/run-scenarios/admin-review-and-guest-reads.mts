@@ -137,16 +137,26 @@ async function runAssociationSearchAtHardCap(): Promise<void> {
 async function runGuestCapabilityPages(): Promise<void> {
   const scenario = 'list-copyright-guest-capabilities-at-cap'
   const queryName = 'listCopyrightGuestCapabilities'
+  const capabilityTable = 'copyright_notice_guest_capabilities'
   const noticeId = ASSOCIATION_FIXTURE_IDS[0]!
+  const scope = `copyright-guest-capabilities:${noticeId}`
   registerScenarioContract(scenario, {
     expectations: [
       {
         kind: 'maxProcessedRows',
-        relation: 'copyright_notice_guest_capabilities',
+        relation: capabilityTable,
         max: PAGE_LIMIT + 1,
+        captureIndex: 0,
+      },
+      { kind: 'maxProcessedRows', relation: capabilityTable, max: 1, captureIndex: 1 },
+      { kind: 'maxBitmapIndexRows', max: 1, captureIndex: 1 },
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_copyright_notice_guest_capabilities__notice'],
+        queryContains: 'AND capability.id <',
       },
     ],
-    seededRows: { copyright_notice_guest_capabilities: GUEST_CAPABILITY_SEEDED_ROWS },
+    seededRows: { [capabilityTable]: GUEST_CAPABILITY_SEEDED_ROWS },
   })
   await runAndCapture(
     scenario,
@@ -159,23 +169,27 @@ async function runGuestCapabilityPages(): Promise<void> {
         first.copyright_guest_capabilities.map(row => row.id),
         firstIds,
       )
-      assert.equal(first.page_info.has_next_page, true)
-      const after = encodeScopedUuidCursor(
-        firstIds.at(-1)!,
-        `copyright-guest-capabilities:${noticeId}`,
-      )
-      assert.equal(first.page_info.end_cursor, after)
+      const after = encodeScopedUuidCursor(firstIds.at(-1)!, scope)
+      assert.deepEqual(first.page_info, {
+        has_next_page: true,
+        start_cursor: encodeScopedUuidCursor(firstIds[0]!, scope),
+        end_cursor: after,
+      })
 
       const last = await listCopyrightGuestCapabilityPage(moderator, noticeId, {
         limit: PAGE_LIMIT,
         after,
       })
+      const lastIds = GUEST_CAPABILITY_FIXTURE_IDS.slice(PAGE_LIMIT)
       assert.deepEqual(
         last.copyright_guest_capabilities.map(row => row.id),
-        GUEST_CAPABILITY_FIXTURE_IDS.slice(PAGE_LIMIT),
+        lastIds,
       )
-      assert.equal(last.page_info.has_next_page, false)
-      assert.equal(last.page_info.end_cursor, null)
+      assert.deepEqual(last.page_info, {
+        has_next_page: false,
+        start_cursor: encodeScopedUuidCursor(lastIds[0]!, scope),
+        end_cursor: null,
+      })
     },
     undefined,
     queryName,

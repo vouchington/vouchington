@@ -50,6 +50,11 @@ function evaluateExpectation(
       assertMaxProcessedRows(result, nodes, expectation)
       return
     case 'maxBitmapIndexRows': {
+      if (
+        expectation.captureIndex !== undefined &&
+        result.capture_index !== expectation.captureIndex
+      )
+        return
       // Bitmap Index Scan nodes have no Relation Name, so maxProcessedRows on a table misses
       // a broad index read whose bitmap heap intersection ultimately returns only one row.
       const total = nodes
