@@ -80,18 +80,21 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
     )
     .reduce((sum, node) => sum + processedRows(node), 0)
   const inspection = nodes.filter(node => node['Node Type'] === 'WindowAgg')
+  const inspectedRows = inspection.reduce((sum, node) => sum + processedRows(node), 0)
 
   // Merge Append may read the head of the other index before handing a row to the capped walk.
   if (
     inspection.length !== 1 ||
-    processedRows(inspection[0]!) > INSPECTED_ROW_CAP ||
+    inspectedRows > INSPECTED_ROW_CAP ||
     deliveryRows > INSPECTED_ROW_CAP + 1
   ) {
-    throw new Error(`${result.name} must inspect at most ${INSPECTED_ROW_CAP} RSS feed deliveries`)
+    throw new Error(
+      `${result.name} inspected ${inspectedRows} deliveries in ${inspection.length} streams and read ${deliveryRows} driver rows; expected one stream of at most ${INSPECTED_ROW_CAP} with at most one prefetched head`,
+    )
   }
   if (
     result.scenario_id === 'rss-feed-item-feed-weekly-selective-text' &&
-    processedRows(inspection[0]!) !== INSPECTED_ROW_CAP
+    inspectedRows !== INSPECTED_ROW_CAP
   )
     throw new Error(`${result.name} must exercise the RSS feed inspection cap`)
   if (rssItemsProcessed > TOTAL_RSS_ITEM_ROWS * 2)

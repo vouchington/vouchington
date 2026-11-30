@@ -75,7 +75,7 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions & { insp
       delivery.shared_at, delivery.sort_at,
       row_number() OVER (ORDER BY delivery.sort_at DESC, delivery.result_id DESC) AS inspected_position
     FROM (`)
-  appendDeliveryWalk(query, options, Boolean(canUseFollowLinks))
+  appendDeliveryWalk(query, options, cap, Boolean(canUseFollowLinks))
   query
     .append(sql`
     ) delivery
@@ -133,6 +133,7 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions & { insp
 function appendDeliveryWalk(
   query: SQLStatement,
   options: FeedPageQueryOptions,
+  cap: SQLStatement,
   canUseFollowLinks: boolean,
 ): void {
   const { cutoffDate, itemCutoffId, cursorSortAt, cursorId } = options
@@ -140,19 +141,21 @@ function appendDeliveryWalk(
     appendDirectDeliveries(
       query,
       options,
+      cap,
       sql` AND NOT (SELECT use_follow_links FROM follow_walk)`,
     )
     query.append(sql` UNION ALL `)
     appendDirectDeliveries(
       query,
       options,
+      cap,
       sql` AND (SELECT use_follow_links FROM follow_walk)
         AND feed_item.id IN (`
         .append(buildFollowedItemLinks(options.feedType, itemCutoffId))
         .append(sql`)`),
     )
   } else {
-    appendDirectDeliveries(query, options)
+    appendDirectDeliveries(query, options, cap)
   }
   query.append(sql` UNION ALL
     (SELECT share.id AS result_id, share.rss_feed_item_id AS entity_id,
@@ -164,7 +167,10 @@ function appendDeliveryWalk(
   if (cursorSortAt && cursorId)
     query.append(sql` AND (share.sort_at, share.id)
       < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
-  query.append(sql` ORDER BY share.sort_at DESC, share.id DESC)`)
+  query
+    .append(sql` ORDER BY share.sort_at DESC, share.id DESC LIMIT `)
+    .append(cap)
+    .append(sql`)`)
 }
 
 function appendRelatedEligibility(
@@ -188,6 +194,7 @@ function appendRelatedEligibility(
 function appendDirectDeliveries(
   query: SQLStatement,
   options: FeedPageQueryOptions,
+  cap: SQLStatement,
   strategy?: SQLStatement,
 ): void {
   const { cutoffDate, itemCutoffId, cursorSortAt, cursorId } = options
@@ -204,7 +211,11 @@ function appendDirectDeliveries(
   if (cursorSortAt && cursorId)
     query.append(sql` AND (feed_item.published_at, feed_item.id)
       < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
-  query.append(sql` ORDER BY feed_item.published_at DESC, feed_item.id DESC)`)
+  // Keep each input bounded before the ordered merge.
+  query
+    .append(sql` ORDER BY feed_item.published_at DESC, feed_item.id DESC LIMIT `)
+    .append(cap)
+    .append(sql`)`)
 }
 
 export function appendCandidatePredicate(
