@@ -22,7 +22,7 @@ flowchart TD
     end
 
     subgraph Data
-        Aurora["Aurora Serverless v2"]
+        Database["PostgreSQL<br/>(staging: RDS, production: Aurora Serverless v2)"]
         Valkey["Valkey"]
         S3["S3 Buckets"]
     end
@@ -35,11 +35,11 @@ flowchart TD
     ALB --> Backend
     ALB --> Web
     Web --> Backend
-    Backend --> Aurora
+    Backend --> Database
     Backend --> Valkey
     Backend --> S3
     Backend --> SES
-    Workers --> Aurora
+    Workers --> Database
     Workers --> Valkey
     Workers --> S3
     CloudFrontDist --> ImageLambda
@@ -56,10 +56,10 @@ Staging runs on Fargate Spot for cost control. Production keeps an on-demand bas
 
 Tasks run in public subnets with a public IPv4 each, and security groups limit ingress to the ALB. Per-task public IPs were chosen over a managed NAT gateway because the fixed cost is not justified at current scale; revisit if egress allow-listing or task count changes the math.
 
-## Aurora Serverless v2
+## PostgreSQL
 
-- Aurora PostgreSQL, versioned to satisfy the backend schema's UUIDv7 helpers and virtual generated columns.
-- Auto-pause is enabled in staging for cost control, and staging caps the maximum capacity to bound autoscaler overreaction on a tiny workload.
+- Production is Aurora Serverless v2. Staging is a single always-on RDS PostgreSQL instance, so staging runs the same scheduled-job cadences as production.
+- Both are versioned to satisfy the backend schema's UUIDv7 helpers and virtual generated columns.
 - Private subnets only; pgvector is installed by migrations.
 
 ### Deferred: IAM database authentication

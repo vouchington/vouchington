@@ -9,7 +9,7 @@
 3. Follow the private repository's reviewed, operator-controlled saved-plan procedure for the
    staging environment.
 4. Set all SSM Parameter Store values (see [environment-variables.md](environment-variables.md))
-5. Create Aurora databases per environment, run migrations
+5. Create the PostgreSQL databases per environment (RDS in staging, Aurora in production), run migrations
 6. Request SES production access (manual approval, 24-48h)
 7. Generate JWT key pairs → set `VOUCHA_SESSION_JWT_PRIVATE_KEYS_B64` and `VOUCHA_SESSION_JWT_PUBLIC_KEYS_B64`
 8. Generate `CF_WORKER_SECRET`, set in SSM Parameter Store + CF Worker env

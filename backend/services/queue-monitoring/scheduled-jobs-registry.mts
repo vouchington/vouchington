@@ -1,5 +1,4 @@
 import { projectScheduledJobs, type ProjectedScheduledJob } from '@modules/scheduled-job-manifest'
-import { getDeployEnvironment } from '@ts-shared/deploy-environment'
 import { SCHEDULED_JOB_MANIFESTS } from './scheduled-job-manifests.mts'
 
 const SCHEDULED_JOB_API_ORDER = [
@@ -110,14 +109,7 @@ const SCHEDULED_JOB_API_ORDER = [
   'publish-glidemq-stats',
 ] as const
 
-// The hourly floor applies only on staging: production must register every job at its original
-// cadence, and development/test resolve to neither via getDeployEnvironment's fallback, so the
-// clamp stays off there too. The staging cost rationale lives in the private
-// vouchington/vouchington-docs repository.
 export const SCHEDULED_JOBS_REGISTRY: ProjectedScheduledJob[] = projectScheduledJobs(
   SCHEDULED_JOB_MANIFESTS,
   SCHEDULED_JOB_API_ORDER,
-  {
-    applyHourlyFloor: getDeployEnvironment() === 'staging',
-  },
 )
