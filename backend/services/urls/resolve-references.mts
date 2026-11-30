@@ -28,7 +28,12 @@ export async function getUrlsByReferenceBatch(
       // The table keeps a few HTTP-only rows, so an http reference tries the stored form first
       // and the HTTPS form second.
       const stored = normalizeUrlForUrlTable(trimmed, { preserveHttp: true }).toString()
-      const forms = [stored, normalizeUrlForUrlTable(trimmed).toString()]
+      const forms = [stored]
+      try {
+        forms.push(normalizeUrlForUrlTable(trimmed).toString())
+      } catch {
+        // The HTTPS form can exceed the length limit when the stored form is at it.
+      }
       for (const [priority, url] of [...new Set(forms)].entries()) {
         urls.push(url)
         urlOrders.push(order)

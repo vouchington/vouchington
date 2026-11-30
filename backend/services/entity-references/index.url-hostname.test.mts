@@ -157,6 +157,15 @@ describe('urls and hostnames', () => {
     expect(await getUrlsByReferenceBatch([url, id])).toEqual([null, { id }])
   })
 
+  it('answers 404, not 422, for a well-formed private IPv6 literal that names no row', async () => {
+    await expect(
+      requireEntityIds([{ entityType: 'url_hostname', reference: '[fd00::1]' }]),
+    ).rejects.toMatchObject({ status: 404 })
+    await expect(
+      requireEntityIds([{ entityType: 'url_hostname', reference: '[fd00::zz]' }]),
+    ).rejects.toMatchObject({ status: 422 })
+  })
+
   it('hides a blocked hostname and its unblocked children from text lookups, not ids', async () => {
     const parent = `blocked-${crypto.randomUUID().slice(0, 8)}.example.test`
     const child = `child.${parent}`

@@ -2,7 +2,6 @@ import { read } from '@data-stores/psql'
 import { VISIBLE_HOSTNAME_SQL } from './visible-hostname-sql.mts'
 import net from 'node:net'
 import { isUUID } from '@modules/utils'
-import { isPublicHostname } from '@modules/utils/urls'
 
 export type UrlHostnameReference = { id: string }
 
@@ -16,8 +15,8 @@ export function parseHostnameReference(value: string): string | null {
   const trimmed = value.trim()
   const ipv6 = /^\[([0-9a-f:.]+)\]$/i.exec(trimmed)
   if (ipv6) {
-    const hostname = net.isIPv6(ipv6[1]!) ? new URL(`https://${trimmed}`).hostname : null
-    return hostname && isPublicHostname(hostname) ? hostname : null
+    // A private literal is well-formed and matches no stored row, so it answers not found.
+    return net.isIPv6(ipv6[1]!) ? new URL(`https://${trimmed}`).hostname : null
   }
   if (!trimmed || /[\s/?#@:\\]/.test(trimmed)) return null
   try {

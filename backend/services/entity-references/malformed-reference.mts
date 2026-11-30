@@ -11,7 +11,7 @@ export function isMalformedReference(entityType: string, trimmed: string): boole
   if (entityType === 'rss_feed') return !validateRssFeedUrl(trimmed).valid
   if (entityType === 'url') {
     try {
-      normalizeUrlForUrlTable(trimmed)
+      normalizeUrlForUrlTable(trimmed, { preserveHttp: true })
       return false
     } catch {
       return true
