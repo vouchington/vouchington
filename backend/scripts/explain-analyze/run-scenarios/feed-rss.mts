@@ -9,7 +9,10 @@ import {
 import { getPostIds, getRssFeedItemFeedIds, searchRssFeedItems } from '../run-services.mts'
 
 export async function runFeedRssScenarios(): Promise<void> {
-  // Pack the disposable fixture's publication index before measuring its leaf-page work.
+  // Settle heap visibility and index page density after the top-URL write fixture.
+  await write(
+    '/* vacuumRssFeedPageWorkload */ VACUUM (FREEZE, TRUNCATE OFF) rss_feed_items_default',
+  )
   await write(
     '/* prepareRssFeedPageWorkload */ REINDEX INDEX rss_feed_items_default_published_at_id_idx',
   )
