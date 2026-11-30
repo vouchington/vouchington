@@ -15,7 +15,6 @@ import {
   seedTestCopyrightAncestorEdge,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
-import { createOwnedCopyrightOperationalCursor } from '@voucha/test-helpers/copyright-owned-operational-cursor'
 import { createUnheldCopyrightThreadFixture } from '@voucha/test-helpers/copyright-thread-retention-control'
 import {
   seedCopyrightThreadTokenAtForTest,
@@ -220,21 +219,19 @@ describe('copyright operational thread retention', () => {
     expect(before.referenceCount).toBeGreaterThan(0)
     const party = await createTestUserDirect()
     await insertPreservationHoldForTest(party.id, notice.moderator.id)
-    await using owned = await createOwnedCopyrightOperationalCursor()
-    await owned.position('email_thread_references', notice.noticeId)
+    await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
     const options = { now: future(181), replyDays: 180, batchSize: 10, maxBatches: 2 }
-    const readCursor = () => owned.query(readCopyrightThreadOperationalCursor)
     const proof = { scanned: 2, deleted: 0, hasMore: true }
     // Complete claimant and submission proof before adding a party behind the proof cursor.
     await expect(sweepCopyrightCaseThreads(options)).resolves.toEqual(proof)
-    expect((await readCursor()).cursor_legal_phase).toBe('incidents')
+    expect((await readCopyrightThreadOperationalCursor()).cursor_legal_phase).toBe('incidents')
     await seedCopyrightThreadPartySubmission(notice.noticeId, party.id)
     await expect(sweepCopyrightCaseThreads(options)).resolves.toEqual(proof)
-    expect((await readCursor()).cursor_record_id).toBe(notice.noticeId)
+    expect((await readCopyrightThreadOperationalCursor()).cursor_record_id).toBe(notice.noticeId)
     expect(await readCopyrightThreadRetirementBound(notice.noticeId)).toBeNull()
 
     const sibling = await createUnheldCopyrightThreadFixture()
-    await owned.position('email_thread_references', sibling.noticeId)
+    await positionCopyrightOperationalCursor('email_thread_references', sibling.noticeId)
     // The minimal case needs 20 pages through the first deletion and five to finish the window.
     const control = await sweepCopyrightCaseThreads({ ...options, maxBatches: 25 })
     expect(control.deleted).toBe(1)

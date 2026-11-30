@@ -1,16 +1,14 @@
-import { read, type QueryExecutor } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 /** Read the reserved unlinked intake cursor to prove an aborted page made no progress. */
-export async function readCopyrightUnlinkedEmailOperationalCursor(
-  query: QueryExecutor = read,
-): Promise<{
+export async function readCopyrightUnlinkedEmailOperationalCursor(): Promise<{
   cursor_record_id: string | null
   sweep_upper_bound_record_id: string | null
   cursor_phase: string | null
   cursor_edge_id: string | null
 }> {
-  const { rows } = await query<{
+  const { rows } = await read<{
     cursor_record_id: string | null
     sweep_upper_bound_record_id: string | null
     cursor_phase: string | null

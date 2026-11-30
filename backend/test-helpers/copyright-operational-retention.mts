@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { read, write, type QueryExecutor } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 type OperationalKind =
@@ -51,12 +51,11 @@ export async function positionCopyrightOperationalCursor(
   kind: OperationalKind,
   firstId: string,
   lastId = firstId,
-  query: QueryExecutor = write,
 ): Promise<void> {
   const lower = offsetUuid(firstId, -1n)
   const upper = offsetUuid(lastId, 1n)
   if (lower >= upper) throw new Error('Invalid copyright cursor window order')
-  await query(sql`/* positionCopyrightOperationalCursor */
+  await write(sql`/* positionCopyrightOperationalCursor */
     INSERT INTO copyright_notice_operational_retention_cursors
       (kind, cursor_record_id, sweep_upper_bound_record_id)
     VALUES (${kind}::copyright_notice_operational_retention_kinds,
@@ -74,13 +73,13 @@ export async function positionCopyrightOperationalCursor(
 }
 
 /** Read the reserved thread cursor so a serialization abort proves page rollback. */
-export async function readCopyrightThreadOperationalCursor(query: QueryExecutor = read): Promise<{
+export async function readCopyrightThreadOperationalCursor(): Promise<{
   cursor_record_id: string | null
   cursor_child_id: string | null
   cursor_phase: string | null
   cursor_legal_phase: string | null
 }> {
-  const { rows } = await query<{
+  const { rows } = await read<{
     cursor_record_id: string | null
     cursor_child_id: string | null
     cursor_phase: string | null

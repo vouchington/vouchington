@@ -25,7 +25,6 @@ import {
   seedCopyrightIntakeAuditReview,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
-import { createOwnedCopyrightOperationalCursor } from '@voucha/test-helpers/copyright-owned-operational-cursor'
 import { readCopyrightUnlinkedEmailOperationalCursor } from '@voucha/test-helpers/copyright-unlinked-email-cursor'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { createRetentionParsedEmail } from '@voucha/test-helpers/services/copyright-notices/retention-parsed-email'
@@ -159,8 +158,7 @@ describe('copyright operational retention', () => {
     const intake = await createRetentionParsedEmail('unlinked')
     const key = intake.raw_storage_key
     await bucket.put(key, { versions: 2, deleteMarker: true })
-    await using owned = await createOwnedCopyrightOperationalCursor()
-    await owned.position('unlinked_email_intakes', intake.id)
+    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     await expect(
       sweepUnlinkedCopyrightEmailIntakes({
         now: future(89),
@@ -172,7 +170,7 @@ describe('copyright operational retention', () => {
     expect(await bucket.countVersions(key)).toBe(3)
     expect((await readCopyrightIntakeRetentionState(intake.id)).intakeExists).toBe(true)
 
-    await owned.position('unlinked_email_intakes', intake.id)
+    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     const expired = {
       now: future(91),
       retentionDays: 90,
@@ -198,7 +196,7 @@ describe('copyright operational retention', () => {
       }),
     ).rejects.toBeInstanceOf(ErasedCopyrightEmailIntakeReplay)
     await bucket.allow(key)
-    const cursor = await owned.query(readCopyrightUnlinkedEmailOperationalCursor)
+    const cursor = await readCopyrightUnlinkedEmailOperationalCursor()
     await expect(
       sweepUnlinkedCopyrightEmailIntakes({ ...expired, maxBatches: 1 }),
     ).resolves.toEqual({ scanned: 1, erased: 1, hasMore: true })
@@ -208,7 +206,7 @@ describe('copyright operational retention', () => {
       hasRawObject: false,
       parseCount: 0,
     })
-    expect(await owned.query(readCopyrightUnlinkedEmailOperationalCursor)).toEqual({
+    expect(await readCopyrightUnlinkedEmailOperationalCursor()).toEqual({
       ...cursor,
       cursor_record_id: intake.id,
     })
