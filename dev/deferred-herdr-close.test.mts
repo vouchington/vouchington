@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runDeferredClose } from './deferred-herdr-close.mts'
+import { launchServers, servers } from './herdr-servers.mts'
+import { createFakeHerdr } from './test-helpers/fake-herdr.mts'
 
 describe('deferred herdr close', () => {
   let dir: string
@@ -59,5 +61,29 @@ describe('deferred herdr close', () => {
     expect(closes).toBe(0)
     expect(readFileSync(stateFile(), 'utf8')).toBe(scheduled)
     expect(existsSync(lockDir())).toBe(true)
+  })
+
+  it('does nothing when a relaunch restarted dead panes and kept every id', () => {
+    const fake = createFakeHerdr({ root: dir })
+    const launch = () =>
+      launchServers({ herdr: fake.herdr, root: dir, focus: false, verbose: false, log: () => {} })
+    launch()
+    const scheduledState = readFileSync(stateFile(), 'utf8')
+    for (const name of servers) fake.killServer(name)
+    launch()
+    const relaunched = readFileSync(stateFile(), 'utf8')
+
+    const closed = runDeferredClose({
+      stateFile: stateFile(),
+      lockDir: lockDir(),
+      expectedState: scheduledState,
+      close: () => fake.herdr(['workspace', 'close', 'wNew']),
+      lockWaitMs: 0,
+      sleep: () => {},
+    })
+
+    expect(closed).toBe(false)
+    expect(fake.workspaces.has('wNew')).toBe(true)
+    expect(readFileSync(stateFile(), 'utf8')).toBe(relaunched)
   })
 })

@@ -1,5 +1,7 @@
-import { mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { acquireLock } from './launch-lock.mts'
 import {
   field,
   isRecord,
@@ -18,6 +20,8 @@ export const servers = ['nextjs', 'backend', 'worker', 'cloudflare', 'lambdas'] 
 
 export type DevServersState = {
   workspaceId: string
+  /** New on every launch, so a deferred close can tell a relaunch from the state it scheduled. */
+  launchId: string
   createdWorkspace: boolean
   tabs: Record<string, string>
   panes: Record<string, string>
@@ -38,6 +42,7 @@ export function readState(root: string): DevServersState | undefined {
   if (
     !value ||
     typeof value.workspaceId !== 'string' ||
+    typeof value.launchId !== 'string' ||
     typeof value.createdWorkspace !== 'boolean' ||
     !isRecord(value.tabs) ||
     !isRecord(value.panes)
@@ -50,31 +55,6 @@ export function readState(root: string): DevServersState | undefined {
 function writeState(root: string, state: DevServersState): void {
   mkdirSync(dirname(stateFile(root)), { recursive: true })
   writeFileSync(stateFile(root), `${JSON.stringify(state, null, 2)}\n`)
-}
-
-// A launch only talks to the herdr socket, so a lock this old was left by a crashed launcher.
-const staleLockMs = 120_000
-
-export const launchLockDir = (root: string): string => join(root, '.local/dev-servers/launch.lock')
-
-function acquireLock(root: string): () => void {
-  const lock = launchLockDir(root)
-  mkdirSync(dirname(lock), { recursive: true })
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      mkdirSync(lock)
-      return () => {
-        rmSync(lock, { recursive: true, force: true })
-      }
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
-      if (Date.now() - statSync(lock).mtimeMs < staleLockMs) {
-        throw new Error('Another ./dev/servers is running for this worktree', { cause: err })
-      }
-      rmSync(lock, { recursive: true, force: true })
-    }
-  }
-  throw new Error(`Could not take the launch lock ${lock}`)
 }
 
 function realPath(path: string): string {
@@ -143,6 +123,7 @@ export function launchServers({ herdr, root, focus, verbose, log }: LaunchOption
       const workspace = resolveWorkspace(herdr, root)
       state = {
         workspaceId: workspace.id,
+        launchId: '',
         createdWorkspace: workspace.created,
         tabs: {},
         panes: {},
@@ -154,6 +135,7 @@ export function launchServers({ herdr, root, focus, verbose, log }: LaunchOption
           : `Using existing workspace ${workspace.id}`,
       )
     }
+    state.launchId = randomUUID()
     const tabIds: string[] = []
     for (const name of servers) {
       let tabId = state.tabs[name]

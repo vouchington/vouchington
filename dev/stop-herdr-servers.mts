@@ -9,7 +9,8 @@ import {
   field,
   type HerdrRun,
 } from './herdr-client.mts'
-import { launchLockDir, readState, servers, stateFile } from './herdr-servers.mts'
+import { readState, servers, stateFile } from './herdr-servers.mts'
+import { launchLockDir } from './launch-lock.mts'
 
 export type StopOptions = {
   herdr: HerdrRun
