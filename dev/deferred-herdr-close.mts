@@ -1,7 +1,21 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { ownLock } from './launch-lock.mts'
+
+// Well under staleLockMs, so a hung herdr cannot outlive the lock it is closed under.
+export const herdrCloseTimeoutMs = 30_000
+
+export function closeWithHerdr(
+  herdrBin: string,
+  closeArgs: string[],
+  exec: typeof execFileSync = execFileSync,
+): void {
+  exec(herdrBin, closeArgs, { stdio: 'ignore', timeout: herdrCloseTimeoutMs })
+}
 
 export type DeferredCloseRun = {
+  /** The worktree root. Once it is gone nothing can relaunch into it. */
+  root: string
   stateFile: string
   lockDir: string
   /** The state file content stop-services scheduled the close against. */
@@ -23,6 +37,7 @@ function sleepSync(ms: number): void {
  * Returns whether it closed.
  */
 export function runDeferredClose({
+  root,
   stateFile,
   lockDir,
   expectedState,
@@ -30,11 +45,23 @@ export function runDeferredClose({
   lockWaitMs = 10_000,
   sleep = sleepSync,
 }: DeferredCloseRun): boolean {
+  if (!existsSync(root)) {
+    // dev/teardown removed the worktree: take no lock and create no directory (mkdir would
+    // re-create the path), just close what held the command.
+    try {
+      close()
+    } catch {
+      return false
+    }
+    return true
+  }
   mkdirSync(lockDir.slice(0, lockDir.lastIndexOf('/')), { recursive: true })
   const deadline = Date.now() + lockWaitMs
+  let release: () => void
   for (;;) {
     try {
       mkdirSync(lockDir)
+      release = ownLock(lockDir)
       break
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
@@ -58,14 +85,15 @@ export function runDeferredClose({
     rmSync(stateFile, { force: true })
     return true
   } finally {
-    rmSync(lockDir, { recursive: true, force: true })
+    release()
   }
 }
 
-// argv: waitPid stateFile lockDir expectedState herdrBin ...closeArgs
+// argv: waitPid root stateFile lockDir expectedState herdrBin ...closeArgs
 if (import.meta.main) {
-  const [waitPid, stateFile, lockDir, expectedState, herdrBin, ...closeArgs] = process.argv.slice(2)
-  if (waitPid && stateFile && lockDir && expectedState && herdrBin) {
+  const [waitPid, root, stateFile, lockDir, expectedState, herdrBin, ...closeArgs] =
+    process.argv.slice(2)
+  if (waitPid && root && stateFile && lockDir && expectedState && herdrBin) {
     for (;;) {
       try {
         execFileSync('kill', ['-0', waitPid], { stdio: 'ignore' })
@@ -75,11 +103,12 @@ if (import.meta.main) {
       sleepSync(200)
     }
     runDeferredClose({
+      root,
       stateFile,
       lockDir,
       expectedState,
       close: () => {
-        execFileSync(herdrBin, closeArgs, { stdio: 'ignore' })
+        closeWithHerdr(herdrBin, closeArgs)
       },
     })
   }

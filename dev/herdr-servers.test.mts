@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { launchLockDir } from './launch-lock.mts'
 import { launchServers, readState, servers, stateFile } from './herdr-servers.mts'
-import { stopServers, type DeferredClose } from './stop-herdr-servers.mts'
+import type { DeferredClose } from './caller-command.mts'
+import { stopServers } from './stop-herdr-servers.mts'
 import { createFakeHerdr } from './test-helpers/fake-herdr.mts'
 
 describe('herdr dev servers', () => {
@@ -187,6 +188,7 @@ describe('herdr dev servers', () => {
           {
             waitPid: 200,
             closeArgs: ['tab', 'close', tabs.backend],
+            root,
             stateFile: stateFile(root),
             expectedState: readFileSync(stateFile(root), 'utf8'),
             lockDir: launchLockDir(root),
