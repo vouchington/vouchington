@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { createTestMembership, createTestUser } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   acquireTestPostgresAdvisoryLock,
   type TestPostgresAdvisoryLock,
@@ -8,6 +9,7 @@ import {
 import {
   ageRefundReconciliationLeaseForTest,
   cleanupRefundReconciliationOperationsForTest,
+  getRefundOperationLeaseTokenForTest,
   prioritizeRefundReconciliationOperationsForTest,
   withLockedRefundOperationForTest,
 } from '../../../test-helpers/entities/membership-refund-reconciliation-state.mts'
@@ -17,6 +19,7 @@ import {
   leaseDueRefundReconciliation,
   scheduleRefundReconciliationRetry,
 } from './index.mts'
+import { membershipWorkConfig } from '../work-limits.mts'
 
 const ownedOperationIds: string[] = []
 
@@ -53,8 +56,48 @@ describe('refund reconciliation dispatcher', () => {
     expect(batch.dispatches).toHaveLength(2)
     expect(batch.dispatches.every(item => /^[0-9a-f-]{36}$/.test(item.leaseToken))).toBe(true)
 
-    const rest = await dispatchDueRefundReconciliations(1)
+    expect(batch.next?.operationId).toBe(second.id)
+    const rest = await dispatchDueRefundReconciliations(1, batch.next!)
     expect(rest.dispatches).toEqual([expect.objectContaining({ id: third.id })])
+  })
+
+  it('advances past full inspected pages with zero and fewer than the requested leases', async ({
+    onTestFinished,
+  }) => {
+    const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
+      refund_reconciliation_inspected_rows: 2,
+    })
+    onTestFinished(restore)
+    const first = await createDueOperation()
+    const second = await createDueOperation()
+    const third = await createDueOperation()
+    const fourth = await createDueOperation()
+    const fifth = await createDueOperation()
+    await prioritizeRefundReconciliationOperationsForTest([
+      first.id,
+      second.id,
+      third.id,
+      fourth.id,
+      fifth.id,
+    ])
+    const held = await Promise.all(
+      [first.id, second.id, fourth.id].map(id => leaseDueRefundReconciliation(id)),
+    )
+    expect(held.every(lease => lease !== null)).toBe(true)
+
+    const empty = await dispatchDueRefundReconciliations(3)
+    expect(empty.dispatches).toEqual([])
+    expect(empty.next?.operationId).toBe(second.id)
+
+    const short = await dispatchDueRefundReconciliations(3, empty.next!)
+    expect(short.dispatches).toEqual([expect.objectContaining({ id: third.id })])
+    expect(short.next).toMatchObject({ operationId: fourth.id, through: empty.next!.through })
+
+    const resumed = await dispatchDueRefundReconciliations(3, short.next!)
+    expect(resumed.dispatches).toContainEqual(expect.objectContaining({ id: fifth.id }))
+    expect(
+      await Promise.all(held.map(lease => getRefundOperationLeaseTokenForTest(lease!.id))),
+    ).toEqual(held.map(lease => lease!.leaseToken))
   })
 
   it('skips a due row locked by another dispatcher', async () => {

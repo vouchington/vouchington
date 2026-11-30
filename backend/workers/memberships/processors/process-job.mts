@@ -1,4 +1,4 @@
-import type { NamedQueueJob } from '@data-stores/valkey-glide-mq'
+import { processRetainedSweep, type NamedQueueJob } from '@data-stores/valkey-glide-mq'
 import type { Job } from 'glide-mq'
 import { processMembershipProviderJob } from './membership-provider-job.mts'
 import { deferPostgresConnectionTimeout } from '@vouchington/queue-errors'
@@ -41,11 +41,20 @@ async function dispatchMembershipPauseCollection(): Promise<void> {
   await enqueueBulkSyncMembershipPauseCollection(leases)
 }
 
-async function dispatchMembershipRefundReconciliation(): Promise<void> {
-  const { dispatches: leases } = await dispatchDueRefundReconciliations()
-  await enqueueBulkReconcileMembershipRefundOperations(
-    leases.map(lease => ({ operationId: lease.id, leaseToken: lease.leaseToken })),
-  )
+async function dispatchMembershipRefundReconciliation(
+  job: Job<MembershipsJobPayloads['dispatchMembershipRefundReconciliation']>,
+): Promise<void> {
+  await processRetainedSweep(job, async save => {
+    const { dispatches: leases, next } = await dispatchDueRefundReconciliations(
+      undefined,
+      job.data.cursor,
+    )
+    await enqueueBulkReconcileMembershipRefundOperations(
+      leases.map(lease => ({ operationId: lease.id, leaseToken: lease.leaseToken })),
+    )
+    if (next) await save({ cursor: next })
+    return { hasMore: next !== null }
+  })
 }
 
 type MembershipJob = NamedQueueJob<MembershipsJobPayloads>
@@ -124,7 +133,7 @@ async function dispatchMembershipJob(job: MembershipJob): Promise<void> {
       await processSendRenewalPriceIncreaseEmail(job.data)
       return
     case 'dispatchMembershipRefundReconciliation':
-      await dispatchMembershipRefundReconciliation()
+      await dispatchMembershipRefundReconciliation(job)
       return
     case 'reconcileMembershipRefundOperation':
       await reconcileMembershipRefundOperation({

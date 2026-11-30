@@ -71377,6 +71377,38 @@
           "unique": false,
           "valid": true
         },
+        "idx_membership_operation_execution_work_items__dispatch_due": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_membership_operation_execution_work_items__dispatch_due ON public.membership_operation_execution_work_items USING btree (available_at, membership_operation_id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "available_at",
+              "descending": false,
+              "expression": "available_at",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "membership_operation_id",
+              "descending": false,
+              "expression": "membership_operation_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_membership_operation_execution_work_items__expired": {
           "accessMethod": "btree",
           "constraintBacked": false,

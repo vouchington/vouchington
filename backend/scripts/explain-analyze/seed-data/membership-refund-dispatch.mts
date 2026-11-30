@@ -5,7 +5,9 @@ import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
 
 const dueCount = 101
-const unrelatedCount = 2_000
+// Half the unrelated rows are due with a live lease or another kind. They fill the
+// inspected prefix up to the first 100 eligible rows on the default 2,000-row budget.
+const unrelatedCount = 3_800
 const totalCount = dueCount + unrelatedCount
 
 export async function seedMembershipRefundDispatch() {

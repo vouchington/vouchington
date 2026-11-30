@@ -295,6 +295,11 @@ deletion from cascading into communities or requiring a worker to hold the whole
 - **Deletion and money paths recover from durable rows.** Account deletion, membership refunds and
   OAuth exchange keep their work in PostgreSQL with fenced leases, so terminal queue failure can
   never silently mark the work complete or issue a duplicate refund.
+- **Refund reconciliation advances past live leases.** Each dispatch page walks due work by
+  availability and operation ID. The inspected-row budget defaults to 2,000 and has a hard
+  maximum of 5,000. The job keeps its position and the pass cutoff in its payload even when
+  inspection fills the page without claiming a lease. The next scheduled pass picks up skipped
+  work, newly due work, and leases that were committed before an enqueue failed.
 
 Administrative topic consolidation uses [durable operation progress](../../../../backend/workers/topic-merge/README.md)
 to release writer locks between pages while keeping participants reserved until settlement.

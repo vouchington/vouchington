@@ -17,13 +17,18 @@ import {
   createTestUser,
   retireTestMembershipProviderProduct,
 } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { membershipWorkConfig } from '@services/memberships/work-limits'
 import {
   createStripeEvent,
   createUniqueStripeId,
 } from '@voucha/test-helpers/membership-stripe-fixtures'
 import { createTestRenewalEmail } from '@voucha/test-helpers/renewal-email'
 import { getTestStripeEventByStripeEventId } from '@voucha/test-helpers/stripe-event-readers'
-import { cleanupRefundReconciliationOperationsForTest } from '../../../test-helpers/entities/membership-refund-reconciliation-state.mts'
+import {
+  cleanupRefundReconciliationOperationsForTest,
+  prioritizeRefundReconciliationOperationsForTest,
+} from '../../../test-helpers/entities/membership-refund-reconciliation-state.mts'
 import { readAllQueueJobs } from '../../../test-helpers/queue-jobs.mts'
 import { processMembershipJob } from './process-job.mts'
 
@@ -177,6 +182,72 @@ describe('processMembershipJob', () => {
         queued => (queued.data as { operationId?: string }).operationId === operation.id,
       )
       await Promise.all(ownedJobs.map(queued => queued.remove()))
+    }
+  })
+
+  it('continues an empty capped refund page before enqueuing the next due refund', async () => {
+    const reservation = await acquireTestPostgresAdvisoryLock({
+      namespace: 2_135_050,
+      key: 1,
+      timeout: '20s',
+    })
+    onTestFinished(() => reservation.release())
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
+        refund_reconciliation_inspected_rows: 1,
+      }),
+    )
+    const [member, administrator] = await Promise.all([createTestUser(), createTestUser()])
+    const membership = await createTestMembership({
+      user_id: member.id,
+      stripe_subscription_id: `sub_worker_page_${randomUUID()}`,
+    })
+    const createOperation = () =>
+      claimAdministratorRefundRequest({
+        amount: { amount: 700, currency: 'usd' },
+        cancelRequested: false,
+        idempotencyKey: `worker-refund-page-${randomUUID()}`,
+        issuedById: administrator.id,
+        membershipId: membership.id,
+        note: null,
+        periodEndsAt: null,
+        periodStartedAt: null,
+        providerPaymentReference: `ch_worker_page_${randomUUID()}`,
+        providerSubscriptionReference: null,
+        reason: 'requested',
+        requestFingerprint: randomUUID().replaceAll('-', '').padEnd(64, '0'),
+      })
+    const live = await createOperation()
+    const due = await createOperation()
+    const operationIds = [live.id, due.id]
+    await prioritizeRefundReconciliationOperationsForTest(operationIds)
+    expect(await leaseDueRefundReconciliation(live.id)).toMatchObject({ id: live.id })
+    const ownedJobs = async () =>
+      (await readAllQueueJobs(memberships)).filter(queued =>
+        operationIds.includes((queued.data as { operationId: string }).operationId),
+      )
+    const dispatcher = job('dispatchMembershipRefundReconciliation')
+    dispatcher.updateData = async data => {
+      dispatcher.data = data
+    }
+    const yieldPage = vi.fn<() => Promise<never>>()
+    dispatcher.moveToDelayed = yieldPage
+    try {
+      await processMembershipJob(dispatcher)
+      expect(dispatcher.data).toMatchObject({ cursor: { operationId: live.id } })
+      expect(yieldPage).toHaveBeenCalledOnce()
+      expect(await ownedJobs()).toEqual([])
+
+      await processMembershipJob(dispatcher)
+      expect(await ownedJobs()).toEqual([
+        expect.objectContaining({
+          name: 'reconcileMembershipRefundOperation',
+          data: { operationId: due.id, leaseToken: expect.any(String) },
+        }),
+      ])
+    } finally {
+      await cleanupRefundReconciliationOperationsForTest(operationIds)
+      await Promise.all((await ownedJobs()).map(queued => queued.remove()))
     }
   })
 })
