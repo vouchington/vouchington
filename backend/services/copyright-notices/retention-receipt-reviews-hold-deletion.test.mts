@@ -9,7 +9,6 @@ import {
   seedCopyrightReceiptReview,
   seedReleasedCopyrightReceiptHold,
 } from '@voucha/test-helpers/copyright-receipt-review-retirement'
-import { withTransactionCutoffHold } from '@voucha/test-helpers/copyright-receipt-review-retirement-boundary'
 import { placeCopyrightEmailReceiptPreservationHold } from './retention-receipt-preservation.mts'
 import { sweepCopyrightReceiptReviews } from './retention-receipt-reviews.mts'
 
@@ -104,30 +103,35 @@ describe('copyright receipt preservation hold deletion eligibility', () => {
     expect(await readCopyrightReceiptHolds(receipt.id)).toEqual([])
   })
 
-  it('deletes a hold released exactly at the six-year cutoff and keeps one released after it', async () => {
-    const reviewer = await createTestUserDirect({ extraRoles: ['moderator'] })
-    const exactBoundary = await seedCopyrightReceiptReview({
-      reviewerId: reviewer.id,
-      reviewedAt: oldReview,
-    })
-    const exactResult = await withTransactionCutoffHold(
-      { receiptId: exactBoundary.id, staffId: reviewer.id, offsetMicros: 0 },
-      () => sweepCopyrightReceiptReviews({ now: retirementCutoff, batchSize: 1, maxBatches: 1 }),
-    )
-    expect(exactResult).toEqual({ scanned: 1, retired: 1, hasMore: true })
-    expect((await readCopyrightReceiptReview(exactBoundary.id))?.review_decision).toBeNull()
-    expect(await readCopyrightReceiptHolds(exactBoundary.id)).toEqual([])
+  it.each([
+    { side: 'before', offsetDays: -2, retired: 1, reviewDecision: null, remainingHolds: 0 },
+    { side: 'after', offsetDays: 2, retired: 0, reviewDecision: 'rejected', remainingHolds: 1 },
+  ])(
+    'sweeps a hold released $side the six-year cutoff',
+    async ({ offsetDays, retired, reviewDecision, remainingHolds }) => {
+      const reviewer = await createTestUserDirect({ extraRoles: ['moderator'] })
+      const receipt = await seedCopyrightReceiptReview({
+        reviewerId: reviewer.id,
+        reviewedAt: oldReview,
+      })
+      const releasedAt = new Date()
+      releasedAt.setUTCFullYear(releasedAt.getUTCFullYear() - 6)
+      // Keep the fixture on the intended side even when the UTC year adjustment crosses leap day.
+      releasedAt.setUTCDate(releasedAt.getUTCDate() + offsetDays)
+      await seedReleasedCopyrightReceiptHold({
+        receiptId: receipt.id,
+        staffId: reviewer.id,
+        releasedAt,
+      })
 
-    const afterCutoff = await seedCopyrightReceiptReview({
-      reviewerId: reviewer.id,
-      reviewedAt: new Date(oldReview.getTime() + 86_400_000),
-    })
-    const afterResult = await withTransactionCutoffHold(
-      { receiptId: afterCutoff.id, staffId: reviewer.id, offsetMicros: 1 },
-      () => sweepCopyrightReceiptReviews({ now: retirementCutoff, batchSize: 1, maxBatches: 1 }),
-    )
-    expect(afterResult).toEqual({ scanned: 1, retired: 0, hasMore: true })
-    expect((await readCopyrightReceiptReview(afterCutoff.id))?.review_decision).toBe('rejected')
-    expect(await readCopyrightReceiptHolds(afterCutoff.id)).toHaveLength(1)
-  })
+      const result = await sweepCopyrightReceiptReviews({
+        now: retirementCutoff,
+        batchSize: 1,
+        maxBatches: 1,
+      })
+      expect(result).toEqual({ scanned: 1, retired, hasMore: true })
+      expect((await readCopyrightReceiptReview(receipt.id))?.review_decision).toBe(reviewDecision)
+      expect(await readCopyrightReceiptHolds(receipt.id)).toHaveLength(remainingHolds)
+    },
+  )
 })

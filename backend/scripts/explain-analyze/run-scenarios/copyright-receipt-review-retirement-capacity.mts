@@ -107,13 +107,15 @@ async function capturePage(
         captureIndex: 2,
         max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
-      // The hold delete visits each expired hold in its predicate and its trigger.
-      ...[0, 2 * expiredHoldsPerPage, 2 * pageSize, 2 * pageSize].map((max, captureIndex) => ({
-        kind: 'maxFunctionCalls' as const,
-        function: eligibilityFunction,
-        captureIndex,
-        max,
-      })),
+      // The recommendation delete checks every copy and its trigger rechecks eligible copies.
+      ...[0, 2 * expiredHoldsPerPage, page.length + retired.length, 2 * pageSize].map(
+        (max, captureIndex) => ({
+          kind: 'maxFunctionCalls' as const,
+          function: eligibilityFunction,
+          captureIndex,
+          max,
+        }),
+      ),
       {
         kind: 'maxInputRows',
         nodeType: 'Sort',
