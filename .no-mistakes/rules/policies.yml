@@ -3296,7 +3296,7 @@
       .github/workflows/tests-cloudflare-worker.yml: [cloudflare-worker-tests]
       .github/workflows/tests-lambdas.yml: [lambdas-tests]
       .github/workflows/tests-playwright-credentialed.yml: [playwright-credentialed-tests]
-      .github/workflows/tests-playwright.yml: [playwright-tests, shards]
+      .github/workflows/tests-playwright.yml: [playwright-tests, playwright-timings, shards]
       .github/workflows/tests-portability.yml: [portability-linux]
       .github/workflows/tests-postgres-schema.yml: [postgres-schema-tests, prepare-postgres]
       .github/workflows/tests-tooling.yml: [i18n-route-bounds, tooling]
