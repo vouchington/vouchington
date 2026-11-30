@@ -55,6 +55,7 @@ describe('bookmarkRouteConfigs parity', () => {
       '/my/notifications', // notification inbox (messages intent)
       '/my/appeals', // user's own moderation appeals (moderation intent)
       '/my/disputes', // user's own moderation disputes (moderation intent)
+      '/my/reports', // reports the user submitted (admin intent, My Cases)
       '/my/friend-recommendations', // find-friends page (friends intent)
       '/my/lists', // lists management page (lists intent) — not a bookmark relation page
     ])

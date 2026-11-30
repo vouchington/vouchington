@@ -27,6 +27,7 @@ test.describe('Report dialog', () => {
     await expect(page.getByTestId('report-reason-misinformation')).toBeVisible()
     await expect(page.getByTestId('report-reason-illegal-content')).toBeVisible()
     await expect(page.getByTestId('report-reason-other')).toBeVisible()
+    await expect(page.getByTestId('report-reason-copyright')).toBeVisible()
     await spamRadio.click()
 
     // Verify submit button is visible and enabled after selecting a reason
