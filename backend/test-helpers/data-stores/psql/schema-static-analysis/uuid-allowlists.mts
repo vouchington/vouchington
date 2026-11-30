@@ -56,6 +56,10 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
     'Opaque projection ownership token; not a relationship.',
   ],
   [
+    'media_delivery_registry_projection_work_items.failed_change_id',
+    'Exact failure identity carried by replay work after the audit event retires.',
+  ],
+  [
     'follower_distributions.cursor_recipient_id',
     'Deletion-stable recipient UUIDv7 keyset position, not a relationship.',
   ],

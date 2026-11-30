@@ -3,7 +3,7 @@ import { onGracefulShutdown } from '../index.mts'
 import {
   getHistoryTablesWithoutMutationGuards,
   getHistoryActorContracts,
-  getMediaAuthorityProgressColumns,
+  getForeignKeysIntoRetiringHistory,
 } from '../../../test-helpers/data-stores/psql/schema-history-contracts.mts'
 
 describe('history storage contracts', () => {
@@ -32,8 +32,7 @@ describe('history storage contracts', () => {
     ).toBe(true)
   })
 
-  it('keeps mutable workflow progress off the media authority parent', async () => {
-    const rows = await getMediaAuthorityProgressColumns()
-    expect(rows).toEqual([])
+  it('leaves no incoming foreign keys into the retention-managed history ledgers', async () => {
+    expect(await getForeignKeysIntoRetiringHistory()).toEqual([])
   })
 })

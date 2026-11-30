@@ -9,12 +9,15 @@ import {
 } from '@voucha/test-helpers'
 import {
   deleteMediaDeliveryTransitionForTest,
+  insertAgedFailedMediaDeliveryTransitionForTest,
   insertAgedMediaDeliveryTransitionForTest,
   mediaDeliveryTransitionExistsForTest,
   resetMediaDeliveryRetentionCursorForTest,
   setMediaDeliveryDesiredStateForTest,
   updateMediaDeliveryTransitionForTest,
 } from '@voucha/test-helpers/entities/media-delivery-retention'
+import { getTestMediaDeliveryRecordSnapshot } from '@voucha/test-helpers/entities/media-delivery-retry'
+import { membership } from '@voucha/test-helpers/media-delivery-membership-fixtures'
 import {
   insertPreservationHoldForTest,
   readPreservationHoldsForTest,
@@ -22,12 +25,70 @@ import {
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
-import { createIsolatedRetentionWindow } from '@voucha/test-helpers/retention-window'
+import {
+  createExactRetentionWindow,
+  createIsolatedRetentionWindow,
+} from '@voucha/test-helpers/retention-window'
 import { stageImagePlacementDeliveryRecord } from '../../media-delivery-safety/index.mts'
+import { replayFailedMediaDeliveryRegistryRecords } from '../../media-delivery-safety/delivery-registry-reconciliation.mts'
 import { cleanupOldMediaDeliveryChanges } from '../cleanup-media-delivery-changes.mts'
 
 describe('media delivery transition retention', () => {
-  it('keeps a superseded transition when its account hold commits before retention', async () => {
+  it('retires the current failed event while preserving delivery state and operator replay', async () => {
+    const user = await createTestUserDirect()
+    const imageId = await insertTestImage(user.id)
+    await setTestUserProfileImage(user.id, imageId)
+    const [placement] = await getTestImageSurfacePlacements({ userId: user.id })
+    if (!placement) throw new Error('Missing owned placement')
+    const { mediaDeliveryRegistryRecordId: id, generation } =
+      await stageImagePlacementDeliveryRecord({
+        placementId: placement.placement_id,
+        revision: placement.placement_revision,
+        imageId,
+        state: 'allow',
+      })
+    const { aged, now, retentionDays, lowerBoundDate } = createExactRetentionWindow(90)
+    const failedChangeId = await insertAgedFailedMediaDeliveryTransitionForTest(
+      id,
+      generation,
+      aged,
+    )
+    const snapshot = await getTestMediaDeliveryRecordSnapshot(id)
+    expect(snapshot).toMatchObject({
+      state: 'failed',
+      desired_state: 'allow',
+      delivery_attempt_count: 5,
+      failure_message: 'test provider outage',
+    })
+
+    const page = await withCommittedPostgresTransactionForTest(async query => {
+      await resetMediaDeliveryRetentionCursorForTest(query)
+      return cleanupOldMediaDeliveryChanges({
+        now,
+        retentionDays,
+        lowerBoundDate,
+        maxBatches: 1,
+        query,
+      })
+    })
+    expect(page).toMatchObject({ deleted: 1, hasMore: false })
+    expect(await mediaDeliveryTransitionExistsForTest(failedChangeId)).toBe(false)
+    expect(await getTestMediaDeliveryRecordSnapshot(id)).toEqual(snapshot)
+    expect(await membership(id)).toEqual([
+      expect.objectContaining({ failed_change_id: failedChangeId, lease_token: null }),
+    ])
+    expect(await replayFailedMediaDeliveryRegistryRecords({ recordIds: [id] })).toMatchObject({
+      replayed: 1,
+    })
+    expect(await getTestMediaDeliveryRecordSnapshot(id)).toMatchObject({
+      state: 'pending',
+      delivery_attempt_count: 0,
+      claimed_at: null,
+      completed_at: null,
+    })
+  })
+
+  it('keeps an aged transition when its account hold commits before retention', async () => {
     const [admin, held, unheld] = await Promise.all([
       createTestUser({ administrator: true }),
       createTestUserDirect(),
@@ -47,19 +108,12 @@ describe('media delivery transition retention', () => {
             imageId,
             state: 'allow',
           })
-        const old = await insertAgedMediaDeliveryTransitionForTest(
+        return insertAgedMediaDeliveryTransitionForTest(
           mediaDeliveryRegistryRecordId,
           generation,
           'allow',
           at(100),
         )
-        await insertAgedMediaDeliveryTransitionForTest(
-          mediaDeliveryRegistryRecordId,
-          generation,
-          'allow',
-          at(5),
-        )
-        return old
       }),
     )
 
@@ -89,7 +143,7 @@ describe('media delivery transition retention', () => {
     expect(await mediaDeliveryTransitionExistsForTest(preserved)).toBe(true)
   })
 
-  it('rejects mutations outside the scoped old-superseded delete and keeps withheld history and recent completions', async () => {
+  it('restricts deletion to aged transitions and keeps withheld evidence and recent completions', async () => {
     const user = await createTestUserDirect()
     const imageId = await insertTestImage(user.id)
     await setTestUserProfileImage(user.id, imageId)
@@ -207,13 +261,6 @@ describe('media delivery transition retention', () => {
         at(98),
       ),
     ])
-    // The newest transition is the record's latest and stays regardless of any hold.
-    await insertAgedMediaDeliveryTransitionForTest(
-      staged.mediaDeliveryRegistryRecordId,
-      staged.generation,
-      'allow',
-      at(5),
-    )
     const sweep = async () => {
       await using query = await beginTransaction()
       await resetMediaDeliveryRetentionCursorForTest(query)

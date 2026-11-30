@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS moderation_appeals (
   ),
 
   -- guardrails-disable-next-line uuid-must-be-key
-  latest_lifecycle_change_id uuid,
+  lifecycle_revision_id uuid,
 
   -- guardrails-disable-next-line uuid-must-be-key
   case_id uuid NOT NULL REFERENCES moderation_cases (id) ON DELETE CASCADE,
@@ -180,6 +180,7 @@ CREATE TABLE IF NOT EXISTS moderation_appeal_resolution_runs (
   failed_at timestamptz,
   expired_at timestamptz,
   ai_drafted_at timestamptz,
+  draft_revision_id uuid,
   status moderation_ai_rerun_statuses GENERATED ALWAYS AS (
     CASE WHEN completed_at IS NOT NULL THEN 'succeeded'::moderation_ai_rerun_statuses
          WHEN failed_at IS NOT NULL THEN 'failed'::moderation_ai_rerun_statuses
@@ -189,7 +190,8 @@ CREATE TABLE IF NOT EXISTS moderation_appeal_resolution_runs (
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (moderation_appeal_id, id),
-  CHECK ((completed_at IS NULL) = (ai_drafted_at IS NULL))
+  CHECK ((completed_at IS NULL) = (ai_drafted_at IS NULL)),
+  CHECK ((completed_at IS NULL) = (draft_revision_id IS NULL))
 );
 CREATE OR REPLACE TRIGGER trigger_moderation_appeal_resolution_runs_updated_at
   BEFORE UPDATE ON moderation_appeal_resolution_runs
@@ -201,6 +203,7 @@ COMMENT ON COLUMN moderation_appeal_resolution_runs.completed_at IS 'Committed w
 COMMENT ON COLUMN moderation_appeal_resolution_runs.failed_at IS 'Definitive terminal worker failure, excluding retries and provider deferrals.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.expired_at IS 'Worker completed without saving because this generation no longer applies.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.ai_drafted_at IS 'Draft timestamp saved by the completing worker; set exactly when completed_at is set.';
+COMMENT ON COLUMN moderation_appeal_resolution_runs.draft_revision_id IS 'Opaque revision of the draft saved by this exact run, retained with the outcome independently of audit history.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.status IS 'Outcome derived from durable lifecycle facts; missing generations remain inconclusive.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.updated_at IS 'Last mutation timestamp maintained by the shared trigger.';
 
@@ -239,28 +242,6 @@ CREATE TABLE IF NOT EXISTS moderation_appeal_lifecycle_changes (
 
 CREATE INDEX IF NOT EXISTS idx_moderation_appeal_lifecycle_changes__appeal_created
   ON moderation_appeal_lifecycle_changes (moderation_appeal_id, id DESC);
-
--- The immutable draft event already records the exact run identity in audit metadata.
-CREATE INDEX IF NOT EXISTS idx_moderation_appeal_lifecycle_changes__draft_run
-  ON moderation_appeal_lifecycle_changes (moderation_appeal_id, (metadata->>'run_id'), id DESC)
-  WHERE change_type = 'ai_draft';
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_moderation_appeals_latest_lifecycle_change_id'
-  ) THEN
-    ALTER TABLE moderation_appeals
-      ADD CONSTRAINT fk_moderation_appeals_latest_lifecycle_change_id
-      FOREIGN KEY (latest_lifecycle_change_id)
-      REFERENCES moderation_appeal_lifecycle_changes(id)
-      ON DELETE SET NULL;
-  END IF;
-END $$;
-
-CREATE INDEX IF NOT EXISTS idx_moderation_appeals__latest_lifecycle_change_id
-  ON moderation_appeals (latest_lifecycle_change_id)
-  WHERE latest_lifecycle_change_id IS NOT NULL;
 
 -- Serves the bounded stuck-run expiry sweep: active runs in id (creation) order.
 CREATE INDEX IF NOT EXISTS idx_moderation_appeal_resolution_runs__active_id
@@ -385,7 +366,7 @@ COMMENT ON COLUMN moderation_appeals.sent_at IS 'When the approved public_respon
 COMMENT ON COLUMN moderation_appeals.resolved_at IS 'When the appeal was resolved or dismissed.';
 COMMENT ON COLUMN moderation_appeals.resolved_by_id IS 'Moderator who resolved or dismissed the appeal.';
 COMMENT ON COLUMN moderation_appeals.resolution_action IS 'Final action taken: accept (undo original), deny, or reduce.';
-COMMENT ON COLUMN moderation_appeals.latest_lifecycle_change_id IS 'Denormalized pointer to the most recent lifecycle change row for this appeal.';
+COMMENT ON COLUMN moderation_appeals.lifecycle_revision_id IS 'Opaque current lifecycle revision exposed to staff clients; its value survives retirement of the matching audit event.';
 COMMENT ON COLUMN moderation_appeals.case_id IS 'The moderation case this appeal belongs to.';
 
 COMMENT ON TABLE moderation_appeal_lifecycle_changes IS 'Append-only audit log of state transitions for moderation appeals.';

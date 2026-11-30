@@ -28,6 +28,23 @@ export async function updateMediaDeliveryTransitionForTest(id: string): Promise<
   )
 }
 
+export async function insertAgedFailedMediaDeliveryTransitionForTest(
+  recordId: string,
+  generation: string,
+  failedAt: Date,
+): Promise<string> {
+  const id = v7({ msecs: failedAt.getTime() })
+  await write(
+    `/* insertAgedFailedMediaDeliveryTransitionForTest */
+    INSERT INTO media_delivery_registry_changes
+      (id, media_delivery_registry_record_id, generation, change_type,
+        delivery_attempt_count, completed_at, failure_message)
+    VALUES ($1, $2, $3, 'failed', 5, $4, 'test provider outage')`,
+    [id, recordId, generation, failedAt],
+  )
+  return id
+}
+
 export async function setMediaDeliveryDesiredStateForTest(
   recordId: string,
   desiredState: 'allow' | 'withheld',

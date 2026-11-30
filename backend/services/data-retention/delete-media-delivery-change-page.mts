@@ -4,7 +4,7 @@ import { copyrightPlacementPartiesSql } from '@data-stores/psql/copyright-placem
 import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-preservation-lock'
 
 /**
- * Deletes one page of old, superseded, unreferenced delivery transitions, except those of a
+ * Deletes one page of aged delivery transitions, except those of a
  * placement whose party is under legal-process preservation. Parties are the ones copyright
  * retention uses, so an open hold keeps its transitions and a released hold keeps them until the
  * retention window has passed again from its release.
@@ -30,10 +30,6 @@ export async function deleteMediaDeliveryChangePage(
       AND history.id < ${upperBound}::uuid
       AND (history.completed_at IS NULL OR history.completed_at < ${cutoff}::timestamptz)
       AND NOT (history.change_type = 'completed' AND history.desired_state = 'withheld')
-      AND NOT EXISTS (SELECT 1 FROM media_delivery_registry_records record
-        WHERE record.latest_change_id = history.id)
-      AND NOT EXISTS (SELECT 1 FROM media_delivery_registry_projection_work_items work
-        WHERE work.failed_change_id = history.id)
       AND NOT EXISTS (
         SELECT 1 FROM media_delivery_registry_records owner
   `

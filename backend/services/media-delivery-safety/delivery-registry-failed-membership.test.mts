@@ -37,9 +37,8 @@ describe('derived media replay membership', () => {
     const before = await getTestMediaDeliveryRecordSnapshot(id)
     const history = await getTestMediaDeliveryTransitionHistory(id)
     const completion = await appendLowerUuidMediaDeliveryTransition(id, 'completed')
-    expect(completion.id.localeCompare(String(before!.latest_change_id))).toBeLessThan(0)
+    expect(completion.id.localeCompare(id)).toBeLessThan(0)
     expect(await getTestMediaDeliveryRecordSnapshot(id)).toMatchObject({
-      latest_change_id: completion.id,
       generation: before!.generation,
       desired_state: before!.desired_state,
       state: 'completed',
@@ -60,10 +59,9 @@ describe('derived media replay membership', () => {
     const id = fixture.mediaDeliveryRegistryRecordId
     const before = await getTestMediaDeliveryRecordSnapshot(id)
     const replay = await appendLowerUuidMediaDeliveryTransition(id, 'pending', fixture.moderator.id)
-    expect(replay.id.localeCompare(String(before!.latest_change_id))).toBeLessThan(0)
+    expect(replay.id.localeCompare(id)).toBeLessThan(0)
     expect(replay.changed_by_id).toBe(fixture.moderator.id)
     expect(await getTestMediaDeliveryRecordSnapshot(id)).toMatchObject({
-      latest_change_id: replay.id,
       state: 'pending',
       generation: before!.generation,
     })
@@ -76,14 +74,13 @@ describe('derived media replay membership', () => {
     expect(await getTestMediaDeliveryRecordSnapshot(id)).toMatchObject({ state: 'completed' })
     expect(await membership(id)).toEqual([])
   })
-  it('retains the exact failed transition without making it normal recovery work', async () => {
+  it('keeps failed deliveries eligible for operator replay and skips them in normal recovery', async () => {
     const fixture = await createFailedMediaDeliveryReplayFixture()
     const id = fixture.mediaDeliveryRegistryRecordId
-    const snapshot = await getTestMediaDeliveryRecordSnapshot(id)
     const before = await membership(id)
     expect(before).toHaveLength(1)
     expect(before[0]).toMatchObject({
-      failed_change_id: snapshot!.latest_change_id,
+      failed_change_id: expect.any(String),
       lease_token: null,
     })
     expect(await processMediaDeliveryRegistryRecord(id)).toBe('not_claimed')

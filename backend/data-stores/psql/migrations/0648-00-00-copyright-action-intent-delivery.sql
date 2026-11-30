@@ -9,6 +9,7 @@ COMMENT ON COLUMN copyright_notice_action_work_items.available_at IS 'Earliest d
 -- request, while this table supplies exactly-once desired-state convergence across PostgreSQL and
 -- AWS.  A tuple contains the placement revision and asset binding so an allowed placement can
 -- never authorize another asset or a stale revision.
+CREATE TYPE media_delivery_registry_change_types AS ENUM ('pending', 'claimed', 'completed', 'failed');
 CREATE TABLE media_delivery_registry_records (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   placement_id uuid NOT NULL REFERENCES media_placements(id) ON DELETE RESTRICT,
@@ -16,10 +17,20 @@ CREATE TABLE media_delivery_registry_records (
   image_id uuid NOT NULL,
   desired_state media_delivery_desired_states NOT NULL CHECK (desired_state IN ('allow', 'withheld')),
   generation bigint NOT NULL DEFAULT 0 CHECK (generation >= 0),
-  latest_change_id uuid,
+  state media_delivery_registry_change_types NOT NULL DEFAULT 'pending',
+  delivery_attempt_count integer NOT NULL DEFAULT 0 CHECK (delivery_attempt_count BETWEEN 0 AND 5),
+  claimed_at timestamptz,
+  projected_at timestamptz,
+  invalidated_at timestamptz,
+  completed_at timestamptz,
+  failure_message text CHECK (failure_message IS NULL OR char_length(failure_message) BETWEEN 1 AND 4096),
+  next_attempt_at timestamptz,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE (placement_id, placement_revision, image_id)
+  UNIQUE (placement_id, placement_revision, image_id),
+  CHECK ((state = 'pending' AND claimed_at IS NULL AND completed_at IS NULL)
+    OR (state = 'claimed' AND claimed_at IS NOT NULL AND completed_at IS NULL)
+    OR (state IN ('completed', 'failed') AND completed_at IS NOT NULL))
 );
 
 CREATE TABLE media_delivery_registry_projection_work_items (
@@ -40,13 +51,10 @@ CREATE INDEX idx_media_delivery_registry_projection_work_items__available
 CREATE INDEX idx_media_delivery_registry_projection_work_items__expired
   ON media_delivery_registry_projection_work_items(lease_expires_at, media_delivery_registry_record_id) WHERE lease_token IS NOT NULL AND failed_change_id IS NULL;
 CREATE INDEX idx_media_delivery_registry_projection_work_items__failed
-  ON media_delivery_registry_projection_work_items(media_delivery_registry_record_id, generation, failed_change_id)
+  ON media_delivery_registry_projection_work_items(media_delivery_registry_record_id)
   WHERE failed_change_id IS NOT NULL;
-CREATE INDEX idx_med_dlvry_rgstry_prjctn_wrk_itms__failed_change
-  ON media_delivery_registry_projection_work_items(failed_change_id)
-  WHERE failed_change_id IS NOT NULL;
-COMMENT ON TABLE media_delivery_registry_projection_work_items IS 'Derived current-generation projection ownership and failed replay membership; immutable transitions remain authoritative.';
-COMMENT ON COLUMN media_delivery_registry_projection_work_items.failed_change_id IS 'Exact authoritative failed transition requiring operator replay; null for active projection work.';
+COMMENT ON TABLE media_delivery_registry_projection_work_items IS 'Current-generation projection ownership and failed replay membership.';
+COMMENT ON COLUMN media_delivery_registry_projection_work_items.failed_change_id IS 'Exact failed transition identity for operator replay. The work item remains replayable after its audit event expires.';
 COMMENT ON COLUMN media_delivery_registry_projection_work_items.media_delivery_registry_record_id IS 'Retained delivery authority being projected.';
 COMMENT ON COLUMN media_delivery_registry_projection_work_items.generation IS 'Current nontransactional edge authority generation.';
 COMMENT ON COLUMN media_delivery_registry_projection_work_items.lease_token IS 'Opaque worker ownership token, never an entity reference.';
@@ -55,7 +63,6 @@ COMMENT ON COLUMN media_delivery_registry_projection_work_items.lease_expires_at
 COMMENT ON COLUMN media_delivery_registry_projection_work_items.attempt_count IS 'Claims in this projection generation or explicit replay cycle.';
 COMMENT ON COLUMN media_delivery_registry_projection_work_items.available_at IS 'Earliest time an idle projection can be claimed.';
 
-CREATE TYPE media_delivery_registry_change_types AS ENUM ('pending', 'claimed', 'completed', 'failed');
 CREATE TABLE media_delivery_registry_changes (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   media_delivery_registry_record_id uuid NOT NULL REFERENCES media_delivery_registry_records(id) ON DELETE RESTRICT,
@@ -71,26 +78,10 @@ CREATE TABLE media_delivery_registry_changes (
   failure_message text CHECK (failure_message IS NULL OR char_length(failure_message) BETWEEN 1 AND 4096),
   next_attempt_at timestamptz,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  CONSTRAINT uq_media_registry_changes__record_generation_id
-    UNIQUE (media_delivery_registry_record_id, generation, id),
-  CONSTRAINT uq_media_registry_changes__record_id
-    UNIQUE (media_delivery_registry_record_id, id),
   CHECK ((change_type = 'pending' AND claimed_at IS NULL AND completed_at IS NULL)
     OR (change_type = 'claimed' AND claimed_at IS NOT NULL AND completed_at IS NULL)
     OR (change_type IN ('completed', 'failed') AND completed_at IS NOT NULL))
 );
-ALTER TABLE media_delivery_registry_projection_work_items
-  ADD CONSTRAINT fk_media_projection_failed_change FOREIGN KEY (media_delivery_registry_record_id, generation, failed_change_id)
-  REFERENCES media_delivery_registry_changes(media_delivery_registry_record_id, generation, id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE media_delivery_registry_projection_work_items VALIDATE CONSTRAINT fk_media_projection_failed_change;
-ALTER TABLE media_delivery_registry_records
-  ADD CONSTRAINT fk_media_registry_records__latest_change
-  FOREIGN KEY (id, latest_change_id)
-  REFERENCES media_delivery_registry_changes(media_delivery_registry_record_id, id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE media_delivery_registry_records VALIDATE CONSTRAINT fk_media_registry_records__latest_change;
-CREATE INDEX idx_media_delivery_registry_records__latest_change_id
-  ON media_delivery_registry_records(latest_change_id)
-  WHERE latest_change_id IS NOT NULL;
 CREATE INDEX idx_media_delivery_registry_changes__latest ON media_delivery_registry_changes(media_delivery_registry_record_id, id DESC);
 CREATE INDEX idx_media_delivery_registry_changes__retention ON media_delivery_registry_changes(id)
   WHERE NOT (change_type = 'completed' AND desired_state = 'withheld');
@@ -104,18 +95,14 @@ BEGIN
     IF cutoff_id IS NOT NULL AND OLD.id < cutoff_id
       AND cutoff_at IS NOT NULL
       AND (OLD.completed_at IS NULL OR OLD.completed_at < cutoff_at)
-      AND NOT (OLD.change_type = 'completed' AND OLD.desired_state = 'withheld')
-      AND NOT EXISTS (SELECT 1 FROM media_delivery_registry_records record
-        WHERE record.latest_change_id = OLD.id)
-      AND NOT EXISTS (SELECT 1 FROM media_delivery_registry_projection_work_items work
-        WHERE work.failed_change_id = OLD.id) THEN
+      AND NOT (OLD.change_type = 'completed' AND OLD.desired_state = 'withheld') THEN
       RETURN OLD;
     END IF;
   END IF;
   RAISE EXCEPTION 'media delivery registry changes are immutable outside eligible retention';
 END;
 $$;
-COMMENT ON FUNCTION fn_reject_media_delivery_registry_change_retention() IS 'Allows only old, superseded, unreferenced transition deletes in the retention transaction; updates always fail.';
+COMMENT ON FUNCTION fn_reject_media_delivery_registry_change_retention() IS 'Allows only aged transition deletes in the retention transaction; updates always fail.';
 CREATE TRIGGER trigger_media_delivery_registry_changes_immutable BEFORE UPDATE OR DELETE ON media_delivery_registry_changes
 FOR EACH ROW EXECUTE FUNCTION fn_reject_media_delivery_registry_change_retention();
 
@@ -154,7 +141,10 @@ CREATE FUNCTION fn_project_media_delivery_projection() RETURNS trigger LANGUAGE 
 BEGIN
   -- The BEFORE trigger retains the authority lock and rejects stale generations.
   -- Accepted transitions advance current state in that lock order, never UUID order.
-  UPDATE media_delivery_registry_records SET latest_change_id = NEW.id
+  UPDATE media_delivery_registry_records SET
+    state = NEW.change_type, delivery_attempt_count = NEW.delivery_attempt_count,
+    claimed_at = NEW.claimed_at, projected_at = NEW.projected_at, invalidated_at = NEW.invalidated_at,
+    completed_at = NEW.completed_at, failure_message = NEW.failure_message, next_attempt_at = NEW.next_attempt_at
     WHERE id = NEW.media_delivery_registry_record_id;
   IF NEW.change_type = 'pending' THEN
     INSERT INTO media_delivery_registry_projection_work_items(media_delivery_registry_record_id, generation, attempt_count, available_at)
@@ -190,17 +180,12 @@ FOR EACH ROW EXECUTE FUNCTION fn_project_media_delivery_projection();
 CREATE VIEW view_media_delivery_registry_current_records AS
 SELECT record.id AS media_delivery_registry_record_id,
   concat('image-placement:', record.placement_id, ':', record.placement_revision, ':', record.image_id) AS delivery_key, record.placement_id, record.placement_revision, record.image_id,
-  change.desired_state, record.generation, record.created_at, record.updated_at,
-  change.id AS latest_change_id, change.change_type::text AS state,
-  change.delivery_attempt_count, change.claimed_at, change.projected_at, change.invalidated_at,
-  change.completed_at, change.failure_message, change.next_attempt_at
-FROM media_delivery_registry_records record
--- Keep the exact current-transition probe correlated when eligibility views compose this view.
-JOIN LATERAL (SELECT * FROM media_delivery_registry_changes history
-  WHERE history.media_delivery_registry_record_id = record.id AND history.id = record.latest_change_id
-    AND history.generation = record.generation LIMIT 1) change ON true;
-COMMENT ON TABLE media_delivery_registry_changes IS 'Append-only edge delivery transitions. Current workflow state is the latest transition in the current authority generation.';
-COMMENT ON VIEW view_media_delivery_registry_current_records IS 'Current authority record joined to its latest immutable delivery transition; no workflow state is stored on the authority parent.';
+  record.desired_state, record.generation, record.created_at, record.updated_at,
+  record.state::text AS state, record.delivery_attempt_count, record.claimed_at, record.projected_at,
+  record.invalidated_at, record.completed_at, record.failure_message, record.next_attempt_at
+FROM media_delivery_registry_records record;
+COMMENT ON TABLE media_delivery_registry_changes IS 'Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.';
+COMMENT ON VIEW view_media_delivery_registry_current_records IS 'Current edge authority and delivery progress for each exact placement revision.';
 COMMENT ON COLUMN media_delivery_registry_changes.media_delivery_registry_record_id IS 'Retained delivery authority whose transition this records.';
 COMMENT ON COLUMN media_delivery_registry_changes.generation IS 'Nontransactional authority generation fencing stale acknowledgements.';
 COMMENT ON COLUMN media_delivery_registry_changes.desired_state IS 'Exact edge state selected by this authority generation, retained after later changes and republishing.';
@@ -267,8 +252,15 @@ COMMENT ON COLUMN media_delivery_registry_records.id IS 'Stable retained deliver
 COMMENT ON COLUMN media_delivery_registry_records.placement_id IS 'Typed placement authority; never inferred from image existence.';
 COMMENT ON COLUMN media_delivery_registry_records.placement_revision IS 'Exact placement revision required by a placement route; stale revisions are independently withheld.';
 COMMENT ON COLUMN media_delivery_registry_records.image_id IS 'Immutable image bound to the exact public-use placement.';
-COMMENT ON COLUMN media_delivery_registry_records.desired_state IS 'Staging cache of the desired edge state, captured atomically in each immutable generation transition; current delivery readers use the latest transition.';
-COMMENT ON COLUMN media_delivery_registry_records.latest_change_id IS 'Trigger-maintained current immutable transition, advanced under the retained authority lock independently of history UUID order.';
+COMMENT ON COLUMN media_delivery_registry_records.desired_state IS 'Desired edge state for the current generation, captured in each immutable delivery transition.';
+COMMENT ON COLUMN media_delivery_registry_records.state IS 'Delivery progress for the current generation, advanced under the authority lock in transition order.';
+COMMENT ON COLUMN media_delivery_registry_records.delivery_attempt_count IS 'Claims made in this generation or explicit replay cycle.';
+COMMENT ON COLUMN media_delivery_registry_records.claimed_at IS 'Claim time on the current transition.';
+COMMENT ON COLUMN media_delivery_registry_records.projected_at IS 'Successful edge publication time on the current transition.';
+COMMENT ON COLUMN media_delivery_registry_records.invalidated_at IS 'Successful edge invalidation time on the current transition.';
+COMMENT ON COLUMN media_delivery_registry_records.completed_at IS 'Terminal outcome time on the current transition.';
+COMMENT ON COLUMN media_delivery_registry_records.failure_message IS 'Bounded diagnostic for the current transition.';
+COMMENT ON COLUMN media_delivery_registry_records.next_attempt_at IS 'Earliest retry time on the current pending transition.';
 
 CREATE FUNCTION fn_create_media_delivery_generation_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

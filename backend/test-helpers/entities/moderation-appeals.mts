@@ -65,7 +65,7 @@ export async function insertTestModerationAppeal(
         appeal_reason,
         public_response,
         case_id,
-        latest_lifecycle_change_id,
+        lifecycle_revision_id,
         created_via
       )
       VALUES (
@@ -99,7 +99,7 @@ export async function insertTestModerationAppeal(
       FROM new_appeal
       CROSS JOIN lifecycle_id
     )
-    SELECT * FROM new_appeal
+    SELECT new_appeal.*, lifecycle_revision_id AS latest_lifecycle_change_id FROM new_appeal
   `)
 
   return rows[0]!

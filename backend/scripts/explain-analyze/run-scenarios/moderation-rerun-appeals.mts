@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
 import { beginTransaction, write } from '@data-stores/psql'
 import { createModerationAppealDraft } from '@services/moderation-appeals/create-appeal-draft'
 import {
@@ -11,7 +10,6 @@ import {
   markAppealResolutionRunFailed,
   markAppealResolutionRunsFailed,
 } from '@services/moderation-appeals/rerun-outcomes'
-import { aiDraftLifecycleMetadata } from '@services/moderator-actions/ai-draft-save'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { registerModerationRerunScenario as register } from './moderation-rerun-contract.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -129,20 +127,9 @@ async function captureSuccessfulAppealOutcome(
 ): Promise<void> {
   assert(draft?.ai_drafted_at && draft.latest_lifecycle_change_id)
   const { ai_drafted_at: draftedAt, latest_lifecycle_change_id: changeId } = draft
-  const auditMetadata = Array.from({ length: 1_000 }, () =>
-    aiDraftLifecycleMetadata({ runId: randomUUID(), recommendedAction: 'deny', model: 'fixture' }),
-  )
-  await write(
-    `/* seedAppealDraftOutcomeHistory */
-     INSERT INTO moderation_appeal_lifecycle_changes (moderation_appeal_id, change_type, metadata)
-     SELECT $1::uuid, 'ai_draft', metadata FROM unnest($2::jsonb[]) AS audit(metadata)`,
-    [appealId, auditMetadata],
-  )
-  await write('/* analyzeAppealDraftOutcomeHistory */ ANALYZE moderation_appeal_lifecycle_changes')
   registerScenarioContract('appeal-rerun-result', {
     expectations: [
-      { kind: 'usesIndexes', indexes: ['idx_moderation_appeal_lifecycle_changes__draft_run'] },
-      { kind: 'maxProcessedRows', relation: 'moderation_appeal_lifecycle_changes', max: 1 },
+      { kind: 'maxProcessedRows', relation: 'moderation_appeal_lifecycle_changes', max: 0 },
       { kind: 'maxProcessedRows', relation: 'moderation_appeal_resolution_runs', max: 3 },
     ],
     forbidSequentialScans: ['moderation_appeal_resolution_runs'],
