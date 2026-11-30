@@ -58,7 +58,7 @@ export function CommunityAgentPromptsPanel({
   }
   return (
     <section
-      className='space-y-3'
+      className='space-y-3 rounded-md border bg-card text-card-foreground shadow-sm dark:shadow-none p-4'
       data-pw='community-agent-prompts-panel'
     >
       <div>

@@ -57,7 +57,7 @@ export function CommunityAiAgentsPanel({ agents, communitySlug }: CommunityAiAge
 
   return (
     <section
-      className='space-y-3'
+      className='space-y-3 rounded-md border bg-card text-card-foreground shadow-sm dark:shadow-none p-4'
       data-pw='community-ai-agents-panel'
     >
       <div>

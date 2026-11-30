@@ -81,6 +81,7 @@ export function ModQueueReportsPanel({
         loading={queue.state.loading}
         onActiveChange={onActiveChange}
         onBanEvasionAction={actions.handleBanEvasionAction}
+        onRemove={actions.handleRemoveReportedContent}
         onResolve={actions.handleResolveReport}
         onWarn={actions.handleWarnReport}
         onSelectionToggle={reportId => selection.toggleSelected(`report:${reportId}`)}

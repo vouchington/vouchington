@@ -12,6 +12,7 @@ interface ModQueueReportsProps {
   isStaff?: boolean
   loading: string | null
   onActiveChange?: (key: string) => void
+  onRemove?: (report: CommunityModerationReport) => void
   onResolve: (report: CommunityModerationReport, status: 'reviewed' | 'dismissed') => void
   /** Called after a warn succeeds so the caller can remove the now-actioned report. */
   onWarn?: (reportId: string) => void
@@ -34,6 +35,7 @@ export function ModQueueReports({
   isStaff = false,
   loading,
   onActiveChange = noop,
+  onRemove,
   onResolve,
   onWarn,
   onBanEvasionAction,
@@ -62,6 +64,7 @@ export function ModQueueReports({
           loading={loading}
           onActiveChange={onActiveChange}
           onBanEvasionAction={onBanEvasionAction}
+          onRemove={onRemove}
           onResolve={onResolve}
           onSelectionToggle={onSelectionToggle}
           onWarn={onWarn}

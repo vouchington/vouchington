@@ -53,11 +53,11 @@ export function CommunityAutomodActionForm({ community }: CommunityAutomodAction
   return (
     <form
       onSubmit={handleSubmit}
-      className='space-y-3 rounded-md border p-4'
+      className='space-y-3 rounded-md border bg-card text-card-foreground shadow-sm dark:shadow-none p-4'
       data-pw='community-automod-action-form'
     >
       <div>
-        <h3 className='text-sm font-semibold'>
+        <h3 className='text-lg font-semibold'>
           {t('extracted.communities.communityAutomodActionForm.automodAction_83211784')}
         </h3>
         <p className='text-sm text-muted-foreground'>

@@ -69,7 +69,7 @@ export function CommunityAutomodReviewPanel({
 
   return (
     <section
-      className='space-y-3'
+      className='space-y-3 rounded-md border bg-card text-card-foreground shadow-sm dark:shadow-none p-4'
       aria-label={t('extracted.communities.communityAutomodReviewPanel.automodReview_207675c0')}
       data-pw='community-automod-review-panel'
     >

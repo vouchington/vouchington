@@ -56,9 +56,9 @@ export function CommunityPostTypeSettingsForm({ community }: CommunityPostTypeSe
   return (
     <form
       onSubmit={handleSubmit}
-      className='space-y-3 rounded-md border p-4'
+      className='space-y-3 rounded-md border bg-card text-card-foreground shadow-sm dark:shadow-none p-4'
     >
-      <h3 className='text-sm font-semibold'>
+      <h3 className='text-lg font-semibold'>
         {t('extracted.communities.communityPostTypeSettingsForm.allowedPostTypes_05bea93e')}
       </h3>
       <div className='space-y-3'>
