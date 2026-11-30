@@ -13,7 +13,14 @@ export type PlanExpectation =
       maxByPlanCacheMode?: Readonly<Partial<Record<ExplainPlanCacheMode, number>>>
     }
   | { kind: 'maxBitmapIndexRows'; max: number; captureIndex?: number }
-  | { kind: 'maxInputRows'; nodeType: 'Sort' | 'Function Scan'; max: number; captureIndex?: number }
+  | ({
+      kind: 'maxInputRows'
+      max: number
+      captureIndex?: number
+    } & (
+      | { nodeType: 'Sort'; sortKey?: { column: string; mode: 'include' | 'exclude' } }
+      | { nodeType: 'Function Scan' }
+    ))
   | {
       kind: 'usesIndexes'
       indexes: readonly string[]

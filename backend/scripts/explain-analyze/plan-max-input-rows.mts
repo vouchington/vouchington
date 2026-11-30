@@ -2,6 +2,7 @@ import { type ExplainResult, type PlanNode, processedRows } from '@vouchington/e
 import type { PlanExpectation } from './plan-expectations.mts'
 
 type MaxInputRows = Extract<PlanExpectation, { kind: 'maxInputRows' }>
+type SortKey = Extract<MaxInputRows, { nodeType: 'Sort' }>['sortKey']
 
 export function assertMaxInputRows(
   result: ExplainResult,
@@ -13,7 +14,7 @@ export function assertMaxInputRows(
   const total =
     expectation.nodeType === 'Sort'
       ? nodes
-          .filter(node => node['Node Type'] === 'Sort' || node['Node Type'] === 'Incremental Sort')
+          .filter(node => matchesSort(node, expectation.sortKey))
           .reduce((sum, node) => sum + sortInputRows(result.name, node), 0)
       : nodes
           .filter(node => node['Node Type'] === expectation.nodeType)
@@ -22,6 +23,14 @@ export function assertMaxInputRows(
     throw new Error(
       `${result.name} processed ${total} ${expectation.nodeType} input rows; expected at most ${expectation.max}`,
     )
+}
+
+function matchesSort(node: PlanNode, sortKey: SortKey): boolean {
+  if (node['Node Type'] !== 'Sort' && node['Node Type'] !== 'Incremental Sort') return false
+  if (!sortKey) return true
+  const keys = node['Sort Key']
+  const matches = Array.isArray(keys) && keys.length === 1 && keys[0] === sortKey.column
+  return sortKey.mode === 'include' ? matches : !matches
 }
 
 // A top-N sort can emit fewer rows than it reads. Count only rows delivered by its outer input.

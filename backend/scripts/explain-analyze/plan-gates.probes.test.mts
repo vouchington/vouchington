@@ -79,6 +79,38 @@ describe('EXPLAIN input row budgets', () => {
     expect(() => assertRequiredPlanShape(sort(1, 1))).toThrow('expected at most 0')
   })
 
+  it('keeps a secondary sort within its own input budget', async () => {
+    const { assertRequiredPlanShape, registerScenarioContract } = await loadGates()
+    const scenario = 'copyright-hold-restore-recovery-first'
+    const column = 'assessment.copyright_notice_submission_id'
+    registerScenarioContract(scenario, {
+      expectations: [
+        { kind: 'maxInputRows', nodeType: 'Sort', sortKey: { column, mode: 'exclude' }, max: 240 },
+        { kind: 'maxInputRows', nodeType: 'Sort', sortKey: { column, mode: 'include' }, max: 2 },
+      ],
+    })
+    const sort = (key: string, rows: number) => ({
+      'Node Type': 'Sort',
+      'Sort Key': [key],
+      Plans: [
+        {
+          'Node Type': 'Result',
+          'Parent Relationship': 'Outer',
+          'Actual Rows': rows,
+          'Actual Loops': 1,
+        },
+      ],
+    })
+    const plan = (intents: number, assessments: number) =>
+      result(scenario, {
+        'Node Type': 'Append',
+        Plans: [sort('intent.id', intents), sort(column, assessments)],
+      })
+    expect(() => assertRequiredPlanShape(plan(240, 2))).not.toThrow()
+    expect(() => assertRequiredPlanShape(plan(241, 2))).toThrow('expected at most 240')
+    expect(() => assertRequiredPlanShape(plan(240, 3))).toThrow('expected at most 2')
+  })
+
   it('tightens a processed-row gate for one plan mode', async () => {
     const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
     const scenario = 'topic-additional-hostnames-at-cap'

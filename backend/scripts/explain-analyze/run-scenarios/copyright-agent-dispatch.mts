@@ -98,7 +98,7 @@ async function captureStage(
   for (const [index, page] of pages.entries()) {
     const scenario = `copyright-agent-dispatch-${kind}-${page.name}`
     const previous = pages[index - 1]
-    const after = previous === undefined ? undefined : encodeCursor({ id: previous.end })
+    const after = encodeCursor({ id: previous?.end ?? fixture.startAfterId })
     registerScenarioContract(scenario, {
       seededRows: fixture.seededRows,
       expectations: [

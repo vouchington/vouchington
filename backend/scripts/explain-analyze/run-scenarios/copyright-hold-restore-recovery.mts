@@ -8,6 +8,7 @@ import { seedCopyrightHoldRestoreRecovery } from '../seed-data/copyright-hold-re
 
 const operation = 'searchBlockedCopyrightHoldRestorationIntentIds'
 const pageSize = 100
+const assessmentSortColumn = 'assessment.copyright_notice_submission_id'
 
 export async function runCopyrightHoldRestoreRecoveryCapacityScenarios(): Promise<void> {
   const { batchSize } = getCopyrightSweepLimits('blocked')
@@ -34,7 +35,19 @@ export async function runCopyrightHoldRestoreRecoveryCapacityScenarios(): Promis
             relation: 'copyright_notice_action_work_items',
             max: index === 0 ? 320 : 300,
           },
-          { kind: 'maxInputRows', nodeType: 'Sort', max: index === 0 ? 240 : 140 },
+          {
+            kind: 'maxInputRows',
+            nodeType: 'Sort',
+            sortKey: { column: assessmentSortColumn, mode: 'exclude' },
+            max: index === 0 ? 240 : 140,
+          },
+          // A merge join can sort the two court/CCB assessments before the intent sort.
+          {
+            kind: 'maxInputRows',
+            nodeType: 'Sort',
+            sortKey: { column: assessmentSortColumn, mode: 'include' },
+            max: 2,
+          },
         ],
       })
       const cursor: { after?: string; next?: string } = { after }
