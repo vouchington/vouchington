@@ -13,6 +13,14 @@ describe('EXPLAIN seed cache inputs', () => {
     expect(inputs).toContain('backend/modules/on-error/index.mts')
   })
 
+  it('includes article markdown the seed reads from disk', async () => {
+    const inputs = await listExplainSeedInputs([
+      'backend/scripts/explain-analyze/seed-data/parallel-fixture-load.mts',
+    ])
+
+    expect(inputs).toContain('articles/about.md')
+  })
+
   it('rejects a graph with an unresolved import', async ({ onTestFinished }) => {
     const mockCruise = vi.mocked(cruise, { partial: true, deep: true })
     onTestFinished(() => {
