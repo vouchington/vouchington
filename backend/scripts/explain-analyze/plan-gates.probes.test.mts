@@ -152,3 +152,20 @@ describe('EXPLAIN input row budgets', () => {
     expect(() => assertRequiredPlanShape(plan(2, 1))).toThrow('expected at most 1')
   })
 })
+
+describe('EXPLAIN function call budgets', () => {
+  it('requires counters and forbids calls when the function cap is zero', async () => {
+    const { registerScenarioContract, assertRequiredPlanShape, assertScenarioFunctionCalls } =
+      await loadGates()
+    registerScenarioContract('post-search-new', {
+      expectations: [{ kind: 'maxFunctionCalls', function: 'fn_fallback', max: 0 }],
+    })
+    const captured = result('post-search-new', { 'Node Type': 'Result' })
+    expect(() => assertRequiredPlanShape(captured)).toThrow('must capture function calls')
+    captured.function_calls = []
+    expect(() => assertRequiredPlanShape(captured)).not.toThrow()
+    expect(() => assertScenarioFunctionCalls('post-search-new', [captured])).not.toThrow()
+    captured.function_calls = [{ funcname: 'fn_fallback', calls: 1, total_time: 1, self_time: 1 }]
+    expect(() => assertRequiredPlanShape(captured)).toThrow('called fn_fallback 1 times')
+  })
+})

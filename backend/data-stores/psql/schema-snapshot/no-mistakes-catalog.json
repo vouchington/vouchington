@@ -1787,6 +1787,10 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_register_retained_image_identity()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE pinned_uploader_id UUID;\nBEGIN\n  -- Cleanup may remove an unreferenced root between insertion and pinning.\n  LOOP\n    INSERT INTO retained_image_identities (id, created_by_id)\n    VALUES (NEW.id, NEW.created_by_id)\n    ON CONFLICT (id) DO NOTHING;\n    SELECT created_by_id INTO pinned_uploader_id\n    FROM retained_image_identities WHERE id = NEW.id FOR KEY SHARE;\n    EXIT WHEN pinned_uploader_id IS NOT NULL;\n  END LOOP;\n  IF pinned_uploader_id <> NEW.created_by_id THEN\n    RAISE EXCEPTION 'retained image uploader does not match the live image'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
+    "fn_register_retained_rss_feed_item_batch(ids uuid[])": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_register_retained_rss_feed_item_batch(ids uuid[])\n RETURNS boolean\n LANGUAGE plpgsql\nAS $function$\nDECLARE pending_ids UUID[] := ids;\nBEGIN\n  WHILE cardinality(pending_ids) > 0 LOOP\n    WITH created AS (\n      INSERT INTO retained_rss_feed_item_identities (id)\n      SELECT id FROM unnest(pending_ids) AS input(id)\n      ORDER BY id\n      ON CONFLICT (id) DO NOTHING\n      RETURNING id\n    )\n    SELECT ARRAY(\n      SELECT input.id FROM unnest(pending_ids) AS input(id)\n      WHERE NOT EXISTS (SELECT 1 FROM created WHERE created.id = input.id)\n    ) INTO pending_ids;\n\n    IF cardinality(pending_ids) > 0 THEN\n      -- lock-reason: prevents orphan cleanup from deleting reused roots before the live write.\n      -- Writer: cleanupRetainedIdentityRoots. Retry roots that cleanup removed before the pin.\n      WITH pinned AS (\n        SELECT id FROM retained_rss_feed_item_identities\n        WHERE id = ANY(pending_ids)\n        ORDER BY id FOR KEY SHARE\n      )\n      SELECT ARRAY(\n        SELECT input.id FROM unnest(pending_ids) AS input(id)\n        WHERE NOT EXISTS (SELECT 1 FROM pinned WHERE pinned.id = input.id)\n      ) INTO pending_ids;\n    END IF;\n  END LOOP;\n\n  PERFORM set_config('app.retained_rss_registered_batch', 'on', true);\n  RETURN TRUE;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
     "fn_register_vanished_reporting_day()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_register_vanished_reporting_day()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  old_day date;\n  source_kind reporting_source_day_event_types;\nBEGIN\n  CASE TG_ARGV[0]\n    WHEN 'user_follow' THEN\n      IF TG_OP = 'UPDATE' AND OLD.created_at IS NOT DISTINCT FROM NEW.created_at\n        AND OLD.deleted_at IS NOT DISTINCT FROM NEW.deleted_at THEN RETURN NULL; END IF;\n      old_day := (CASE WHEN TG_OP = 'INSERT' THEN NEW.created_at ELSE OLD.created_at END AT TIME ZONE 'UTC')::date;\n      source_kind := 'user_follow';\n    WHEN 'retained_vote_change' THEN\n      old_day := CASE WHEN TG_OP = 'DELETE' THEN OLD.day ELSE NEW.day END;\n      source_kind := 'retained_vote_change';\n    ELSE RAISE EXCEPTION 'Unknown reporting lifecycle source: %', TG_ARGV[0];\n  END CASE;\n  IF TG_ARGV[0] = 'user_follow' AND TG_OP = 'UPDATE'\n    AND (NEW.created_at AT TIME ZONE 'UTC')::date IS DISTINCT FROM old_day\n    AND (NEW.created_at AT TIME ZONE 'UTC')::date < (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date THEN\n    INSERT INTO reporting_source_day_events(source_type, source_on)\n      VALUES ('user_follow', (NEW.created_at AT TIME ZONE 'UTC')::date);\n  END IF;\n  IF old_day IS NULL OR old_day >= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date THEN RETURN NULL; END IF;\n  INSERT INTO reporting_source_day_events(source_type, source_on) VALUES (source_kind, old_day);\n  RETURN NULL;\nEND;\n$function$\n",
       "returnsSet": false
@@ -2353,6 +2357,10 @@
     },
     "fn_update_retained_copyright_notice_identity_residual()": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_retained_copyright_notice_identity_residual()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  UPDATE retained_copyright_notice_identities SET case_deleted_at = clock_timestamp() WHERE id = OLD.id;\n  RETURN NULL;\nEND;\n$function$\n",
+      "returnsSet": false
+    },
+    "fn_update_retained_rss_feed_item_batch_scope()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_retained_rss_feed_item_batch_scope()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF current_setting('app.retained_rss_registered_batch', true) = 'on' THEN\n    PERFORM set_config('app.retained_rss_registered_batch', 'off', true);\n  END IF;\n  RETURN NULL;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_rss_feed_items_search_vector()": {
@@ -141210,8 +141218,11 @@
       },
       "relationKind": "partitioned table",
       "triggers": {
+        "trigger_clear_retained_rss_feed_item_batch": {
+          "definition": "CREATE TRIGGER trigger_clear_retained_rss_feed_item_batch AFTER INSERT ON public.rss_feed_items FOR EACH STATEMENT EXECUTE FUNCTION fn_update_retained_rss_feed_item_batch_scope()"
+        },
         "trigger_register_retained_rss_feed_item_identity": {
-          "definition": "CREATE TRIGGER trigger_register_retained_rss_feed_item_identity BEFORE INSERT ON public.rss_feed_items FOR EACH ROW EXECUTE FUNCTION fn_register_retained_identity('rss_feed_item')"
+          "definition": "CREATE TRIGGER trigger_register_retained_rss_feed_item_identity BEFORE INSERT ON public.rss_feed_items FOR EACH ROW WHEN ((current_setting('app.retained_rss_registered_batch'::text, true) IS DISTINCT FROM 'on'::text)) EXECUTE FUNCTION fn_register_retained_identity('rss_feed_item')"
         },
         "trigger_rss_feed_items_updated_at": {
           "definition": "CREATE TRIGGER trigger_rss_feed_items_updated_at BEFORE UPDATE ON public.rss_feed_items FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"

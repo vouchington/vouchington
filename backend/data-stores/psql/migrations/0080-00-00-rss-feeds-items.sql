@@ -384,9 +384,66 @@ CREATE TABLE IF NOT EXISTS rss_feed_items (
     REFERENCES retained_rss_feed_item_identities (id) ON DELETE RESTRICT
 ) PARTITION BY RANGE (id);
 
+-- The content INSERT calls this once before consuming its input. The immediate FK can then
+-- check each live row against a retained root established by this transaction.
+CREATE OR REPLACE FUNCTION fn_register_retained_rss_feed_item_batch(ids UUID[])
+RETURNS BOOLEAN LANGUAGE plpgsql AS $$
+DECLARE pending_ids UUID[] := ids;
+BEGIN
+  WHILE cardinality(pending_ids) > 0 LOOP
+    WITH created AS (
+      INSERT INTO retained_rss_feed_item_identities (id)
+      SELECT id FROM unnest(pending_ids) AS input(id)
+      ORDER BY id
+      ON CONFLICT (id) DO NOTHING
+      RETURNING id
+    )
+    SELECT ARRAY(
+      SELECT input.id FROM unnest(pending_ids) AS input(id)
+      WHERE NOT EXISTS (SELECT 1 FROM created WHERE created.id = input.id)
+    ) INTO pending_ids;
+
+    IF cardinality(pending_ids) > 0 THEN
+      -- lock-reason: prevents orphan cleanup from deleting reused roots before the live write.
+      -- Writer: cleanupRetainedIdentityRoots. Retry roots that cleanup removed before the pin.
+      WITH pinned AS (
+        SELECT id FROM retained_rss_feed_item_identities
+        WHERE id = ANY(pending_ids)
+        ORDER BY id FOR KEY SHARE
+      )
+      SELECT ARRAY(
+        SELECT input.id FROM unnest(pending_ids) AS input(id)
+        WHERE NOT EXISTS (SELECT 1 FROM pinned WHERE pinned.id = input.id)
+      ) INTO pending_ids;
+    END IF;
+  END LOOP;
+
+  PERFORM set_config('app.retained_rss_registered_batch', 'on', true);
+  RETURN TRUE;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_update_retained_rss_feed_item_batch_scope()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF current_setting('app.retained_rss_registered_batch', true) = 'on' THEN
+    PERFORM set_config('app.retained_rss_registered_batch', 'off', true);
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
 CREATE TRIGGER trigger_register_retained_rss_feed_item_identity
 BEFORE INSERT ON rss_feed_items
-FOR EACH ROW EXECUTE FUNCTION fn_register_retained_identity('rss_feed_item');
+FOR EACH ROW WHEN (current_setting('app.retained_rss_registered_batch', true) IS DISTINCT FROM 'on')
+EXECUTE FUNCTION fn_register_retained_identity('rss_feed_item');
+
+-- Statement scope includes conflict-only inserts and is rolled back on a statement error.
+-- A second data-modifying CTE inserting into rss_feed_items in the same statement skips row
+-- registration and fails with 23503 for IDs outside the registered batch.
+CREATE TRIGGER trigger_clear_retained_rss_feed_item_batch
+AFTER INSERT ON rss_feed_items
+FOR EACH STATEMENT EXECUTE FUNCTION fn_update_retained_rss_feed_item_batch_scope();
 
 CREATE TABLE IF NOT EXISTS rss_feed_items_default
 PARTITION OF rss_feed_items DEFAULT;

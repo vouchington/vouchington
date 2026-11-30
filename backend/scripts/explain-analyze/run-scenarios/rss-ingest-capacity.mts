@@ -17,7 +17,11 @@ export async function runRssIngestCapacityScenario(): Promise<void> {
 
   try {
     registerScenarioContract(scenario, {
-      expectations: [{ kind: 'maxProcessedRows', relation: 'rss_feed_items', max: capacity }],
+      expectations: [
+        { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: capacity },
+        { kind: 'maxFunctionCalls', function: 'fn_register_retained_rss_feed_item_batch', max: 1 },
+        { kind: 'maxFunctionCalls', function: 'fn_register_retained_identity', max: 0 },
+      ],
     })
     const identityIds = new Map(identities.map(({ guid, id }) => [guid, id]))
     const statement = buildUpsertRssFeedItemsQuery(identityIds, items, new Map())
@@ -33,8 +37,9 @@ export async function runRssIngestCapacityScenario(): Promise<void> {
         assert.deepEqual(rows.map(row => row.id).toSorted(), ids.toSorted())
         assert.equal(rows.filter(row => row.previous_url_id !== null).length, existingCount)
         const scans = (await readTestRetainedRssIdentityIndexScans(query)) - before
-        // Each root has a uniqueness probe, then either the insert FK check or the conflict lookup.
-        const maxScans = 2 * capacity
+        // The batch performs one uniqueness probe per input and one ordered lookup for conflicts.
+        // The per-row FK checks only the new live rows.
+        const maxScans = capacity + (capacity - existingCount) + 1
         assert.ok(
           scans <= maxScans,
           `Retained RSS identity index scans ${scans} exceed ${maxScans}`,
