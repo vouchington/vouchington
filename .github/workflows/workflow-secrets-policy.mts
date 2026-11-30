@@ -73,17 +73,3 @@ export function staleInventoryEntries(topology: WorkflowTopology): string[] {
     .filter(name => !byName.has(name))
     .toSorted()
 }
-
-/** Workflow paths that reference each name, for readiness-step checks and diagnostics. */
-export function referencingWorkflowsByName(topology: WorkflowTopology): Map<string, Set<string>> {
-  return groupWorkflowsByName(collectSecretReferences(topology))
-}
-
-/** `SECRET_INVENTORY` entries marked `provisioned: false`, i.e. real gaps. */
-export function unprovisionedEntries(): string[] {
-  const names: string[] = []
-  for (const [name, entry] of Object.entries(SECRET_INVENTORY)) {
-    if (!entry.provisioned) names.push(name)
-  }
-  return names.toSorted()
-}

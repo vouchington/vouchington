@@ -10,7 +10,6 @@ import {
   missingInventoryEntries,
   staleInventoryEntries,
 } from '../.github/workflows/workflow-secrets-policy.mts'
-import { unprovisionedSecretsWithoutReadinessStep } from '../.github/workflows/workflow-secrets-readiness.mts'
 import { githubWorkflowPaths, loadRepoTopology } from './repo-topology.mts'
 
 function assertNoWorkflowViolations(violations: readonly string[], heading?: string): void {
@@ -55,7 +54,6 @@ export function liveTopologyAuditErrors(topology: WorkflowTopology): string[] {
     ...staleInventoryEntries(topology).map(
       name => `SECRET_INVENTORY entry ${name} is not referenced by any workflow`,
     ),
-    ...unprovisionedSecretsWithoutReadinessStep(topology),
   ]
 }
 

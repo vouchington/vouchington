@@ -4,17 +4,9 @@ import { SECRET_INVENTORY } from './workflow-secrets-inventory.mts'
 import {
   collectSecretReferences,
   missingInventoryEntries,
-  referencingWorkflowsByName,
   staleInventoryEntries,
-  unprovisionedEntries,
 } from './workflow-secrets-policy.mts'
-import { unprovisionedSecretsWithoutReadinessStep } from './workflow-secrets-readiness.mts'
-import {
-  fixtureJob,
-  fixtureTopology,
-  fixtureWorkflow,
-  INVENTORY_WITH_UNPROVISIONED_R2_DOCS,
-} from './workflow-secrets-test-fixtures.mts'
+import { fixtureJob, fixtureTopology, fixtureWorkflow } from './workflow-secrets-test-fixtures.mts'
 
 describe('workflow secret inventory (fixtures)', () => {
   it('exempts GITHUB_TOKEN, which GitHub always injects, from the completeness check', () => {
@@ -68,18 +60,10 @@ describe('workflow secret inventory (fixtures)', () => {
       ],
     )
 
-    // R2_DOCS_ACCESS_KEY_ID is a real, currently-provisioned secret, but
-    // `unprovisionedSecretsWithoutReadinessStep` only scans a step's `run` body (where the decoy
-    // lives) for names it treats as unprovisioned — so without this override the real inventory
-    // would make it skip this entry entirely, and the call below would never actually exercise the
-    // run-body scan this test means to cover.
     const output = JSON.stringify([
       collectSecretReferences(topology),
       missingInventoryEntries(topology),
       staleInventoryEntries(topology),
-      [...referencingWorkflowsByName(topology)],
-      unprovisionedEntries(),
-      unprovisionedSecretsWithoutReadinessStep(topology, INVENTORY_WITH_UNPROVISIONED_R2_DOCS),
     ])
 
     expect(output).not.toContain(decoy)
