@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
-import { NotificationsPage } from './notifications-page'
+import { EMPTY_NOTIFICATION_HYDRATION } from '../empty-notification-hydration'
+import { NotificationsPage } from '../notifications-page'
 
 const { mockToastError, mockDelete, mockMarkAll } = vi.hoisted(() => ({
   mockToastError: vi.fn<VitestLooseMock>(),
@@ -24,7 +24,7 @@ vi.mock(import('@/lib/api/client/my'), () => ({
 vi.mock(import('@/components/shared/infinite-scroll'), () => ({
   InfiniteScroll: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
-vi.mock(import('./notification-list'), () => ({
+vi.mock(import('../notification-list'), () => ({
   NotificationList: ({ onDelete }: { onDelete: (id: string) => void }) => (
     <button
       type='button'
