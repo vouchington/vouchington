@@ -51,7 +51,9 @@ describe('fetchWithPinnedDns', () => {
     const { UnsafeUrlError } = await import('ssrf-guard/node')
     mockSafeFetch.mockRejectedValue(new UnsafeUrlError('not-a-url', 'invalid URL'))
     const signal = AbortSignal.timeout(5000)
-    const failure = await fetchWithPinnedDns('not-a-url', signal, LIMITS).catch((err: unknown) => err)
+    const failure = await fetchWithPinnedDns('not-a-url', signal, LIMITS).catch(
+      (err: unknown) => err,
+    )
     expect(failure).toBeInstanceOf(HttpOperationError)
     expect((failure as HttpOperationError).statusCode).toBe(400)
   })
