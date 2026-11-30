@@ -206,9 +206,9 @@ describe('CopyrightStaffQueue', () => {
       expect(screen.queryAllByText(/Agent: invalid_or_spam/)).toHaveLength(
         state === 'completed' ? 1 : 0,
       )
-      expect(
-        screen.queryAllByRole('region', { name: 'AI guidance, not a decision' }),
-      ).toHaveLength(state === 'completed' ? 3 : 0)
+      expect(screen.queryAllByRole('region', { name: 'AI guidance, not a decision' })).toHaveLength(
+        state === 'completed' ? 3 : 0,
+      )
       expect(screen.getByText(/Claimant.*claimant@example\.test/)).toBeInTheDocument()
       expect(screen.getByRole('heading', { name: 'Notifier history' })).toBeInTheDocument()
       expect(screen.getByText('1 notice withdrawn by the notifier')).toBeInTheDocument()
