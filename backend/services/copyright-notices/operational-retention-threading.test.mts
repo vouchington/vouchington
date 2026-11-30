@@ -235,8 +235,8 @@ describe('copyright operational thread retention', () => {
 
     const sibling = await createUnheldCopyrightThreadFixture()
     await owned.position('email_thread_references', sibling.noticeId)
-    // Three initial legal pages plus 17 blocker pages reach the first deletion.
-    const control = await sweepCopyrightCaseThreads({ ...options, maxBatches: 20 })
+    // The minimal case needs 20 pages through the first deletion and five to finish the window.
+    const control = await sweepCopyrightCaseThreads({ ...options, maxBatches: 25 })
     expect(control.deleted).toBe(1)
     expect((await readCopyrightThreadReferenceState(sibling.intakeId)).referenceCount).toBe(0)
     expect(await readCopyrightThreadReferenceState(intake.id)).toEqual(before)
