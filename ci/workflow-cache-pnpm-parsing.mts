@@ -24,6 +24,7 @@ const ACTION_CACHE_PATHS: Readonly<Record<string, readonly string[]>> = {
     'cloudflare-worker/dist',
   ],
   [`${ACTION}setup-backend/action.yml`]: [LINGUA_RS_PATH],
+  [`${WORKFLOW}tests-playwright.yml`]: ['playwright-timings'],
 }
 export const SCRIPT_FREE = ['plan-completion.yml#audit'].map(owner => `${WORKFLOW}${owner}`)
 

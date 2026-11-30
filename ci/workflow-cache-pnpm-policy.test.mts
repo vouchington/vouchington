@@ -56,6 +56,13 @@ describe('workflow cache and pnpm policies', () => {
     ).toBe(false)
   })
 
+  it('allows only the Playwright shard timings directory in tests-playwright', () => {
+    const workflow = '.github/workflows/tests-playwright.yml'
+    expect(cachePathsAreAllowed('playwright-timings', workflow)).toBe(true)
+    expect(cachePathsAreAllowed('playwright-timings', '.github/workflows/other.yml')).toBe(false)
+    expect(cachePathsAreAllowed(['playwright-timings', 'node_modules'], workflow)).toBe(false)
+  })
+
   it('allows only the lingua-rs binary path in setup-backend', () => {
     const path =
       'node_modules/.pnpm/lingua-rs@${{ steps.lingua-rs.outputs.version }}/node_modules/lingua-rs/lingua_rs.*.node'
