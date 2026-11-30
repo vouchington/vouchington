@@ -1,14 +1,12 @@
 # Scheduled Prompts
 
 Rotating maintenance prompts in [scheduled/](scheduled/). Each prompt runs locally from a session an operator
-schedules; there is no GitHub Actions scheduler. The selected prompt is rendered
-through [scheduled-prompt.md](automation/scheduled-prompt.md). Prompts marked
-`harness-scheduled-completion: issue` use the issue wrapper in
-[automation/scheduled-issue.md](automation/scheduled-issue.md). Prompts additionally marked
+schedules; there is no GitHub Actions scheduler. The scheduler supplies the wrapper that renders
+the selected prompt. Prompts marked `harness-scheduled-completion: issue` complete through an
+issue instead of a pull request. Prompts additionally marked
 `harness-scheduled-scope: existing-issues` inspect one stable ascending page of at most 50 open
-issues per run; the caller supplies scope metadata, not an issue snapshot or cursor. The wrapper owns
-mutation limits, revalidation, and no-op reporting. Scheduling tooling consumes these markers; keep
-their exact text stable.
+issues per run; the caller supplies scope metadata, not an issue snapshot or cursor. Scheduling
+tooling consumes these markers; keep their exact text stable.
 
 ## Prompt Index
 

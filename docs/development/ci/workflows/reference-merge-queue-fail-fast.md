@@ -52,8 +52,7 @@ The test enumerates the cancelling jobs from each gate's dependencies. The exclu
   error fails the cancel job and shows in the run.
 - **Results after cancelling.** The suite job that failed keeps `failure`. Jobs still running become
   `cancelled`, including sibling suites and the cancel job itself. Triage must read the failed jobs
-  of the run, and for a `cancelled` job its failed step, not the run conclusion; see the
-  [merge-queue-ejection prompt](../../../prompts/automation/merge-queue-ejection.md).
+  of the run, and for a `cancelled` job its failed step, not the run conclusion.
 - **Job timeouts.** A timed-out suite ends as `cancelled`, not `failure`, so no cancel runs and that
   entry waits as before.
 - **Re-run of failed jobs.** A re-run starts a new attempt of the same run and event, so a
