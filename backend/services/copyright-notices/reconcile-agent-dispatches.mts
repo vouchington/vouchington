@@ -6,11 +6,12 @@ import sql from 'sql-template-strings'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import { sharedDbCursorScope, sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 import {
-  buildPendingCopyrightAgentDispatchesQuery,
+  buildPendingCopyrightEmailDispatchesQuery,
   buildPendingFormScreeningDispatchesQuery,
 } from './pending-agent-dispatches-query.mts'
 import { buildPendingCopyrightEmailDispatchWalk } from './pending-email-dispatch-walk.mts'
 import { buildPendingCopyrightFormEffectDispatchesQuery } from './pending-form-effect-dispatches-query.mts'
+import { buildPendingCopyrightSubmissionDispatchesQuery } from './pending-submission-dispatches-query.mts'
 import {
   copyrightNoticesAdditionalMaxValues,
   getCopyrightNoticesWorkLimit,
@@ -28,17 +29,12 @@ type CopyrightAgentDispatchPage = {
   page_info: PageInfo
 }
 
-type CopyrightAgentDispatchRow = {
-  kind: CopyrightAgentDispatch['kind']
-  id: string
-}
-
 /**
  * Durable sweep for post-commit enqueue failures and exhausted queue retries, ordered by intake
  * or submission ID within a stage. Staff decisions make email recommendations unnecessary,
  * including decisions made while intake was paused.
  *
- * The scheduled email and form dispatch walks can return an empty page with `has_next_page`.
+ * The scheduled email and submission dispatch walks can return an empty page with `has_next_page`.
  * At the inspection cap without an eligible lookahead, `end_cursor` encodes the last inspected
  * intake or submission ID. With an eligible lookahead, the cursor encodes the last returned ID
  * so the next page can include the lookahead.
@@ -62,21 +58,20 @@ export async function getPendingCopyrightAgentDispatches(options: {
     'getPendingCopyrightAgentDispatches',
     options.ids === undefined ? sharedDbCursorScope(cursor?.id) : sharedDbIdsScope(options.ids),
   )
-  if (options.kind === 'form-screening' || options.kind === 'form-effect') {
-    return getPendingFormDispatches(options.kind, cursor?.id, options.ids, limit)
+  if (options.kind !== 'email') {
+    return getPendingSubmissionDispatches(options.kind, cursor?.id, options.ids, limit)
   }
-  if (options.kind === 'email' && options.ids === undefined) {
+  if (options.ids === undefined) {
     return walkPendingCopyrightEmailDispatches(cursor?.id, limit)
   }
-  const query = buildPendingCopyrightAgentDispatchesQuery()
-  query.append(sql`\n    WHERE kind = ${options.kind}`)
-  if (options.ids !== undefined) query.append(sql` AND id = ANY(${[...options.ids]}::uuid[])`)
-  if (cursor) query.append(sql` AND id > ${cursor.id}`)
-  query.append(sql`\n    ORDER BY id LIMIT ${limit + 1}`)
-  const { rows } = await read<CopyrightAgentDispatchRow>(query)
+  const query = buildPendingCopyrightEmailDispatchesQuery()
+  query.append(sql` AND intake.id = ANY(${[...options.ids]}::uuid[])`)
+  if (cursor) query.append(sql` AND intake.id > ${cursor.id}`)
+  query.append(sql`\n    ORDER BY intake.id LIMIT ${limit + 1}`)
+  const { rows } = await read<{ id: string }>(query)
   const page = rows.slice(0, limit)
   return {
-    results: page.map(toCopyrightAgentDispatch),
+    results: page.map(({ id }) => ({ kind: 'email', intakeId: id })),
     page_info: buildPageInfo(page, {
       hasNextPage: rows.length > limit,
       getCursor: row => ({ id: row.id }),
@@ -84,8 +79,8 @@ export async function getPendingCopyrightAgentDispatches(options: {
   }
 }
 
-async function getPendingFormDispatches(
-  kind: 'form-screening' | 'form-effect',
+async function getPendingSubmissionDispatches(
+  kind: Exclude<CopyrightAgentDispatch['kind'], 'email'>,
   after: string | undefined,
   ids: readonly string[] | undefined,
   limit: number,
@@ -93,7 +88,9 @@ async function getPendingFormDispatches(
   const query =
     kind === 'form-screening'
       ? buildPendingFormScreeningDispatchesQuery(after, ids, limit)
-      : buildPendingCopyrightFormEffectDispatchesQuery(after, ids, limit)
+      : kind === 'form-effect'
+        ? buildPendingCopyrightFormEffectDispatchesQuery(after, ids, limit)
+        : buildPendingCopyrightSubmissionDispatchesQuery(kind, after, ids, limit)
   const { rows } = await read<{
     id: string
     is_pending: boolean | null
@@ -140,9 +137,4 @@ async function walkPendingCopyrightEmailDispatches(
     results: page.map(({ id }) => ({ kind: 'email', intakeId: id })),
     page_info: pageInfo,
   }
-}
-
-function toCopyrightAgentDispatch(row: CopyrightAgentDispatchRow): CopyrightAgentDispatch {
-  if (row.kind === 'email') return { kind: 'email', intakeId: row.id }
-  return { kind: row.kind, submissionId: row.id }
 }

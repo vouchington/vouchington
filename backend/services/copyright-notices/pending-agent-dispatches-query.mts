@@ -53,52 +53,26 @@ export function buildPendingFormScreeningDispatchesQuery(
     LIMIT ${limit + 1}`)
 }
 
-export function buildPendingCopyrightAgentDispatchesQuery() {
+export function buildPendingCopyrightEmailDispatchesQuery() {
   return sql`/* getPendingCopyrightAgentDispatches */
-    SELECT kind, id FROM (
-      SELECT 'email'::text AS kind, intake.id
-      FROM copyright_notice_email_intakes intake
-      JOIN copyright_notice_email_intake_receipts receipt
-        ON receipt.id = intake.id AND receipt.erased_at IS NULL
-      JOIN copyright_notice_email_intake_parses parse
-        ON parse.copyright_notice_email_intake_id = intake.id AND parse.status = 'succeeded'
-      WHERE intake.raw_storage_object_id IS NOT NULL
-        AND intake.recommendation_completed_at IS NULL
-        AND receipt.review_decision IS NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM copyright_notice_email_intake_notice_links link
-        WHERE link.copyright_notice_email_intake_id = intake.id
-          AND link.correspondence_action IN ('admitted', 'rejected')
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM copyright_notice_email_intake_notice_links link
-        JOIN copyright_notices erased
-          ON erased.id = link.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        WHERE link.copyright_notice_email_intake_id = intake.id
-      )
-      UNION ALL
-      SELECT 'appeal'::text AS kind, submission.id
-      FROM copyright_notice_submissions submission
-      WHERE submission.kind = 'appeal'
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notice_appeal_recommendations recommendation
-          WHERE recommendation.copyright_notice_submission_id = submission.id
-        )
-      UNION ALL
-      SELECT 'submission-guidance'::text AS kind, submission.id
-      FROM copyright_notice_submissions submission
-      WHERE submission.kind IN ('counter_notice', 'court_or_ccb_hold')
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notice_submission_guidance guidance
-          WHERE guidance.copyright_notice_submission_id = submission.id
-        )
-    ) candidates`
+    SELECT intake.id
+    FROM copyright_notice_email_intakes intake
+    JOIN copyright_notice_email_intake_receipts receipt
+      ON receipt.id = intake.id AND receipt.erased_at IS NULL
+    JOIN copyright_notice_email_intake_parses parse
+      ON parse.copyright_notice_email_intake_id = intake.id AND parse.status = 'succeeded'
+    WHERE intake.raw_storage_object_id IS NOT NULL
+      AND intake.recommendation_completed_at IS NULL
+      AND receipt.review_decision IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM copyright_notice_email_intake_notice_links link
+      WHERE link.copyright_notice_email_intake_id = intake.id
+        AND link.correspondence_action IN ('admitted', 'rejected')
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM copyright_notice_email_intake_notice_links link
+      JOIN copyright_notices erased
+        ON erased.id = link.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
+      WHERE link.copyright_notice_email_intake_id = intake.id
+    )`
 }

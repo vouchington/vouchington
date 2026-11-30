@@ -8,8 +8,8 @@ export const copyrightAgentDispatchStages = ['appeal', 'submission-guidance'] as
 const historyPerStage = 3_000
 
 export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
-  // Put two full pages before the other shards' legal fixtures without adding an IDs filter.
-  const timestamp = Date.UTC(1970, 0, 2) + randomInt(86_400_000)
+  // Seek past the permanent seed before inspecting this fixture, including on dense pages.
+  const timestamp = Date.UTC(2100, 0, 3) + randomInt(86_400_000)
   const noticeId = seedUuidAtTimestamp(timestamp, 0)
   const countPerStage = historyPerStage + pendingPerStage
   const appealIds = Array.from({ length: countPerStage }, (_, index) =>
@@ -35,8 +35,10 @@ export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
      SELECT id, $1::uuid, 'appeal'::copyright_notice_submission_kinds, $2::timestamptz, 'staff'::copyright_notice_submission_source_kinds, 'v1:explain-body'
      FROM unnest($3::uuid[]) AS appeal(id)
      UNION ALL
-     SELECT id, $1::uuid, 'counter_notice'::copyright_notice_submission_kinds, $2::timestamptz, 'staff'::copyright_notice_submission_source_kinds, 'v1:explain-body'
-     FROM unnest($4::uuid[]) AS guidance(id)`,
+     SELECT id, $1::uuid,
+       (CASE WHEN position % 2 = 0 THEN 'counter_notice' ELSE 'court_or_ccb_hold' END)::copyright_notice_submission_kinds,
+       $2::timestamptz, 'staff'::copyright_notice_submission_source_kinds, 'v1:explain-body'
+     FROM unnest($4::uuid[]) WITH ORDINALITY AS guidance(id, position)`,
     [noticeId, new Date(timestamp), appealIds, guidanceIds],
   )
   assert.equal(submissions.rowCount, 2 * countPerStage)
@@ -63,6 +65,8 @@ export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
   await transaction.commit()
 
   return {
+    startAfterId: noticeId,
+    submittedByStage: { appeal: appealIds, 'submission-guidance': guidanceIds },
     pendingByStage: {
       appeal: appealIds.slice(historyPerStage),
       'submission-guidance': guidanceIds.slice(historyPerStage),
