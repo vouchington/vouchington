@@ -214,8 +214,8 @@ Add service calls through `runAndCapture()` and register the new stable scenario
 ## CI
 
 The `EXPLAIN ANALYZE` workflow is called by `test-explain-analyze` in `backend.yml`, gated by the
-`explain-analyze:` path filter. On a cache miss, `seed-explain` builds the corpus, runs
-`VACUUM (ANALYZE)` and `CHECKPOINT`, and archives the data directory after a clean shutdown.
+`explain-analyze:` path filter. On a cache miss, `seed-explain` builds the corpus and runs the
+seed's targeted `VACUUM (ANALYZE)`. It runs `CHECKPOINT` and archives the data directory after a clean shutdown.
 An exact cache hit skips the two seed steps. The key includes the PostgreSQL image digest, runner
 OS and architecture, seed anchor day, migrations, seed inputs and snapshot script. The seed job
 logs the cache hit and archive SHA-256 in its summary, then publishes the same archive for every

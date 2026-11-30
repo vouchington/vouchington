@@ -16,9 +16,11 @@ data_root=/var/lib/postgresql
 database_url_file="$archive_dir/database-url.env"
 case "${1:-}" in
   save)
+    # seed.mts already runs VACUUM (ANALYZE) on the seeded tables. A second, database-wide
+    # vacuum changes existing plan gates on relations outside the seed's statistics contract.
     docker exec --user postgres "$POSTGRES_CONTAINER_ID" \
       psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
-      -c 'VACUUM (ANALYZE)' -c 'CHECKPOINT'
+      -c 'CHECKPOINT'
     stop_started=$SECONDS
     # The image stops on SIGINT, a fast shutdown that writes a final checkpoint.
     docker stop --time 120 "$POSTGRES_CONTAINER_ID" >/dev/null
