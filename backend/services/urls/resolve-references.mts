@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { VISIBLE_HOSTNAME_SQL } from '@services/urls-hostnames/visible-hostname-sql'
 import { isUUID, normalizeUrlForUrlTable } from '@modules/utils'
 
 export type UrlReference = { id: string }
@@ -56,7 +57,7 @@ export async function getUrlsByReferenceBatch(
       FROM urls u
       JOIN url_input ON u.url = url_input.url
       JOIN url_hostnames uh ON uh.id = u.hostname_id
-      WHERE uh.publicly_introduced_at IS NOT NULL AND NOT uh.is_blocked
+      WHERE ${VISIBLE_HOSTNAME_SQL}
     )
     SELECT DISTINCT ON (input_order) id, input_order
     FROM hits

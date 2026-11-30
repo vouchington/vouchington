@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { VISIBLE_HOSTNAME_SQL } from './visible-hostname-sql.mts'
 import net from 'node:net'
 import { isUUID } from '@modules/utils'
 import { isPublicHostname } from '@modules/utils/urls'
@@ -69,7 +70,7 @@ export async function getUrlHostnamesByReferenceBatch(
       SELECT uh.id, hostname_input.input_order
       FROM url_hostnames uh
       JOIN hostname_input ON uh.hostname = hostname_input.hostname
-      WHERE uh.publicly_introduced_at IS NOT NULL AND NOT uh.is_blocked
+      WHERE ${VISIBLE_HOSTNAME_SQL}
     )
     SELECT id, input_order FROM hits`,
     [ids, idOrders, hostnames, hostnameOrders],

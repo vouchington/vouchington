@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { insertTestUrlHostname } from '@voucha/test-helpers'
 import { upsertTestHostnameId } from '@voucha/test-helpers/entities/email-domain-hostname'
 import { insertTestUrl } from '@voucha/test-helpers/entities/urls'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
@@ -154,5 +155,21 @@ describe('urls and hostnames', () => {
     const id = await insertTestUrl({ url, hostnameId })
 
     expect(await getUrlsByReferenceBatch([url, id])).toEqual([null, { id }])
+  })
+
+  it('hides a blocked hostname and its unblocked children from text lookups, not ids', async () => {
+    const parent = `blocked-${crypto.randomUUID().slice(0, 8)}.example.test`
+    const child = `child.${parent}`
+    await insertTestUrlHostname({ hostname: parent, is_blocked: true })
+    const childId = await insertTestUrlHostname({ hostname: child })
+    const url = `https://${child}/page`
+    const urlId = await insertTestUrl({ url, hostnameId: childId })
+
+    expect(await getUrlHostnamesByReferenceBatch([parent, child, childId])).toEqual([
+      null,
+      null,
+      { id: childId },
+    ])
+    expect(await getUrlsByReferenceBatch([url, urlId])).toEqual([null, { id: urlId }])
   })
 })
