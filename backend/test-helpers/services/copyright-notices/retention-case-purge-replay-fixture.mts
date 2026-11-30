@@ -18,32 +18,9 @@ import { sendAllCopyrightDeliveries } from './retention-deliveries.mts'
 import { testCopyrightFormGuidance } from './form-guidance.mts'
 import { settleCopyrightCasePurgeFixtureActions } from './retention-case-purge-fixture.mts'
 import type { PrivateUser } from '../../../services/users/types.mts'
-import { psql, read } from '@data-stores/psql'
-import { vi } from 'vitest'
+import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from './email-ses-verdicts.mts'
-import { runIsolatedCopyrightCasePurgePage } from './retention-case-purge-isolation.mts'
-
-/**
- * Commit the owned replay fixture's next purge state at READ COMMITTED. Replay tests use the
- * real writes and storage operations to prepare their input. Vitest isolates modules per test
- * file and runs that file's tests sequentially. Do not use with concurrent tests.
- */
-export async function runCopyrightReplayFixturePurgePage(
-  ...args: Parameters<typeof runIsolatedCopyrightCasePurgePage>
-): ReturnType<typeof runIsolatedCopyrightCasePurgePage> {
-  const begin = psql.beginBoundedTransaction
-  const transaction = vi.spyOn(psql, 'beginBoundedTransaction').mockImplementation(options => {
-    const { isolationLevel, ...boundedOptions } = options
-    return begin(isolationLevel === 'serializable' ? boundedOptions : options)
-  })
-  try {
-    return await runIsolatedCopyrightCasePurgePage(...args)
-  } finally {
-    transaction.mockRestore()
-  }
-}
-
 /** A reviewed form case whose exact request and idempotency key remain available to the test. */
 export async function createReplayableCopyrightCasePurgeForm() {
   const [claimant, poster, moderatorRecord] = await Promise.all([

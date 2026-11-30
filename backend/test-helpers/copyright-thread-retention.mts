@@ -5,22 +5,6 @@ import { v7 as uuidv7 } from 'uuid'
 
 type Token = { id: string; lookup_digest: string }
 
-/** Commit the proof checkpoint after the owned case's original submissions were scanned. */
-export async function seedCopyrightThreadProofAfterSubmissions(noticeId: string): Promise<void> {
-  const { rowCount } = await write(sql`/* seedCopyrightThreadProofAfterSubmissions */
-    UPDATE copyright_notice_operational_retention_cursors cursor
-    SET cursor_legal_phase = 'incidents',
-      cursor_legal_hold_generation = global.preservation_generation,
-      cursor_case_party_generation = COALESCE(parties.generation, 0)
-    FROM copyright_notice_retention_generations global
-    LEFT JOIN copyright_notice_thread_party_generations parties
-      ON parties.copyright_notice_id = ${noticeId}
-    WHERE global.is_global AND cursor.kind = 'email_thread_references'
-      AND cursor.cursor_record_id < ${noticeId} AND ${noticeId} < cursor.sweep_upper_bound_record_id
-      AND cursor.cursor_legal_phase IS NULL`)
-  if (rowCount !== 1) throw new Error('Expected the owned case thread cursor')
-}
-
 export async function readCopyrightThreadRetirementBound(noticeId: string): Promise<string | null> {
   const { rows } = await read<{ retired_before_intake_bound: string }>(sql`
     /* readCopyrightThreadRetirementBound */

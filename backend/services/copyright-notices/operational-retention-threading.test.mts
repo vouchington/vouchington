@@ -15,16 +15,16 @@ import {
   seedTestCopyrightAncestorEdge,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
-import { eraseUnheldCopyrightThreadFixture } from '@voucha/test-helpers/copyright-thread-retention-control'
+import { createOwnedCopyrightOperationalCursor } from '@voucha/test-helpers/copyright-owned-operational-cursor'
+import { createUnheldCopyrightThreadFixture } from '@voucha/test-helpers/copyright-thread-retention-control'
 import {
   seedCopyrightThreadTokenAtForTest,
   seedCopyrightThreadRetirement,
   seedCopyrightThreadPartySubmission,
-  seedCopyrightThreadProofAfterSubmissions,
+  readCopyrightThreadRetirementBound,
 } from '@voucha/test-helpers/copyright-thread-retention'
 import {
   assertAbortedCaseThreadPage,
-  assertCopyrightThreadProofRestartsForHeldCase,
   assertIncompleteFinalThreadRun,
 } from '@voucha/test-helpers/copyright-thread-retention-assertions'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
@@ -220,15 +220,25 @@ describe('copyright operational thread retention', () => {
     expect(before.referenceCount).toBeGreaterThan(0)
     const party = await createTestUserDirect()
     await insertPreservationHoldForTest(party.id, notice.moderator.id)
-    await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
-    await seedCopyrightThreadProofAfterSubmissions(notice.noticeId)
+    await using owned = await createOwnedCopyrightOperationalCursor()
+    await owned.position('email_thread_references', notice.noticeId)
+    const options = { now: future(181), replyDays: 180, batchSize: 10, maxBatches: 2 }
+    const readCursor = () => owned.query(readCopyrightThreadOperationalCursor)
+    const proof = { scanned: 2, deleted: 0, hasMore: true }
+    // Complete claimant and submission proof before adding a party behind the proof cursor.
+    await expect(sweepCopyrightCaseThreads(options)).resolves.toEqual(proof)
+    expect((await readCursor()).cursor_legal_phase).toBe('incidents')
     await seedCopyrightThreadPartySubmission(notice.noticeId, party.id)
-    const now = future(181)
-    await assertCopyrightThreadProofRestartsForHeldCase(notice.noticeId, intake.id, before, now)
-    await expect(eraseUnheldCopyrightThreadFixture(now)).resolves.toEqual({
-      deleted: 1,
-      referenceCount: 0,
-    })
+    await expect(sweepCopyrightCaseThreads(options)).resolves.toEqual(proof)
+    expect((await readCursor()).cursor_record_id).toBe(notice.noticeId)
+    expect(await readCopyrightThreadRetirementBound(notice.noticeId)).toBeNull()
+
+    const sibling = await createUnheldCopyrightThreadFixture()
+    await owned.position('email_thread_references', sibling.noticeId)
+    // Three initial legal pages plus 17 blocker pages reach the first deletion.
+    const control = await sweepCopyrightCaseThreads({ ...options, maxBatches: 20 })
+    expect(control.deleted).toBe(1)
+    expect((await readCopyrightThreadReferenceState(sibling.intakeId)).referenceCount).toBe(0)
     expect(await readCopyrightThreadReferenceState(intake.id)).toEqual(before)
   })
 
