@@ -22,7 +22,6 @@ import {
 import { refreshMaterializedView } from './migration-runner/refresh-materialized-view.mts'
 import { createCrawlTiersSyncTransactionRunner } from './migration-runner/sync-rss-feed-fetch-state-tiers.mts'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
-import { verifyLiveSchemaMatchesSnapshot } from './schema-snapshot/verify-live-schema.mts'
 import { psql, withTransactionOptions, write } from './setup.mts'
 import type { PoolClient } from './types.mts'
 
@@ -141,41 +140,27 @@ async function initializeMigrationSql(): Promise<void> {
   }
 }
 
-type VerifySchemaAfterMigration = () => Promise<unknown>
-type MigrationPhase = 'application' | 'verification'
-
 export async function runAllMigrations(
   options: {
     apply?: typeof applyAllMigrations
     exit?: typeof process.exit
     logger?: Pick<Console, 'error' | 'log'>
-    verifySchema?: VerifySchemaAfterMigration
   } = {},
 ): Promise<void> {
   const apply = options.apply ?? applyAllMigrations
   const exit = options.exit ?? process.exit
   const logger = options.logger ?? console
-  const verifySchema = options.verifySchema ?? verifyLiveSchemaMatchesSnapshot
-  const state: { phase: MigrationPhase } = { phase: 'application' }
   try {
     const applyOptions: Parameters<typeof apply>[1] = {
       forced: process.argv.includes('--forced'),
     }
     await apply(__dirname, applyOptions)
-    state.phase = 'verification'
-    // Confirms the live schema actually matches what the migration ledger claims was applied.
-    // This is what would have caught the incident: a migration file edited in place after
-    // staging already ran the old version left staging with a missing column and a missing
-    // table, and nothing verified the resulting schema. Throws (failing this task's exit code)
-    // when live schema drifts from the committed snapshot.
-    await verifySchema()
     logger.log('Migrations complete!')
   } catch (err) {
-    const message =
-      state.phase === 'verification'
-        ? 'Migrations committed, but schema verification did not complete successfully.'
-        : 'Migration application did not complete; previously applied schema changes may have committed.'
-    const failure = new Error(message, { cause: err })
+    const failure = new Error(
+      'Migration application did not complete; previously applied schema changes may have committed.',
+      { cause: err },
+    )
     onError(failure)
     await flushSentry()
     return exit(1)

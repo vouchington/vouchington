@@ -39,7 +39,7 @@ try {
   assert.equal(rows[0]?.name, name)
   assert.equal(rows[0]?.oid, oid)
   // The fixture owns its fixed/config/view migrations. The pruning runner separately proves
-  // a full canonical bootstrap and live schema verification after this control completes.
+  // a full canonical bootstrap after this control completes.
   await checkpoint('alternate-platform-startup')
   alternateClosed = false
   const { createPsql } = await import('@vouchington/postgres')

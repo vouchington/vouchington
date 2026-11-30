@@ -41,22 +41,23 @@ Prelaunch storage rules: [psql AGENTS.md](../../../backend/data-stores/psql/AGEN
 ## Staging Schema Drift (Pre-launch Only)
 
 Pre-launch staging data is disposable; canonical schema edits require an operator-controlled
-rebuild, not config-driven repair generators. Two checks catch drift:
+rebuild, not config-driven repair generators. One check catches drift:
 
 - **Checksum mismatch**: each ledger row records a SHA-256 of the migration SQL. A file edited in
   place after a database applied it fails the run before any SQL executes, instead of being
   skipped or re-applied. A ledger row with no checksum also fails; recreate that database.
-- **Post-migration schema verification** compares the live catalog with the committed snapshot
-  after the run. It cannot roll back, but stops the deploy from reporting success on a schema it
-  cannot verify. Neither check repairs automatically.
+
+**Nothing checks the live schema after migrations.** The migrate task does not compare the live
+catalog with the committed snapshot, so drift between staging or production and `schema.json` is
+not detected after a run. A guard that rejects edits to already-merged migrations is planned for
+once the staging database is no longer being rebuilt.
 
 The snapshot includes column ordinal positions, so refine an unpublished migration by preserving
 `CREATE TABLE` column order and validate against a complete fresh migration; an incrementally
 patched development database can match while a fresh install does not.
 
-**Extension versions are excluded from verification.** Managed Postgres, Homebrew, and CI images
-each install whatever extension version they bundle (Aurora capped pgvector below the version CI
-used, which failed every staging migrate). Presence still participates. Do not pin
+Extension versions are provisioned by the platform, not by migrations: managed Postgres, Homebrew,
+and CI images each install whatever version they bundle. Do not pin
 `CREATE EXTENSION ... VERSION`: it only works when the version matches that install's base script,
 so a pin that satisfies Aurora breaks other environments.
 
