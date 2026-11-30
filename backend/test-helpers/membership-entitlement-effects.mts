@@ -1,5 +1,8 @@
-import { read, write } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { recordMembershipEntitlementEffects } from '../services/memberships/entitlement-effects.mts'
+import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
+import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
 
 export type TestMembershipEntitlementEffect = {
   id: string
@@ -39,13 +42,16 @@ export async function ageTestMembershipEntitlementEffectClaim(effectId: string):
     WHERE id = ${effectId}`)
 }
 
-export async function claimTestMembershipEntitlementEffect(effectId: string): Promise<{
+export async function claimTestMembershipEntitlementEffect(
+  effectId: string,
+  query: QueryExecutor = write,
+): Promise<{
   id: string
   userId: string
   deliveryClaimToken: string
 }> {
   const deliveryClaimToken = crypto.randomUUID()
-  const { rows } = await write(sql`/* claimTestMembershipEntitlementEffect */
+  const { rows } = await query(sql`/* claimTestMembershipEntitlementEffect */
     UPDATE membership_entitlement_effects
     SET delivery_claim_token = ${deliveryClaimToken},
         delivery_claimed_at = CURRENT_TIMESTAMP
@@ -77,4 +83,43 @@ export async function seedTestMembershipEntitlementEffectLease(effectId: string)
   const effect = rows[0] as { id: string; user_id: string } | undefined
   if (!effect) throw new Error(`Expected membership entitlement effect ${effectId}`)
   return { id: effect.id, userId: effect.user_id, deliveryClaimToken }
+}
+
+export async function raceMembershipEntitlementEffectLeaseForTest<T>(
+  userId: string,
+  claim: () => Promise<T>,
+) {
+  const membershipChangeId = crypto.randomUUID()
+  await using setup = await beginTransaction()
+  await recordMembershipEntitlementEffects([{ membershipChangeId, userId }], setup)
+  // Backdate only the ID before publishing the fixture so a one-row global claim selects it
+  // ahead of ordinary pending effects in the shared database.
+  const {
+    rows: [effect],
+  } = await setup<{ id: string }>(sql`/* backdateMembershipEntitlementEffectRaceFixture */
+    UPDATE membership_entitlement_effects
+    SET id = uuidv7(INTERVAL '-50 years')
+    WHERE membership_change_id = ${membershipChangeId}
+    RETURNING id`)
+  if (!effect) throw new Error('Expected entitlement effect for claim race')
+  await setup.commit()
+
+  await using holder = await beginTransaction()
+  const lease = await claimTestMembershipEntitlementEffect(effect.id, holder)
+  const result = await withTestOwnedPostgresWait(
+    {
+      holderProcessId: await getTestPostgresBackendProcessId(holder),
+      pool: 'write',
+      lock: { kind: 'transaction' },
+      queryMarker: 'claimPendingMembershipEntitlementEffects',
+      releaseHolder: () => holder[Symbol.asyncDispose](),
+    },
+    async waitForLock => {
+      const pending = claim()
+      await waitForLock(pending)
+      await holder.commit()
+      return pending
+    },
+  )
+  return { result, lease, effects: await getTestMembershipEntitlementEffects(membershipChangeId) }
 }
