@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { rmSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   createHerdrRun,
@@ -9,7 +9,7 @@ import {
   field,
   type HerdrRun,
 } from './herdr-client.mts'
-import { readState, servers, stateFile } from './herdr-servers.mts'
+import { launchLockDir, readState, servers, stateFile } from './herdr-servers.mts'
 
 export type StopOptions = {
   herdr: HerdrRun
@@ -21,8 +21,19 @@ export type StopOptions = {
   pid?: number
   /** Parent pid of a process, or undefined when it is gone or unknown. */
   parentOf?: (pid: number) => number | undefined
-  /** Closes the caller's tab or workspace after `waitPid` exits, then removes `stateFile`. */
-  deferClose?: (options: { waitPid: number; closeArgs: string[]; stateFile: string }) => void
+  /**
+   * Closes the caller's tab or workspace after `waitPid` exits, then removes `stateFile`, but only
+   * while `stateFile` still holds `expectedState`, under the launch lock `lockDir`.
+   */
+  deferClose?: (options: DeferredClose) => void
+}
+
+export type DeferredClose = {
+  waitPid: number
+  closeArgs: string[]
+  stateFile: string
+  expectedState: string
+  lockDir: string
 }
 
 export function psParentOf(pid: number): number | undefined {
@@ -63,20 +74,15 @@ export function findCallerCommand(
 }
 
 /** Detached watcher that outlives this process and the pane's command. */
-export function spawnDeferredClose(
-  herdrBin: string,
-  options: { waitPid: number; closeArgs: string[]; stateFile: string },
-): void {
-  const script =
-    'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; shift; f="$1"; shift; "$@" >/dev/null 2>&1 && rm -f "$f"'
+export function spawnDeferredClose(herdrBin: string, options: DeferredClose): void {
   spawn(
-    'sh',
+    process.execPath,
     [
-      '-c',
-      script,
-      'sh',
+      resolve(import.meta.dirname, 'deferred-herdr-close.mts'),
       String(options.waitPid),
       options.stateFile,
+      options.lockDir,
+      options.expectedState,
       herdrBin,
       ...options.closeArgs,
     ],
@@ -95,6 +101,8 @@ export function stopServers({
   deferClose,
 }: StopOptions): void {
   const state = readState(root)
+  // The deferred close only acts while the state file still holds exactly what was scheduled against.
+  const expectedState = state ? readFileSync(stateFile(root), 'utf8') : ''
   if (!state) {
     log('No herdr dev servers recorded for this worktree')
     return
@@ -153,7 +161,13 @@ export function stopServers({
     log('Could not identify the caller command; leaving the tab or workspace holding it open')
     return
   }
-  deferClose({ waitPid: commandPid, closeArgs: callerCloser.closeArgs, stateFile: stateFile(root) })
+  deferClose({
+    waitPid: commandPid,
+    closeArgs: callerCloser.closeArgs,
+    stateFile: stateFile(root),
+    expectedState,
+    lockDir: launchLockDir(root),
+  })
   log('The tab or workspace holding this command will close when it finishes')
 }
 

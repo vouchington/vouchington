@@ -1,10 +1,10 @@
-import { rmSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { launchServers, readState, servers, stateFile } from './herdr-servers.mts'
-import { stopServers } from './stop-herdr-servers.mts'
+import { launchLockDir, launchServers, readState, servers, stateFile } from './herdr-servers.mts'
+import { stopServers, type DeferredClose } from './stop-herdr-servers.mts'
 import { createFakeHerdr } from './test-helpers/fake-herdr.mts'
 
 describe('herdr dev servers', () => {
@@ -158,7 +158,7 @@ describe('herdr dev servers', () => {
         const fake = createFakeHerdr({ root, openWorkspaceId: 'wMain' })
         launch(fake)
         const { tabs } = readState(root)!
-        const deferred: { waitPid: number; closeArgs: string[]; stateFile: string }[] = []
+        const deferred: DeferredClose[] = []
         const run = (extra: Partial<Parameters<typeof stopServers>[0]> = {}) =>
           stopServers({
             herdr: fake.herdr,
@@ -183,7 +183,13 @@ describe('herdr dev servers', () => {
         ])
         expect(fake.tabs.has(tabs.backend!)).toBe(true)
         expect(deferred).toEqual([
-          { waitPid: 200, closeArgs: ['tab', 'close', tabs.backend], stateFile: stateFile(root) },
+          {
+            waitPid: 200,
+            closeArgs: ['tab', 'close', tabs.backend],
+            stateFile: stateFile(root),
+            expectedState: readFileSync(stateFile(root), 'utf8'),
+            lockDir: launchLockDir(root),
+          },
         ])
       })
 

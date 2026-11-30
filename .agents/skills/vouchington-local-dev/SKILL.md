@@ -112,6 +112,10 @@ When Wrangler logs `EMFILE` or browser checks fail under descriptor pressure, in
 ./dev/status
 ```
 
+One-time note: in a worktree that was still running the older `./dev/tmux` session, run
+`./dev/stop-services` before the first `./dev/servers`, and optionally `tmux kill-session -t
+voucha-<hash>`, or you get a second stack.
+
 If you still need an interactive site after cleanup, run `./dev/servers` again. A crashed server can
 be restored that way without `./dev/stop-services` first. Restarting only Wrangler leaves the Worker
 proxying to stopped upstreams. For Playwright specifically, keep Valkey running and retry with one

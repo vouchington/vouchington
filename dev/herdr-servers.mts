@@ -55,8 +55,10 @@ function writeState(root: string, state: DevServersState): void {
 // A launch only talks to the herdr socket, so a lock this old was left by a crashed launcher.
 const staleLockMs = 120_000
 
+export const launchLockDir = (root: string): string => join(root, '.local/dev-servers/launch.lock')
+
 function acquireLock(root: string): () => void {
-  const lock = join(root, '.local/dev-servers/launch.lock')
+  const lock = launchLockDir(root)
   mkdirSync(dirname(lock), { recursive: true })
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
