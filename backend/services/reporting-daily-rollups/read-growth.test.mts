@@ -1,13 +1,20 @@
-import { describe, expect, it } from 'vitest'
-import { createTestUser, hardDeleteTestPost, insertTestPost } from '@voucha/test-helpers'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import {
+  acquireTestFutureDateWindow,
+  createTestUser,
+  hardDeleteTestPost,
+  insertTestPost,
+} from '@voucha/test-helpers'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { countGrowthDauMau } from './read-growth.mts'
 
 describe('countGrowthDauMau', () => {
   it('counts a DAU author in MAU when yesterday has no rollup row for them', async () => {
     const author = await createTestUser()
-    // A synthetic far-future day isolates the window; no rollup exists for it.
-    const now = new Date(Date.UTC(2200, 0, 1 + crypto.getRandomValues(new Uint8Array(1))[0]!, 6))
+    // The reserved far-future window is held by this test alone, so no other file's rows fall in it.
+    const window = await acquireTestFutureDateWindow()
+    onTestFinished(() => window.release())
+    const now = new Date(window.start.getTime() + 31 * 86_400_000 + 6 * 3_600_000)
     const postedAt = new Date(now.getTime() - 20 * 3_600_000)
     const postId = await insertTestPost({
       id: getMinUuidv7ForDate(postedAt),

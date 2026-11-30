@@ -180,6 +180,7 @@ export {
   acquireTestAiUsageDateReservation,
   type TestAiUsageDateReservation,
 } from './ai-usage-date-reservation.mts'
+export { acquireTestFutureDateWindow, type TestFutureDateWindow } from './future-date-window.mts'
 export * from './lists.mts'
 export * from './read-states.mts'
 export * from './bluesky-linked-accounts.mts'
