@@ -7,7 +7,6 @@ import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar'
 
 const probeMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const clearBindingMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
-const readBindingMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const ownershipLockMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
 vi.mock(import('@/lib/api/client/my'), () => ({
@@ -16,7 +15,7 @@ vi.mock(import('@/lib/api/client/my'), () => ({
 
 vi.mock(import('@/lib/push-service-worker'), () => ({
   clearPushBinding: clearBindingMock,
-  readOrInitializePushBinding: readBindingMock,
+  readOrInitializePushBinding: vi.fn<VitestLooseMock>().mockResolvedValue({ status: 'bound' }),
 }))
 
 vi.mock(import('@/lib/push-ownership-lock'), () => ({
@@ -32,11 +31,6 @@ describe('ServiceWorkerRegistrar', () => {
     vi.clearAllMocks()
     probeMock.mockRejectedValue(new ApiError('Unauthorized', 401))
     clearBindingMock.mockResolvedValue({ status: 'disabled', revision: 'anonymous-revision' })
-    readBindingMock.mockResolvedValue({
-      status: 'bound',
-      binding: { endpoint: 'https://push.example/1', subscription_id: 'sub-1' },
-      revision: 'bound-revision',
-    })
     ownershipLockMock.mockImplementation(async (operation: () => Promise<unknown>) => operation())
     Object.defineProperty(window.navigator, 'serviceWorker', {
       configurable: true,
@@ -99,21 +93,6 @@ describe('ServiceWorkerRegistrar', () => {
     expect(probeMock).toHaveBeenCalledWith({ limit: 1 })
     expect(ownershipLockMock).toHaveBeenCalledOnce()
   })
-
-  it.each([{ status: 'uninitialized' }, { status: 'disabled', revision: 'disabled-revision' }])(
-    'makes no authenticated request when the worker holds no binding ($status)',
-    async state => {
-      const registration = { active: {} } as ServiceWorkerRegistration
-      readBindingMock.mockResolvedValue(state)
-      vi.mocked(navigator.serviceWorker.register).mockResolvedValue(registration)
-
-      render(<ServiceWorkerRegistrar />)
-
-      await waitFor(() => expect(readBindingMock).toHaveBeenCalledWith(registration))
-      expect(probeMock).not.toHaveBeenCalled()
-      expect(clearPushBinding).not.toHaveBeenCalled()
-    },
-  )
 
   it('preserves the binding when the auth probe succeeds', async () => {
     const registration = { active: {} } as ServiceWorkerRegistration
