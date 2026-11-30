@@ -21,7 +21,7 @@ export type MembershipsJobPayloads = {
   expireElapsedMemberships: Record<string, never>
   processRenewalNotificationCheck: { afterId?: string }
   processSendRenewalPriceIncreaseEmail: ProcessSendRenewalPriceIncreaseEmailData
-  dispatchMembershipRefundReconciliation: Record<string, never>
+  dispatchMembershipRefundReconciliation: { cursor?: RefundReconciliationDispatchCursor }
   reconcileMembershipRefundOperation: ReconcileMembershipRefundOperationData
   dispatchMembershipPauseCollection: Record<string, never>
   syncMembershipPauseCollection: SyncMembershipPauseCollectionData
@@ -73,6 +73,12 @@ export type ProcessSendRenewalPriceIncreaseEmailData = {
   userId: string
   membershipId: string
   membershipProviderObservationId: string
+}
+
+export type RefundReconciliationDispatchCursor = {
+  availableAt: string
+  operationId: string
+  through: string
 }
 
 export type ReconcileMembershipRefundOperationData = {

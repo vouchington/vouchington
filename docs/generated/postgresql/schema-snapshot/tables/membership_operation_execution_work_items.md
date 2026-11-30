@@ -33,6 +33,7 @@ _none_
 **Indexes:**
 
 - `idx_membership_operation_execution_work_items__available`: `CREATE INDEX idx_membership_operation_execution_work_items__available ON public.membership_operation_execution_work_items USING btree (available_at, membership_operation_id) WHERE (lease_token IS NULL)`
+- `idx_membership_operation_execution_work_items__dispatch_due`: `CREATE INDEX idx_membership_operation_execution_work_items__dispatch_due ON public.membership_operation_execution_work_items USING btree (available_at, membership_operation_id)`
 - `idx_membership_operation_execution_work_items__expired`: `CREATE INDEX idx_membership_operation_execution_work_items__expired ON public.membership_operation_execution_work_items USING btree (lease_expires_at, membership_operation_id) WHERE (lease_token IS NOT NULL)`
 - `idx_membership_operation_execution_work_items__lease_token`: `CREATE UNIQUE INDEX idx_membership_operation_execution_work_items__lease_token ON public.membership_operation_execution_work_items USING btree (lease_token) WHERE (lease_token IS NOT NULL)`
 - `membership_operation_execution_work_items_pkey`: `CREATE UNIQUE INDEX membership_operation_execution_work_items_pkey ON public.membership_operation_execution_work_items USING btree (membership_operation_id)`

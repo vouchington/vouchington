@@ -24,14 +24,19 @@ export async function runMembershipRefundDispatchScenario(): Promise<void> {
       },
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
-        // The current dispatch scans both ledgers before applying the page. Tighten after #6597.
-        { kind: 'maxProcessedRows', relation: 'membership_operations', max: 11_832 },
+        { kind: 'noSeqScan', relation: 'membership_operations' },
+        { kind: 'noSeqScan', relation: 'membership_operation_execution_work_items' },
+        {
+          kind: 'usesIndexes',
+          indexes: ['idx_membership_operation_execution_work_items__dispatch_due'],
+        },
+        { kind: 'maxProcessedRows', relation: 'membership_operations', max: 1250 },
         {
           kind: 'maxProcessedRows',
           relation: 'membership_operation_execution_work_items',
-          max: 9_358,
+          max: 2200,
         },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 101 },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 100 },
       ],
     })
     await runAndCapture(
@@ -89,11 +94,12 @@ export async function runMembershipRefundDispatchScenario(): Promise<void> {
           return transaction
         }
         try {
-          const { dispatches } = await dispatchDueRefundReconciliations()
+          const { dispatches, next } = await dispatchDueRefundReconciliations()
           assert.deepEqual(
             dispatches.toSorted((left, right) => left.id.localeCompare(right.id)),
             expectedIds.map(id => ({ id, leaseToken: leases.get(id) })),
           )
+          assert.equal(next?.operationId, fixture.eligibleIds[pageSize - 1])
         } finally {
           psql.beginTransaction = begin
         }
