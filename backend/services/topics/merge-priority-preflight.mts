@@ -63,6 +63,8 @@ export async function processTopicMergePriorityPreflightPage(
         ARRAY[${columns.map(endpoint => `p.${endpoint}`).join(', ')}] AS topic_ids
       FROM ${table} p`
   const orderByClause = `ORDER BY p.${column}${singleKey ? '' : `, p.${rowKey}`}`
+  // Keep the cap out of custom-plan costing for the composite walks so they stay ordered.
+  const firstPageLimit = singleKey ? '$2::integer' : '(SELECT $2::integer)'
   const { rows } =
     cursorPageKey === null
       ? await query<IncidentRow>(
@@ -70,7 +72,7 @@ export async function processTopicMergePriorityPreflightPage(
       ${selectClause}
       WHERE p.${column} = ANY($1::uuid[])
       ${orderByClause}
-      LIMIT $2::integer`,
+      LIMIT ${firstPageLimit}`,
           [participantIds, limit],
         )
       : singleKey
@@ -89,7 +91,7 @@ export async function processTopicMergePriorityPreflightPage(
       WHERE p.${column} = ANY($1::uuid[])
         AND (p.${column}, p.${rowKey}) > ($2::uuid, $3::uuid)
       ${orderByClause}
-      LIMIT $4::integer`,
+      LIMIT (SELECT $4::integer)`,
             [participantIds, cursorPageKey, cursorRowKey, limit],
           )
   const last = rows.at(-1)

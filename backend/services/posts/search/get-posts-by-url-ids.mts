@@ -28,16 +28,14 @@ export async function getPostIdsByUrlIds(
     : buildPublicPostEligibilityFilter('posts', 'root_post')
   const linkPostEligibility = sql`posts.post_type = 'link' AND `.append(eligibilityFilter)
 
-  // Fence the request-bounded PK lookup without canonical_url_id IS NOT NULL on urls: dropping
-  // MATERIALIZED or moving IS NOT NULL into requested_urls lets Postgres 18 walk the full
-  // idx_urls__canonical_url_id__id partial index instead of seeking urls_pkey. The
-  // posts.url_id = ANY(ARRAY(...)) filter in link_posts branch 2 is logically redundant with
-  // the join and kept only so Postgres seeks posts.url_id instead of Merge Joining posts.
+  // The ID semijoin lets both plan modes probe urls_pkey when the batch array comparison
+  // would choose a sequential scan. Keep the canonical filter outside the materialized lookup.
+  // The posts.url_id array in the second link branch keeps its lookups on the posts index.
   const query = sql`/* getPostIdsByUrlIds */
     WITH requested_urls AS MATERIALIZED (
       SELECT id AS origin_url_id, canonical_url_id
       FROM urls
-      WHERE id = ANY(${urlIds}::uuid[])
+      WHERE EXISTS (SELECT 1 FROM unnest(${urlIds}::uuid[]) AS input(id) WHERE input.id = urls.id)
     ),
     canonical_urls AS (
       SELECT DISTINCT input.id AS origin_url_id, input.id

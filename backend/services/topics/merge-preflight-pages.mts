@@ -24,6 +24,7 @@ const probes = [
     key: 'country_id',
     columns: 's.country_id',
     collision: 'd.country_id = s.country_id',
+    capAtExecution: true,
   },
   {
     table: 'referral_program_topic_link_validation_rule_sets',
@@ -32,6 +33,7 @@ const probes = [
     columns: 's.referral_program_link_validation_rule_set_id',
     collision:
       'd.referral_program_link_validation_rule_set_id = s.referral_program_link_validation_rule_set_id',
+    capAtExecution: true,
   },
 ] as const
 
@@ -74,25 +76,34 @@ export async function processTopicMergeCompatibilityPage(
   if (!probe) return { hasMore: false, cursor, errorCode: null }
   const live = 'live' in probe ? `AND ${probe.live}` : ''
   const keyType = probe.table === 'retailer_countries' ? 'smallint' : 'uuid'
+  // Referral programs have uneven link counts. Bind both scopes at execution so a custom
+  // page or collision plan does not choose a globally ordered ID or URL-only scan from those counts.
+  const referralLinks = probe.table === 'user_referral_program_links'
+  const sourceTopic = referralLinks ? '(SELECT $1::uuid)' : '$1::uuid'
+  const destinationTopic = referralLinks ? '(SELECT $2::uuid)' : '$2::uuid'
+  // These two reference pages can sort a small matching range when the cap is known early.
+  const limitParameter = cursor === null ? '$3' : '$4'
+  const pageLimit =
+    'capAtExecution' in probe ? `(SELECT ${limitParameter}::bigint)` : limitParameter
   const { rows } =
     cursor === null
       ? await query<{ key: string; conflict: boolean }>(
           `/* processTopicMergeCompatibilityPage references first */ WITH page AS MATERIALIZED (
             SELECT ${probe.columns} FROM ${probe.table} s
-            WHERE s.${probe.column} = $1::uuid
-            ORDER BY s.${probe.key} LIMIT $3
+            WHERE s.${probe.column} = ${sourceTopic}
+            ORDER BY s.${probe.key} LIMIT ${pageLimit}
           ) SELECT s.${probe.key} AS key, EXISTS(SELECT 1 FROM ${probe.table} d
-            WHERE d.${probe.column} = $2::uuid AND ${probe.collision} ${live}) AS conflict
+            WHERE d.${probe.column} = ${destinationTopic} AND ${probe.collision} ${live}) AS conflict
             FROM page s ORDER BY s.${probe.key}`,
           [sourceId, destinationId, limit],
         )
       : await query<{ key: string; conflict: boolean }>(
           `/* processTopicMergeCompatibilityPage references continuation */ WITH page AS MATERIALIZED (
             SELECT ${probe.columns} FROM ${probe.table} s
-            WHERE s.${probe.column} = $1::uuid AND s.${probe.key} > $3::${keyType}
-            ORDER BY s.${probe.key} LIMIT $4
+            WHERE s.${probe.column} = ${sourceTopic} AND s.${probe.key} > $3::${keyType}
+            ORDER BY s.${probe.key} LIMIT ${pageLimit}
           ) SELECT s.${probe.key} AS key, EXISTS(SELECT 1 FROM ${probe.table} d
-            WHERE d.${probe.column} = $2::uuid AND ${probe.collision} ${live}) AS conflict
+            WHERE d.${probe.column} = ${destinationTopic} AND ${probe.collision} ${live}) AS conflict
             FROM page s ORDER BY s.${probe.key}`,
           [sourceId, destinationId, cursor, limit],
         )
