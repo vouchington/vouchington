@@ -80,4 +80,14 @@ describe('resolveCopyrightNoticeTargets', () => {
       resolveCopyrightNoticeTargets('https://voucha.ai/article/empty-post'),
     ).rejects.toThrow('This hosted use does not have any available images.')
   })
+
+  it('tells a page with no images apart from a link that is not a Voucha page', async () => {
+    mockGet.mockResolvedValueOnce({ post: { id: 'post-1' } }).mockResolvedValueOnce({ images: [] })
+    await expect(
+      resolveCopyrightNoticeTargets('https://voucha.ai/discussion/no-images'),
+    ).rejects.toMatchObject({ reason: 'no-images' })
+    await expect(resolveCopyrightNoticeTargets('not a url')).rejects.toMatchObject({
+      reason: 'invalid-url',
+    })
+  })
 })

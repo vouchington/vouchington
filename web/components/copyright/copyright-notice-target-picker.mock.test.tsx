@@ -118,9 +118,12 @@ describe('CopyrightNoticeTargetPicker', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/could not find hosted material/i)
-    expect(alert).not.toHaveTextContent(/e-?mail/i)
-    expect(within(alert).getByRole('link', { name: 'designated agent status' })).toHaveAttribute(
+    expect(alert).toHaveTextContent(/could not find a voucha page/i)
+    expect(alert).not.toHaveTextContent(/designated agent|e-?mail/i)
+    expect(screen.getByTestId('copyright-designated-agent-hint')).toHaveTextContent(
+      /use this form to file your notice/i,
+    )
+    expect(screen.getByRole('link', { name: 'designated agent status' })).toHaveAttribute(
       'href',
       '/copyright/designated-agent',
     )
@@ -130,30 +133,6 @@ describe('CopyrightNoticeTargetPicker', () => {
     })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByTestId('copyright-designated-agent-hint')).toBeInTheDocument()
-  })
-
-  it('shows the same not-found copy whatever the lookup failure was', async () => {
-    const copies = new Set<string>()
-    for (const failure of [
-      new ApiError('Post not found', 404),
-      new ApiError('Hosted image placement was not found', 422),
-      new Error('This hosted use does not have any available images.'),
-    ]) {
-      mockResolveTargets.mockRejectedValueOnce(failure)
-      const { unmount } = render(
-        <CopyrightNoticeTargetPicker
-          targets={[]}
-          onChange={vi.fn<(targets: CopyrightNoticeResolvedTarget[]) => void>()}
-        />,
-      )
-      fireEvent.change(screen.getByLabelText('Hosted use URL'), {
-        target: { value: 'https://voucha.ai/discussion/missing' },
-      })
-      fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
-      copies.add((await screen.findByRole('alert')).textContent ?? '')
-      unmount()
-    }
-    expect([...copies]).toHaveLength(1)
   })
 
   it('does not select more than the configured number of hosted images', async () => {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import type { CopyrightTargetLookupReason } from '@/lib/api/client/copyright-target-lookup-error'
 
 const AGENT_PAGE = '/copyright/designated-agent'
 
@@ -51,30 +52,52 @@ export function CopyrightDesignatedAgentHint({
   )
 }
 
-/** Shown after every failed hosted-material lookup, whatever the reason. */
-export function CopyrightTargetNotFound({
-  agentPublished = DESIGNATED_AGENT_PUBLISHED,
-}: AgentPublishedProps) {
-  return (
-    <Alert
-      variant='destructive'
-      data-pw='copyright-target-not-found'
-    >
-      <AlertDescription>
-        {agentPublished ? (
-          <>
-            We could not find hosted material at that URL. Check the link and try again. If the link
-            is right but you cannot open the image yourself, email your notice to our{' '}
-            <DesignatedAgentLink>designated agent</DesignatedAgentLink> instead.
-          </>
-        ) : (
-          <>
-            We could not find hosted material at that URL. Check the link and try again. We have not
-            published a designated agent yet. See the{' '}
-            <DesignatedAgentLink>designated agent status</DesignatedAgentLink> page for updates.
-          </>
-        )}
-      </AlertDescription>
-    </Alert>
-  )
+/**
+ * Shown after a failed hosted-material lookup. Each reason has its own copy, so a claimant is
+ * never told a link is wrong when the page exists. The designated agent route stays in the hint.
+ */
+export function CopyrightTargetLookupFailure({
+  reason,
+  message,
+}: {
+  reason: CopyrightTargetLookupReason
+  /** The lookup's own text for an invalid URL, which says what is wrong with it. */
+  message?: string
+}) {
+  switch (reason) {
+    case 'invalid-url':
+      return (
+        <Alert
+          variant='destructive'
+          data-pw='copyright-target-invalid-url'
+        >
+          <AlertDescription>
+            {message ?? 'Enter the URL of a supported Voucha page.'}
+          </AlertDescription>
+        </Alert>
+      )
+    case 'not-found':
+      return (
+        <Alert
+          variant='destructive'
+          data-pw='copyright-target-not-found'
+        >
+          <AlertDescription>
+            We could not find a Voucha page at that URL. Check the link and try again.
+          </AlertDescription>
+        </Alert>
+      )
+    case 'no-images':
+      return (
+        <Alert
+          variant='destructive'
+          data-pw='copyright-target-no-images'
+        >
+          <AlertDescription>
+            We found that page, but it has no hosted images to select. Check that you pasted the
+            right link.
+          </AlertDescription>
+        </Alert>
+      )
+  }
 }

@@ -2,7 +2,7 @@ import { configure, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
   CopyrightDesignatedAgentHint,
-  CopyrightTargetNotFound,
+  CopyrightTargetLookupFailure,
 } from './copyright-designated-agent-hint'
 
 configure({ testIdAttribute: 'data-pw' })
@@ -33,25 +33,29 @@ describe('CopyrightDesignatedAgentHint', () => {
   })
 })
 
-describe('CopyrightTargetNotFound', () => {
-  it('points to the form, not to email, while no designated agent is published', () => {
-    render(<CopyrightTargetNotFound />)
+describe('CopyrightTargetLookupFailure', () => {
+  it.each([
+    ['not-found', /could not find a voucha page/i],
+    ['no-images', /found that page, but it has no hosted images/i],
+  ] as const)('says why a %s lookup failed, without the designated agent', (reason, copy) => {
+    render(<CopyrightTargetLookupFailure reason={reason} />)
 
-    const alert = screen.getByTestId('copyright-target-not-found')
-    expect(alert).toHaveTextContent(/could not find hosted material/i)
-    expect(alert).toHaveTextContent(/have not published a designated agent yet/i)
-    expect(alert).not.toHaveTextContent(/e-?mail/i)
-    expect(screen.getByRole('link', { name: 'designated agent status' })).toHaveAttribute(
-      'href',
-      '/copyright/designated-agent',
-    )
+    const alert = screen.getByTestId(`copyright-target-${reason}`)
+    expect(alert).toHaveTextContent(copy)
+    expect(alert).not.toHaveTextContent(/designated agent|e-?mail/i)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('offers the email route once a designated agent is published', () => {
-    render(<CopyrightTargetNotFound agentPublished />)
+  it('shows what is wrong with an invalid URL', () => {
+    render(
+      <CopyrightTargetLookupFailure
+        reason='invalid-url'
+        message='Enter the full URL of the Voucha page containing the image.'
+      />,
+    )
 
-    expect(screen.getByTestId('copyright-target-not-found')).toHaveTextContent(
-      /email your notice to our designated agent/i,
+    expect(screen.getByTestId('copyright-target-invalid-url')).toHaveTextContent(
+      'Enter the full URL of the Voucha page containing the image.',
     )
   })
 })

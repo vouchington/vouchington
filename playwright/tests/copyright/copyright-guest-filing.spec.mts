@@ -43,10 +43,10 @@ test.describe('Signed-out copyright notice filing', () => {
       const notFound = page.getByTestId('copyright-target-not-found')
       await expect(notFound).toBeVisible()
       await expect(notFound).not.toContainText(/e-?mail/i)
-      await expect(notFound.getByRole('link')).toHaveAttribute(
-        'href',
-        '/copyright/designated-agent',
-      )
+      await expect(notFound).not.toContainText(/designated agent/i)
+      await expect(
+        page.getByTestId('copyright-designated-agent-hint').getByRole('link'),
+      ).toHaveAttribute('href', '/copyright/designated-agent')
     })
   })
 

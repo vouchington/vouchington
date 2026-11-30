@@ -2,6 +2,14 @@
 
 import { clientApi } from './instance'
 import { parseCopyrightHostedUseUrl } from './copyright-notice-hosted-use-url'
+import { CopyrightTargetLookupError } from './copyright-target-lookup-error'
+import type {
+  HostedCommunityResponse,
+  HostedImagesResponse,
+  HostedPostResponse,
+  HostedTopicResponse,
+  HostedUserResponse,
+} from './copyright-notice-hosted-responses'
 import type { CopyrightNoticeTargetInput } from './copyright-notices'
 
 export type CopyrightNoticeResolvedTarget = CopyrightNoticeTargetInput & {
@@ -9,40 +17,19 @@ export type CopyrightNoticeResolvedTarget = CopyrightNoticeTargetInput & {
   caption: string
 }
 
-type ImagePlacement = { image_id: string }
-type HostedPostResponse = { post: { id: string } }
-type HostedImagesResponse = {
-  images: Array<{ image_id: string; order_index: number; caption: string }>
-}
-type HostedUserResponse = {
-  user: { id: string; profile_image_placement?: ImagePlacement | null }
-  profile_links: Array<{
-    id: string
-    image_placement?: ImagePlacement | null
-    name?: string | null
-  }>
-}
-type HostedTopicResponse = {
-  topic: {
-    id: string
-    topic_type: string
-    logo_image_placement?: ImagePlacement | null
-    hero_image_placement?: ImagePlacement | null
-  }
-}
-type HostedCommunityResponse = {
-  community: {
-    id: string
-    profile_image_placement?: ImagePlacement | null
-    banner_image_placement?: ImagePlacement | null
-  }
-}
-
 /** Lists live image choices from the public page's API response. The notice service rechecks them. */
 export async function resolveCopyrightNoticeTargets(
   targetUrl: string,
 ): Promise<CopyrightNoticeResolvedTarget[]> {
-  const hostedUse = parseCopyrightHostedUseUrl(targetUrl)
+  let hostedUse: ReturnType<typeof parseCopyrightHostedUseUrl>
+  try {
+    hostedUse = parseCopyrightHostedUseUrl(targetUrl)
+  } catch (err) {
+    throw new CopyrightTargetLookupError(
+      'invalid-url',
+      err instanceof Error ? err.message : 'Enter the URL of a supported Voucha page.',
+    )
+  }
   const identifier = encodeURIComponent(hostedUse.identifier)
   let targets: CopyrightNoticeResolvedTarget[]
   switch (hostedUse.kind) {
@@ -92,7 +79,7 @@ export async function resolveCopyrightNoticeTargets(
     case 'topic': {
       const { topic } = await clientApi.get<HostedTopicResponse>(`/api/v1/topics/${identifier}`)
       if (topic.topic_type !== hostedUse.topicType)
-        throw new Error('This topic URL is unavailable.')
+        throw new CopyrightTargetLookupError('not-found', 'This topic URL is unavailable.')
       targets = []
       if (topic.logo_image_placement) {
         targets.push({
@@ -144,7 +131,11 @@ export async function resolveCopyrightNoticeTargets(
       break
     }
   }
-  if (targets.length === 0) throw new Error('This hosted use does not have any available images.')
+  if (targets.length === 0)
+    throw new CopyrightTargetLookupError(
+      'no-images',
+      'This hosted use does not have any available images.',
+    )
   return targets
 }
 
