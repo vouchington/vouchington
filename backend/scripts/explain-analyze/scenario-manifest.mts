@@ -159,6 +159,7 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'copyright-agent-dispatch-form-effect-continuation',
   'copyright-agent-dispatch-form-effect-matching',
   'copyright-agent-dispatch-form-effect-matching-continuation',
+  'copyright-agent-dispatch-form-effect-dense',
   'copyright-unlinked-reply-edges-at-cap',
   'copyright-unlinked-ancestor-edges-at-cap',
   'copyright-late-hold-restrictions-at-cap',

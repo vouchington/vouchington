@@ -11,6 +11,10 @@ import { registerScenarioContract, type PlanExpectation } from '../plan-expectat
 import { runAndCapture } from '../run-support.mts'
 import { seedCopyrightEmailDispatch } from '../seed-data/copyright-email-dispatch.mts'
 import { seedCopyrightFormDispatch } from '../seed-data/copyright-form-dispatch.mts'
+import {
+  runCopyrightDenseFormEffectPage,
+  runCopyrightFormEffectPages,
+} from './copyright-form-effect-dispatch.mts'
 
 const pageSize = 100
 const operation = 'getPendingCopyrightAgentDispatches'
@@ -63,16 +67,12 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
   try {
     const form = await seedCopyrightFormDispatch(timestamp, 2 * pageSize + 1)
     try {
-      await write(`/* analyzeCopyrightEmailFormDispatch */
-        ANALYZE copyright_notice_email_intake_receipts, copyright_notice_email_intakes,
-          copyright_notice_email_intake_parses, copyright_notices, copyright_notice_submissions,
-          copyright_notice_form_intakes, copyright_notice_form_screening_attempts,
-          copyright_notice_form_screening_work_items, copyright_notice_form_screenings,
-          copyright_notice_targets, copyright_notice_target_images,
-          copyright_notice_delivery_work_items, copyright_notice_delivery_recipients`)
+      await analyzeCopyrightEmailFormDispatch()
       const pending = { email: email.pendingIds, ...form.pendingByStage }
       const seededRows = { ...email.seededRows, ...form.seededRows }
-      assert.equal(getCopyrightNoticesWorkLimit('agent_form_screening_inspected_row_cap'), 1_000)
+      const screeningCap = getCopyrightNoticesWorkLimit('agent_form_screening_inspected_row_cap')
+      assert.equal(screeningCap, 1_000)
+      const lastLiveScreeningId = form.intakeSubmissionIds[screeningCap - 1]!
       for (const kind of stageNames) {
         const { batchSize } = getCopyrightAgentDispatchLimits(kind)
         assert.equal(batchSize, pageSize)
@@ -113,7 +113,7 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
               assert.deepEqual(page.page_info, {
                 has_next_page: true,
                 start_cursor: expected.length > 0 ? encodeCursor({ id: expected[0]! }) : null,
-                end_cursor: encodeCursor({ id: expected.at(-1) ?? form.lastLiveScreeningId }),
+                end_cursor: encodeCursor({ id: expected.at(-1) ?? lastLiveScreeningId }),
               })
               cursor.after = page.page_info.end_cursor!
             },
@@ -124,7 +124,14 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
           )
         }
       }
-      await runFormEffectPages(form, seededRows)
+      await runCopyrightFormEffectPages(form, seededRows)
+      const dense = await seedCopyrightFormDispatch(timestamp + 2, 1_201, { effectsOnly: true })
+      try {
+        await analyzeCopyrightEmailFormDispatch()
+        await runCopyrightDenseFormEffectPage(dense, form.intakeSubmissionIds.at(-1)!)
+      } finally {
+        await dense.cleanup()
+      }
     } finally {
       await form.cleanup()
     }
@@ -133,76 +140,12 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
   }
 }
 
-async function runFormEffectPages(
-  form: Awaited<ReturnType<typeof seedCopyrightFormDispatch>>,
-  seededRows: Readonly<Record<string, number>>,
-) {
-  const kind = 'form-effect'
-  const { batchSize } = getCopyrightAgentDispatchLimits(kind)
-  assert.equal(batchSize, pageSize)
-  const cap = getCopyrightNoticesWorkLimit('agent_form_effect_inspected_row_cap')
-  assert.equal(cap, 1_000)
-  const pending = form.pendingByStage[kind]
-  const pages = [
-    { suffix: 'first', expected: [], endId: form.intakeSubmissionIds[cap - 1]!, deliveryRows: 0 },
-    {
-      suffix: 'continuation',
-      expected: [],
-      endId: form.intakeSubmissionIds[2 * cap - 1]!,
-      deliveryRows: 0,
-    },
-    {
-      suffix: 'matching',
-      expected: pending.slice(0, pageSize),
-      endId: pending[pageSize - 1]!,
-      deliveryRows: 201,
-    },
-    {
-      suffix: 'matching-continuation',
-      expected: pending.slice(pageSize, 2 * pageSize),
-      endId: pending[2 * pageSize - 1]!,
-      deliveryRows: 101,
-    },
-  ]
-  const formEffectOperation = 'getPendingCopyrightFormEffectDispatches'
-  for (const [index, { suffix, expected, endId, deliveryRows }] of pages.entries()) {
-    const after = index === 0 ? undefined : encodeCursor({ id: pages[index - 1]!.endId })
-    const scenario = `copyright-agent-dispatch-form-effect-${suffix}`
-    registerScenarioContract(scenario, {
-      seededRows,
-      expectations: [
-        { kind: 'queryBinds', token: 'LEAST' },
-        {
-          kind: 'usesIndexes',
-          indexes: ['uq_copyright_notice_form_intakes__submission_id'],
-          noSort: true,
-        },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_form_intakes', max: cap },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'copyright_notice_delivery_work_items',
-          max: deliveryRows,
-        },
-      ],
-    })
-    await runAndCapture(
-      scenario,
-      async () => {
-        const page = await getPendingCopyrightAgentDispatches({ kind, limit: batchSize, after })
-        assert.deepEqual(
-          page.results,
-          expected.map(submissionId => ({ kind, submissionId })),
-        )
-        const endCursor = encodeCursor({ id: endId })
-        assert.deepEqual(page.page_info, {
-          has_next_page: true,
-          start_cursor: expected.length === 0 ? null : encodeCursor({ id: expected[0]! }),
-          end_cursor: endCursor,
-        })
-      },
-      suffix,
-      formEffectOperation,
-      { exactCapturedNames: [formEffectOperation], useWallClock: true },
-    )
-  }
+async function analyzeCopyrightEmailFormDispatch() {
+  await write(`/* analyzeCopyrightEmailFormDispatch */
+    ANALYZE copyright_notice_email_intake_receipts, copyright_notice_email_intakes,
+      copyright_notice_email_intake_parses, copyright_notices, copyright_notice_submissions,
+      copyright_notice_form_intakes, copyright_notice_form_screening_attempts,
+      copyright_notice_form_screening_work_items, copyright_notice_form_screenings,
+      copyright_notice_targets, copyright_notice_target_images,
+      copyright_notice_delivery_work_items, copyright_notice_delivery_recipients`)
 }
