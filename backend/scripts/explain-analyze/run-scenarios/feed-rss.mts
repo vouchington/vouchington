@@ -11,6 +11,7 @@ import { getPostIds, getRssFeedItemFeedIds, searchRssFeedItems } from '../run-se
 
 export async function runFeedRssScenarios(): Promise<void> {
   // Settle heap visibility and index page density after the top-URL write fixture.
+  await write('/* prepareRssFeedPageUrlLookups */ REINDEX INDEX urls_pkey')
   await write(
     '/* vacuumRssFeedPageWorkload */ VACUUM (FREEZE, TRUNCATE OFF) rss_feed_items_default',
   )
