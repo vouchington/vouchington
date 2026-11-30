@@ -86,4 +86,56 @@ describe('urls and hostnames', () => {
     expect(await getUrlsByReferenceBatch(['not a url'])).toEqual([null])
     expect(await getUrlHostnamesByReferenceBatch(['not a hostname!'])).toEqual([null])
   })
+
+  it('prefers the stored http row for an http reference and falls back to https', async () => {
+    const httpOnly = await insertUrl()
+    const httpUrl = httpOnly.url.replace('https://', 'http://')
+    const httpOnlyId = await insertTestUrl({ url: httpUrl, hostnameId: httpOnly.hostnameId })
+    const httpsOnly = await insertUrl()
+    const both = await insertUrl()
+    const bothHttpId = await insertTestUrl({
+      url: both.url.replace('https://', 'http://'),
+      hostnameId: both.hostnameId,
+    })
+
+    expect(
+      await getUrlsByReferenceBatch([
+        httpUrl,
+        httpsOnly.url.replace('https://', 'http://'),
+        both.url.replace('https://', 'http://'),
+        both.url,
+      ]),
+    ).toEqual([{ id: httpOnlyId }, { id: httpsOnly.id }, { id: bothHttpId }, { id: both.id }])
+  })
+
+  it('does not resolve a private or blocked hostname by name, only by id', async () => {
+    const privateHostname = `private-${crypto.randomUUID().slice(0, 8)}.example.test`
+    const privateId = await upsertTestHostnameId(privateHostname, {}, 'private_email')
+
+    expect(await getUrlHostnamesByReferenceBatch([privateHostname, privateId])).toEqual([
+      null,
+      { id: privateId },
+    ])
+    await expect(
+      requireEntityIds([{ entityType: 'url_hostname', reference: privateHostname }]),
+    ).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('resolves an internationalized hostname and rejects ill-formed labels', async () => {
+    const label = crypto.randomUUID().slice(0, 8)
+    const unicodeHostname = `bücher-${label}.example.test`
+    const hostnameId = await upsertTestHostnameId(unicodeHostname)
+
+    expect(await getUrlHostnamesByReferenceBatch([unicodeHostname.toUpperCase()])).toEqual([
+      { id: hostnameId },
+    ])
+    expect(
+      await getUrlHostnamesByReferenceBatch([new URL(`https://${unicodeHostname}`).hostname]),
+    ).toEqual([{ id: hostnameId }])
+    for (const reference of ['example..test', '-bad.example.test', 'bad-.example.test']) {
+      await expect(
+        requireEntityIds([{ entityType: 'url_hostname', reference }]),
+      ).rejects.toMatchObject({ status: 422 })
+    }
+  })
 })

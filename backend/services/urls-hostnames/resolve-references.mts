@@ -1,10 +1,30 @@
 import { read } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
-import { isHostname } from '@ts-shared/utils/urls'
 
 export type UrlHostnameReference = { id: string }
 
-/** URL hostname id or hostname, in one statement. A value that is neither names nothing. */
+const HOSTNAME_LABEL = /^(?!-)[a-z0-9-]+(?<!-)$/
+
+/**
+ * The stored form of a hostname typed by a person: lower case, IDNs as punycode. Null when the
+ * value is not a bare hostname with well-formed labels.
+ */
+export function parseHostnameReference(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed || /[\s/?#@:\\]/.test(trimmed)) return null
+  try {
+    const { hostname } = new URL(`https://${trimmed}`)
+    return hostname.split('.').every(label => HOSTNAME_LABEL.test(label)) ? hostname : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * URL hostname id or hostname, in one statement. A value that is neither names nothing. A name
+ * only matches publicly introduced, unblocked hostnames, so a name cannot probe email-only or
+ * blocked domains.
+ */
 export async function getUrlHostnamesByReferenceBatch(
   references: readonly string[],
 ): Promise<Array<UrlHostnameReference | null>> {
@@ -17,8 +37,10 @@ export async function getUrlHostnamesByReferenceBatch(
     if (isUUID(trimmed)) {
       ids.push(trimmed)
       idOrders.push(order)
-    } else if (isHostname(trimmed.toLowerCase())) {
-      hostnames.push(trimmed.toLowerCase())
+    } else {
+      const hostname = parseHostnameReference(trimmed)
+      if (!hostname) continue
+      hostnames.push(hostname)
       hostnameOrders.push(order)
     }
   }
@@ -39,6 +61,7 @@ export async function getUrlHostnamesByReferenceBatch(
       SELECT uh.id, hostname_input.input_order
       FROM url_hostnames uh
       JOIN hostname_input ON uh.hostname = hostname_input.hostname
+      WHERE uh.publicly_introduced_at IS NOT NULL AND NOT uh.is_blocked
     )
     SELECT DISTINCT ON (input_order) id, input_order
     FROM hits

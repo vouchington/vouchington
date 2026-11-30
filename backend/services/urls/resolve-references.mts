@@ -14,6 +14,7 @@ export async function getUrlsByReferenceBatch(
   const idOrders: number[] = []
   const urls: string[] = []
   const urlOrders: number[] = []
+  const urlPriorities: number[] = []
   for (const [order, reference] of references.entries()) {
     const trimmed = reference.trim()
     if (isUUID(trimmed)) {
@@ -22,8 +23,15 @@ export async function getUrlsByReferenceBatch(
       continue
     }
     try {
-      urls.push(normalizeUrlForUrlTable(trimmed).toString())
-      urlOrders.push(order)
+      // The table keeps a few HTTP-only rows, so an http reference tries the stored form first
+      // and the HTTPS form second.
+      const stored = normalizeUrlForUrlTable(trimmed, { preserveHttp: true }).toString()
+      const forms = [stored, normalizeUrlForUrlTable(trimmed).toString()]
+      for (const [priority, url] of [...new Set(forms)].entries()) {
+        urls.push(url)
+        urlOrders.push(order)
+        urlPriorities.push(priority)
+      }
     } catch {
       // Not a URL, so it names nothing.
     }
@@ -35,21 +43,22 @@ export async function getUrlsByReferenceBatch(
       SELECT unnest($1::uuid[]) AS id, unnest($2::int[]) AS input_order
     ),
     url_input AS (
-      SELECT unnest($3::text[]) AS url, unnest($4::int[]) AS input_order
+      SELECT unnest($3::text[]) AS url, unnest($4::int[]) AS input_order,
+        unnest($5::int[]) AS priority
     ),
     hits AS (
-      SELECT u.id, id_input.input_order
+      SELECT u.id, id_input.input_order, 0 AS priority
       FROM urls u
       JOIN id_input ON u.id = id_input.id
       UNION ALL
-      SELECT u.id, url_input.input_order
+      SELECT u.id, url_input.input_order, url_input.priority
       FROM urls u
       JOIN url_input ON u.url = url_input.url
     )
     SELECT DISTINCT ON (input_order) id, input_order
     FROM hits
-    ORDER BY input_order, id`,
-    [ids, idOrders, urls, urlOrders],
+    ORDER BY input_order, priority, id`,
+    [ids, idOrders, urls, urlOrders, urlPriorities],
   )
   const byOrder = new Map(rows.map(row => [row.input_order, { id: row.id }]))
   return references.map((_reference, order) => byOrder.get(order) ?? null)

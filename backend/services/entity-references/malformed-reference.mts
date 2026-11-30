@@ -1,6 +1,6 @@
 import { isSlug, isUsername, isUUID, normalizeUrlForUrlTable } from '@modules/utils'
 import { validateRssFeedUrl } from '@services/rss-feeds/validate-rss-feed-url'
-import { isHostname } from '@ts-shared/utils/urls'
+import { parseHostnameReference } from '@services/urls-hostnames/resolve-references'
 
 /** Whether no identifier form of the type accepts the value, so it can never name an entity. */
 export function isMalformedReference(entityType: string, trimmed: string): boolean {
@@ -17,7 +17,7 @@ export function isMalformedReference(entityType: string, trimmed: string): boole
       return true
     }
   }
-  if (entityType === 'url_hostname') return !isHostname(trimmed.toLowerCase())
+  if (entityType === 'url_hostname') return parseHostnameReference(trimmed) === null
   // Every other type has no identifier but its id.
   return true
 }

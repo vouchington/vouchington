@@ -81,4 +81,13 @@ describe('bookmark routes - url and hostname identifiers', () => {
     await request.put('/api/v1/bookmarks/url_hostname/not%20a%20hostname/mute').expect(422)
     await request.put('/api/v1/bookmarks/url/not%20a%20url/save').expect(422)
   })
+
+  it('answers 404 for the name of a private hostname, as for an unknown one', async () => {
+    const hostname = `bookmark-private-${crypto.randomUUID().slice(0, 8)}.example.test`
+    const hostnameId = await upsertTestHostnameId(hostname, {}, 'private_email')
+    const request = await authenticatedRequest()
+
+    await request.get(`/api/v1/bookmarks/url_hostname/${hostname}`).expect(404)
+    await request.get(`/api/v1/bookmarks/url_hostname/${hostnameId}`).expect(200)
+  })
 })
