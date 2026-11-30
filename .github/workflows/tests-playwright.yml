@@ -222,7 +222,7 @@ jobs:
           overwrite: true
           name: playwright-timings-shard-${{ matrix.shard }}
           path: playwright-timings-report-${{ matrix.shard }}.json
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: ignore
       - name: Upload JUnit test results
         # Retain passing test counts for no-skip evidence as well as failures and retries.
