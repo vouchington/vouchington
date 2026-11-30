@@ -1,10 +1,13 @@
+import assert from 'node:assert/strict'
 import { afterAll, describe, expect, it } from 'vitest'
 import { onGracefulShutdown } from '../index.mts'
 import {
   getHistoryTablesWithoutMutationGuards,
+  getHistoryTablesWithoutRetentionComments,
   getHistoryActorContracts,
   getForeignKeysIntoRetiringHistory,
 } from '../../../test-helpers/data-stores/psql/schema-history-contracts.mts'
+import { historyTablesWithoutRetentionComments } from '../../../test-helpers/data-stores/psql/schema-history-retention-exceptions.mts'
 
 describe('history storage contracts', () => {
   afterAll(onGracefulShutdown)
@@ -12,6 +15,14 @@ describe('history storage contracts', () => {
   it('guards every current revision and change ledger against mutation', async () => {
     const rows = await getHistoryTablesWithoutMutationGuards()
     expect(rows).toEqual([])
+  })
+
+  it('documents a retention window and owner for every history table', async () => {
+    assert.deepEqual(
+      await getHistoryTablesWithoutRetentionComments(),
+      historyTablesWithoutRetentionComments.toSorted(),
+      'In COMMENT ON TABLE, add nonempty Retention window: and Retention owner: lines. Remove any resolved exception from schema-history-retention-exceptions.mts.',
+    )
   })
 
   it('retains change actors and erases only revision author links', async () => {
