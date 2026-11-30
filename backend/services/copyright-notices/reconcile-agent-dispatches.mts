@@ -9,6 +9,7 @@ import {
   buildPendingCopyrightAgentDispatchesQuery,
   buildPendingFormScreeningDispatchesQuery,
 } from './pending-agent-dispatches-query.mts'
+import { buildPendingCopyrightFormEffectDispatchesQuery } from './pending-form-effect-dispatches-query.mts'
 
 export type CopyrightAgentDispatch =
   | { kind: 'email'; intakeId: string }
@@ -29,23 +30,20 @@ type CopyrightAgentDispatchRow = {
 
 /**
  * Durable source-of-truth sweep for post-commit enqueue failures and exhausted queue retries, paged
- * by the dispatched intake or submission ID. An ID keyset skips no work because every row sharing
- * an ID is the same dispatch: a form submission is either unscreened or screened, and appeals are
- * never form submissions. An email that staff already decided needs no recommendation, so an
- * email decided while intake was paused is not sent to the model after the switch turns on.
+ * by the intake or submission ID within a stage. An email that staff already decided needs no
+ * recommendation, so an email decided while intake was paused is not sent to the model after the
+ * switch turns on.
  *
- * A form-screening page that reaches the inspection cap without a matching lookahead resumes
+ * A form dispatch page that reaches the inspection cap without a matching lookahead resumes
  * after the last inspected submission ID, even if the page has no dispatches. With a matching
  * lookahead, the next page resumes after the last returned submission ID to include the lookahead.
  */
-export async function getPendingCopyrightAgentDispatches(
-  options: {
-    after?: string
-    limit?: number
-    ids?: readonly string[]
-    kind?: CopyrightAgentDispatch['kind']
-  } = {},
-): Promise<CopyrightAgentDispatchPage> {
+export async function getPendingCopyrightAgentDispatches(options: {
+  after?: string
+  limit?: number
+  ids?: readonly string[]
+  kind: CopyrightAgentDispatch['kind']
+}): Promise<CopyrightAgentDispatchPage> {
   const limit = options.limit ?? 100
   assert(
     Number.isInteger(limit) && limit > 0 && limit <= 100,
@@ -59,18 +57,13 @@ export async function getPendingCopyrightAgentDispatches(
     'getPendingCopyrightAgentDispatches',
     options.ids === undefined ? sharedDbCursorScope(cursor?.id) : sharedDbIdsScope(options.ids),
   )
-  if (options.kind === 'form-screening') {
-    return getPendingFormScreeningDispatches(cursor?.id, options.ids, limit)
+  if (options.kind === 'form-screening' || options.kind === 'form-effect') {
+    return getPendingFormDispatches(options.kind, cursor?.id, options.ids, limit)
   }
   const query = buildPendingCopyrightAgentDispatchesQuery()
-  const filters = [
-    ...(options.kind ? [sql`kind = ${options.kind}`] : []),
-    ...(options.ids !== undefined ? [sql`id = ANY(${[...options.ids]}::uuid[])`] : []),
-    ...(cursor ? [sql`id > ${cursor.id}`] : []),
-  ]
-  filters.forEach((filter, index) => {
-    query.append(index === 0 ? sql`\n    WHERE ` : sql` AND `).append(filter)
-  })
+  query.append(sql`\n    WHERE kind = ${options.kind}`)
+  if (options.ids !== undefined) query.append(sql` AND id = ANY(${[...options.ids]}::uuid[])`)
+  if (cursor) query.append(sql` AND id > ${cursor.id}`)
   query.append(sql`\n    ORDER BY id LIMIT ${limit + 1}`)
   const { rows } = await read<CopyrightAgentDispatchRow>(query)
   const page = rows.slice(0, limit)
@@ -83,16 +76,21 @@ export async function getPendingCopyrightAgentDispatches(
   }
 }
 
-async function getPendingFormScreeningDispatches(
+async function getPendingFormDispatches(
+  kind: 'form-screening' | 'form-effect',
   after: string | undefined,
   ids: readonly string[] | undefined,
   limit: number,
 ): Promise<CopyrightAgentDispatchPage> {
+  const query =
+    kind === 'form-screening'
+      ? buildPendingFormScreeningDispatchesQuery(after, ids, limit)
+      : buildPendingCopyrightFormEffectDispatchesQuery(after, ids, limit)
   const { rows } = await read<{
     id: string
     is_pending: boolean | null
     reached_scan_cap: boolean
-  }>(buildPendingFormScreeningDispatchesQuery(after, ids, limit))
+  }>(query)
   const pending = rows.filter(row => row.is_pending)
   const page = pending.slice(0, limit)
   const tail = rows.at(-1)
@@ -104,7 +102,7 @@ async function getPendingFormScreeningDispatches(
   // With lookahead, resume after the last dispatch so the next page can return the lookahead.
   if (!hasLookahead && tail?.reached_scan_cap) pageInfo.end_cursor = encodeCursor({ id: tail.id })
   return {
-    results: page.map(({ id }) => ({ kind: 'form-screening', submissionId: id })),
+    results: page.map(({ id }) => ({ kind, submissionId: id })),
     page_info: pageInfo,
   }
 }

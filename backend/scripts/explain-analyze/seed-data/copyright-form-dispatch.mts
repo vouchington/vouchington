@@ -6,17 +6,23 @@ import { seedCopyrightFormDispatchEvidence } from './copyright-form-dispatch-evi
 
 const stageHistory = 1_000
 
-export async function seedCopyrightFormDispatch(timestamp: number, pendingCount: number) {
-  const perStage = stageHistory + pendingCount
-  const count = 2 * perStage
+export async function seedCopyrightFormDispatch(
+  timestamp: number,
+  pendingCount: number,
+  options: { effectsOnly?: boolean } = {},
+) {
+  const history = options.effectsOnly ? 0 : stageHistory
+  const screeningCount = options.effectsOnly ? 0 : history + pendingCount
+  const effectCount = history + pendingCount
+  const count = screeningCount + effectCount
   const ids = (group: number) =>
     Array.from({ length: count }, (_, i) => seedUuidAtTimestamp(timestamp, count * group + i))
   const notices = ids(0)
   const submissions = ids(1)
   const intakes = ids(2)
-  const screeningIntakes = intakes.slice(0, perStage)
-  const effectIntakes = intakes.slice(perStage)
-  const screenings = ids(3).slice(perStage)
+  const screeningIntakes = intakes.slice(0, screeningCount)
+  const effectIntakes = intakes.slice(screeningCount)
+  const screenings = ids(3).slice(screeningCount)
   const received = new Date(timestamp)
   await using query = await beginTransaction()
 
@@ -61,9 +67,9 @@ export async function seedCopyrightFormDispatch(timestamp: number, pendingCount:
          ELSE 'not_obviously_invalid'::copyright_notice_form_screening_recommendations END,
        'v1:synthetic-rationale', 'v1:synthetic-guidance'
      FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY AS input(id, intake_id, ordinality)`,
-    [screenings, effectIntakes, stageHistory],
+    [screenings, effectIntakes, history],
   )
-  assert.equal(results.rowCount, perStage)
+  assert.equal(results.rowCount, effectCount)
   const attempts = await query(
     `/* seedCopyrightFormDispatch:attempts */
      INSERT INTO copyright_notice_form_screening_attempts
@@ -76,7 +82,7 @@ export async function seedCopyrightFormDispatch(timestamp: number, pendingCount:
      SELECT intake_id, 1, CURRENT_TIMESTAMP - interval '1 hour', CURRENT_TIMESTAMP,
        CURRENT_TIMESTAMP, screening_id
        FROM unnest($3::uuid[], $4::uuid[]) AS finished(intake_id, screening_id)`,
-    [screeningIntakes, stageHistory, effectIntakes, screenings],
+    [screeningIntakes, history, effectIntakes, screenings],
   )
   assert.equal(attempts.rowCount, count)
   const leases = await query(
@@ -85,24 +91,24 @@ export async function seedCopyrightFormDispatch(timestamp: number, pendingCount:
      SET lease_token = uuidv7(), leased_at = CURRENT_TIMESTAMP,
        lease_expires_at = CURRENT_TIMESTAMP + interval '1 hour', attempt_count = 1
      WHERE copyright_notice_form_intake_id = ANY($1::uuid[])`,
-    [screeningIntakes.slice(0, stageHistory)],
+    [screeningIntakes.slice(0, history)],
   )
-  assert.equal(leases.rowCount, stageHistory)
+  assert.equal(leases.rowCount, history)
   await query.commit()
 
   return {
-    lastLiveScreeningId: submissions[stageHistory - 1]!,
+    intakeSubmissionIds: submissions,
     pendingByStage: {
-      'form-screening': submissions.slice(stageHistory, perStage),
-      'form-effect': submissions.slice(perStage + stageHistory),
+      'form-screening': submissions.slice(history, screeningCount),
+      'form-effect': submissions.slice(screeningCount + history),
     },
     seededRows: {
       copyright_notices: count,
       copyright_notice_submissions: count,
       copyright_notice_form_intakes: count,
       copyright_notice_form_screening_attempts: count,
-      copyright_notice_form_screening_work_items: perStage,
-      copyright_notice_form_screenings: perStage,
+      copyright_notice_form_screening_work_items: screeningCount,
+      copyright_notice_form_screenings: effectCount,
       copyright_notice_targets: count,
       copyright_notice_target_images: count,
       copyright_notice_correspondence_messages: count,

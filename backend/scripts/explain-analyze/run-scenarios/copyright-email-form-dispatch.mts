@@ -11,22 +11,20 @@ import { registerScenarioContract, type PlanExpectation } from '../plan-expectat
 import { runAndCapture } from '../run-support.mts'
 import { seedCopyrightEmailDispatch } from '../seed-data/copyright-email-dispatch.mts'
 import { seedCopyrightFormDispatch } from '../seed-data/copyright-form-dispatch.mts'
+import {
+  runCopyrightDenseFormEffectPage,
+  runCopyrightFormEffectPages,
+} from './copyright-form-effect-dispatch.mts'
 
 const pageSize = 100
 const operation = 'getPendingCopyrightAgentDispatches'
-const stageNames = ['email', 'form-screening', 'form-effect'] as const
+const stageNames = ['email', 'form-screening'] as const
 const stagePlanCaps = {
   email: [
     // Both plans scan retained intake and parse history. Tighten after #6619.
     { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 9_824 },
     { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_parses', max: 2_254 },
     { kind: 'maxInputRows', nodeType: 'Sort', max: 232 },
-  ],
-  'form-effect': [
-    // Both modes sort form and delivery work before applying the limit. Tighten after #6621.
-    { kind: 'maxProcessedRows', relation: 'copyright_notice_delivery_work_items', max: 2_408 },
-    { kind: 'maxProcessedRows', relation: 'copyright_notice_form_intakes', max: 2_405 },
-    { kind: 'maxInputRows', nodeType: 'Sort', max: 9_419 },
   ],
 } satisfies Record<Exclude<(typeof stageNames)[number], 'form-screening'>, PlanExpectation[]>
 
@@ -69,16 +67,12 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
   try {
     const form = await seedCopyrightFormDispatch(timestamp, 2 * pageSize + 1)
     try {
-      await write(`/* analyzeCopyrightEmailFormDispatch */
-        ANALYZE copyright_notice_email_intake_receipts, copyright_notice_email_intakes,
-          copyright_notice_email_intake_parses, copyright_notices, copyright_notice_submissions,
-          copyright_notice_form_intakes, copyright_notice_form_screening_attempts,
-          copyright_notice_form_screening_work_items, copyright_notice_form_screenings,
-          copyright_notice_targets, copyright_notice_target_images,
-          copyright_notice_delivery_work_items, copyright_notice_delivery_recipients`)
+      await analyzeCopyrightEmailFormDispatch()
       const pending = { email: email.pendingIds, ...form.pendingByStage }
       const seededRows = { ...email.seededRows, ...form.seededRows }
-      assert.equal(getCopyrightNoticesWorkLimit('agent_form_screening_inspected_row_cap'), 1_000)
+      const screeningCap = getCopyrightNoticesWorkLimit('agent_form_screening_inspected_row_cap')
+      assert.equal(screeningCap, 1_000)
+      const lastLiveScreeningId = form.intakeSubmissionIds[screeningCap - 1]!
       for (const kind of stageNames) {
         const { batchSize } = getCopyrightAgentDispatchLimits(kind)
         assert.equal(batchSize, pageSize)
@@ -119,7 +113,7 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
               assert.deepEqual(page.page_info, {
                 has_next_page: true,
                 start_cursor: expected.length > 0 ? encodeCursor({ id: expected[0]! }) : null,
-                end_cursor: encodeCursor({ id: expected.at(-1) ?? form.lastLiveScreeningId }),
+                end_cursor: encodeCursor({ id: expected.at(-1) ?? lastLiveScreeningId }),
               })
               cursor.after = page.page_info.end_cursor!
             },
@@ -130,10 +124,28 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
           )
         }
       }
+      await runCopyrightFormEffectPages(form, seededRows)
+      const dense = await seedCopyrightFormDispatch(timestamp + 2, 1_201, { effectsOnly: true })
+      try {
+        await analyzeCopyrightEmailFormDispatch()
+        await runCopyrightDenseFormEffectPage(dense, form.intakeSubmissionIds.at(-1)!)
+      } finally {
+        await dense.cleanup()
+      }
     } finally {
       await form.cleanup()
     }
   } finally {
     await email.cleanup()
   }
+}
+
+async function analyzeCopyrightEmailFormDispatch() {
+  await write(`/* analyzeCopyrightEmailFormDispatch */
+    ANALYZE copyright_notice_email_intake_receipts, copyright_notice_email_intakes,
+      copyright_notice_email_intake_parses, copyright_notices, copyright_notice_submissions,
+      copyright_notice_form_intakes, copyright_notice_form_screening_attempts,
+      copyright_notice_form_screening_work_items, copyright_notice_form_screenings,
+      copyright_notice_targets, copyright_notice_target_images,
+      copyright_notice_delivery_work_items, copyright_notice_delivery_recipients`)
 }
