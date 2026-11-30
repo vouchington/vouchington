@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { buildMonthlyPartitionName } from '@vouchington/postgres/partitions'
 import {
   createTestUser,
   insertTestPost,
@@ -6,7 +7,10 @@ import {
   insertTestTopic,
 } from '@voucha/test-helpers'
 import { acquireTestModerationTransparencyDateReservation } from '@voucha/test-helpers/entities/moderation-transparency-date-reservation'
-import { resolveTestRetentionDispute } from '@voucha/test-helpers/entities/moderation-retention'
+import {
+  resolveTestRetentionDispute,
+  testModerationRetentionWrite,
+} from '@voucha/test-helpers/entities/moderation-retention'
 import { insertTestReviewDispute } from '@voucha/test-helpers/entities/review-disputes'
 import {
   createTestReviewDisputeHistoryMonth,
@@ -17,6 +21,11 @@ import {
   releasePreservationHoldForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { cleanupPartitions } from './monthly-partitions.mts'
+import { reviewDisputeHistoryDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
+import {
+  getMonthlyPartitionUpperBound,
+  getPartitionDropStatusRefusals,
+} from './partition-drop-guard.mts'
 
 const table = 'review_dispute_lifecycle_changes'
 
@@ -49,6 +58,26 @@ describe('review dispute history partition retirement', () => {
       lifecycleCreatedAt: eventDate,
     })
     const eligibleAt = new Date(Date.UTC(eventDate.getUTCFullYear() + 3, 1, 1))
+    const partition = buildMonthlyPartitionName(
+      table,
+      eventDate.getUTCFullYear(),
+      eventDate.getUTCMonth() + 1,
+    )
+    const candidate = {
+      table,
+      partition,
+      upperBound: getMonthlyPartitionUpperBound(table, partition),
+    }
+    const status = async () => {
+      const refusals = await getPartitionDropStatusRefusals(
+        testModerationRetentionWrite,
+        [candidate],
+        { [table]: reviewDisputeHistoryDropPolicy(36) },
+        eligibleAt,
+        1,
+      )
+      return refusals.get(partition)
+    }
     const retire = (date: Date, months = 36) =>
       cleanupPartitions(date, {
         feedbackBatchSize: 1,
@@ -63,16 +92,19 @@ describe('review dispute history partition retirement', () => {
     await expect(retire(eligibleAt, 37)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'inside-retention' }],
     })
+    await expect(status()).resolves.toBe('in-flight')
     await expect(retire(eligibleAt)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'in-flight' }],
     })
     await resolveTestRetentionDispute(disputeId, eventDate)
     const holdId = await insertPreservationHoldForTest(author.id, claimant.id)
+    await expect(status()).resolves.toBe('legal-hold')
     await expect(retire(eligibleAt)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
     })
     await expect(readTestReviewDisputeHistory(disputeId)).resolves.toEqual(history)
     await releasePreservationHoldForTest(holdId, claimant.id)
+    await expect(status()).resolves.toBeNull()
     await expect(retire(eligibleAt)).resolves.toMatchObject({
       outcomes: [{ outcome: 'dropped' }],
     })
