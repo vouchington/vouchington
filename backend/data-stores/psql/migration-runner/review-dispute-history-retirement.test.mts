@@ -97,11 +97,12 @@ describe('review dispute history partition retirement', () => {
       outcomes: [{ outcome: 'refused', reason: 'in-flight' }],
     })
     await resolveTestRetentionDispute(disputeId, eventDate)
+    await expect(status()).resolves.toBeNull()
     const holdId = await insertPreservationHoldForTest(author.id, claimant.id)
-    await expect(status()).resolves.toBe('legal-hold')
     await expect(retire(eligibleAt)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
     })
+    await expect(status()).resolves.toBe('legal-hold')
     await expect(readTestReviewDisputeHistory(disputeId)).resolves.toEqual(history)
     await releasePreservationHoldForTest(holdId, claimant.id)
     await expect(status()).resolves.toBeNull()
