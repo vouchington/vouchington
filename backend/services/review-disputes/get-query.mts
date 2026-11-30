@@ -15,6 +15,7 @@ export const DISPUTE_SELECT = sql`
   rd.approved_at, rd.approved_by_id, rd.sent_at, rd.resolved_at, rd.resolved_by_id,
   rd.resolution_action, rd.updated_at,
   (
+    -- cross-partition: the latest retained event for this dispute can be in any event-ID range
     SELECT change.id FROM review_dispute_lifecycle_changes change
     WHERE change.review_dispute_id = rd.id
     ORDER BY change.id DESC LIMIT 1

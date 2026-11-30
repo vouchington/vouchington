@@ -70,6 +70,7 @@ export const RETAINED_USER_REFERENCES = [
   ['moderation_appeal_lifecycle_changes', 'changed_by_id'],
   ['moderation_appeals', 'original_decided_by_id'],
   ['review_dispute_lifecycle_changes', 'changed_by_id'],
+  ['review_disputes', 'post_author_user_id'],
   ['rss_feed_setting_changes', 'changed_by_id'],
   ['mcp_call_audit_events', 'actor_user_id'],
   ['moderator_actions', 'actor_user_id'],

@@ -3,14 +3,19 @@ import { read, write } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { cleanupReviewDisputeResolutionRuns } from '@services/data-retention/cleanup-ai-rerun-outcomes'
 import { getRetentionCutoffDate } from '@services/data-retention/cleanup-options'
-import { getReviewDisputeByIdFromPrimary } from '@services/review-disputes'
+import { getReviewDisputeByIdFromPrimary, listDisputesForPost } from '@services/review-disputes'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 const COHORT_SIZE = 1_000
 const PAGE_SIZE = 10
+const OTHER_DISPUTE_COUNT = 30
 const RELATION = 'review_dispute_resolution_runs'
+const LIFECYCLE_HISTORY = 'review_dispute_lifecycle_changes'
+const LATEST_EVENT_LOOKUP = {
+  [LIFECYCLE_HISTORY]: 'The latest retained event is sought by dispute ID across event-ID ranges.',
+}
 
 /** Old terminal dispute runs page by id; a page must not walk the whole old cohort. */
 export async function runReviewDisputeRetentionScenario(): Promise<void> {
@@ -104,9 +109,10 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
   )
   const scenario = 'review-dispute-current-lifecycle-change'
   registerScenarioContract(scenario, {
+    crossPartition: LATEST_EVENT_LOOKUP,
     expectations: [
-      { kind: 'usesIndexes', indexes: ['idx_review_dispute_lifecycle_changes__dispute_created'] },
-      { kind: 'maxProcessedRows', relation: 'review_dispute_lifecycle_changes', max: 1 },
+      { kind: 'noSeqScan', relation: LIFECYCLE_HISTORY },
+      { kind: 'maxProcessedRows', relation: LIFECYCLE_HISTORY, max: 1 },
     ],
   })
   await runAndCapture(
@@ -118,6 +124,26 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
     undefined,
     'getReviewDisputeById',
   )
+  const listScenario = 'review-dispute-post-lifecycle-changes'
+  registerScenarioContract(listScenario, {
+    crossPartition: LATEST_EVENT_LOOKUP,
+    expectations: [
+      { kind: 'noSeqScan', relation: LIFECYCLE_HISTORY },
+      {
+        kind: 'maxProcessedRows',
+        relation: LIFECYCLE_HISTORY,
+        max: OTHER_DISPUTE_COUNT + 1,
+      },
+    ],
+  })
+  await runAndCapture(listScenario, async () => {
+    const disputes = await listDisputesForPost(seedUuid(20, '05'))
+    assert.equal(disputes.length, OTHER_DISPUTE_COUNT + 1)
+    assert.equal(
+      disputes.find(dispute => dispute.id === disputeId)?.latest_lifecycle_change_id,
+      rows[0]!.id,
+    )
+  })
 }
 
 async function seedDisputeLifecycleNoise(disputeId: string): Promise<string[]> {
@@ -130,7 +156,7 @@ async function seedDisputeLifecycleNoise(disputeId: string): Promise<string[]> {
        )
        SELECT post_id, topic_id, disputed_rating, disputant_user_id, 'other', 'EXPLAIN noise',
          now(), 'dismiss'
-       FROM review_disputes CROSS JOIN generate_series(1, 30)
+       FROM review_disputes CROSS JOIN generate_series(1, $2::int)
        WHERE id = $1::uuid
        RETURNING id
      ), other_history AS (
@@ -138,7 +164,7 @@ async function seedDisputeLifecycleNoise(disputeId: string): Promise<string[]> {
        SELECT id, 'edit' FROM other_disputes CROSS JOIN generate_series(1, 100)
      )
      SELECT id FROM other_disputes`,
-    [disputeId],
+    [disputeId, OTHER_DISPUTE_COUNT],
   )
   return rows.map(row => row.id)
 }

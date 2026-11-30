@@ -11,10 +11,18 @@ import {
   getPartitionStatusProbeLimit,
 } from '@services/data-retention/config'
 import {
+  getReviewDisputeHistoryRetentionMonths,
+  reviewDisputeHistoryRetentionConfig,
+} from '@services/data-retention/review-dispute-history-config'
+import {
   CLASSIFIER_RESULT_PARTITION_TABLES,
   USER_DATA_REQUEST_PARTITION_TABLES,
 } from '@data-stores/psql/config-driven/utils/partition-config'
-import { PARTITION_DROP_POLICIES } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
+import {
+  PARTITION_DROP_POLICIES,
+  REVIEW_DISPUTE_HISTORY,
+  reviewDisputeHistoryDropPolicy,
+} from '@data-stores/psql/config-driven/utils/partition-drop-policies'
 import { classifierRangeFromChild } from '@data-stores/psql/migration-runner/classifier-partition-range'
 import {
   getMonthlyPartitionUpperBound,
@@ -25,7 +33,10 @@ import {
 export type PartitionStatus = PlatformPartitionStatus<PartitionDropStatusReason>
 
 export async function getPartitionStatus(): Promise<PartitionStatus> {
-  await dataRetentionConfig.waitForInitialization()
+  await Promise.all([
+    dataRetentionConfig.waitForInitialization(),
+    reviewDisputeHistoryRetentionConfig.waitForInitialization(),
+  ])
   const referenceDate = new Date()
   try {
     return await getPlatformPartitionStatus<PartitionDropStatusReason>({
@@ -55,6 +66,9 @@ async function resolveDropRefusals(rows: readonly PartitionStatusRow[], referenc
     }
   })
   const policies = { ...PARTITION_DROP_POLICIES }
+  policies[REVIEW_DISPUTE_HISTORY] = reviewDisputeHistoryDropPolicy(
+    getReviewDisputeHistoryRetentionMonths(),
+  )
   for (const table of CLASSIFIER_RESULT_PARTITION_TABLES) {
     policies[table] = { minimumRetentionDays: getClassifierRetentionDays() }
   }

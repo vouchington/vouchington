@@ -60,12 +60,17 @@ export async function guardAndRetireMonthlyPartition(
   await transaction(
     `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE${historyLockNowait}`,
   )
-  if (policy?.legalHoldAccountColumn || policy?.copyrightHistory) {
+  // Review-dispute retirement already locks retained identities, which every new account hold references.
+  if (
+    policy?.copyrightHistory ||
+    (policy?.legalHoldAccountColumn && !policy.reviewDisputeHistory)
+  ) {
     // Refuse immediately if a hold writer is active while we own the history locks.
     await transaction(
       '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
     )
   }
+  // Recheck holds after locking the history so this transaction sees holds added since status was read.
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
   if (reason) return reason
   if (candidate.table === 'post_clearance_changes') {

@@ -7,6 +7,7 @@ import {
   updateTestPostReviewRating,
 } from '@voucha/test-helpers'
 import { markTestPostDeletedBy } from '@voucha/test-helpers/entities/posts-deletion'
+import { readTestReviewDisputeHistory } from '@voucha/test-helpers/entities/review-dispute-history-retention'
 import { withReviewDisputeReadInterleavingForTest } from '@voucha/test-helpers/review-dispute-filing-transaction'
 import type { PrivateUser } from '@services/users/types'
 import { createTopicClaim } from '@services/topic-claims/create'
@@ -86,12 +87,17 @@ describe('createReviewDispute', () => {
       reason: 'defamatory',
       claim_text: 'Initial claim.',
     })
-    await createReviewDispute(claimant, input)
+    const first = await createReviewDispute(claimant, input)
     const { dispute, isDuplicate } = await createReviewDispute(claimant, {
       ...input,
       claimText: 'Updated claim.',
     })
     expect(isDuplicate).toBe(true)
+    expect(first.dispute.latest_lifecycle_change_id).toEqual(expect.any(String))
+    expect(dispute.latest_lifecycle_change_id).toBe(first.dispute.latest_lifecycle_change_id)
+    await expect(readTestReviewDisputeHistory(dispute.id)).resolves.toEqual([
+      first.dispute.latest_lifecycle_change_id,
+    ])
     expect(dispute.post_content).toMatchObject({ text: expect.any(String) })
   })
 

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { partitionCleanupConfig } from '@queues/psql/config'
+import { reviewDisputeHistoryRetentionConfig } from '@services/data-retention/review-dispute-history-config'
 import { psql } from '@queues/psql/queues'
 import type { cleanupPartitions as cleanupPartitionsService } from '@data-stores/psql/migration-runner/monthly-partitions'
 import processPsql from '../processors.mts'
@@ -94,6 +95,11 @@ describe('monthly partition cleanup continuation', () => {
       max_partitions_per_run: 1,
     })
     onTestFinished(restore)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(reviewDisputeHistoryRetentionConfig, {
+        review_dispute_lifecycle_retention_months: 42,
+      }),
+    )
     const after = { priority: 2, partition: 'topic_revisions__p_2025_09' }
     const next = { priority: 2, partition: 'topic_revisions__p_2025_10' }
     const cleanup = vi
@@ -118,6 +124,7 @@ describe('monthly partition cleanup continuation', () => {
       feedbackBatchSize: expect.any(Number),
       limit: 1,
       after,
+      reviewDisputeRetentionMonths: 42,
     })
     expect((await psql.getJob(continuationJobId(continuation.rootJobId, 2)))?.data).toEqual({
       partitionContinuation: { ...continuation, step: 2, after: next },

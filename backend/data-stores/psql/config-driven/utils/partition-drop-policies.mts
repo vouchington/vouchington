@@ -19,6 +19,8 @@ export type PartitionDropPolicy = {
   legalBasis?: string
   /** A partition-column FK to the held account's retained user identity. */
   legalHoldAccountColumn?: string
+  /** Review dispute evidence is also protected by a party's hold or a proceeding on the post. */
+  reviewDisputeHistory?: true
   /** History row is preserved by a legal hold on a copyright case party or review account. */
   copyrightHistory?: true
   /** Referenced tables whose FK teardown locks precede the history parent lock. */
@@ -30,6 +32,9 @@ export type PartitionDropPolicy = {
 }
 
 type PolicyEntry = [string, PartitionDropPolicy]
+
+export const REVIEW_DISPUTE_HISTORY = 'review_dispute_lifecycle_changes'
+export const REVIEW_DISPUTE_HISTORY_RETENTION = { minimum: 6, default: 36, maximum: 120 } as const
 
 const NULL_MINIMUM_POLICIES: PolicyEntry[] = [
   ...POST_PARTITION_TABLES,
@@ -167,4 +172,22 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
     },
   ],
   ...TRANSITION_HISTORY_POLICIES,
+  [
+    REVIEW_DISPUTE_HISTORY,
+    {
+      minimumRetentionDays: null,
+      legalBasis: 'EU Regulation 2022/2065 Article 20(1)–(2)',
+      legalHoldAccountColumn: 'changed_by_id',
+      reviewDisputeHistory: true,
+      retirementReferenceTables: ['review_disputes', 'retained_user_identities'],
+    },
+  ],
 ])
+
+export function reviewDisputeHistoryDropPolicy(months: number | undefined): PartitionDropPolicy {
+  const policy = PARTITION_DROP_POLICIES[REVIEW_DISPUTE_HISTORY]!
+  const { minimum, maximum } = REVIEW_DISPUTE_HISTORY_RETENTION
+  if (months === undefined || !Number.isSafeInteger(months) || months < minimum || months > maximum)
+    return policy
+  return { ...policy, minimumRetentionMonths: months }
+}

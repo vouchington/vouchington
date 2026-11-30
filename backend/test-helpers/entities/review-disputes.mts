@@ -16,10 +16,15 @@ export async function insertTestReviewDispute(input: {
   reason?: ReviewDisputeReason
   claimText?: string
   createdAt?: Date
+  lifecycleCreatedAt?: Date
+  recordLifecycle?: boolean
 }): Promise<string> {
   const reason = input.reason ?? 'other'
   const claimText = input.claimText ?? 'Test review dispute fixture.'
   const fixtureId = input.createdAt ? uuidv7({ msecs: input.createdAt.getTime() }) : null
+  const eventId = input.lifecycleCreatedAt
+    ? uuidv7({ msecs: input.lifecycleCreatedAt.getTime() })
+    : null
   const { rows } = await write<{ id: string }>(sql`/* insertTestReviewDispute */
     WITH ids AS (
       SELECT COALESCE(${fixtureId}::uuid, uuidv7()) AS dispute_id
@@ -44,14 +49,16 @@ export async function insertTestReviewDispute(input: {
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        review_dispute_id, change_type, changed_by_id, metadata
+        id, review_dispute_id, change_type, changed_by_id, metadata
       )
       SELECT
+        COALESCE(${eventId}::uuid, uuidv7()),
         inserted_dispute.id,
         'create',
         ${input.disputantUserId},
         '{}'::jsonb
       FROM inserted_dispute
+      WHERE ${input.recordLifecycle ?? true}
     )
     SELECT id FROM inserted_dispute
   `)

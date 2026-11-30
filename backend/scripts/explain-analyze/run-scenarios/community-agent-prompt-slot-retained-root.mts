@@ -22,6 +22,7 @@ const HISTORICAL_USER_REFERENCE_PARENTS = [
   'copyright_repeat_infringer_reviews',
   'post_clearance_changes',
   'community_post_review_changes',
+  'review_dispute_lifecycle_changes',
 ] as const
 
 /** Captures the real root DELETE, including the new retained slot-count reference probe. */

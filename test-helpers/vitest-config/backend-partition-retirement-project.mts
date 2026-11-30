@@ -17,6 +17,7 @@ export const backendPartitionRetirementProjects: TestProjectConfiguration[] = [
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       include: [
         'backend/data-stores/psql/migration-runner/guard-and-retire-monthly-partition.test.mts',
+        'backend/data-stores/psql/migration-runner/review-dispute-history-retirement.test.mts',
       ],
       exclude: ['**/node_modules/**', '**/.git/**'],
     },

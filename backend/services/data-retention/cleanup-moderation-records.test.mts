@@ -75,6 +75,7 @@ describe('moderation record retention', () => {
       postId,
       topicId,
       disputantUserId: appellant.id,
+      recordLifecycle: false,
     })
     await resolveTestRetentionDispute(disputeId, expiredAt)
 
