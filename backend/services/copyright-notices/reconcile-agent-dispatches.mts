@@ -9,7 +9,12 @@ import {
   buildPendingCopyrightAgentDispatchesQuery,
   buildPendingFormScreeningDispatchesQuery,
 } from './pending-agent-dispatches-query.mts'
+import { buildPendingCopyrightEmailDispatchWalk } from './pending-email-dispatch-walk.mts'
 import { buildPendingCopyrightFormEffectDispatchesQuery } from './pending-form-effect-dispatches-query.mts'
+import {
+  copyrightNoticesAdditionalMaxValues,
+  getCopyrightNoticesWorkLimit,
+} from './work-limits.mts'
 
 export type CopyrightAgentDispatch =
   | { kind: 'email'; intakeId: string }
@@ -29,14 +34,14 @@ type CopyrightAgentDispatchRow = {
 }
 
 /**
- * Durable source-of-truth sweep for post-commit enqueue failures and exhausted queue retries, paged
- * by the intake or submission ID within a stage. An email that staff already decided needs no
- * recommendation, so an email decided while intake was paused is not sent to the model after the
- * switch turns on.
+ * Durable sweep for post-commit enqueue failures and exhausted queue retries, ordered by intake
+ * or submission ID within a stage. Staff decisions make email recommendations unnecessary,
+ * including decisions made while intake was paused.
  *
- * A form dispatch page that reaches the inspection cap without a matching lookahead resumes
- * after the last inspected submission ID, even if the page has no dispatches. With a matching
- * lookahead, the next page resumes after the last returned submission ID to include the lookahead.
+ * The scheduled email and form dispatch walks can return an empty page with `has_next_page`.
+ * At the inspection cap without an eligible lookahead, `end_cursor` encodes the last inspected
+ * intake or submission ID. With an eligible lookahead, the cursor encodes the last returned ID
+ * so the next page can include the lookahead.
  */
 export async function getPendingCopyrightAgentDispatches(options: {
   after?: string
@@ -59,6 +64,9 @@ export async function getPendingCopyrightAgentDispatches(options: {
   )
   if (options.kind === 'form-screening' || options.kind === 'form-effect') {
     return getPendingFormDispatches(options.kind, cursor?.id, options.ids, limit)
+  }
+  if (options.kind === 'email' && options.ids === undefined) {
+    return walkPendingCopyrightEmailDispatches(cursor?.id, limit)
   }
   const query = buildPendingCopyrightAgentDispatchesQuery()
   query.append(sql`\n    WHERE kind = ${options.kind}`)
@@ -103,6 +111,33 @@ async function getPendingFormDispatches(
   if (!hasLookahead && tail?.reached_scan_cap) pageInfo.end_cursor = encodeCursor({ id: tail.id })
   return {
     results: page.map(({ id }) => ({ kind, submissionId: id })),
+    page_info: pageInfo,
+  }
+}
+
+async function walkPendingCopyrightEmailDispatches(
+  after: string | undefined,
+  limit: number,
+): Promise<CopyrightAgentDispatchPage> {
+  const inspectedRowCap = getCopyrightNoticesWorkLimit('agent_email_inspected_row_cap')
+  const query = buildPendingCopyrightEmailDispatchWalk(
+    after,
+    inspectedRowCap,
+    copyrightNoticesAdditionalMaxValues.agent_email_inspected_row_cap,
+  )
+  const { rows } = await read<{ id: string; eligible: boolean }>(query)
+  const eligible = rows.filter(row => row.eligible)
+  const page = eligible.slice(0, limit)
+  const hasLookahead = eligible.length > limit
+  const scanTail = rows.length === inspectedRowCap ? rows.at(-1) : undefined
+  const pageInfo = buildPageInfo(page, {
+    hasNextPage: hasLookahead || scanTail !== undefined,
+    getCursor: row => ({ id: row.id }),
+  })
+  // A lookahead stays reachable. A short or empty window resumes after its last inspected ID.
+  if (!hasLookahead && scanTail) pageInfo.end_cursor = encodeCursor({ id: scanTail.id })
+  return {
+    results: page.map(({ id }) => ({ kind: 'email', intakeId: id })),
     page_info: pageInfo,
   }
 }

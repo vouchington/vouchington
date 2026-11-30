@@ -8,9 +8,15 @@ import {
   COPYRIGHT_AGENT_DISPATCH_JOBS,
   type CopyrightAgentDispatchStage,
 } from '../queues/ai-agents/enqueues/copyright-agent-dispatch-stages.mts'
-import { createCopyrightAppeal } from '../services/copyright-notices/index.mts'
+import {
+  createCopyrightAppeal,
+  recordCopyrightEmailParse,
+} from '../services/copyright-notices/index.mts'
 import { createTestUser } from './index.mts'
-import { createParsedCopyrightEmailIntake } from './copyright-email-intake-fixtures.mts'
+import {
+  createParsedCopyrightEmailIntake,
+  createUnparsedCopyrightEmailIntake,
+} from './copyright-email-intake-fixtures.mts'
 import { readAllQueueJobs } from './queue-jobs.mts'
 import { getCopyrightNoticePrivateAggregate } from './services/copyright-notices/private-aggregate.mts'
 import {
@@ -49,6 +55,12 @@ export async function removeTrackedJob(id: string) {
 
 export async function pendingEmail() {
   const intake = await createParsedCopyrightEmailIntake()
+  return intake.id
+}
+
+export async function failedEmail() {
+  const intake = await createUnparsedCopyrightEmailIntake()
+  await recordCopyrightEmailParse(intake, { status: 'failed', error: 'Malformed MIME' })
   return intake.id
 }
 

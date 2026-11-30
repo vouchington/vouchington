@@ -9,6 +9,7 @@ const additionalDefaults = {
   delivery_lease_minutes: 15,
   screening_lease_minutes: 15,
   form_screening_risk_notes_max: COPYRIGHT_FORM_RISK_NOTES_MAX,
+  agent_email_inspected_row_cap: 1000,
   agent_form_screening_inspected_row_cap: 1_000,
   agent_form_effect_inspected_row_cap: 1_000,
 }
@@ -19,6 +20,7 @@ export const copyrightNoticesAdditionalMaxValues = {
   agent_form_screening_inspected_row_cap: 1_000,
   association_search_candidate_rows: 1000,
   agent_form_effect_inspected_row_cap: 1_000,
+  agent_email_inspected_row_cap: 1000,
 }
 
 export const copyrightSweepConfig = new DynamicConfig({
@@ -45,6 +47,7 @@ export const copyrightSweepConfig = new DynamicConfig({
     actions_batch_size: 'number',
     actions_max_batches_per_run: 'number',
     agent_email_batch_size: 'number',
+    agent_email_inspected_row_cap: 'number',
     agent_email_max_batches_per_run: 'number',
     agent_form_screening_batch_size: 'number',
     agent_form_screening_max_batches_per_run: 'number',

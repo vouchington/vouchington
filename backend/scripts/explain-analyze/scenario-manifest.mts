@@ -152,6 +152,7 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'copyright-staff-case-queue-continuation',
   'copyright-agent-dispatch-email-first',
   'copyright-agent-dispatch-email-continuation',
+  'copyright-agent-dispatch-email-pending-continuation',
   'copyright-agent-dispatch-form-screening-first',
   'copyright-agent-dispatch-form-screening-after-live-leases',
   'copyright-agent-dispatch-form-screening-continuation',
