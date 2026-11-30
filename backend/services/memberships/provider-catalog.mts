@@ -7,12 +7,6 @@ import type { MembershipBillingInterval, MembershipPlanSlug } from './types.mts'
 import type { MembershipPurchaseProvider } from './purchase-intents.mts'
 import { membershipAdditionalWorkMaxValues } from './work-limits.mts'
 
-// Match the PostgreSQL enum order in the membership lifecycle migration.
-const CATALOG_PLAN_ORDER = { plus: 0, pro: 1 } satisfies Record<MembershipPlanSlug, number>
-const CATALOG_INTERVAL_ORDER = { monthly: 0, yearly: 1 } satisfies Record<
-  MembershipBillingInterval,
-  number
->
 const CATALOG_PROVIDERS = ['stripe', 'apple_app_store', 'google_play', 'microsoft_store'] as const
 
 type MembershipCatalogProviderReference = {
@@ -37,7 +31,6 @@ type CatalogRow = {
   id: string
   plan: MembershipPlanSlug
   interval: MembershipBillingInterval
-  mapping_id: string | null
   provider: MembershipPurchaseProvider | null
   environment: 'test' | 'production' | null
   application_id: string | null
@@ -51,28 +44,29 @@ type CatalogRow = {
 
 export async function getActiveMembershipCatalogFromPrimary(): Promise<MembershipCatalogProduct[]> {
   const [stripe, apple, google, microsoft] = CATALOG_PROVIDERS.map(getMembershipProviderContext)
-  const catalogRowLimit =
-    4 * CATALOG_PROVIDERS.length * membershipAdditionalWorkMaxValues.active_provider_mappings
-  // The LIMIT derived from active_provider_mappings caps materialized output. The Sort reads
-  // every active mapping in the selected contexts. Stripe's per-context, per-product cap
-  // bounds its reads.
+  const mappingLimit = membershipAdditionalWorkMaxValues.active_provider_mappings
+  // The partial index serves the newest-first LIMIT for each selected context and active product.
   const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
-    WITH active_products AS MATERIALIZED (
-      SELECT id, plan, billing_interval
-      FROM membership_products
-      WHERE retired_at IS NULL
-    ),
-    selected_mappings AS MATERIALIZED (
-      SELECT active_product.id, active_product.plan, active_product.billing_interval AS interval,
-        mapping.id AS mapping_id, context.provider, context.environment, context.application_id,
+    SELECT product.id, product.plan, product.billing_interval AS interval,
+      selected.provider, selected.environment, selected.application_id,
+      selected.provider_product_id, selected.base_plan_id, selected.offer_id, selected.sku_id,
+      selected.price_minor_units, selected.currency_code
+    FROM membership_products product
+    LEFT JOIN LATERAL (
+      SELECT mapping.id AS mapping_id, context.provider, context.environment, context.application_id,
         mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id, mapping.sku_id,
         mapping.price_minor_units, mapping.currency_code
       FROM membership_provider_contexts context
-      INNER JOIN membership_provider_products mapping
-        ON mapping.membership_provider_context_id = context.id
+      INNER JOIN LATERAL (
+        SELECT mapping.id, mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id,
+          mapping.sku_id, mapping.price_minor_units, mapping.currency_code
+        FROM membership_provider_products mapping
+        WHERE mapping.membership_provider_context_id = context.id
+          AND mapping.membership_product_id = product.id
           AND mapping.retired_at IS NULL
-      INNER JOIN active_products active_product
-        ON active_product.id = mapping.membership_product_id
+        ORDER BY mapping.id DESC
+        LIMIT ${mappingLimit}
+      ) mapping ON TRUE
       WHERE (context.provider = 'stripe' AND context.environment = ${stripe!.environment}
           AND context.application_id = ${stripe!.applicationId})
         OR (context.provider = 'apple_app_store' AND context.environment = ${apple!.environment}
@@ -81,40 +75,12 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
           AND context.application_id = ${google!.applicationId})
         OR (context.provider = 'microsoft_store' AND context.environment = ${microsoft!.environment}
           AND context.application_id = ${microsoft!.applicationId})
-      ORDER BY active_product.plan, active_product.billing_interval, context.provider,
-        context.application_id, mapping.id DESC
-      LIMIT ${catalogRowLimit}
-    )
-    SELECT product.id, product.plan, product.billing_interval AS interval,
-      NULL::UUID AS mapping_id,
-      NULL::membership_provider_kinds AS provider,
-      NULL::membership_provider_environments AS environment,
-      NULL::TEXT AS application_id,
-      NULL::TEXT AS provider_product_id,
-      NULL::TEXT AS base_plan_id,
-      NULL::TEXT AS offer_id,
-      NULL::TEXT AS sku_id,
-      NULL::BIGINT AS price_minor_units,
-      NULL::currency_codes AS currency_code
-    FROM active_products product
-    UNION ALL
-    SELECT id, plan, interval, mapping_id,
-      provider, environment, application_id,
-      provider_product_id, base_plan_id, offer_id, sku_id,
-      price_minor_units, currency_code
-    FROM selected_mappings`)
+    ) selected ON TRUE
+    WHERE product.retired_at IS NULL
+    ORDER BY product.plan, product.billing_interval, selected.provider, selected.application_id,
+      selected.mapping_id DESC`)
   const products = new Map<string, MembershipCatalogProduct>()
-  const orderedRows = rows.toSorted((left, right) => {
-    const leftProvider = left.provider === null ? -1 : CATALOG_PROVIDERS.indexOf(left.provider)
-    const rightProvider = right.provider === null ? -1 : CATALOG_PROVIDERS.indexOf(right.provider)
-    const enumOrder =
-      CATALOG_PLAN_ORDER[left.plan] - CATALOG_PLAN_ORDER[right.plan] ||
-      CATALOG_INTERVAL_ORDER[left.interval] - CATALOG_INTERVAL_ORDER[right.interval] ||
-      leftProvider - rightProvider
-    if (enumOrder !== 0 || left.mapping_id === right.mapping_id) return enumOrder
-    return (left.mapping_id ?? '') < (right.mapping_id ?? '') ? 1 : -1
-  })
-  for (const row of orderedRows) {
+  for (const row of rows) {
     const product = products.get(row.id) ?? {
       id: row.id,
       plan: row.plan,

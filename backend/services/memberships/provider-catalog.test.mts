@@ -9,7 +9,6 @@ import {
   observeTestPostgresQueryPools,
   retireTestMembershipProviderProduct,
 } from '@voucha/test-helpers'
-import { answerPostgresWritesForTest } from '@voucha/test-helpers/injected-failures'
 import { getActiveMembershipCatalogFromPrimary } from './provider-catalog.mts'
 
 describe('membership provider catalog', () => {
@@ -78,65 +77,6 @@ describe('membership provider catalog', () => {
     expect(product?.providers.map(provider => provider.product_id)).not.toContain(
       inactiveGoogleProductId,
     )
-  })
-
-  it('returns products and providers in enum order even when the database returns rows out of order', async ({
-    onTestFinished,
-  }) => {
-    vi.stubEnv('ENVIRONMENT', 'staging')
-    const plusMonthly = { id: 'plus-monthly', plan: 'plus', interval: 'monthly' }
-    const unmapped = {
-      mapping_id: null,
-      provider: null,
-      environment: null,
-      application_id: null,
-      provider_product_id: null,
-      base_plan_id: null,
-      offer_id: null,
-      sku_id: null,
-      price_minor_units: null,
-      currency_code: null,
-    }
-    const mapping = (provider: string, sequence: number, productId: string) => ({
-      ...unmapped,
-      ...plusMonthly,
-      provider,
-      environment: 'test',
-      application_id: 'voucha',
-      mapping_id: `019e0000-0000-7000-8000-00000000000${sequence}`,
-      provider_product_id: productId,
-    })
-    onTestFinished(
-      answerPostgresWritesForTest('/* getActiveMembershipCatalogFromPrimary */', [
-        [
-          { ...unmapped, id: 'pro-yearly', plan: 'pro', interval: 'yearly' },
-          mapping('microsoft_store', 5, 'microsoft'),
-          mapping('apple_app_store', 1, 'apple-older'),
-          { ...unmapped, id: 'plus-yearly', plan: 'plus', interval: 'yearly' },
-          mapping('google_play', 4, 'google'),
-          mapping('apple_app_store', 2, 'apple-newer'),
-          { ...unmapped, id: 'pro-monthly', plan: 'pro', interval: 'monthly' },
-          mapping('stripe', 3, 'stripe'),
-          { ...unmapped, ...plusMonthly },
-        ],
-      ]),
-    )
-
-    const catalog = await getActiveMembershipCatalogFromPrimary()
-
-    expect(catalog.map(product => product.id)).toEqual([
-      'plus-monthly',
-      'plus-yearly',
-      'pro-monthly',
-      'pro-yearly',
-    ])
-    expect(catalog[0]?.providers.map(provider => provider.product_id)).toEqual([
-      'stripe',
-      'apple-newer',
-      'apple-older',
-      'google',
-      'microsoft',
-    ])
   })
 
   it('excludes retired mappings and retired products with active mappings, preserves descending id order, and keeps unmapped products', async () => {

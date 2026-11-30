@@ -12,8 +12,14 @@ const heavyGrantStart = 706_000
 export const HEAVY_OUTSTANDING_GRANT_LIVE_COUNT = 500
 const catalogPrefix = 'explain-catalog-capacity-'
 const catalogProviders = ['stripe', 'apple_app_store', 'google_play', 'microsoft_store'] as const
-// Leave room in each selected context for the baseline catalog mapping.
-const mappingsPerProductContext = membershipAdditionalWorkMaxValues.active_provider_mappings - 1
+const mappingLimit = membershipAdditionalWorkMaxValues.active_provider_mappings
+const mappingsPerProductContext = {
+  // Shared EXPLAIN setup adds one Stripe mapping per product.
+  stripe: mappingLimit - 2,
+  apple_app_store: mappingLimit,
+  google_play: mappingLimit - 2,
+  microsoft_store: mappingLimit - 1,
+} as const
 
 async function seedOutstandingGrantFixture(
   start: number,
@@ -111,8 +117,18 @@ export async function seedMembershipCatalogReadCapacity(): Promise<{
             ${applicationId}) AS other_environment`,
     )
     const { selected, other_application, other_environment } = contexts[0]!
+    if (provider === 'apple_app_store') {
+      // Older active mappings must never reach the sort or displace another provider's mappings.
+      await query(sql`/* seedMembershipCatalogCapacity:olderMappings */
+        INSERT INTO membership_provider_products (membership_product_id, membership_provider_context_id,
+          provider_product_id)
+        SELECT product.id, ${selected}, ${`${catalogPrefix}older-apple-`} || product.id || '-' || ordinal
+        FROM unnest(${products.map(product => product.id)}::uuid[]) product(id)
+        CROSS JOIN generate_series(1, 750) input(ordinal)
+        ON CONFLICT (membership_provider_context_id, provider_product_id, base_plan_id, offer_id, sku_id) DO NOTHING`)
+    }
     const rows = expected.flatMap(product =>
-      Array.from({ length: mappingsPerProductContext }, (_, index) => {
+      Array.from({ length: mappingsPerProductContext[provider] }, (_, index) => {
         const key = `${catalogPrefix}${provider}-${product.plan}-${product.interval}-${index}`
         const reference = {
           provider,

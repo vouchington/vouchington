@@ -77,7 +77,7 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
   try {
     registerScenarioContract('membership-active-catalog-near-cap', {
       seededRows: {
-        membership_provider_products: 3_136,
+        membership_provider_products: 6_124,
         membership_products: 4,
         membership_provider_contexts: 12,
       },
@@ -88,8 +88,8 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
           kind: 'usesIndexes',
           indexes: ['idx_membership_provider_products__active_product_context'],
         },
-        { kind: 'maxProcessedRows', relation: 'membership_provider_products', max: 788 },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 788 },
+        { kind: 'maxProcessedRows', relation: 'membership_provider_products', max: 784 },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 784 },
       ],
     })
     await runAndCapture(
