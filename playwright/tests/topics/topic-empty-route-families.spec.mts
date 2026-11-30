@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestEmptyReferralProgram } from '../../helpers/insert-test-referral-program.mts'
@@ -12,6 +12,7 @@ test.describe('Typed topic list route families', () => {
     const topic = { id: '', name: '' }
 
     test.beforeAll(async () => {
+      protectPlaywrightHookTimeouts(test.info())
       const suffix = randomSuffix()
       const name = `Route bank_account ${suffix}`
       const { id } = await insertTestTopic(name, `route-bank-account-${suffix}`, 'bank_account')
@@ -65,6 +66,7 @@ test.describe('Typed topic list route families', () => {
     const topic = { id: '', name: '' }
 
     test.beforeAll(async () => {
+      protectPlaywrightHookTimeouts(test.info())
       const suffix = randomSuffix()
       const name = `Route rewards_program ${suffix}`
       const { id } = await insertTestTopic(
@@ -104,6 +106,7 @@ test.describe('Typed topic list route families', () => {
     const topic = { id: '', name: '' }
 
     test.beforeAll(async () => {
+      protectPlaywrightHookTimeouts(test.info())
       const suffix = randomSuffix()
       const name = `Route rewards_program_status ${suffix}`
       const { id } = await insertTestTopic(
@@ -155,6 +158,7 @@ test.describe('Typed topic list route families', () => {
     const topic = { id: '', name: '' }
 
     test.beforeAll(async () => {
+      protectPlaywrightHookTimeouts(test.info())
       const suffix = randomSuffix()
       const { topicId } = await insertTestEmptyReferralProgram(suffix)
       Object.assign(topic, { id: topicId, name: `Playwright Referral Program Empty ${suffix}` })
@@ -189,6 +193,7 @@ test.describe('Typed topic list route families', () => {
     const topic = { id: '', name: '' }
 
     test.beforeAll(async () => {
+      protectPlaywrightHookTimeouts(test.info())
       const suffix = randomSuffix()
       const name = `Route topic ${suffix}`
       const { id } = await insertTestTopic(name, `route-topic-${suffix}`, 'topic')
@@ -218,6 +223,7 @@ test.describe('Typed topic list route families', () => {
     const topic = { id: '', name: '' }
 
     test.beforeAll(async () => {
+      protectPlaywrightHookTimeouts(test.info())
       const suffix = randomSuffix()
       const name = `Route rss_feed ${suffix}`
       const { id } = await insertTestTopic(name, `route-rss-feed-${suffix}`, 'rss_feed')
