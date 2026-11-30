@@ -237,6 +237,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/my/referral-links", selectorId: "web.route.87165a3762a381f0.de5c34c8863c1375", hasMembership: true },
   { pattern: "/my/referrals", selectorId: "web.route.ba8e3d824aad3491.b7a7ad25afdfd5a1", hasMembership: true },
   { pattern: "/my/removed-posts", selectorId: "web.route.8342e78ac6ec762d.7b917502bd1389eb", hasMembership: true },
+  { pattern: "/my/reports", selectorId: "web.route.0d9d377bb0d64270.0a4cee56b886ddf9", hasMembership: true },
   { pattern: "/my/rewards-program-point-valuations", selectorId: "web.route.f8d3141f85658738.baecc45f3ba72ce8", hasMembership: true },
   { pattern: "/my/rewards-program-statuses", selectorId: "web.route.cbe08b8d4b8a2947.7b612a9bdb1099e6", hasMembership: true },
   { pattern: "/my/sources/import-export", selectorId: "web.route.df29c1cf6f1dc09c.3f188e58fa41cd8c", hasMembership: true },
