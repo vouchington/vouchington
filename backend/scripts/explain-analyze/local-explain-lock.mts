@@ -4,27 +4,45 @@ import { userInfo } from 'node:os'
 
 const FLOCK_BUSY_EXIT_CODE = 75
 
-function flock(fd: number, options: readonly string[]): Promise<number> {
+async function flock(fd: number, options: readonly string[]): Promise<number> {
   // Descriptor 3 refers to the same open file in both processes. The parent retains the lock
   // after flock exits and releases it when it closes its descriptor.
   const child = spawn('flock', ['--exclusive', ...options, '3'], {
     stdio: ['ignore', 'inherit', 'inherit', fd],
   })
-  return new Promise((resolve, reject) => {
-    child.once('error', reject)
-    child.once('exit', (code, signal) => {
-      if (code === null) reject(new Error(`flock was interrupted by ${signal}`))
-      else resolve(code)
+  let interrupted = false
+  const terminate = () => {
+    interrupted = true
+    child.kill('SIGTERM')
+  }
+  // Forward cancellation before any application shutdown handler can exit.
+  process.prependListener('SIGTERM', terminate)
+  try {
+    return await new Promise<number>((resolve, reject) => {
+      child.once('error', reject)
+      child.once('exit', (code, signal) => {
+        if (interrupted || code === null)
+          reject(new Error(`flock was interrupted by ${signal ?? 'SIGTERM'}`))
+        else resolve(code)
+      })
     })
-  })
+  } finally {
+    process.off('SIGTERM', terminate)
+  }
 }
 
 /** Serialize local Linux EXPLAIN commands across worktrees using the per-user runtime directory. */
 export async function withLocalExplainLock(run: () => Promise<void>): Promise<void> {
-  if (process.env.CI || process.platform !== 'linux') return run()
+  const ci = process.env.CI
+  if (ci === 'true' || ci === '1' || process.platform !== 'linux') return run()
 
-  const path = `/run/user/${userInfo().uid}/voucha-explain.lock`
-  await using lock = await open(path, 'a', 0o600)
+  const runtimeDir = `/run/user/${userInfo().uid}`
+  const path = `${runtimeDir}/voucha-explain.lock`
+  await using lock = await open(path, 'a', 0o600).catch((err: unknown) => {
+    if (err instanceof Error && 'code' in err && err.code === 'ENOENT')
+      throw new Error(`EXPLAIN ANALYZE lock directory ${runtimeDir} is missing`, { cause: err })
+    throw err
+  })
   let code = await flock(lock.fd, [
     '--nonblock',
     '--conflict-exit-code',
