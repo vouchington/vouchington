@@ -56,7 +56,7 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions): SQLSta
       delivery.shared_at, delivery.sort_at,
       row_number() OVER (ORDER BY delivery.sort_at DESC, delivery.result_id DESC) AS inspected_position
     FROM (`)
-  appendDeliveryWalk(query, options)
+  appendDeliveryWalk(query, options, cap)
   query
     .append(sql`
     ) delivery
@@ -121,7 +121,11 @@ export function buildRssFeedItemPageQuery(options: FeedPageQueryOptions): SQLSta
   return query
 }
 
-function appendDeliveryWalk(query: SQLStatement, options: FeedPageQueryOptions): void {
+function appendDeliveryWalk(
+  query: SQLStatement,
+  options: FeedPageQueryOptions,
+  cap: SQLStatement,
+): void {
   const { cutoffDate, itemCutoffId, cursorSortAt, cursorId } = options
   query.append(sql`
     (SELECT feed_item.id AS result_id, feed_item.id AS entity_id,
@@ -135,8 +139,9 @@ function appendDeliveryWalk(query: SQLStatement, options: FeedPageQueryOptions):
   if (cursorSortAt && cursorId)
     query.append(sql` AND (feed_item.published_at, feed_item.id)
       < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
-  query.append(sql`
-    ORDER BY feed_item.published_at DESC, feed_item.id DESC)
+  // Keep each index walk's limit visible to the planner before the merge.
+  query.append(sql` ORDER BY feed_item.published_at DESC, feed_item.id DESC LIMIT `).append(cap)
+    .append(sql`)
     UNION ALL
     (SELECT share.id AS result_id, share.rss_feed_item_id AS entity_id,
       share.sort_at, 'share'::text AS delivery_type, share.shared_by_id, share.created_at AS shared_at
@@ -147,7 +152,10 @@ function appendDeliveryWalk(query: SQLStatement, options: FeedPageQueryOptions):
   if (cursorSortAt && cursorId)
     query.append(sql` AND (share.sort_at, share.id)
       < (${cursorSortAt}::timestamptz, ${cursorId}::uuid)`)
-  query.append(sql` ORDER BY share.sort_at DESC, share.id DESC)`)
+  query
+    .append(sql` ORDER BY share.sort_at DESC, share.id DESC LIMIT `)
+    .append(cap)
+    .append(sql`)`)
 }
 
 function appendRelatedEligibility(
