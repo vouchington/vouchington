@@ -1,12 +1,7 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { FileSeconds } from '../assign-shards.mts'
-
-// Timings older than this no longer describe the suite closely enough to balance by.
-export const PLAYWRIGHT_TIMINGS_MAX_AGE_DAYS = 14
-
-export type PlaywrightTimings = { generatedAt: string; seconds: FileSeconds }
+import type { ShardTimings } from '../shard-timings.mts'
 
 type JsonReport = {
   suites?: JsonReport[]
@@ -35,7 +30,7 @@ export function mergeReports(
   reports: readonly JsonReport[],
   testDirectory: string,
   generatedAt: Date,
-): PlaywrightTimings {
+): ShardTimings {
   const merged = new Map<string, number>()
   for (const report of reports) {
     for (const [file, seconds] of fileSecondsFromReport(report)) {
@@ -51,32 +46,6 @@ export function mergeReports(
       .map(([path, value]) => [path, Math.round(value * 1000) / 1000]),
   )
   return { generatedAt: generatedAt.toISOString(), seconds }
-}
-
-/**
- * The recorded timings, or undefined when the text is absent, unparseable, of the wrong shape, or
- * older than the maximum age. Callers fall back to count-based sharding on undefined.
- */
-export function parseFreshTimings(text: string | undefined, now: Date): FileSeconds | undefined {
-  if (text === undefined) return undefined
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(text)
-  } catch {
-    return undefined
-  }
-  if (typeof parsed !== 'object' || parsed === null) return undefined
-  const { generatedAt, seconds } = parsed as Partial<PlaywrightTimings>
-  if (typeof generatedAt !== 'string' || typeof seconds !== 'object' || seconds === null) {
-    return undefined
-  }
-  const ageMilliseconds = now.getTime() - Date.parse(generatedAt)
-  if (!(ageMilliseconds <= PLAYWRIGHT_TIMINGS_MAX_AGE_DAYS * 86_400_000)) return undefined
-  const entries = Object.entries(seconds)
-  const valid = entries.every(
-    ([, value]) => typeof value === 'number' && Number.isFinite(value) && value >= 0,
-  )
-  return valid && entries.length > 0 ? seconds : undefined
 }
 
 if (import.meta.main) {

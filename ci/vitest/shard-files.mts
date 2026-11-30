@@ -1,0 +1,98 @@
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+
+import { assignShards, type FileSeconds } from '../assign-shards.mts'
+import { parseFreshTimings } from '../shard-timings.mts'
+import { jobSuiteFiles } from './job-suite-count.mts'
+
+// Timings that cover fewer of the current files than this are too thin to balance by.
+export const VITEST_MIN_TIMED_FILE_FRACTION = 0.5
+
+// Each list travels in one environment variable, which Linux caps at 128 KiB per string.
+export const VITEST_MAX_SHARD_LIST_CHARS = 100_000
+
+export type VitestShardFilesPlan = {
+  /** Test files per one-based shard, as a space-joined list; empty means use `--shard=i/n`. */
+  shardFiles: Record<string, string>
+  /** Why the plan is empty, for the log. */
+  fallbackReason?: string
+}
+
+/**
+ * Vitest takes file arguments as path substrings, so a file whose path contains another file's
+ * path would also run in that file's shard.
+ */
+function findContainedPath(files: readonly string[]): [string, string] | undefined {
+  for (const file of files) {
+    const container = files.find(other => other !== file && other.includes(file))
+    if (container !== undefined) return [file, container]
+  }
+  return undefined
+}
+
+/**
+ * Time-balanced file lists for a fixed shard count, or an empty plan (the caller then runs
+ * `--shard=i/n`) when the timings are missing, stale, or cover too few of the current files, or
+ * when a file argument could match another file.
+ */
+export function planVitestShardFiles(
+  files: readonly string[],
+  timings: FileSeconds | undefined,
+  shardTotal: number,
+): VitestShardFilesPlan {
+  if (timings === undefined) return { shardFiles: {}, fallbackReason: 'no fresh timings' }
+  if (shardTotal > files.length) {
+    return { shardFiles: {}, fallbackReason: `shard total ${shardTotal} exceeds file count` }
+  }
+  const timed = files.filter(file => Object.hasOwn(timings, file)).length
+  if (timed < files.length * VITEST_MIN_TIMED_FILE_FRACTION) {
+    return { shardFiles: {}, fallbackReason: `timings cover ${timed} of ${files.length} files` }
+  }
+  const ambiguous = findContainedPath(files)
+  if (ambiguous !== undefined) {
+    return {
+      shardFiles: {},
+      fallbackReason: `${ambiguous[0]} is a substring of ${ambiguous[1]}`,
+    }
+  }
+  const shardFiles = Object.fromEntries(
+    assignShards(files, timings, shardTotal).map((list, index) => [
+      String(index + 1),
+      list.join(' '),
+    ]),
+  )
+  // An empty list would run that shard as `--shard=i/n` next to explicit lists, duplicating files.
+  if (Object.values(shardFiles).some(list => list === '')) {
+    return { shardFiles: {}, fallbackReason: 'a timing-balanced shard would be empty' }
+  }
+  const longest = Math.max(...Object.values(shardFiles).map(list => list.length))
+  if (longest > VITEST_MAX_SHARD_LIST_CHARS) {
+    return { shardFiles: {}, fallbackReason: `a shard file list is ${longest} characters long` }
+  }
+  return { shardFiles }
+}
+
+function readTimings(path: string | undefined): FileSeconds | undefined {
+  if (!path || !existsSync(path)) return undefined
+  return parseFreshTimings(readFileSync(path, 'utf8'), new Date())
+}
+
+if (import.meta.main) {
+  const [job, shardTotal] = process.argv.slice(2)
+  if (job === undefined || !/^[1-9]\d*$/.test(shardTotal ?? '')) {
+    throw new Error('usage: node ci/vitest/shard-files.mts <job> <shard-total>')
+  }
+  const files = jobSuiteFiles(process.cwd()).get(job)
+  if (files === undefined) throw new Error(`No Vitest files are registered for ${job}`)
+  const plan = planVitestShardFiles(
+    files,
+    readTimings(process.env['VITEST_TIMINGS_FILE']),
+    Number(shardTotal),
+  )
+  const output = process.env['GITHUB_OUTPUT']
+  if (output) appendFileSync(output, `shard-files=${JSON.stringify(plan.shardFiles)}\n`)
+  console.log(
+    plan.fallbackReason === undefined
+      ? `[shard-files] ${files.length} files in ${shardTotal} timing-balanced shards`
+      : `[shard-files] falling back to --shard=i/n: ${plan.fallbackReason}`,
+  )
+}

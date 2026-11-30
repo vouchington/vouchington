@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, globSync, readFileSync } from 'node:fs'
 
 import { assignShards, secondsPerFile, type FileSeconds } from '../assign-shards.mts'
 import { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
-import { parseFreshTimings } from './timings.mts'
+import { parseFreshTimings } from '../shard-timings.mts'
 
 export { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
 

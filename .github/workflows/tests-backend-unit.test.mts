@@ -1,5 +1,8 @@
 import { workflowStepScript } from '../../ci/workflow-step-script.mts'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { projectsForVitestGroup } from '../../ci/run-vitest-project-group.mts'
@@ -56,6 +59,45 @@ describe('backend uncredentialed Docker test workflow', () => {
     expect(script.indexOf(' --collect \\')).toBeGreaterThan(script.indexOf(vitestPipeline))
   })
 
+  // Runs the real step script in an empty directory against a stub `pnpm` that records its argv.
+  // The script's later steps (workers lookup, hit collection) fail there, which does not matter.
+  function vitestArgs(env: { CI_SHARD: string; CI_SHARD_FILES?: string }): string[] {
+    const directory = mkdtempSync(join(tmpdir(), 'run-backend-tests-'))
+    const argsPath = join(directory, 'pnpm-args')
+    const pnpmStubPath = join(directory, 'pnpm')
+    writeFileSync(pnpmStubPath, `#!/usr/bin/env bash\nprintf '%s\\0' "$@" > "${argsPath}"\n`)
+    chmodSync(pnpmStubPath, 0o755)
+    spawnSync('bash', ['-c', runBackendTestsScript ?? ''], {
+      cwd: directory,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        ...env,
+        GITHUB_WORKSPACE: directory,
+        VITEST_DIAGNOSTICS: '0',
+        DEADLINE_DUMP_AFTER_SECONDS: '540',
+        PATH: `${directory}:${process.env['PATH'] ?? ''}`,
+      },
+    })
+    const raw = existsSync(argsPath) ? readFileSync(argsPath, 'utf8') : ''
+    rmSync(directory, { force: true, recursive: true })
+    return raw.split('\0').filter(argument => argument.length > 0)
+  }
+
+  it('runs only the assigned test files, without --shard, when the shard has a file list', () => {
+    const args = vitestArgs({
+      CI_SHARD: '2/9',
+      CI_SHARD_FILES: 'backend/a.test.mts backend/b/c.test.mts',
+    })
+    expect(args.slice(-2)).toEqual(['backend/a.test.mts', 'backend/b/c.test.mts'])
+    expect(args).not.toContain('--shard')
+  })
+
+  it('falls back to --shard i/n when the file list is empty', () => {
+    const args = vitestArgs({ CI_SHARD: '3/9', CI_SHARD_FILES: '' })
+    expect(args.slice(-2)).toEqual(['--shard', '3/9'])
+  })
+
   it('keeps default backend shards free of external credentials', () => {
     const backendJob = jobSection('backend-tests')
 
@@ -76,6 +118,14 @@ describe('backend uncredentialed Docker test workflow', () => {
 
   it('does not restore or save a remote Vite transform cache', () => {
     // A remote Vite cache round-trip once consumed a job's entire timeout budget.
-    expect(workflow).not.toMatch(/actions\/cache\/(?:restore|save)|\.cache\/vite\/vitest/u)
+    // Only the shard timings directory (a few hundred KB of JSON) may travel through the cache.
+    const cachePaths = Object.values(stepsWorkflow.jobs ?? {}).flatMap(job =>
+      (job.steps ?? [])
+        .filter(step => step.uses?.startsWith('actions/cache/'))
+        .map(step => step.with?.['path']),
+    )
+    expect(cachePaths.length).toBeGreaterThan(0)
+    expect(new Set(cachePaths)).toEqual(new Set(['backend-unit-timings']))
+    expect(workflow).not.toContain('.cache/vite/vitest')
   })
 })

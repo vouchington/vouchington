@@ -36,6 +36,7 @@
     "lcov-full-*",
     "playwright-otel-output-shard-*",
     "playwright-timings-shard-*",
+    "backend-unit-timings-shard-*",
     "browser-debug-log-storybook",
     "web-integration-artifacts",
     "web-integration-shard-*",

@@ -65,6 +65,15 @@ describe('workflow cache and pnpm policies', () => {
     )
   })
 
+  it('allows only the backend-unit shard timings directory in tests-backend-unit', () => {
+    const backendWorkflow = '.github/workflows/tests-backend-unit.yml'
+    expect(cachePathsAreAllowed('backend-unit-timings', backendWorkflow)).toBe(true)
+    expect(cachePathsAreAllowed('backend-unit-timings', '.github/workflows/other.yml')).toBe(false)
+    expect(cachePathsAreAllowed(['backend-unit-timings', 'node_modules'], backendWorkflow)).toBe(
+      false,
+    )
+  })
+
   it('allows only the lingua-rs binary path in setup-backend', () => {
     const path =
       'node_modules/.pnpm/lingua-rs@${{ steps.lingua-rs.outputs.version }}/node_modules/lingua-rs/lingua_rs.*.node'
