@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { rmSync } from 'node:fs'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -145,20 +146,119 @@ describe('herdr dev servers', () => {
       expect(fake.tabLabels('wMain')).toEqual(['agent', 'my notes'])
     })
 
-    it('closes the tab holding the caller last, after forgetting the state', async () => {
+    describe('when the caller runs inside a recorded tab', () => {
+      // stop-services (300) <- reset (200) <- pane shell (100, as the fake reports it)
+      const ancestry = new Map([
+        [300, 200],
+        [200, 100],
+      ])
+      const parentOf = (pid: number) => ancestry.get(pid)
+
+      const setup = () => {
+        const fake = createFakeHerdr({ root, openWorkspaceId: 'wMain' })
+        launch(fake)
+        const { tabs } = readState(root)!
+        const deferred: { waitPid: number; closeArgs: string[]; stateFile: string }[] = []
+        const run = (extra: Partial<Parameters<typeof stopServers>[0]> = {}) =>
+          stopServers({
+            herdr: fake.herdr,
+            root,
+            caller: { tabId: tabs.backend, paneId: 'p1' },
+            log,
+            pid: 300,
+            parentOf,
+            deferClose: options => deferred.push(options),
+            ...extra,
+          })
+        return { fake, tabs, deferred, run }
+      }
+      const stateExists = () => readState(root) !== undefined
+
+      it('closes other tabs inline and defers the caller tab to its top-level command', () => {
+        const { fake, tabs, deferred, run } = setup()
+        run()
+
+        expect(fake.commandsNamed('tab', 'close').map(call => call[2])).toEqual([
+          ...servers.filter(name => name !== 'backend').map(name => tabs[name]),
+        ])
+        expect(fake.tabs.has(tabs.backend!)).toBe(true)
+        expect(deferred).toEqual([
+          { waitPid: 200, closeArgs: ['tab', 'close', tabs.backend], stateFile: stateFile(root) },
+        ])
+      })
+
+      it('keeps the state file until the deferred close runs', () => {
+        const { run } = setup()
+        run()
+        expect(stateExists()).toBe(true)
+      })
+
+      it('lets the parent command keep running past stop-services: the close waits for its pid', () => {
+        const alive = new Set([200])
+        const order: string[] = []
+        const { fake, tabs, run } = setup()
+        run({
+          deferClose: options => {
+            // Model the detached watcher: it closes only once the waited-on pid is gone.
+            const watcher = () => {
+              if (alive.has(options.waitPid)) {
+                order.push('still waiting')
+                return
+              }
+              fake.herdr(options.closeArgs)
+              rmSync(options.stateFile, { force: true })
+              order.push('closed')
+            }
+            watcher()
+            alive.delete(options.waitPid)
+            order.push('parent finished')
+            watcher()
+          },
+        })
+
+        expect(order).toEqual(['still waiting', 'parent finished', 'closed'])
+        expect(fake.tabs.has(tabs.backend!)).toBe(false)
+        expect(stateExists()).toBe(false)
+      })
+
+      it('leaves the caller tab open and the state in place when the command is unidentifiable', () => {
+        const { fake, tabs, deferred, run } = setup()
+        const lines: string[] = []
+        run({ parentOf: () => undefined, log: line => lines.push(line) })
+
+        expect(deferred).toEqual([])
+        expect(fake.tabs.has(tabs.backend!)).toBe(true)
+        expect(stateExists()).toBe(true)
+        expect(lines.join('\n')).toContain('Could not identify the caller command')
+      })
+
+      it('leaves the caller tab open when the caller pane is unknown', () => {
+        const { fake, tabs, deferred, run } = setup()
+        run({ caller: { tabId: tabs.backend } })
+
+        expect(deferred).toEqual([])
+        expect(fake.tabs.has(tabs.backend!)).toBe(true)
+      })
+
+      it('keeps the state file when an inline close fails', () => {
+        const { fake, run } = setup()
+        expect(() =>
+          run({
+            herdr: args => {
+              if (args[0] === 'tab' && args[1] === 'close') throw new Error('boom')
+              return fake.herdr(args)
+            },
+          }),
+        ).toThrow('boom')
+        expect(stateExists()).toBe(true)
+      })
+    })
+
+    it('removes the state file once nothing runs in the caller', () => {
       const fake = createFakeHerdr({ root, openWorkspaceId: 'wMain' })
       launch(fake)
-      const { tabs } = readState(root)!
-      const stateForgotten: boolean[] = []
-      const herdr: typeof fake.herdr = args => {
-        if (args[0] === 'tab' && args[1] === 'close') stateForgotten.push(!readState(root))
-        return fake.herdr(args)
-      }
-      stopServers({ herdr, root, caller: { tabId: tabs.backend }, log })
-
-      expect(fake.commandsNamed('tab', 'close').at(-1)).toEqual(['tab', 'close', tabs.backend])
-      expect(stateForgotten).toEqual([false, false, false, false, true])
-      await expect(readFile(stateFile(root), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+      stop(fake)
+      expect(readState(root)).toBeUndefined()
     })
 
     it('does nothing when no servers are recorded', () => {
