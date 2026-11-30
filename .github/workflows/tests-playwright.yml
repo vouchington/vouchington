@@ -279,7 +279,7 @@ jobs:
   playwright-timings:
     needs: [shards, playwright-tests]
     if: ${{ github.ref == 'refs/heads/main' && needs.playwright-tests.result == 'success' }}
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read
