@@ -37,4 +37,15 @@ describe('fetchWithPinnedDns (real ssrf-guard)', () => {
     expect(failure).toBeInstanceOf(HttpOperationError)
     expect((failure as HttpOperationError).statusCode).toBe(403)
   })
+
+  // Our 400 mapping matches ssrf-guard's reason text, so pin it to the real
+  // library's wording rather than a hand-written mock reason.
+  it('maps a disallowed protocol to HttpOperationError(400)', async () => {
+    const failure = await fetchWithPinnedDns('file:///etc/passwd', signal, {
+      maxResponseBytes: 1024,
+    }).catch((err: unknown) => err)
+
+    expect(failure).toBeInstanceOf(HttpOperationError)
+    expect((failure as HttpOperationError).statusCode).toBe(400)
+  })
 })
