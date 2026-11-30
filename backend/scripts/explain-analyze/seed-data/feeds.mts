@@ -1,5 +1,12 @@
 import { beginTransaction } from '@data-stores/psql'
-import { contentHash, FEED_URL_COUNT, HOSTNAME_COUNT, ITEM_URL_POOL, seedUuid } from './common.mts'
+import {
+  contentHash,
+  FEED_URL_COUNT,
+  HOSTNAME_COUNT,
+  ITEM_URL_POOL,
+  postSeedTimestampMs,
+  seedUuid,
+} from './common.mts'
 
 export async function seedRssFeeds(feedCount = 500, itemCount = 5000): Promise<void> {
   console.log(`Seeding ${feedCount} RSS feeds and ${itemCount} items...`)
@@ -40,7 +47,8 @@ export async function seedRssFeeds(feedCount = 500, itemCount = 5000): Promise<v
       const hostnameId = seedUuid(feedIdx % HOSTNAME_COUNT, '02') // feed's URL hostname
       const guid = `seed-item-guid-${idx}`
       const urlId = seedUuid(FEED_URL_COUNT + (idx % ITEM_URL_POOL), '03') // shared item URL pool
-      const isoDate = new Date(Date.now() - idx * 60_000).toISOString()
+      // Offset the pinned minute grid so base and weekly publication times do not tie.
+      const isoDate = new Date(postSeedTimestampMs(idx) - 30_000).toISOString()
       const data = JSON.stringify({
         title: `Seed Item ${idx}`,
         link: `https://example.com/${idx}`,

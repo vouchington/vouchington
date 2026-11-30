@@ -858,6 +858,13 @@ cursor while `has_next_page` is true and preserve the feed filters. Native calle
 horizon. See the [native horizon contract](https://github.com/vouchington/vouchington-clients/issues/546)
 and [native empty-page handling](https://github.com/vouchington/vouchington-clients/pull/787).
 
+**Swift release verification gate.** The released Swift `RSSFeedListView` stops on an empty first
+page even when `has_next_page` is true. It shows the empty state and leaves older results
+unreachable. Hold the backend cap PR until the fixed Swift build ships. Verify the released build
+follows `end_cursor` from an empty first page and reaches later results before merging.
+[Released-client behavior](https://github.com/vouchington/vouchington/issues/6212#issuecomment-7092822058)
+· [Release hold](https://github.com/vouchington/vouchington/issues/6212#issuecomment-7093126623)
+
 ## Community ban moderation
 
 Community ban history uses paged summaries; moderators open a ban to read its reason and lift it individually. The explicit confirmed lift-all action can refuse protected issuers or a bounded batch, in which case permitted bans can be lifted individually. REST and MCP share these operations and outcomes. Native adoption is tracked in [clients #555](https://github.com/vouchington/vouchington-clients/issues/555); the producer lands first and this change makes no native UI parity claim.

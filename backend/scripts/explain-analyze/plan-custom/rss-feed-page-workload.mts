@@ -15,6 +15,7 @@ import {
   RSS_FEED_WEEKLY_WORKLOAD_SOURCE_COUNT,
 } from '../seed-data/rss-feed-weekly-workload.mts'
 import { HOSTNAME_COUNT, RSS_FEED_SEED_COUNT } from '../seed-data/common.mts'
+import { RSS_FEED_PAGE_CEILINGS } from './rss-feed-page-workload-ceilings.mts'
 
 const TOTAL_RSS_ITEM_ROWS = SEEDED_ROWS_BY_RELATION.rss_feed_items!
 const INSPECTED_ROW_CAP = rssFeedItemsWorkMaxValues.feed_inspected_row_cap
@@ -30,7 +31,12 @@ const TOTAL_STORY_MEMBER_ROWS =
 
 /** Gates the single-statement personalized feed against the measured seeded item corpus. */
 export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void {
-  if (!result.scenario_id?.startsWith('rss-feed-item-feed')) return
+  const scenarioId = result.scenario_id
+  if (!scenarioId?.startsWith('rss-feed-item-feed')) return
+  const ceiling = RSS_FEED_PAGE_CEILINGS[scenarioId]
+  if (!ceiling) throw new Error(`Add measured RSS feed page ceilings for ${scenarioId}`)
+  const [maxDeliveryRows, maxSharedBlocks] = ceiling
+  const maxInspectedRows = Math.min(maxDeliveryRows, INSPECTED_ROW_CAP)
   const nodes = collectPlanNodes(result.plan)
   const sequentialRelations = getLargeTableSeqScanRelations(result, PLAN_ANALYSIS_OPTIONS)
   if (sequentialRelations.length)
@@ -82,18 +88,23 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
   const inspection = nodes.filter(node => node['Node Type'] === 'WindowAgg')
   const inspectedRows = inspection.reduce((sum, node) => sum + processedRows(node), 0)
 
-  // Merge Append may read the head of the other index before handing a row to the capped walk.
   if (
     inspection.length !== 1 ||
-    inspectedRows > INSPECTED_ROW_CAP ||
-    deliveryRows > INSPECTED_ROW_CAP + 1
+    inspectedRows > maxInspectedRows ||
+    deliveryRows > maxDeliveryRows
   ) {
     throw new Error(
-      `${result.name} inspected ${inspectedRows} deliveries in ${inspection.length} streams and read ${deliveryRows} driver rows; expected one stream of at most ${INSPECTED_ROW_CAP} with at most one prefetched head`,
+      `${scenarioId} inspected ${inspectedRows} deliveries in ${inspection.length} streams and read ${deliveryRows} driver rows; expected one stream of at most ${maxInspectedRows} and at most ${maxDeliveryRows} driver rows`,
     )
   }
+  const sharedBlocks =
+    Number(nodes[0]?.['Shared Hit Blocks'] ?? 0) + Number(nodes[0]?.['Shared Read Blocks'] ?? 0)
+  if (sharedBlocks > maxSharedBlocks)
+    throw new Error(
+      `${scenarioId} used ${sharedBlocks} shared blocks; expected at most ${maxSharedBlocks}`,
+    )
   if (
-    result.scenario_id === 'rss-feed-item-feed-weekly-selective-text' &&
+    scenarioId === 'rss-feed-item-feed-weekly-selective-text' &&
     inspectedRows !== INSPECTED_ROW_CAP
   )
     throw new Error(`${result.name} must exercise the RSS feed inspection cap`)
@@ -136,14 +147,6 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
   ) {
     throw new Error(`${result.name} must use an ordered delivery walk and indexed story probes`)
   }
-  // Same-corpus main first page uses 264k custom / 325k generic buffer hits.
-  if (
-    result.scenario_id === 'rss-feed-item-feed-heavy-follow-rss-feeds' &&
-    Number(nodes[0]?.['Shared Hit Blocks'] ?? 0) + Number(nodes[0]?.['Shared Read Blocks'] ?? 0) >
-      250_000
-  ) {
-    throw new Error(`${result.name} must beat main's followed-source first-page buffer work`)
-  }
   if (Number(nodes[0]?.['Actual Rows'] ?? 0) > 0) {
     if (!indexNames.has('idx_rss_feed_item_sources__item_feed'))
       throw new Error(
@@ -184,10 +187,7 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
       throw new Error(
         `${result.name} must probe story winners through a story_id/published_at/id index`,
       )
-    if (
-      result.scenario_id.includes('follow-topics') &&
-      !indexNames.has('rss_feed_item_categories_pkey')
-    )
+    if (scenarioId.includes('follow-topics') && !indexNames.has('rss_feed_item_categories_pkey'))
       throw new Error(
         `${result.name} must probe followed categories by the item-leading rss_feed_item_categories_pkey`,
       )
