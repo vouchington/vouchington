@@ -1356,9 +1356,6 @@ importers:
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../modules/structured-decisions
-      '@queues/hacker-news-flags':
-        specifier: workspace:^
-        version: link:../queues/hacker-news-flags
       '@services/openai-agents':
         specifier: workspace:^
         version: link:../services/openai-agents
@@ -2639,9 +2636,6 @@ importers:
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
-      '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
         version: 0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1)
