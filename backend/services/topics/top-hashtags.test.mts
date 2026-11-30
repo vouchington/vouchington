@@ -67,7 +67,7 @@ describe('searchTopHashtags native view', () => {
     )
     await Promise.all(
       [0, 1, 2].map(async index => {
-        const user = (await createTestUser())!
+        const user = await createTestUser()
         const post = await createTestPost({
           user,
           title: `Spelling source ${index} ${query}`,
