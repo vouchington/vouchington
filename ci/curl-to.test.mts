@@ -65,7 +65,7 @@ if [ "$status" = 000 ]; then exit 7; fi
     expect(result.ok).toBe(true)
     if (!result.ok) throw new Error('expected success')
     expect(calls).toBe(2)
-    expect(result.value.stdout).toContain('HTTP 618 (curl exit 0, attempt 1/3)')
+    expect(result.value.stdout).toContain('HTTP 618 (curl exit 0, attempt 1/2)')
     await expect(readFile(destination, 'utf8')).resolves.toBe('partial')
   })
 
@@ -75,20 +75,25 @@ if [ "$status" = 000 ]; then exit 7; fi
     expect(calls).toBe(2)
   })
 
-  it('gives up after three attempts with every failure logged', async () => {
+  it('gives up after two attempts with every failure logged', async () => {
     const { calls, destination, result } = await run(['618', '503', '000'])
     expect(result.ok).toBe(false)
     if (result.ok) throw new Error('expected failure')
-    expect(calls).toBe(3)
-    expect(result.stdout).toContain('HTTP 618 (curl exit 0, attempt 1/3)')
-    expect(result.stdout).toContain('HTTP 503 (curl exit 0, attempt 2/3)')
-    expect(result.stdout).toContain('HTTP 000 (curl exit 7, attempt 3/3)')
+    expect(calls).toBe(2)
+    expect(result.stdout).toContain('HTTP 618 (curl exit 0, attempt 1/2)')
+    expect(result.stdout).toContain('HTTP 503 (curl exit 0, attempt 2/2)')
     await expect(stat(destination)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
-  it('does not retry a deterministic 404', async () => {
-    const { calls, result } = await run(['404'])
+  it.each(['400', '403', '404'])('does not retry a deterministic %s', async status => {
+    const { calls, result } = await run([status])
     expect(result.ok).toBe(false)
     expect(calls).toBe(1)
+  })
+
+  it.each(['408', '429', '500', '618'])('retries a transient %s', async status => {
+    const { calls, result } = await run([status, '200'])
+    expect(result.ok).toBe(true)
+    expect(calls).toBe(2)
   })
 })
