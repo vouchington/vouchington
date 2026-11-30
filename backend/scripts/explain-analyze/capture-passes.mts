@@ -163,8 +163,8 @@ export async function captureScenarioTwice(
     )
   }
 
-  // Each EXPLAIN rolls back its transaction. The service callback and fixture cleanup run before
-  // the pair of passes. A scenario's beforeExplain hook can commit setup before each capture.
+  // A capture inside a fixture transaction rolls back to its savepoint. Resample on the
+  // fixture connection so ANALYZE sees the same uncommitted rows as both passes.
   const relations = getResampleRelations(firstResults)
   // Both sources only name parents from the fixed large-table registry (at most 22).
   if (relations.length > 0) {
