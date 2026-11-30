@@ -11,7 +11,7 @@ Docker images are pushed to ECR, where Fargate pulls and SOCI lazy loading are a
 
 - <a id="architecture-overview"></a>[Architecture Overview](reference-infrastructure-architecture-overview.md)
 - <a id="ecs-services"></a>[ECS Services](reference-infrastructure-architecture-overview.md)
-- <a id="aurora-serverless-v2"></a>[Aurora Serverless v2](reference-infrastructure-architecture-overview.md)
+- <a id="postgresql"></a>[PostgreSQL (staging RDS, production Aurora Serverless v2)](reference-infrastructure-architecture-overview.md)
 - <a id="valkey-strategy"></a>[Valkey Strategy](reference-infrastructure-architecture-overview.md)
 - <a id="cloudfront--lambda-image-resize"></a>[CloudFront + Lambda (Image Resize)](reference-infrastructure-architecture-overview.md)
 - <a id="s3-buckets"></a>[S3 Buckets](reference-infrastructure-s3-buckets.md)

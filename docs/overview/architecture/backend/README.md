@@ -47,7 +47,7 @@ page says which layer owns what.
 - **The executable also runs the one-off commands that task overrides name.** ECS passes
   `[...node flags, '<entrypoint>.mts', ...arguments]`, so the executable drops the leading `-`
   flags and runs the entrypoint named next (`migrate.mts`, `schema-reset.mts`,
-  `staging-aurora-wake.mts`, `valkey-admin.mts`, `verify-ipv6-egress.mts`). Any other command,
+  `valkey-admin.mts`, `verify-ipv6-egress.mts`). Any other command,
   including a Node `--eval` script, fails instead of serving; the image's `CMD` supplies
   `serve.mts`. The API executable also owns a bounded local HTTP health probe so task
   health checks can run without an interpreter. Image smoke checks use the compiled executables

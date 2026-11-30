@@ -1,20 +1,11 @@
-import {
-  alignedScheduleText,
-  clampScheduledJobRepeatToHourlyFloor,
-} from '@vouchington/utils/hourly-schedule-clamp'
 import type { ProjectedScheduledJob, ScheduledJobManifest } from './types.mts'
 import { validateScheduledJobManifests } from './validation.mts'
 
 export function projectScheduledJobs(
   manifests: readonly ScheduledJobManifest[],
   orderedIds?: readonly string[],
-  // `applyHourlyFloor` is a projection.mts-local extension, mirroring runtime.mts's own option:
-  // tests drive it directly. The real default — staging only, via the deploy-environment
-  // accessor (#9683) — is wired at the scheduled-jobs-registry.mts call site once that merges.
-  options: { applyHourlyFloor?: boolean } = {},
 ): ProjectedScheduledJob[] {
   validateScheduledJobManifests(manifests)
-  const applyHourlyFloor = options.applyHourlyFloor ?? false
   const projected = manifests.flatMap(manifest =>
     manifest.jobs.flatMap(job =>
       job.operatorSurfaces.flatMap(surface =>
@@ -24,7 +15,7 @@ export function projectScheduledJobs(
                 id: surface.id,
                 queue_name: manifest.queueName,
                 job_name: job.template.name,
-                schedule: clampedSurfaceSchedule(job, surface.schedule, applyHourlyFloor),
+                schedule: surface.schedule,
                 description: surface.description,
                 trigger: surface.trigger,
               },
@@ -50,23 +41,4 @@ export function projectScheduledJobs(
     )
   }
   return orderedIds.map(id => byId.get(id)!)
-}
-
-/**
- * Mirrors the runtime clamp so the operator-facing `schedule` text never disagrees with the
- * cadence actually registered. Skips jobs registered as production-only (never clamped even on
- * staging). Resolve thunk repeats at projection time, just as registration resolves them,
- * so dynamic intervals show the cadence actually registered in staging.
- */
-function clampedSurfaceSchedule(
-  job: ScheduledJobManifest['jobs'][number],
-  schedule: string,
-  applyHourlyFloor: boolean,
-): string {
-  if (!applyHourlyFloor || job.environment === 'production') {
-    return schedule
-  }
-  const repeat = typeof job.repeat === 'function' ? job.repeat() : job.repeat
-  const aligned = clampScheduledJobRepeatToHourlyFloor(repeat)
-  return aligned.clamped ? alignedScheduleText(aligned.repeat.pattern) : schedule
 }

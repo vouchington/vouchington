@@ -15,7 +15,6 @@
   "scripts": {},
   "dependencies": {
     "@ts-shared/deploy-environment": "workspace:^",
-    "@vouchington/utils": "^0.13.0",
     "@vouchington/worker-runtime": "^0.3.2"
   }
 }
