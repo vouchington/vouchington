@@ -1,6 +1,7 @@
 import '@/test-helpers/components/shared/username-required-dialog.mock-support'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import '@/test-helpers/components/news/news-discuss-menu.mock-support'
 import { useViewerHasCommunity } from '@/components/news/use-viewer-has-community'
 
@@ -71,5 +72,20 @@ describe('NewsDiscussMenu part 2', () => {
     )
     expect(screen.getByTestId('community-discussion-action')).toBeInTheDocument()
     expect(container.querySelector('[data-pw="news-discuss-create-item"]')).not.toBeNull()
+  })
+
+  it('server markup renders the single Discuss button disabled until hydrated', () => {
+    mockUseViewerHasCommunity.mockReturnValue(false)
+    const html = renderToString(
+      <NewsDiscussMenu
+        relatedPosts={[]}
+        relatedUrlId='url-1'
+        communityDiscussionUrls={EMPTY_URLS}
+      />,
+    )
+    const button = new DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('[data-pw="news-discuss-button"]')
+    expect(button).toHaveProperty('disabled', true)
   })
 })

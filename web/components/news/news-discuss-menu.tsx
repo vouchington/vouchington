@@ -24,6 +24,7 @@ import type {
 } from './community-discussion-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useAuth } from '@/lib/auth/context'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { NewsDiscussionTitle } from './news-discussion-title'
 
 interface NewsDiscussMenuProps {
@@ -47,6 +48,8 @@ export function NewsDiscussMenu({
 }: NewsDiscussMenuProps) {
   const t = useTranslations()
   const { isAuthenticated: isLoggedIn } = useAuth()
+  // SSR markup has no handlers: stay disabled until hydrated so early clicks wait.
+  const didHydrate = useDidHydrate()
   const canDiscuss = isLoggedIn && !hasStoryPost && !!relatedUrlId
   const viewerHasCommunity = useViewerHasCommunity(isLoggedIn)
   const canDiscussWithCommunity = isLoggedIn && (!!communityDiscussionTarget || viewerHasCommunity)
@@ -93,7 +96,7 @@ export function NewsDiscussMenu({
           size='sm'
           data-pw='news-discuss-button'
           className={buttonClass}
-          disabled={isCreating}
+          disabled={isCreating || !didHydrate}
           onClick={() => {
             void handleStartDiscussion()
           }}
@@ -141,6 +144,7 @@ export function NewsDiscussMenu({
             size='sm'
             data-pw='news-discuss-button'
             className={buttonClass}
+            disabled={!didHydrate}
           >
             <TriggerIcon data-icon='inline-start' />
             {triggerLabel}
