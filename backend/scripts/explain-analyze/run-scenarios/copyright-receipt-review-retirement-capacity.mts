@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { psql, write } from '@data-stores/psql'
-import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
+import { write } from '@data-stores/psql'
 import { sweepCopyrightReceiptReviews } from '@services/copyright-notices/retention-receipt-reviews'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -9,13 +8,13 @@ import { runAndCapture } from '../run-support.mts'
 import {
   countExpiredHolds,
   deferDueReviews,
-  inspectOutcome,
   makeOldCandidates,
   makeRecentIds,
   reviewedRecommendationRelation,
   seedHolds,
   seedReviews,
   seedReviewedRecommendations,
+  withRollbackCheckedRetirement,
   type Candidate,
 } from './copyright-receipt-review-retirement-fixture.mts'
 
@@ -128,31 +127,14 @@ async function capturePage(
   })
   await runAndCapture(
     scenario,
-    async () => {
-      // The sweep owns its transaction, and the database will not let us restore cleared review
-      // facts. Run every real statement, assert its effects on that connection, then roll back at
-      // the adapter's commit boundary so both EXPLAIN modes can replay the original bindings.
-      const begin = psql.beginBoundedTransaction
-      psql.beginBoundedTransaction = async options => {
-        const transaction = await begin(options)
-        transaction.commit = async () => {
-          await runWithCapturedQueries(() =>
-            inspectOutcome(transaction, observed, allRetired, scanned),
-          )
-          await transaction.rollback()
-        }
-        return transaction
-      }
-      try {
+    () =>
+      withRollbackCheckedRetirement(observed, allRetired, scanned, async () => {
         assert.deepEqual(await sweepOnePage(), {
           scanned: pageSize,
           retired: retired.length,
           hasMore: true,
         })
-      } finally {
-        psql.beginBoundedTransaction = begin
-      }
-    },
+      }),
     undefined,
     queryNames,
     {
