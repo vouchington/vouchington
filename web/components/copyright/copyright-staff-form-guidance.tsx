@@ -36,7 +36,7 @@ export function CopyrightStaffFormGuidance({ guidance }: { guidance: CopyrightFo
         {guidance.elements.map(item => (
           <li key={item.element}>
             {ELEMENT_LABELS[item.element]}: {item.status}
-            {item.gap ? `: ${item.gap}` : ''}
+            {item.gap ? `. ${item.gap}` : ''}
           </li>
         ))}
       </ul>

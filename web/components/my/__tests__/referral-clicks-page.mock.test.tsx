@@ -127,7 +127,7 @@ describe('ReferralClicksPage', () => {
       },
     }
     render(<ReferralClicksPage initialData={data} />)
-    expect(screen.getByText('N/A')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
     expect(screen.queryByText('example.com/landing')).not.toBeInTheDocument()
   })
 
