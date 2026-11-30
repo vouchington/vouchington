@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { seedUuid } from './common.mts'
 
 export const COPYRIGHT_ACCEPTED_PAGE_NOTICE_COUNT = 125
@@ -22,8 +22,7 @@ const targetIds = targetNoticeIds.map((_, index) => seedUuid(FIXTURE_BASE + inde
 const imageIds = targetNoticeIds.map((_, index) => seedUuid(FIXTURE_BASE + index, 'd3'))
 const placementIds = targetNoticeIds.map((_, index) => seedUuid(FIXTURE_BASE + index, 'd4'))
 
-export async function seedCopyrightAcceptedPages(): Promise<void> {
-  await using transaction = await beginTransaction()
+export async function seedCopyrightAcceptedPages(transaction: TransactionQuery): Promise<void> {
   const { rows: existing } = await transaction<{ occupied: boolean }>(
     `/* checkCopyrightAcceptedPagesOwnership */ SELECT
       EXISTS (SELECT 1 FROM retained_copyright_notice_identities WHERE id = ANY($1::uuid[])) OR
@@ -65,45 +64,4 @@ export async function seedCopyrightAcceptedPages(): Promise<void> {
   await transaction(
     '/* seedCopyrightAcceptedPages:analyze */ ANALYZE copyright_notices, copyright_notice_targets',
   )
-  await transaction.commit()
-}
-
-/** Remove only the fixture's cases and retained identities, then restore planner statistics. */
-export async function cleanupCopyrightAcceptedPages(): Promise<void> {
-  await using transaction = await beginTransaction()
-  await transaction(
-    `/* cleanupCopyrightAcceptedPages:ownedIds */
-     SELECT set_config('app.explain_copyright_page_notice_ids', $1::uuid[]::text, true)`,
-    [noticeIds],
-  )
-  // Purge guards require a separate case scope for each delete; run that fixed loop in the server.
-  await transaction(`/* cleanupCopyrightAcceptedPages:cases */
-    DO $cleanup$
-    DECLARE notice_id uuid;
-    BEGIN
-      FOREACH notice_id IN ARRAY current_setting('app.explain_copyright_page_notice_ids')::uuid[] LOOP
-        PERFORM set_config('app.copyright_case_purge_notice_id', notice_id::text, true);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_targets', true);
-        DELETE FROM copyright_notice_targets WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notices', true);
-        DELETE FROM copyright_notices WHERE id = notice_id;
-      END LOOP;
-    END;
-    $cleanup$`)
-  await transaction(
-    '/* cleanupCopyrightAcceptedPages:noticeIdentities */ DELETE FROM retained_copyright_notice_identities WHERE id = ANY($1::uuid[])',
-    [noticeIds],
-  )
-  await transaction(
-    '/* cleanupCopyrightAcceptedPages:placements */ DELETE FROM retained_image_placement_bindings WHERE placement_id = ANY($1::uuid[])',
-    [placementIds],
-  )
-  await transaction(
-    '/* cleanupCopyrightAcceptedPages:images */ DELETE FROM retained_image_identities WHERE id = ANY($1::uuid[])',
-    [imageIds],
-  )
-  await transaction(
-    '/* cleanupCopyrightAcceptedPages:analyze */ ANALYZE copyright_notices, copyright_notice_targets',
-  )
-  await transaction.commit()
 }

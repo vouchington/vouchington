@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import { getRssFeedsWorkLimit } from './work-limits.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { AliasCategoryCursor } from './topic-alias-category-raw-page.mts'
@@ -14,9 +14,11 @@ export type CurrentTopicAlias = { topic_id: string | null }
 export async function getTopicAliasCategoryMappingDirtyRows(
   limit: number,
   topicAliasIds?: readonly string[],
+  queryOptions?: QueryOptions,
 ): Promise<TopicAliasCategoryMappingDirtyRow[]> {
   const { rows } = await write<TopicAliasCategoryMappingDirtyRow>(
     buildTopicAliasCategoryMappingDirtyRowsQuery(limit, topicAliasIds),
+    queryOptions,
   )
   return rows
 }

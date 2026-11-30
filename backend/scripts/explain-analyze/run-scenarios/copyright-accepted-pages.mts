@@ -1,3 +1,4 @@
+import { beginTransaction } from '@data-stores/psql'
 import { listAcceptedCopyrightNotices } from '@services/copyright-notices/read-models'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -6,7 +7,6 @@ import {
   COPYRIGHT_ACCEPTED_PAGE_NOTICE_COUNT,
   COPYRIGHT_ACCEPTED_PAGE_TARGETS_PER_NOTICE,
   COPYRIGHT_ACCEPTED_PAGE_TIMESTAMP,
-  cleanupCopyrightAcceptedPages,
   seedCopyrightAcceptedPages,
 } from '../seed-data/copyright-accepted-pages.mts'
 
@@ -18,30 +18,36 @@ const TARGET_ROWS =
   COPYRIGHT_ACCEPTED_PAGE_ELIGIBLE_IDS.length * COPYRIGHT_ACCEPTED_PAGE_TARGETS_PER_NOTICE + 2
 
 export async function runCopyrightAcceptedPageScenarios(): Promise<void> {
-  await seedCopyrightAcceptedPages()
-  try {
-    await captureCopyrightAcceptedPages()
-  } finally {
-    await cleanupCopyrightAcceptedPages()
-  }
-}
+  await using transaction = await beginTransaction()
+  await seedCopyrightAcceptedPages(transaction)
 
-async function captureCopyrightAcceptedPages(): Promise<void> {
   registerPage('copyright-accepted-notices-first')
   let after: { timestamp: string; id: string } | undefined
-  await runAndCapture('copyright-accepted-notices-first', async () => {
-    const page = await listAcceptedCopyrightNotices({ limit: LIMIT })
-    assertPage(page, COPYRIGHT_ACCEPTED_PAGE_ELIGIBLE_IDS.slice(0, LIMIT))
-    const last = page.notices.at(-1)!
-    after = { timestamp: last.cursor_accepted_at, id: last.id }
-  })
+  await runAndCapture(
+    'copyright-accepted-notices-first',
+    async () => {
+      const page = await listAcceptedCopyrightNotices({ limit: LIMIT }, transaction)
+      assertPage(page, COPYRIGHT_ACCEPTED_PAGE_ELIGIBLE_IDS.slice(0, LIMIT))
+      const last = page.notices.at(-1)!
+      after = { timestamp: last.cursor_accepted_at, id: last.id }
+    },
+    undefined,
+    undefined,
+    { transaction },
+  )
   if (!after) throw new Error('Accepted notice first page did not supply a continuation')
 
   registerPage('copyright-accepted-notices-after')
-  await runAndCapture('copyright-accepted-notices-after', async () => {
-    const page = await listAcceptedCopyrightNotices({ limit: LIMIT, after })
-    assertPage(page, COPYRIGHT_ACCEPTED_PAGE_ELIGIBLE_IDS.slice(LIMIT, LIMIT * 2))
-  })
+  await runAndCapture(
+    'copyright-accepted-notices-after',
+    async () => {
+      const page = await listAcceptedCopyrightNotices({ limit: LIMIT, after }, transaction)
+      assertPage(page, COPYRIGHT_ACCEPTED_PAGE_ELIGIBLE_IDS.slice(LIMIT, LIMIT * 2))
+    },
+    undefined,
+    undefined,
+    { transaction },
+  )
 
   registerScenarioContract('copyright-accepted-notices-empty', {
     allowEmptyResult: true,
@@ -50,17 +56,26 @@ async function captureCopyrightAcceptedPages(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'copyright_notice_targets', max: 0 },
     ],
   })
-  await runAndCapture('copyright-accepted-notices-empty', async () => {
-    const page = await listAcceptedCopyrightNotices({
-      limit: LIMIT,
-      after: {
-        timestamp: '0001-01-01T00:00:00.000000Z',
-        id: COPYRIGHT_ACCEPTED_PAGE_ELIGIBLE_IDS[0]!,
-      },
-    })
-    if (page.notices.length !== 0 || page.hasNextPage)
-      throw new Error('Accepted notice empty cursor returned another page')
-  })
+  await runAndCapture(
+    'copyright-accepted-notices-empty',
+    async () => {
+      const page = await listAcceptedCopyrightNotices(
+        {
+          limit: LIMIT,
+          after: {
+            timestamp: '0001-01-01T00:00:00.000000Z',
+            id: COPYRIGHT_ACCEPTED_PAGE_ELIGIBLE_IDS[0]!,
+          },
+        },
+        transaction,
+      )
+      if (page.notices.length !== 0 || page.hasNextPage)
+        throw new Error('Accepted notice empty cursor returned another page')
+    },
+    undefined,
+    undefined,
+    { transaction },
+  )
 }
 
 function registerPage(id: string): void {
