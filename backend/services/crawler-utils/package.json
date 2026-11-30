@@ -27,7 +27,7 @@
     "@modules/utils": "workspace:^",
     "@services/analytics": "workspace:^",
     "@ts-shared/utils": "workspace:^",
-    "@vouchington/http-transport": "^0.2.0",
+    "@vouchington/http-transport": "^0.2.1",
     "@vouchington/sentry": "^0.8.0",
     "ssrf-guard": "^2.0.0"
   }
