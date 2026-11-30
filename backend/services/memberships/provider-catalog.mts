@@ -44,7 +44,6 @@ type CatalogRow = {
 
 export async function getActiveMembershipCatalogFromPrimary(): Promise<MembershipCatalogProduct[]> {
   const [stripe, apple, google, microsoft] = CATALOG_PROVIDERS.map(getMembershipProviderContext)
-  const mappingLimit = membershipAdditionalWorkMaxValues.active_provider_mappings
   // The partial index serves the newest-first LIMIT for each selected context and active product.
   const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
     SELECT product.id, product.plan, product.billing_interval AS interval,
@@ -65,7 +64,7 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
           AND mapping.membership_product_id = product.id
           AND mapping.retired_at IS NULL
         ORDER BY mapping.id DESC
-        LIMIT ${mappingLimit}
+        LIMIT ${membershipAdditionalWorkMaxValues.active_provider_mappings}
       ) mapping ON TRUE
       WHERE (context.provider = 'stripe' AND context.environment = ${stripe!.environment}
           AND context.application_id = ${stripe!.applicationId})
