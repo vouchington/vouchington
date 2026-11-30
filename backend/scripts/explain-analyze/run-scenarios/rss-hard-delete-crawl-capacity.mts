@@ -22,6 +22,7 @@ export async function runRssHardDeleteCrawlCapacityScenario(): Promise<void> {
     const ids = await seedPendingCrawls(fixture.feedId, limit + 1)
     // Model a populated partition where the delete page is a fraction of the crawl history.
     const unrelatedIds = await seedCrawls(write, unrelatedFixture.feedId, 4 * limit)
+    await write('/* analyzeRssHardDeleteCrawlCapacity */ ANALYZE rss_feed_crawls')
     const first = ids[0]!
     const last = ids.at(-1)!
     registerScenarioContract(scenario, {
