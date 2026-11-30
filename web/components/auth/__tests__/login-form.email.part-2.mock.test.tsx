@@ -17,7 +17,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
+import { ApiError } from '@vouchington/api-client'
+import { toast } from 'sonner'
 import { LoginForm } from '../login-form'
+
+vi.mock(
+  import('sonner'),
+  () =>
+    ({
+      toast: {
+        error: vi.fn<VitestLooseMock>(),
+        info: vi.fn<VitestLooseMock>(),
+        success: vi.fn<VitestLooseMock>(),
+      },
+    }) as unknown as typeof import('sonner'),
+)
 
 vi.mock(import('../mfa-step'), () => ({
   default: ({ loginAttemptId, onBack }: { loginAttemptId: string; onBack: () => void }) => (
@@ -74,6 +88,34 @@ describe('LoginForm', () => {
     await waitFor(() => {
       expect(mockNav.replace).toHaveBeenCalledWith('/')
       expect(mockNav.refresh).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('shows the server message when the verification code is rejected', async () => {
+    mockLoginWithEmailAddress.mockRejectedValueOnce(
+      new ApiError('Invalid or expired verification code', 401),
+    )
+    await renderAtCodeStep()
+
+    const otpInput = document.querySelector('[data-input-otp] input')!
+    fireEvent.change(otpInput, { target: { value: 'ABCDEFG234' } })
+    fireEvent.submit(otpInput.closest('form')!)
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Invalid or expired verification code')
+    })
+  })
+
+  it('shows the connection fallback when the login request cannot reach the server', async () => {
+    mockLoginWithEmailAddress.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await renderAtCodeStep()
+
+    const otpInput = document.querySelector('[data-input-otp] input')!
+    fireEvent.change(otpInput, { target: { value: 'ABCDEFG234' } })
+    fireEvent.submit(otpInput.closest('form')!)
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Unable to connect. Please try again.')
     })
   })
 

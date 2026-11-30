@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
 import { getPaginatedPage } from '@/lib/api/client'
 import { getMyUnreadNotificationsSummaryClient } from '@/lib/api/client/my'
@@ -9,6 +10,10 @@ import type {
 import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 import { useMarkAllReadProgress } from './use-mark-all-read-progress'
 
+vi.mock(
+  import('sonner'),
+  () => ({ toast: { error: vi.fn<VitestLooseMock>() } }) as unknown as typeof import('sonner'),
+)
 vi.mock(import('@/lib/api/client'), () => ({ getPaginatedPage: vi.fn<VitestLooseMock>() }))
 vi.mock(import('@/lib/api/client/my'), () => ({
   getMyUnreadNotificationsSummaryClient: vi.fn<VitestLooseMock>(),
@@ -64,5 +69,14 @@ describe('useMarkAllReadProgress', () => {
     expect(getMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(3)
     window.dispatchEvent(new Event('focus'))
     expect(getPaginatedPage).toHaveBeenCalledTimes(3)
+  })
+
+  it('toasts the fallback when revalidating the read state fails', async () => {
+    vi.mocked(getPaginatedPage).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const { result } = renderHook(() => useMarkAllReadProgress(vi.fn<VitestLooseMock>()))
+    await act(async () => {
+      await result.current.refreshReadState()
+    })
+    expect(toast.error).toHaveBeenCalledWith('Failed to load notifications.')
   })
 })
