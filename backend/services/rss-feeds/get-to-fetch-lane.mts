@@ -83,7 +83,7 @@ export async function readRssFeedDispatchLane<CursorTs extends string | null>(
       FROM rss_feed_fetch_states s
       WHERE ${spec.walkWhere}
       ORDER BY ${spec.walkOrder}
-      LIMIT LEAST($${rawBudgetParam}::int, $${rawHardMaxParam}::int)
+      LIMIT (SELECT LEAST($${rawBudgetParam}::int, $${rawHardMaxParam}::int))
     ),
     walk_with_eligible_count AS NOT MATERIALIZED (
       SELECT
