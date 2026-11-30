@@ -17,7 +17,7 @@ import { processSendCopyrightNoticeEmail } from './copyright-notice.mts'
 import { readTestCopyrightResponseFailure } from '@voucha/test-helpers/copyright-lease-fencing'
 import { readTestCopyrightDeliveryAttempts } from '@voucha/test-helpers/copyright-attempt-history'
 import { commitCopyrightEmailReceiptErasureMarker } from '@voucha/test-helpers/copyright-email-retention-state'
-import { afterNextPostgresCommitForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { readCopyrightEmailIntakeResponses } from '@voucha/test-helpers/data-stores/psql/copyright-email-intakes'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 
@@ -218,9 +218,11 @@ describe('processSendCopyrightNoticeEmail', () => {
       MessageId: `ses-${crypto.randomUUID()}`,
     } as never)
     const { intentId, intakeId } = await createEmailIntakeResponse()
-    // The worker commits its recipient record after claiming and before dispatch.
-    const restore = afterNextPostgresCommitForTest(() =>
-      commitCopyrightEmailReceiptErasureMarker(intakeId),
+    // The recipient write follows the claim. Await erasure before the worker reaches dispatch.
+    const restore = afterPostgresTransactionQueryForTest(
+      '/* insertCopyrightDeliveryRecipients */',
+      values => values.some(value => Array.isArray(value) && value.includes(intentId)),
+      () => commitCopyrightEmailReceiptErasureMarker(intakeId),
     )
     try {
       await expect(processSendCopyrightNoticeEmail({ intentId })).resolves.toBe(false)
