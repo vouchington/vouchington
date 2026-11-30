@@ -4,6 +4,7 @@ import * as bloomFilterEnqueues from '@queues/bloom-filters/enqueues'
 import { bloomFilters } from '@queues/bloom-filters/queues'
 import { bloomValkeyClient } from '@data-stores/valkey'
 import { sentryCaptureExceptionMock as captureException } from '../../test-helpers/vitest.setup.sentry-mock.mts'
+import { waitForEmitterEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { withOwnedBlocklistBloomFilter } from '@voucha/test-helpers/owned-blocklist-bloom-filter'
 import {
   addDomainsToBlocklistBloomFilter,
@@ -72,13 +73,14 @@ describe('blocklist bloom add recovery', () => {
           return originalGet.call(bloomValkeyClient, key)
         })
 
+        const queued = waitForEmitterEvent(bloomFilters, 'added')
         await expect(
           addDomainsToBlocklistBloomFilter(['blocked.com'], addTarget),
         ).resolves.toBeUndefined()
 
         expect(rejectedReadyRead).toBe(true)
-        await expect.poll(() => bloomFilters.getJob(rebuildJobId)).not.toBeNull()
-        await expect.poll(() => bloomValkeyClient.get(readyKey)).toBeNull()
+        await queued
+        expect(await bloomValkeyClient.get(readyKey)).toBeNull()
         expect(await bloomFilters.getJob(rebuildJobId)).toMatchObject({
           name: 'processRebuildBloomFilter',
           data: { filter: 'url-blocklist' },
