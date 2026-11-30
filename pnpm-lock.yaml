@@ -152,8 +152,8 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
       vouchington-tooling:
-        specifier: ^4.0.0
-        version: 4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        specifier: ^5.0.0
+        version: 5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1302,8 +1302,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@3.25.76))
       '@vouchington/oauth-server':
-        specifier: ^0.9.0
-        version: 0.9.0
+        specifier: ^0.10.0
+        version: 0.10.0
       '@vouchington/pagination':
         specifier: ^0.0.5
         version: 0.0.5
@@ -1311,8 +1311,8 @@ importers:
         specifier: ^0.4.0
         version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.15.0)
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/server-utils':
         specifier: ^0.1.0
         version: 0.1.0
@@ -1320,8 +1320,8 @@ importers:
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
         version: 0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1)
@@ -1469,11 +1469,11 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -1481,8 +1481,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       vouchington-tooling:
-        specifier: ^4.0.0
-        version: 4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        specifier: ^5.0.0
+        version: 5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
     devDependencies:
       no-mistakes:
         specifier: ^0.109.124
@@ -1552,8 +1552,8 @@ importers:
         specifier: workspace:^
         version: link:../../modules/on-error
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
         version: 0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1)
@@ -2214,8 +2214,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@3.25.76))
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -2497,8 +2497,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
 
   backend/modules/openai-utils:
     dependencies:
@@ -2572,8 +2572,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -2596,8 +2596,8 @@ importers:
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -2643,8 +2643,8 @@ importers:
   backend/modules/scopes:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   backend/modules/search-utils:
     dependencies:
@@ -2669,8 +2669,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.2.0(@types/node@26.6.6))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       stripe:
         specifier: ^23.2.0
         version: 23.2.0(@types/node@26.6.6)
@@ -2738,14 +2738,14 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/server-utils':
         specifier: ^0.1.0
         version: 0.1.0
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -4031,8 +4031,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -4086,8 +4086,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       vouchington-tooling:
-        specifier: ^4.0.0
-        version: 4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        specifier: ^5.0.0
+        version: 5.0.0(@playwright/test@1.65.1)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)(vitest@5.1.1)
 
   backend/service-registrations:
     dependencies:
@@ -4351,8 +4351,8 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       p-map:
         specifier: ^7.1.1
         version: 7.1.1
@@ -4557,8 +4557,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -4656,8 +4656,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -4799,8 +4799,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       pg-copy-streams:
         specifier: ^7.0.0
         version: 7.0.0
@@ -4878,8 +4878,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0(@types/node@26.6.6)
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       pg-copy-streams:
         specifier: ^7.0.0
         version: 7.0.0
@@ -4945,8 +4945,8 @@ importers:
         specifier: ^2.6.0
         version: 2.6.0
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -5160,11 +5160,11 @@ importers:
         specifier: ^2.6.0
         version: 2.6.0
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -5410,8 +5410,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5505,8 +5505,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5592,8 +5592,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -5714,8 +5714,8 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5860,8 +5860,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
         specifier: ^1.0.0
         version: 1.0.0
@@ -5968,8 +5968,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
         specifier: ^1.0.0
         version: 1.0.0
@@ -6122,8 +6122,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -6236,8 +6236,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -6823,8 +6823,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -7306,8 +7306,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/server-utils':
         specifier: ^0.1.0
         version: 0.1.0
@@ -7340,8 +7340,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   backend/services/fediverse-instances:
     dependencies:
@@ -7704,8 +7704,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -7853,11 +7853,11 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -7929,8 +7929,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -8055,8 +8055,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -8250,8 +8250,8 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -8341,14 +8341,14 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/stripe':
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.2.0(@types/node@26.6.6))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -8481,8 +8481,8 @@ importers:
         specifier: ^2.6.0
         version: 2.6.0
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -8800,8 +8800,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9018,8 +9018,8 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9082,8 +9082,8 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -9201,8 +9201,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/oauth-server':
-        specifier: ^0.9.0
-        version: 0.9.0
+        specifier: ^0.10.0
+        version: 0.10.0
       '@vouchington/postgres':
         specifier: ^0.6.2
         version: 0.6.2
@@ -9256,11 +9256,11 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9287,8 +9287,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9330,14 +9330,14 @@ importers:
         specifier: workspace:^
         version: link:../user-product-limits
       '@vouchington/oauth-server':
-        specifier: ^0.9.0
-        version: 0.9.0
+        specifier: ^0.10.0
+        version: 0.10.0
       '@vouchington/postgres':
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       confusables:
         specifier: ^1.1.1
         version: 1.1.1
@@ -9379,8 +9379,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9428,8 +9428,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9459,8 +9459,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -9481,8 +9481,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
     devDependencies:
       undici:
         specifier: ^8.13.1
@@ -9500,8 +9500,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9543,8 +9543,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9672,8 +9672,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -10182,8 +10182,8 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -10514,8 +10514,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -11606,8 +11606,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11720,8 +11720,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -11845,8 +11845,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11964,11 +11964,11 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12123,8 +12123,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       htmlparser2:
         specifier: ^12.0.0
         version: 12.0.0
@@ -12252,8 +12252,8 @@ importers:
         specifier: ^0.0.2
         version: 0.0.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12304,8 +12304,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -12382,8 +12382,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12458,8 +12458,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12574,8 +12574,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12750,8 +12750,8 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12970,8 +12970,8 @@ importers:
         specifier: ^2.6.0
         version: 2.6.0
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -13170,8 +13170,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.2.0(@types/node@26.6.6))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -13215,8 +13215,8 @@ importers:
         specifier: ^0.15.0
         version: 0.15.0
       vouchington-tooling:
-        specifier: ^4.0.0
-        version: 4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        specifier: ^5.0.0
+        version: 5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^3.1.0
@@ -13303,8 +13303,8 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@vouchington/worker-runtime':
         specifier: ^0.3.2
         version: 0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1)
@@ -13603,8 +13603,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -13704,8 +13704,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@workers/account-lifecycle':
         specifier: workspace:^
         version: link:../account-lifecycle
@@ -13882,8 +13882,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       '@workers/ai-agents':
         specifier: workspace:^
         version: link:../ai-agents
@@ -14078,8 +14078,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/urls-domains-blacklist
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -14210,8 +14210,8 @@ importers:
         specifier: ^0.0.1
         version: 0.0.1(playwright-core@1.65.1)
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
         specifier: ^1.0.0
         version: 1.0.0
@@ -14305,8 +14305,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/crawl-embeds
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -14339,8 +14339,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/urls
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -14468,8 +14468,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/users
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -14626,8 +14626,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/oauth-x
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -14737,8 +14737,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/queue-monitoring
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -14776,8 +14776,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -14843,8 +14843,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -15082,8 +15082,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -15119,8 +15119,8 @@ importers:
         specifier: workspace:^
         version: link:../../services/topics
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -15485,8 +15485,8 @@ importers:
         specifier: ^11.0.5
         version: 11.0.5
       vouchington-tooling:
-        specifier: ^4.0.0
-        version: 4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        specifier: ^5.0.0
+        version: 5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -15537,8 +15537,8 @@ importers:
         specifier: workspace:^
         version: link:../backend/config
       '@vouchington/edge':
-        specifier: ^0.9.0
-        version: 0.9.0
+        specifier: ^0.10.0
+        version: 0.10.0
       '@vouchington/rate-limit':
         specifier: ^0.4.0
         version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.15.0)
@@ -15546,8 +15546,8 @@ importers:
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       isbot:
         specifier: ^5.2.3
         version: 5.2.3
@@ -15725,14 +15725,14 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       vitest:
         specifier: ^5.1.1
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
       vouchington-tooling:
-        specifier: ^4.0.0
-        version: 4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        specifier: ^5.0.0
+        version: 5.0.0(@playwright/test@1.65.1)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)(vitest@5.1.1)
 
   static-code-analysis:
     dependencies:
@@ -15755,8 +15755,8 @@ importers:
         specifier: ^0.79.0
         version: 0.79.0
       vouchington-tooling:
-        specifier: ^4.0.0
-        version: 4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        specifier: ^5.0.0
+        version: 5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -15774,8 +15774,8 @@ importers:
   ts-shared/cache:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   ts-shared/data-points:
     dependencies:
@@ -15786,40 +15786,40 @@ importers:
   ts-shared/deploy-environment:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   ts-shared/env-contract:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   ts-shared/feature-flags:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   ts-shared/feed-capabilities: {}
 
   ts-shared/languages:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   ts-shared/money:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   ts-shared/request-client-info:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   ts-shared/route-classification:
     dependencies:
@@ -15835,8 +15835,8 @@ importers:
         specifier: ^0.0.3
         version: 0.0.3
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       jose:
         specifier: ^6.2.18
         version: 6.2.18
@@ -15856,8 +15856,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1
@@ -15889,17 +15889,17 @@ importers:
         specifier: ^0.0.0
         version: 0.0.0
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   ts-shared/utm:
     dependencies:
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
 
   web:
     dependencies:
@@ -16024,14 +16024,14 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0(react@19.3.1)
       '@vouchington/sentry':
-        specifier: ^0.7.0
-        version: 0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       '@vouchington/server-utils':
         specifier: ^0.1.0
         version: 0.1.0
       '@vouchington/utils':
-        specifier: ^0.13.0
-        version: 0.13.0
+        specifier: ^0.14.0
+        version: 0.14.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -16145,8 +16145,8 @@ importers:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1)
       vouchington-tooling:
-        specifier: ^4.0.0
-        version: 4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        specifier: ^5.0.0
+        version: 5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
 
 packages:
 
@@ -21068,8 +21068,8 @@ packages:
     peerDependencies:
       valkyries: ^0.10.0
 
-  '@vouchington/edge@0.9.0':
-    resolution: {integrity: sha512-54Xt0myoNPDrpQCT++kzLiq4JUZ0ofvzWqpfZ8545SXlOv1lNgaJrAcEYSZIViof3cNvtcmi4IKINF++ItxHfA==}
+  '@vouchington/edge@0.10.0':
+    resolution: {integrity: sha512-f26cCCGFM5W5QD8YGoJMNU2ZTN7fb3ubdLZXQSZlJhYIqjlOvJhUtSNzX/ShTZBxbTWmbIAkWtQwQ8te4n3vjg==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/email@0.2.1':
@@ -21142,8 +21142,8 @@ packages:
     peerDependencies:
       '@atproto/oauth-client-node': ^0.5.12
 
-  '@vouchington/oauth-server@0.9.0':
-    resolution: {integrity: sha512-YRJN4F0lYqfM/qAtFPeNrDG0a8ctYUkrOekvyCGI83aDRK5WaemxWY7v2RHg9kwoQczSa2yLp0X/9ZakhpwN3g==}
+  '@vouchington/oauth-server@0.10.0':
+    resolution: {integrity: sha512-B1EzjDs/RZiv3xXoHZLh0W3C/h/5/TeqbuYPXRj/8t3GyEbTXTjouJZAYEkeohVx46/bgVigjAoGqtFZ25oLCg==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/pagination@0.0.5':
@@ -21193,8 +21193,8 @@ packages:
     peerDependencies:
       react: ^19.0.0
 
-  '@vouchington/sentry@0.7.0':
-    resolution: {integrity: sha512-M2CYis36ygxpC8GXgzDmmn5s7I4xsfNL18T0vbEg+VSmKSS1O6hHBJ/09LmEqGZym7AqDwaMb1nqMx3meSGQDw==}
+  '@vouchington/sentry@0.8.0':
+    resolution: {integrity: sha512-eN1cj4F50iZSukTzgUaioOTo+n1TZd+05b9PzbXNxF347tfZD8ggUBTraF+gEbnFb5Y1JPq2EMAACuM7ZjacPA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@sentry/browser': ^11.8.0
@@ -21220,8 +21220,8 @@ packages:
     peerDependencies:
       stripe: ^23.1.0
 
-  '@vouchington/utils@0.13.0':
-    resolution: {integrity: sha512-YSoeqrJ1dKv5+7uVFUYFxLJOTtuI2kwX5FauvYbuors1Q+N/ezYDbcYW+3ciG0C7dQNNyLfH0fQEOmhyc0p8bw==}
+  '@vouchington/utils@0.14.0':
+    resolution: {integrity: sha512-gdiX+XUS6Nv5PJCf6gddv1na+1IhQzR4Rj48OXQxFxeZhFtbw2U9DnWKzCmdRSdYQdLBLQNq3aZXnGiu81K7Sg==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/uuid-v7@0.0.0':
@@ -21352,6 +21352,11 @@ packages:
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
+    peerDependencies:
+      ajv: ^8.0.0
+    peerDependenciesMeta:
+      ajv:
+        optional: true
 
   ajv-formats@3.0.1:
     resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
@@ -21958,9 +21963,6 @@ packages:
 
   dezalgo@1.0.4:
     resolution: {integrity: sha512-rXSP0bf+5n0Qonsb+SVVfNfIsimO4HEtmnIpPHY8Q1UCzKlQrDMfdobr8nJOOsRgWCyMRqeSBQzmWUMq7zvVig==}
-
-  dockerfile-ast@0.7.1:
-    resolution: {integrity: sha512-oX/A4I0EhSkGqrFv0YuvPkBUSYp1XiY8O8zAKc8Djglx8ocz+JfOr8gP0ryRMC2myqvDLagmnZaU9ot1vG2ijw==}
 
   doctrine@3.0.0:
     resolution: {integrity: sha512-yS+Q5i3hBf7GBkd4KG8a7eBNNWNGLTaEwwYWUijIYM7zrlYDM0BFXHjjPWlWZ1Rg7UaddZeIDmi9jF3HmqiQ2w==}
@@ -24990,8 +24992,8 @@ packages:
       jsdom:
         optional: true
 
-  vouchington-tooling@4.0.0:
-    resolution: {integrity: sha512-2IQQMDodJHEQdRdqq3IF3haJcEQpJ//VPrwWMSCJ1RPKAlhpyLuD7IfMu2PMEb3NsvAZVV1WHaST360L+XONYw==}
+  vouchington-tooling@5.0.0:
+    resolution: {integrity: sha512-Qap/uP/r/WAsaCFqbkgLxIc/2QlIOTKbLxvQ50Fn1ezCsqIsJBhZ/n+VqptmK/qmB1jhqrXSPvOyGobl+ARq7Q==}
     engines: {node: '>=24.0.0'}
     hasBin: true
     peerDependencies:
@@ -25023,12 +25025,6 @@ packages:
         optional: true
       vitest:
         optional: true
-
-  vscode-languageserver-textdocument@1.0.15:
-    resolution: {integrity: sha512-Gsfr9S8LU3S6885cS+NaleasJ0n3V5y/SOTqHCifQiXWFw3G9w9/YItDfwHrlCz+dSZWWZ8ilYVMcJe7Sz7Sxw==}
-
-  vscode-languageserver-types@3.18.4:
-    resolution: {integrity: sha512-nQsacoiijvl0fRf2q28uFDrAVwRhdCa3QveiF7/CX0r18mLR5FU/1WskSsCKOjmEbtteKUnY8x8Yzxop+k0zwg==}
 
   w3c-xmlserializer@6.0.0:
     resolution: {integrity: sha512-4Nsy8K5Tr6SPDH9jhKJOHf7ChDrc1zufZTVSF7x72hwuEXBqxqk9G6cK+K2NRUtB3iELRJqjXb4JPDMBjMTl2Q==}
@@ -29711,12 +29707,34 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
+  '@typescript-eslint/parser@8.73.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)':
+    dependencies:
+      '@typescript-eslint/scope-manager': 8.73.0
+      '@typescript-eslint/types': 8.73.0
+      '@typescript-eslint/typescript-estree': 8.73.0(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)
+      '@typescript-eslint/visitor-keys': 8.73.0
+      debug: 4.4.3(supports-color@10.2.2)
+      eslint: 10.5.0(jiti@2.7.0)(supports-color@10.2.2)
+      typescript: 6.0.3
+    transitivePeerDependencies:
+      - '@typescript/native'
+      - supports-color
+
   '@typescript-eslint/project-service@8.73.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)':
     dependencies:
       '@typescript-eslint/tsconfig-utils': 8.73.0(@typescript/typescript6@6.0.2)
       '@typescript-eslint/types': 8.73.0
       debug: 4.4.3(supports-color@10.2.2)
       typescript: '@typescript/typescript6@6.0.2'
+    transitivePeerDependencies:
+      - supports-color
+
+  '@typescript-eslint/project-service@8.73.0(supports-color@10.2.2)(typescript@6.0.3)':
+    dependencies:
+      '@typescript-eslint/tsconfig-utils': 8.73.0(typescript@6.0.3)
+      '@typescript-eslint/types': 8.73.0
+      debug: 4.4.3(supports-color@10.2.2)
+      typescript: 6.0.3
     transitivePeerDependencies:
       - supports-color
 
@@ -29728,6 +29746,10 @@ snapshots:
   '@typescript-eslint/tsconfig-utils@8.73.0(@typescript/typescript6@6.0.2)':
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
+
+  '@typescript-eslint/tsconfig-utils@8.73.0(typescript@6.0.3)':
+    dependencies:
+      typescript: 6.0.3
 
   '@typescript-eslint/types@8.73.0': {}
 
@@ -29743,6 +29765,23 @@ snapshots:
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'
+    optionalDependencies:
+      '@typescript/native': typescript@7.0.2
+    transitivePeerDependencies:
+      - supports-color
+
+  '@typescript-eslint/typescript-estree@8.73.0(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)':
+    dependencies:
+      '@typescript-eslint/project-service': 8.73.0(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/tsconfig-utils': 8.73.0(typescript@6.0.3)
+      '@typescript-eslint/types': 8.73.0
+      '@typescript-eslint/visitor-keys': 8.73.0
+      debug: 4.4.3(supports-color@10.2.2)
+      minimatch: 11.0.9
+      semver: 7.8.6
+      tinyglobby: 0.2.17
+      ts-api-utils: 2.5.0(typescript@6.0.3)
+      typescript: 6.0.3
     optionalDependencies:
       '@typescript/native': typescript@7.0.2
     transitivePeerDependencies:
@@ -30004,9 +30043,9 @@ snapshots:
     dependencies:
       valkyries: 0.15.0
 
-  '@vouchington/edge@0.9.0':
+  '@vouchington/edge@0.10.0':
     dependencies:
-      '@vouchington/utils': 0.13.0
+      '@vouchington/utils': 0.14.0
 
   '@vouchington/email@0.2.1(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-email@6.11.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
     dependencies:
@@ -30081,9 +30120,9 @@ snapshots:
       '@atproto/jwk-jose': 0.2.4
       '@atproto/oauth-client-node': 0.5.19
 
-  '@vouchington/oauth-server@0.9.0':
+  '@vouchington/oauth-server@0.10.0':
     dependencies:
-      '@vouchington/utils': 0.13.0
+      '@vouchington/utils': 0.14.0
 
   '@vouchington/pagination@0.0.5':
     dependencies:
@@ -30133,10 +30172,10 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@vouchington/sentry@0.7.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))':
+  '@vouchington/sentry@0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))':
     dependencies:
       '@sentry/core': 11.16.0
-      '@vouchington/utils': 0.13.0
+      '@vouchington/utils': 0.14.0
       http-errors: 2.0.1
     optionalDependencies:
       '@sentry/browser': 11.16.0
@@ -30153,7 +30192,7 @@ snapshots:
     dependencies:
       stripe: 23.2.0(@types/node@26.6.6)
 
-  '@vouchington/utils@0.13.0': {}
+  '@vouchington/utils@0.14.0': {}
 
   '@vouchington/uuid-v7@0.0.0':
     dependencies:
@@ -30314,8 +30353,8 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  ajv-formats@2.1.1:
-    dependencies:
+  ajv-formats@2.1.1(ajv@8.20.0):
+    optionalDependencies:
       ajv: 8.20.0
     optional: true
 
@@ -30892,11 +30931,6 @@ snapshots:
     dependencies:
       asap: 2.0.6
       wrappy: 1.0.2
-
-  dockerfile-ast@0.7.1:
-    dependencies:
-      vscode-languageserver-textdocument: 1.0.15
-      vscode-languageserver-types: 3.18.4
 
   doctrine@3.0.0:
     dependencies:
@@ -33501,7 +33535,7 @@ snapshots:
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
-      ajv-formats: 2.1.1
+      ajv-formats: 2.1.1(ajv@8.20.0)
       ajv-keywords: 5.1.0(ajv@8.20.0)
     optional: true
 
@@ -33999,6 +34033,10 @@ snapshots:
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
 
+  ts-api-utils@2.5.0(typescript@6.0.3):
+    dependencies:
+      typescript: 6.0.3
+
   ts-dedent@2.3.0: {}
 
   tsconfck@3.1.6(@typescript/typescript6@6.0.2):
@@ -34289,15 +34327,13 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@4.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1):
+  vouchington-tooling@5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
       '@typescript-eslint/parser': 8.73.0(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2)
       coverage-check: 0.18.1(@vitest/coverage-v8@5.1.1)(vitest@5.1.1)
       csv-parse: 7.0.3
-      csv-stringify: 6.9.0
-      dockerfile-ast: 0.7.1
       picomatch: 4.0.7
       remark: 15.0.1(supports-color@10.2.2)
       remark-gfm: 4.0.1(supports-color@10.2.2)
@@ -34323,9 +34359,37 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  vscode-languageserver-textdocument@1.0.15: {}
-
-  vscode-languageserver-types@3.18.4: {}
+  vouchington-tooling@5.0.0(@playwright/test@1.65.1)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)(vitest@5.1.1):
+    dependencies:
+      '@types/mdast': 4.0.4
+      '@types/unist': 3.0.3
+      '@typescript-eslint/parser': 8.73.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)
+      coverage-check: 0.18.1(@vitest/coverage-v8@5.1.1)(vitest@5.1.1)
+      csv-parse: 7.0.3
+      picomatch: 4.0.7
+      remark: 15.0.1(supports-color@10.2.2)
+      remark-gfm: 4.0.1(supports-color@10.2.2)
+      spdx-expression-parse: 5.0.0
+      yaml: 2.9.1
+    optionalDependencies:
+      '@libpg-query/parser': 18.0.0
+      '@playwright/test': 1.65.1
+      '@typescript/typescript6': 6.0.2
+      '@vouchington/postgres': 0.6.2
+      '@vouchington/worker-runtime': 0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1)
+      next: 16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      no-mistakes: 0.109.124(vitest@5.1.1)
+      pg: 8.23.1
+      react: 19.3.1
+      typescript: 6.0.3
+      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - '@typescript/native'
+      - '@vitest/coverage-v8'
+      - bufferutil
+      - eslint
+      - supports-color
+      - utf-8-validate
 
   w3c-xmlserializer@6.0.0:
     dependencies:
