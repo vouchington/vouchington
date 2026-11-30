@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { createTestUser, hardDeleteTestPost, insertTestPost } from '@voucha/test-helpers'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import {
+  acquireTestFutureDateWindow,
+  createTestUser,
+  hardDeleteTestPost,
+  insertTestPost,
+} from '@voucha/test-helpers'
 import {
   readTestGrowthAuthor,
   readTestGrowthTotalId,
@@ -37,7 +42,9 @@ describe('reporting daily recomputation', () => {
     const { getContentProduction } = await import('../growth-metrics/get-content-production.mts')
     const lowerAuthor = await createTestUser()
     const upperAuthor = await createTestUser()
-    const date = new Date(Date.UTC(2200, 0, 1 + crypto.getRandomValues(new Uint8Array(1))[0]!))
+    const window = await acquireTestFutureDateWindow({ unboundedRead: true })
+    onTestFinished(() => window.release())
+    const date = new Date(window.start.getTime() + 86_400_000)
     const before = await getContentProduction('all', date)
     const ids: string[] = []
     try {
