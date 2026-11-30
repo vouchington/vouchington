@@ -14,6 +14,17 @@ archive_dir="$RUNNER_TEMP/explain-seeded"
 archive="$archive_dir/explain-seeded-pgdata.tar.zst"
 data_root=/var/lib/postgresql
 database_url_file="$archive_dir/database-url.env"
+
+require_clean_shutdown() {
+  local state
+  state="$(docker run --rm --user postgres "$@" --entrypoint sh "$PG_IMAGE" \
+    -c 'LC_ALL=C pg_controldata "$PGDATA"' | sed -n 's/^Database cluster state: *//p')"
+  if [[ "$state" != 'shut down' ]]; then
+    echo "::error::Seed PostgreSQL data directory has state '$state', expected 'shut down'"
+    return 1
+  fi
+}
+
 case "${1:-}" in
   save)
     # seed.mts already runs VACUUM (ANALYZE) on the seeded tables. A second, database-wide
@@ -24,12 +35,7 @@ case "${1:-}" in
     stop_started=$SECONDS
     # The image stops on SIGINT, a fast shutdown that writes a final checkpoint.
     docker stop --time 120 "$POSTGRES_CONTAINER_ID" >/dev/null
-    state="$(docker run --rm --user postgres --volumes-from "$POSTGRES_CONTAINER_ID" "$PG_IMAGE" \
-      sh -c 'pg_controldata "$PGDATA"' | sed -n 's/^Database cluster state: *//p')"
-    if [[ "$state" != 'shut down' ]]; then
-      echo "::error::Seed PostgreSQL stopped in state '$state', not 'shut down'"
-      exit 1
-    fi
+    require_clean_shutdown --volumes-from "$POSTGRES_CONTAINER_ID:ro"
     echo "Stopped PostgreSQL and checkpointed in $((SECONDS - stop_started))s"
     mkdir -p "$archive_dir"
     archive_started=$SECONDS
@@ -42,6 +48,7 @@ case "${1:-}" in
     docker volume create explain-pgdata >/dev/null
     zstd -dc "$archive" | docker run --rm -i -v "explain-pgdata:$data_root" "$PG_IMAGE" \
       tar -C "$data_root" -xpf -
+    require_clean_shutdown -v "explain-pgdata:$data_root:ro"
     rm -f "$archive"
     # The data directory exists, so the entrypoint skips initdb and starts the server.
     # Autovacuum stays on, as on the seeded server: scenario fixtures bulk-load tables whose

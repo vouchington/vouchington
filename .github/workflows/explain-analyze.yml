@@ -132,12 +132,18 @@ jobs:
         timeout-minutes: 3
         with:
           path: ${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst
-          # Include the day because the fixture derives UUIDs and time windows from it.
+          # The workflow supplies initdb settings and fixture environment. The day pins seed timestamps.
           key: >-
             explain-pgdata-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.digest }}-${{ steps.anchor.outputs.date }}-${{
-              hashFiles('backend/data-stores/psql/**', 'backend/scripts/explain-analyze/seed.mts',
+              hashFiles('.github/workflows/explain-analyze.yml', '.github/workflows/explain-analyze-*.sh',
+                '.github/workflows/prepare-postgres.yml', '.github/actions/setup-backend/**',
+                '.github/actions/start-valkey/**', '.github/actions/download-artifact/**',
+                'ci/build-infra/start-valkey.sh', 'backend/test-helpers/prepare-ai-usage-date-partitions.mts',
+                'backend/data-stores/psql/**', 'backend/scripts/check-rss-feed-crawl-tiers.mts',
+                'backend/scripts/rss-crawl-tier-contract.mts',
+                'backend/scripts/explain-analyze/seed.mts',
                 'backend/scripts/explain-analyze/seed-data/**', 'backend/scripts/seeds/**', 'pnpm-lock.yaml',
-                '.github/workflows/explain-analyze-seeded-data-directory.sh') }}
+                '.nvmrc') }}
       - uses: ./.github/actions/download-artifact
         timeout-minutes: 2
         with:
