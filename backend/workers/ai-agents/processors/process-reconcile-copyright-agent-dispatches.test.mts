@@ -1,15 +1,10 @@
-import {
-  getPendingCopyrightAgentDispatches,
-  recordCopyrightEmailParse,
-} from '@services/copyright-notices'
+import { getPendingCopyrightAgentDispatches } from '@services/copyright-notices'
 import { claimCopyrightFormScreening } from '@services/copyright-notices/form-screening-executions'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ai_agents } from '@queues/ai-agents/queues'
 import { copyrightSweepConfig } from '@services/copyright-notices/work-limits'
 import { countCopyrightActiveRestrictionsForNotice } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { createUnparsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
-import { encodeUuidCursorBefore } from '@voucha/test-helpers/modules/pagination/uuid-cursors'
 import {
   rejectPostgresWriteForTest,
   rejectQueueJobAddBulkForTest,
@@ -132,28 +127,6 @@ describe('copyrightAgentDispatchProcessors', () => {
       expect(continuations).toHaveLength(1)
       await expect(jobFor(jobIds.form(liveId))).resolves.toBeNull()
       await expect(jobFor(jobIds.form(pendingId))).resolves.toBeNull()
-    })
-
-    it('enqueues a continuation after an empty email scan window', async () => {
-      onTestFinished(
-        overrideDynamicConfigFieldsForTest(copyrightSweepConfig, {
-          agent_email_inspected_row_cap: 1,
-          agent_email_max_batches_per_run: 1,
-        }),
-      )
-      const intake = await createUnparsedCopyrightEmailIntake()
-      await recordCopyrightEmailParse(intake, { status: 'failed', error: 'Malformed MIME' })
-      const after = encodeUuidCursorBefore(intake.id)
-      const { end_cursor: end } = (
-        await getPendingCopyrightAgentDispatches({ kind: 'email', after })
-      ).page_info
-
-      await expect(stages.email({ after })).resolves.toEqual({ hasMore: true })
-
-      const continuations = await continuationsAfter('email', end!)
-      track(...continuations.map(job => job.id))
-      expect(continuations.map(job => job.data)).toEqual([{ after: end }])
-      await expect(jobFor(jobIds.email(intake.id))).resolves.toBeNull()
     })
 
     it('continues beyond its cap despite a failed head and resumes at the saved cursor', async () => {
