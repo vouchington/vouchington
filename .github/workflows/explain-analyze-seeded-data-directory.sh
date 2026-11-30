@@ -16,7 +16,9 @@ data_root=/var/lib/postgresql
 database_url_file="$archive_dir/database-url.env"
 case "${1:-}" in
   save)
-    # Phase timings (stop and checkpoint, then archive) show which half of this step to shorten.
+    docker exec --user postgres "$POSTGRES_CONTAINER_ID" \
+      psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+      -c 'VACUUM (ANALYZE)' -c 'CHECKPOINT'
     stop_started=$SECONDS
     # The image stops on SIGINT, a fast shutdown that writes a final checkpoint.
     docker stop --time 120 "$POSTGRES_CONTAINER_ID" >/dev/null
@@ -45,6 +47,8 @@ case "${1:-}" in
     # retention load kept the seed's row estimate and timed out (run 42961618382).
     docker run -d --name explain-postgres -p 127.0.0.1::5432 -v "explain-pgdata:$data_root" \
       "$PG_IMAGE" >/dev/null
+    # $0 expands inside the bounded readiness command.
+    # shellcheck disable=SC2016
     readiness_command='until docker exec "$0" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 0.5; done'
     if ! timeout 60 sh -c "$readiness_command" explain-postgres; then
       echo "::error::PostgreSQL did not accept connections within 60s"

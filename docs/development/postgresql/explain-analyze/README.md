@@ -214,13 +214,14 @@ Add service calls through `runAndCapture()` and register the new stable scenario
 ## CI
 
 The `EXPLAIN ANALYZE` workflow is called by `test-explain-analyze` in `backend.yml`, gated by the
-`explain-analyze:` path filter. The `seed-explain` job seeds the corpus once, so a slow runner can
-fail only one seed and the shards do not each pay for it. It then stops PostgreSQL cleanly and
-archives the data directory, and each parallel shard starts its own PostgreSQL on a
-copy. Plans depend on the seeded server's physical state as much as its rows: page counts, the
-visibility map, index creation order (which breaks cost ties) and the statistics the seed collected
-on only the relations it fills. A `pg_dump` restore rebuilds all of that and flipped near-tie plans,
-so the shards never restore or re-analyze the corpus. Each ordinary shard (`main`, `main-2`,
+`explain-analyze:` path filter. On a cache miss, `seed-explain` builds the corpus, runs
+`VACUUM (ANALYZE)` and `CHECKPOINT`, and archives the data directory after a clean shutdown.
+An exact cache hit skips the two seed steps. The key includes the PostgreSQL image digest, runner
+OS and architecture, seed anchor day, migrations, seed inputs and snapshot script. The seed job
+logs the cache hit and archive SHA-256 in its summary, then publishes the same archive for every
+parallel shard to start on its own copy. PostgreSQL reads the archived page counts, visibility map,
+index creation order and planner statistics directly. A previous `pg_dump` restore rebuilt those
+structures and flipped near-tie plans. Each ordinary shard (`main`, `main-2`,
 `main-3` and `main-4`) owns whole domain files in `ORDINARY_SHARD_DOMAINS`
 (`run-ordered-scenarios.mts`), while `partition` (the partitioned comment fixture plus the pruning
 proof) and `hn-scale` (the million-post Hacker News fixture) own their fixed scenario sets in

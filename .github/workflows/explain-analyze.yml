@@ -27,9 +27,8 @@ jobs:
       actions: read
       contents: read
 
-  # Seed the shared corpus once and hand every shard a copy of its data directory. Each shard used to
-  # reseed the identical corpus itself (136s to 243s per shard on 2026-11-09), so one slow runner
-  # could fail any shard and every shard paid for the seed.
+  # Publish one stopped data directory for all readers. An exact cache hit skips the seed, while
+  # the crawl-tier check still runs on the unseeded database and contributes current coverage.
   seed-explain:
     needs: [prepare-postgres]
     if: ${{ !cancelled() && !failure() }}
@@ -38,6 +37,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       anchor-date: ${{ steps.anchor.outputs.date }}
+      postgres-image: ${{ steps.image.outputs.ref }}
     env:
       S3_BUCKET_IMAGES: test-images
       S3_BUCKET_IMAGE_UPLOADS: test-image-uploads
@@ -109,10 +109,40 @@ jobs:
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
+        with:
+          persist-credentials: false
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
+        with:
+          persist-credentials: false
+      - name: Read the seed container's pinned image
+        id: image
+        timeout-minutes: 1
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          image="$(docker inspect --format '{{.Config.Image}}' "$POSTGRES_CONTAINER_ID")"
+          digest="${image##*@sha256:}"
+          if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Seed PostgreSQL image must be digest-pinned"
+            exit 1
+          fi
+          echo "ref=$image" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Restore the seeded PostgreSQL cache
+        id: seed-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 3
+        with:
+          path: ${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst
+          # Include the day because the fixture derives UUIDs and time windows from it.
+          key: >-
+            explain-pgdata-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.digest }}-${{ steps.anchor.outputs.date }}-${{
+              hashFiles('backend/data-stores/psql/**', 'backend/scripts/explain-analyze/seed.mts',
+                'backend/scripts/explain-analyze/seed-data/**', 'backend/scripts/seeds/**', 'pnpm-lock.yaml',
+                '.github/workflows/explain-analyze-seeded-data-directory.sh') }}
       - uses: ./.github/actions/download-artifact
         timeout-minutes: 2
         with:
@@ -144,6 +174,7 @@ jobs:
           VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-explain-analyze-ci-key:raw32:this fake test key is not secret
         run: node backend/scripts/check-rss-feed-crawl-tiers.mts
       - name: Seed development data
+        if: steps.seed-cache.outputs.cache-hit != 'true'
         # The copyright seed encrypts its review rows and hashes thread references.
         env:
           VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-explain-analyze-ci-key:raw32:this fake test key is not secret
@@ -151,6 +182,7 @@ jobs:
         run: node backend/scripts/seeds/dev-seed.mts
         timeout-minutes: 3
       - name: Seed EXPLAIN data with resource samples
+        if: steps.seed-cache.outputs.cache-hit != 'true'
         # Ten seeds on 2026-11-09 (runs 42592728690 to 42597072815) took 136s to 243s, and the
         # slow runners clustered at 233s to 240s. Runs 42595278183 and 42597072815 were killed by
         # the 4 minute limit at 243s after "Seed complete." printed. Six minutes is about 1.5
@@ -162,12 +194,27 @@ jobs:
           VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-explain-analyze-ci-key:raw32:this fake test key is not secret
         run: source "$GITHUB_WORKSPACE/.github/workflows/explain-analyze-seed-with-resource-samples.sh"
       - name: Stop and archive seeded PostgreSQL data directory
+        if: steps.seed-cache.outputs.cache-hit != 'true'
         # Stops the service container; no later step in this job uses the database.
         timeout-minutes: 4
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
-          PG_IMAGE: ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+          PG_IMAGE: ${{ steps.image.outputs.ref }}
         run: .github/workflows/explain-analyze-seeded-data-directory.sh save
+      - name: Save the seeded PostgreSQL cache
+        if: steps.seed-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 3
+        with:
+          path: ${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst
+          key: ${{ steps.seed-cache.outputs.cache-primary-key }}
+      - name: Record the seeded snapshot used by this run
+        timeout-minutes: 1
+        env:
+          CACHE_HIT: ${{ steps.seed-cache.outputs.cache-hit }}
+        run: |
+          fingerprint="$(sha256sum "$RUNNER_TEMP/explain-seeded/explain-seeded-pgdata.tar.zst" | cut -d ' ' -f 1)"
+          printf 'EXPLAIN snapshot cache hit: %s\nEXPLAIN snapshot SHA-256: %s\n' "${CACHE_HIT:-false}" "$fingerprint" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload seeded PostgreSQL data directory
         timeout-minutes: 3
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -189,7 +236,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Upload seed diagnostics
-        if: always()
+        if: ${{ always() && steps.seed-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -260,7 +307,7 @@ jobs:
         # Node setup (about 28s), so they overlap it. The wait step below reports the result.
         timeout-minutes: 1
         env:
-          PG_IMAGE: ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+          PG_IMAGE: ${{ needs.seed-explain.outputs.postgres-image }}
         run: .github/workflows/explain-analyze-background.sh begin postgres .github/workflows/explain-analyze-seeded-data-directory.sh start
       - uses: ./.github/actions/start-valkey
         timeout-minutes: 2
