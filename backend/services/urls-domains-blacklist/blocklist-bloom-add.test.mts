@@ -77,6 +77,7 @@ describe('blocklist bloom add recovery', () => {
         ).resolves.toBeUndefined()
 
         expect(rejectedReadyRead).toBe(true)
+        await expect.poll(() => bloomFilters.getJob(rebuildJobId)).not.toBeNull()
         await expect.poll(() => bloomValkeyClient.get(readyKey)).toBeNull()
         expect(await bloomFilters.getJob(rebuildJobId)).toMatchObject({
           name: 'processRebuildBloomFilter',
