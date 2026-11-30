@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { assertRequiredPlanShape, assertScenarioFunctionCalls } from './plan-gates.mts'
 import { ensureScenarioContract } from './plan-expectations.mts'
 import { seedUuid } from './seed-data/common.mts'
+import type { TransactionQuery } from '@data-stores/psql'
 import { withSeedAnchorClock } from './seed-clock.mts'
 import { continuingAfterFailure } from './scenario-failures.mts'
 import {
@@ -101,6 +102,7 @@ async function captureScenario(
     setupQueryNames?: readonly string[]
     expectedSetupQueryCount?: number
     captureRawPoolQueryNames?: readonly string[]
+    transaction?: TransactionQuery
   } = {},
 ): Promise<void> {
   ensureScenarioContract(label)
@@ -160,6 +162,7 @@ async function captureScenario(
         beforeExplain: explainOptions.beforeExplain,
         localSettings: explainOptions.localSettings,
         setupSql,
+        transaction: explainOptions.transaction,
       }
     })
   })

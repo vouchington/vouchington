@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { normalizeHashtagQuery } from '@ts-shared/utils'
 import { escapeLikePattern } from './search/query-builder-utils.mts'
 import { getTopicsWorkLimit, topicsWorkMaxValues } from './work-limits.mts'
@@ -34,12 +34,15 @@ type TopHashtagRow = Omit<TopHashtagSearchResult, 'item_count' | 'contributor_co
 const rankOrder =
   'hashtags.item_count DESC, hashtags.latest_content_at DESC, hashtags.latest_content_id DESC, hashtags.topic_alias_id DESC'
 
-export async function searchTopHashtags(options: {
-  q?: string
-  mapping?: TopHashtagMapping
-  after?: TopHashtagCursor
-  limit?: number
-}): Promise<{
+export async function searchTopHashtags(
+  options: {
+    q?: string
+    mapping?: TopHashtagMapping
+    after?: TopHashtagCursor
+    limit?: number
+  },
+  queryOptions?: QueryOptions,
+): Promise<{
   results: TopHashtagSearchResult[]
   hasNextPage: boolean
   endCursor: TopHashtagCursor | null
@@ -99,6 +102,7 @@ export async function searchTopHashtags(options: {
       ORDER BY ${rankOrder}
       LIMIT $${values.push(limit + 1)}`,
     values,
+    queryOptions,
   )
   const matches = rows.filter(row => row.matches_filters)
   const tail = rows.at(-1)
