@@ -74,6 +74,14 @@ describe('workflow cache and pnpm policies', () => {
     expect(cachePathsAreAllowed(path, `${action}other/action.yml`)).toBe(false)
   })
 
+  it('allows only the stopped seed archive in the EXPLAIN workflow', () => {
+    const directory = '${{ runner.temp }}/explain-seeded'
+    const archive = `${directory}/explain-seeded-pgdata.tar.zst`
+    expect(cachePathsAreAllowed(archive, `${workflow}explain-analyze.yml`)).toBe(true)
+    expect(cachePathsAreAllowed(directory, `${workflow}explain-analyze.yml`)).toBe(false)
+    expect(cachePathsAreAllowed(archive, `${workflow}test.yml`)).toBe(false)
+  })
+
   it('rejects an unapproved flow-style cache step', () => {
     const source =
       'jobs: { test: { steps: [{ uses: actions/cache@sha, with: { path: node_modules } }] } }'

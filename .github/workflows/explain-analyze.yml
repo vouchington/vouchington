@@ -124,13 +124,8 @@ jobs:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
         run: |
           image="$(docker inspect --format '{{.Config.Image}}' "$POSTGRES_CONTAINER_ID")"
-          digest="${image##*@sha256:}"
-          if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Seed PostgreSQL image must be digest-pinned"
-            exit 1
-          fi
-          echo "ref=$image" >> "$GITHUB_OUTPUT"
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          [[ "$image" =~ @sha256:([0-9a-f]{64})$ ]] || { echo '::error::Seed PostgreSQL image must be digest-pinned'; exit 1; }
+          printf 'ref=%s\ndigest=%s\n' "$image" "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
       - name: Restore the seeded PostgreSQL cache
         id: seed-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
