@@ -33,6 +33,7 @@ export const dispatchCrawlHostnames = async (
     count += page.count
     probes += page.probes
     if (page.complete) return { count, hasMore: false }
+    if (cursor.failingProbe) return { count, hasMore: true }
   }
   return { count, hasMore: true }
 }
@@ -59,20 +60,28 @@ async function dispatchHostnamePage(
     pageRemaining,
   )
   let enqueued = 0
-  if (!rows.length) {
+  if (!rows.length && !cursor.failingProbe) {
     cursor = {
       sweepStartedAt: cursor.sweepStartedAt,
       rangeLimit: cursor.rangeLimit,
       afterBucketDays: cursor.bucketDays!,
     }
   } else {
-    const hostnameIds = rows.flatMap(row => (row.has_url && row.is_due ? [row.id] : []))
+    const { failingProbe, ...position } = cursor
+    const next: CrawlHostnameDispatchCursor = position
+    // If the pending host left the bucket or became ineligible, continue after it.
+    if (!rows.length && failingProbe) next.afterId = failingProbe.hostnameId
+    const hostnameIds: string[] = []
+    for (const row of rows) {
+      if (row.is_due === null) {
+        next.failingProbe = { hostnameId: row.id, ...row.failingAfter }
+        break
+      }
+      next.afterId = row.id
+      if (row.has_url && row.is_due) hostnameIds.push(row.id)
+    }
     enqueued = hostnameIds.length
     if (hostnameIds.length) await enqueueBulkCrawlHostname(hostnameIds)
-    const next = { ...cursor }
-    for (const row of rows) {
-      next.afterId = row.id
-    }
     cursor = next
   }
   await saveProgress?.(cursor)

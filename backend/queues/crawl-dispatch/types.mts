@@ -24,13 +24,16 @@ export type TierCrawlDispatchCursor = {
   afterId?: string
 }
 
-/** Each bounded pass retains the position within its threshold and index range. */
+export type HostnameFailingProbePosition = { afterTimestamp: string; afterId: string }
+
+/** Each bounded pass retains its hostname position and any unfinished failing-lane probe. */
 export type CrawlHostnameDispatchCursor = {
   sweepStartedAt: string
   rangeLimit: number
   afterBucketDays: number
   bucketDays?: number
   afterId?: string
+  failingProbe?: HostnameFailingProbePosition & { hostnameId: string }
 }
 /** Keyset position for a per-hostname healthy refresh walk when non-due tier rows fill a page. */
 export type HostnameCrawlerRefreshUrlCursor = {
