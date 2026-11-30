@@ -126,24 +126,6 @@ jobs:
           image="$(docker inspect --format '{{.Config.Image}}' "$POSTGRES_CONTAINER_ID")"
           [[ "$image" =~ @sha256:([0-9a-f]{64})$ ]] || { echo '::error::Seed PostgreSQL image must be digest-pinned'; exit 1; }
           printf 'ref=%s\ndigest=%s\n' "$image" "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
-      - name: Restore the seeded PostgreSQL cache
-        id: seed-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        timeout-minutes: 3
-        with:
-          path: ${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst
-          # The workflow supplies initdb settings and fixture environment. The day pins seed timestamps.
-          key: >-
-            explain-pgdata-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.digest }}-${{ steps.anchor.outputs.date }}-${{
-              hashFiles('.github/workflows/explain-analyze.yml', '.github/workflows/explain-analyze-*.sh',
-                '.github/workflows/prepare-postgres.yml', '.github/actions/setup-backend/**',
-                '.github/actions/start-valkey/**', '.github/actions/download-artifact/**',
-                'ci/build-infra/start-valkey.sh', 'backend/test-helpers/prepare-ai-usage-date-partitions.mts',
-                'backend/data-stores/psql/**', 'backend/scripts/check-rss-feed-crawl-tiers.mts',
-                'backend/scripts/rss-crawl-tier-contract.mts',
-                'backend/scripts/explain-analyze/seed.mts',
-                'backend/scripts/explain-analyze/seed-data/**', 'backend/scripts/seeds/**', 'pnpm-lock.yaml',
-                '.nvmrc') }}
       - uses: ./.github/actions/download-artifact
         timeout-minutes: 2
         with:
@@ -162,6 +144,20 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         timeout-minutes: 5
+      - name: Hash the seed import graph and fixture files
+        id: seed-inputs
+        timeout-minutes: 1
+        # Resolving workspace exports requires the links created by setup-backend.
+        run: node .github/workflows/explain-analyze-seed-inputs.mts >> "$GITHUB_OUTPUT"
+      - name: Restore the seeded PostgreSQL cache
+        id: seed-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        timeout-minutes: 3
+        with:
+          path: ${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst
+          # The anchor pins seed timestamps. The input digest includes the workflow and initdb settings.
+          key: >-
+            explain-pgdata-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.digest }}-${{ steps.anchor.outputs.date }}-${{ steps.seed-inputs.outputs.digest }}
       - name: Wait for the prepared PostgreSQL database restore
         timeout-minutes: 3
         run: .github/workflows/explain-analyze-background.sh finish restore
