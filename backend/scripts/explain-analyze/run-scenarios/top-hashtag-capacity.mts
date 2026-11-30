@@ -68,8 +68,12 @@ async function seedHashtags(aliases: readonly HashtagFixture[], aliasIds: string
 }
 
 async function refreshHashtags(): Promise<void> {
+  // The sparse fixture changes the alias distribution in both child tables. With stale stats
+  // the generic cascade plan can scan the whole post relation for each deleted alias.
+  await write(`/* analyzeTopHashtagCapacityInputs */
+    ANALYZE topic_aliases, post_topic_alias_sources, relation__post__category__topic_alias`)
   await write('/* refreshTopHashtagCapacity */ REFRESH MATERIALIZED VIEW mv_top_hashtags')
-  await write('/* analyzeTopHashtagCapacity */ ANALYZE mv_top_hashtags, topic_aliases')
+  await write('/* analyzeTopHashtagCapacity */ ANALYZE mv_top_hashtags')
 }
 
 export async function withHashtags(
