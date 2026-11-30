@@ -23,7 +23,7 @@
     "@data-stores/graceful-shutdown": "workspace:^",
     "@modules/utils": "workspace:^",
     "@ts-shared/deploy-environment": "workspace:^",
-    "@vouchington/http-transport": "^0.1.2",
+    "@vouchington/http-transport": "^0.2.0",
     "http-errors": "^2.0.1"
   },
   "devDependencies": {
