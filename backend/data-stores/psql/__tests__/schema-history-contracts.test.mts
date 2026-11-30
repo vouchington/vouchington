@@ -6,6 +6,7 @@ import {
   getHistoryTablesWithoutRetentionComments,
   getHistoryActorContracts,
   getForeignKeysIntoRetiringHistory,
+  matchesHistoryAuditComment,
 } from '../../../test-helpers/data-stores/psql/schema-history-contracts.mts'
 import { historyTablesWithoutRetentionComments } from '../../../test-helpers/data-stores/psql/schema-history-retention-exceptions.mts'
 
@@ -24,6 +25,15 @@ describe('history storage contracts', () => {
       'In COMMENT ON TABLE, add nonempty Retention window: and Retention owner: lines. Remove any resolved exception from schema-history-retention-exceptions.mts.',
     )
   })
+
+  it.each(['logs', 'trails', 'histories', 'ledgers', 'records'])(
+    'recognizes comments describing audit %s',
+    async noun => {
+      expect(await matchesHistoryAuditComment(`Append-only audit ${noun} for decisions.`)).toBe(
+        true,
+      )
+    },
+  )
 
   it('retains change actors and erases only revision author links', async () => {
     const rows = await getHistoryActorContracts()
