@@ -80,9 +80,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_provider_products__provider_ide
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_provider_products__active_sku ON membership_provider_products (membership_provider_context_id, sku_id) WHERE retired_at IS NULL AND sku_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_provider_products__id_context ON membership_provider_products (id, membership_product_id, membership_provider_context_id);
 CREATE INDEX IF NOT EXISTS idx_membership_provider_products__membership_product_id ON membership_provider_products (membership_product_id);
-CREATE INDEX IF NOT EXISTS idx_membership_provider_products__active_product_context ON membership_provider_products (membership_product_id, membership_provider_context_id, id) WHERE retired_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_membership_provider_products__active_product_context ON membership_provider_products (membership_provider_context_id, membership_product_id, id DESC) WHERE retired_at IS NULL;
 COMMENT ON INDEX idx_membership_provider_products__active_product_context IS
-  'Bounds active catalog mapping admission and current-context catalog reads by product and provider context.';
+  'Bounds active catalog mapping admission and current-context catalog reads by provider context, product, and newest mapping id.';
 CREATE INDEX IF NOT EXISTS idx_membership_provider_products__currency_code ON membership_provider_products (currency_code);
 
 CREATE TABLE IF NOT EXISTS membership_provider_lineages (

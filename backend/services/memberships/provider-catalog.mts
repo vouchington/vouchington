@@ -44,28 +44,40 @@ type CatalogRow = {
 
 export async function getActiveMembershipCatalogFromPrimary(): Promise<MembershipCatalogProduct[]> {
   const [stripe, apple, google, microsoft] = CATALOG_PROVIDERS.map(getMembershipProviderContext)
+  // The partial index serves the newest-first LIMIT for each selected context and active product.
   const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
     SELECT product.id, product.plan, product.billing_interval AS interval,
-      context.provider, context.environment, context.application_id,
-      mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id, mapping.sku_id,
-      mapping.price_minor_units, mapping.currency_code
+      selected.provider, selected.environment, selected.application_id,
+      selected.provider_product_id, selected.base_plan_id, selected.offer_id, selected.sku_id,
+      selected.price_minor_units, selected.currency_code
     FROM membership_products product
-    LEFT JOIN membership_provider_contexts context ON
-      (context.provider = 'stripe' AND context.environment = ${stripe!.environment}
-        AND context.application_id = ${stripe!.applicationId})
-      OR (context.provider = 'apple_app_store' AND context.environment = ${apple!.environment}
-        AND context.application_id = ${apple!.applicationId})
-      OR (context.provider = 'google_play' AND context.environment = ${google!.environment}
-        AND context.application_id = ${google!.applicationId})
-      OR (context.provider = 'microsoft_store' AND context.environment = ${microsoft!.environment}
-        AND context.application_id = ${microsoft!.applicationId})
-    LEFT JOIN membership_provider_products mapping
-      ON mapping.membership_product_id = product.id AND mapping.retired_at IS NULL
-        AND mapping.membership_provider_context_id = context.id
+    LEFT JOIN LATERAL (
+      SELECT mapping.id AS mapping_id, context.provider, context.environment, context.application_id,
+        mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id, mapping.sku_id,
+        mapping.price_minor_units, mapping.currency_code
+      FROM membership_provider_contexts context
+      INNER JOIN LATERAL (
+        SELECT mapping.id, mapping.provider_product_id, mapping.base_plan_id, mapping.offer_id,
+          mapping.sku_id, mapping.price_minor_units, mapping.currency_code
+        FROM membership_provider_products mapping
+        WHERE mapping.membership_provider_context_id = context.id
+          AND mapping.membership_product_id = product.id
+          AND mapping.retired_at IS NULL
+        ORDER BY mapping.id DESC
+        LIMIT ${membershipAdditionalWorkMaxValues.active_provider_mappings}
+      ) mapping ON TRUE
+      WHERE (context.provider = 'stripe' AND context.environment = ${stripe!.environment}
+          AND context.application_id = ${stripe!.applicationId})
+        OR (context.provider = 'apple_app_store' AND context.environment = ${apple!.environment}
+          AND context.application_id = ${apple!.applicationId})
+        OR (context.provider = 'google_play' AND context.environment = ${google!.environment}
+          AND context.application_id = ${google!.applicationId})
+        OR (context.provider = 'microsoft_store' AND context.environment = ${microsoft!.environment}
+          AND context.application_id = ${microsoft!.applicationId})
+    ) selected ON TRUE
     WHERE product.retired_at IS NULL
-    ORDER BY product.plan, product.billing_interval, context.provider, context.application_id,
-      mapping.id DESC
-    LIMIT ${4 * CATALOG_PROVIDERS.length * membershipAdditionalWorkMaxValues.active_provider_mappings}`)
+    ORDER BY product.plan, product.billing_interval, selected.provider, selected.application_id,
+      selected.mapping_id DESC`)
   const products = new Map<string, MembershipCatalogProduct>()
   for (const row of rows) {
     const product = products.get(row.id) ?? {
