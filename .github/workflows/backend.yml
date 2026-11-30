@@ -138,11 +138,17 @@ jobs:
       contents: read
 
   test-explain-analyze:
-    needs: [prepare-postgres]
+    needs: [changes, prepare-postgres]
+    # The gate reports a result even when the Backend area did not prepare a database.
+    if: >-
+      !cancelled() &&
+      needs.changes.result == 'success' &&
+      (needs.prepare-postgres.result == 'success' || needs.prepare-postgres.result == 'skipped')
     uses: ./.github/workflows/explain-analyze.yml
     with:
-      prepared_database: true
+      prepared_database: ${{ needs.prepare-postgres.result == 'success' }}
       publish_coverage: true
+      skip_explain: ${{ needs.changes.outputs.explain-analyze == 'false' || needs.changes.outputs.area-backend != 'true' }}
     permissions:
       actions: read
       contents: read
