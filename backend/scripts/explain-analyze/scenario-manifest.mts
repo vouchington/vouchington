@@ -50,6 +50,8 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'copyright-delivery-intent-recovery-email-continuation',
   'copyright-delivery-intent-recovery-in-app-first',
   'copyright-delivery-intent-recovery-in-app-continuation',
+  'copyright-delivery-recovery-erased-sources',
+  'copyright-delivery-claim-erased-sources',
   'copyright-action-intent-recovery-first',
   'copyright-action-intent-recovery-continuation',
   'copyright-pending-enforcement-first',
