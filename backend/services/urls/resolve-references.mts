@@ -5,7 +5,8 @@ export type UrlReference = { id: string }
 
 /**
  * URL id or URL, in one statement. A URL is normalized as the URL table stores it. A value that is
- * neither a UUID nor a URL names nothing.
+ * neither a UUID nor a URL names nothing. A URL only matches by text when its hostname is publicly
+ * introduced and unblocked, as for a hostname name, so text cannot probe hidden hostnames.
  */
 export async function getUrlsByReferenceBatch(
   references: readonly string[],
@@ -54,6 +55,8 @@ export async function getUrlsByReferenceBatch(
       SELECT u.id, url_input.input_order, url_input.priority
       FROM urls u
       JOIN url_input ON u.url = url_input.url
+      JOIN url_hostnames uh ON uh.id = u.hostname_id
+      WHERE uh.publicly_introduced_at IS NOT NULL AND NOT uh.is_blocked
     )
     SELECT DISTINCT ON (input_order) id, input_order
     FROM hits

@@ -90,4 +90,15 @@ describe('bookmark routes - url and hostname identifiers', () => {
     await request.get(`/api/v1/bookmarks/url_hostname/${hostname}`).expect(404)
     await request.get(`/api/v1/bookmarks/url_hostname/${hostnameId}`).expect(200)
   })
+
+  it('answers 404 for the text of a URL on a hidden hostname, and 200 for its id', async () => {
+    const hostname = `bookmark-hidden-${crypto.randomUUID().slice(0, 8)}.example.test`
+    const hostnameId = await upsertTestHostnameId(hostname, {}, 'private_email')
+    const url = `https://${hostname}/page`
+    const id = await insertTestUrl({ url, hostnameId })
+    const request = await authenticatedRequest()
+
+    await request.get(`/api/v1/bookmarks/url/${encodeURIComponent(url)}`).expect(404)
+    await request.get(`/api/v1/bookmarks/url/${id}`).expect(200)
+  })
 })

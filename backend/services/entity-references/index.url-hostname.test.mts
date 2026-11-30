@@ -146,4 +146,13 @@ describe('urls and hostnames', () => {
       ).rejects.toMatchObject({ status: 422 })
     }
   })
+
+  it('does not resolve a URL on a hidden hostname by text, only by id', async () => {
+    const hostname = `hidden-${crypto.randomUUID().slice(0, 8)}.example.test`
+    const hostnameId = await upsertTestHostnameId(hostname, {}, 'private_email')
+    const url = `https://${hostname}/page`
+    const id = await insertTestUrl({ url, hostnameId })
+
+    expect(await getUrlsByReferenceBatch([url, id])).toEqual([null, { id }])
+  })
 })
