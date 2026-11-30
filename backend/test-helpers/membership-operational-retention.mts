@@ -22,11 +22,12 @@ export async function createDeliveredMembershipEffectForRetention(
   deliveredAt: Date,
 ): Promise<{ changeId: string; effectId: string }> {
   const membership = await createTestMembership({ user_id: userId, plan: 'plus' })
-  const { rows } = await read<{ latest_change_id: string }>(sql`
+  const { rows } = await read<{ id: string }>(sql`
     /* createDeliveredMembershipEffectForRetention.change */
-    SELECT latest_change_id FROM memberships WHERE id = ${membership.id}
+    SELECT id FROM membership_changes WHERE membership_id = ${membership.id}
+    ORDER BY id DESC LIMIT 1
   `)
-  const changeId = rows[0]?.latest_change_id
+  const changeId = rows[0]?.id
   if (!changeId) throw new Error('Test membership lacks a change')
   const { rows: effects } = await write<{ id: string }>(sql`
     /* createDeliveredMembershipEffectForRetention.effect */

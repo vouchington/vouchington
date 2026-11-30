@@ -88,8 +88,7 @@ export async function createModerationAppealDraft(
     completed_run AS (
       UPDATE moderation_appeal_resolution_runs run
       SET completed_at = ${now},
-          ai_drafted_at = updated.ai_drafted_at,
-          latest_lifecycle_change_id = updated.latest_lifecycle_change_id
+          ai_drafted_at = updated.ai_drafted_at
       FROM updated
       WHERE run.id = ${input.runId}::uuid
         AND run.moderation_appeal_id = updated.id

@@ -4,7 +4,7 @@ export const MEMBERSHIP_SCENARIO_IDS = [
   'membership-refunds-already-refunded-batch',
   'membership-change-batch-insert',
   'membership-change-batch-effects',
-  'membership-change-batch-latest',
+  'membership-current-audit-change',
   'membership-direct-replacement-heavy-owner',
   'membership-refund-target-heavy-current',
   'membership-refund-target-heavy-history',

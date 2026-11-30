@@ -39,18 +39,9 @@ export async function resolveReviewDisputeRemove(
     const row = rows[0]
     if (!row) return rejectUnresolvableDispute(disputeId, { query })
 
-    // ast-grep-ignore: no-three-sequential-awaits -- all statements share one transaction client query and setLifecycle consumes lifecycleId
+    // ast-grep-ignore: no-three-sequential-awaits -- clearance, audit and training feedback share this transaction.
     await setPostClearanceStatus(row.post_id, 'rejected', staffUserId, { query })
-    const lifecycleId = await appendLifecycleChange(
-      disputeId,
-      'resolve_remove',
-      staffUserId,
-      {},
-      { query },
-    )
-    await query(sql`/* resolveReviewDisputeRemove:setLifecycle */
-      UPDATE review_disputes SET latest_lifecycle_change_id = ${lifecycleId} WHERE id = ${disputeId}
-    `)
+    await appendLifecycleChange(disputeId, 'resolve_remove', staffUserId, {}, { query })
     await recordModerationTrainingFeedback(
       {
         trainingEvidence,
@@ -104,21 +95,12 @@ export async function resolveReviewDisputeAnnotate(
     const row = disputeRows[0]
     if (!row) return rejectUnresolvableDispute(disputeId, { query })
 
-    // ast-grep-ignore: no-three-sequential-awaits -- all statements share one transaction client query and setLifecycle consumes lifecycleId
-    const lifecycleId = await appendLifecycleChange(
-      disputeId,
-      'resolve_annotate',
-      staffUserId,
-      {},
-      { query },
-    )
+    // ast-grep-ignore: no-three-sequential-awaits -- audit, annotation and training feedback share this transaction.
+    await appendLifecycleChange(disputeId, 'resolve_annotate', staffUserId, {}, { query })
     await query(sql`/* resolveReviewDisputeAnnotate:annotation */
       INSERT INTO post_dispute_annotations (post_id, review_dispute_id, body_text, created_by_id)
       VALUES (${row.post_id}, ${disputeId}, ${trimmedBody}, ${staffUserId})
       ON CONFLICT DO NOTHING
-    `)
-    await query(sql`/* resolveReviewDisputeAnnotate:setLifecycle */
-      UPDATE review_disputes SET latest_lifecycle_change_id = ${lifecycleId} WHERE id = ${disputeId}
     `)
     await recordModerationTrainingFeedback(
       {

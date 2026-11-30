@@ -711,7 +711,11 @@ Membership projection for authorized owner and staff account reads.
     m.past_due_at,
     m.paused_at,
     m.should_cancel_at_period_end,
-    m.latest_change_id,
+    ( SELECT change.id
+           FROM membership_changes change
+          WHERE (change.membership_id = m.id)
+          ORDER BY change.id DESC
+         LIMIT 1) AS latest_change_id,
     m.created_at,
     m.updated_at,
     json_build_object('id', p.id, 'plan', p.plan, 'price',

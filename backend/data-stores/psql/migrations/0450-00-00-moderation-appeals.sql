@@ -180,7 +180,6 @@ CREATE TABLE IF NOT EXISTS moderation_appeal_resolution_runs (
   failed_at timestamptz,
   expired_at timestamptz,
   ai_drafted_at timestamptz,
-  latest_lifecycle_change_id uuid,
   status moderation_ai_rerun_statuses GENERATED ALWAYS AS (
     CASE WHEN completed_at IS NOT NULL THEN 'succeeded'::moderation_ai_rerun_statuses
          WHEN failed_at IS NOT NULL THEN 'failed'::moderation_ai_rerun_statuses
@@ -202,7 +201,6 @@ COMMENT ON COLUMN moderation_appeal_resolution_runs.completed_at IS 'Committed w
 COMMENT ON COLUMN moderation_appeal_resolution_runs.failed_at IS 'Definitive terminal worker failure, excluding retries and provider deferrals.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.expired_at IS 'Worker completed without saving because this generation no longer applies.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.ai_drafted_at IS 'Draft timestamp saved by the completing worker; set exactly when completed_at is set.';
-COMMENT ON COLUMN moderation_appeal_resolution_runs.latest_lifecycle_change_id IS 'Lifecycle change committed with the saved draft; cleared if that change is deleted and never supplies current appeal state.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.status IS 'Outcome derived from durable lifecycle facts; missing generations remain inconclusive.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.updated_at IS 'Last mutation timestamp maintained by the shared trigger.';
 
@@ -242,6 +240,11 @@ CREATE TABLE IF NOT EXISTS moderation_appeal_lifecycle_changes (
 CREATE INDEX IF NOT EXISTS idx_moderation_appeal_lifecycle_changes__appeal_created
   ON moderation_appeal_lifecycle_changes (moderation_appeal_id, id DESC);
 
+-- The immutable draft event already records the exact run identity in audit metadata.
+CREATE INDEX IF NOT EXISTS idx_moderation_appeal_lifecycle_changes__draft_run
+  ON moderation_appeal_lifecycle_changes (moderation_appeal_id, (metadata->>'run_id'), id DESC)
+  WHERE change_type = 'ai_draft';
+
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -259,27 +262,10 @@ CREATE INDEX IF NOT EXISTS idx_moderation_appeals__latest_lifecycle_change_id
   ON moderation_appeals (latest_lifecycle_change_id)
   WHERE latest_lifecycle_change_id IS NOT NULL;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'fk_moderation_appeal_resolution_runs_latest_lifecycle_change_id'
-  ) THEN
-    ALTER TABLE moderation_appeal_resolution_runs
-      ADD CONSTRAINT fk_moderation_appeal_resolution_runs_latest_lifecycle_change_id
-      FOREIGN KEY (latest_lifecycle_change_id)
-      REFERENCES moderation_appeal_lifecycle_changes(id)
-      ON DELETE SET NULL;
-  END IF;
-END $$;
-
 -- Serves the bounded stuck-run expiry sweep: active runs in id (creation) order.
 CREATE INDEX IF NOT EXISTS idx_moderation_appeal_resolution_runs__active_id
   ON moderation_appeal_resolution_runs (id)
   WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_moderation_appeal_resolution_runs__lifecycle_change_id
-  ON moderation_appeal_resolution_runs (latest_lifecycle_change_id)
-  WHERE latest_lifecycle_change_id IS NOT NULL;
 
 ALTER TABLE moderation_appeals
   ADD CONSTRAINT fk_moderation_appeals__ai_draft_run_id

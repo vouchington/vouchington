@@ -1,9 +1,7 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import assert from 'node:assert/strict'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import {
-  buildMembershipChangesInsert,
-  buildLatestMembershipChangeUpdate,
-} from '@services/memberships/membership-change-statements'
+import { buildMembershipChangesInsert } from '@services/memberships/membership-change-statements'
 import { buildMembershipEntitlementEffectsInsert } from '@services/memberships/entitlement-effects'
 import { seedUuid } from '../seed-data/common.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -80,9 +78,6 @@ export async function runMembershipChangeScenarios(): Promise<void> {
       AS input(change_id, membership_id, grant_id, stripe_event_id)
     JOIN memberships membership ON membership.id = input.membership_id
     ON CONFLICT DO NOTHING`)
-  await write(sql`/* seedExplainMembershipChanges:latest */
-    UPDATE memberships SET latest_change_id = ${changeIds[0]}::uuid
-    WHERE id = ${membershipIds[0]}::uuid AND latest_change_id IS NULL`)
   await write(
     '/* seedExplainMembershipChanges:analyze */ ANALYZE memberships, membership_grants, membership_changes',
   )
@@ -161,28 +156,21 @@ export async function runMembershipChangeScenarios(): Promise<void> {
     'recordMembershipEntitlementEffects',
   )
 
-  registerScenarioContract('membership-change-batch-latest', {
-    // PostgreSQL reports zero root rows for UPDATE without RETURNING; the callback asserts writes.
-    allowEmptyResult: true,
+  registerScenarioContract('membership-current-audit-change', {
     expectations: [
-      { kind: 'usesIndexes', indexes: ['memberships_pkey', 'membership_changes_pkey'] },
-      { kind: 'maxProcessedRows', relation: 'membership_changes', max: 20 },
-      { kind: 'maxProcessedRows', relation: 'memberships', max: 10 },
+      { kind: 'usesIndexes', indexes: ['idx_membership_changes__membership_id'] },
+      { kind: 'maxProcessedRows', relation: 'membership_changes', max: 1 },
     ],
     seededRows: { memberships: 3_000, membership_changes: 3_000 },
   })
   await runAndCapture(
-    'membership-change-batch-latest',
+    'membership-current-audit-change',
     async () => {
-      await using transaction = await beginTransaction()
-      const result = await transaction(
-        buildLatestMembershipChangeUpdate(changeIds.slice(0, 3), membershipIds),
-      )
-      if (result.rowCount !== 2)
-        throw new Error('Expected two membership latest changes to advance')
-      await transaction.rollback()
+      const { rows } = await read<{ latest_change_id: string }>(sql`/* getMembershipAuditChange */
+        SELECT latest_change_id FROM view_memberships WHERE id = ${membershipIds[1]}::uuid`)
+      assert.equal(rows[0]?.latest_change_id, changeIds[2])
     },
     undefined,
-    'recordMembershipChanges:updateLatest',
+    'getMembershipAuditChange',
   )
 }

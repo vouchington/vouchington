@@ -92,11 +92,13 @@ export async function readTestMembershipExpirationChanges(
 ): Promise<Array<{ latest: boolean; effects: number; expired: boolean }>> {
   const { rows } = await read<{ latest: boolean; effects: number; expired: boolean }>(
     sql`/* readTestMembershipExpirationChanges */
-      SELECT membership.latest_change_id = change.id AS latest, change.expired_at IS NOT NULL AS expired,
+      SELECT (
+        SELECT newest.id FROM membership_changes newest WHERE newest.membership_id = change.membership_id
+        ORDER BY newest.id DESC LIMIT 1
+      ) = change.id AS latest, change.expired_at IS NOT NULL AS expired,
         (SELECT count(*)::int FROM membership_entitlement_effects effect
           WHERE effect.membership_change_id = change.id) AS effects
       FROM membership_changes change
-      JOIN memberships membership ON membership.id = change.membership_id
       WHERE change.membership_grant_id = ANY(${grantIds}::uuid[])
         AND change.change_type = 'expiration'
       ORDER BY change.id`,

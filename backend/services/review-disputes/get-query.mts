@@ -13,7 +13,12 @@ export const DISPUTE_SELECT = sql`
   requested_run.status AS ai_draft_requested_run_status,
   rd.public_response, rd.internal_notes, rd.drafted_at, rd.edited_at, rd.edited_by_id,
   rd.approved_at, rd.approved_by_id, rd.sent_at, rd.resolved_at, rd.resolved_by_id,
-  rd.resolution_action, rd.latest_lifecycle_change_id, rd.updated_at,
+  rd.resolution_action, rd.updated_at,
+  (
+    SELECT change.id FROM review_dispute_lifecycle_changes change
+    WHERE change.review_dispute_id = rd.id
+    ORDER BY change.id DESC LIMIT 1
+  ) AS latest_lifecycle_change_id,
   uuid_extract_timestamp(rd.id) AS created_at,
   CASE WHEN p.deleted_at IS NULL THEN
     COALESCE(NULLIF(BTRIM(p.title), ''), post_slug.slug, NULLIF(BTRIM(LEFT(p.markdown, 80)), ''), p.post_type::text)

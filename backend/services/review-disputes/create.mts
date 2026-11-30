@@ -8,7 +8,6 @@ import {
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import onError from '@modules/on-error'
-import type { ReviewDispute } from './config.mts'
 import type { CreateReviewDisputeInput } from './parse.mts'
 import { currentUserCanDisputeReviewsOfTopic } from '@services/topic-claims/authorization'
 import type { PrivateUser } from '@services/users/types'
@@ -77,18 +76,13 @@ async function insertReviewDispute(
   const canDispute = await currentUserCanDisputeReviewsOfTopic(currentUser, topicId)
   assert(canDispute, 403, 'You must have a verified claim on this topic to file a dispute')
 
-  const { rows } = await query<ReviewDispute & { inserted: boolean }>(sql`/* createReviewDispute */
-    WITH lifecycle_change_id AS (
-      SELECT uuidv7() AS id
-    ),
-    upserted AS (
+  const { rows } = await query<{ id: string; inserted: boolean }>(sql`/* createReviewDispute */
+    WITH upserted AS (
       INSERT INTO review_disputes (
-        post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text,
-        latest_lifecycle_change_id
+        post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text
       )
       SELECT
-        post.id, rating.topic_id, rating.rating, ${currentUser.id}, ${input.reason}, ${input.claimText},
-        (SELECT id FROM lifecycle_change_id)
+        post.id, rating.topic_id, rating.rating, ${currentUser.id}, ${input.reason}, ${input.claimText}
       FROM posts post
       JOIN post_review_topic_ratings rating ON rating.post_id = post.id
       WHERE post.id = ${input.postId}
@@ -100,45 +94,24 @@ async function insertReviewDispute(
       DO UPDATE SET
         reason = EXCLUDED.reason,
         claim_text = EXCLUDED.claim_text
-      RETURNING
-        (xmax = 0) AS inserted,
-        id, post_id, topic_id, disputant_user_id, reason, claim_text,
-        CASE
-          WHEN resolved_at IS NULL THEN 'pending'
-          WHEN resolution_action = 'dismiss' THEN 'dismissed'
-          ELSE 'resolved'
-        END AS status,
-        recommended_action, ai_public_response, ai_internal_response, model, ai_drafted_at,
-        public_response, internal_notes, drafted_at, edited_at, edited_by_id,
-        approved_at, approved_by_id, sent_at, resolved_at, resolved_by_id,
-        resolution_action, latest_lifecycle_change_id, updated_at
+      RETURNING id, (xmax = 0) AS inserted
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        id,
         review_dispute_id,
         change_type,
         changed_by_id,
         metadata
       )
       SELECT
-        lifecycle_change_id.id,
         upserted.id,
         'create',
         ${currentUser.id},
         '{}'::jsonb
       FROM upserted
-      CROSS JOIN lifecycle_change_id
       WHERE upserted.inserted
     )
-    SELECT
-      inserted,
-      id, post_id, topic_id, disputant_user_id, reason, claim_text, status,
-      recommended_action, ai_public_response, ai_internal_response, model, ai_drafted_at,
-      public_response, internal_notes, drafted_at, edited_at, edited_by_id,
-      approved_at, approved_by_id, sent_at, resolved_at, resolved_by_id,
-      resolution_action, latest_lifecycle_change_id, updated_at
-    FROM upserted
+    SELECT id, inserted FROM upserted
   `)
 
   const row = rows[0]

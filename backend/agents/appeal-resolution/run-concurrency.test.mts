@@ -172,6 +172,8 @@ describe('runAppealResolutionAgent concurrency', () => {
     const completed = await getModerationAppealById(appeal.id)
     expect(completed!.ai_draft_run_id).toBe(newRunInput.runId)
     expect(completed!.public_response).toBe('Current draft.')
+    const approved = await approveModerationAppeal(staff.id, appeal.id)
+    expect(approved.latest_lifecycle_change_id).not.toBe(completed!.latest_lifecycle_change_id)
     expect(await getAppealResolutionRunOutcome(appeal.id, newRunInput.runId)).toMatchObject({
       status: 'succeeded',
       ai_drafted_at: completed!.ai_drafted_at!.toISOString(),

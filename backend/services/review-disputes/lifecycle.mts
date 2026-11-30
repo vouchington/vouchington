@@ -12,8 +12,8 @@ export async function appendLifecycleChange(
   changedById: string | null,
   snapshot: LifecycleSnapshot = {},
   options?: QueryOptions,
-): Promise<string> {
-  const { rows } = await write(
+): Promise<void> {
+  await write(
     sql`/* appendLifecycleChange */
     INSERT INTO review_dispute_lifecycle_changes (
       review_dispute_id,
@@ -27,9 +27,7 @@ export async function appendLifecycleChange(
       ${changedById},
       ${JSON.stringify(snapshot.metadata ?? {})}
     )
-    RETURNING id
   `,
     options,
   )
-  return (rows[0] as { id: string }).id
 }

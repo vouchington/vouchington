@@ -15,7 +15,7 @@ import { getMembershipHistory } from './get.mts'
 import { recordMembershipChange, recordMembershipChanges } from './changes.mts'
 
 describe('recordMembershipChanges', () => {
-  it('skips a duplicate Stripe event without changing its pointer or recording an effect', async () => {
+  it('skips a duplicate Stripe event without adding history or an entitlement effect', async () => {
     const administrator = await createTestUser({ administrator: true })
     const member = await createTestUser()
     const otherMember = await createTestUser()
@@ -42,8 +42,8 @@ describe('recordMembershipChanges', () => {
       stripeEventId: duplicateStripeEventId,
       note: `batch-seed-${randomUUID()}`,
     })
-    const otherPointerBefore = (await getTestMembershipRaw(otherMembership.id))?.latest_change_id
-    if (!otherPointerBefore) throw new Error('Expected the seed change pointer')
+    const otherChangeBefore = (await getTestMembershipRaw(otherMembership.id))?.latest_change_id
+    if (!otherChangeBefore) throw new Error('Expected the seed history change')
 
     const providerApplicationId = upgradedSku.provider_application_id
     const evidence = await createTestUnprojectedStripeProductionProviderObservation({
@@ -173,7 +173,7 @@ describe('recordMembershipChanges', () => {
     const otherChanges = (await getMembershipHistory(otherMember.id)).results
     expect(otherChanges.some(change => change.note === skippedNote)).toBe(false)
     expect((await getTestMembershipRaw(otherMembership.id))?.latest_change_id).toBe(
-      otherPointerBefore,
+      otherChangeBefore,
     )
     const seededChange = otherChanges.find(
       change => change.stripe_event_id === duplicateStripeEventId,
@@ -181,7 +181,7 @@ describe('recordMembershipChanges', () => {
     expect(await getTestMembershipEntitlementEffects(seededChange.id)).toHaveLength(1)
   })
 
-  it('records an expiration-only batch with an effect and latest pointer per membership', async () => {
+  it('records an expiration-only batch with the newest change and an effect per membership', async () => {
     const members = await Promise.all([createTestUser(), createTestUser()])
     const memberships = await Promise.all(
       members.map(member => createTestMembership({ user_id: member.id })),
