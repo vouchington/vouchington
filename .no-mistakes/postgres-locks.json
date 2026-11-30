@@ -92,6 +92,11 @@
       "category": "for-update"
     },
     {
+      "key": "17b93ebe62b89c74a5934245e2128881#1",
+      "file": "backend/services/memberships/refund-reconciliation/dispatcher.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "18402efa395f18d7f5a426c4eb44858a#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
@@ -159,11 +164,6 @@
     {
       "key": "314718ff041f6dcec5058520a000253d#1",
       "file": "backend/services/user-deletions/lifecycle.mts",
-      "category": "skip-locked"
-    },
-    {
-      "key": "31760006358cbaa9b4c7b8d439148082#1",
-      "file": "backend/services/memberships/refund-reconciliation/dispatcher.mts",
       "category": "skip-locked"
     },
     {
@@ -340,6 +340,11 @@
       "key": "75c5e0f77bc54876fbafb05dde702d23#1",
       "file": "backend/services/mfa/account-change.mts",
       "category": "for-no-key-update"
+    },
+    {
+      "key": "7671550aae30a9b9769c5005e8a8189d#1",
+      "file": "backend/services/memberships/refund-reconciliation/dispatcher.mts",
+      "category": "for-update"
     },
     {
       "key": "7673996d7bc1482360a8d48c32dd5e72#1",
@@ -669,11 +674,6 @@
     {
       "key": "fe678c01499ed70bbcbc7c0c446a0662#1",
       "file": "backend/services/urls-domains-blacklist-sync/membership-version.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "ff9a337738324847719f9cd2c07c2aa6#1",
-      "file": "backend/services/memberships/refund-reconciliation/dispatcher.mts",
       "category": "for-update"
     }
   ]
