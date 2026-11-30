@@ -35,6 +35,7 @@ describe('EXPLAIN change selection and required result', () => {
     ['ts-shared/utils/package.json', true],
     ['api-contracts/package.json', true],
     ['email-templates/package.json', true],
+    ['seed/software-engineering-topics.csv', true],
     ['pnpm-lock.yaml', true],
     ['.github/workflows/prepare-postgres.yml', true],
     ['.github/workflows/explain-analyze-seeded-data-directory.sh', true],
@@ -49,7 +50,7 @@ describe('EXPLAIN change selection and required result', () => {
     expect(caller.needs).toEqual(['changes', 'prepare-postgres'])
     expect(caller.if).toContain("needs.prepare-postgres.result == 'skipped'")
     expect(caller.with?.skip_explain).toBe(
-      "${{ needs.changes.outputs.explain-analyze == 'false' }}",
+      "${{ needs.changes.outputs.explain-analyze == 'false' || needs.changes.outputs.area-backend != 'true' }}",
     )
     expect(backend.jobs.backend?.needs).toContain('test-explain-analyze')
     expect(gate.if).toBe('${{ !cancelled() }}')

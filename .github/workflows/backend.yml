@@ -148,7 +148,7 @@ jobs:
     with:
       prepared_database: ${{ needs.prepare-postgres.result == 'success' }}
       publish_coverage: true
-      skip_explain: ${{ needs.changes.outputs.explain-analyze == 'false' }}
+      skip_explain: ${{ needs.changes.outputs.explain-analyze == 'false' || needs.changes.outputs.area-backend != 'true' }}
     permissions:
       actions: read
       contents: read

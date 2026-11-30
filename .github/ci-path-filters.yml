@@ -335,6 +335,7 @@ explain-analyze:
   - 'email-templates/**'
   - 'localization/**'
   - 'dev/localization/**'
+  - 'seed/*-topics.csv'
   - 'ts-shared/**'
 build-backend:
   - '.github/ci-path-filters.yml'

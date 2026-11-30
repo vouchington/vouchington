@@ -194,8 +194,9 @@ their own database settings. Dedicated native migration-control scenarios still 
 Snapshot validation runs on fresh migration output because PostgreSQL can re-parenthesize equivalent
 conditions during dump/restore.
 
-Pull requests and merge groups run EXPLAIN when the shared path filter finds a backend, shared
-package, lockfile, or EXPLAIN workflow input change. Other changes skip the EXPLAIN seed and shards.
+Pull requests and merge groups run EXPLAIN when the Backend area is selected and the shared path
+filter finds an EXPLAIN input change. Inputs include backend code, shared packages, lockfiles,
+workflow files, and `seed/*-topics.csv`. Markdown-only changes skip the EXPLAIN seed and shards.
 The `explain-analyze-gates` job still reports success for an intentional skip, which feeds the
 required `backend` result. Nightly and manual dispatch run the full EXPLAIN suite.
 

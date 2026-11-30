@@ -215,8 +215,8 @@ jobs:
   # files in `ORDINARY_SHARD_DOMAINS` (`run-ordered-scenarios.mts`), balanced by measured domain
   # wall time; `partition` runs only the partitioned comment fixture and `hn-scale` runs only the
   # million-post Hacker News fixture.
-  # The `explain-analyze-gates` job merges all shards and enforces the plan gates, so
-  # `backend.yml` still needs one result.
+  # The `analyze-explain-results` job merges all shards and enforces the plan gates.
+  # The `explain-analyze-gates` job reports one result to `backend.yml`.
   explain-analyze:
     name: explain-analyze (${{ matrix.shard }})
     needs: [seed-explain]
