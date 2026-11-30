@@ -6,6 +6,7 @@ const POST_BASE = 3_700_000
 const NOTICE_BASE = 3_730_000
 const CAPABILITY_BASE = 3_740_000
 const FIXTURE_TIME = Date.UTC(2098, 0, 1)
+const EXPIRED_CAPABILITY_TIME = Date.UTC(2020, 0, 1)
 const ADMIN_REVIEW_FIXTURE_COUNT = 201
 export const ASSOCIATION_FIXTURE_COUNT = 2_001
 export const GUEST_CAPABILITY_FIXTURE_COUNT = 101
@@ -24,7 +25,11 @@ export const ASSOCIATION_FIXTURE_IDS = Array.from(
   .toReversed()
 export const GUEST_CAPABILITY_FIXTURE_IDS = Array.from(
   { length: GUEST_CAPABILITY_FIXTURE_COUNT },
-  (_, index) => seedUuidAtTimestamp(FIXTURE_TIME, CAPABILITY_BASE + index),
+  (_, index) =>
+    seedUuidAtTimestamp(
+      index === 0 ? EXPIRED_CAPABILITY_TIME : FIXTURE_TIME,
+      CAPABILITY_BASE + index,
+    ),
 )
   .toSorted()
   .toReversed()
@@ -110,13 +115,20 @@ export async function seedAdminReviewAndGuestReadFixtures(seedUserId: string): P
   const tokenHashes = allCapabilityIds.map(id =>
     createHash('sha256').update(`explain-guest-capability:${id}`).digest('hex'),
   )
+  const expiredId = GUEST_CAPABILITY_FIXTURE_IDS.at(-1)
+  const expiryTimes = allCapabilityIds.map(id =>
+    id === expiredId ? '2020-01-30T00:00:00Z' : '2098-01-30T00:00:00Z',
+  )
+  const revokedTimes = allCapabilityIds.map((id, index) =>
+    id !== expiredId && index % 4 === 0 ? '2098-01-02T00:00:00Z' : null,
+  )
   await transaction(
     `/* seedGuestCapabilityReadRows */ INSERT INTO copyright_notice_guest_capabilities (
-       id, copyright_notice_id, token_hash, issued_by_id, expires_at
-     ) SELECT id, notice_id, token_hash, $3::uuid,
-       '2098-01-30T00:00:00Z'::timestamptz
-     FROM unnest($1::uuid[], $2::uuid[], $4::text[]) AS fixture(id, notice_id, token_hash) ON CONFLICT (id) DO NOTHING`,
-    [allCapabilityIds, capabilityNoticeIds, seedUserId, tokenHashes],
+       id, copyright_notice_id, token_hash, issued_by_id, expires_at, revoked_at
+     ) SELECT id, notice_id, token_hash, $3::uuid, expires_at, revoked_at
+     FROM unnest($1::uuid[], $2::uuid[], $4::text[], $5::timestamptz[], $6::timestamptz[])
+       AS fixture(id, notice_id, token_hash, expires_at, revoked_at) ON CONFLICT (id) DO NOTHING`,
+    [allCapabilityIds, capabilityNoticeIds, seedUserId, tokenHashes, expiryTimes, revokedTimes],
   )
   await transaction(
     '/* analyzeAdminReviewAndGuestReadFixtures */ ANALYZE posts, copyright_notices, copyright_notice_guest_capabilities',

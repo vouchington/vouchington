@@ -30,18 +30,19 @@ export async function listOwnedOAuthApps(
   currentUserId: string,
   options: { limit: number; afterId?: string },
 ): Promise<OAuthManagementPage<OAuthAppView>> {
+  const { afterId, limit } = options
   const { rows } = await read<OAuthAppView>(
     `/* listOwnedOAuthApps */ SELECT id, client_id, client_name, client_type,
        token_endpoint_auth_method, redirect_uris, scopes::text[] AS scopes, verified_at, created_at, updated_at
      FROM oauth_clients
      WHERE owner_user_id = $1
        AND revoked_at IS NULL
-       AND ($2::uuid IS NULL OR id < $2::uuid)
+       ${afterId == null ? '' : 'AND id < $3'}
      ORDER BY id DESC
-     LIMIT $3`,
-    [currentUserId, options.afterId ?? null, options.limit + 1],
+     LIMIT $2`,
+    afterId == null ? [currentUserId, limit + 1] : [currentUserId, limit + 1, afterId],
   )
-  return { results: rows.slice(0, options.limit), hasNextPage: rows.length > options.limit }
+  return { results: rows.slice(0, limit), hasNextPage: rows.length > limit }
 }
 
 /**

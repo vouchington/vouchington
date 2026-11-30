@@ -165,10 +165,11 @@ async function runGuestCapabilityPages(): Promise<void> {
         limit: PAGE_LIMIT,
       })
       const firstIds = GUEST_CAPABILITY_FIXTURE_IDS.slice(0, PAGE_LIMIT)
-      assert.deepEqual(
-        first.copyright_guest_capabilities.map(row => row.id),
-        firstIds,
-      )
+      const firstCapabilities = first.copyright_guest_capabilities
+      const firstReturnedIds = firstCapabilities.map(row => row.id)
+      assert.deepEqual(firstReturnedIds, firstIds)
+      assert.ok(firstCapabilities.some(row => row.revoked_at !== null))
+      assert.ok(firstCapabilities.some(row => row.revoked_at === null))
       const after = encodeScopedUuidCursor(firstIds.at(-1)!, scope)
       assert.deepEqual(first.page_info, {
         has_next_page: true,
@@ -181,10 +182,10 @@ async function runGuestCapabilityPages(): Promise<void> {
         after,
       })
       const lastIds = GUEST_CAPABILITY_FIXTURE_IDS.slice(PAGE_LIMIT)
-      assert.deepEqual(
-        last.copyright_guest_capabilities.map(row => row.id),
-        lastIds,
-      )
+      const lastCapabilities = last.copyright_guest_capabilities
+      const lastReturnedIds = lastCapabilities.map(row => row.id)
+      assert.deepEqual(lastReturnedIds, lastIds)
+      assert.equal(lastCapabilities[0]?.expires_at, '2020-01-30T00:00:00.000Z')
       assert.deepEqual(last.page_info, {
         has_next_page: false,
         start_cursor: encodeScopedUuidCursor(lastIds[0]!, scope),

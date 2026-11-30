@@ -7,7 +7,6 @@ import { listUserOAuthGrants } from '@services/oauth-authorization-server/grant-
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
-  ACCOUNT_HISTORY,
   deleteAccountListFixture,
   EMAIL_STORAGE_CAP,
   seedAccountListFixture,
@@ -103,7 +102,8 @@ export async function runAccountListCapacityScenarios(): Promise<void> {
     registerScenarioContract('account-oauth-apps-at-cap', {
       expectations: [
         { kind: 'noSeqScan', relation: 'oauth_clients' },
-        { kind: 'maxProcessedRows', relation: 'oauth_clients', max: ACCOUNT_HISTORY },
+        // One revoked app in every eight, plus the lookahead of one active app.
+        { kind: 'maxProcessedRows', relation: 'oauth_clients', max: 115 },
       ],
     })
     await captureUuidPages(
@@ -116,6 +116,13 @@ export async function runAccountListCapacityScenarios(): Promise<void> {
       expectations: [
         // Lookahead is 101 grants. At most one client in every eight is revoked in the fixture.
         { kind: 'maxProcessedRows', relation: 'oauth_grants', max: 116 },
+        // EXPLAIN reports averages per loop, so total processed rows can be fractional.
+        { kind: 'maxProcessedRows', relation: 'oauth_clients', max: 101.2 },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'oauth_access_tokens',
+          max: 3 * (ROUTE_PAGE_SIZE + 1),
+        },
         { kind: 'usesIndexes', indexes: ['idx_oauth_grants__user_active'], noSort: true },
         { kind: 'noSeqScan', relation: 'oauth_access_tokens' },
       ],
