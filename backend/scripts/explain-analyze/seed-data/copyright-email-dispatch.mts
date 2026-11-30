@@ -3,13 +3,15 @@ import { beginTransaction, write } from '@data-stores/psql'
 import { upsertMediaTypes } from '@services/urls/media-types'
 import { seedUuidAtTimestamp } from './common.mts'
 
-const failedParses = 2_000
+const failedBeforePending = 1_000
+const failedAfterPending = 1_000
 
 export async function seedCopyrightEmailDispatch(timestamp: number, pendingCount: number) {
-  const ids = Array.from({ length: failedParses + pendingCount }, (_, i) =>
+  const pendingEnd = failedBeforePending + pendingCount
+  const ids = Array.from({ length: pendingEnd + failedAfterPending }, (_, i) =>
     seedUuidAtTimestamp(timestamp, i),
   )
-  const pendingIds = ids.slice(failedParses)
+  const pendingIds = ids.slice(failedBeforePending, pendingEnd)
   const received = new Date(timestamp)
   await using query = await beginTransaction()
   const mediaTypeId = await upsertMediaTypes('message/rfc822', { query })
@@ -55,15 +57,16 @@ export async function seedCopyrightEmailDispatch(timestamp: number, pendingCount
        CASE WHEN parsed THEN 'v1:synthetic-body' END,
        CASE WHEN NOT parsed THEN 'v1:synthetic-failure' END
      FROM (
-       SELECT id, ordinality > $2::integer AS parsed
+       SELECT id, ordinality > $2::integer AND ordinality <= $3::integer AS parsed
        FROM unnest($1::uuid[]) WITH ORDINALITY AS item(id, ordinality)
      ) AS fixture`,
-    [ids, failedParses],
+    [ids, failedBeforePending, pendingEnd],
   )
   assert.equal(parses.rowCount, ids.length)
   await query.commit()
 
   return {
+    firstWindowEndId: ids[failedBeforePending - 1]!,
     pendingIds,
     seededRows: {
       copyright_notice_email_intake_receipts: ids.length,
