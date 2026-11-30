@@ -8,6 +8,12 @@ are `pnpm run explain:seed`, `explain:run`, `explain:analyze`, `explain:coverage
 environment: initialize the backend first and pass its isolated `DATABASE_URL` and `VALKEY_URL`
 inline, after running the dev seed (the copyright scenarios need its notice and target).
 
+On Linux, run `pnpm run explain:seed` and `pnpm run explain:run` directly. They share the
+exclusive `/run/user/$UID/voucha-explain.lock` across worktrees and print a message when queued.
+Drop any manual `flock` wrapper on that path. The outer wrapper would hold the file lock while the
+command waits to acquire it. Child commands launched under the built-in lock inherit a marker and
+reuse the holder's lock. CI bypasses the lock.
+
 A small functional fixture cannot establish a selective large-table plan. Dispatch scenarios keep
 realistic noise in this standalone runner while unit tests cross bounded page boundaries, so plan
 regressions remain distinguishable from batching and cursor failures.
