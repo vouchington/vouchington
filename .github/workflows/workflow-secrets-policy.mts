@@ -74,7 +74,7 @@ export function staleInventoryEntries(topology: WorkflowTopology): string[] {
     .toSorted()
 }
 
-/** Workflow paths that reference each name, for readiness-step checks and diagnostics. */
+/** Workflow paths that reference each name, for diagnostics. */
 export function referencingWorkflowsByName(topology: WorkflowTopology): Map<string, Set<string>> {
   return groupWorkflowsByName(collectSecretReferences(topology))
 }
