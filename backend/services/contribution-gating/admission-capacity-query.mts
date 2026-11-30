@@ -33,7 +33,7 @@ export async function queryContributionAdmissionCapacityStatus(
           FROM post_admission_quota_consumptions
           WHERE actor_user_id = ${actorId}
             AND committed_at >= observed_at.value - (windows.window_seconds * INTERVAL '1 second')
-            AND (windows.scoped_source IS NULL OR source = windows.scoped_source)
+            AND (source = windows.scoped_source OR (windows.scoped_source IS NULL AND source <> 'comment'))
             AND (windows.consumption_mode IS NULL OR consumption_mode = windows.consumption_mode)
           ORDER BY committed_at DESC, reservation_id DESC
           LIMIT GREATEST(windows.capacity_limit, 0)
