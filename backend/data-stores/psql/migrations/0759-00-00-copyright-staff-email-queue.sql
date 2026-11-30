@@ -25,7 +25,11 @@ COMMENT ON COLUMN copyright_notice_email_intake_queue_states.is_awaiting_review 
 COMMENT ON COLUMN copyright_notice_email_intake_queue_states.has_failed_rejection_reply IS 'The rejection delivery work item currently failed or bounced.';
 COMMENT ON COLUMN copyright_notice_email_intake_queue_states.has_failed_information_reply IS 'The request for more information currently failed or bounced.';
 
--- Bootstrap and disposable fixtures derive their starting facts from the same relations.
+-- Bootstrap backfill and the explain-analyze seed derive starting facts from the same relations.
+-- This repeats the writers' eligibility logic and MUST match it: the writers in
+-- staff-email-queue-writes.mts and the services that call them (approval, legal process,
+-- correspondence review, delivery failure and bounce, receipt erasure, evidence unlink) own the
+-- live projection. Change both together. Service tests assert the writers, never this function.
 CREATE FUNCTION fn_copyright_email_intake_queue_facts(intake_ids uuid[])
 RETURNS SETOF copyright_notice_email_intake_queue_states LANGUAGE sql STABLE AS $$
 SELECT intake.id, intake.received_at, intake.raw_storage_object_id IS NOT NULL AND receipt.erased_at IS NULL,
@@ -47,11 +51,13 @@ WHERE intake_ids IS NULL OR intake.id = ANY(intake_ids)
 $$;
 
 -- The fixed migration runs once for existing live intakes, before their writers use the projection.
+-- ON CONFLICT DO NOTHING lets this backfill be re-run by hand if old code wrote in between.
 INSERT INTO copyright_notice_email_intake_queue_states (
   id, received_at, is_visible, is_awaiting_review, has_failed_rejection_reply, has_failed_information_reply
 )
 SELECT id, received_at, is_visible, is_awaiting_review, has_failed_rejection_reply, has_failed_information_reply
-FROM fn_copyright_email_intake_queue_facts(NULL);
+FROM fn_copyright_email_intake_queue_facts(NULL)
+ON CONFLICT (id) DO NOTHING;
 
 CREATE INDEX idx_copyright_notice_email_intake_queue_states__received_id
   ON copyright_notice_email_intake_queue_states (received_at, id)

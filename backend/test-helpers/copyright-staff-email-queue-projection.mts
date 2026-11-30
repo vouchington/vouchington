@@ -2,7 +2,10 @@ import { write } from '@data-stores/psql'
 import type { QueryExecutor } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 
-/** Fixture-only sync for seed data written directly instead of through the service writers. */
+/**
+ * Fixture-only sync for seed data written directly instead of through the service writers.
+ * Service tests must not use it: re-deriving the projection hides a writer that forgets to update it.
+ */
 export async function projectCopyrightStaffEmailQueueFixtures(
   intakeIds: string[] | null,
   query: QueryExecutor = write,

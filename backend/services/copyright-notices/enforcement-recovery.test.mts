@@ -170,14 +170,6 @@ describe('durable copyright decision recovery', () => {
       await attachApprovedCopyrightEmailRootToNotice(dualArm.noticeId, emailModerator.id)
 
       const emailCase = await createCommittedCopyrightEmailRoot(emailModerator.id)
-      const emailInitial = await appendTestCopyrightNoticeSubmission({
-        noticeId: emailCase.noticeId,
-        kind: 'notice',
-        receivedAt: new Date(),
-        sourceKind: 'email',
-        submittedByUserId: null,
-        bodyCiphertext: `email-notice-${crypto.randomUUID()}`,
-      })
       const emailStaffNotice = await appendTestCopyrightNoticeSubmission({
         noticeId: emailCase.noticeId,
         kind: 'notice',
@@ -190,7 +182,7 @@ describe('durable copyright decision recovery', () => {
       const submissionIds = [
         formOnly.submissionId,
         dualArm.submissionId,
-        emailInitial.id,
+        emailCase.submissionId,
         emailStaffNotice.id,
       ].toSorted()
       return {
@@ -199,7 +191,7 @@ describe('durable copyright decision recovery', () => {
         dualArm,
         emailCase: {
           noticeId: emailCase.noticeId,
-          submissionIds: [emailInitial.id, emailStaffNotice.id].toSorted(),
+          submissionIds: [emailCase.submissionId, emailStaffNotice.id].toSorted(),
         },
       }
     }
