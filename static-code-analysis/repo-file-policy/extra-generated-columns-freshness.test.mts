@@ -4,14 +4,12 @@ import { join } from 'node:path'
 
 import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 import type { DeclaredConfig } from 'no-mistakes'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { initSqlAst } from 'vouchington-tooling/sql-ast'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   checkExtraGeneratedColumnsFreshness,
   findGeneratedCreatedAtTables,
 } from './extra-generated-columns-freshness.mts'
-import { addMigrationCreateTableNames } from './migration-sql-guard.mts'
 
 const MIGRATIONS_SQL_INCLUDE = 'backend/data-stores/psql/migrations/**/*.sql'
 const trackedPlaceholder = 'backend/data-stores/psql/migrations/.no-mistakes-schema-placeholder.sql'
@@ -74,24 +72,8 @@ async function createConfigRoot(config: DeclaredConfig): Promise<string> {
 }
 
 describe('extraGeneratedColumns freshness policy', () => {
-  beforeAll(() => initSqlAst())
-
   afterEach(async () => {
     await Promise.all(roots.splice(0).map(root => rm(root, { force: true, recursive: true })))
-  })
-
-  it('extracts only actual migration table names from structured SQL facts', () => {
-    const names = new Set<string>()
-    addMigrationCreateTableNames(
-      [
-        '-- CREATE TABLE comment_only (id uuid);',
-        'CREATE TABLE IF NOT EXISTS migrated_generated (id uuid);',
-        'CREATE TABLE public."QuotedName" (id uuid);',
-        "SELECT 'CREATE TABLE string_only (id uuid);';",
-      ].join('\n'),
-      names,
-    )
-    expect(names).toEqual(new Set(['migrated_generated', 'QuotedName']))
   })
 
   it('accepts matching tracked migration and generated-column config fixtures', async () => {

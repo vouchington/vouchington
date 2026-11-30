@@ -77,8 +77,7 @@ describe('repo-file-policy', () => {
         'CREATE TABLE IF NOT EXISTS foo (id UUID PRIMARY KEY);\n',
       )
 
-      // migration-sql-guard allows CREATE TABLE; postgres-sql-statement-policy only
-      // scans config-driven SQL, so a migrations/ CREATE TABLE must not fail this runner.
+      // The statement policy applies to config-driven SQL. Creators belong in migrations/.
       await expect(run(dir)).resolves.toMatchObject({
         stdout: expect.stringContaining('pass'),
       })

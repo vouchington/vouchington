@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { initSqlAst } from 'vouchington-tooling/sql-ast'
 
 import { setupRepoFilePolicyTest } from '../test-helpers/repo-file-policy-fixtures.mts'
+import { checkMigrationTables } from './migration-table-policy.mts'
 
 describe('migration constraint guard', () => {
   const { makeRepo, run, track } = setupRepoFilePolicyTest()
@@ -19,17 +21,42 @@ describe('migration constraint guard', () => {
     await expect(run(dir)).resolves.toEqual({ stdout: 'All checks passed.' })
   })
 
-  it('rejects new stored polymorphic target pairs', async () => {
+  it('reports the stored polymorphic target at its column after a UTF-8 comment', async () => {
     const dir = await makeRepo()
+    const migration = 'backend/data-stores/psql/migrations/0999-polymorphic.sql'
     await track(
       dir,
-      'backend/data-stores/psql/migrations/0999-polymorphic.sql',
-      'CREATE TABLE targets (entity_type text NOT NULL, entity_id uuid NOT NULL);\n',
+      migration,
+      `-- Café\nCREATE TABLE public."Targets" (\n  entity_type text NOT NULL,\n  entity_id uuid NOT NULL\n);`,
     )
     await expect(run(dir)).rejects.toMatchObject({
       code: 1,
-      stdout: expect.stringContaining('polymorphic entity_type/entity_id targets'),
+      stdout: expect.stringContaining(
+        `file=${migration},line=3::polymorphic entity_type/entity_id targets`,
+      ),
     })
+  })
+
+  it('collects only migration table declarations for generated-column freshness', async () => {
+    const dir = await makeRepo()
+    const migration = 'backend/data-stores/psql/migrations/0999-tables.sql'
+    const configDriven = 'backend/data-stores/psql/config-driven/0999-tables.sql'
+    await Promise.all([
+      track(
+        dir,
+        migration,
+        'CREATE TABLE IF NOT EXISTS migrated_generated (id uuid);\n' +
+          'CREATE TABLE public."QuotedName" (id uuid);',
+      ),
+      track(dir, configDriven, 'CREATE TABLE config_driven (id uuid);'),
+    ])
+    await initSqlAst()
+
+    const errors: string[] = []
+    expect(checkMigrationTables(dir, [migration, configDriven], errors)).toEqual(
+      new Set(['migrated_generated', 'QuotedName']),
+    )
+    expect(errors).toEqual([])
   })
 
   it('permits generated entity columns backed by a concrete foreign key', async () => {
