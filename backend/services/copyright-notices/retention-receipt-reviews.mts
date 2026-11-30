@@ -69,6 +69,11 @@ async function sweepReceiptReviewPage(
         )`)
     return rowCount ?? 0
   })
+  // Delete the legal copy while its receipt still carries the facts checked by the trigger.
+  await transaction(sql`/* deleteRetiredCopyrightReviewedRecommendations */
+    DELETE FROM copyright_notice_email_reviewed_recommendations
+    WHERE copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
+      AND fn_copyright_receipt_review_retirement_eligible(copyright_notice_email_intake_receipt_id)`)
   const { rows } = await transaction<{
     retired: boolean
   }>(sql`/* retireCopyrightReceiptReviewPage */

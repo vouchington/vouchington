@@ -1568,7 +1568,7 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_ancestor_live_endpoints()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE intake_id uuid;\nBEGIN\n  -- Receipts retain existing ancestry after erasure. New edges still require live intakes,\n  -- and these locks fence a concurrent private-intake deletion through commit.\n  FOR intake_id IN\n    SELECT unnest(ARRAY[NEW.reply_message_intake_receipt_id, NEW.ancestor_message_intake_receipt_id])\n    ORDER BY 1\n  LOOP\n    -- lock-reason: prevents: admitting a thread edge while its private source is deleted; writer: eraseIntakePage deletes copyright_notice_email_intakes.\n    PERFORM 1 FROM copyright_notice_email_intakes\n      WHERE id = intake_id AND raw_storage_object_id IS NOT NULL FOR KEY SHARE;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'copyright email ancestor source is no longer live'\n        USING ERRCODE = 'foreign_key_violation';\n    END IF;\n    -- lock-reason: prevents: admitting a thread edge while its receipt is marked erased; writer: eraseIntakePage updates copyright_notice_email_intake_receipts.\n    PERFORM 1 FROM copyright_notice_email_intake_receipts\n      WHERE id = intake_id AND erased_at IS NULL FOR SHARE;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'copyright email ancestor source is under retention erasure'\n        USING ERRCODE = 'check_violation';\n    END IF;\n  END LOOP;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_ensure_copyright_email_source_active_receipt": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_source_active_receipt()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE intake_id uuid;\nBEGIN\n  IF TG_TABLE_NAME IN (\n    'copyright_notice_email_intake_recommendations',\n    'copyright_notice_email_intake_reviews',\n    'copyright_notice_delivery_work_items',\n    'copyright_decision_rationales'\n  ) THEN\n    intake_id := (to_jsonb(NEW) ->> 'copyright_notice_email_intake_receipt_id')::uuid;\n  ELSE\n    intake_id := (to_jsonb(NEW) ->> 'copyright_notice_email_intake_id')::uuid;\n  END IF;\n  IF intake_id IS NULL THEN RETURN NEW; END IF;\n  -- lock-reason: prevents: inserting a copyright email intake child row while its private source is being deleted; writer: eraseIntakePage deletes copyright_notice_email_intakes.\n  PERFORM 1 FROM copyright_notice_email_intakes intake\n  WHERE intake.id = intake_id AND intake.raw_storage_object_id IS NOT NULL\n  FOR KEY SHARE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'copyright email intake is under retention erasure'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  -- lock-reason: prevents: inserting a copyright email intake child row while its receipt is being marked erased; writer: eraseIntakePage updates copyright_notice_email_intake_receipts.\n  PERFORM 1 FROM copyright_notice_email_intake_receipts receipt\n  WHERE receipt.id = intake_id AND receipt.erased_at IS NULL FOR SHARE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'copyright email intake is under retention erasure'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_source_active_receipt()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE intake_id uuid;\nBEGIN\n  IF TG_TABLE_NAME IN (\n    'copyright_notice_email_intake_reviews',\n    'copyright_notice_delivery_work_items',\n    'copyright_decision_rationales'\n  ) THEN\n    intake_id := (to_jsonb(NEW) ->> 'copyright_notice_email_intake_receipt_id')::uuid;\n  ELSE\n    intake_id := (to_jsonb(NEW) ->> 'copyright_notice_email_intake_id')::uuid;\n  END IF;\n  IF intake_id IS NULL THEN RETURN NEW; END IF;\n  -- lock-reason: prevents: inserting a copyright email intake child row while its private source is being deleted; writer: eraseIntakePage deletes copyright_notice_email_intakes.\n  PERFORM 1 FROM copyright_notice_email_intakes intake\n  WHERE intake.id = intake_id AND intake.raw_storage_object_id IS NOT NULL\n  FOR KEY SHARE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'copyright email intake is under retention erasure'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  -- lock-reason: prevents: inserting a copyright email intake child row while its receipt is being marked erased; writer: eraseIntakePage updates copyright_notice_email_intake_receipts.\n  PERFORM 1 FROM copyright_notice_email_intake_receipts receipt\n  WHERE receipt.id = intake_id AND receipt.erased_at IS NULL FOR SHARE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'copyright email intake is under retention erasure'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_ensure_retained_actor_identity": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_ensure_retained_actor_identity()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE actor_user_id UUID := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;\nBEGIN\n  IF actor_user_id IS NOT NULL THEN\n    PERFORM fn_ensure_retained_identity('user', actor_user_id);\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
@@ -1821,6 +1821,9 @@
     },
     "fn_reject_copyright_email_receipt_hold_mutation": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_receipt_hold_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n      AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_receipt_id) THEN\n      RETURN OLD;\n    END IF;\n    RAISE EXCEPTION 'copyright email receipt preservation holds are retained until the receipt review retires' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.released_at IS NOT NULL OR NEW.released_at IS NULL\n    OR (to_jsonb(OLD) - ARRAY['released_at', 'released_by_id']) IS DISTINCT FROM\n       (to_jsonb(NEW) - ARRAY['released_at', 'released_by_id']) THEN\n    RAISE EXCEPTION 'copyright email receipt preservation holds change only by a single release' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+    },
+    "fn_reject_copyright_email_reviewed_recommendation_mutation": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_reviewed_recommendation_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) AND EXISTS (\n      SELECT 1 FROM copyright_notice_email_intake_notice_links link\n      WHERE link.copyright_notice_email_intake_id = OLD.copyright_notice_email_intake_receipt_id\n        AND link.copyright_notice_id = NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n    ) THEN RETURN OLD; END IF;\n    IF current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n      AND fn_copyright_receipt_review_retirement_eligible(OLD.copyright_notice_email_intake_receipt_id)\n    THEN RETURN OLD; END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright reviewed recommendation is retained with its legal review' USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
     },
     "fn_reject_copyright_email_thread_reference_without_token": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_thread_reference_without_token()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.token_id IS NULL AND\n    (TG_OP = 'INSERT' OR current_setting('app.copyright_retention_erasure', true) IS DISTINCT FROM 'on') THEN\n    RAISE EXCEPTION 'Copyright email thread reference token may be cleared only by retention erasure';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
@@ -35360,9 +35363,9 @@
         "copyright_notice_email_intake_recommendations_model_check": "CHECK (((char_length(model) >= 1) AND (char_length(model) <= 255)))"
       },
       "columns": {
-        "copyright_notice_email_intake_receipt_id": {
+        "copyright_notice_email_intake_id": {
           "collation": null,
-          "comment": "Retained intake receipt identity evaluated by this advisory recommendation; it does not authorize a deleted intake.",
+          "comment": "Live intake that owns this operational output. The same ID scopes its retained recommendation identity.",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -35438,24 +35441,24 @@
           "type": "text"
         }
       },
-      "comment": "Immutable agent extraction and recommendation. It is advisory only and cannot impose a copyright restriction.",
+      "comment": "Immutable operational agent output owned by a live intake. Staff review retains the selected ciphertext separately as legal evidence.",
       "foreignKeys": {
         "fk_copyright_email_recommendations__identity": {
-          "columns": ["copyright_notice_email_intake_receipt_id", "id"],
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_receipt_id, id) REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_receipt_id, id) ON DELETE RESTRICT",
+          "columns": ["copyright_notice_email_intake_id", "id"],
+          "definition": "FOREIGN KEY (copyright_notice_email_intake_id, id) REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_receipt_id, id) ON DELETE RESTRICT",
           "onDelete": "restrict",
           "onUpdate": "no action",
           "referencedColumns": ["copyright_notice_email_intake_receipt_id", "id"],
           "referencedTable": "copyright_notice_email_intake_recommendation_identities",
           "validated": true
         },
-        "fk_copyright_email_recommendations__intake_receipt": {
-          "columns": ["copyright_notice_email_intake_receipt_id"],
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT",
+        "fk_copyright_email_recommendations__live_intake": {
+          "columns": ["copyright_notice_email_intake_id"],
+          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
           "onDelete": "restrict",
           "onUpdate": "no action",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_email_intake_receipts",
+          "referencedTable": "copyright_notice_email_intakes",
           "validated": true
         }
       },
@@ -35484,13 +35487,13 @@
         "idx_copyright_notice_email_intake_recommendations__intake": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommendations__intake ON ONLY public.copyright_notice_email_intake_recommendations USING btree (copyright_notice_email_intake_receipt_id, id DESC)",
+          "definition": "CREATE INDEX idx_copyright_notice_email_intake_recommendations__intake ON ONLY public.copyright_notice_email_intake_recommendations USING btree (copyright_notice_email_intake_id, id DESC)",
           "includedColumns": [],
           "keys": [
             {
-              "column": "copyright_notice_email_intake_receipt_id",
+              "column": "copyright_notice_email_intake_id",
               "descending": false,
-              "expression": "copyright_notice_email_intake_receipt_id",
+              "expression": "copyright_notice_email_intake_id",
               "nullsFirst": false,
               "opclass": "uuid_ops"
             },
@@ -35511,13 +35514,13 @@
         "uq_copyright_notice_email_intake_recommendations__intake_id__id": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyright_notice_email_intake_recommendations__intake_id__id ON ONLY public.copyright_notice_email_intake_recommendations USING btree (copyright_notice_email_intake_receipt_id, id)",
+          "definition": "CREATE UNIQUE INDEX uq_copyright_notice_email_intake_recommendations__intake_id__id ON ONLY public.copyright_notice_email_intake_recommendations USING btree (copyright_notice_email_intake_id, id)",
           "includedColumns": [],
           "keys": [
             {
-              "column": "copyright_notice_email_intake_receipt_id",
+              "column": "copyright_notice_email_intake_id",
               "descending": false,
-              "expression": "copyright_notice_email_intake_receipt_id",
+              "expression": "copyright_notice_email_intake_id",
               "nullsFirst": false,
               "opclass": "uuid_ops"
             },
@@ -35558,8 +35561,8 @@
       },
       "uniqueConstraints": {
         "uq_copyright_notice_email_intake_recommendations__intake_id__id": {
-          "columns": ["copyright_notice_email_intake_receipt_id", "id"],
-          "definition": "UNIQUE (copyright_notice_email_intake_receipt_id, id)"
+          "columns": ["copyright_notice_email_intake_id", "id"],
+          "definition": "UNIQUE (copyright_notice_email_intake_id, id)"
         }
       }
     },
@@ -36357,6 +36360,104 @@
         "trigger_copyright_email_ancestor_requires_live_endpoints": "CREATE TRIGGER trigger_copyright_email_ancestor_requires_live_endpoints BEFORE INSERT ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_ancestor_live_endpoints()",
         "trigger_copyright_email_message_ancestors_immutable": "CREATE TRIGGER trigger_copyright_email_message_ancestors_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()",
         "trigger_copyright_thread_activity_on_edge": "CREATE TRIGGER trigger_copyright_thread_activity_on_edge AFTER INSERT ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_edge()"
+      },
+      "uniqueConstraints": {}
+    },
+    "copyright_notice_email_reviewed_recommendations": {
+      "checkConstraints": {
+        "copyright_notice_email_revie_structured_output_ciphertext_check": "CHECK (((char_length(structured_output_ciphertext) >= 1) AND (char_length(structured_output_ciphertext) <= 1048576)))"
+      },
+      "columns": {
+        "copyright_notice_email_intake_receipt_id": {
+          "collation": null,
+          "comment": "The retained identity of the intake whose one final review selected this advisory output.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1,
+          "type": "uuid"
+        },
+        "copyright_notice_email_intake_recommendation_id": {
+          "collation": null,
+          "comment": "Identity of the exact AI recommendation the reviewer relied on.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2,
+          "type": "uuid"
+        },
+        "structured_output_ciphertext": {
+          "collation": null,
+          "comment": "Original encrypted advisory output copied at review without decryption or re-encryption.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3,
+          "type": "text"
+        }
+      },
+      "comment": "Exact encrypted AI output selected in the intake or correspondence review, retained with that legal decision until receipt review retirement or case purge.",
+      "foreignKeys": {
+        "copyright_notice_email_review_copyright_notice_email_intak_fkey": {
+          "columns": ["copyright_notice_email_intake_receipt_id"],
+          "definition": "FOREIGN KEY (copyright_notice_email_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "copyright_notice_email_intake_receipts",
+          "validated": true
+        },
+        "fk_copyright_email_reviewed_recommendations__identity": {
+          "columns": [
+            "copyright_notice_email_intake_receipt_id",
+            "copyright_notice_email_intake_recommendation_id"
+          ],
+          "definition": "FOREIGN KEY (copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id) REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_receipt_id, id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["copyright_notice_email_intake_receipt_id", "id"],
+          "referencedTable": "copyright_notice_email_intake_recommendation_identities",
+          "validated": true
+        }
+      },
+      "growth": "unbounded",
+      "indexes": {
+        "copyright_notice_email_reviewed_recommendations_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX copyright_notice_email_reviewed_recommendations_pkey ON public.copyright_notice_email_reviewed_recommendations USING btree (copyright_notice_email_intake_receipt_id)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "copyright_notice_email_intake_receipt_id",
+              "descending": false,
+              "expression": "copyright_notice_email_intake_receipt_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "partition": null,
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["copyright_notice_email_intake_receipt_id"],
+        "definition": "PRIMARY KEY (copyright_notice_email_intake_receipt_id)"
+      },
+      "relationKind": "table",
+      "triggers": {
+        "trigger_copyright_email_reviewed_recommendation_immutable": "CREATE TRIGGER trigger_copyright_email_reviewed_recommendation_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_reviewed_recommendations FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_email_reviewed_recommendation_mutation()"
       },
       "uniqueConstraints": {}
     },

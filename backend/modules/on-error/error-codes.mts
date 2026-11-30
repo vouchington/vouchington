@@ -54,6 +54,8 @@ export const DUPLICATE_RECOMMENDATION = 'DUPLICATE_RECOMMENDATION'
 export const COPYRIGHT_EMAIL_QUARANTINED = 'COPYRIGHT_EMAIL_QUARANTINED'
 export const COPYRIGHT_SUBMISSION_IN_PROGRESS = 'copyright_submission_in_progress'
 export const COPYRIGHT_EMAIL_THREAD_CHANGED = 'copyright_email_thread_changed'
+export const COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE =
+  'copyright_email_recommendation_unavailable'
 
 // Contribution gating
 export const CONTRIBUTION_GATED = 'CONTRIBUTION_GATED'

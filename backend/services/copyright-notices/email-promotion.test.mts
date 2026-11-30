@@ -1,3 +1,6 @@
+import { randomBytes } from 'node:crypto'
+import { COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE } from '@modules/on-error/error-codes'
+import { readCurrentCopyrightEmailRecommendation } from '@voucha/test-helpers/copyright-recommendation-page'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
 import { readTestCopyrightStatementIntents } from '@voucha/test-helpers/copyright-statement-notices'
 import { failTestCopyrightDeliveryIntent } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
@@ -20,6 +23,7 @@ import {
   prepareCopyrightEmailDelivery,
 } from './index.mts'
 import { promoteCopyrightEmailIntake } from './email-promotion.mts'
+import { appendCopyrightEmailIntakeRecommendation } from './email-recommendations.mts'
 import { rejectCopyrightEmailIntake } from './email-rejection.mts'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
@@ -198,7 +202,17 @@ describe('copyright email promotion', () => {
     const imageId = await insertTestImage(poster.id)
     const placementId = await insertTestPostImage({ postId, imageId })
     const intake = await createParsedCopyrightEmailIntake()
-    const foreignRecommendationId = '00000000-0000-7000-8000-000000000099'
+    const otherIntake = await createParsedCopyrightEmailIntake()
+    await appendCopyrightEmailIntakeRecommendation({
+      intakeId: otherIntake.id,
+      inputSha256: randomBytes(32),
+      promptVersion: 'test-v1',
+      model: 'test-model',
+      structuredOutput: { summary: 'Recommendation for the other intake' },
+    })
+    const recommendation = await readCurrentCopyrightEmailRecommendation(otherIntake.id)
+    if (!recommendation) throw new Error('Fixture recommendation missing')
+    const foreignRecommendationId = recommendation.recommendation_id
     await expect(
       promoteCopyrightEmailIntake({
         currentUser: moderator,
@@ -224,7 +238,10 @@ describe('copyright email promotion', () => {
         ],
         rationale: 'The recommendation belongs to a different intake.',
       }),
-    ).rejects.toMatchObject({ status: 422 })
+    ).rejects.toMatchObject({
+      status: 422,
+      code: COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
+    })
     await expect(
       rejectCopyrightEmailIntake({
         currentUser: moderator,
@@ -235,7 +252,10 @@ describe('copyright email promotion', () => {
         responseKind: 'rejected',
         responseMessage: null,
       }),
-    ).rejects.toMatchObject({ status: 422 })
+    ).rejects.toMatchObject({
+      status: 422,
+      code: COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
+    })
   })
 })
 

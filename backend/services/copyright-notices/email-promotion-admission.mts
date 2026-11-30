@@ -7,11 +7,14 @@ import { COPYRIGHT_ERASED_KEY_PREFIX } from './email-erased-key.mts'
 import { copyrightEmailIntakePurpose, type CopyrightEmailIntake } from './email-intakes.mts'
 import {
   assertNoThreadCorrespondenceDecision,
-  assertRecommendationScope,
   logCopyrightEmailGraphOverflow,
   logCopyrightEmailTokenOverflow,
 } from './email-promotion-admission-guards.mts'
 import type { PromoteCopyrightEmailIntakeInput } from './email-promotion-input.mts'
+import {
+  assertEmailReviewSource,
+  assertRecommendationScope,
+} from './email-reviewed-recommendations.mts'
 import { buildEmailNotice, recordEmailPromotion } from './email-promotion-record.mts'
 import {
   copyrightEmailThreadChangedError,
@@ -35,7 +38,7 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
     JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
     WHERE intake.id = ${input.intakeId} AND receipt.erased_at IS NULL
   `)
-  assert(existing[0], 404, 'Copyright email intake not found')
+  assertEmailReviewSource(existing[0], input.recommendationId)
   const graph = await readCopyrightEmailThreadGraph(transaction, input.intakeId, maxGraphRows)
   const tokens = graph.overflow
     ? { digests: [], overflow: false }
@@ -52,7 +55,7 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
     WHERE intake.id = ${input.intakeId}
   `)
   const intake = intakeRows[0]
-  assert(intake, 404, 'Copyright email intake not found')
+  assertEmailReviewSource(intake, input.recommendationId)
   const { rows: priorPromotions } = await transaction<{
     decision: string
     promoted_copyright_notice_id: string | null
@@ -133,8 +136,8 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
   }
   await assertCopyrightEmailUnresolvedReply(transaction, intake.id)
   await assertNoThreadCorrespondenceDecision(transaction, intake.id)
-  assert(intake.raw_storage_object_id, 404, 'Copyright email intake not found')
-  await assertRecommendationScope(transaction, input.recommendationId, intake.id)
+  assertEmailReviewSource(intake.raw_storage_object_id, input.recommendationId)
+  await assertRecommendationScope(transaction, intake.id, input.recommendationId)
   await requireCompletedCopyrightEmailParse(transaction, intake.id)
   const purpose = copyrightEmailIntakePurpose(intake.amazon_ses_message_id)
   const notice = await createCopyrightNoticeAggregateInTransaction(

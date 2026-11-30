@@ -12,34 +12,25 @@ export async function deleteChildPage(
   orderBy = 'id',
 ): Promise<number> {
   if (table === 'copyright_notice_email_intake_recommendations') {
-    // One review at most can retain a recommendation for this intake. The extra raw row
-    // lets this page advance past that legal record without scanning the whole history.
     // Every payload has a receipt-owned identity. Retained identities may widen the
     // partition bounds after payload deletion, but cannot exclude any live payload.
     const { rowCount } = await transaction(sql`/* deleteUnlinkedCopyrightEmailRecommendations */
-      WITH owner AS MATERIALIZED (SELECT ${intakeId}::uuid AS intake_id), candidates AS MATERIALIZED (
+      WITH owner AS MATERIALIZED (SELECT ${intakeId}::uuid AS intake_id), deletable AS MATERIALIZED (
         SELECT id FROM copyright_notice_email_intake_recommendations
-        WHERE copyright_notice_email_intake_receipt_id = (SELECT intake_id FROM owner)
+        WHERE copyright_notice_email_intake_id = (SELECT intake_id FROM owner)
           AND id >= (SELECT id FROM copyright_notice_email_intake_recommendation_identities
             WHERE copyright_notice_email_intake_receipt_id = (SELECT intake_id FROM owner)
             ORDER BY id LIMIT 1)
           AND id <= (SELECT id FROM copyright_notice_email_intake_recommendation_identities
             WHERE copyright_notice_email_intake_receipt_id = (SELECT intake_id FROM owner)
             ORDER BY id DESC LIMIT 1)
-        ORDER BY id LIMIT ${remaining + 1}
-      ), deletable AS MATERIALIZED (
-        SELECT candidate.id FROM candidates candidate
-        WHERE NOT EXISTS (
-          -- no-mistakes-disable-next-line postgres-required-predicates: recommendation-indexed existence proof only for the capped candidate page; review UUID time is independent
-          SELECT 1 FROM copyright_notice_email_intake_reviews review
-          WHERE review.copyright_notice_email_intake_recommendation_id = candidate.id)
-        ORDER BY candidate.id LIMIT ${remaining}
+        ORDER BY id LIMIT ${remaining}
       ), bounds AS MATERIALIZED (
         SELECT min(id::text)::uuid AS min_id, max(id::text)::uuid AS max_id FROM deletable
       )
       DELETE FROM copyright_notice_email_intake_recommendations recommendation
       USING deletable
-      WHERE recommendation.copyright_notice_email_intake_receipt_id = (SELECT intake_id FROM owner)
+      WHERE recommendation.copyright_notice_email_intake_id = (SELECT intake_id FROM owner)
         AND recommendation.id >= (SELECT min_id FROM bounds)
         AND recommendation.id <= (SELECT max_id FROM bounds)
         AND recommendation.id = deletable.id`)

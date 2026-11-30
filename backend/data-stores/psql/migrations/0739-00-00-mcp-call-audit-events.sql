@@ -120,7 +120,6 @@ RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE intake_id uuid;
 BEGIN
   IF TG_TABLE_NAME IN (
-    'copyright_notice_email_intake_recommendations',
     'copyright_notice_email_intake_reviews',
     'copyright_notice_delivery_work_items',
     'copyright_decision_rationales'

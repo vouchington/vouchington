@@ -13,6 +13,10 @@ import {
   seedTestCopyrightAncestorEdge,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import {
+  readReviewedCopyrightEmailRecommendation,
+  reinsertCopyrightEmailRecommendationForTest,
+} from '@voucha/test-helpers/copyright-recommendation-page'
+import {
   commitCopyrightEmailReceiptErasureMarker,
   readCopyrightIntakeRetentionState,
 } from '@voucha/test-helpers/copyright-email-retention-state'
@@ -203,8 +207,13 @@ describe('copyright operational email intake retention', () => {
       parseCount: 0,
     })
     expect(await readCopyrightIntakeAuditReview(reviewId)).toEqual(legalReview)
-    expect(await readCopyrightIntakeAuditRecommendation(recommendationId)).toEqual(
-      referencedRecommendation,
-    )
+    expect(await readCopyrightIntakeAuditRecommendation(recommendationId)).toBeNull()
+    expect(await readReviewedCopyrightEmailRecommendation(intake.id)).toEqual({
+      recommendation_id: recommendationId,
+      structured_output_ciphertext: referencedRecommendation?.structured_output_ciphertext,
+    })
+    await expect(
+      reinsertCopyrightEmailRecommendationForTest(intake.id, recommendationId),
+    ).rejects.toThrow('copyright email intake is under retention erasure')
   })
 })

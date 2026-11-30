@@ -6,8 +6,10 @@ import sql from 'sql-template-strings'
  * fields have an append-only history row that survives the cut and is deleted in the child pages:
  * submission assessments live in `copyright_notice_submission_assessments`, staff redress results
  * in `copyright_territorial_redress_decisions`, and recommendations in
- * `copyright_notice_email_intake_recommendations`. Two cuts lose information. On a case a hold
- * keeps, `supersedes_decision_id` is the decision supersession chain being cut: the decision rows
+ * `copyright_notice_email_intake_recommendations`. The exact reviewed ciphertext stays in
+ * `copyright_notice_email_reviewed_recommendations` until its legal purge page. Two cuts lose
+ * information. On a case a hold keeps, `supersedes_decision_id` is the decision supersession chain
+ * being cut: the decision rows
  * survive and order by id and `decided_at`, but the explicit link is gone. And
  * `copyright_notice_guest_capability_id` has no history: the capability row survives, but which
  * capability filed a submission is lost.

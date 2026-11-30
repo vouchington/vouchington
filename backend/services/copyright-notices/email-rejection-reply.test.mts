@@ -1,14 +1,24 @@
+import { randomBytes } from 'node:crypto'
+import { COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE } from '@modules/on-error/error-codes'
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import {
   readCopyrightEmailIntakeResponses,
   readCopyrightEmailIntakeReview,
+  readCopyrightEmailIntakeReviewRecord,
 } from '@voucha/test-helpers/data-stores/psql/copyright-email-intakes'
 import {
   createParsedCopyrightEmailIntake,
   createUnparsedCopyrightEmailIntake,
 } from '@voucha/test-helpers/copyright-email-intake-fixtures'
+import { commitCopyrightEmailReceiptErasureMarker } from '@voucha/test-helpers/copyright-email-retention-state'
+import {
+  deleteCopyrightRecommendationPageForTest,
+  readCurrentCopyrightEmailRecommendation,
+  readReviewedCopyrightEmailRecommendation,
+} from '@voucha/test-helpers/copyright-recommendation-page'
 import { prepareCopyrightEmailDelivery, recordCopyrightEmailParse } from './index.mts'
+import { appendCopyrightEmailIntakeRecommendation } from './email-recommendations.mts'
 import { rejectCopyrightEmailIntake } from './email-rejection.mts'
 
 type Moderator = Parameters<typeof rejectCopyrightEmailIntake>[0]['currentUser']
@@ -54,6 +64,71 @@ async function decide(intakeId: string, decision: Decision) {
     ...decision,
   })
 }
+
+async function publishRecommendation(intakeId: string, summary: string) {
+  await appendCopyrightEmailIntakeRecommendation({
+    intakeId,
+    inputSha256: randomBytes(32),
+    promptVersion: 'test-v1',
+    model: 'test-model',
+    structuredOutput: { summary },
+  })
+  const output = await readCurrentCopyrightEmailRecommendation(intakeId)
+  if (!output) throw new Error('Fixture recommendation missing')
+  return output
+}
+
+describe('an initial rejection with an AI recommendation', () => {
+  async function rejectWithRecommendation(intakeId: string, recommendationId: string) {
+    return rejectCopyrightEmailIntake({
+      currentUser: await getModerator(),
+      intakeId,
+      recommendationId,
+      manualFallbackReason: null,
+      rationale: 'The message is not a complete copyright notice.',
+    })
+  }
+
+  it.each(['expired', 'foreign', 'erased'] as const)(
+    'returns 422 and records no decision or reviewed copy when the recommendation is %s',
+    async cause => {
+      const intake = await createUnparsedCopyrightEmailIntake()
+      const owner = cause === 'foreign' ? await createUnparsedCopyrightEmailIntake() : intake
+      const selected = await publishRecommendation(owner.id, 'Selected recommendation')
+      if (cause === 'expired') {
+        await publishRecommendation(intake.id, 'Newer recommendation')
+        await deleteCopyrightRecommendationPageForTest(intake.id, 1)
+      }
+      if (cause === 'erased') await commitCopyrightEmailReceiptErasureMarker(intake.id)
+
+      await expect(
+        rejectWithRecommendation(intake.id, selected.recommendation_id),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: COPYRIGHT_EMAIL_RECOMMENDATION_UNAVAILABLE,
+      })
+      await expect(readCopyrightEmailIntakeReview(intake.id)).resolves.toEqual([])
+      await expect(readReviewedCopyrightEmailRecommendation(intake.id)).resolves.toBeNull()
+    },
+  )
+
+  it('retains the exact selected output after a newer recommendation becomes current', async () => {
+    const intake = await createUnparsedCopyrightEmailIntake()
+    const selected = await publishRecommendation(intake.id, 'Recommendation the reviewer opened')
+    const current = await publishRecommendation(intake.id, 'Newer recommendation')
+    expect(current.recommendation_id).not.toBe(selected.recommendation_id)
+
+    await rejectWithRecommendation(intake.id, selected.recommendation_id)
+
+    await expect(readCopyrightEmailIntakeReviewRecord(intake.id)).resolves.toEqual([
+      expect.objectContaining({
+        decision: 'rejected',
+        recommendation_id: selected.recommendation_id,
+      }),
+    ])
+    await expect(readReviewedCopyrightEmailRecommendation(intake.id)).resolves.toEqual(selected)
+  })
+})
 
 describe.each([
   { name: 'has no parse row', create: createUnparsedCopyrightEmailIntake },

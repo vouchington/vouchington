@@ -1,19 +1,20 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { beginTransaction, psql, write } from '@data-stores/psql'
+import { psql, write } from '@data-stores/psql'
 import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
 import { sweepCopyrightReceiptReviews } from '@services/copyright-notices/retention-receipt-reviews'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
-import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-
 import {
+  deferDueReviews,
   inspectOutcome,
   makeOldCandidates,
   makeRecentIds,
+  reviewedRecommendationRelation,
   seedHolds,
   seedReviews,
+  seedReviewedRecommendations,
   type Candidate,
 } from './copyright-receipt-review-retirement-fixture.mts'
 
@@ -27,9 +28,10 @@ const seedEpoch = Date.UTC(2000, 0, 1)
 const candidateBefore = new Date('2001-01-01T00:00:00Z')
 const pageQuery = 'pageCopyrightReceiptReviewRetirement'
 const deleteQuery = 'deleteExpiredCopyrightReceiptPreservationHolds'
+const eraseReviewedQuery = 'deleteRetiredCopyrightReviewedRecommendations'
 const retireQuery = 'retireCopyrightReceiptReviewPage'
 const authorizeQuery = 'enableCopyrightReceiptReviewRetirement'
-const queryNames = [pageQuery, deleteQuery, retireQuery]
+const queryNames = [pageQuery, deleteQuery, eraseReviewedQuery, retireQuery]
 
 function sweepOnePage() {
   return sweepCopyrightReceiptReviews({ batchSize: pageSize, maxBatches: 1, now: candidateBefore })
@@ -53,6 +55,7 @@ async function capturePage(
     allowEmptyResult: true, // DELETE without RETURNING.
     seededRows: {
       copyright_notice_email_intake_receipts: oldReviewCount + recentReviewCount,
+      [reviewedRecommendationRelation]: oldReviewCount + recentReviewCount,
       copyright_email_receipt_preservation_holds:
         oldReviewCount - Math.floor(oldReviewCount / 4) + recentHoldCount,
     },
@@ -83,8 +86,14 @@ async function capturePage(
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intake_receipts',
-        captureIndex: 2,
+        captureIndex: 3,
         max: 2 * pageSize,
+      },
+      {
+        kind: 'maxProcessedRows',
+        relation: reviewedRecommendationRelation,
+        captureIndex: 2,
+        max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
       // This limits calls, not the work inside each call. See #6568.
       {
@@ -100,6 +109,7 @@ async function capturePage(
       },
       { kind: 'maxInputRows', nodeType: 'Sort', captureIndex: 1, max: 0 },
       { kind: 'maxInputRows', nodeType: 'Sort', captureIndex: 2, max: 0 },
+      { kind: 'maxInputRows', nodeType: 'Sort', captureIndex: 3, max: 0 },
     ],
   })
   await runAndCapture(
@@ -133,7 +143,7 @@ async function capturePage(
     queryNames,
     {
       localSettings: { 'app.copyright_receipt_review_retirement': 'on' },
-      exactCapturedNames: [pageQuery, authorizeQuery, deleteQuery, retireQuery],
+      exactCapturedNames: [pageQuery, authorizeQuery, deleteQuery, eraseReviewedQuery, retireQuery],
       useWallClock: true,
     },
   )
@@ -157,11 +167,15 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
   )
   try {
     assert.equal(
+      (await seedReviewedRecommendations([...oldIds, ...recentIds])).rowCount,
+      oldIds.length + recentIds.length,
+    )
+    assert.equal(
       (await seedHolds(candidates, recentWithHolds, recentTimestamp, candidateBefore)).rowCount,
       candidates.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
     )
     await write(
-      '/* analyzeCopyrightReceiptReviewCapacity */ ANALYZE copyright_notice_email_intake_receipts, copyright_email_receipt_preservation_holds',
+      `/* analyzeCopyrightReceiptReviewCapacity */ ANALYZE copyright_notice_email_intake_receipts, copyright_email_receipt_preservation_holds, ${reviewedRecommendationRelation}`,
     )
     await capturePage('copyright-receipt-review-retirement-first-page', firstPage, candidates, [])
     // Move the first page out of the due window through the real sweep before capturing the next.
@@ -181,15 +195,6 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
       firstPage,
     )
   } finally {
-    // Replay receipts and their protected holds cannot be deleted. Defer only owned due fixtures.
-    await using transaction = await beginTransaction()
-    await transaction(sql`/* enableCopyrightReceiptCapacityCleanup */
-      SELECT set_config('app.copyright_receipt_review_retirement', 'on', true)`)
-    await transaction(sql`/* deferCopyrightReceiptCapacityCleanup */
-      UPDATE copyright_notice_email_intake_receipts
-      SET review_retirement_check_at = CURRENT_TIMESTAMP + interval '1 day'
-      WHERE id = ANY(${oldIds}::uuid[]) AND review_decision IS NOT NULL
-        AND review_retirement_check_at < CURRENT_TIMESTAMP + interval '1 day'`)
-    await transaction.commit()
+    await deferDueReviews(oldIds)
   }
 }

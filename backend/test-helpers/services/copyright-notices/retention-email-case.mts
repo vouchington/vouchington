@@ -1,4 +1,5 @@
 import { readTestRepeatInfringerIncidents } from '../../copyright-repeat-infringer.mts'
+import { readCurrentCopyrightEmailRecommendation } from '../../copyright-recommendation-page.mts'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { promoteCopyrightEmailIntake } from '../../../services/copyright-notices/email-promotion.mts'
 import { recordCopyrightRepeatInfringerDisposition } from '../../../services/copyright-notices/repeat-infringer-incidents.mts'
@@ -49,11 +50,13 @@ export async function createRetentionEmailCase(
     model: 'test-model',
     structuredOutput: { claimant: 'Claimant Name', summary: `summary-${randomUUID()}` },
   })
+  const recommendation = await readCurrentCopyrightEmailRecommendation(intake.id)
+  if (!recommendation) throw new Error('fixture recommendation missing')
   const promoted = await promoteCopyrightEmailIntake({
     currentUser: moderator,
     intakeId: intake.id,
-    recommendationId: null,
-    manualFallbackReason: 'The extraction agent was unavailable.',
+    recommendationId: recommendation.recommendation_id,
+    manualFallbackReason: null,
     jurisdiction: 'us_dmca',
     claimantDisplayName: 'Claimant Name',
     claimantContact: `claimant-${randomUUID()}@example.test`,

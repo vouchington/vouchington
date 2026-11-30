@@ -1,6 +1,8 @@
+import { runSequentially } from '@modules/utils/run-sequentially'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { CopyrightEmailCorrespondenceKind } from './email-correspondence-guards.mts'
+import { retainReviewedCopyrightEmailRecommendation } from './email-reviewed-recommendations.mts'
 
 type CopyrightEmailCorrespondenceReviewInput = {
   intakeId: string
@@ -29,7 +31,9 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
     rationaleCiphertext,
     manualFallbackCiphertext,
   } = result
-  await transaction(sql`/* admitCopyrightEmailCorrespondence:review */
+  await runSequentially([
+    () =>
+      transaction(sql`/* admitCopyrightEmailCorrespondence:review */
     INSERT INTO copyright_notice_email_correspondence_reviews (
       copyright_notice_email_intake_id, copyright_notice_id, action, kind,
       copyright_notice_email_intake_recommendation_id,
@@ -41,8 +45,9 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
       ${rationaleCiphertext},
       ${manualFallbackCiphertext}
     )
-  `)
-  await transaction(sql`/* admitCopyrightEmailCorrespondence:currentDecision */
+  `),
+    () =>
+      transaction(sql`/* admitCopyrightEmailCorrespondence:currentDecision */
     UPDATE copyright_notice_email_intake_notice_links SET
       correspondence_action = 'admitted', correspondence_kind = ${input.kind},
       correspondence_submission_id = ${submissionId},
@@ -51,7 +56,8 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
       correspondence_reviewed_by_id = ${input.currentUser.id},
       correspondence_rationale_ciphertext = ${rationaleCiphertext},
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}`)
+    WHERE copyright_notice_email_intake_id = ${input.intakeId}`),
+  ])
 }
 
 /** A rejected link also owns its final review result after finite review history expires. */
@@ -65,7 +71,15 @@ export async function recordRejectedCopyrightCorrespondenceReview(
   },
 ): Promise<void> {
   const { input, noticeId, rationaleCiphertext, manualFallbackCiphertext } = result
-  await transaction(sql`/* rejectCopyrightEmailCorrespondence */
+  await runSequentially([
+    () =>
+      retainReviewedCopyrightEmailRecommendation(
+        transaction,
+        input.intakeId,
+        input.recommendationId,
+      ),
+    () =>
+      transaction(sql`/* rejectCopyrightEmailCorrespondence */
     INSERT INTO copyright_notice_email_correspondence_reviews (
       copyright_notice_email_intake_id, copyright_notice_id, action, kind,
       copyright_notice_email_intake_recommendation_id, reviewed_at, reviewed_by_id,
@@ -74,13 +88,15 @@ export async function recordRejectedCopyrightCorrespondenceReview(
       ${input.recommendationId}, CURRENT_TIMESTAMP, ${input.currentUser.id},
       ${rationaleCiphertext},
       ${manualFallbackCiphertext})
-  `)
-  await transaction(sql`/* rejectCopyrightEmailCorrespondence:currentDecision */
+  `),
+    () =>
+      transaction(sql`/* rejectCopyrightEmailCorrespondence:currentDecision */
     UPDATE copyright_notice_email_intake_notice_links SET
       correspondence_action = 'rejected', correspondence_kind = ${input.kind},
       correspondence_reviewed_at = CURRENT_TIMESTAMP,
       correspondence_reviewed_by_id = ${input.currentUser.id},
       correspondence_rationale_ciphertext = ${rationaleCiphertext},
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}`)
+    WHERE copyright_notice_email_intake_id = ${input.intakeId}`),
+  ])
 }

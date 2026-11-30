@@ -417,6 +417,19 @@ A qualifying court or CCB hold blocks the restore but does not resolve the deadl
 paging while every still-restricted counter-notice target is covered by an unresolved qualifying hold
 and no filing on the case is unassessed; it pages again after resolution if restoration is incomplete.
 
+## Copyright email recommendation retention
+
+A staff decision that selects an AI recommendation records the exact original ciphertext as legal
+evidence of what staff reviewed. The operational output is erased with the source even when staff
+reviewed it. A standalone receipt keeps the encrypted reviewed recommendation for six calendar
+years after its latest applicable review, receipt, delivery, or preservation-release date. An open
+hold or another legal dependency can keep it longer. A case keeps the encrypted recommendation
+through its six-calendar-year legal clock and any hold that blocks purge. The legal retirement or
+purge page erases the ciphertext when that record becomes eligible. Opaque SES receipt identifiers
+and digests remain reserved for replay deduplication.
+
+[vouchington/vouchington#5617](https://github.com/vouchington/vouchington/issues/5617)
+
 ## Copyright case purge
 
 The approved legal clock retains each copyright case for six calendar years after its latest legal

@@ -108,7 +108,7 @@ async function appendWithCurrentLink(
   }
   await transaction(sql`/* appendCopyrightEmailIntakeRecommendation */
     INSERT INTO copyright_notice_email_intake_recommendations (
-      id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version, model,
+      id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
       structured_output_ciphertext
     ) VALUES (${recommendationId}, ${input.intakeId}, ${input.inputSha256}, ${input.promptVersion},
       ${input.model}, ${outputCiphertext})

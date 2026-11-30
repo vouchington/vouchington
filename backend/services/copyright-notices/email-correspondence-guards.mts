@@ -41,19 +41,6 @@ export async function assertNoInitialIntakeReview(
   assert(!rows[0], 409, 'Thread-linked copyright email cannot receive an initial intake review')
 }
 
-export async function assertRecommendationScope(
-  transaction: Awaited<ReturnType<typeof beginTransaction>>,
-  intakeId: string,
-  recommendationId: string | null,
-): Promise<void> {
-  if (!recommendationId) return
-  const { rows } = await transaction(sql`/* reviewCopyrightEmailCorrespondence:recommendation */
-    SELECT id FROM copyright_notice_email_intake_recommendation_identities
-    WHERE id = ${recommendationId} AND copyright_notice_email_intake_receipt_id = ${intakeId}
-  `)
-  assert(rows[0], 422, 'Email recommendation does not belong to this intake')
-}
-
 export function assertRecommendationOrFallback(
   recommendationId: string | null,
   manualFallbackReason: string | null,

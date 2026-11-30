@@ -5,6 +5,7 @@ import sql from 'sql-template-strings'
 import { createDeterministicCopyrightCorrespondencesWithLockedGenerations } from './correspondence.mts'
 import { createCopyrightDeliveryIntent } from './delivery-intents.mts'
 import type { PromoteCopyrightEmailIntakeInput } from './email-promotion-input.mts'
+import { retainReviewedCopyrightEmailRecommendation } from './email-reviewed-recommendations.mts'
 import { linkPendingCopyrightEmailRepliesInTransaction } from './email-thread-link-pending.mts'
 import type { CopyrightEmailThreadGraph } from './email-thread-graph.mts'
 import type { CopyrightEmailIntake } from './email-intakes.mts'
@@ -65,6 +66,7 @@ export async function recordEmailPromotion(
     }),
     purpose,
   )
+  await retainReviewedCopyrightEmailRecommendation(transaction, intake.id, input.recommendationId)
   // ast-grep-ignore: no-three-sequential-awaits -- write the receipt before the review's shared receipt guard, then add evidence only after the legal decision is recorded
   const { rows: decisions } = await transaction<{
     id: string

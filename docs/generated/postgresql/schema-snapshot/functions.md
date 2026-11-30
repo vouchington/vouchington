@@ -910,6 +910,14 @@ CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_receipt_hold_mutatio
  LANGUAGE plpgsql
 ```
 
+## `fn_reject_copyright_email_reviewed_recommendation_mutation`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_reviewed_recommendation_mutation()
+ RETURNS trigger
+ LANGUAGE plpgsql
+```
+
 ## `fn_reject_copyright_email_thread_reference_without_token`
 
 ```sql
