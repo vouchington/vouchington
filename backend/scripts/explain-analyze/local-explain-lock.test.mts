@@ -39,7 +39,8 @@ describe('local EXPLAIN lock', () => {
         Promise.race([queued, waiter.acquired, waiter.closed]),
         'waiter contention',
       )
-      expect(waiterStarted).toBe(`EXPLAIN ANALYZE is queued. Waiting for ${lockPath}.\n`)
+      expect(waiterStarted).toContain(`EXPLAIN ANALYZE is queued. Waiting for ${lockPath}.`)
+      expect(waiterStarted).toContain('Drop the manual flock wrapper and rerun directly.')
 
       holder.child.stdin.end()
       const waiterAcquired = await waitForRealGlideEvent(
@@ -55,7 +56,7 @@ describe('local EXPLAIN lock', () => {
         [0, null],
       ])
       await expect(readFile(eventPath, 'utf8')).resolves.toBe(
-        'holder acquired\nholder releasing\nwaiter acquired\nwaiter releasing\n',
+        'holder acquired\nnested acquired\nholder releasing\nwaiter acquired\nwaiter releasing\n',
       )
     } finally {
       waiter?.child.kill()

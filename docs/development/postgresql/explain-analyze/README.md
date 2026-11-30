@@ -10,8 +10,9 @@ inline, after running the dev seed (the copyright scenarios need its notice and 
 
 On Linux, run `pnpm run explain:seed` and `pnpm run explain:run` directly. They share the
 exclusive `/run/user/$UID/voucha-explain.lock` across worktrees and print a message when queued.
-Use the manual `flock` prefix for older checkouts that predate the built-in lock. CI bypasses
-the lock.
+Drop any manual `flock` wrapper on that path. The outer wrapper would hold the file lock while the
+command waits to acquire it. Child commands launched under the built-in lock inherit a marker and
+reuse the holder's lock. CI bypasses the lock.
 
 A small functional fixture cannot establish a selective large-table plan. Dispatch scenarios keep
 realistic noise in this standalone runner while unit tests cross bounded page boundaries, so plan
