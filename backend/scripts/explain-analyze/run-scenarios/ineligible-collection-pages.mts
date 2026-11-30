@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import { searchCommunityListItems } from '@services/communities/list-items/get'
 import { getEntityRelationsPage } from '@services/entity-relations/query'
 import { getUserPostsCollection } from '@services/entity-fetch/profile-collections'
@@ -56,12 +56,6 @@ function bounded(relation: string, indexes: readonly string[]) {
   }
 }
 
-function assertFilledPage(length: number, hasNextPage: boolean, label: string): void {
-  if (length !== INELIGIBLE_COLLECTION_PAGE_LIMIT || !hasNextPage) {
-    throw new Error(`${label} did not fill while eligible rows remain`)
-  }
-}
-
 async function captureFilled(
   id: string,
   relation: string,
@@ -71,7 +65,8 @@ async function captureFilled(
   registerScenarioContract(id, bounded(relation, indexes))
   await runAndCapture(id, async () => {
     const page = await load()
-    assertFilledPage(page.length, page.hasNextPage, id)
+    if (page.length !== INELIGIBLE_COLLECTION_PAGE_LIMIT || !page.hasNextPage)
+      throw new Error(`${id} did not fill while eligible rows remain`)
   })
 }
 
@@ -87,6 +82,10 @@ export async function runIneligibleCollectionPageScenarios(): Promise<void> {
   )
 
   await captureSavedPostsAtCap(viewerUser)
+  // The fresh snapshot can reach this page before autoanalyze has sampled its list memberships.
+  await write(
+    '/* analyzeIneligibleCollectionLists */ ANALYZE user_list_posts, user_list_rss_feed_items',
+  )
   await captureFilled(
     'collection-list-posts-ineligible-page',
     'user_list_posts',
