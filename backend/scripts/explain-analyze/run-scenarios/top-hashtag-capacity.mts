@@ -12,6 +12,7 @@ const queryName = 'searchTopHashtags'
 const rankingWalk = { localSettings: { enable_seqscan: 'off', enable_sort: 'off' } }
 const pageSize = 100
 const query = 'capacityhashtag'
+const cleanupBatchSize = 1_000
 
 export type HashtagFixture = {
   id: string
@@ -81,20 +82,25 @@ export async function withHashtags(
     await refreshHashtags()
     await run(aliasIds)
   } finally {
-    await using transaction = await beginTransaction()
-    await transaction(
-      '/* deleteTopHashtagCapacitySources */ DELETE FROM post_topic_alias_sources WHERE topic_alias_id = ANY($1::uuid[])',
-      [aliasIds],
-    )
-    await transaction(
-      '/* deleteTopHashtagCapacityRelations */ DELETE FROM relation__post__category__topic_alias WHERE object_id = ANY($1::uuid[])',
-      [aliasIds],
-    )
-    await transaction(
-      '/* deleteTopHashtagCapacityAliases */ DELETE FROM topic_aliases WHERE id = ANY($1::uuid[])',
-      [aliasIds],
-    )
-    await transaction.commit()
+    // Deleting each alias runs foreign-key checks. Keep each cleanup statement bounded even
+    // when the scenario seeds 100,000 aliases.
+    for (let offset = 0; offset < aliasIds.length; offset += cleanupBatchSize) {
+      const batch = aliasIds.slice(offset, offset + cleanupBatchSize)
+      await using transaction = await beginTransaction()
+      await transaction(
+        '/* deleteTopHashtagCapacitySources */ DELETE FROM post_topic_alias_sources WHERE topic_alias_id = ANY($1::uuid[])',
+        [batch],
+      )
+      await transaction(
+        '/* deleteTopHashtagCapacityRelations */ DELETE FROM relation__post__category__topic_alias WHERE object_id = ANY($1::uuid[])',
+        [batch],
+      )
+      await transaction(
+        '/* deleteTopHashtagCapacityAliases */ DELETE FROM topic_aliases WHERE id = ANY($1::uuid[])',
+        [batch],
+      )
+      await transaction.commit()
+    }
     await refreshHashtags()
   }
 }
