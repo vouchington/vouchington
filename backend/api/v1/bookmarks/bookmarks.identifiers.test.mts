@@ -116,4 +116,17 @@ describe('bookmark routes - entity identifiers', () => {
       .put(`/api/v1/bookmarks/user/${encodeURIComponent('tests+bookmark@voucha.ai')}/follow`)
       .expect(422)
   })
+
+  it('answers 422 for a value no identifier form of the type accepts, and 404 for one that does', async () => {
+    const request = await authenticatedRequest()
+
+    // An RSS feed item has only its id, so any other value is malformed.
+    await request.put('/api/v1/bookmarks/rss_feed_item/not-an-item-id/save').expect(422)
+    // A username-shaped value is a valid user identifier that names nobody.
+    await request
+      .put(`/api/v1/bookmarks/user/nobody-${crypto.randomUUID().slice(0, 8)}/follow`)
+      .expect(404)
+    // A well-formed id that names no row passes the shape check and the entity guard answers.
+    await request.put(`/api/v1/bookmarks/rss_feed_item/${crypto.randomUUID()}/save`).expect(404)
+  })
 })

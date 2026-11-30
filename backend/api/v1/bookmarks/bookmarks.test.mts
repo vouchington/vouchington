@@ -35,10 +35,10 @@ describe('bookmarks', () => {
         await request.get('/api/v1/bookmarks/invalid_entity_type/some-id').expect(422)
       })
 
-      it('should return 404 for a RSS feed item identifier that names nothing', async () => {
+      it('should return 422 for a RSS feed item identifier that is not an id', async () => {
         const request = createRequest()
         await request.authenticateAs(user)
-        await request.get('/api/v1/bookmarks/rss_feed_item/feed-id-without-colon').expect(404)
+        await request.get('/api/v1/bookmarks/rss_feed_item/feed-id-without-colon').expect(422)
       })
     })
 
@@ -104,10 +104,10 @@ describe('bookmarks', () => {
         await request.put(`/api/v1/bookmarks/rss_feed_item/${validUuid}/save`).expect(404)
       })
 
-      it('should return 404 for an RSS feed item identifier that names nothing in PUT', async () => {
+      it('should return 422 for a RSS feed item identifier that is not an id in PUT', async () => {
         const request = createRequest()
         await request.authenticateAs(user)
-        await request.put('/api/v1/bookmarks/rss_feed_item/not-a-valid-uuid/save').expect(404)
+        await request.put('/api/v1/bookmarks/rss_feed_item/not-a-valid-uuid/save').expect(422)
       })
     })
 
@@ -157,10 +157,10 @@ describe('bookmarks', () => {
         expect(getResponse.body.bookmarks.follow).toBeUndefined()
       })
 
-      it('should return 404 for an RSS feed item identifier that names nothing in DELETE', async () => {
+      it('should return 422 for a RSS feed item identifier that is not an id in DELETE', async () => {
         const request = createRequest()
         await request.authenticateAs(user)
-        await request.delete('/api/v1/bookmarks/rss_feed_item/not-a-valid-uuid/save').expect(404)
+        await request.delete('/api/v1/bookmarks/rss_feed_item/not-a-valid-uuid/save').expect(422)
       })
     })
 
