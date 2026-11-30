@@ -2,10 +2,11 @@ import { CRAWL_CLEANUP_MAX_AGE_DAYS } from '@voucha/config'
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
-export const crawlCleanupMaxValues = {
-  batchSize: 5000,
-  maxBatches: 100,
-  ageDays: CRAWL_CLEANUP_MAX_AGE_DAYS,
+export const crawlWorkMaxValues = {
+  cleanupBatchSize: 5000,
+  cleanupMaxBatches: 100,
+  cleanupAgeDays: CRAWL_CLEANUP_MAX_AGE_DAYS,
+  hostnameFailingProbeSize: 128,
 }
 
 export const crawlDispatchConfig = new DynamicConfig({
@@ -18,6 +19,7 @@ export const crawlDispatchConfig = new DynamicConfig({
     max_rows_per_run: 'number',
     hostname_batch_size: 'number',
     hostname_max_rows_per_run: 'number',
+    hostname_failing_probe_size: 'number',
     weekly_refresh_batch_size: 'number',
     weekly_refresh_max_rows_per_run: 'number',
   },
@@ -29,6 +31,7 @@ export const crawlDispatchConfig = new DynamicConfig({
     max_rows_per_run: 20000,
     hostname_batch_size: 1000,
     hostname_max_rows_per_run: 20000,
+    hostname_failing_probe_size: crawlWorkMaxValues.hostnameFailingProbeSize,
     weekly_refresh_batch_size: 500,
     weekly_refresh_max_rows_per_run: 5_000,
   },
@@ -79,6 +82,13 @@ export function getCrawlHostnameBatchSize() {
   })
 }
 
+export function getCrawlHostnameFailingProbeSize() {
+  return getBoundedPositiveIntegerField(crawlDispatchConfig, 'hostname_failing_probe_size', {
+    defaultValue: crawlWorkMaxValues.hostnameFailingProbeSize,
+    maxValue: crawlWorkMaxValues.hostnameFailingProbeSize,
+  })
+}
+
 export function getCrawlHostnameDispatchLimits() {
   return {
     batchSize: getCrawlHostnameBatchSize(),
@@ -114,15 +124,15 @@ export function getCrawlCleanupLimits() {
   return {
     batchSize: getBoundedPositiveIntegerField(crawlDispatchConfig, 'cleanup_batch_size', {
       defaultValue: 500,
-      maxValue: crawlCleanupMaxValues.batchSize,
+      maxValue: crawlWorkMaxValues.cleanupBatchSize,
     }),
     maxBatches: getBoundedPositiveIntegerField(crawlDispatchConfig, 'cleanup_max_batches_per_run', {
       defaultValue: 1,
-      maxValue: crawlCleanupMaxValues.maxBatches,
+      maxValue: crawlWorkMaxValues.cleanupMaxBatches,
     }),
     ageDays: getBoundedPositiveIntegerField(crawlDispatchConfig, 'cleanup_age_days', {
       defaultValue: 30,
-      maxValue: crawlCleanupMaxValues.ageDays,
+      maxValue: crawlWorkMaxValues.cleanupAgeDays,
     }),
   }
 }

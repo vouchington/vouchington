@@ -7,8 +7,7 @@ import type {
   HostnameFailingProbePosition,
 } from '@queues/crawl-dispatch/types'
 import { HTML_CRAWL_EXCLUSIVITY_SQL } from './html-crawl-eligibility-sql.mts'
-
-export const HOSTNAME_FAILING_PROBE_PAGE_SIZE = 128
+import { getCrawlHostnameFailingProbeSize } from './work-limits.mts'
 
 export type HostnameDispatchCandidate = { id: string; has_url: boolean } & (
   | { is_due: boolean }
@@ -31,6 +30,7 @@ export async function getCrawlHostnameCandidates(
 ) {
   const sweepStartedAt = new Date(cursor.sweepStartedAt)
   const failingCutoff = new Date(sweepStartedAt.getTime() - getFetchRetryIntervalMs())
+  const probeSize = getCrawlHostnameFailingProbeSize()
   const after = cursor.failingProbe
   const rawFailures = sql`
     SELECT s.url_id, s.last_fetch_failed_at FROM url_crawl_states s
@@ -43,7 +43,7 @@ export async function getCrawlHostnameCandidates(
       > (${after.afterTimestamp}::timestamptz, ${after.afterId}::uuid)`)
   }
   rawFailures.append(sql` ORDER BY s.last_fetch_failed_at, s.url_id
-    LIMIT ${HOSTNAME_FAILING_PROBE_PAGE_SIZE}`)
+    LIMIT ${probeSize}`)
 
   // A full page without a match returns its last raw key. A short page proves exhaustion.
   // The scalar has_url lookup reads one row, including in the generic plan.
@@ -71,7 +71,7 @@ export async function getCrawlHostnameCandidates(
     .append(HTML_CRAWL_EXCLUSIVITY_SQL).append(sql`
             LIMIT 1
           ) html ON TRUE
-          WHERE html.ok IS NOT NULL OR page.position = ${HOSTNAME_FAILING_PROBE_PAGE_SIZE}
+          WHERE html.ok IS NOT NULL OR page.position = ${probeSize}
           ORDER BY page.last_fetch_failed_at, page.url_id LIMIT 1
         ) END AS wakeup,
       (SELECT TRUE FROM urls WHERE urls.hostname_id = uh.id LIMIT 1) IS TRUE AS has_url

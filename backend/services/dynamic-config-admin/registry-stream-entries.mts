@@ -5,7 +5,7 @@ import {
   FRIEND_SYNC_PROVIDERS,
   friendsDispatchConfig,
 } from '@services/friend-recommendations/work-limits'
-import { crawlDispatchConfig, crawlCleanupMaxValues } from '@services/crawls/work-limits'
+import { crawlDispatchConfig, crawlWorkMaxValues } from '@services/crawls/work-limits'
 import { crawlerRefreshRegistryEntry } from './registry-crawler-refresh.mts'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 
@@ -21,19 +21,19 @@ export const streamDynamicConfigRegistryEntries = [
         description:
           'Maximum deletion pages per retained cleanup run; the run cap is this value times cleanup_batch_size.',
         minValue: 1,
-        maxValue: crawlCleanupMaxValues.maxBatches,
+        maxValue: crawlWorkMaxValues.cleanupMaxBatches,
         integer: true,
       },
       cleanup_batch_size: {
         description: 'Maximum invalid crawls deleted per cleanup batch.',
         minValue: 1,
-        maxValue: crawlCleanupMaxValues.batchSize,
+        maxValue: crawlWorkMaxValues.cleanupBatchSize,
         integer: true,
       },
       cleanup_age_days: {
         description: 'Minimum age in days before an invalid crawl is eligible for cleanup.',
         minValue: 1,
-        maxValue: crawlCleanupMaxValues.ageDays,
+        maxValue: crawlWorkMaxValues.cleanupAgeDays,
         integer: true,
       },
       weekly_refresh_batch_size: {
@@ -59,6 +59,12 @@ export const streamDynamicConfigRegistryEntries = [
           'Maximum hostname candidates and threshold probes per run before continuation.',
         minValue: 1,
         maxValue: 100000,
+        integer: true,
+      },
+      hostname_failing_probe_size: {
+        description: 'Maximum due failing URLs inspected for one hostname before continuing.',
+        minValue: 1,
+        maxValue: crawlWorkMaxValues.hostnameFailingProbeSize,
         integer: true,
       },
       batch_size: {
