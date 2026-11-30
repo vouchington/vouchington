@@ -73,17 +73,6 @@ export async function insertReferralProgramValidationRuleWithExamplesForTest(par
   `)
 }
 
-export async function setUrlHostnameAttemptThresholdHoursForTest(
-  hostnameId: string,
-  attemptThresholdHours: number,
-): Promise<void> {
-  await write(sql`/* setUrlHostnameAttemptThresholdHoursForTest */
-    UPDATE url_hostnames
-    SET attempt_threshold_hours = ${attemptThresholdHours}
-    WHERE id = ${hostnameId}
-  `)
-}
-
 export async function getUrlHostnameUnreliableStatusCodesForTest(
   hostnameId: string,
 ): Promise<number[] | null> {

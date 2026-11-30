@@ -52,14 +52,26 @@ describe('bounded crawl URL dispatch', () => {
     expect(saved.afterId).toBe(ids[0])
     expect(saved).toBeDefined()
     expect(await dispatch(saved)).toEqual({ count: 1, hasMore: true })
-    expect(await dispatch({ ...saved, afterId: ids[1] })).toEqual({ count: 1, hasMore: false })
+    const finalHealthyCursors: CrawlDispatchCursor[] = []
+    expect(
+      await dispatch({ ...saved, afterId: ids[1] }, async next => {
+        finalHealthyCursors.push(next)
+      }),
+    ).toEqual({ count: 1, hasMore: true })
+    expect(finalHealthyCursors.at(-1)).toMatchObject({
+      sweepStartedAt: saved.sweepStartedAt,
+      lane: 'failing',
+    })
+    expect(
+      await dispatch({ sweepStartedAt: saved.sweepStartedAt, lane: 'failing', afterId: ids[2] }),
+    ).toEqual({ count: 0, hasMore: false })
     for (const url_id of ids)
       expect(
         await backgroundCpu.searchJobs({ name: 'crawl.crawl_url', data: { url_id } }),
       ).toHaveLength(1)
   })
 
-  it('advances past still-eligible rows and excludes later inserts until the next sweep', async () => {
+  it('advances past still-eligible rows and caps pass length when later inserts arrive ahead of the cursor', async () => {
     const owner = await createTestUser()
     const hostname = `bounded-crawl-${randomUUID()}.example.com`
     await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
@@ -86,15 +98,15 @@ describe('bounded crawl URL dispatch', () => {
     })
     expect(
       await dispatchCrawlUrlsPerHostname(hostnameId, { ...cursor, afterId: urls[1]!.id }),
+    ).toEqual({ count: 1, hasMore: true })
+    expect(
+      await dispatchCrawlUrlsPerHostname(hostnameId, { ...cursor, afterId: urls[2]!.id }),
     ).toEqual({ count: 1, hasMore: false })
-    for (const url of urls) {
+    for (const url of [...urls, later]) {
       expect(
         await backgroundCpu.searchJobs({ name: 'crawl.crawl_url', data: { url_id: url.id } }),
       ).toHaveLength(1)
     }
-    expect(
-      await backgroundCpu.searchJobs({ name: 'crawl.crawl_url', data: { url_id: later.id } }),
-    ).toEqual([])
   })
 
   it('keeps an explicit Tier 2 page when shared dispatch config is larger', async () => {

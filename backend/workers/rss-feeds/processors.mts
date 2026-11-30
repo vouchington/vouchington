@@ -1,9 +1,9 @@
 import { enqueueBulkFetchRssFeeds } from '@queues/rss-feeds/enqueues'
 import { TIER_PRIORITY } from '@queues/rss-feeds/config'
+import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
 import {
   FAILING_DISPATCH_LANE,
   fetchRssFeed,
-  getFetchRetryIntervalMs,
   getRssFeedsToFetch,
   getTierSlaMs,
   type RssFeedDispatchCursor,

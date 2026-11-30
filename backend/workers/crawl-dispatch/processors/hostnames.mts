@@ -2,7 +2,10 @@ import { processPagedDispatcher } from '@data-stores/valkey-glide-mq/paged-dispa
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { requireBackgroundCpuJob } from '@queues/background-cpu/enqueues/registry'
 import { getWeeklyHostnameRefreshLimits, getCrawlCleanupLimits } from '@services/crawls/work-limits'
-import type { CrawlHostnameDispatchCursor } from '@queues/crawl-dispatch/types'
+import type {
+  CrawlHostnameDispatchCursor,
+  HostnameCrawlerRefreshUrlCursor,
+} from '@queues/crawl-dispatch/types'
 import { deleteOldInvalidCrawls, getCrawlCleanupCutoff } from '@services/crawls/cleanup'
 import { searchHostnameIdsNeedingCrawlerRefresh } from '@services/crawlers'
 import {
@@ -81,8 +84,16 @@ async function dispatchWeeklyHostnameCrawlerRefresh(
   return { count, hasMore: true }
 }
 
-async function processRefreshHostnameCrawler(hostnameId: string) {
-  const result = await refreshHostnameCrawler(hostnameId)
+async function processRefreshHostnameCrawler(
+  hostnameId: string,
+  cursor: HostnameCrawlerRefreshUrlCursor | undefined,
+  saveProgress: (cursor: HostnameCrawlerRefreshUrlCursor) => Promise<void>,
+) {
+  const { nextCursor, ...result } = await refreshHostnameCrawler(hostnameId, cursor)
+  if (nextCursor) {
+    await saveProgress(nextCursor)
+    return { ...result, hasMore: true }
+  }
   if (result.url_ids_to_crawl.length > 0) {
     const rateLimitMs = await computeRateLimitForHostname(hostnameId)
     await enqueueBulkCrawlUrls(
@@ -90,7 +101,7 @@ async function processRefreshHostnameCrawler(hostnameId: string) {
       { hostnameId, rateLimitMs },
     )
   }
-  return result
+  return { ...result, hasMore: false }
 }
 
 export async function processCrawlHostnamesJob(
@@ -161,7 +172,11 @@ export async function processCrawlHostnamesJob(
     case 'crawl.refresh_hostname_crawler': {
       const hostnameId = job.data?.hostname_id
       if (!hostnameId) throw new Error('Refresh hostname crawler job .hostname_id is required')
-      return processRefreshHostnameCrawler(hostnameId)
+      return processRetainedSweep(job, save =>
+        processRefreshHostnameCrawler(hostnameId, job.data?.cursor, cursor =>
+          save({ hostname_id: hostnameId, cursor }),
+        ),
+      )
     }
     default:
       throw new Error(`Crawl hostnames job ${jobName} not found`)

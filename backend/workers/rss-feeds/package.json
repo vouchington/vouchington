@@ -20,6 +20,7 @@
     "@data-stores/valkey-glide-mq": "workspace:^",
     "@queues/background": "workspace:^",
     "@queues/rss-feeds": "workspace:^",
+    "@services/crawlers": "workspace:^",
     "@services/rss-feeds": "workspace:^"
   }
 }

@@ -16,14 +16,28 @@ export async function insertTestCrawlDispatchPlanUrls(input: {
   )
 }
 
+export async function setTestCrawlDispatchPlanStates(input: {
+  urlIds: string[]
+  lastFetchSucceededAt: Date | null
+  lastFetchFailedAt: Date | null
+}): Promise<void> {
+  await write(
+    `/* setTestCrawlDispatchPlanStates */
+    UPDATE url_crawl_states
+    SET last_fetch_succeeded_at = $2::timestamptz,
+        last_fetch_failed_at = $3::timestamptz
+    WHERE url_id = ANY($1::uuid[])`,
+    [input.urlIds, input.lastFetchSucceededAt, input.lastFetchFailedAt],
+  )
+}
+
 export async function analyzeTestCrawlDispatchPlanTables(): Promise<void> {
-  const tables = [
-    'urls',
-    'url_hostnames',
-    'crawls',
-    'user_profile_links',
-    ...getEntityRelationUrlTables(),
-  ]
+  // Clean dead index entries from bulk state updates and populate the visibility map so
+  // partial-index walks match steady-state autovacuumed tables in both custom and generic plans.
+  await write(
+    `/* vacuumTestCrawlDispatchPlanTables */ VACUUM (ANALYZE, INDEX_CLEANUP ON) urls, url_crawl_states`,
+  )
+  const tables = ['url_hostnames', 'crawls', 'user_profile_links', ...getEntityRelationUrlTables()]
   await write(
     `/* analyzeTestCrawlDispatchPlanTables */ ANALYZE ${tables.map(table => `"${table}"`).join(', ')}`,
   )

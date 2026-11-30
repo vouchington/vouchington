@@ -2,77 +2,19 @@ import {
   getRetryCrawlUrlCandidates,
   shouldEnqueueRetryCrawlUrlCandidates,
 } from '@services/crawls/retry-candidates'
-import { computeRateLimitForHostname } from '@services/crawls/hostname-rate-limit'
-import { getUrlById } from '@services/urls/get'
+import { resolveFetchOutcomeAction } from '@services/crawls/fetch-outcome'
 import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
 import { CrawlerRateLimitError } from '@modules/on-error/errors'
 import type { CrawlBasic } from '@services/crawls/types'
 
 export const MAX_RATE_LIMIT_RETRIES = 3
 
-export async function handleCrawlerProcessorError(
-  urlId: string,
-  rateLimitRetryCount: number,
-  error: unknown,
-  options: {
-    crawlTimeoutMs?: number
-    ensureCrawlerForRedirects?: boolean
-    ignoreRobotsTxt?: boolean
-    maxResponseSizeBytes?: number
-    preserveHttpRedirects?: boolean
-    priority?: number
-    skipCanonicalUrl?: boolean
-    skipChunks?: boolean
-    skipEmbedResolution?: boolean
-    skipCreatedEventsForRedirects?: boolean
-  } = {},
-): Promise<unknown> {
-  // Rate-limit errors: never flood the domain with replacement jobs
+export async function handleCrawlerProcessorError(urlId: string, error: unknown): Promise<unknown> {
+  // Rate-limit errors: hostname rate_limit_ends_at is already persisted; complete cleanly
+  // without creating a delayed replacement job or burning queue retries.
   if (error instanceof CrawlerRateLimitError) {
-    if (error.retryAfterMs != null && rateLimitRetryCount < MAX_RATE_LIMIT_RETRIES) {
-      // Re-enqueue original URL with the server-specified delay (circuit-breaker: up to MAX_RATE_LIMIT_RETRIES times)
-      const rateLimitedUrl = await getUrlById(urlId)
-      if (!rateLimitedUrl) throw error
-      const rateLimitMs = await computeRateLimitForHostname(rateLimitedUrl.hostname.id)
-      const replacementJobs = await enqueueBulkCrawlUrls(
-        [
-          {
-            urlId,
-            options: {
-              delay: error.retryAfterMs,
-              ...(options.crawlTimeoutMs != null ? { crawlTimeoutMs: options.crawlTimeoutMs } : {}),
-              ensureCrawlerForRedirects: options.ensureCrawlerForRedirects,
-              ignoreRobotsTxt: options.ignoreRobotsTxt,
-              ...(options.maxResponseSizeBytes != null
-                ? { maxResponseSizeBytes: options.maxResponseSizeBytes }
-                : {}),
-              preserveHttpRedirects: options.preserveHttpRedirects,
-              skipCanonicalUrl: options.skipCanonicalUrl,
-              skipChunks: options.skipChunks,
-              skipEmbedResolution: options.skipEmbedResolution,
-              skipCreatedEventsForRedirects: options.skipCreatedEventsForRedirects,
-            },
-            rateLimitRetryCount: rateLimitRetryCount + 1,
-          },
-        ],
-        {
-          hostnameId: rateLimitedUrl.hostname.id,
-          ...(options.priority != null ? { priority: options.priority } : {}),
-          rateLimitMs,
-        },
-      )
-      const replacementJobId = replacementJobs[0]?.id
-      // No job means an equivalent replacement already holds the dedup id. Completing now would
-      // drop this URL and leave a waiting caller without a result, so retry the job instead.
-      if (!replacementJobId) {
-        throw new Error(
-          `Rate-limited crawl ${urlId} was not re-enqueued for retry ${rateLimitRetryCount + 1}`,
-          { cause: error },
-        )
-      }
-      return { replacement_job_id: replacementJobId }
-    }
-    // No Retry-After or circuit breaker tripped: Valkey lock is already set; let glide-mq retry.
+    const action = resolveFetchOutcomeAction({ kind: 'rate_limited' })
+    if (!action.rethrow) return { rate_limited: true }
     throw error
   }
   if (shouldEnqueueRetryCrawlUrlCandidates(error)) {

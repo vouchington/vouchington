@@ -12,7 +12,6 @@ import {
   insertTestUrlDirect,
   insertTestUserReferralProgramLink,
   setTestRobotsTxtCache,
-  setUrlHostnameAttemptThresholdHoursForTest,
   updateUrlHostnameBlocked,
 } from '@voucha/test-helpers'
 import { getTestHostnameCrawlSweep } from '@voucha/test-helpers/entities/hostname-crawl-sweeps'
@@ -103,12 +102,12 @@ describe('dispatch-per-hostname.generated', () => {
     expect(await getTestHostnameCrawlSweep(url!.hostname.id)).toBeNull()
   })
 
-  it('uses custom attempt threshold hours when filtering recent crawl attempts', async () => {
+  it('does not select a URL being crawled until retry_interval_ms elapses', async () => {
     const random = Math.random().toString(36).slice(2, 15)
-    const hostnameValue = `dispatch-attempt-threshold-${random}.localhost`
+    const hostnameValue = `dispatch-inflight-${random}.localhost`
+    await setTestRobotsTxtCache(hostnameValue, 'User-agent: *\nAllow: /')
     const url = await addUrl(user.id, `https://${hostnameValue}/test`)
     await updateUrlHostname(url!.hostname.id, { is_crawlable: true })
-    await setUrlHostnameAttemptThresholdHoursForTest(url!.hostname.id, 2)
     const crawler = await createCrawler(user, {
       hostname_id: url!.hostname.id,
       crawler_type: 'fetch',
@@ -116,7 +115,6 @@ describe('dispatch-per-hostname.generated', () => {
     await createCrawl(url!.id, crawler.id)
 
     const result = await dispatchCrawlUrlsPerHostname(url!.hostname.id)
-
     expect(result).toEqual({ count: 0, hasMore: false })
   })
 

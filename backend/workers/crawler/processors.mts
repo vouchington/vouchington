@@ -40,7 +40,6 @@ export async function processCrawlerJob(
         typeof job.data?.import_discovery_generation === 'string'
           ? job.data.import_discovery_generation
           : undefined
-      const priority = typeof job.opts?.priority === 'number' ? job.opts.priority : undefined
       const crawlOptions: CrawlUrlOptions | undefined =
         crawlTimeoutMs != null ||
         ensureCrawlerForRedirects ||
@@ -90,18 +89,7 @@ export async function processCrawlerJob(
           )
         }
         try {
-          return await handleCrawlerProcessorError(urlId, rateLimitRetryCount, err, {
-            crawlTimeoutMs,
-            ensureCrawlerForRedirects,
-            ignoreRobotsTxt,
-            maxResponseSizeBytes,
-            preserveHttpRedirects,
-            priority,
-            skipCanonicalUrl,
-            skipChunks,
-            skipEmbedResolution,
-            skipCreatedEventsForRedirects,
-          })
+          return await handleCrawlerProcessorError(urlId, err)
         } catch (err_) {
           if (
             importRowId &&

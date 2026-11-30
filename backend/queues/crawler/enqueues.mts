@@ -23,7 +23,6 @@ const enqueueBulkCrawlUrlJobs = createBulkEnqueueFunction({
   buildJob: ({
     urlId,
     options,
-    rateLimitRetryCount,
     jobDelay,
     priority,
     hostnameId,
@@ -43,7 +42,6 @@ const enqueueBulkCrawlUrlJobs = createBulkEnqueueFunction({
           ? { max_response_size_bytes: options.maxResponseSizeBytes }
           : {}),
         ...(options?.preserveHttpRedirects === true ? { preserve_http_redirects: true } : {}),
-        ...(rateLimitRetryCount != null ? { rate_limit_retry_count: rateLimitRetryCount } : {}),
         ...(options?.skipCanonicalUrl === true ? { skip_canonical_url: true } : {}),
         ...(options?.skipChunks === true ? { skip_chunks: true } : {}),
         ...(options?.skipEmbedResolution === true ? { skip_embed_resolution: true } : {}),
@@ -58,12 +56,7 @@ const enqueueBulkCrawlUrlJobs = createBulkEnqueueFunction({
       opts: {
         priority: priority ?? PRIORITY_TASK,
         deduplication: {
-          // A replacement is enqueued from inside the previous replacement while that job still
-          // holds its dedup id, so each retry count needs its own id or the add is skipped.
-          id:
-            rateLimitRetryCount != null
-              ? `${JOB_NAME}_ratelimit__${urlId}__${rateLimitRetryCount}`
-              : `${JOB_NAME}__${urlId}${options?.importRowId ? `__${options.importRowId}__${options.importDiscoveryGeneration}` : ''}`,
+          id: `${JOB_NAME}__${urlId}${options?.importRowId ? `__${options.importRowId}__${options.importDiscoveryGeneration}` : ''}`,
           mode: isImportDiscovery ? 'simple' : 'debounce',
         },
         ...(delay > 0 ? { delay } : {}),

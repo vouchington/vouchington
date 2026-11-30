@@ -32,8 +32,6 @@ export type EnqueueCrawlUrlEntry = {
   urlId: string
   options?: EnqueueCrawlerJobOptions
   crawlTimeoutMs?: number
-  /** Number of times this job has already been re-enqueued due to 429 rate limit responses */
-  rateLimitRetryCount?: number
   skipChunks?: boolean
 }
 

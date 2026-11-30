@@ -58,6 +58,7 @@ export async function processBrowserCrawl(
         await updateCrawl(crawl.id, url.id, {
           completed_at: new Date(),
           ...getCrawlErrorState(err),
+          preserveFailureStampOnRateLimit: true,
         })
       }
     } catch (recordingErr) {
@@ -97,6 +98,7 @@ async function handleBrowserCrawlResult(
     await updateCrawl(reservedCrawlId, urlId, {
       response_status_code: result.statusCode,
       completed_at: new Date(),
+      preserveFailureStampOnRateLimit: true,
       markdown: content.content || '',
       title: content.title ?? null,
       links: (content.links ?? {}) as CrawlerHtmlStructuredObject,
@@ -108,6 +110,7 @@ async function handleBrowserCrawlResult(
     await updateCrawl(reservedCrawlId, urlId, {
       response_status_code: result.statusCode,
       completed_at: new Date(),
+      preserveFailureStampOnRateLimit: true,
     })
   }
 

@@ -12,7 +12,7 @@ import {
   getRssFeedsToFetch,
   updateRssFeedById,
 } from '@services/rss-feeds'
-import { rssFeedCrawlConfig } from '@services/rss-feeds/crawl-config'
+import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   deleteRssFeedsByIds,
@@ -167,7 +167,7 @@ describe('RSS fetch worker rate-limit and final-attempt outcomes', () => {
   it('enqueues failing-lane feeds with retry_interval_ms as ttl', async () => {
     const retryIntervalMs = 45 * 60_000
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+      overrideDynamicConfigFieldsForTest(fetchRetryConfig, {
         retry_interval_ms: retryIntervalMs,
       }),
     )

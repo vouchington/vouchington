@@ -3,7 +3,7 @@ import { computeHostnameRateLimitMs } from '@services/urls-domains-robots'
 import { CRAWLER_USER_AGENT } from '@voucha/config'
 import onError from '@modules/on-error'
 
-export async function enqueueByHostname(
+export async function enqueueBulkByHostname(
   rows: {
     id: string
     hostname_id: string

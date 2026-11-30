@@ -1,123 +1,124 @@
-import { executeHandlerWithCursorInBatches } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import sql from 'sql-template-strings'
+import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
+import { URL_CRAWL_TIER_AGE_DAYS } from '@services/crawlers/url-crawl-tiers'
+import type { UrlCrawlTier } from '@services/entity-relations/url-tables'
+import { consumeCappedWalkPage } from './capped-walk-page.mts'
 import {
-  getEntityRelationUrlTables,
-  getEntityRelationUrlTablesWithElections,
-  positiveVoteConditions,
-} from '@services/entity-relations'
-import { HTML_CRAWL_EXCLUSIVITY_SQL } from './html-crawl-eligibility-sql.mts'
-
-import { resolveCrawlDispatchPageLimits, type CrawlDispatchPageLimits } from './work-limits.mts'
-import { enqueueByHostname } from './dispatch-url-batches.mts'
-import type { CrawlDispatchCursor } from '@queues/crawl-dispatch/types'
-
-const TIER_1_AGE_DAYS = 7
-const TIER_2_AGE_DAYS = 30
-const ATTEMPT_THRESHOLD_HOURS = 1
+  CRAWL_DISPATCH_BATCH_MAX,
+  resolveCrawlDispatchPageLimits,
+  type CrawlDispatchPageLimits,
+} from './work-limits.mts'
+import { enqueueBulkByHostname } from './dispatch-url-batches.mts'
+import { peekTierFailingLane, readTierLanePage } from './dispatch-tier-sql.mts'
+import type { CrawlDispatchLane, TierCrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 
 /**
- * Dispatch Tier 1 URLs for crawling (every 7 days).
+ * Dispatch Tier 1 URLs that are due for crawling.
  * Tier 1: URLs referenced by entity relations with positive votes,
  * or user profile links.
  */
 export const dispatchTier1CrawlUrls = (
-  cursor?: CrawlDispatchCursor,
-  saveProgress?: (cursor: CrawlDispatchCursor) => Promise<void>,
+  cursor?: TierCrawlDispatchCursor,
+  saveProgress?: (cursor: TierCrawlDispatchCursor) => Promise<void>,
   limits?: CrawlDispatchPageLimits,
 ) => dispatchTierCrawlUrls(1, cursor, saveProgress, limits)
 
-/** Dispatch non-positive relation URLs outside Tier 1, with the 30-day eligibility cutoff. */
+/** Dispatch due URLs from non-positive relations outside Tier 1. */
 export const dispatchTier2CrawlUrls = (
-  cursor?: CrawlDispatchCursor,
-  saveProgress?: (cursor: CrawlDispatchCursor) => Promise<void>,
+  cursor?: TierCrawlDispatchCursor,
+  saveProgress?: (cursor: TierCrawlDispatchCursor) => Promise<void>,
   limits?: CrawlDispatchPageLimits,
 ) => dispatchTierCrawlUrls(2, cursor, saveProgress, limits)
 
 async function dispatchTierCrawlUrls(
-  tier: 1 | 2,
-  cursor?: CrawlDispatchCursor,
-  saveProgress?: (cursor: CrawlDispatchCursor) => Promise<void>,
+  tier: UrlCrawlTier,
+  cursor?: TierCrawlDispatchCursor,
+  saveProgress?: (cursor: TierCrawlDispatchCursor) => Promise<void>,
   limits?: CrawlDispatchPageLimits,
 ) {
   const resolved = resolveCrawlDispatchPageLimits(limits)
   const sweepStartedAt = cursor?.sweepStartedAt ?? new Date().toISOString()
-  await saveProgress?.({ sweepStartedAt, ...(cursor?.afterId && { afterId: cursor.afterId }) })
-  const upperId = getMinUuidv7ForDate(new Date(sweepStartedAt))
-  const attemptCutoffId = getMinUuidv7ForDate(
-    new Date(new Date(sweepStartedAt).getTime() - ATTEMPT_THRESHOLD_HOURS * 60 * 60 * 1000),
-  )
-  const queryStatement = sql`/* dispatchTierCrawlUrls */ `
-  queryStatement.append(buildTierWorkCandidates(tier === 1, upperId, cursor?.afterId)).append(sql`
-    SELECT u.id, h.id AS hostname_id, h.hostname, h.requests_per_second_limit
-    FROM eligible_urls work
-    JOIN urls u ON u.id = work.url_id
-    JOIN url_hostnames h ON h.id = u.hostname_id
-    WHERE h.is_crawlable
-      AND NOT h.is_blocked
-      AND (h.network_backoff_ends_at IS NULL OR h.network_backoff_ends_at <= CURRENT_TIMESTAMP)
-      `)
-  if (tier === 2) {
-    const positive = positiveVoteConditions(getEntityRelationUrlTablesWithElections()).join(' OR ')
-    queryStatement.append(`AND NOT (${positive}) AND NOT EXISTS (
-      SELECT 1 FROM user_profile_links upl WHERE upl.url_id = u.id
-    ) `)
-  }
-  queryStatement.append(HTML_CRAWL_EXCLUSIVITY_SQL).append(sql`
-      AND NOT EXISTS (
-        SELECT 1 FROM crawls c
-        WHERE c.url_id = u.id
-          AND c.embeddings_generated_at IS NOT NULL
-          AND c.embeddings_generated_at > ${sweepStartedAt}::timestamptz - INTERVAL '1 day' * ${tier === 1 ? TIER_1_AGE_DAYS : TIER_2_AGE_DAYS}
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM crawls c
-        WHERE c.url_id = u.id
-          AND c.id > ${attemptCutoffId}
-      )
-    ORDER BY u.id ASC
-  `)
-
-  let total = 0
-  const result = await executeHandlerWithCursorInBatches<{
-    id: string
-    hostname_id: string
-    hostname: string
-    requests_per_second_limit: number | null
-  }>(queryStatement, undefined, {
-    batchSize: resolved.batchSize,
-    maxRows: resolved.maxRows,
-    readOnly: true,
-    handler: async rows => {
-      total += rows.length
-      await enqueueByHostname(rows)
-      await saveProgress?.({ sweepStartedAt, afterId: rows.at(-1)!.id })
-    },
+  let lane: CrawlDispatchLane = cursor?.lane ?? 'healthy'
+  let afterId: string | undefined = cursor?.afterId
+  await saveProgress?.({
+    sweepStartedAt,
+    ...(cursor?.lane ? { lane: cursor.lane } : {}),
+    ...(cursor?.afterId ? { afterId: cursor.afterId } : {}),
   })
-  return { count: total, hasMore: result.hasMore }
-}
 
-function buildTierWorkCandidates(positiveOnly: boolean, upperId: string, afterId?: string) {
-  const tables = positiveOnly
-    ? getEntityRelationUrlTablesWithElections()
-    : getEntityRelationUrlTables()
-  const sources = tables.map(table => ({
-    text: `SELECT object_id AS url_id FROM "${table}" WHERE deleted_at IS NULL${positiveOnly ? ' AND votes_score_net > 0' : ''}`,
-    column: 'object_id',
-  }))
-  if (positiveOnly)
-    sources.push({
-      text: 'SELECT url_id FROM user_profile_links WHERE url_id IS NOT NULL',
-      column: 'url_id',
-    })
-  const statement = sql`WITH eligible_urls AS (`
-  for (const [index, source] of sources.entries()) {
-    if (index > 0) statement.append(' UNION ')
-    statement
-      .append(source.text)
-      .append(` AND ${source.column} < `)
-      .append(sql`${upperId}::uuid`)
-    if (afterId) statement.append(` AND ${source.column} > `).append(sql`${afterId}::uuid`)
+  const sweepMs = new Date(sweepStartedAt).getTime()
+  const upperId = getMinUuidv7ForDate(new Date(sweepMs))
+  const healthyCutoff = new Date(sweepMs - URL_CRAWL_TIER_AGE_DAYS[tier] * 86_400_000)
+  const failingCutoff = new Date(sweepMs - getFetchRetryIntervalMs())
+
+  let totalDispatched = 0
+  let totalRawRead = 0
+  let hasMore = true
+  let checkFailingAfterCap = false
+
+  while (totalRawRead < resolved.maxRows && totalDispatched < resolved.maxRows) {
+    const remainingRaw = resolved.maxRows - totalRawRead
+    const batchLimit = Math.min(resolved.batchSize, resolved.maxRows - totalDispatched)
+    const rawLimit = Math.min(batchLimit * 2, remainingRaw, CRAWL_DISPATCH_BATCH_MAX)
+    const pageParams = {
+      tier,
+      lane,
+      upperId,
+      afterId,
+      cutoff: lane === 'healthy' ? healthyCutoff : failingCutoff,
+      rawLimit: rawLimit + 1,
+    }
+    // no-mistakes-disable-next-line query-reached-per-item: bounded by max_rows_per_run visible rows across the two lanes; each page depends on the previous page's cursor and enqueue.
+    const rows = await readTierLanePage(pageParams) // oxlint-disable-line no-await-in-loop -- each page advances the retained lane cursor after its enqueue succeeds
+
+    const page = consumeCappedWalkPage(rows, batchLimit, rawLimit)
+    if (page.dispatched.length > 0) {
+      totalDispatched += page.dispatched.length
+      // oxlint-disable-next-line no-await-in-loop -- enqueue must commit before the retained cursor advances
+      await enqueueBulkByHostname(page.dispatched)
+    }
+
+    totalRawRead += page.rawRowsRead
+    if (page.lastConsumed) {
+      afterId = page.lastConsumed.id
+      // oxlint-disable-next-line no-await-in-loop -- retained state must survive a worker restart
+      await saveProgress?.({ sweepStartedAt, lane, afterId })
+    }
+
+    if (!page.laneHasMore) {
+      if (lane === 'healthy') {
+        lane = 'failing'
+        afterId = undefined
+        if (totalRawRead >= resolved.maxRows || totalDispatched >= resolved.maxRows) {
+          checkFailingAfterCap = true
+          break
+        }
+        // oxlint-disable-next-line no-await-in-loop -- retained lane transition must survive restart
+        await saveProgress?.({ sweepStartedAt, lane })
+        continue
+      }
+      hasMore = false
+      break
+    }
   }
-  return statement.append(') ')
+
+  if (checkFailingAfterCap) {
+    const peekLimit = Math.min(resolved.batchSize, CRAWL_DISPATCH_BATCH_MAX)
+    const peekRows = await peekTierFailingLane({
+      tier,
+      upperId,
+      cutoff: failingCutoff,
+      rawLimit: peekLimit + 1,
+    })
+    const visible = peekRows.length > peekLimit ? peekRows.slice(0, peekLimit) : peekRows
+    if (visible.some(row => row.due)) {
+      await saveProgress?.({ sweepStartedAt, lane: 'failing' })
+    } else if (peekRows.length > peekLimit) {
+      await saveProgress?.({ sweepStartedAt, lane: 'failing', afterId: visible.at(-1)!.id })
+    } else {
+      hasMore = false
+    }
+  }
+
+  return { count: totalDispatched, hasMore }
 }

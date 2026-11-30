@@ -43,7 +43,10 @@ import { assertUsernamePrefixCandidates } from './plan-custom/username-prefix.mt
 import { assertReferralFeedInspectedWalk } from './plan-custom/referral-feed.mts'
 
 const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = {
-  dispatchUrlSelectivity: result => assertDispatchWorkPlan('urls', result),
+  dispatchUrlHostnameHealthy: result => assertDispatchWorkPlan('hostname-healthy', result),
+  dispatchUrlHostnameFailing: result => assertDispatchWorkPlan('hostname-failing', result),
+  dispatchUrlTier1: result => assertDispatchWorkPlan('tier1', result),
+  dispatchUrlTier2: result => assertDispatchWorkPlan('tier2', result),
   dispatchReferralCrawlSelectivity: result => assertDispatchWorkPlan('crawl', result),
   dispatchReferralUnfurlSelectivity: result => assertDispatchWorkPlan('unfurl', result),
   mediaDeliveryReplay: assertMediaDeliveryReplayPlan,

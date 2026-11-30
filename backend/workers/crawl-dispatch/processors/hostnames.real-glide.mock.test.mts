@@ -29,6 +29,7 @@ import {
   setTestHostnameCrawlSweep,
 } from '@voucha/test-helpers/entities/hostname-crawl-sweeps'
 import { insertTestCrawlDispatchPlanUrls } from '@voucha/test-helpers/entities/crawl-dispatch-plans'
+import { setTestCrawlRefreshState } from '@voucha/test-helpers/entities/crawl-refresh-state'
 import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { processCrawlDispatchJob } from '../processors.mts'
 import { processCrawlHostnamesJob } from './hostnames.mts'
@@ -102,6 +103,7 @@ async function runJob(
       prefix,
       concurrency: 1,
       blockTimeout: 1000,
+      promotionInterval: 50,
     })
     worker.on('error', error => completed.reject(error))
     worker.on('failed', (_failed, error) => completed.reject(error))
@@ -189,7 +191,7 @@ describe('crawl-dispatch hostname jobs through real GlideMQ', () => {
     await runJob('crawl.crawl_tier2_dispatcher', { cursor })
     expect(await childCount('crawl.crawl_url', { url_id: urlId })).toBeGreaterThan(0)
   })
-  it('refreshes crawler configuration and schedules sampled URLs', async () => {
+  it('resumes hostname refresh and schedules healthy URLs after ineligible tier rows', async () => {
     const hostname = `refresh-job-${randomUUID()}.example.com`
     await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
     onTestFinished(() => deleteTestRobotsTxtCache(hostname))
@@ -199,6 +201,28 @@ describe('crawl-dispatch hostname jobs through real GlideMQ', () => {
         insertTestUrl({ url: `https://${hostname}/page-${index}`, hostnameId }),
       ),
     )
+    const user = await createTestUser()
+    const tierIds = await Promise.all(
+      Array.from({ length: 16 }, (_, index) =>
+        insertTestUrl({ url: `https://${hostname}/tier-${index}`, hostnameId }),
+      ),
+    )
+    const now = Date.now()
+    await Promise.all([
+      ...tierIds.map(id => createTestUserProfileLink(user.id, id)),
+      ...tierIds.map(id =>
+        setTestCrawlRefreshState(id, {
+          last_fetch_failed_at: null,
+          last_fetch_succeeded_at: new Date(now - 5 * 86_400_000),
+        }),
+      ),
+      ...ids.slice(1).map(id =>
+        setTestCrawlRefreshState(id, {
+          last_fetch_failed_at: null,
+          last_fetch_succeeded_at: new Date(now - 2 * 86_400_000),
+        }),
+      ),
+    ])
     onTestFinished(async () => {
       try {
         await updateUrlHostname(hostnameId, { is_crawlable: false })
@@ -212,13 +236,16 @@ describe('crawl-dispatch hostname jobs through real GlideMQ', () => {
       }
     })
     const result = await runJob('crawl.refresh_hostname_crawler', { hostname_id: hostnameId })
-    expect(result).toMatchObject({ hostname_crawler_configuration_id: expect.any(String) })
+    expect(result).toMatchObject({
+      hostname_crawler_configuration_id: expect.any(String),
+      url_ids_to_crawl: [ids[0], ...ids.slice(1).toSorted()],
+    })
     const { url: singleUrl } = await crawlableUrl('refresh-single')
     expect(
       await runJob('crawl.refresh_hostname_crawler', { hostname_id: singleUrl.hostname.id }),
     ).toMatchObject({ urls_selected_for_crawl: 0, url_ids_to_crawl: [] })
     expect(await childCount('crawl.crawl_url', { url_id: singleUrl.id })).toBe(0)
-    expect(await childCount('crawl.crawl_url', { url_id: ids[0] })).toBeGreaterThan(0)
+    expect(await childCount('crawl.crawl_url', { url_id: ids[2] })).toBe(1)
   })
   it('deletes an owned old invalid crawl from PostgreSQL', async () => {
     const restoreLimits = overrideDynamicConfigFieldsForTest(crawlDispatchConfig, {

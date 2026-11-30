@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { dispatchTier1CrawlUrls, dispatchTier2CrawlUrls } from '../dispatch-tier-urls.mts'
 import { getMaxUuidv7ForDate } from '@modules/utils'
 import {
@@ -63,6 +63,9 @@ async function createTestUrl(hostname: string, pathname: string, id: string) {
   const url = await insertTestUrlDirect(user.id, `https://${hostname}${pathname}`, { id })
   expect(url).toBeTruthy()
   await updateUrlHostname(url!.hostname.id, { is_crawlable: true })
+  onTestFinished(async () => {
+    await updateUrlHostname(url!.hostname.id, { is_crawlable: false })
+  })
   return url!
 }
 
@@ -163,6 +166,9 @@ describe('dispatch-tier-urls', () => {
     const rssUrl = await getUrlById(feed.rss_feed_url_id)
     expect(rssUrl).toBeTruthy()
     await updateUrlHostname(rssUrl!.hostname.id, { is_crawlable: true })
+    onTestFinished(async () => {
+      await updateUrlHostname(rssUrl!.hostname.id, { is_crawlable: false })
+    })
     await createTestUserProfileLink(user.id, rssUrl!.id)
 
     const referral = await createReferralProgramFixture({
@@ -183,6 +189,9 @@ describe('dispatch-tier-urls', () => {
     expect(activeReferralUrl).toBeTruthy()
     expect(inactiveReferralUrl).toBeTruthy()
     await updateUrlHostname(activeReferralUrl!.hostname.id, { is_crawlable: true })
+    onTestFinished(async () => {
+      await updateUrlHostname(activeReferralUrl!.hostname.id, { is_crawlable: false })
+    })
     await createTestUserProfileLink(user.id, activeReferralUrl!.id)
     await createTestUserProfileLink(user.id, inactiveReferralUrl!.id)
     await insertTestUserReferralProgramLink({
@@ -200,7 +209,10 @@ describe('dispatch-tier-urls', () => {
     await seedCrawlDelay(referral.hostname)
     await seedCrawlDelay(sharedHostname)
 
-    await dispatchTier1CrawlUrls(window.cursor)
+    await dispatchTier1CrawlUrls({ ...window.cursor, lane: 'healthy' }, undefined, {
+      batchSize: 5,
+      maxRows: 5,
+    })
 
     for (const url of [positiveVoteUrl, profileUrl]) {
       await expectExactCrawlJob(url.id, url.hostname.id)
@@ -228,7 +240,10 @@ describe('dispatch-tier-urls', () => {
     await createTestUserProfileLink(user.id, tier1Url.id)
     await seedCrawlDelay(hostname)
 
-    await dispatchTier2CrawlUrls(window.cursor)
+    await dispatchTier2CrawlUrls({ ...window.cursor, lane: 'healthy' }, undefined, {
+      batchSize: 3,
+      maxRows: 3,
+    })
 
     for (const url of [firstTier2Url, secondTier2Url]) {
       await expectExactCrawlJob(url.id, url.hostname.id)
@@ -244,11 +259,17 @@ describe('dispatch-tier-urls', () => {
     await seedCrawlDelay(hostname)
     await openTestHostnameNetworkBackoff(url.hostname.id)
 
-    await dispatchTier1CrawlUrls(window.cursor)
+    await dispatchTier1CrawlUrls({ ...window.cursor, lane: 'healthy' }, undefined, {
+      batchSize: 1,
+      maxRows: 1,
+    })
     await expectNoCrawlJob(url.id)
 
     await expireTestHostnameNetworkBackoff(url.hostname.id)
-    await dispatchTier1CrawlUrls(window.cursor)
+    await dispatchTier1CrawlUrls({ ...window.cursor, lane: 'healthy' }, undefined, {
+      batchSize: 1,
+      maxRows: 1,
+    })
     await expectExactCrawlJob(url.id, url.hostname.id)
   })
 })

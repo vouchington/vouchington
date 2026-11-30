@@ -79,13 +79,23 @@ every URL and cascade with its hostname and deletion, while crawl progress leave
 untouched so reconciliation does not replay URL creation. `rss_feed_fetch_states` holds one row per
 live enabled feed (maintained by trigger on `rss_feeds`; disabling or soft-deleting removes the row
 and re-enabling starts with NULL timestamps), so fetch timestamp writes leave `rss_feeds` untouched
-unless `etag`, `last_modified_at`, or metadata actually change. Success and failure timestamps are
-separate so failures cannot make a URL or RSS feed appear fresh, while failing rows retry on a
-bounded interval instead of starving healthy work. Both crawlers share one fetch-outcome classifier
-and `url_hostnames.rate_limit_ends_at` so rate-limited hostnames skip dispatch without burning job
-retries. For URL crawls, both timestamps settle atomically with the crawl write; selection reads the
-writer so replica lag cannot immediately select the same attempt. Browser crawls reserve their
-attempt before fetching, including direct automation jobs.
+unless `etag`, `last_modified_at`, or metadata actually change. Both tables keep
+`last_fetch_succeeded_at` and `last_fetch_failed_at` separate so failures cannot make a URL or RSS
+feed appear fresh, while failing rows retry on one shared `fetch-retry-config.retry_interval_ms`
+interval instead of starving healthy work. Per-hostname URL dispatch and hostname refresh walk two
+per-hostname partial indexes on `url_crawl_states` (healthy lane over
+`(hostname_id, COALESCE(last_fetch_succeeded_at, '-infinity'), url_id)` first, then failing lane
+over `(hostname_id, last_fetch_failed_at, url_id)`), and Tier 1/2 URL dispatch walks its entity
+relations with a two-lane cursor (healthy first, then failing) probing `url_crawl_states` by key,
+reading each page in one statement with `LEFT JOIN LATERAL ... ON TRUE` and an `eligible` flag.
+Both crawlers share `@services/crawls/fetch-outcome` and `url_hostnames.rate_limit_ends_at` so
+rate-limited hostnames skip dispatch without creating delayed replacement jobs (RSS import
+discovery keeps `moveToDelayed`). For URL crawls, `createCrawl` stamps `last_fetch_failed_at` at
+reservation with no lock, and `updateCrawl` updates `last_fetch_succeeded_at` (clearing
+`last_fetch_failed_at` when it still holds that crawl's own reservation) or `last_fetch_failed_at`
+atomically with the crawl row; URL dispatch and refresh read the writer so in-flight reservations
+are visible immediately. Browser crawls reserve their attempt before fetching, including direct
+automation jobs.
 
 Deleting an image immediately denies delivery and retires its placements. Posts sharing the image
 are reset in independent bounded transactions, so popular images cannot hold every post lock in

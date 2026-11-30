@@ -9,11 +9,13 @@ import {
   recordHostnameNetworkFailure,
   resetHostnameFailures,
 } from '@services/urls-hostnames/network-backoff'
+import { recordHostnameRateLimitUntil } from '@services/urls-hostnames/rate-limit'
+import { resolveFetchOutcomeAction } from '../fetch-outcome.mts'
 import { updateCrawl } from '../update.mts'
 import { getCrawlErrorState } from '../error-state.mts'
 import { getCrawlById } from '../get.mts'
 import { safeHostname } from '../crawl-url-utils.mts'
-import { setDomainRateLimited } from '../domain-rate-limit.mts'
+import { normalizeDomainRateLimitMs, setDomainRateLimited } from '../domain-rate-limit.mts'
 import type { CrawlHostnameRecord, CrawlUrlDependencies } from './types.mts'
 
 export async function recordCrawlError(params: {
@@ -35,7 +37,7 @@ export async function recordCrawlError(params: {
     requestUrl,
     urlId,
   } = params
-  await lockRateLimitedHostname(error, hostname)
+  const hostnameRateLimitRecorded = await lockRateLimitedHostname(error, hostname)
   trackDnsFailure(error, hostname.id, dependencies.resolveDnsCanary)
   await trackNetworkReachability(error, hostname, requestUrl)
 
@@ -46,25 +48,41 @@ export async function recordCrawlError(params: {
     await updateCrawl(crawlId, urlId, {
       completed_at: new Date(),
       ...getCrawlErrorState(error),
+      preserveFailureStampOnRateLimit: !hostnameRateLimitRecorded,
     })
   }
 }
 
-async function lockRateLimitedHostname(error: unknown, hostname: CrawlHostnameRecord) {
-  if (!(error instanceof CrawlerRateLimitError)) return
+async function lockRateLimitedHostname(
+  error: unknown,
+  hostname: CrawlHostnameRecord,
+): Promise<boolean> {
+  if (!(error instanceof CrawlerRateLimitError)) return true
 
   const errorHostname = safeHostname(error.url)
-  if (errorHostname && errorHostname !== hostname.hostname) return
+  if (errorHostname && errorHostname !== hostname.hostname) return false
 
   const retryAfterMs = error.retryAfterMs ?? undefined
+  const action = resolveFetchOutcomeAction({ kind: 'rate_limited' })
+  let lockMs = normalizeDomainRateLimitMs(retryAfterMs)
   try {
-    const lockMs = await setDomainRateLimited(hostname.id, retryAfterMs)
+    lockMs = await setDomainRateLimited(hostname.id, retryAfterMs)
     trackDomainRateLimitLocked('html', hostname.hostname, lockMs)
   } catch (err) {
     /* v8 ignore next 2 -- Valkey remains real in tests; forced client failures would destabilize shared test state. */
     const lockWriteError = err instanceof Error ? err : new Error(String(err))
     onError(lockWriteError)
   }
+  if (action.recordHostnameRateLimit) {
+    try {
+      await recordHostnameRateLimitUntil(hostname.id, lockMs)
+      return true
+    } catch (err) {
+      onError(err instanceof Error ? err : new Error(String(err)))
+      return false
+    }
+  }
+  return false
 }
 
 function trackDnsFailure(

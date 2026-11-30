@@ -154,8 +154,8 @@ describe('processBrowserCrawl', () => {
     const browser = stubBrowserCrawl(createBrowserResult({}))
     browser.mockImplementation(async () => {
       const pending = await readTestCrawlRefreshState(fixture.url.id)
-      expect(pending.last_crawl_attempt_at).toBeInstanceOf(Date)
-      expect(pending.last_successful_crawl_at).toBeNull()
+      expect(pending.last_fetch_failed_at).toBeInstanceOf(Date)
+      expect(pending.last_fetch_succeeded_at).toBeNull()
       return createBrowserResult({
         html: '<html><head><title>Browser Title</title></head><body><main><p>Hello browser crawl.</p><p class="remove-me">Noise</p></main></body></html>',
       })
@@ -163,9 +163,9 @@ describe('processBrowserCrawl', () => {
 
     await processBrowserCrawl(fixture.url, fixture.linkId, fixture.crawler)
     expect(browser).toHaveBeenCalledOnce()
-    expect(
-      (await readTestCrawlRefreshState(fixture.url.id)).last_successful_crawl_at,
-    ).toBeInstanceOf(Date)
+    const afterSuccess = await readTestCrawlRefreshState(fixture.url.id)
+    expect(afterSuccess.last_fetch_succeeded_at).toBeInstanceOf(Date)
+    expect(afterSuccess.last_fetch_failed_at).toBeNull()
 
     const linkStatus = await getReferralLinkCrawlStatus(fixture.linkId)
     expect(linkStatus.consecutive_crawl_failures).toBe(0)
@@ -197,7 +197,7 @@ describe('processBrowserCrawl', () => {
       completed: true,
       responseStatusCode: 404,
     })
-    expect((await readTestCrawlRefreshState(fixture.url.id)).last_successful_crawl_at).toBeNull()
+    expect((await readTestCrawlRefreshState(fixture.url.id)).last_fetch_succeeded_at).toBeNull()
   })
 
   it('records successful bodyless browser responses without attaching a referral crawl', async () => {
@@ -208,7 +208,7 @@ describe('processBrowserCrawl', () => {
       responseStatusCode: 304,
     })
     expect(
-      (await readTestCrawlRefreshState(fixture.url.id)).last_successful_crawl_at,
+      (await readTestCrawlRefreshState(fixture.url.id)).last_fetch_succeeded_at,
     ).toBeInstanceOf(Date)
     expect(await getReferralLinkLastCrawlId(fixture.linkId)).toBeNull()
   })
@@ -229,13 +229,16 @@ describe('processBrowserCrawl', () => {
     expect(linkStatus.deactivated_at).toBeNull()
   })
 
-  it('rethrows browser rate-limit errors without changing referral-link crawl status', async () => {
+  it('rethrows browser rate-limit errors and records the URL failure for retry', async () => {
     const fixture = await createBrowserCrawlFixture()
 
     await expect(
       runBrowserCrawl(fixture, new CrawlerRateLimitError('https://example.com/ref', 429, 5, 1000)),
     ).rejects.toBeInstanceOf(CrawlerRateLimitError)
 
+    expect((await readTestCrawlRefreshState(fixture.url.id)).last_fetch_failed_at).toBeInstanceOf(
+      Date,
+    )
     const linkStatus = await getReferralLinkCrawlStatus(fixture.linkId)
     expect(linkStatus.consecutive_crawl_failures).toBe(0)
     expect(linkStatus.last_crawl_failure_at).toBeNull()
@@ -267,8 +270,8 @@ describe('processBrowserCrawl', () => {
     expect(linkStatus.consecutive_crawl_failures).toBe(1)
     expect(linkStatus.last_crawl_failure_at).toBeTruthy()
     const refresh = await readTestCrawlRefreshState(fixture.url.id)
-    expect(refresh.last_crawl_attempt_at).toBeInstanceOf(Date)
-    expect(refresh.last_successful_crawl_at).toBeNull()
+    expect(refresh.last_fetch_failed_at).toBeInstanceOf(Date)
+    expect(refresh.last_fetch_succeeded_at).toBeNull()
   })
 })
 

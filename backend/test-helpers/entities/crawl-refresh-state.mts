@@ -3,8 +3,8 @@ import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 
 export type TestCrawlRefreshState = {
-  last_crawl_attempt_at: Date | null
-  last_successful_crawl_at: Date | null
+  last_fetch_failed_at: Date | null
+  last_fetch_succeeded_at: Date | null
 }
 
 /** Preserve PostgreSQL's full timestamp precision when checking reconciliation revisions. */
@@ -24,7 +24,7 @@ export async function readTestCrawlRefreshState(
 ): Promise<TestCrawlRefreshState> {
   const { rows } = await write<TestCrawlRefreshState>(
     sql`/* readTestCrawlRefreshState */
-    SELECT last_crawl_attempt_at, last_successful_crawl_at
+    SELECT last_fetch_failed_at, last_fetch_succeeded_at
     FROM url_crawl_states WHERE url_id = ${urlId} LIMIT 1
   `,
     undefined,
@@ -43,8 +43,8 @@ export async function setTestCrawlRefreshState(
   await write(
     sql`/* setTestCrawlRefreshState */
     UPDATE url_crawl_states
-    SET last_crawl_attempt_at = ${state.last_crawl_attempt_at},
-        last_successful_crawl_at = ${state.last_successful_crawl_at}
+    SET last_fetch_failed_at = ${state.last_fetch_failed_at},
+        last_fetch_succeeded_at = ${state.last_fetch_succeeded_at}
     WHERE url_id = ${urlId}
   `,
     undefined,

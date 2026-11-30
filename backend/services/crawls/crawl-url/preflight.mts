@@ -1,3 +1,5 @@
+import { write } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 import { CRAWLER_USER_AGENT } from '@voucha/config'
 import { getCrawlerForHostnameId } from '@services/crawlers'
 import { applyCrawlerRules } from '@services/crawlers/apply-rules'
@@ -8,12 +10,14 @@ import {
   isHostnameNetworkBackoffOpen,
   isOutsideHostnameNetworkBackoff,
 } from '@services/urls-hostnames/network-backoff'
+import { recordHostnameRateLimitUntil } from '@services/urls-hostnames/rate-limit'
 import net from 'node:net'
 import { isPrivateIp } from 'ssrf-guard'
 import onError from '@modules/on-error'
 import { trackDomainRateLimitDeferred } from '@services/analytics'
 import { CrawlerRateLimitError } from '@modules/on-error/errors'
 import { createCrawl } from '../create.mts'
+import { resolveFetchOutcomeAction } from '../fetch-outcome.mts'
 import { getLatestHtmlSnapshotCrawl } from '../get.mts'
 import { getDomainRateLimitRemainingMs } from '../domain-rate-limit.mts'
 import { assertUrlAllowedByWebRisk } from '@services/web-risk/check'
@@ -49,18 +53,28 @@ export async function loadCrawlPreflight(
   if (hostname.is_blocked || !hostname.is_crawlable || isLocalHostname(hostname.hostname)) {
     return null
   }
-  if (isHostnameNetworkBackoffOpen(hostname)) return null
+  if (isHostnameNetworkBackoffOpen(hostname)) {
+    await recordPreflightSkip(url.id)
+    return null
+  }
 
   const rateLimitRemainingMs = await getDomainRateLimitRemainingMs(hostname.id)
   if (rateLimitRemainingMs !== null) {
     trackDomainRateLimitDeferred('html', hostname.hostname, rateLimitRemainingMs)
+    const action = resolveFetchOutcomeAction({ kind: 'rate_limited' })
+    if (action.recordHostnameRateLimit) {
+      await recordHostnameRateLimitUntil(hostname.id, rateLimitRemainingMs).catch(onError)
+    }
     throw new CrawlerRateLimitError(url.url, 429, 0, rateLimitRemainingMs)
   }
 
   try {
     await assertUrlAllowedByWebRisk(url.url)
   } catch (err) {
-    if (isHttpError(err) && err.status === 400) return null
+    if (isHttpError(err) && err.status === 400) {
+      await recordPreflightSkip(url.id)
+      return null
+    }
     throw err
   }
 
@@ -72,13 +86,22 @@ export async function loadCrawlPreflight(
         return false
       },
     )
-    if (!isCrawlable) return null
+    if (!isCrawlable) {
+      await recordPreflightSkip(url.id)
+      return null
+    }
   }
 
   const crawler = await getCrawlerForHostnameId(url.hostname.id)
-  if (!crawler) return null
+  if (!crawler) {
+    await recordPreflightSkip(url.id)
+    return null
+  }
   // Claim an expired backoff's single probe only once this URL would actually be fetched.
-  if (!(await isOutsideHostnameNetworkBackoff(hostname))) return null
+  if (!(await isOutsideHostnameNetworkBackoff(hostname))) {
+    await recordPreflightSkip(url.id)
+    return null
+  }
 
   const previousCrawl = await getLatestHtmlSnapshotCrawl(url.id)
   const previousHtmlSha256 = previousCrawl?.html_sha256 || null
@@ -105,6 +128,23 @@ export async function loadCrawlPreflight(
     previousHtmlSha256,
     previousHtmlSnapshotUploadedAt,
     url,
+  }
+}
+
+async function recordPreflightSkip(urlId: string): Promise<void> {
+  const action = resolveFetchOutcomeAction({ kind: 'skipped' })
+  if (action.timestampColumn !== 'last_fetch_failed_at') return
+  try {
+    await write(sql`/* recordCrawlPreflightSkip */
+      UPDATE url_crawl_states
+      SET last_fetch_failed_at = GREATEST(
+        COALESCE(last_fetch_failed_at, '-infinity'::timestamptz),
+        CURRENT_TIMESTAMP
+      )
+      WHERE url_id = ${urlId}::uuid
+    `)
+  } catch (err) {
+    onError(err instanceof Error ? err : new Error(String(err), { cause: err }))
   }
 }
 

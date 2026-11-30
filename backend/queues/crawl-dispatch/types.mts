@@ -7,15 +7,39 @@ export type CrawlHostnamesJobs =
   | 'refresh_hostname_crawler'
   | 'crawl_cleanup'
 
-/** Fixed sweep bounds prevent retries or newly inserted URLs from starving the tail. */
-export type CrawlDispatchCursor = { sweepStartedAt: string; afterId?: string }
+export type CrawlDispatchLane = 'healthy' | 'failing'
 
-/** Each bounded pass retains the position within its threshold and index range. */
+/** Fixed sweep bounds and two-lane keyset position prevent retries or newly inserted URLs from starving later work. */
+export type CrawlDispatchCursor = {
+  sweepStartedAt: string
+  lane?: CrawlDispatchLane
+  afterTimestamp?: string | null
+  afterId?: string
+}
+
+/** Two-lane relation-walk cursor for Tier 1 and Tier 2 URL sweeps (keyed by lane and url_id only). */
+export type TierCrawlDispatchCursor = {
+  sweepStartedAt: string
+  lane?: CrawlDispatchLane
+  afterId?: string
+}
+
+export type HostnameFailingProbePosition = { afterTimestamp: string; afterId: string }
+
+/** Each bounded pass retains its hostname position and any unfinished failing-lane probe. */
 export type CrawlHostnameDispatchCursor = {
   sweepStartedAt: string
   rangeLimit: number
   afterBucketDays: number
   bucketDays?: number
   afterId?: string
+  failingProbe?: HostnameFailingProbePosition & { hostnameId: string }
 }
+/** Keyset position for a per-hostname healthy refresh walk when non-due tier rows fill a page. */
+export type HostnameCrawlerRefreshUrlCursor = {
+  afterTimestamp: string | null
+  afterId: string
+  selectedUrlIds: string[]
+}
+
 export type BoilerplateRemovalJobs = 'boilerplate_removal_dispatcher' | 'boilerplate_removal'

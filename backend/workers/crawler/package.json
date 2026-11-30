@@ -22,7 +22,6 @@
     "@queues/crawler": "workspace:^",
     "@services/crawls": "workspace:^",
     "@services/rss-feeds": "workspace:^",
-    "@services/urls": "workspace:^",
     "glide-mq": "^0.20.0"
   },
   "devDependencies": {

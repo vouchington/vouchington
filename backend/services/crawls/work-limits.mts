@@ -2,10 +2,11 @@ import { CRAWL_CLEANUP_MAX_AGE_DAYS } from '@voucha/config'
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
-export const crawlCleanupMaxValues = {
-  batchSize: 5000,
-  maxBatches: 100,
-  ageDays: CRAWL_CLEANUP_MAX_AGE_DAYS,
+export const crawlWorkMaxValues = {
+  cleanupBatchSize: 5000,
+  cleanupMaxBatches: 100,
+  cleanupAgeDays: CRAWL_CLEANUP_MAX_AGE_DAYS,
+  hostnameFailingProbeSize: 128,
 }
 
 export const crawlDispatchConfig = new DynamicConfig({
@@ -18,6 +19,7 @@ export const crawlDispatchConfig = new DynamicConfig({
     max_rows_per_run: 'number',
     hostname_batch_size: 'number',
     hostname_max_rows_per_run: 'number',
+    hostname_failing_probe_size: 'number',
     weekly_refresh_batch_size: 'number',
     weekly_refresh_max_rows_per_run: 'number',
   },
@@ -29,6 +31,7 @@ export const crawlDispatchConfig = new DynamicConfig({
     max_rows_per_run: 20000,
     hostname_batch_size: 1000,
     hostname_max_rows_per_run: 20000,
+    hostname_failing_probe_size: crawlWorkMaxValues.hostnameFailingProbeSize,
     weekly_refresh_batch_size: 500,
     weekly_refresh_max_rows_per_run: 5_000,
   },
@@ -39,14 +42,14 @@ export type CrawlDispatchPageLimits = {
   maxRows: number
 }
 
-const crawlDispatchBatchMax = 5000
+export const CRAWL_DISPATCH_BATCH_MAX = 5000
 const crawlDispatchRowsMax = 100000
 
 export function getCrawlDispatchLimits(): CrawlDispatchPageLimits {
   return {
     batchSize: getBoundedPositiveIntegerField(crawlDispatchConfig, 'batch_size', {
       defaultValue: 1000,
-      maxValue: crawlDispatchBatchMax,
+      maxValue: CRAWL_DISPATCH_BATCH_MAX,
     }),
     maxRows: getBoundedPositiveIntegerField(crawlDispatchConfig, 'max_rows_per_run', {
       defaultValue: 20000,
@@ -63,7 +66,7 @@ export function resolveCrawlDispatchPageLimits(
   if (
     !Number.isSafeInteger(resolved.batchSize) ||
     resolved.batchSize < 1 ||
-    resolved.batchSize > crawlDispatchBatchMax ||
+    resolved.batchSize > CRAWL_DISPATCH_BATCH_MAX ||
     !Number.isSafeInteger(resolved.maxRows) ||
     resolved.maxRows < 1 ||
     resolved.maxRows > crawlDispatchRowsMax
@@ -76,6 +79,13 @@ export function getCrawlHostnameBatchSize() {
   return getBoundedPositiveIntegerField(crawlDispatchConfig, 'hostname_batch_size', {
     defaultValue: 1000,
     maxValue: 5000,
+  })
+}
+
+export function getCrawlHostnameFailingProbeSize() {
+  return getBoundedPositiveIntegerField(crawlDispatchConfig, 'hostname_failing_probe_size', {
+    defaultValue: crawlWorkMaxValues.hostnameFailingProbeSize,
+    maxValue: crawlWorkMaxValues.hostnameFailingProbeSize,
   })
 }
 
@@ -114,15 +124,15 @@ export function getCrawlCleanupLimits() {
   return {
     batchSize: getBoundedPositiveIntegerField(crawlDispatchConfig, 'cleanup_batch_size', {
       defaultValue: 500,
-      maxValue: crawlCleanupMaxValues.batchSize,
+      maxValue: crawlWorkMaxValues.cleanupBatchSize,
     }),
     maxBatches: getBoundedPositiveIntegerField(crawlDispatchConfig, 'cleanup_max_batches_per_run', {
       defaultValue: 1,
-      maxValue: crawlCleanupMaxValues.maxBatches,
+      maxValue: crawlWorkMaxValues.cleanupMaxBatches,
     }),
     ageDays: getBoundedPositiveIntegerField(crawlDispatchConfig, 'cleanup_age_days', {
       defaultValue: 30,
-      maxValue: crawlCleanupMaxValues.ageDays,
+      maxValue: crawlWorkMaxValues.cleanupAgeDays,
     }),
   }
 }
