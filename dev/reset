@@ -68,5 +68,5 @@ echo -e "${GREEN}✓ Reset complete!${NC}"
 echo -e "${GREEN}========================================${NC}\n"
 
 echo -e "${BLUE}Next Steps:${NC}"
-echo "  Restart your services: ./dev/tmux"
+echo "  Restart your services: ./dev/servers"
 echo ""

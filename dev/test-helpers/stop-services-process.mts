@@ -71,16 +71,6 @@ export WORKTREE_DIR=${basename(dir)}
     const dir = await mkdtemp(join(tmpdir(), 'voucha-stop-services-bin-'))
     testDirs.push(dir)
     const files = {
-      tmux: `#!/usr/bin/env bash
-log="\${FAKE_COMMAND_LOG:?}"
-printf 'tmux %s\\n' "$*" >> "$log"
-case "$1" in
-  display-message) printf '%s\\n' "\${FAKE_TMUX_CURRENT:-}" ;;
-  has-session) exit "\${FAKE_TMUX_HAS_SESSION_EXIT:-1}" ;;
-  list-windows) printf '%s\\n' \${FAKE_TMUX_WINDOWS:-} ;;
-  send-keys) if [ -n "\${FAKE_TMUX_SEND_KEYS_FAIL_TARGET:-}" ] && printf '%s' "$*" | grep -q "\${FAKE_TMUX_SEND_KEYS_FAIL_TARGET}"; then exit 1; fi ;;
-esac
-`,
       docker: `#!/usr/bin/env bash
 log="\${FAKE_COMMAND_LOG:?}"
 printf 'docker %s\\n' "$*" >> "$log"

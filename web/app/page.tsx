@@ -135,7 +135,7 @@ export default async function Home() {
     >
       <div
         className='space-y-8 py-8'
-        data-pw='localization-tmux-smoke-home-page'
+        data-pw='localization-smoke-home-page'
       >
         <AnonymousStructuredDataScript data={createOrganizationSchema()} />
         <AnonymousStructuredDataScript data={createWebSiteSchema()} />

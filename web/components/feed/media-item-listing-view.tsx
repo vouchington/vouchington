@@ -13,7 +13,7 @@ export type MediaItemListingRouteKey = Extract<
   BrowseRouteKey,
   'news' | 'videos' | 'podcast-episodes'
 >
-export type MediaItemListingDataPw = 'localization-tmux-smoke-news-page'
+export type MediaItemListingDataPw = 'localization-smoke-news-page'
 
 export interface MediaItemListingViewProps {
   collectionSchema: StructuredDataValue
@@ -62,7 +62,7 @@ export function MediaItemListingView({
     dataPw !== undefined ? (
       <div
         className='space-y-4'
-        data-pw='localization-tmux-smoke-news-page'
+        data-pw='localization-smoke-news-page'
       >
         {shell}
       </div>

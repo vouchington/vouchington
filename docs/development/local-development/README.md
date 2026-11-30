@@ -3,7 +3,7 @@
 Source entrypoint: [dev/README.md](../../../dev/README.md)
 
 Local worktree tooling, services, and troubleshooting. See [AGENTS.md](../../../dev/AGENTS.md) for
-agent-specific rules and the [local-site-testing skill](../../../.agents/skills/local-site-testing/SKILL.md)
+agent-specific rules and the [vouchington-local-dev skill](../../../.agents/skills/vouchington-local-dev/SKILL.md)
 for agent-run full-site startup and browser validation.
 
 Always reach the site through the Cloudflare Worker over HTTPS: direct Next.js traffic bypasses

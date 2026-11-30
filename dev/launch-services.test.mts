@@ -1,45 +1,44 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { TmuxRun } from 'vouchington-tooling/tmux'
-import { launchServices } from './launch-services.mts'
+import type { HerdrRun } from './herdr-client.mts'
+import { launchCli } from './launch-services.mts'
 
-describe('Voucha service preparation wiring', () => {
-  it.each([['--unknown'], ['--no-attach', '--no-attach'], ['--help'], ['-h']])(
-    'does not prepare services for %j',
+const output = () => {
+  const lines: string[] = []
+  return { lines, out: (text: string) => lines.push(text), err: (text: string) => lines.push(text) }
+}
+
+describe('./dev/servers', () => {
+  it.each([['--unknown'], ['--focus', '--focus'], ['--help'], ['-h']])(
+    'does not prepare or touch herdr for %j',
     (...args) => {
       const prepare = vi.fn<() => number>(() => 0)
-      const tmux = vi.fn<TmuxRun>(() => ({ status: 0, stdout: '' }))
-      launchServices(args, { prepare, tmux, env: {}, out: () => {}, err: () => {} })
+      const herdr = vi.fn<HerdrRun>(() => ({}))
+      launchCli(args, { prepare, herdr, env: { HERDR_ENV: '1' }, ...output() })
       expect(prepare).not.toHaveBeenCalled()
-      expect(tmux).not.toHaveBeenCalled()
+      expect(herdr).not.toHaveBeenCalled()
     },
   )
 
-  it('prepares once before the first session operation when creating the configured windows', () => {
-    const operations: string[] = []
-    const prepare = vi.fn<() => number>(() => {
-      operations.push('prepare')
-      return 0
-    })
-    const tmux: TmuxRun = args => {
-      operations.push(args[0]!)
-      return { status: args[0] === 'has-session' ? 1 : 0, stdout: '' }
-    }
-    expect(
-      launchServices(['--no-attach'], { prepare, tmux, env: {}, out: () => {}, err: () => {} }),
-    ).toBe(0)
-    expect(prepare).toHaveBeenCalledOnce()
-    expect(operations.slice(0, 3)).toEqual(['-V', 'prepare', 'has-session'])
-    expect(operations).toContain('new-session')
-    expect(operations).toContain('new-window')
+  it('fails with a clear message outside herdr', () => {
+    const io = output()
+    const prepare = vi.fn<() => number>(() => 0)
+    expect(launchCli([], { prepare, env: {}, ...io })).toBe(1)
+    expect(io.lines.join('')).toContain('Run ./dev/servers from a herdr pane')
+    expect(prepare).not.toHaveBeenCalled()
   })
 
-  it('does not mutate a session when product preparation fails', () => {
-    const prepare = vi.fn<() => number>(() => 1)
-    const tmux = vi.fn<TmuxRun>(() => ({ status: 0, stdout: '' }))
-    expect(
-      launchServices(['--no-attach'], { prepare, tmux, env: {}, out: () => {}, err: () => {} }),
-    ).not.toBe(0)
-    expect(prepare).toHaveBeenCalledOnce()
-    expect(tmux.mock.calls.map(([args]) => args[0])).toEqual(['-V'])
+  it('does not touch herdr when preparation fails', () => {
+    const herdr = vi.fn<HerdrRun>(() => ({}))
+    expect(launchCli([], { prepare: () => 3, herdr, env: { HERDR_ENV: '1' }, ...output() })).toBe(3)
+    expect(herdr).not.toHaveBeenCalled()
+  })
+
+  it('reports a herdr failure', () => {
+    const io = output()
+    const herdr: HerdrRun = () => {
+      throw new Error('socket closed')
+    }
+    expect(launchCli([], { prepare: () => 0, herdr, env: { HERDR_ENV: '1' }, ...io })).toBe(1)
+    expect(io.lines.join('')).toContain('socket closed')
   })
 })

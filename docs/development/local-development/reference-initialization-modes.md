@@ -6,7 +6,7 @@
   lint, static-analysis rules, and unit tests.
 - **`./dev/initialize backend`** adds ports, the Valkey container, DB, migrations, and `.env`; no HTTPS
   certs, CF Worker env, or web-only secrets.
-- **`./dev/initialize web`** (default) is the full setup, enabling `./dev/tmux`. It clears the
+- **`./dev/initialize web`** (default) is the full setup, enabling `./dev/servers`. It clears the
   Miniflare and Next.js runtime caches ([Miniflare Cache](reference-miniflare-cache.md)) and is safe
   to re-run to repair a worktree without reallocating its saved resources.
 

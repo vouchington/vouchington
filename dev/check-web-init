@@ -43,5 +43,5 @@ if [ "$CONTENT" = "web" ]; then
 fi
 
 jq -n --arg m \
-  "Web stack not initialized — \`.initialized\` is not \`\"web\"\`. If this task involves running the web app or doing browser/UI validation, run \`./dev/initialize web\` then \`./dev/tmux\` first — never start dev servers manually (\`wrangler dev\` / \`next dev\` / \`pnpm … run dev\`). For lint/unit work only, \`./dev/initialize monorepo\` is enough. For DB/Valkey-backed backend tests without the full stack, \`./dev/initialize backend\` is enough; ignore this otherwise." \
+  "Web stack not initialized — \`.initialized\` is not \`\"web\"\`. If this task involves running the web app or doing browser/UI validation, run \`./dev/initialize web\` then \`./dev/servers\` first — never start dev servers manually (\`wrangler dev\` / \`next dev\` / \`pnpm … run dev\`). For lint/unit work only, \`./dev/initialize monorepo\` is enough. For DB/Valkey-backed backend tests without the full stack, \`./dev/initialize backend\` is enough; ignore this otherwise." \
   '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":$m}}'

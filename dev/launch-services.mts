@@ -1,54 +1,77 @@
 import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { createTmuxRun, runTmuxCommand, type TmuxCliDeps } from 'vouchington-tooling/tmux'
+import { createHerdrRun, HerdrError, type HerdrRun } from './herdr-client.mts'
+import { launchServers } from './herdr-servers.mts'
 
 const worktreeRoot = resolve(import.meta.dirname, '..')
-type LaunchOptions = TmuxCliDeps & { prepare?: () => number }
+const usage = 'Usage: ./dev/servers [--focus] [-v|--verbose]\n'
 
-export function launchServices(args: readonly string[], options: LaunchOptions = {}): number {
-  const { prepare = prepareServices, ...deps } = options
+export type LaunchCliDeps = {
+  env?: NodeJS.ProcessEnv
+  herdr?: HerdrRun
+  prepare?: () => number
+  root?: string
+  out?: (text: string) => void
+  err?: (text: string) => void
+}
+
+export function launchCli(args: readonly string[], deps: LaunchCliDeps = {}): number {
+  const env = deps.env ?? process.env
+  const root = deps.root ?? worktreeRoot
+  const out = deps.out ?? ((text: string) => process.stdout.write(text))
+  const err = deps.err ?? ((text: string) => process.stderr.write(text))
   if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
-    ;(
-      deps.out ??
-      ((text: string) => {
-        process.stdout.write(text)
-      })
-    )('Usage: ./dev/tmux [--no-attach] [-v|--verbose]\n')
+    out(usage)
     return 0
   }
-  const env = deps.env ?? process.env
-  const tmux = deps.tmux ?? createTmuxRun(env.TMUX_TARGET_BIN || 'tmux')
-  let preparationStatus: number | undefined
-  return runTmuxCommand(
-    [
-      'up',
-      ...args,
-      '--root',
-      worktreeRoot,
-      '--config',
-      resolve(worktreeRoot, 'dev/services.tmux.json'),
-    ],
-    {
-      ...deps,
-      tmux(command, inherit) {
-        // SDK parsing, binary availability, nesting and config checks precede its first session operation.
-        if (command[0] !== '-V') {
-          preparationStatus ??= prepare()
-          if (preparationStatus !== 0) return { status: preparationStatus, stdout: '' }
-        }
-        return tmux(command, inherit)
-      },
-    },
-  )
+  let focus = false
+  let verbose = false
+  for (const arg of args) {
+    if (arg === '--focus' && !focus) focus = true
+    else if ((arg === '-v' || arg === '--verbose') && !verbose) verbose = true
+    else {
+      err(`Unknown or repeated option: ${arg}\n${usage}`)
+      return 2
+    }
+  }
+  if (env.HERDR_ENV !== '1') {
+    err('Dev servers run as herdr tabs. Run ./dev/servers from a herdr pane.\n')
+    return 1
+  }
+  const preparation = (deps.prepare ?? (() => prepareServices(root)))()
+  if (preparation !== 0) return preparation
+  try {
+    launchServers({
+      herdr: deps.herdr ?? createHerdrRun(env.HERDR_BIN || 'herdr'),
+      root,
+      focus,
+      verbose,
+      log: line => out(`${line}\n`),
+    })
+  } catch (err_) {
+    err(`${err_ instanceof HerdrError ? `herdr: ${err_.message}` : String(err_)}\n`)
+    return 1
+  }
+  out(`Worker: ${workerUrl(root)}\n`)
+  return 0
 }
 
-function prepareServices(): number {
+function prepareServices(root: string): number {
   return (
-    spawnSync(resolve(worktreeRoot, 'dev/prepare-services'), [], {
-      cwd: worktreeRoot,
-      stdio: 'inherit',
-    }).status ?? 1
+    spawnSync(resolve(root, 'dev/prepare-services'), [], { cwd: root, stdio: 'inherit' }).status ??
+    1
   )
 }
 
-if (import.meta.main) process.exitCode = launchServices(process.argv.slice(2))
+/** Mirrors dev/service-window: HTTPS when the mkcert certificates exist, else HTTP. */
+function workerUrl(root: string): string {
+  const env = existsSync(resolve(root, '.env')) ? readFileSync(resolve(root, '.env'), 'utf8') : ''
+  const port = /^(?:export\s+)?WORKER_PORT=["']?(\d+)/m.exec(env)?.[1]
+  const https =
+    existsSync(resolve(root, 'dev/certs/localhost.pem')) &&
+    existsSync(resolve(root, 'dev/certs/localhost-key.pem'))
+  return `${https ? 'https' : 'http'}://localhost:${port ?? '$WORKER_PORT'}`
+}
+
+if (import.meta.main) process.exitCode = launchCli(process.argv.slice(2))

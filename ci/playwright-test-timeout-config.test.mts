@@ -15,11 +15,11 @@ const baseOptions = {
 describe('Playwright test deadline cap', () => {
   it('resolves the localization global setup from its config directory', async () => {
     vi.stubEnv('WORKER_PORT', '8787')
-    vi.stubEnv('LOCALIZATION_TMUX_WORKER_URL', 'http://localhost:8787')
+    vi.stubEnv('LOCALIZATION_SMOKE_WORKER_URL', 'http://localhost:8787')
     try {
-      const { default: config } = await import('../playwright/localization-tmux.config.mts')
+      const { default: config } = await import('../playwright/localization-smoke.config.mts')
       const configPath = fileURLToPath(
-        new URL('../playwright/localization-tmux.config.mts', import.meta.url),
+        new URL('../playwright/localization-smoke.config.mts', import.meta.url),
       )
       const setup = config.globalSetup
       if (typeof setup !== 'string') throw new TypeError('Expected one localization global setup')

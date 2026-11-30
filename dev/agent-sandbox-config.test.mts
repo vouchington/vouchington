@@ -161,7 +161,7 @@ describe('Codex project rules', () => {
   it('pre-approves each official dev/ script', () => {
     const scripts = [
       './dev/initialize',
-      './dev/tmux',
+      './dev/servers',
       './dev/stop-services',
       './dev/status',
       './dev/rebase-onto-main',

@@ -45,16 +45,6 @@ async function makeFakeBin() {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-stop-services-ownership-bin-'))
   testDirs.push(dir)
   await writeFile(
-    join(dir, 'tmux'),
-    `#!/usr/bin/env bash
-printf 'tmux %s\\n' "$*" >> "\${FAKE_COMMAND_LOG:?}"
-case "$1" in
-  has-session) exit 1 ;;
-esac
-`,
-  )
-  await chmod(join(dir, 'tmux'), 0o755)
-  await writeFile(
     join(dir, 'docker'),
     `#!/usr/bin/env bash
 printf 'docker %s\\n' "$*" >> "\${FAKE_COMMAND_LOG:?}"

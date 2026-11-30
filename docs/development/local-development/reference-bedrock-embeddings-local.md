@@ -20,7 +20,7 @@ the backend services:
 ```bash
 ./dev/initialize web
 ./dev/stop-services
-./dev/tmux
+./dev/servers
 ```
 
 `./dev/initialize` writes `ENVIRONMENT=development` into the worktree `.env`; Bedrock batch

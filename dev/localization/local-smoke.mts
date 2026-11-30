@@ -105,7 +105,10 @@ export async function findReadyLocalWorkerUrl(
 
 async function startLocalStack(): Promise<string> {
   requiredEnvironment('WORKER_PORT')
-  await execFileAsync('./dev/tmux', ['--no-attach'])
+  if (process.env.HERDR_ENV !== '1') {
+    throw new Error('The local smoke starts dev servers as herdr tabs; run it from a herdr pane')
+  }
+  await execFileAsync('./dev/servers')
   let backendRevision: string | undefined
   await waitFor(
     'localization backend',
@@ -122,7 +125,9 @@ async function startLocalStack(): Promise<string> {
   const currentCatalog = await loadCatalogDirectory(join(repoRoot, 'localization', 'catalog'))
   if (!backendRevision) throw new Error('Localization backend returned no catalog revision')
   if (backendRevision !== catalogRevision(currentCatalog.catalog)) {
-    throw new Error('Running backend localization catalog is stale; restart the managed tmux stack')
+    throw new Error(
+      'Running backend localization catalog is stale; restart the managed dev servers',
+    )
   }
   return backendRevision
 }
@@ -148,8 +153,8 @@ async function runBrowserSmoke(backendRevision: string): Promise<void> {
   const command = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
   const { stdout, stderr } = await execFileAsync(
     command,
-    ['exec', 'playwright', 'test', '--config', 'playwright/localization-tmux.config.mts'],
-    { env: { ...process.env, LOCALIZATION_TMUX_WORKER_URL: workerUrl } },
+    ['exec', 'playwright', 'test', '--config', 'playwright/localization-smoke.config.mts'],
+    { env: { ...process.env, LOCALIZATION_SMOKE_WORKER_URL: workerUrl } },
   )
   process.stdout.write(stdout)
   process.stderr.write(stderr)

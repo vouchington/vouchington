@@ -6,7 +6,7 @@
 
 Prerequisites:
 
-- Dev server running (`./dev/tmux`)
+- Dev server running (`./dev/servers`)
 - Test accounts for Facebook, X, GitHub, and LinkedIn
 - The provider credentials under test configured in `~/voucha.env`
 - Web uses the provider SDK/popup flow by default. To test the broker, enable the provider and client

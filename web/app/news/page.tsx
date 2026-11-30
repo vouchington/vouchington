@@ -24,7 +24,7 @@ export default async function NewsPage({
     description: 'Latest news from across the web on the topics you follow.',
     routeKey: 'news',
     includeTopics: true,
-    dataPw: 'localization-tmux-smoke-news-page',
+    dataPw: 'localization-smoke-news-page',
     headerActions: () => <AddSourceButton kind='news' />,
   })
 }

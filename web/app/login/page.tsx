@@ -58,7 +58,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       >
         <div
           className='text-center'
-          data-pw='localization-tmux-smoke-login-page'
+          data-pw='localization-smoke-login-page'
         >
           <VouchaLogo className='mx-auto mb-4 h-6 w-auto' />
           <h1

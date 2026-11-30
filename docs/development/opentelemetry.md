@@ -18,7 +18,7 @@ today are CloudWatch, not X-Ray; use
 2. Export `OTEL_ENABLED=1`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`,
    `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`, `OTEL_LOGS_EXPORTER=otlp`, and
    `OTEL_TRACES_SAMPLER=parentbased_always_on` (or put them in `~/voucha.env`), then restart
-   `./dev/tmux`. Its banner prints "OpenTelemetry: ENABLED".
+   `./dev/servers`. Its banner prints "OpenTelemetry: ENABLED".
 3. A web-to-API request should show as one connected trace if W3C trace-context propagation works.
 4. `./dev/otel-down` stops the stack. Unsetting `OTEL_ENABLED` makes all instrumentation a no-op.
 

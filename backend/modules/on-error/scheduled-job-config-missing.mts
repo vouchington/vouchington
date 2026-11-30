@@ -8,7 +8,7 @@ import { consoleContext } from './console-format.mts'
  * every tick.
  *
  * Expected in local development and other stacks that run the worker without the AWS resource
- * (./dev/tmux starts every worker, but local dev has no SES inbound bucket). In a deployed
+ * (./dev/servers starts every worker, but local dev has no SES inbound bucket). In a deployed
  * environment the same gap is a real misconfiguration, which is why the skip is reported rather
  * than silent: the warning below is the detector. Use this only for jobs that have no work without
  * the config; a job created by a real event (an email that arrived) should fail instead.

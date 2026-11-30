@@ -5,7 +5,7 @@ const LOCALIZATION_SSR_REVISION_DIAGNOSTIC = 'LOCALIZATION_SSR_REVISION_DIAGNOST
 const LOCALIZATION_SSR_DIAGNOSTIC_PATHS = ['/', '/login', '/news'] as const
 
 const NEXTJS_RESTART_HINT =
-  'restart the nextjs tmux window so SSR reloads the backend catalog revision'
+  'restart the nextjs dev server tab so SSR reloads the backend catalog revision'
 
 export function isLocalizationSsrRevisionDiagnosticEnabled(
   env: NodeJS.ProcessEnv = process.env,

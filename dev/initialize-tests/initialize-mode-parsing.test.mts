@@ -227,7 +227,7 @@ describe('initialize mode parsing', () => {
       expect((await readFile(join(cwd, '.initialized'), 'utf8')).trim()).toBe('monorepo')
     })
 
-    it('directs a preserved web worktree to tmux after a monorepo refresh', async () => {
+    it('directs a preserved web worktree to ./dev/servers after a monorepo refresh', async () => {
       const output = await runHelper({
         cwd: await makeWorktreeDir('feature-preserved-web-summary'),
         script: `PRESERVED_CAPABILITY=web; print_lower_mode_next_steps monorepo`,
@@ -235,7 +235,7 @@ describe('initialize mode parsing', () => {
 
       expect(output).toContain('Web capability remains available after this monorepo refresh')
       expect(output).toContain('source .env')
-      expect(output).toContain('Start services: ./dev/tmux')
+      expect(output).toContain('Start services: ./dev/servers')
       expect(output).not.toContain('./dev/initialize web')
     })
 
