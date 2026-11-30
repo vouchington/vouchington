@@ -56,7 +56,7 @@ describe('native localization CLI', () => {
     const enUsRows = [{ id: 'copy.common.save', value: 'Save — now' }]
     await expect(
       runNativeLocalizationCli(['--validate'], { manifest, catalogs, enUsRows }, true),
-    ).rejects.toThrow(/copy\.common\.save[\s\S]*voucha-brand/)
+    ).rejects.toThrow(/voucha-brand[\s\S]*copy\.common\.save/)
   })
 
   it('rejects generation without explicit output and consumer roots', async () => {

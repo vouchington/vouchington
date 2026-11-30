@@ -43,13 +43,13 @@ const WelcomeEmail: PreviewableEmailComponent<WelcomeEmailProps> = ({ userName, 
             <Text style={styles.paragraph}>{t('intro')}</Text>
 
             <Text style={styles.listItem}>
-              <strong>{t('bullet1Title')}</strong> — {t('bullet1Text')}
+              <strong>{t('bullet1Title')}</strong>: {t('bullet1Text')}
             </Text>
             <Text style={styles.listItem}>
-              <strong>{t('bullet2Title')}</strong> — {t('bullet2Text')}
+              <strong>{t('bullet2Title')}</strong>: {t('bullet2Text')}
             </Text>
             <Text style={styles.listItem}>
-              <strong>{t('bullet3Title')}</strong> — {t('bullet3Text')}
+              <strong>{t('bullet3Title')}</strong>: {t('bullet3Text')}
             </Text>
 
             <Section style={styles.buttonContainer}>

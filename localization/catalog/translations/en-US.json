@@ -232,7 +232,7 @@
 {"id":"copy.extracted.admin.adminReportRow.sourceUser_c72c579b","value":"Source user:"},
 {"id":"copy.extracted.admin.adminReportRow.suspectedBanEvasion_c9e82beb","value":"Suspected ban evasion"},
 {"id":"copy.extracted.admin.adminReportRow.system_6725e7bb","value":"System"},
-{"id":"copy.extracted.admin.adminReportRow.text_bda05058","value":"None"},
+{"id":"copy.extracted.admin.adminReportRow.text_bda05058","value":"N/A"},
 {"id":"copy.extracted.admin.adminReportRow.viewAiJudgementDetailsAction_9a18f800","value":"View AI judgement details: {action}"},
 {"id":"copy.extracted.admin.adminReportRow.viewBanEvasionFlagDetails_a639ac11","value":"View ban-evasion flag details"},
 {"id":"copy.extracted.admin.deletedUserPreservationHoldPanel.accountId_f2657bba","value":"Account ID"},

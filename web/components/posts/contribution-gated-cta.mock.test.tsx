@@ -53,7 +53,7 @@ describe('ContributionGatedCta', () => {
           actionNoun='start a discussion'
         />,
       )
-      expect(screen.getByText('Almost there — just a short wait')).toBeInTheDocument()
+      expect(screen.getByText('Almost there. Just a short wait')).toBeInTheDocument()
       const primaryBtn = screen.getByRole('link', { name: 'View plans' })
       expect(primaryBtn).toBeInTheDocument()
       expect(primaryBtn.getAttribute('href')).toBe('/plans')
@@ -173,7 +173,7 @@ describe('ContributionGatedCta', () => {
         />,
       )
 
-      expect(screen.getByText('Almost there — just a short wait')).toBeInTheDocument()
+      expect(screen.getByText('Almost there. Just a short wait')).toBeInTheDocument()
       expect(screen.queryByText(/current contribution limit/)).toBeNull()
     })
   })
