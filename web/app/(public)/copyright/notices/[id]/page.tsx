@@ -17,12 +17,12 @@ export default async function CopyrightNoticePage({ params }: { params: Promise<
   if (participant?.jurisdiction === 'eu_dsa') {
     return (
       <PageWithAside>
-        <main className='mx-auto w-full max-w-3xl py-8'>
+        <div className='max-w-3xl'>
           <CopyrightEuNoticeDetail
             notice={participant}
             uiLocale={uiLocale}
           />
-        </main>
+        </div>
       </PageWithAside>
     )
   }
@@ -31,7 +31,7 @@ export default async function CopyrightNoticePage({ params }: { params: Promise<
   // The participant read model carries the timeline for the viewer's role (staff: the full one).
   const visibleNotice = participant ? { ...notice, timeline: participant.timeline } : notice
   return (
-    <main className='mx-auto max-w-3xl py-8'>
+    <div className='max-w-3xl'>
       <CopyrightNoticeDetailView
         notice={visibleNotice}
         uiLocale={uiLocale}
@@ -45,6 +45,6 @@ export default async function CopyrightNoticePage({ params }: { params: Promise<
             : null
         }
       />
-    </main>
+    </div>
   )
 }

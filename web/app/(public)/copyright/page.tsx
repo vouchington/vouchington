@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { CopyrightStaffLinks } from '@/components/copyright/copyright-staff-links'
 import { createPageMetadata } from '@/lib/seo/metadata'
 import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createPageMetadata({
@@ -20,8 +21,8 @@ export default async function CopyrightPage() {
     // The EU intake link is shown only when availability is confirmed.
   }
   return (
-    <main className='mx-auto max-w-3xl space-y-6 py-8'>
-      <h1 className='text-3xl font-bold'>Copyright policy</h1>
+    <div className='max-w-3xl space-y-6'>
+      <AdminPageHeader title='Copyright policy' />
       <p>
         Voucha has a US copyright process for reports about hosted material. It is activation-gated.
         We will not represent that a designated agent or intake channel is active until the required
@@ -85,6 +86,6 @@ export default async function CopyrightPage() {
         )}
         <CopyrightStaffLinks />
       </div>
-    </main>
+    </div>
   )
 }

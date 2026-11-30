@@ -78,7 +78,7 @@ export default async function ListPage({
   const isOwner = currentUser?.id === list.owner_user_id
 
   return (
-    <main className='space-y-4'>
+    <div className='space-y-4'>
       <div className='flex items-start justify-between gap-4'>
         <div data-pw='list-header'>
           <div className='flex flex-wrap items-center gap-2'>
@@ -134,6 +134,6 @@ export default async function ListPage({
         listId={id}
         mediaType={mediaType}
       />
-    </main>
+    </div>
   )
 }

@@ -2,6 +2,7 @@ import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getCopyrightParticipantNoticeServer } from '@/lib/api/server/copyright-notices'
 import { CopyrightCounterNoticeForm } from '@/components/copyright/copyright-response-forms'
 import { notFound } from 'next/navigation'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
 export default async function CopyrightCounterNoticePage({
   params,
@@ -19,12 +20,12 @@ export default async function CopyrightCounterNoticePage({
   )
     notFound()
   return (
-    <main className='mx-auto max-w-2xl space-y-4 py-8'>
-      <h1 className='text-3xl font-bold'>Counter-notice</h1>
+    <div className='max-w-2xl space-y-4'>
+      <AdminPageHeader title='Counter-notice' />
       <CopyrightCounterNoticeForm
         noticeId={id}
         targetIds={notice.respondable_target_ids}
       />
-    </main>
+    </div>
   )
 }

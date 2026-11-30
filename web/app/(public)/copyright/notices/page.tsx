@@ -5,6 +5,7 @@ import { getCopyrightNotices } from '@/lib/api/server/copyright-notices'
 import { userHref } from '@/lib/links/entity-href'
 import Link from 'next/link'
 import { copyrightCaseLabel } from '@/components/copyright/copyright-case-label'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
 export default async function CopyrightNoticesPage({
   searchParams,
@@ -18,8 +19,8 @@ export default async function CopyrightNoticesPage({
     after: typeof after === 'string' ? after : undefined,
   })
   return (
-    <main className='mx-auto max-w-3xl space-y-5 py-8'>
-      <h1 className='text-3xl font-bold'>Accepted copyright notices</h1>
+    <div className='max-w-3xl space-y-5'>
+      <AdminPageHeader title='Accepted copyright notices' />
       <p className='text-muted-foreground'>
         Case records show a claimant&apos;s current public profile. They exclude private legal
         identity, correspondence, evidence, and agent analysis.
@@ -62,6 +63,6 @@ export default async function CopyrightNoticesPage({
           Load more accepted copyright notices
         </Link>
       )}
-    </main>
+    </div>
   )
 }

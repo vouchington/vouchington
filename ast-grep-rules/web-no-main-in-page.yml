@@ -1,0 +1,34 @@
+id: web-no-main-in-page
+language: Tsx
+severity: error
+message: 'The app shell already renders <main id="main-content">. A page that renders its own <main> nests one inside the other and centres a narrow column that does not line up with other pages. Return the page content directly: use Breadcrumbs, AdminPageHeader and PageWithAside, as /reports does.'
+files:
+  - 'web/app/**/page.tsx'
+ignores:
+  - '**/*.test.tsx'
+  - '**/*.stories.tsx'
+rule:
+  any:
+    - pattern: '<main $$$>$$$</main>'
+    - pattern: '<main $$$>'
+    - pattern: '<main $$$ATTRS />'
+    - pattern: '<main>$$$</main>'
+examples:
+  - code: "<main className='mx-auto max-w-3xl py-8'>Content</main>"
+    isValid: false
+    file: 'web/app/(public)/copyright/page.tsx'
+  - code: '<main>Content</main>'
+    isValid: false
+    file: 'web/app/example/page.tsx'
+  - code: '<main />'
+    isValid: false
+    file: 'web/app/example/page.tsx'
+  - code: "<div className='space-y-4'>Content</div>"
+    isValid: true
+    file: 'web/app/(public)/copyright/page.tsx'
+  - code: "<main className='mx-auto'>Content</main>"
+    isValid: true
+    file: 'web/app/layout.tsx'
+  - code: "<main className='mx-auto'>Content</main>"
+    isValid: true
+    file: 'web/app/example/page.test.tsx'

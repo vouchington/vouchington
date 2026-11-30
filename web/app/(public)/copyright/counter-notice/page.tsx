@@ -1,9 +1,10 @@
 import Link from 'next/link'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
 export default function CounterNoticePage() {
   return (
-    <main className='mx-auto max-w-3xl space-y-4 py-8'>
-      <h1 className='text-3xl font-bold'>Counter-notice and restoration</h1>
+    <div className='max-w-3xl space-y-4'>
+      <AdminPageHeader title='Counter-notice and restoration' />
       <p>
         If your hosted material was removed by mistake or misidentification, you may submit a
         statutory counter-notice after the program is active. It requires your contact information,
@@ -27,6 +28,6 @@ export default function CounterNoticePage() {
       >
         Copyright policy
       </Link>
-    </main>
+    </div>
   )
 }

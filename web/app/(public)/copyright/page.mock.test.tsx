@@ -73,7 +73,8 @@ import DesignatedAgentPage from './designated-agent/page'
 import RepeatInfringerPolicyPage from './repeat-infringer-policy/page'
 import CopyrightNoticesLayout from './notices/layout'
 import CopyrightNoticesPage from './notices/page'
-import NewCopyrightNoticePage from './notices/new/page'
+import NewCopyrightNoticePage, { metadata as newNoticeMetadata } from './notices/new/page'
+import { metadata as newEuNoticeMetadata } from './eu-notices/new/page'
 import CopyrightNoticePage from './notices/[id]/page'
 import CopyrightAppealPage from './notices/[id]/appeal/page'
 import CopyrightCounterNoticePage from './notices/[id]/counter-notice/page'
@@ -204,6 +205,27 @@ describe('copyright pages', () => {
       expect(await generateReviewQueueMetadata()).toEqual({})
       expect(await generateEmailReviewMetadata()).toEqual({})
     }
+  })
+
+  it('titles the notice filing pages', () => {
+    expect(newNoticeMetadata).toMatchObject({ title: 'Copyright notice' })
+    expect(newEuNoticeMetadata).toMatchObject({ title: 'EU copyright notice' })
+  })
+
+  it('renders staff pages with breadcrumbs and no nested main landmark', async () => {
+    mockReviewQueue.mockResolvedValue({
+      copyright_notices: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
+    mockUser.mockResolvedValue({ roles: ['administrator'] } as never)
+    mockAvailability.mockResolvedValue(makeCopyrightJurisdictionAvailability(true))
+    render(await CopyrightReviewQueuePage())
+    expect(
+      screen.getByText('Copyright review queue', { selector: '[aria-current="page"]' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Copyright review queue' })).toBeVisible()
+    render(await NewCopyrightNoticePage())
+    expect(screen.queryByRole('main')).toBeNull()
   })
 
   it('loads a public notice and poster response routes', async () => {
