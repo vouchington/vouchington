@@ -21,57 +21,66 @@ export async function recoverMissingDecisionAssessments(
     'Invalid decision assessment cursor',
   )
   await using transaction = await beginTransaction()
+  // LATERAL LIMIT 1 guarantees at most one match per submission per arm and preserves the ID walk.
+  // Group the merged rows in ID order to avoid a priority sort. An approved email receipt always
+  // has a reviewer, so its reviewer takes precedence when both arms match.
   const candidateQuery = sql`/* recoverMissingCopyrightDecisionAssessments */
-    WITH candidate_page AS (
-      SELECT DISTINCT ON (submission_id)
-        submission_id, copyright_notice_id, assessed_by_id, screening_id
-      FROM (
-        (
-          SELECT DISTINCT ON (submission.id)
-            submission.id AS submission_id, submission.copyright_notice_id,
-            review.reviewed_by_id AS assessed_by_id, NULL::uuid AS screening_id, 1 AS priority
-          FROM copyright_notice_form_intake_reviews review
-          JOIN copyright_notice_form_intakes intake
-            ON intake.id = review.copyright_notice_form_intake_id
-          JOIN copyright_notice_submissions submission
-            ON submission.id = intake.copyright_notice_submission_id
-          WHERE review.is_accepted
-            AND submission.current_assessment_identity_id IS NULL
-            AND (${afterId}::uuid IS NULL OR submission.id > ${afterId}::uuid)`
+    SELECT submission_id AS id, any_value(copyright_notice_id) AS copyright_notice_id,
+      COALESCE(
+        any_value(assessed_by_id) FILTER (WHERE is_email),
+        any_value(assessed_by_id) FILTER (WHERE NOT is_email)
+      ) AS assessed_by_id,
+      NULL::uuid AS screening_id
+    FROM (
+      (
+        SELECT submission.id AS submission_id, submission.copyright_notice_id,
+          matched.reviewed_by_id AS assessed_by_id, false AS is_email
+        FROM copyright_notice_submissions submission
+        CROSS JOIN LATERAL (
+          SELECT review.reviewed_by_id
+          FROM copyright_notice_form_intakes intake
+          JOIN copyright_notice_form_intake_reviews review
+            ON review.copyright_notice_form_intake_id = intake.id
+          WHERE intake.copyright_notice_submission_id = submission.id
+            AND review.is_accepted
+          LIMIT 1
+        ) matched
+        WHERE submission.current_assessment_identity_id IS NULL`
+  if (afterId !== null) candidateQuery.append(sql` AND submission.id > ${afterId}::uuid`)
   if (options.ids !== undefined)
     candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
   candidateQuery.append(sql`
-          ORDER BY submission.id ASC, review.id ASC
-          LIMIT ${limit + 1}
-        )
-        UNION ALL
-        (
-          SELECT DISTINCT ON (submission.id)
-            submission.id AS submission_id, submission.copyright_notice_id,
-            receipt.reviewed_by_id AS assessed_by_id, NULL::uuid AS screening_id, 2 AS priority
-          FROM copyright_notice_email_intake_receipts receipt
-          JOIN copyright_notice_email_intake_notice_links link
-            ON link.copyright_notice_email_intake_id = receipt.id AND link.link_kind = 'initial'
-          JOIN copyright_notice_submissions submission
-            ON submission.copyright_notice_id = link.copyright_notice_id
-            AND submission.kind = 'notice'
-          WHERE receipt.review_decision = 'approved'
-            AND submission.current_assessment_identity_id IS NULL
-            AND (${afterId}::uuid IS NULL OR submission.id > ${afterId}::uuid)`)
+        ORDER BY submission.id ASC
+        LIMIT ${limit + 1}
+      )
+      UNION ALL
+      (
+        SELECT submission.id AS submission_id, submission.copyright_notice_id,
+          matched.reviewed_by_id AS assessed_by_id, true AS is_email
+        FROM copyright_notice_submissions submission
+        CROSS JOIN LATERAL (
+          SELECT receipt.reviewed_by_id
+          FROM copyright_notice_email_intake_notice_links link
+          JOIN copyright_notice_email_intake_receipts receipt
+            ON receipt.id = link.copyright_notice_email_intake_id
+          WHERE link.copyright_notice_id = submission.copyright_notice_id
+            AND link.link_kind = 'initial'
+            AND receipt.review_decision = 'approved'
+          LIMIT 1
+        ) matched
+        WHERE submission.kind = 'notice'
+          AND submission.current_assessment_identity_id IS NULL`)
+  if (afterId !== null) candidateQuery.append(sql` AND submission.id > ${afterId}::uuid`)
   if (options.ids !== undefined)
     candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
   candidateQuery.append(sql`
-          ORDER BY submission.id ASC, receipt.id ASC
-          LIMIT ${limit + 1}
-        )
-      ) durable_decisions
-      ORDER BY submission_id, priority DESC
-      LIMIT ${limit + 1}
-    )
-    SELECT candidate.submission_id AS id, candidate.copyright_notice_id, candidate.assessed_by_id,
-      candidate.screening_id
-    FROM candidate_page candidate
-    ORDER BY candidate.submission_id LIMIT ${limit + 1}
+        ORDER BY submission.id ASC
+        LIMIT ${limit + 1}
+      )
+    ) durable_decisions
+    GROUP BY submission_id
+    ORDER BY submission_id
+    LIMIT ${limit + 1}
   `)
   const { rows } = await transaction<{
     id: string

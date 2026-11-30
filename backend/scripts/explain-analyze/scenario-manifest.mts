@@ -157,4 +157,8 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'copyright-agent-dispatch-form-effect-continuation',
   'copyright-unlinked-reply-edges-at-cap',
   'copyright-unlinked-ancestor-edges-at-cap',
+  'copyright-late-hold-restrictions-at-cap',
+  'copyright-decision-assessment-recovery-first',
+  'copyright-decision-assessment-recovery-continuation',
+  'copyright-decision-assessment-recovery-email-tail',
 ] as const
