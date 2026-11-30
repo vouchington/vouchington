@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { acquireTestFutureDateWindow } from './future-date-window.mts'
+import { acquireTestFutureDateWindow } from '@voucha/test-helpers'
 
 describe('acquireTestFutureDateWindow', () => {
   it('hands concurrent callers disjoint windows that cover a 30-day read', async () => {
