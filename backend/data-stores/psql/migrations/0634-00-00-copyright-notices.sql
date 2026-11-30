@@ -206,6 +206,10 @@ CREATE TABLE copyright_notice_submissions (
   )
 );
 
+CREATE INDEX idx_copyright_notice_submissions__unassessed
+  ON copyright_notice_submissions (id)
+  WHERE current_assessment_identity_id IS NULL;
+
 ALTER TABLE copyright_restrictions
   ADD CONSTRAINT fk_copyright_restrictions__filing_submission_notice
   FOREIGN KEY (copyright_notice_id, copyright_notice_submission_id)

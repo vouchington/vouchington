@@ -42633,6 +42633,26 @@
           "ready": true,
           "unique": false,
           "valid": true
+        },
+        "idx_copyright_notice_submissions__unassessed": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_submissions__unassessed ON public.copyright_notice_submissions USING btree (id) WHERE (current_assessment_identity_id IS NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(current_assessment_identity_id IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
         }
       },
       "partition": null,
