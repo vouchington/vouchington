@@ -12,6 +12,10 @@ const COHORT_SIZE = 1_000
 const PAGE_SIZE = 10
 const OTHER_DISPUTE_COUNT = 30
 const RELATION = 'review_dispute_resolution_runs'
+const LIFECYCLE_HISTORY = 'review_dispute_lifecycle_changes'
+const LATEST_EVENT_LOOKUP = {
+  [LIFECYCLE_HISTORY]: 'The latest retained event is sought by dispute ID across event-ID ranges.',
+}
 
 /** Old terminal dispute runs page by id; a page must not walk the whole old cohort. */
 export async function runReviewDisputeRetentionScenario(): Promise<void> {
@@ -105,10 +109,10 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
   )
   const scenario = 'review-dispute-current-lifecycle-change'
   registerScenarioContract(scenario, {
+    crossPartition: LATEST_EVENT_LOOKUP,
     expectations: [
-      { kind: 'singleLeaf', parent: 'review_dispute_lifecycle_changes', key: 'id' },
-      { kind: 'noSeqScan', relation: 'review_dispute_lifecycle_changes' },
-      { kind: 'maxProcessedRows', relation: 'review_dispute_lifecycle_changes', max: 1 },
+      { kind: 'noSeqScan', relation: LIFECYCLE_HISTORY },
+      { kind: 'maxProcessedRows', relation: LIFECYCLE_HISTORY, max: 1 },
     ],
   })
   await runAndCapture(
@@ -122,12 +126,12 @@ async function captureDisputeLifecycleRead(disputeId: string): Promise<void> {
   )
   const listScenario = 'review-dispute-post-lifecycle-changes'
   registerScenarioContract(listScenario, {
+    crossPartition: LATEST_EVENT_LOOKUP,
     expectations: [
-      { kind: 'singleLeaf', parent: 'review_dispute_lifecycle_changes', key: 'id' },
-      { kind: 'noSeqScan', relation: 'review_dispute_lifecycle_changes' },
+      { kind: 'noSeqScan', relation: LIFECYCLE_HISTORY },
       {
         kind: 'maxProcessedRows',
-        relation: 'review_dispute_lifecycle_changes',
+        relation: LIFECYCLE_HISTORY,
         max: OTHER_DISPUTE_COUNT + 1,
       },
     ],

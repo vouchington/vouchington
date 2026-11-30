@@ -76,40 +76,34 @@ async function insertReviewDispute(
   const canDispute = await currentUserCanDisputeReviewsOfTopic(currentUser, topicId)
   assert(canDispute, 403, 'You must have a verified claim on this topic to file a dispute')
 
-  // Seed the token on the new dispute so its first audit event needs no parent update.
   const { rows } = await query<{ id: string; inserted: boolean }>(sql`/* createReviewDispute */
     WITH upserted AS (
       INSERT INTO review_disputes (
-        post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text,
-        lifecycle_revision_token
+        post_id, topic_id, disputed_rating, disputant_user_id, reason, claim_text
       )
       SELECT
-        post.id, rating.topic_id, rating.rating, ${currentUser.id}, ${input.reason},
-        ${input.claimText}, uuidv7()
+        post.id, rating.topic_id, rating.rating, ${currentUser.id}, ${input.reason}, ${input.claimText}
       FROM posts post
       JOIN post_review_topic_ratings rating ON rating.post_id = post.id
       WHERE post.id = ${input.postId}
         AND post.post_type = 'review'
         AND post.deleted_at IS NULL
         AND rating.topic_id = ${topicId}
-      LIMIT 1
       ON CONFLICT (disputant_user_id, post_id, topic_id)
       WHERE resolved_at IS NULL
       DO UPDATE SET
         reason = EXCLUDED.reason,
         claim_text = EXCLUDED.claim_text
-      RETURNING id, lifecycle_revision_token, (xmax = 0) AS inserted
+      RETURNING id, (xmax = 0) AS inserted
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
-        id,
         review_dispute_id,
         change_type,
         changed_by_id,
         metadata
       )
       SELECT
-        upserted.lifecycle_revision_token,
         upserted.id,
         'create',
         ${currentUser.id},

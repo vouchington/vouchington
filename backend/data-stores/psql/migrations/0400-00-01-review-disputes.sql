@@ -77,8 +77,6 @@ CREATE TABLE IF NOT EXISTS review_disputes (
   -- guardrails-disable-next-line uuid-must-be-key
   resolved_by_id uuid REFERENCES users (id) ON DELETE SET NULL,
   resolution_action review_dispute_actions,
-  -- guardrails-disable-next-line uuid-must-be-key
-  lifecycle_revision_token uuid,
 
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -157,27 +155,6 @@ CREATE TABLE IF NOT EXISTS review_dispute_lifecycle_changes_default
 
 CREATE INDEX IF NOT EXISTS idx_review_dispute_lifecycle_changes__dispute_created
   ON review_dispute_lifecycle_changes (review_dispute_id, id DESC);
-
-CREATE FUNCTION fn_project_review_dispute_lifecycle_revision()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
-BEGIN
-  UPDATE review_disputes AS dispute
-  SET lifecycle_revision_token = newest.id
-  FROM (
-    SELECT DISTINCT ON (review_dispute_id) review_dispute_id, id
-    FROM new_dispute_changes
-    ORDER BY review_dispute_id, id DESC
-  ) AS newest
-  WHERE dispute.id = newest.review_dispute_id
-    AND (dispute.lifecycle_revision_token IS NULL OR dispute.lifecycle_revision_token < newest.id);
-  RETURN NULL;
-END;
-$$;
-COMMENT ON FUNCTION fn_project_review_dispute_lifecycle_revision() IS 'Publishes the newest appended event token on each dispute in the same transaction.';
-CREATE TRIGGER trigger_project_review_dispute_lifecycle_revision
-  AFTER INSERT ON review_dispute_lifecycle_changes
-  REFERENCING NEW TABLE AS new_dispute_changes
-  FOR EACH STATEMENT EXECUTE FUNCTION fn_project_review_dispute_lifecycle_revision();
 
 -- One row per admitted AI draft request. The row id is the request identity; the partial unique
 -- index admits one active run per dispute, so duplicate admissions read the existing run.
@@ -274,7 +251,6 @@ COMMENT ON COLUMN review_disputes.topic_id IS 'The topic the disputed review rat
 COMMENT ON COLUMN review_disputes.disputed_rating IS 'Immutable snapshot of the topic rating when the dispute was filed.';
 COMMENT ON COLUMN review_disputes.disputant_user_id IS 'The verified topic claimant who filed the dispute.';
 COMMENT ON COLUMN review_disputes.post_author_user_id IS 'Retained post author at filing, used for legal preservation after the post is reassigned.';
-COMMENT ON COLUMN review_disputes.lifecycle_revision_token IS 'Latest appended event token for the optional staff audit link. It deliberately has no foreign key so an audit partition can retire independently.';
 COMMENT ON COLUMN review_disputes.reason IS 'Legal-angle reason for the dispute.';
 COMMENT ON COLUMN review_disputes.claim_text IS 'The disputant''s explanation of their claim.';
 COMMENT ON COLUMN review_disputes.recommended_action IS 'AI-recommended action (set by the dispute-resolution agent).';

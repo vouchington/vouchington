@@ -37,5 +37,4 @@ _none_
 **Triggers:**
 
 - `trigger_ensure_review_dispute_lifecycle_changes_actor`: `CREATE TRIGGER trigger_ensure_review_dispute_lifecycle_changes_actor BEFORE INSERT ON public.review_dispute_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_ensure_retained_actor_identity('changed_by_id')`
-- `trigger_project_review_dispute_lifecycle_revision`: `CREATE TRIGGER trigger_project_review_dispute_lifecycle_revision AFTER INSERT ON public.review_dispute_lifecycle_changes REFERENCING NEW TABLE AS new_dispute_changes FOR EACH STATEMENT EXECUTE FUNCTION fn_project_review_dispute_lifecycle_revision()`
 - `trigger_review_dispute_lifecycle_changes_append_only`: `CREATE TRIGGER trigger_review_dispute_lifecycle_changes_append_only BEFORE DELETE OR UPDATE ON public.review_dispute_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()`
