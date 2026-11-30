@@ -10,6 +10,8 @@ import {
   insertTestTopic,
   createRandomString,
 } from '@voucha/test-helpers'
+import { acquirePlatformStatsRefreshReservation } from '@voucha/test-helpers/platform-stats-refresh-reservation'
+import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { searchCommunities } from '../search.mts'
 import type { PrivateUser } from '@services/users/types'
 
@@ -88,6 +90,7 @@ describe('search (sort)', () => {
           ),
         )
 
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const result = await searchCommunities({
           sort: 'members',
           limit: 100,
@@ -106,11 +109,21 @@ describe('search (sort)', () => {
         }
 
         const remainingMember = await createTestUser()
-        await insertTestCommunityMember({
-          communityId: communityFew.id,
-          userId: remainingMember!.id,
-        })
-        await Promise.all(members.map(m => removeTestCommunityMember(communityMany.id, m!.id)))
+        const reservation = await acquirePlatformStatsRefreshReservation()
+        try {
+          await insertTestCommunityMember({
+            communityId: communityFew.id,
+            userId: remainingMember!.id,
+          })
+          await Promise.all(members.map(m => removeTestCommunityMember(communityMany.id, m!.id)))
+          const stalePage = await searchCommunities({ sort: 'members', limit: 100, search: rand })
+          expect(stalePage.results.map(row => row.id)).toEqual(ids)
+          expect(stalePage.community_metrics[communityMany.id]!.member_count).toBe(members.length)
+        } finally {
+          await reservation.release()
+        }
+
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const afterRemoval = await searchCommunities({ sort: 'members', limit: 100, search: rand })
         const reorderedIds = afterRemoval.results.map(r => r.id)
         expect(reorderedIds.indexOf(communityFew.id)).toBeLessThan(
@@ -120,12 +133,13 @@ describe('search (sort)', () => {
         expect(afterRemoval.community_metrics![communityMany.id]!.member_count).toBe(0)
       })
 
-      it('paginates using score cursor', async () => {
+      it('paginates from a positive snapshot rank to a newly created community', async () => {
         const rand = createRandomString(8)
-        const [c1, c2] = await Promise.all([
-          insertTestCommunity({ createdById: user.id, name: `${rand} One`, slug: `${rand}-one` }),
-          insertTestCommunity({ createdById: user.id, name: `${rand} Two`, slug: `${rand}-two` }),
-        ])
+        const c1 = await insertTestCommunity({
+          createdById: user.id,
+          name: `${rand} One`,
+          slug: `${rand}-one`,
+        })
 
         // Give c1 more members
         const extraMembers = await Promise.all(Array.from({ length: 3 }, () => createTestUser()))
@@ -133,19 +147,30 @@ describe('search (sort)', () => {
           extraMembers.map(m => insertTestCommunityMember({ communityId: c1.id, userId: m!.id })),
         )
 
-        const page1 = await searchCommunities({ sort: 'members', limit: 1, search: rand })
-        expect(page1.results.length).toBe(1)
-        expect(page1.results[0]!.id).toBe(c1.id)
-        expect(page1.page_info.has_next_page).toBe(true)
+        await refreshMaterializedViewForTest('mv_community_search_counts')
+        const reservation = await acquirePlatformStatsRefreshReservation()
+        try {
+          const c2 = await insertTestCommunity({
+            createdById: user.id,
+            name: `${rand} Two`,
+            slug: `${rand}-two`,
+          })
+          const page1 = await searchCommunities({ sort: 'members', limit: 1, search: rand })
+          expect(page1.results.map(row => row.id)).toEqual([c1.id])
+          expect(page1.page_info.has_next_page).toBe(true)
 
-        const page2 = await searchCommunities({
-          sort: 'members',
-          limit: 1,
-          after: page1.page_info.end_cursor!,
-          search: rand,
-        })
-        expect(page2.results.length).toBe(1)
-        expect(page2.results[0]!.id).toBe(c2.id)
+          const page2 = await searchCommunities({
+            sort: 'members',
+            limit: 1,
+            after: page1.page_info.end_cursor!,
+            search: rand,
+          })
+          expect(page2.results.map(row => row.id)).toEqual([c2.id])
+          expect(page2.community_metrics[c2.id]!.member_count).toBe(0)
+          expect(page2.page_info.has_next_page).toBe(false)
+        } finally {
+          await reservation.release()
+        }
       })
     })
 
@@ -173,6 +198,7 @@ describe('search (sort)', () => {
           insertTestProxyMuteCommunity(subscribers[3]!.id, communityMany.id),
         ])
 
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const result = await searchCommunities({
           sort: 'virtual_subscriptions',
           limit: 100,
@@ -221,6 +247,7 @@ describe('search (sort)', () => {
           insertTestCommunityMember({ communityId: bare.id, userId: member.id }),
         ])
 
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const ids = (
           await searchCommunities({
             currentUser: member,

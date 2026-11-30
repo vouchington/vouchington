@@ -3564,6 +3564,45 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Refresh mv_community_search_counts materialized view (every five minutes)",
+        "id": "refresh-community-search-counts",
+        "kind": "scheduled-jobs",
+        "schedule": "1,6,11,16,21,26,31,36,41,46,51,56 * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "psql",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "1,6,11,16,21,26,31,36,41,46,51,56 * * * *",
+    },
+    "schedulerId": "refresh-community-search-counts",
+    "template": {
+      "data": {
+        "viewName": "mv_community_search_counts",
+      },
+      "name": "refreshMaterializedView",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "mv_refresh",
+        },
+        "priority": 10,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Refresh mv_trending_topics materialized view (every five minutes)",
         "id": "refresh-trending-topics",
         "kind": "scheduled-jobs",
@@ -4279,6 +4318,14 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",
     "schedule": "4,9,14,19,24,29,34,39,44,49,54,59 * * * *",
+    "triggerName": "trigger",
+  },
+  {
+    "description": "Refresh mv_community_search_counts materialized view (every five minutes)",
+    "id": "refresh-community-search-counts",
+    "job_name": "refreshMaterializedView",
+    "queue_name": "psql",
+    "schedule": "1,6,11,16,21,26,31,36,41,46,51,56 * * * *",
     "triggerName": "trigger",
   },
   {

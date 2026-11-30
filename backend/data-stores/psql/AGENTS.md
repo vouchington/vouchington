@@ -36,10 +36,9 @@
   `votes_score_net`; the one formula-input exception is
   [crawl priority](views/2026-05-07-rss-feed-crawl-inputs.sql).
 - Large tally recomputes follow the [elections queue timing](../../../docs/overview/architecture/queues/README.md).
-- Materialized views: defining query bounded by an indexed id range or window, a unique key index,
-  a ranking index matching the read order, and an
+- Materialized views require a unique key index, a ranking index matching the read order, and an
   [explain-analyze scenario](../../../docs/development/postgresql/explain-analyze/README.md)
-  (explained from `pg_get_viewdef`). The all-time referral-program link-count ranking is the
-  approved full-history exception
-  ([decision](https://github.com/vouchington/vouchington/issues/5220#issuecomment-6735267852)):
-  it may lag one refresh and live program and topic eligibility is joined at read time.
+  from `pg_get_viewdef`. Bound windowed views by an indexed ID range or time window. A ranking
+  by an all-time count may aggregate whole tables on a scheduled concurrent refresh. The schedule
+  bounds how often that aggregation runs. Read the snapshot by key or through its ranking index
+  and join current eligibility from base tables.

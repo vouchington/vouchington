@@ -9,6 +9,17 @@ import { runRssDispatchScenarios } from './rss-dispatch-scenarios.mts'
 const SEEDED_TOPIC_ROW_BOUND = Math.ceil(
   Math.max(TOPIC_SEED_COUNT, RSS_FEED_WEEKLY_PROXY_LISTED_TOPIC_COUNT) * 1.2,
 )
+const COMMUNITY_SEARCH_REFRESH_ROWS = {
+  communities: 23_646,
+  community_members: 43_350,
+  relation__user__proxy_follow__community: 40_101,
+  relation__user__proxy_mute__community: 100,
+  community_list_topics: 10_401,
+  community_list_rss_feeds: 10_052,
+  community_list_posts: 8_435,
+  community_list_url_hostnames: 400,
+  community_list_urls: 0,
+} as const
 
 export async function runMaterializedViewRefreshScenarios(): Promise<void> {
   registerMaterializedViewContracts()
@@ -90,6 +101,15 @@ function registerMaterializedViewContracts(): void {
   registerScenarioContract('mv-trending-communities-refresh', {
     expectations: [{ kind: 'maxProcessedRows', relation: 'community_post_reviews', max: 200000 }],
     crossPartition: { posts: 'The post id window defines the rolling trend window.' },
+  })
+  // Both modes read each source once, including rows from the development seed.
+  registerScenarioContract('mv-community-search-counts-refresh', {
+    seededRows: COMMUNITY_SEARCH_REFRESH_ROWS,
+    expectations: Object.entries(COMMUNITY_SEARCH_REFRESH_ROWS).map(([relation, max]) => ({
+      kind: 'maxProcessedRows' as const,
+      relation,
+      max,
+    })),
   })
   const TREND_WINDOW = 'The relation id window defines the rolling trend window.'
   registerScenarioContract('mv-trending-topics-refresh', {

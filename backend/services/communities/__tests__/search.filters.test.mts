@@ -10,6 +10,8 @@ import {
   createRandomString,
 } from '@voucha/test-helpers'
 import { searchCommunities } from '../search.mts'
+import { acquirePlatformStatsRefreshReservation } from '@voucha/test-helpers/platform-stats-refresh-reservation'
+import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import type { PrivateUser } from '@services/users/types'
 
 describe('search (filters)', () => {
@@ -132,6 +134,7 @@ describe('search (filters)', () => {
         expect(ids).toContain(withItems.id)
         expect(ids).not.toContain(withoutItems.id)
 
+        await refreshMaterializedViewForTest('mv_community_search_counts')
         const ranked = await searchCommunities({
           hasListItems: true,
           sort: 'virtual_subscriptions',
@@ -141,9 +144,16 @@ describe('search (filters)', () => {
         expect(rankedIds).toContain(withItems.id)
         expect(rankedIds).not.toContain(withoutItems.id)
 
-        await removeTestCommunityListItem(item)
-        const afterRemoval = await searchCommunities({ hasListItems: true, search: rand })
-        expect(afterRemoval.results.map(community => community.id)).not.toContain(withItems.id)
+        const reservation = await acquirePlatformStatsRefreshReservation()
+        try {
+          await removeTestCommunityListItem(item)
+          for (const sort of ['name', 'virtual_subscriptions'] as const) {
+            const afterRemoval = await searchCommunities({ hasListItems: true, search: rand, sort })
+            expect(afterRemoval.results.map(community => community.id)).not.toContain(withItems.id)
+          }
+        } finally {
+          await reservation.release()
+        }
       })
     })
 

@@ -51,6 +51,8 @@ export async function seedPlaywrightTestData() {
     }
     // Seeded topic tags feed the trending-topics aside, which reads this view.
     await refreshMaterializedViewForTest('mv_trending_topics')
+    // Include the backdated community fixture in the ranking snapshot.
+    await refreshMaterializedViewForTest('mv_community_search_counts')
     /* v8 ignore next */
     const testUserId = '019f0000-0000-7000-8000-000000000000'
     /* v8 ignore next */

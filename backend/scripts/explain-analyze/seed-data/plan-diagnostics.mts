@@ -6,7 +6,7 @@ export async function printPlanDiagnostics(vacuumTargets: readonly string[]): Pr
     'posts__default',
     ...vacuumTargets,
     'idx_communities__search',
-    'idx_community_search_counts__listed_virtual_subscriptions',
+    'idx_mv_community_search_counts__listed_virtual_subscriptions',
     'idx_community_members__unique',
     'idx_comm_post_reviews__approved_visible',
     'relation__post__category__topic__default',

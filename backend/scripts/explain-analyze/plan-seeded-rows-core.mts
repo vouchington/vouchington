@@ -61,7 +61,7 @@ export const CORE_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>> = {
   user_list_posts: 1_080,
   oauth_authorizations: 3,
   communities: 21_261 + 1 + prompt.COMMUNITY_AGENT_PROMPT_NOISE_COMMUNITIES,
-  community_search_counts: 21_261,
+  mv_community_search_counts: 21_261,
   community_list_topics: 1 + rss.RSS_FEED_WEEKLY_PROXY_LISTED_TOPIC_COUNT,
   community_members:
     13_199 +

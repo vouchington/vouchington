@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import {
   createTestUser,
   completeTestMediaDeliveryRecord,
@@ -139,6 +139,7 @@ describe('communities', () => {
           name: `${random} MetricsTest`,
           slug: `metrics-test-${random}`,
         })
+        await refreshMaterializedViewForTest('mv_community_search_counts')
 
         const request = createRequest()
         const response = await request

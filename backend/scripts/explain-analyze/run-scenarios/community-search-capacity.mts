@@ -1,5 +1,6 @@
 import { deepStrictEqual, equal } from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
+import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { searchCommunities } from '../run-services.mts'
 import { seedUuid } from '../seed-data/common.mts'
@@ -16,6 +17,14 @@ export async function runCommunitySearchCapacityScenario(): Promise<void> {
     .slice(1, PAGE_SIZE + 1)
     .map(suffix => seedUuid(Number(suffix), '22'))
   const after = encodeCursor({ name: 'Explain Membership Cap 0', id: seedUuid(0, '22') })
+
+  registerScenarioContract('community-search-at-cap', {
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_mv_community_search_counts__community_id'] },
+      { kind: 'noSeqScan', relation: 'mv_community_search_counts' },
+      { kind: 'maxProcessedRows', relation: 'mv_community_search_counts', max: PAGE_SIZE + 1 },
+    ],
+  })
 
   await runAndCapture(
     'community-search-at-cap',

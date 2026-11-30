@@ -18,6 +18,7 @@ import {
   insertDigestPostTypeFixtures,
 } from '@voucha/test-helpers/community-activity-digest-fixtures'
 import { withTestDigestClock } from '@voucha/test-helpers/community-activity-digest-clock'
+import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { getCommunityActivityDigestDispatchData } from '@queues/notifications/enqueues/community-activity-digest'
 import { deleteNotification } from './mutations.mts'
 import { listNotifications } from './list.mts'
@@ -79,6 +80,7 @@ describe('community activity digest', () => {
         role: 'owner',
         createdAt: new Date(start.getTime() - 86_400_000),
       })
+      await refreshMaterializedViewForTest('mv_community_search_counts')
 
       const result = await runDigestBatchForUser(
         owner.id,

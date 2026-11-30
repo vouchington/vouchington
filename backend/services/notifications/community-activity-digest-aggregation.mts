@@ -62,8 +62,11 @@ export async function aggregateCommunityActivityDigestBatch(input: {
       WHERE p.id >= ${input.windowStartId} AND p.id < ${input.windowEndId}
         AND p.deleted_at IS NULL AND u.deleted_at IS NULL GROUP BY p.community_id
     ), total_members AS (
-      SELECT csc.community_id, csc.member_count AS value FROM community_search_counts csc
-      JOIN community_ids c ON c.community_id = csc.community_id
+      SELECT c.community_id, counts.member_count AS value FROM community_ids c
+      CROSS JOIN LATERAL (
+        SELECT member_count FROM mv_community_search_counts
+        WHERE community_id = c.community_id LIMIT 1
+      ) counts
     ), pending_reviews AS (
       SELECT r.community_id, count(*)::int AS pending
       FROM community_post_reviews r JOIN posts p ON p.id = r.post_id AND p.deleted_at IS NULL

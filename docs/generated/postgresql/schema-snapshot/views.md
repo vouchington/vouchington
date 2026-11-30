@@ -2,6 +2,66 @@
 
 [Schema index](README.md).
 
+## `mv_community_search_counts` (materialized)
+
+Scheduled all-time community search counts and ranks. Readers apply current community eligibility.
+
+```sql
+ WITH members AS (
+         SELECT community_members.community_id,
+            (count(*))::integer AS member_count
+           FROM community_members
+          WHERE (community_members.removed_at IS NULL)
+          GROUP BY community_members.community_id
+        ), proxy_follows AS (
+         SELECT relation__user__proxy_follow__community.object_id AS community_id,
+            (count(*))::integer AS proxy_follow_count
+           FROM relation__user__proxy_follow__community
+          WHERE (relation__user__proxy_follow__community.deleted_at IS NULL)
+          GROUP BY relation__user__proxy_follow__community.object_id
+        ), proxy_mutes AS (
+         SELECT relation__user__proxy_mute__community.object_id AS community_id,
+            (count(*))::integer AS proxy_mute_count
+           FROM relation__user__proxy_mute__community
+          WHERE (relation__user__proxy_mute__community.deleted_at IS NULL)
+          GROUP BY relation__user__proxy_mute__community.object_id
+        ), list_items AS (
+         SELECT active_items.community_id,
+            (count(*))::integer AS list_item_count
+           FROM ( SELECT community_list_topics.community_id
+                   FROM community_list_topics
+                  WHERE (community_list_topics.removed_at IS NULL)
+                UNION ALL
+                 SELECT community_list_rss_feeds.community_id
+                   FROM community_list_rss_feeds
+                  WHERE (community_list_rss_feeds.removed_at IS NULL)
+                UNION ALL
+                 SELECT community_list_posts.community_id
+                   FROM community_list_posts
+                  WHERE (community_list_posts.removed_at IS NULL)
+                UNION ALL
+                 SELECT community_list_url_hostnames.community_id
+                   FROM community_list_url_hostnames
+                  WHERE (community_list_url_hostnames.removed_at IS NULL)
+                UNION ALL
+                 SELECT community_list_urls.community_id
+                   FROM community_list_urls
+                  WHERE (community_list_urls.removed_at IS NULL)) active_items
+          GROUP BY active_items.community_id
+        )
+ SELECT c.id AS community_id,
+    COALESCE(members.member_count, 0) AS member_count,
+    COALESCE(proxy_follows.proxy_follow_count, 0) AS proxy_follow_count,
+    COALESCE(proxy_mutes.proxy_mute_count, 0) AS proxy_mute_count,
+    (COALESCE(proxy_follows.proxy_follow_count, 0) + COALESCE(proxy_mutes.proxy_mute_count, 0)) AS virtual_subscription_count,
+    COALESCE(list_items.list_item_count, 0) AS list_item_count
+   FROM ((((communities c
+     LEFT JOIN members ON ((members.community_id = c.id)))
+     LEFT JOIN proxy_follows ON ((proxy_follows.community_id = c.id)))
+     LEFT JOIN proxy_mutes ON ((proxy_mutes.community_id = c.id)))
+     LEFT JOIN list_items ON ((list_items.community_id = c.id)));
+```
+
 ## `mv_platform_stats` (materialized)
 
 Cached public platform counts, refreshed on the PostgreSQL materialized-view schedule.
