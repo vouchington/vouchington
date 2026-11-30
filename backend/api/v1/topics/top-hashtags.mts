@@ -42,7 +42,7 @@ app.route('/api/v1/topics/top-hashtags').get(async (ctx: Context) => {
   const mapping = (ctx.query.mapping as TopHashtagMapping | undefined) ?? 'all'
   const scope = topHashtagsCursorScope({ q, mapping })
   const after = pagination.after ? decodeTopHashtagsCursor(ctx, pagination.after, scope) : undefined
-  const { results, hasNextPage } = await searchTopHashtags({
+  const { results, hasNextPage, endCursor } = await searchTopHashtags({
     q,
     mapping,
     after,
@@ -60,8 +60,7 @@ app.route('/api/v1/topics/top-hashtags').get(async (ctx: Context) => {
     page_info: {
       has_next_page: hasNextPage,
       start_cursor: results[0] ? encodeTopHashtagsCursor(results[0], scope) : null,
-      end_cursor:
-        hasNextPage && results.at(-1) ? encodeTopHashtagsCursor(results.at(-1)!, scope) : null,
+      end_cursor: endCursor ? encodeTopHashtagsCursor(endCursor, scope) : null,
     },
     topics: indexById(topics.filter(Boolean)),
   })

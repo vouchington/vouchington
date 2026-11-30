@@ -135,7 +135,9 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
           expectedIds.slice(0, pageSize),
         )
         assert.equal(first.hasNextPage, true)
-        const after = first.results.at(-1)!
+        const after = first.endCursor
+        assert.ok(after)
+        assert.equal(after.topic_alias_id, first.results.at(-1)?.topic_alias_id)
         assert.equal(after.item_count, 3)
         assert.equal(after.latest_content_id, seedUuid(1000 + lastRank * 3, '05'))
         const next = await searchTopHashtags({ q: query, limit: pageSize, after })
@@ -144,6 +146,7 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
           expectedIds.slice(pageSize),
         )
         assert.equal(next.hasNextPage, false)
+        assert.equal(next.endCursor, null)
       },
       undefined,
       queryName,
