@@ -4,6 +4,7 @@ import {
   getLargeTableSeqScanRelations,
   processedRows,
 } from '@vouchington/explain-plan'
+import { rssFeedItemsWorkMaxValues } from '@services/rss-feed-items/work-limits'
 import { SEEDED_ROWS_BY_RELATION } from '../plan-seeded-rows.mts'
 import { SEMANTIC_RSS_STORY_MEMBER_COUNT } from '../seed-data/semantic-rss-feed-items.mts'
 import { STORY_POST_RELATED_URL_PROJECTION_SEED_COUNT } from '../seed-data/story-post-related-url-projection.mts'
@@ -16,6 +17,7 @@ import {
 import { HOSTNAME_COUNT, RSS_FEED_SEED_COUNT } from '../seed-data/common.mts'
 
 const TOTAL_RSS_ITEM_ROWS = SEEDED_ROWS_BY_RELATION.rss_feed_items!
+const INSPECTED_ROW_CAP = rssFeedItemsWorkMaxValues.feed_inspected_row_cap
 const MAX_SOURCES_PER_BASE_ITEM = Math.ceil(RSS_FEED_SEED_COUNT / HOSTNAME_COUNT)
 const TOTAL_RSS_SOURCE_ROWS = SEEDED_ROWS_BY_RELATION.rss_feed_item_sources!
 const MAX_SOURCE_MEMBERSHIP_PASSES = 2
@@ -69,7 +71,29 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
         /^(?:idx_)?rss_feed_items.*_pkey$/.test(String(node['Index Name'])) &&
         /\bid = /.test(String(node['Index Cond'])),
     )
+  const deliveryRows = nodes
+    .filter(
+      node =>
+        (baseRelationName(node) === 'rss_feed_items' &&
+          /^feed_item(?:_\d+)?$/.test(String(node['Alias']))) ||
+        baseRelationName(node) === 'rss_feed_item_feed_shares',
+    )
+    .reduce((sum, node) => sum + processedRows(node), 0)
+  const inspection = nodes.filter(node => node['Node Type'] === 'WindowAgg')
 
+  // Merge Append may read the head of the other index before handing a row to the capped walk.
+  if (
+    inspection.length !== 1 ||
+    processedRows(inspection[0]!) > INSPECTED_ROW_CAP ||
+    deliveryRows > INSPECTED_ROW_CAP + 1
+  ) {
+    throw new Error(`${result.name} must inspect at most ${INSPECTED_ROW_CAP} RSS feed deliveries`)
+  }
+  if (
+    result.scenario_id === 'rss-feed-item-feed-weekly-selective-text' &&
+    processedRows(inspection[0]!) !== INSPECTED_ROW_CAP
+  )
+    throw new Error(`${result.name} must exercise the RSS feed inspection cap`)
   if (rssItemsProcessed > TOTAL_RSS_ITEM_ROWS * 2)
     throw new Error(
       `${result.name} processed ${rssItemsProcessed} RSS item rows; seeded corpus contains ${TOTAL_RSS_ITEM_ROWS} items`,
@@ -104,19 +128,10 @@ export function assertRssFeedPageWorkloadIsBounded(result: ExplainResult): void 
     )
   if (
     /\bMATERIALIZED\b/i.test(result.query_text) ||
-    !/ORDER\s+BY\s+feed_item\.published_at\s+DESC,\s*feed_item\.id\s+DESC\s+LIMIT\s+\$/i.test(
-      result.query_text,
-    ) ||
-    !/ORDER\s+BY\s+share\.sort_at\s+DESC,\s*share\.id\s+DESC\s+LIMIT\s+\$/i.test(
-      result.query_text,
-    ) ||
-    !/ORDER\s+BY\s+sort_at\s+DESC,\s*result_id\s+DESC\s+LIMIT\s+\$/i.test(result.query_text) ||
     !/story_id\s+IS\s+NULL\s+OR\s+NOT\s+EXISTS/i.test(result.query_text) ||
     /candidate_(?:feed|topic)|source_limit|max_windows_per_page/i.test(result.query_text)
   ) {
-    throw new Error(
-      `${result.name} must merge ordered, individually limited direct/share walks without materialized pools`,
-    )
+    throw new Error(`${result.name} must use an ordered delivery walk and indexed story probes`)
   }
   // Same-corpus main first page uses 264k custom / 325k generic buffer hits.
   if (

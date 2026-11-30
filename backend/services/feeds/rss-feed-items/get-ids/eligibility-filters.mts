@@ -9,43 +9,58 @@ import {
   appendRssFeedItemViewerEligibilityFilters,
 } from './viewer-eligibility.mts'
 
+type RssFeedItemRelatedFilters = {
+  currentUserId?: string
+  currentUserIsAdministrator: boolean
+  hasRelatedPosts: boolean | undefined
+  topicIds: RssFeedItemFeedOptions['topic_ids']
+  hashtagTopicIds: RssFeedItemFeedOptions['hashtag_topic_ids']
+  hashtagAliasIds: RssFeedItemFeedOptions['hashtag_alias_ids']
+  hasUnknownHashtag: RssFeedItemFeedOptions['has_unknown_hashtag']
+  rssFeedItemId?: SQLStatement
+  rssFeedItemUrlId?: SQLStatement
+}
+
 export function appendRssFeedItemEligibilityFilters(
+  query: SQLStatement,
+  {
+    hasHackerNewsReferences,
+    mediaTypes,
+    textSearchQuery,
+    rssFeedItemTable = sql`rss_feed_items`,
+    ...relatedFilters
+  }: RssFeedItemRelatedFilters & {
+    hasHackerNewsReferences?: boolean
+    mediaTypes: string[]
+    textSearchQuery: RssFeedItemFeedOptions['text_search_query']
+    rssFeedItemTable?: SQLStatement
+  },
+): void {
+  appendRssFeedItemLocalFilters(query, rssFeedItemTable, {
+    has_hacker_news_references: hasHackerNewsReferences,
+    media_types: mediaTypes,
+    text_search_query: textSearchQuery,
+  })
+  query.append(sql` AND `)
+  appendRssFeedItemRelatedFilters(query, relatedFilters)
+}
+
+export function appendRssFeedItemRelatedFilters(
   query: SQLStatement,
   {
     currentUserId,
     currentUserIsAdministrator,
     hasRelatedPosts,
-    hasHackerNewsReferences,
-    mediaTypes,
-    textSearchQuery,
     topicIds,
     hashtagTopicIds,
     hashtagAliasIds,
     hasUnknownHashtag,
     rssFeedItemId = sql`rss_feed_items.id`,
     rssFeedItemUrlId = sql`rss_feed_items.url_id`,
-    rssFeedItemTable = sql`rss_feed_items`,
-  }: {
-    currentUserId?: string
-    currentUserIsAdministrator: boolean
-    hasRelatedPosts: boolean | undefined
-    hasHackerNewsReferences?: boolean
-    mediaTypes: string[]
-    textSearchQuery: RssFeedItemFeedOptions['text_search_query']
-    topicIds: RssFeedItemFeedOptions['topic_ids']
-    hashtagTopicIds: RssFeedItemFeedOptions['hashtag_topic_ids']
-    hashtagAliasIds: RssFeedItemFeedOptions['hashtag_alias_ids']
-    hasUnknownHashtag: RssFeedItemFeedOptions['has_unknown_hashtag']
-    rssFeedItemId?: SQLStatement
-    rssFeedItemUrlId?: SQLStatement
-    rssFeedItemTable?: SQLStatement
-  },
+  }: RssFeedItemRelatedFilters,
 ): void {
-  query
-    .append(sql`
-      `)
-    .append(rssFeedItemTable).append(sql`.deleted_at IS NULL
-      AND COALESCE((SELECT TRUE
+  query.append(sql`
+      COALESCE((SELECT TRUE
         FROM rss_feed_item_sources rfis
         JOIN rss_feeds rf ON rf.id = rfis.rss_feed_id
           AND rf.is_enabled = TRUE AND rf.deleted_at IS NULL
@@ -62,27 +77,6 @@ export function appendRssFeedItemEligibilityFilters(
     rssFeedItemUrlId,
   )
 
-  if (areHackerNewsReferencesVisible() && hasHackerNewsReferences !== undefined) {
-    query.append(hasHackerNewsReferences ? sql` AND ` : sql` AND NOT `)
-    query.append(rssFeedItemTable).append(sql`.has_hacker_news_references`)
-  }
-
-  if (mediaTypes.length > 0) {
-    query
-      .append(sql`
-      AND `)
-      .append(rssFeedItemTable)
-      .append(sql`.media_type = ANY(${mediaTypes}::rss_feed_item_media_types[])
-    `)
-  }
-  if (textSearchQuery?.trim()) {
-    query
-      .append(sql`
-      AND `)
-      .append(rssFeedItemTable)
-      .append(sql`.search_vector @@ websearch_to_tsquery('voucha_english', ${textSearchQuery.trim()})
-    `)
-  }
   if (topicIds?.length) {
     query
       .append(sql` AND `)
@@ -94,4 +88,31 @@ export function appendRssFeedItemEligibilityFilters(
     rssFeedItemId,
     topicIds: hashtagTopicIds,
   })
+}
+
+/** Local predicates can reject a delivery before probing its relationships. */
+export function appendRssFeedItemLocalFilters(
+  query: SQLStatement,
+  item: SQLStatement,
+  { has_hacker_news_references, media_types, text_search_query }: RssFeedItemFeedOptions,
+): void {
+  query.append(item).append(sql`.deleted_at IS NULL`)
+  if (areHackerNewsReferencesVisible() && has_hacker_news_references !== undefined) {
+    query.append(has_hacker_news_references ? sql` AND ` : sql` AND NOT `)
+    query.append(item).append(sql`.has_hacker_news_references`)
+  }
+  if (media_types?.length) {
+    query
+      .append(sql` AND `)
+      .append(item)
+      .append(sql`.media_type = ANY(${media_types}::rss_feed_item_media_types[])`)
+  }
+  if (text_search_query?.trim()) {
+    query
+      .append(sql` AND `)
+      .append(item)
+      .append(
+        sql`.search_vector @@ websearch_to_tsquery('voucha_english', ${text_search_query.trim()})`,
+      )
+  }
 }

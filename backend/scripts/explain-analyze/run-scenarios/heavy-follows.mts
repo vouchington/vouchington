@@ -8,6 +8,7 @@ import {
   RSS_FEED_WEEKLY_WORKLOAD_RARE_TOKEN,
 } from '../seed-data/rss-feed-weekly-workload.mts'
 import {
+  readSparseRssFeed,
   registerRssFeedPageScenario,
   runRssFeedFirstAndContinuationScenarios,
 } from './rss-feed-pages.mts'
@@ -134,33 +135,32 @@ export async function runHeavyFollowScenarios() {
     'heavy-all',
   )
   registerRssFeedPageScenario('rss-feed-item-feed-heavy-story-skew')
-  await runAndCapture('rss-feed-item-feed-heavy-story-skew', async () => {
-    const page = await getRssFeedItemFeedIds(heavyFollowUser, {
+  const story = await readSparseRssFeed(
+    heavyFollowUser,
+    {
       feed_type: 'all',
       limit: 25,
       time_range: '1w',
       text_search_query: RSS_FEED_WEEKLY_STORY_TOKEN,
-    })
-    if (
-      page.results.length !== 1 ||
-      page.results[0]?.story_id !== RSS_FEED_WEEKLY_STORY_ID ||
-      page.page_info.has_next_page
-    ) {
-      throw new Error('RSS story-skew scenario must return one canonical direct representative')
-    }
-  })
+    },
+    'rss-feed-item-feed-heavy-story-skew',
+  )
+  if (story.length !== 1 || story[0]?.story_id !== RSS_FEED_WEEKLY_STORY_ID)
+    throw new Error('RSS story-skew scenario must return one canonical direct representative')
   await write('/* flushWeeklyRssSearchPendingList */ VACUUM rss_feed_items')
   registerRssFeedPageScenario('rss-feed-item-feed-weekly-selective-text')
-  await runAndCapture('rss-feed-item-feed-weekly-selective-text', async () => {
-    const page = await getRssFeedItemFeedIds(heavyFollowUser, {
+  const rare = await readSparseRssFeed(
+    heavyFollowUser,
+    {
       feed_type: 'all',
       limit: 25,
       time_range: 'all',
       text_search_query: RSS_FEED_WEEKLY_WORKLOAD_RARE_TOKEN,
-    })
-    if (page.results.length !== 2 || page.page_info.has_next_page)
-      throw new Error('Weekly selective RSS text search must find its two oldest in-window items')
-  })
+    },
+    'rss-feed-item-feed-weekly-selective-text',
+  )
+  if (rare.length !== 2)
+    throw new Error('Weekly selective RSS text search must find its two oldest in-window items')
   await runRssFeedWeeklyFilterScenarios()
   await runRssFeedWeeklyProxyScenario()
 
