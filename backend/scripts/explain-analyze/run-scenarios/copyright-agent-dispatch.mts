@@ -70,7 +70,9 @@ async function captureStage(
       name: 'dense',
       expected: pending.slice(0, pageSize),
       end: pending[pageSize - 1]!,
-      // The isolated fixture's custom plan sorts the remaining 201 candidates.
+      // Hosted custom plans use a bitmap heap scan, so the sort reads all 201 remaining
+      // candidates before the lookahead limit. The capped query in the representative A/B
+      // and the hosted generic plans use an ordered index scan that stops at 101.
       submissionRows: 201,
       genericSubmissionRows: 101,
       artifacts: 0,
