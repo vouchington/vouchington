@@ -782,6 +782,12 @@ CREATE INDEX idx_copyright_notice_submissions__notice_id ON copyright_notice_sub
 CREATE INDEX idx_copyright_notice_submissions__staff_review_kinds
   ON copyright_notice_submissions(kind)
   WHERE kind IN ('appeal', 'counter_notice', 'court_or_ccb_hold');
+CREATE INDEX idx_copyright_notice_submissions__appeal_dispatch
+  ON copyright_notice_submissions(id) INCLUDE (copyright_notice_id)
+  WHERE kind = 'appeal';
+CREATE INDEX idx_copyright_notice_submissions__guidance_dispatch
+  ON copyright_notice_submissions(id) INCLUDE (copyright_notice_id)
+  WHERE kind IN ('counter_notice', 'court_or_ccb_hold');
 -- Every notice aggregate inserts one initial claimant allegation; staff territorial
 -- decisions may append their own notice-kind submission to the same case.
 CREATE UNIQUE INDEX idx_copyright_notice_submissions__initial_notice

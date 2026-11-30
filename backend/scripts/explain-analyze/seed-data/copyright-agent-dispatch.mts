@@ -35,8 +35,10 @@ export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
      SELECT id, $1::uuid, 'appeal'::copyright_notice_submission_kinds, $2::timestamptz, 'staff'::copyright_notice_submission_source_kinds, 'v1:explain-body'
      FROM unnest($3::uuid[]) AS appeal(id)
      UNION ALL
-     SELECT id, $1::uuid, 'counter_notice'::copyright_notice_submission_kinds, $2::timestamptz, 'staff'::copyright_notice_submission_source_kinds, 'v1:explain-body'
-     FROM unnest($4::uuid[]) AS guidance(id)`,
+     SELECT id, $1::uuid,
+       (CASE WHEN position % 2 = 0 THEN 'counter_notice' ELSE 'court_or_ccb_hold' END)::copyright_notice_submission_kinds,
+       $2::timestamptz, 'staff'::copyright_notice_submission_source_kinds, 'v1:explain-body'
+     FROM unnest($4::uuid[]) WITH ORDINALITY AS guidance(id, position)`,
     [noticeId, new Date(timestamp), appealIds, guidanceIds],
   )
   assert.equal(submissions.rowCount, 2 * countPerStage)
@@ -63,6 +65,7 @@ export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
   await transaction.commit()
 
   return {
+    submittedByStage: { appeal: appealIds, 'submission-guidance': guidanceIds },
     pendingByStage: {
       appeal: appealIds.slice(historyPerStage),
       'submission-guidance': guidanceIds.slice(historyPerStage),

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { getPendingCopyrightAgentDispatches } from '@services/copyright-notices/reconcile-agent-dispatches'
+import { getCopyrightNoticesWorkLimit } from '@services/copyright-notices/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
@@ -10,64 +11,129 @@ import {
 } from '../seed-data/copyright-agent-dispatch.mts'
 
 const pageSize = 100
-const operation = 'getPendingCopyrightAgentDispatches'
+const operation = 'getPendingCopyrightSubmissionDispatches'
+type Stage = (typeof copyrightAgentDispatchStages)[number]
 
 export async function runCopyrightAgentDispatchCapacityScenarios() {
   const fixture = await seedCopyrightAgentDispatch(2 * pageSize + 1)
   try {
     await analyzeCopyrightAgentDispatch()
     for (const kind of copyrightAgentDispatchStages) {
-      const pending = fixture.pendingByStage[kind]
-      const firstIds = pending.slice(0, pageSize)
-      const nextIds = pending.slice(pageSize, 2 * pageSize)
-      const cursor: { end?: string } = {}
-      for (const [page, ids] of [
-        ['first', firstIds],
-        ['continuation', nextIds],
-      ] as const) {
-        const scenario = `copyright-agent-dispatch-${kind}-${page}`
-        registerScenarioContract(scenario, {
-          seededRows: fixture.seededRows,
-          expectations: [
-            { kind: 'queryBinds', token: 'LIMIT' },
-            // Both modes read fulfilled history before applying the page. Tighten after #6599.
-            {
-              kind: 'maxProcessedRows',
-              relation: 'copyright_notice_submissions',
-              max: 9_613,
-            },
-            { kind: 'maxProcessedRows', relation: 'copyright_notices', max: 6_626 },
-            { kind: 'maxInputRows', nodeType: 'Sort', max: page === 'first' ? 702 : 602 },
-          ],
-        })
-        await runAndCapture(
-          scenario,
-          async () => {
-            // Scheduled continuations pass the stage and decoded cursor, with no explicit IDs.
-            const result = await getPendingCopyrightAgentDispatches({
-              kind,
-              after: cursor.end,
-              limit: pageSize,
-            })
-            assert.deepEqual(
-              result.results,
-              ids.map(submissionId => ({ kind, submissionId })),
-            )
-            const endCursor = encodeCursor({ id: ids.at(-1)! })
-            assert.deepEqual(result.page_info, {
-              has_next_page: true,
-              start_cursor: encodeCursor({ id: ids[0]! }),
-              end_cursor: endCursor,
-            })
-            cursor.end = endCursor
-          },
-          page,
-          operation,
-          { exactCapturedNames: [operation] },
-        )
-      }
+      await captureStage(kind, fixture)
     }
   } finally {
     await fixture.cleanup()
+  }
+}
+
+async function captureStage(
+  kind: Stage,
+  fixture: Awaited<ReturnType<typeof seedCopyrightAgentDispatch>>,
+) {
+  const cap = getCopyrightNoticesWorkLimit(
+    kind === 'appeal'
+      ? 'agent_appeal_inspected_row_cap'
+      : 'agent_submission_guidance_inspected_row_cap',
+  )
+  assert.equal(cap, 1_000)
+  const inspected = fixture.submittedByStage[kind]
+  const pending = fixture.pendingByStage[kind]
+  const pages = [
+    {
+      name: 'first',
+      expected: [],
+      end: inspected[cap - 1]!,
+      submissionRows: cap,
+      artifacts: cap,
+      notices: 0,
+      sort: 0,
+    },
+    {
+      name: 'history-continuation',
+      expected: [],
+      end: inspected[2 * cap - 1]!,
+      submissionRows: cap,
+      artifacts: cap,
+      notices: 0,
+      sort: 0,
+    },
+    {
+      name: 'history-tail',
+      expected: [],
+      end: inspected[3 * cap - 1]!,
+      submissionRows: cap,
+      artifacts: cap,
+      notices: 0,
+      sort: 0,
+    },
+    {
+      name: 'dense',
+      expected: pending.slice(0, pageSize),
+      end: pending[pageSize - 1]!,
+      // The isolated fixture's custom plan sorts the remaining 201 candidates.
+      submissionRows: 201,
+      genericSubmissionRows: 101,
+      artifacts: 0,
+      notices: 101,
+      sort: 201,
+    },
+    {
+      name: 'continuation',
+      expected: pending.slice(pageSize, 2 * pageSize),
+      end: pending[2 * pageSize - 1]!,
+      submissionRows: 101,
+      artifacts: 0,
+      notices: 101,
+      sort: 101,
+    },
+  ]
+  const artifact =
+    kind === 'appeal'
+      ? 'copyright_notice_appeal_recommendations'
+      : 'copyright_notice_submission_guidance'
+  const indexName =
+    kind === 'appeal'
+      ? 'idx_copyright_notice_submissions__appeal_dispatch'
+      : 'idx_copyright_notice_submissions__guidance_dispatch'
+  for (const [index, page] of pages.entries()) {
+    const scenario = `copyright-agent-dispatch-${kind}-${page.name}`
+    const previous = pages[index - 1]
+    const after = previous === undefined ? undefined : encodeCursor({ id: previous.end })
+    registerScenarioContract(scenario, {
+      seededRows: fixture.seededRows,
+      expectations: [
+        { kind: 'queryBinds', token: 'LIMIT LEAST' },
+        { kind: 'usesIndexes', indexes: [indexName] },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'copyright_notice_submissions',
+          max: page.submissionRows,
+          maxByPlanCacheMode: {
+            force_generic_plan: page.genericSubmissionRows ?? page.submissionRows,
+          },
+        },
+        { kind: 'maxProcessedRows', relation: 'copyright_notices', max: page.notices },
+        { kind: 'maxProcessedRows', relation: artifact, max: page.artifacts },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: page.sort },
+      ],
+    })
+    await runAndCapture(
+      scenario,
+      async () => {
+        const result = await getPendingCopyrightAgentDispatches({ kind, after, limit: pageSize })
+        assert.deepEqual(
+          result.results,
+          page.expected.map(submissionId => ({ kind, submissionId })),
+        )
+        assert.deepEqual(result.page_info, {
+          has_next_page: true,
+          start_cursor: page.expected.length ? encodeCursor({ id: page.expected[0]! }) : null,
+          end_cursor: encodeCursor({ id: page.end }),
+        })
+      },
+      page.name,
+      operation,
+      { exactCapturedNames: [operation] },
+    )
   }
 }

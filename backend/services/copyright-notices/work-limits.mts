@@ -12,6 +12,8 @@ const additionalDefaults = {
   agent_email_inspected_row_cap: 1000,
   agent_form_screening_inspected_row_cap: 1_000,
   agent_form_effect_inspected_row_cap: 1_000,
+  agent_appeal_inspected_row_cap: 1_000,
+  agent_submission_guidance_inspected_row_cap: 1_000,
 }
 export const copyrightNoticesAdditionalMaxValues = {
   delivery_lease_minutes: 360,
@@ -21,6 +23,8 @@ export const copyrightNoticesAdditionalMaxValues = {
   association_search_candidate_rows: 1000,
   agent_form_effect_inspected_row_cap: 1_000,
   agent_email_inspected_row_cap: 1000,
+  agent_appeal_inspected_row_cap: 1_000,
+  agent_submission_guidance_inspected_row_cap: 1_000,
 }
 
 export const copyrightSweepConfig = new DynamicConfig({
@@ -55,6 +59,8 @@ export const copyrightSweepConfig = new DynamicConfig({
     agent_form_effect_batch_size: 'number',
     agent_form_effect_max_batches_per_run: 'number',
     agent_form_effect_inspected_row_cap: 'number',
+    agent_appeal_inspected_row_cap: 'number',
+    agent_submission_guidance_inspected_row_cap: 'number',
     agent_appeal_batch_size: 'number',
     agent_appeal_max_batches_per_run: 'number',
     agent_submission_guidance_batch_size: 'number',

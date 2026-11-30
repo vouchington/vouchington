@@ -45498,6 +45498,29 @@
           "unique": true,
           "valid": true
         },
+        "idx_copyright_notice_submissions__appeal_dispatch": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_submissions__appeal_dispatch ON public.copyright_notice_submissions USING btree (id) INCLUDE (copyright_notice_id) WHERE (kind = 'appeal'::copyright_notice_submission_kinds)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(kind = 'appeal'::copyright_notice_submission_kinds)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_copyright_notice_submissions__current_assessed_by": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -45626,6 +45649,29 @@
           ],
           "live": true,
           "predicate": "(copyright_notice_guest_capability_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_copyright_notice_submissions__guidance_dispatch": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_submissions__guidance_dispatch ON public.copyright_notice_submissions USING btree (id) INCLUDE (copyright_notice_id) WHERE (kind = ANY (ARRAY['counter_notice'::copyright_notice_submission_kinds, 'court_or_ccb_hold'::copyright_notice_submission_kinds]))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(kind = ANY (ARRAY['counter_notice'::copyright_notice_submission_kinds, 'court_or_ccb_hold'::copyright_notice_submission_kinds]))",
           "primary": false,
           "ready": true,
           "unique": false,
