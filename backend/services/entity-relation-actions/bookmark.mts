@@ -1,7 +1,9 @@
 import { withRelationLimitAdmission } from '@services/entity-relations/relation-limits'
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
+import { getBookmarksForEntity } from '@services/bookmarks/get'
 import { bookmarkEntities, unbookmarkEntity } from '@services/bookmarks/upsert'
+import { requireEntityId } from '@services/entity-references'
 import type {
   EntityRelationEntityType,
   EntityRelationPredicateType,
@@ -152,13 +154,25 @@ async function upsertBookmarkActions(
   return upsertPreparedBookmarkActions(currentUser, prepared)
 }
 
+/** `entityId` may be any identifier of the entity, such as a topic slug, not only its UUID. */
 export async function upsertBookmarkAction(
   currentUser: PrivateUser,
   authority: EntityRelationActionAuthority,
   input: BookmarkActionInput,
 ) {
-  const [relation] = await upsertBookmarkActions(currentUser, authority, [input])
+  const entityId = await requireEntityId(input.entityType, input.entityId)
+  const [relation] = await upsertBookmarkActions(currentUser, authority, [{ ...input, entityId }])
   return relation
+}
+
+/** The viewer's bookmarks on one entity named by any of its identifiers. */
+export async function getBookmarkActionsForEntity(
+  currentUser: PrivateUser,
+  entityType: EntityRelationEntityType,
+  reference: string,
+) {
+  const id = await requireEntityId(entityType, reference)
+  return getBookmarksForEntity(currentUser, entityType, { id })
 }
 
 /**
@@ -168,11 +182,7 @@ export async function upsertBookmarkAction(
  */
 export async function deleteBookmarkAction(currentUser: PrivateUser, input: BookmarkActionInput) {
   assertNotSuspended(currentUser)
-  assert(isUUID(input.entityId), 422, 'Invalid entity ID')
-  const targetId =
-    input.entityType === 'topic'
-      ? ((await getTopicByAnyWithRedirectCached(input.entityId))?.topic.id ?? input.entityId)
-      : input.entityId
+  const targetId = await requireEntityId(input.entityType, input.entityId)
   await unbookmarkEntity(
     currentUser,
     input.entityType as EntityRelationEntityType,

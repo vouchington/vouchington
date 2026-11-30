@@ -17,7 +17,7 @@ import {
   updateRssFeedImportRowFailed,
 } from './rss-feed-import-row-updates.mts'
 import { getBatchProvenance, type CreateUserRssFeedImportResult } from './rss-feed-import-types.mts'
-import { validateRssFeedUrl } from './validate-rss-feed-url.mts'
+import { validateRssFeedUrl } from '@services/rss-feeds/validate-rss-feed-url'
 import { RssFeedDiscoveryPendingError } from '@services/rss-feeds/discovery-pending'
 import { getUserActivePlan } from '@services/memberships'
 import { assertWithinRssFeedImportDailyLimit } from '@services/contribution-gating/rss-feed-import-limit'

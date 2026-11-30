@@ -1,6 +1,7 @@
 import createHttpError from 'http-errors'
-import { isUsername, isUUID } from '@modules/utils'
+import { isSlug, isUsername, isUUID } from '@modules/utils'
 import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
+import { validateRssFeedUrl } from '@services/rss-feeds/validate-rss-feed-url'
 import { getUsersByReferenceBatch } from '@services/users/resolve-references'
 import { resolvePosts } from './resolve-post.mts'
 import { resolveRssFeeds } from './resolve-rss-feed.mts'
@@ -97,16 +98,27 @@ export async function canonicalEntityIdsByType(
   return ids
 }
 
+/** Whether no identifier form of the type accepts the value, so it can never name an entity. */
+function isMalformedReference(entityType: string, trimmed: string): boolean {
+  if (isUUID(trimmed)) return false
+  if (entityType === 'topic' || entityType === 'community') return false
+  if (entityType === 'user') return !isUsername(trimmed)
+  if (entityType === 'post') return !isSlug(trimmed.toLowerCase())
+  if (entityType === 'rss_feed') return !validateRssFeedUrl(trimmed).valid
+  // Every other type has no identifier but its id.
+  return true
+}
+
 /**
- * Ids for an API request. A UUID passes through, another identifier form resolves, and anything
- * else answers 404, or 422 for a user identifier that cannot be a username, so a request never
- * reaches the database with a value its column cannot hold.
+ * Ids for an API request. A UUID passes through and another identifier form resolves. A value no
+ * identifier form of the type accepts answers 422, and a well-formed value that names nothing
+ * answers 404, so a request never reaches the database with a value its column cannot hold.
  */
 export async function requireEntityIds(references: readonly EntityReference[]): Promise<string[]> {
   for (const { entityType, reference } of references) {
-    const trimmed = reference.trim()
-    if (entityType === 'user' && !isUUID(trimmed) && !isUsername(trimmed)) {
-      throw createHttpError(422, 'Invalid user identifier')
+    if (isMalformedReference(entityType, reference.trim())) {
+      const label = entityType.replaceAll('_', ' ')
+      throw createHttpError(422, `Invalid ${label} identifier`)
     }
   }
   const ids = await canonicalEntityIdsByType(references)

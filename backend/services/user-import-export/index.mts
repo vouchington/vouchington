@@ -1,7 +1,6 @@
 import './register-auto-follow-on-approval-handler.mts'
 export * from './opml.mts'
 export * from './config.mts'
-export * from './validate-rss-feed-url.mts'
 export * from './import-rss-feeds.mts'
 export * from './rss-feed-imports.mts'
 export * from './import-topics.mts'

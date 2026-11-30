@@ -28,7 +28,6 @@
     "@services/posts": "workspace:^",
     "@services/rss-feeds": "workspace:^",
     "@services/topics": "workspace:^",
-    "@services/user-import-export": "workspace:^",
     "@services/users": "workspace:^",
     "http-errors": "^2.0.1"
   },

@@ -96,10 +96,10 @@ describe('entity relation identifiers', () => {
         .expect(404)
     })
 
-    it('answers 404 for a non-id subject of a type that only has ids', async () => {
+    it('answers 422 for a non-id subject of a type that only has ids', async () => {
       await createRequest()
         .get('/api/v1/entity-relations/rss_feed_item/not-an-id/category/topic')
-        .expect(404)
+        .expect(422)
     })
 
     it('looks a topic up once by id or slug, and a post id not at all', async () => {

@@ -246,4 +246,29 @@ describe('entity reference resolvers', () => {
       requireEntityIds([{ entityType: 'user', reference: 'tests+identifier@voucha.ai' }]),
     ).rejects.toMatchObject({ status: 422 })
   })
+
+  it('answers 422 for a value no identifier form of the type accepts', async () => {
+    for (const entityType of ['rss_feed_item', 'card']) {
+      await expect(
+        requireEntityIds([{ entityType, reference: `not-an-id-${crypto.randomUUID()}` }]),
+      ).rejects.toMatchObject({ status: 422 })
+    }
+    await expect(
+      requireEntityIds([{ entityType: 'rss_feed', reference: 'not a feed url' }]),
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(
+      requireEntityIds([{ entityType: 'post', reference: 'Not A Slug!' }]),
+    ).rejects.toMatchObject({ status: 422 })
+  })
+
+  it('answers 404 for a well-formed reference that names nothing', async () => {
+    await expect(
+      requireEntityIds([{ entityType: 'user', reference: `nobody-${crypto.randomUUID()}` }]),
+    ).rejects.toMatchObject({ status: 404, message: 'User not found' })
+    await expect(
+      requireEntityIds([
+        { entityType: 'rss_feed', reference: `https://example.com/${crypto.randomUUID()}.xml` },
+      ]),
+    ).rejects.toMatchObject({ status: 404, message: 'Rss feed not found' })
+  })
 })

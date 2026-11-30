@@ -1,6 +1,6 @@
 import { isUUID } from '@modules/utils'
 import { getRssFeedsByReferenceBatch } from '@services/rss-feeds/resolve-references'
-import { validateRssFeedUrl } from '@services/user-import-export/validate-rss-feed-url'
+import { validateRssFeedUrl } from '@services/rss-feeds/validate-rss-feed-url'
 
 export type RssFeedReference = { id: string; slug: null }
 
