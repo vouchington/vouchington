@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { listAcceptedCopyrightNotices } from '@services/copyright-notices/read-models'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -18,9 +18,18 @@ const TARGET_ROWS =
   COPYRIGHT_ACCEPTED_PAGE_ELIGIBLE_IDS.length * COPYRIGHT_ACCEPTED_PAGE_TARGETS_PER_NOTICE + 2
 
 export async function runCopyrightAcceptedPageScenarios(): Promise<void> {
-  await using transaction = await beginTransaction()
-  await seedCopyrightAcceptedPages(transaction)
+  try {
+    await using transaction = await beginTransaction()
+    await seedCopyrightAcceptedPages(transaction)
+    await captureCopyrightAcceptedPages(transaction)
+  } finally {
+    // Recompute estimates with the committed notice and target rows visible again.
+    await write(`/* seedCopyrightAcceptedPages:restoreStats */
+      ANALYZE copyright_notices, copyright_notice_targets`)
+  }
+}
 
+async function captureCopyrightAcceptedPages(transaction: TransactionQuery): Promise<void> {
   registerPage('copyright-accepted-notices-first')
   let after: { timestamp: string; id: string } | undefined
   await runAndCapture(

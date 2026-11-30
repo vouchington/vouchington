@@ -1,10 +1,20 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { getTopicAliasCategoryMappingDirtyRows } from '@services/rss-feeds/topic-alias-category-dirty-state'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 
 export async function runTopicAliasDirtyPageScenario(): Promise<void> {
-  await using transaction = await beginTransaction()
+  try {
+    await using transaction = await beginTransaction()
+    await captureTopicAliasDirtyPage(transaction)
+  } finally {
+    // Rollback restores the rows. ANALYZE refreshes the estimates left by the fixture.
+    await write(`/* seedExplainPendingAliasPrefix restoreStats */
+      ANALYZE topic_aliases, topic_alias_category_mapping_reconciliations`)
+  }
+}
+
+async function captureTopicAliasDirtyPage(transaction: TransactionQuery): Promise<void> {
   const { rows: pendingAliases } = await transaction<{ id: string }>(
     `/* seedExplainPendingAliasPrefix ids */
      SELECT id FROM topic_aliases
