@@ -13,6 +13,11 @@ on:
         required: false
         type: boolean
         default: false
+      skip_explain:
+        description: Report the EXPLAIN gate without preparing, seeding, or running shards
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -21,7 +26,7 @@ permissions:
 
 jobs:
   prepare-postgres:
-    if: ${{ !inputs.prepared_database }}
+    if: ${{ !inputs.skip_explain && !inputs.prepared_database }}
     uses: ./.github/workflows/prepare-postgres.yml
     permissions:
       actions: read
@@ -32,7 +37,7 @@ jobs:
   # could fail any shard and every shard paid for the seed.
   seed-explain:
     needs: [prepare-postgres]
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && !inputs.skip_explain }}
     runs-on: ubuntu-latest
     # Setup, restore, the crawl-tier check, both seeds, the data directory archive and its uploads.
     timeout-minutes: 20
@@ -356,23 +361,42 @@ jobs:
   # scenario, so they run once over the merged shard results.
   explain-analyze-gates:
     needs: [explain-analyze]
-    # prepare-postgres is skipped when the caller supplies the database, and a skipped ancestor
-    # would otherwise skip this job silently while the workflow stays green.
-    if: ${{ !cancelled() && needs.explain-analyze.result == 'success' }}
+    # Check the shard result even when the matrix was skipped.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Check EXPLAIN shard result
+        timeout-minutes: 1
+        env:
+          SHARD_RESULT: ${{ needs.explain-analyze.result }}
+          EXPECTED_RESULT: ${{ inputs.skip_explain && 'skipped' || 'success' }}
+        run: |
+          if [ "$SHARD_RESULT" != "$EXPECTED_RESULT" ]; then
+            echo "::error::Expected EXPLAIN shards to report $EXPECTED_RESULT, got $SHARD_RESULT"
+            exit 1
+          fi
+          if [ "$EXPECTED_RESULT" = skipped ]; then
+            echo "EXPLAIN skipped because no backend inputs changed." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.skip_explain }}
         id: checkout-3
+        with:
+          persist-credentials: false
         continue-on-error: true
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.checkout-3.outcome != 'success'
+        if: ${{ !inputs.skip_explain && steps.checkout-3.outcome != 'success' }}
+        with:
+          persist-credentials: false
         timeout-minutes: 1
       - uses: ./.github/actions/setup-backend
+        if: ${{ !inputs.skip_explain }}
         timeout-minutes: 5
       - uses: ./.github/actions/download-artifact
+        if: ${{ !inputs.skip_explain }}
         # Covers the listing wait below: the artifact listing can lag the shards' uploads (#5673).
         timeout-minutes: 4
         with:
@@ -388,23 +412,26 @@ jobs:
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
       - name: Merge shard results and require every scenario
+        if: ${{ !inputs.skip_explain }}
         timeout-minutes: 2
         run: node backend/scripts/explain-analyze/merge-shard-results.mts "$RUNNER_TEMP/explain-shards"
       - name: Enforce plan gates and write job summary
+        if: ${{ !inputs.skip_explain }}
         timeout-minutes: 2
         run: node backend/scripts/explain-analyze/analyze.mts >> "$GITHUB_STEP_SUMMARY"
       - name: Convert native EXPLAIN and pruning coverage
+        if: ${{ !inputs.skip_explain }}
         timeout-minutes: 2
         run: source "$GITHUB_WORKSPACE/.github/workflows/explain-analyze-convert-native-coverage.sh"
       - name: Preserve full native migration LCOV
-        if: ${{ inputs.publish_coverage }}
+        if: ${{ !inputs.skip_explain && inputs.publish_coverage }}
         timeout-minutes: 1
         run: |
           mkdir -p coverage-full
           cp backend/scripts/explain-analyze/output/retirement-coverage/lcov.info coverage-full/lcov.info
       - name: Upload full native migration LCOV (attempt 1)
         id: full-lcov-1
-        if: ${{ inputs.publish_coverage }}
+        if: ${{ !inputs.skip_explain && inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@abdf0163718e038ab2c9499274dd85b4f65e7b19 # v3.11.0
@@ -412,7 +439,7 @@ jobs:
           suite: backend-native-migrations
       - name: Upload full native migration LCOV (attempt 2)
         id: full-lcov-1-retry
-        if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
+        if: ${{ !inputs.skip_explain && inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@abdf0163718e038ab2c9499274dd85b4f65e7b19 # v3.11.0
@@ -420,7 +447,7 @@ jobs:
           suite: backend-native-migrations
           name-suffix: -retry
       - name: Require persisted native migration LCOV
-        if: ${{ inputs.publish_coverage }}
+        if: ${{ !inputs.skip_explain && inputs.publish_coverage }}
         timeout-minutes: 1
         env:
           FAMILY: full-lcov
@@ -430,7 +457,7 @@ jobs:
         run: node ci/artifact-upload-outcome.mts "$FAMILY" "$SUITE" "$FIRST_OUTCOME" "$RETRY_OUTCOME"
       - name: Upload EXPLAIN ANALYZE results
         # The merged run keeps the artifact name that scheduled prompts and tools read.
-        if: always()
+        if: ${{ always() && !inputs.skip_explain && needs.explain-analyze.result == 'success' }}
         continue-on-error: true
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

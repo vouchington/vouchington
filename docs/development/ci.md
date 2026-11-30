@@ -194,6 +194,11 @@ their own database settings. Dedicated native migration-control scenarios still 
 Snapshot validation runs on fresh migration output because PostgreSQL can re-parenthesize equivalent
 conditions during dump/restore.
 
+Pull requests and merge groups run EXPLAIN when the shared path filter finds a backend, shared
+package, lockfile, or EXPLAIN workflow input change. Other changes skip the EXPLAIN seed and shards.
+The `explain-analyze-gates` job still reports success for an intentional skip, which feeds the
+required `backend` result. Nightly and manual dispatch run the full EXPLAIN suite.
+
 `actions/download-artifact` v8.0.2 logs success and then stays alive until the step deadline
 (#4328, #5453), so no workflow uses it. `./.github/actions/download-artifact` lists the run's
 artifacts over the REST API, downloads each with a finite curl deadline, verifies the SHA-256 digest
