@@ -38,7 +38,7 @@
     "@vouchington/server-utils": "^0.1.0",
     "satori": "^0.63.2",
     "sharp": "^0.35.5",
-    "ssrf-guard": "^1.0.0"
+    "ssrf-guard": "^2.0.0"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.164",

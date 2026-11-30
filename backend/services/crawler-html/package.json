@@ -34,7 +34,7 @@
     "@vouchington/embeds": "^0.1.0",
     "@vouchington/http-transport": "^0.1.2",
     "@vouchington/sentry": "^0.8.0",
-    "ssrf-guard": "^1.0.0"
+    "ssrf-guard": "^2.0.0"
   },
   "devDependencies": {
     "undici": "^8.13.1"

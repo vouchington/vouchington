@@ -30,7 +30,7 @@
     "@voucha/config": "workspace:^",
     "@vouchington/browser-crawl": "^0.0.1",
     "@vouchington/sentry": "^0.8.0",
-    "ssrf-guard": "^1.0.0"
+    "ssrf-guard": "^2.0.0"
   },
   "devDependencies": {
     "@services/user-referral-program-links": "workspace:^",
