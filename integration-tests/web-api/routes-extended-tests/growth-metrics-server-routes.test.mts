@@ -4,7 +4,14 @@ import * as serverRoutes from '@/lib/api/server'
 import { installRoutesExtendedHarness } from '../../test-helpers/routes-extended-harness.mts'
 import { createWebApiMfaTestCookieHeader } from '../routes.mts'
 
-const proofNow = new Date(process.env.VOUCH_PROOF_NOW ?? '2026-10-31T12:00:00.000Z')
+// Session and device rows are stored with expiries (fixed lifetimes from the minting clock) that
+// Postgres compares against its real clock. Pin to today's UTC noon, not a fixed past date, so the
+// minted session stays unexpired however long this suite lives.
+const realNow = new Date()
+const proofNow = new Date(
+  process.env.VOUCH_PROOF_NOW ??
+    Date.UTC(realNow.getUTCFullYear(), realNow.getUTCMonth(), realNow.getUTCDate(), 12),
+)
 
 describe('routes-extended', () => {
   const harness = installRoutesExtendedHarness({

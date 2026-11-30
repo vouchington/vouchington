@@ -163,16 +163,17 @@ describe('ApiKeysManager scope selection', () => {
 
   it('keeps a later-page key replaced when the refreshed first page omits it', async () => {
     const old = { ...issuedApiKey.api_key, expires_at: null }
+    const rotated = { ...rotatedApiKey, api_key: { ...rotatedApiKey.api_key, expires_at: null } }
     mockGet
       .mockResolvedValueOnce({
         results: [old],
         page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       })
       .mockResolvedValueOnce({
-        results: [rotatedApiKey.api_key],
+        results: [rotated.api_key],
         page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       })
-    vi.mocked(rotateApiKey).mockResolvedValue(rotatedApiKey)
+    vi.mocked(rotateApiKey).mockResolvedValue(rotated)
     render(
       <ApiKeysManager
         scopeCatalog={scopeCatalog}
