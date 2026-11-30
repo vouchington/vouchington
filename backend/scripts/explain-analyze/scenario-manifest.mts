@@ -110,6 +110,7 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'notification-rss-hydration-at-cap',
   'rss-mapped-topics-at-cap',
   'top-hashtags-at-cap',
+  'top-hashtags-sparse-substring',
   'topic-children-at-cap',
   'url-embeds-at-post-page-cap',
   'moderation-digest-evasion-rank-at-cap',

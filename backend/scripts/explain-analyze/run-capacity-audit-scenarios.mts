@@ -15,6 +15,7 @@ import { runRssSourcePublicationBackfillCapacity } from './run-scenarios/rss-sou
 import { runTopicMergeAliasCapacityScenarios } from './run-scenarios/topic-merge-alias-capacity.mts'
 import { runRssHardDeleteCrawlCapacityScenario } from './run-scenarios/rss-hard-delete-crawl-capacity.mts'
 import { runRssItemFilterAndSourcePageScenarios } from './run-scenarios/rss-write-capacity.mts'
+import { runSparseTopHashtagScenario } from './run-scenarios/top-hashtag-sparse-substring.mts'
 
 export const CAPACITY_AUDIT_RUNNERS = [
   runRssUnmappedCategoryCapacityScenario,
@@ -35,4 +36,6 @@ export const CAPACITY_AUDIT_RUNNERS = [
   // These fixtures write rss_feeds, so run them after the existing hydration captures.
   runRssHardDeleteCrawlCapacityScenario,
   runRssItemFilterAndSourcePageScenarios,
+  // Run the 100k-fixture last so its deleted rows cannot affect later plans in the shard.
+  runSparseTopHashtagScenario,
 ] as const

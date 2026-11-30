@@ -5,6 +5,7 @@ import {
   addTopHashtagRssFeedSourceForTest,
   createTopHashtagPostSourceForTest,
   createTopHashtagRssSourceForTest,
+  searchAllHashtagPagesForTest,
 } from '../../test-helpers/entities/top-hashtags.mts'
 import { createTestPost } from '../../test-helpers/entities/create-test-entities.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
@@ -86,10 +87,7 @@ export async function checkHashtagSearchRssContracts(): Promise<void> {
     })
   }
   await refreshMaterializedView('mv_top_hashtags')
-  assert.deepEqual(
-    (await searchTopHashtags({ q: `pending-community-${pendingSuffix}` })).results,
-    [],
-  )
+  assert.deepEqual(await searchAllHashtagPagesForTest(`pending-community-${pendingSuffix}`), [])
 
   const suffix = crypto.randomUUID()
   const hashtag = `syndicated-${suffix}`
@@ -116,7 +114,7 @@ export async function checkHashtagSearchRssContracts(): Promise<void> {
     await addTopHashtagRssFeedSourceForTest({ rssFeedId: feed.id, rssFeedItemId })
   }
   await refreshMaterializedView('mv_top_hashtags')
-  assert.deepEqual((await searchTopHashtags({ q: hashtag })).results, [])
+  assert.deepEqual(await searchAllHashtagPagesForTest(hashtag), [])
 
   const recencySuffix = crypto.randomUUID()
   const recencyHashtag = `published-at-${recencySuffix}`

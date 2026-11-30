@@ -14,14 +14,16 @@ import {
   approveTestPost,
   setTestPostClearanceStatus,
 } from '@voucha/test-helpers/entities/post-clearance'
-import { createTopHashtagPostSourceForTest } from '@voucha/test-helpers/entities/top-hashtags'
+import {
+  createTopHashtagPostSourceForTest,
+  searchAllHashtagPagesForTest,
+} from '@voucha/test-helpers/entities/top-hashtags'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { createTestUserWithAge } from '@voucha/test-helpers/entities/users-direct'
 import { suspendTestUser } from '@voucha/test-helpers/entities/users-lifecycle'
 import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { deleteUserAndDrainForTest } from '@voucha/test-helpers/services/users/delete-test-support'
 import { createUnlinkedTopicAlias, linkTopicAlias } from './aliases.mts'
-import { searchTopHashtags } from './top-hashtags.mts'
 
 type RootRestriction = 'private' | 'rejected' | 'suspended-author'
 
@@ -83,7 +85,7 @@ describe('searchTopHashtags native view', () => {
       }
       await refreshMaterializedViewForTest('mv_top_hashtags')
 
-      expect((await searchTopHashtags({ q: hashtag })).results).toEqual([])
+      expect(await searchAllHashtagPagesForTest(hashtag)).toEqual([])
     },
   )
 
@@ -118,7 +120,7 @@ describe('searchTopHashtags native view', () => {
     )
     await refreshMaterializedViewForTest('mv_top_hashtags')
 
-    const approved = (await searchTopHashtags({ q: hashtag })).results
+    const approved = await searchAllHashtagPagesForTest(hashtag)
     expect(approved).toHaveLength(1)
     expect(approved[0]?.topic_alias_id).toBe(alias.id)
     expect(approved[0]?.item_count).toBe(3)
@@ -156,7 +158,7 @@ describe('searchTopHashtags native view', () => {
     await archiveTestCommunity({ communityId: community.id, archivedById: owner!.id })
     await refreshMaterializedViewForTest('mv_top_hashtags')
 
-    expect((await searchTopHashtags({ q: hashtag })).results).toEqual([])
+    expect(await searchAllHashtagPagesForTest(hashtag)).toEqual([])
   })
 
   it('drops a deleted author from the view while the post keeps its token', async () => {
@@ -194,7 +196,7 @@ describe('searchTopHashtags native view', () => {
     expect(search.results.some(row => row.id === sourcePost!.id)).toBe(false)
 
     await refreshMaterializedViewForTest('mv_top_hashtags')
-    const { results } = await searchTopHashtags({ q: hashtag })
+    const results = await searchAllHashtagPagesForTest(hashtag)
     expect(results.some(row => row.topic_alias_id === alias.id)).toBe(false)
   })
 })

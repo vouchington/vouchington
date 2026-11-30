@@ -6,6 +6,7 @@ import { createTestUser } from '../../test-helpers/entities/users.mts'
 import {
   createTopHashtagPostSourceForTest,
   createTopHashtagRssSourceForTest,
+  searchAllHashtagPagesForTest,
   setTopHashtagPostRelationScoreForTest,
 } from '../../test-helpers/entities/top-hashtags.mts'
 import { insertTestRssFeedItem } from '../../test-helpers/entities/rss-feed-items.mts'
@@ -14,7 +15,6 @@ import { insertTestTopic } from '../../test-helpers/entities/topics/core.mts'
 import { mergeTopicForTest, softDeleteTopic } from '../../test-helpers/entities/topics/deletion.mts'
 import { softDeleteUser, suspendTestUser } from '../../test-helpers/entities/users-lifecycle.mts'
 import { createUnlinkedTopicAlias } from '@services/topics/aliases'
-import { searchTopHashtags } from '@services/topics/top-hashtags'
 
 type PostExclusion =
   | 'suspended-contributor'
@@ -53,7 +53,7 @@ async function checkPostExclusion(kind: PostExclusion): Promise<void> {
   if (kind === 'deleted-contributor') await softDeleteUser(contributors[0]!.id)
   if (kind === 'suspended-creator') await suspendTestUser(suspendedCreator!.id)
   await refreshMaterializedView('mv_top_hashtags')
-  assert.deepEqual((await searchTopHashtags({ q: hashtag })).results, [], kind)
+  assert.deepEqual(await searchAllHashtagPagesForTest(hashtag), [], kind)
 }
 
 async function createRssHashtagItem(
@@ -117,5 +117,5 @@ export async function checkHashtagEligibilityContracts(): Promise<void> {
   ])
   await mergeTopicForTest(sources[1]!.topicId, mergeDestinationId, sources[1]!.ownerId)
   await refreshMaterializedView('mv_top_hashtags')
-  assert.deepEqual((await searchTopHashtags({ q: hashtag })).results, [], 'inactive RSS owner')
+  assert.deepEqual(await searchAllHashtagPagesForTest(hashtag), [], 'inactive RSS owner')
 }

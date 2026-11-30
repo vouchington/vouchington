@@ -43,6 +43,17 @@ adoption is tracked in
 [vouchington-clients#567](https://github.com/vouchington/vouchington-clients/issues/567), a dependent
 follow-up that does not gate the producer change.
 
+## Top hashtag continuation
+
+`GET /api/v1/topics/top-hashtags` can return a short or empty page with `has_next_page: true`
+when it reaches its inspected-row limit. A page that stops at this limit continues from the
+last inspected rank. When there is a matching lookahead, the cursor stays at the last returned
+match. The cursor remains opaque and uses the same query and mapping scope.
+
+Web, Swift, and .NET already offer Load More from the continuation flag and pass `end_cursor`
+back independently of result count. This uses the existing response fields and makes no new
+native UI parity claim.
+
 ## Shared API contract adoption
 
 The moderation-results read returns keyset-paged summaries and platform status. Native views that
