@@ -27,6 +27,7 @@ describe('deferred herdr close', () => {
 
   const attempt = () =>
     runDeferredClose({
+      root: dir,
       stateFile: stateFile(),
       lockDir: lockDir(),
       expectedState: scheduled,
@@ -74,6 +75,7 @@ describe('deferred herdr close', () => {
     const relaunched = readFileSync(stateFile(), 'utf8')
 
     const closed = runDeferredClose({
+      root: dir,
       stateFile: stateFile(),
       lockDir: lockDir(),
       expectedState: scheduledState,
@@ -85,5 +87,13 @@ describe('deferred herdr close', () => {
     expect(closed).toBe(false)
     expect(fake.workspaces.has('wNew')).toBe(true)
     expect(readFileSync(stateFile(), 'utf8')).toBe(relaunched)
+  })
+
+  it('closes without creating any directory when the worktree root was removed', async () => {
+    await rm(dir, { force: true, recursive: true })
+
+    expect(attempt()).toBe(true)
+    expect(closes).toBe(1)
+    expect(existsSync(dir)).toBe(false)
   })
 })
