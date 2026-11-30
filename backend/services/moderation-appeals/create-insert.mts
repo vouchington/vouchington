@@ -75,7 +75,7 @@ function insertStatement(
         appeal_reason,
         original_decided_by_id, original_decision_reason, original_decided_at,
         case_id,
-        lifecycle_revision_id,
+        lifecycle_revision_token,
         created_via,
         created_via_oauth_client_id
       )
@@ -108,7 +108,7 @@ function insertStatement(
         recommended_action, ai_public_response, ai_internal_response,
         model, ai_drafted_at, public_response, internal_notes, drafted_at, edited_at, edited_by_id,
         approved_at, approved_by_id, sent_at, resolved_at, resolved_by_id,
-        resolution_action, lifecycle_revision_id AS latest_lifecycle_change_id, updated_at
+        resolution_action, lifecycle_revision_token AS latest_lifecycle_change_id, updated_at
     ),
     inserted_change AS (
       INSERT INTO moderation_appeal_lifecycle_changes (

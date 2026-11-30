@@ -60,6 +60,7 @@ describe('media delivery transition retention', () => {
       delivery_attempt_count: 5,
       failure_message: 'test provider outage',
     })
+    expect(new Date(String(snapshot?.completed_at))).toEqual(aged)
 
     const page = await withCommittedPostgresTransactionForTest(async query => {
       await resetMediaDeliveryRetentionCursorForTest(query)

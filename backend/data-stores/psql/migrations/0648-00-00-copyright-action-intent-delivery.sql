@@ -17,20 +17,24 @@ CREATE TABLE media_delivery_registry_records (
   image_id uuid NOT NULL,
   desired_state media_delivery_desired_states NOT NULL CHECK (desired_state IN ('allow', 'withheld')),
   generation bigint NOT NULL DEFAULT 0 CHECK (generation >= 0),
-  state media_delivery_registry_change_types NOT NULL DEFAULT 'pending',
   delivery_attempt_count integer NOT NULL DEFAULT 0 CHECK (delivery_attempt_count BETWEEN 0 AND 5),
   claimed_at timestamptz,
   projected_at timestamptz,
   invalidated_at timestamptz,
   completed_at timestamptz,
+  failed_at timestamptz,
+  state media_delivery_registry_change_types GENERATED ALWAYS AS (
+    CASE WHEN failed_at IS NOT NULL THEN 'failed'::media_delivery_registry_change_types
+         WHEN completed_at IS NOT NULL THEN 'completed'::media_delivery_registry_change_types
+         WHEN claimed_at IS NOT NULL THEN 'claimed'::media_delivery_registry_change_types
+         ELSE 'pending'::media_delivery_registry_change_types END
+  ) STORED,
   failure_message text CHECK (failure_message IS NULL OR char_length(failure_message) BETWEEN 1 AND 4096),
   next_attempt_at timestamptz,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (placement_id, placement_revision, image_id),
-  CHECK ((state = 'pending' AND claimed_at IS NULL AND completed_at IS NULL)
-    OR (state = 'claimed' AND claimed_at IS NOT NULL AND completed_at IS NULL)
-    OR (state IN ('completed', 'failed') AND completed_at IS NOT NULL))
+  CHECK (num_nonnulls(completed_at, failed_at) <= 1)
 );
 
 CREATE TABLE media_delivery_registry_projection_work_items (
@@ -142,9 +146,11 @@ BEGIN
   -- The BEFORE trigger retains the authority lock and rejects stale generations.
   -- Accepted transitions advance current state in that lock order, never UUID order.
   UPDATE media_delivery_registry_records SET
-    state = NEW.change_type, delivery_attempt_count = NEW.delivery_attempt_count,
+    delivery_attempt_count = NEW.delivery_attempt_count,
     claimed_at = NEW.claimed_at, projected_at = NEW.projected_at, invalidated_at = NEW.invalidated_at,
-    completed_at = NEW.completed_at, failure_message = NEW.failure_message, next_attempt_at = NEW.next_attempt_at
+    completed_at = CASE WHEN NEW.change_type = 'completed' THEN NEW.completed_at END,
+    failed_at = CASE WHEN NEW.change_type = 'failed' THEN NEW.completed_at END,
+    failure_message = NEW.failure_message, next_attempt_at = NEW.next_attempt_at
     WHERE id = NEW.media_delivery_registry_record_id;
   IF NEW.change_type = 'pending' THEN
     INSERT INTO media_delivery_registry_projection_work_items(media_delivery_registry_record_id, generation, attempt_count, available_at)
@@ -182,7 +188,8 @@ SELECT record.id AS media_delivery_registry_record_id,
   concat('image-placement:', record.placement_id, ':', record.placement_revision, ':', record.image_id) AS delivery_key, record.placement_id, record.placement_revision, record.image_id,
   record.desired_state, record.generation, record.created_at, record.updated_at,
   record.state::text AS state, record.delivery_attempt_count, record.claimed_at, record.projected_at,
-  record.invalidated_at, record.completed_at, record.failure_message, record.next_attempt_at
+  record.invalidated_at, COALESCE(record.completed_at, record.failed_at) AS completed_at,
+  record.failure_message, record.next_attempt_at
 FROM media_delivery_registry_records record;
 COMMENT ON TABLE media_delivery_registry_changes IS 'Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.';
 COMMENT ON VIEW view_media_delivery_registry_current_records IS 'Current edge authority and delivery progress for each exact placement revision.';
@@ -253,12 +260,13 @@ COMMENT ON COLUMN media_delivery_registry_records.placement_id IS 'Typed placeme
 COMMENT ON COLUMN media_delivery_registry_records.placement_revision IS 'Exact placement revision required by a placement route; stale revisions are independently withheld.';
 COMMENT ON COLUMN media_delivery_registry_records.image_id IS 'Immutable image bound to the exact public-use placement.';
 COMMENT ON COLUMN media_delivery_registry_records.desired_state IS 'Desired edge state for the current generation, captured in each immutable delivery transition.';
-COMMENT ON COLUMN media_delivery_registry_records.state IS 'Delivery progress for the current generation, advanced under the authority lock in transition order.';
+COMMENT ON COLUMN media_delivery_registry_records.state IS 'Delivery state derived from the current generation timestamps.';
 COMMENT ON COLUMN media_delivery_registry_records.delivery_attempt_count IS 'Claims made in this generation or explicit replay cycle.';
 COMMENT ON COLUMN media_delivery_registry_records.claimed_at IS 'Claim time on the current transition.';
 COMMENT ON COLUMN media_delivery_registry_records.projected_at IS 'Successful edge publication time on the current transition.';
 COMMENT ON COLUMN media_delivery_registry_records.invalidated_at IS 'Successful edge invalidation time on the current transition.';
-COMMENT ON COLUMN media_delivery_registry_records.completed_at IS 'Terminal outcome time on the current transition.';
+COMMENT ON COLUMN media_delivery_registry_records.completed_at IS 'Successful completion time on the current transition.';
+COMMENT ON COLUMN media_delivery_registry_records.failed_at IS 'Terminal failure time on the current transition.';
 COMMENT ON COLUMN media_delivery_registry_records.failure_message IS 'Bounded diagnostic for the current transition.';
 COMMENT ON COLUMN media_delivery_registry_records.next_attempt_at IS 'Earliest retry time on the current pending transition.';
 

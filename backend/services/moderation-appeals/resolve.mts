@@ -93,7 +93,7 @@ export async function resolveModerationAppealAccept(
     )
     await Promise.all([
       query(sql`/* resolveModerationAppealAccept:setLifecycle */
-        UPDATE moderation_appeals SET lifecycle_revision_id = ${lifecycleId} WHERE id = ${appealId}
+        UPDATE moderation_appeals SET lifecycle_revision_token = ${lifecycleId} WHERE id = ${appealId}
       `),
       recordModerationTrainingFeedback(
         {

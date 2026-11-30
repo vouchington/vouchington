@@ -52,7 +52,7 @@ export const APPEAL_SELECT = sql`
   requested_run.status AS ai_draft_requested_run_status,
   ma.public_response, ma.internal_notes, ma.drafted_at, ma.edited_at, ma.edited_by_id,
   ma.approved_at, ma.approved_by_id, ma.sent_at, ma.resolved_at, ma.resolved_by_id,
-  ma.resolution_action, ma.lifecycle_revision_id AS latest_lifecycle_change_id, ma.updated_at,
+  ma.resolution_action, ma.lifecycle_revision_token AS latest_lifecycle_change_id, ma.updated_at,
   uuid_extract_timestamp(ma.id) AS created_at,
 `.append(APPEAL_TARGET_CONTEXT).append(sql`,
   jsonb_build_object(

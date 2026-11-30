@@ -713,7 +713,7 @@ Current edge authority and delivery progress for each exact placement revision.
     claimed_at,
     projected_at,
     invalidated_at,
-    completed_at,
+    COALESCE(completed_at, failed_at) AS completed_at,
     failure_message,
     next_attempt_at
    FROM media_delivery_registry_records record;

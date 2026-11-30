@@ -35,7 +35,7 @@ export async function insertTestAppealResolutionRunForRetention(
   const { completedAt, failedAt, expiredAt } = outcomeDates(status, at)
   await write(sql`/* insertTestAppealResolutionRunForRetention */
     INSERT INTO moderation_appeal_resolution_runs
-      (id, moderation_appeal_id, completed_at, failed_at, expired_at, ai_drafted_at, draft_revision_id)
+      (id, moderation_appeal_id, completed_at, failed_at, expired_at, ai_drafted_at, draft_revision_token)
     VALUES (${id}::uuid, ${appealId}::uuid, ${completedAt}, ${failedAt}, ${expiredAt},
       ${completedAt}, ${completedAt ? uuidv7() : null})`)
   return id

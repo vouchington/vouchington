@@ -41,7 +41,7 @@ export async function createModerationAppealDraft(
           drafted_at = COALESCE(drafted_at, ${now}),
           approved_at = NULL,
           approved_by_id = NULL,
-          lifecycle_revision_id = (SELECT id FROM lifecycle_change_id)
+          lifecycle_revision_token = (SELECT id FROM lifecycle_change_id)
       WHERE id = ${input.appealId}
         AND ai_draft_requested_run_id = ${input.runId}::uuid
         AND approved_at IS NULL
@@ -66,7 +66,7 @@ export async function createModerationAppealDraft(
         ai_draft_requested_run_id,
         public_response, internal_notes, drafted_at, edited_at, edited_by_id,
         approved_at, approved_by_id, sent_at, resolved_at, resolved_by_id,
-        resolution_action, lifecycle_revision_id AS latest_lifecycle_change_id, updated_at
+        resolution_action, lifecycle_revision_token AS latest_lifecycle_change_id, updated_at
     ),
     inserted_change AS (
       INSERT INTO moderation_appeal_lifecycle_changes (
@@ -89,7 +89,7 @@ export async function createModerationAppealDraft(
       UPDATE moderation_appeal_resolution_runs run
       SET completed_at = ${now},
           ai_drafted_at = updated.ai_drafted_at,
-          draft_revision_id = updated.latest_lifecycle_change_id
+          draft_revision_token = updated.latest_lifecycle_change_id
       FROM updated
       WHERE run.id = ${input.runId}::uuid
         AND run.moderation_appeal_id = updated.id

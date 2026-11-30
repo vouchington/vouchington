@@ -6,11 +6,11 @@ export const MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, st
     'Lifecycle ownership FK; survives moderator deletion as audit record.',
   ],
   [
-    'moderation_appeals.lifecycle_revision_id',
+    'moderation_appeals.lifecycle_revision_token',
     'Opaque current revision token for released clients; the audit event can expire independently.',
   ],
   [
-    'moderation_appeal_resolution_runs.draft_revision_id',
+    'moderation_appeal_resolution_runs.draft_revision_token',
     'Opaque revision token from the exact completed draft, retained with the run outcome.',
   ],
   [

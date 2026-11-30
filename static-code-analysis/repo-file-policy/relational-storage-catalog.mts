@@ -52,8 +52,8 @@ const ALLOWED_OPAQUE_JSON = new Set([
 const ALLOWED_NONRELATION_UUID = new Set([
   // Idempotency, revision, and replay tokens survive expiration of the matching audit events.
   'membership_entitlement_effects.membership_change_id',
-  'moderation_appeals.lifecycle_revision_id',
-  'moderation_appeal_resolution_runs.draft_revision_id',
+  'moderation_appeals.lifecycle_revision_token',
+  'moderation_appeal_resolution_runs.draft_revision_token',
   'media_delivery_registry_projection_work_items.failed_change_id',
   // Durable keyset positions can outlive their scanned rows.
   'copyright_notice_operational_retention_cursors.cursor_record_id',

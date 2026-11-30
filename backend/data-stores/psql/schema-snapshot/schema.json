@@ -1652,7 +1652,7 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_project_mark_topic_alias_category_mapping_dirty()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  dirty_alias_id UUID;\n  dirty_alias TEXT;\n  dirty_unlink_requested_at TIMESTAMPTZ;\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    IF NEW.topic_id IS NULL THEN\n      RETURN NEW;\n    END IF;\n    dirty_alias_id := NEW.id;\n    dirty_alias := NEW.alias;\n    dirty_unlink_requested_at := NEW.unlink_requested_at;\n  ELSIF TG_OP = 'UPDATE' THEN\n    IF NEW.topic_id IS NOT DISTINCT FROM OLD.topic_id\n      AND NEW.unlink_requested_at IS NOT DISTINCT FROM OLD.unlink_requested_at THEN\n      RETURN NEW;\n    END IF;\n    dirty_alias_id := NEW.id;\n    dirty_alias := NEW.alias;\n    dirty_unlink_requested_at := NEW.unlink_requested_at;\n  ELSIF TG_OP = 'DELETE' THEN\n    IF OLD.topic_id IS NULL AND OLD.unlink_requested_at IS NULL THEN\n      RETURN OLD;\n    END IF;\n    dirty_alias_id := OLD.id;\n    dirty_alias := OLD.alias;\n    dirty_unlink_requested_at := NULL;\n  END IF;\n\n  INSERT INTO topic_alias_category_mapping_reconciliations\n    (topic_alias_id, alias, unlink_requested_at)\n  VALUES (dirty_alias_id, dirty_alias, dirty_unlink_requested_at)\n  ON CONFLICT (topic_alias_id) DO UPDATE\n  SET alias = EXCLUDED.alias,\n      unlink_requested_at = EXCLUDED.unlink_requested_at,\n      generation = topic_alias_category_mapping_reconciliations.generation + 1,\n      phase = 'rss_item_categories',\n      sweep_upper_bound_item_id = NULL,\n      sweep_upper_bound_feed_id = NULL,\n      cursor_item_id = NULL,\n      cursor_category_identity_id = NULL,\n      cursor_feed_id = NULL;\n\n  IF TG_OP = 'DELETE' THEN\n    RETURN OLD;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_project_media_delivery_projection": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_media_delivery_projection()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  -- The BEFORE trigger retains the authority lock and rejects stale generations.\n  -- Accepted transitions advance current state in that lock order, never UUID order.\n  UPDATE media_delivery_registry_records SET\n    state = NEW.change_type, delivery_attempt_count = NEW.delivery_attempt_count,\n    claimed_at = NEW.claimed_at, projected_at = NEW.projected_at, invalidated_at = NEW.invalidated_at,\n    completed_at = NEW.completed_at, failure_message = NEW.failure_message, next_attempt_at = NEW.next_attempt_at\n    WHERE id = NEW.media_delivery_registry_record_id;\n  IF NEW.change_type = 'pending' THEN\n    INSERT INTO media_delivery_registry_projection_work_items(media_delivery_registry_record_id, generation, attempt_count, available_at)\n      VALUES (NEW.media_delivery_registry_record_id, NEW.generation, NEW.delivery_attempt_count, COALESCE(NEW.next_attempt_at, clock_timestamp()))\n    ON CONFLICT (media_delivery_registry_record_id) DO UPDATE SET generation = EXCLUDED.generation,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,\n      attempt_count = EXCLUDED.attempt_count, available_at = EXCLUDED.available_at, failed_change_id = NULL\n    WHERE media_delivery_registry_projection_work_items.generation <> EXCLUDED.generation\n      OR media_delivery_registry_projection_work_items.lease_token IS NULL;\n  ELSIF NEW.change_type = 'failed' THEN\n    INSERT INTO media_delivery_registry_projection_work_items\n      (media_delivery_registry_record_id, generation, failed_change_id, attempt_count, available_at)\n    VALUES (NEW.media_delivery_registry_record_id, NEW.generation, NEW.id,\n      NEW.delivery_attempt_count, clock_timestamp())\n    ON CONFLICT (media_delivery_registry_record_id) DO UPDATE SET\n      generation = EXCLUDED.generation, failed_change_id = EXCLUDED.failed_change_id,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,\n      attempt_count = EXCLUDED.attempt_count, available_at = EXCLUDED.available_at;\n  ELSIF NEW.change_type = 'claimed' THEN\n    UPDATE media_delivery_registry_projection_work_items SET failed_change_id = NULL\n      WHERE media_delivery_registry_record_id = NEW.media_delivery_registry_record_id\n        AND generation = NEW.generation AND failed_change_id IS NOT NULL;\n  ELSIF NEW.change_type = 'completed' THEN\n    DELETE FROM media_delivery_registry_projection_work_items\n      WHERE media_delivery_registry_record_id = NEW.media_delivery_registry_record_id AND generation = NEW.generation;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_media_delivery_projection()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  -- The BEFORE trigger retains the authority lock and rejects stale generations.\n  -- Accepted transitions advance current state in that lock order, never UUID order.\n  UPDATE media_delivery_registry_records SET\n    delivery_attempt_count = NEW.delivery_attempt_count,\n    claimed_at = NEW.claimed_at, projected_at = NEW.projected_at, invalidated_at = NEW.invalidated_at,\n    completed_at = CASE WHEN NEW.change_type = 'completed' THEN NEW.completed_at END,\n    failed_at = CASE WHEN NEW.change_type = 'failed' THEN NEW.completed_at END,\n    failure_message = NEW.failure_message, next_attempt_at = NEW.next_attempt_at\n    WHERE id = NEW.media_delivery_registry_record_id;\n  IF NEW.change_type = 'pending' THEN\n    INSERT INTO media_delivery_registry_projection_work_items(media_delivery_registry_record_id, generation, attempt_count, available_at)\n      VALUES (NEW.media_delivery_registry_record_id, NEW.generation, NEW.delivery_attempt_count, COALESCE(NEW.next_attempt_at, clock_timestamp()))\n    ON CONFLICT (media_delivery_registry_record_id) DO UPDATE SET generation = EXCLUDED.generation,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,\n      attempt_count = EXCLUDED.attempt_count, available_at = EXCLUDED.available_at, failed_change_id = NULL\n    WHERE media_delivery_registry_projection_work_items.generation <> EXCLUDED.generation\n      OR media_delivery_registry_projection_work_items.lease_token IS NULL;\n  ELSIF NEW.change_type = 'failed' THEN\n    INSERT INTO media_delivery_registry_projection_work_items\n      (media_delivery_registry_record_id, generation, failed_change_id, attempt_count, available_at)\n    VALUES (NEW.media_delivery_registry_record_id, NEW.generation, NEW.id,\n      NEW.delivery_attempt_count, clock_timestamp())\n    ON CONFLICT (media_delivery_registry_record_id) DO UPDATE SET\n      generation = EXCLUDED.generation, failed_change_id = EXCLUDED.failed_change_id,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,\n      attempt_count = EXCLUDED.attempt_count, available_at = EXCLUDED.available_at;\n  ELSIF NEW.change_type = 'claimed' THEN\n    UPDATE media_delivery_registry_projection_work_items SET failed_change_id = NULL\n      WHERE media_delivery_registry_record_id = NEW.media_delivery_registry_record_id\n        AND generation = NEW.generation AND failed_change_id IS NOT NULL;\n  ELSIF NEW.change_type = 'completed' THEN\n    DELETE FROM media_delivery_registry_projection_work_items\n      WHERE media_delivery_registry_record_id = NEW.media_delivery_registry_record_id AND generation = NEW.generation;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_project_post_history_author": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_project_post_history_author()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  SELECT post.created_by_id INTO NEW.post_author_user_id\n  FROM posts AS post WHERE post.id = NEW.post_id;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'history post does not exist' USING ERRCODE = 'foreign_key_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
@@ -61265,7 +61265,7 @@
     },
     "media_delivery_registry_records": {
       "checkConstraints": {
-        "media_delivery_registry_records_check": "CHECK ((((state = 'pending'::media_delivery_registry_change_types) AND (claimed_at IS NULL) AND (completed_at IS NULL)) OR ((state = 'claimed'::media_delivery_registry_change_types) AND (claimed_at IS NOT NULL) AND (completed_at IS NULL)) OR ((state = ANY (ARRAY['completed'::media_delivery_registry_change_types, 'failed'::media_delivery_registry_change_types])) AND (completed_at IS NOT NULL))))",
+        "media_delivery_registry_records_check": "CHECK ((num_nonnulls(completed_at, failed_at) <= 1))",
         "media_delivery_registry_records_delivery_attempt_count_check": "CHECK (((delivery_attempt_count >= 0) AND (delivery_attempt_count <= 5)))",
         "media_delivery_registry_records_desired_state_check": "CHECK ((desired_state = ANY (ARRAY['allow'::media_delivery_desired_states, 'withheld'::media_delivery_desired_states])))",
         "media_delivery_registry_records_failure_message_check": "CHECK (((failure_message IS NULL) OR ((char_length(failure_message) >= 1) AND (char_length(failure_message) <= 4096))))",
@@ -61281,18 +61281,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9,
+          "ordinalPosition": 8,
           "type": "timestamp with time zone"
         },
         "completed_at": {
           "collation": null,
-          "comment": "Terminal outcome time on the current transition.",
+          "comment": "Successful completion time on the current transition.",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12,
+          "ordinalPosition": 11,
           "type": "timestamp with time zone"
         },
         "created_at": {
@@ -61303,7 +61303,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15,
+          "ordinalPosition": 16,
           "type": "timestamp with time zone"
         },
         "delivery_attempt_count": {
@@ -61314,7 +61314,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 8,
+          "ordinalPosition": 7,
           "type": "integer"
         },
         "desired_state": {
@@ -61328,6 +61328,17 @@
           "ordinalPosition": 5,
           "type": "media_delivery_desired_states"
         },
+        "failed_at": {
+          "collation": null,
+          "comment": "Terminal failure time on the current transition.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 12,
+          "type": "timestamp with time zone"
+        },
         "failure_message": {
           "collation": null,
           "comment": "Bounded diagnostic for the current transition.",
@@ -61336,7 +61347,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "type": "text"
         },
         "generation": {
@@ -61380,7 +61391,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11,
+          "ordinalPosition": 10,
           "type": "timestamp with time zone"
         },
         "next_attempt_at": {
@@ -61391,7 +61402,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
           "type": "timestamp with time zone"
         },
         "placement_id": {
@@ -61424,18 +61435,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10,
+          "ordinalPosition": 9,
           "type": "timestamp with time zone"
         },
         "state": {
           "collation": null,
-          "comment": "Delivery progress for the current generation, advanced under the authority lock in transition order.",
-          "defaultExpression": "'pending'::media_delivery_registry_change_types",
-          "generated": null,
-          "generatedExpression": null,
+          "comment": "Delivery state derived from the current generation timestamps.",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "\nCASE\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::media_delivery_registry_change_types\n    WHEN (completed_at IS NOT NULL) THEN 'completed'::media_delivery_registry_change_types\n    WHEN (claimed_at IS NOT NULL) THEN 'claimed'::media_delivery_registry_change_types\n    ELSE 'pending'::media_delivery_registry_change_types\nEND",
           "identity": null,
-          "nullable": false,
-          "ordinalPosition": 7,
+          "nullable": true,
+          "ordinalPosition": 13,
           "type": "media_delivery_registry_change_types"
         },
         "updated_at": {
@@ -61446,7 +61457,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 16,
+          "ordinalPosition": 17,
           "type": "timestamp with time zone"
         }
       },
@@ -73961,7 +73972,7 @@
     "moderation_appeal_resolution_runs": {
       "checkConstraints": {
         "moderation_appeal_resolution_runs_check": "CHECK (((completed_at IS NULL) = (ai_drafted_at IS NULL)))",
-        "moderation_appeal_resolution_runs_check1": "CHECK (((completed_at IS NULL) = (draft_revision_id IS NULL)))"
+        "moderation_appeal_resolution_runs_check1": "CHECK (((completed_at IS NULL) = (draft_revision_token IS NULL)))"
       },
       "columns": {
         "ai_drafted_at": {
@@ -73997,7 +74008,7 @@
           "ordinalPosition": 9,
           "type": "timestamp with time zone"
         },
-        "draft_revision_id": {
+        "draft_revision_token": {
           "collation": null,
           "comment": "Opaque revision of the draft saved by this exact run, retained with the outcome independently of audit history.",
           "defaultExpression": null,
@@ -74403,7 +74414,7 @@
           "ordinalPosition": 24,
           "type": "text"
         },
-        "lifecycle_revision_id": {
+        "lifecycle_revision_token": {
           "collation": null,
           "comment": "Opaque current lifecycle revision exposed to staff clients; its value survives retirement of the matching audit event.",
           "defaultExpression": null,
@@ -164257,7 +164268,7 @@
     },
     "view_media_delivery_registry_current_records": {
       "comment": "Current edge authority and delivery progress for each exact placement revision.",
-      "definition": " SELECT id AS media_delivery_registry_record_id,\n    concat('image-placement:', placement_id, ':', placement_revision, ':', image_id) AS delivery_key,\n    placement_id,\n    placement_revision,\n    image_id,\n    desired_state,\n    generation,\n    created_at,\n    updated_at,\n    (state)::text AS state,\n    delivery_attempt_count,\n    claimed_at,\n    projected_at,\n    invalidated_at,\n    completed_at,\n    failure_message,\n    next_attempt_at\n   FROM media_delivery_registry_records record;",
+      "definition": " SELECT id AS media_delivery_registry_record_id,\n    concat('image-placement:', placement_id, ':', placement_revision, ':', image_id) AS delivery_key,\n    placement_id,\n    placement_revision,\n    image_id,\n    desired_state,\n    generation,\n    created_at,\n    updated_at,\n    (state)::text AS state,\n    delivery_attempt_count,\n    claimed_at,\n    projected_at,\n    invalidated_at,\n    COALESCE(completed_at, failed_at) AS completed_at,\n    failure_message,\n    next_attempt_at\n   FROM media_delivery_registry_records record;",
       "materialized": false
     },
     "view_memberships": {

@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS moderation_appeals (
   ),
 
   -- guardrails-disable-next-line uuid-must-be-key
-  lifecycle_revision_id uuid,
+  lifecycle_revision_token uuid,
 
   -- guardrails-disable-next-line uuid-must-be-key
   case_id uuid NOT NULL REFERENCES moderation_cases (id) ON DELETE CASCADE,
@@ -180,7 +180,7 @@ CREATE TABLE IF NOT EXISTS moderation_appeal_resolution_runs (
   failed_at timestamptz,
   expired_at timestamptz,
   ai_drafted_at timestamptz,
-  draft_revision_id uuid,
+  draft_revision_token uuid,
   status moderation_ai_rerun_statuses GENERATED ALWAYS AS (
     CASE WHEN completed_at IS NOT NULL THEN 'succeeded'::moderation_ai_rerun_statuses
          WHEN failed_at IS NOT NULL THEN 'failed'::moderation_ai_rerun_statuses
@@ -191,7 +191,7 @@ CREATE TABLE IF NOT EXISTS moderation_appeal_resolution_runs (
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (moderation_appeal_id, id),
   CHECK ((completed_at IS NULL) = (ai_drafted_at IS NULL)),
-  CHECK ((completed_at IS NULL) = (draft_revision_id IS NULL))
+  CHECK ((completed_at IS NULL) = (draft_revision_token IS NULL))
 );
 CREATE OR REPLACE TRIGGER trigger_moderation_appeal_resolution_runs_updated_at
   BEFORE UPDATE ON moderation_appeal_resolution_runs
@@ -203,7 +203,7 @@ COMMENT ON COLUMN moderation_appeal_resolution_runs.completed_at IS 'Committed w
 COMMENT ON COLUMN moderation_appeal_resolution_runs.failed_at IS 'Definitive terminal worker failure, excluding retries and provider deferrals.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.expired_at IS 'Worker completed without saving because this generation no longer applies.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.ai_drafted_at IS 'Draft timestamp saved by the completing worker; set exactly when completed_at is set.';
-COMMENT ON COLUMN moderation_appeal_resolution_runs.draft_revision_id IS 'Opaque revision of the draft saved by this exact run, retained with the outcome independently of audit history.';
+COMMENT ON COLUMN moderation_appeal_resolution_runs.draft_revision_token IS 'Opaque revision of the draft saved by this exact run, retained with the outcome independently of audit history.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.status IS 'Outcome derived from durable lifecycle facts; missing generations remain inconclusive.';
 COMMENT ON COLUMN moderation_appeal_resolution_runs.updated_at IS 'Last mutation timestamp maintained by the shared trigger.';
 
@@ -366,7 +366,7 @@ COMMENT ON COLUMN moderation_appeals.sent_at IS 'When the approved public_respon
 COMMENT ON COLUMN moderation_appeals.resolved_at IS 'When the appeal was resolved or dismissed.';
 COMMENT ON COLUMN moderation_appeals.resolved_by_id IS 'Moderator who resolved or dismissed the appeal.';
 COMMENT ON COLUMN moderation_appeals.resolution_action IS 'Final action taken: accept (undo original), deny, or reduce.';
-COMMENT ON COLUMN moderation_appeals.lifecycle_revision_id IS 'Opaque current lifecycle revision exposed to staff clients; its value survives retirement of the matching audit event.';
+COMMENT ON COLUMN moderation_appeals.lifecycle_revision_token IS 'Opaque current lifecycle revision exposed to staff clients; its value survives retirement of the matching audit event.';
 COMMENT ON COLUMN moderation_appeals.case_id IS 'The moderation case this appeal belongs to.';
 
 COMMENT ON TABLE moderation_appeal_lifecycle_changes IS 'Append-only audit log of state transitions for moderation appeals.';
