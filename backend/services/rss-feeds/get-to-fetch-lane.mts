@@ -83,7 +83,8 @@ export async function readRssFeedDispatchLane<CursorTs extends string | null>(
       FROM rss_feed_fetch_states s
       WHERE ${spec.walkWhere}
       ORDER BY ${spec.walkOrder}
-      LIMIT LEAST($${rawBudgetParam}::int, $${rawHardMaxParam}::int)
+      -- Keep the LIMIT subquery intact. Plain LIMIT $n can switch custom plans to a bitmap scan plus sort.
+      LIMIT (SELECT LEAST($${rawBudgetParam}::int, $${rawHardMaxParam}::int))
     ),
     walk_with_eligible_count AS NOT MATERIALIZED (
       SELECT
