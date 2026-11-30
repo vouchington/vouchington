@@ -164,11 +164,11 @@ export async function runTopicHostnameCapacityScenario(): Promise<void> {
           max: PAGE_LIMIT + 2, // Lookahead plus the excluded primary hostname.
           captureIndex: 0,
         },
-        // The planner can choose a bitmap scan on short tails. Bound it to the topic's suffix.
+        // The cursor is past the primary hostname. Read at most a page plus one lookahead.
         ...Array.from({ length: pageCount - 1 }, (_, index) => ({
           kind: 'maxProcessedRows' as const,
           relation: 'url_hostnames',
-          max: additional.length - (index + 1) * PAGE_LIMIT,
+          max: Math.min(PAGE_LIMIT + 1, additional.length - (index + 1) * PAGE_LIMIT),
           captureIndex: index + 1,
           maxByPlanCacheMode: { force_generic_plan: PAGE_LIMIT + 1 },
         })),
