@@ -3,130 +3,257 @@ import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestEmptyReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 
+type TopicTab = 'posts' | 'reviews' | 'data-points' | 'latest' | 'news'
+
+// One test per route keeps each test to a single navigation, well inside the per-test
+// timeout on slow runners. Route literals stay in navigateTo calls so route coverage sees them.
 test.describe('Typed topic list route families', () => {
-  test('bank_account keeps its empty list, topic identity and selected navigation', async ({
-    page,
-  }) => {
-    const suffix = randomSuffix()
-    const name = `Route bank_account ${suffix}`
-    const { id } = await insertTestTopic(name, `route-bank-account-${suffix}`, 'bank_account')
-    await navigateTo(page, `/bank-account/${id}`)
-    await expectEmptyTopicTab(page, name, 'posts')
-    await navigateTo(page, `/bank-account/${id}/posts`)
-    await expectEmptyTopicTab(page, name, 'posts')
-    await navigateTo(page, `/bank-account/${id}/discussions`)
-    await expectEmptyTopicTab(page, name, 'posts')
-    await navigateTo(page, `/bank-account/${id}/reviews`)
-    await expectEmptyTopicTab(page, name, 'reviews')
-    await navigateTo(page, `/bank-account/${id}/data-points`)
-    await expectEmptyTopicTab(page, name, 'data-points')
-    await navigateTo(page, `/bank-account/${id}/latest`)
-    await expectEmptyTopicTab(page, name, 'latest')
-    await navigateTo(page, `/bank-account/${id}/news`)
-    await expectEmptyTopicTab(page, name, 'news')
+  test.describe('bank_account keeps its empty list, topic identity and selected navigation', () => {
+    const topic = { id: '', name: '' }
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+    test.beforeAll(async () => {
+      const suffix = randomSuffix()
+      const name = `Route bank_account ${suffix}`
+      const { id } = await insertTestTopic(name, `route-bank-account-${suffix}`, 'bank_account')
+      Object.assign(topic, { id, name })
+    })
+
+    test('/', async ({ page }) => {
+      await navigateTo(page, `/bank-account/${topic.id}`)
+      await expectEmptyTopicTab(page, topic.name, 'posts')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/posts', async ({ page }) => {
+      await navigateTo(page, `/bank-account/${topic.id}/posts`)
+      await expectEmptyTopicTab(page, topic.name, 'posts')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/discussions', async ({ page }) => {
+      await navigateTo(page, `/bank-account/${topic.id}/discussions`)
+      await expectEmptyTopicTab(page, topic.name, 'posts')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/reviews', async ({ page }) => {
+      await navigateTo(page, `/bank-account/${topic.id}/reviews`)
+      await expectEmptyTopicTab(page, topic.name, 'reviews')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/data-points', async ({ page }) => {
+      await navigateTo(page, `/bank-account/${topic.id}/data-points`)
+      await expectEmptyTopicTab(page, topic.name, 'data-points')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/latest', async ({ page }) => {
+      await navigateTo(page, `/bank-account/${topic.id}/latest`)
+      await expectEmptyTopicTab(page, topic.name, 'latest')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/news', async ({ page }) => {
+      await navigateTo(page, `/bank-account/${topic.id}/news`)
+      await expectEmptyTopicTab(page, topic.name, 'news')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
   })
 
-  test('rewards_program keeps its empty list, topic identity and selected navigation', async ({
-    page,
-  }) => {
-    const suffix = randomSuffix()
-    const name = `Route rewards_program ${suffix}`
-    const { id } = await insertTestTopic(name, `route-rewards-program-${suffix}`, 'rewards_program')
-    await navigateTo(page, `/rewards-program/${id}`)
-    await expectEmptyTopicTab(page, name, 'posts')
-    await navigateTo(page, `/rewards-program/${id}/discussions`)
-    await expectEmptyTopicTab(page, name, 'posts')
-    await navigateTo(page, `/rewards-program/${id}/latest`)
-    await expectEmptyTopicTab(page, name, 'latest')
-    await navigateTo(page, `/rewards-program/${id}/news`)
-    await expectEmptyTopicTab(page, name, 'news')
+  test.describe('rewards_program keeps its empty list, topic identity and selected navigation', () => {
+    const topic = { id: '', name: '' }
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+    test.beforeAll(async () => {
+      const suffix = randomSuffix()
+      const name = `Route rewards_program ${suffix}`
+      const { id } = await insertTestTopic(
+        name,
+        `route-rewards-program-${suffix}`,
+        'rewards_program',
+      )
+      Object.assign(topic, { id, name })
+    })
+
+    test('/', async ({ page }) => {
+      await navigateTo(page, `/rewards-program/${topic.id}`)
+      await expectEmptyTopicTab(page, topic.name, 'posts')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/discussions', async ({ page }) => {
+      await navigateTo(page, `/rewards-program/${topic.id}/discussions`)
+      await expectEmptyTopicTab(page, topic.name, 'posts')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/latest', async ({ page }) => {
+      await navigateTo(page, `/rewards-program/${topic.id}/latest`)
+      await expectEmptyTopicTab(page, topic.name, 'latest')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/news', async ({ page }) => {
+      await navigateTo(page, `/rewards-program/${topic.id}/news`)
+      await expectEmptyTopicTab(page, topic.name, 'news')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
   })
 
-  test('rewards_program_status keeps its empty list, topic identity and selected navigation', async ({
-    page,
-  }) => {
-    const suffix = randomSuffix()
-    const name = `Route rewards_program_status ${suffix}`
-    const { id } = await insertTestTopic(
-      name,
-      `route-rewards-program-status-${suffix}`,
-      'rewards_program_status',
-    )
-    await navigateTo(page, `/rewards-program-status/${id}`)
-    await expectEmptyTopicTab(page, name, 'posts')
-    await navigateTo(page, `/rewards-program-status/${id}/discussions`)
-    await expectEmptyTopicTab(page, name, 'posts')
-    await navigateTo(page, `/rewards-program-status/${id}/reviews`)
-    await expectEmptyTopicTab(page, name, 'reviews')
-    await navigateTo(page, `/rewards-program-status/${id}/data-points`)
-    await expectEmptyTopicTab(page, name, 'data-points')
-    await navigateTo(page, `/rewards-program-status/${id}/latest`)
-    await expectEmptyTopicTab(page, name, 'latest')
-    await navigateTo(page, `/rewards-program-status/${id}/news`)
-    await expectEmptyTopicTab(page, name, 'news')
+  test.describe('rewards_program_status keeps its empty list, topic identity and selected navigation', () => {
+    const topic = { id: '', name: '' }
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+    test.beforeAll(async () => {
+      const suffix = randomSuffix()
+      const name = `Route rewards_program_status ${suffix}`
+      const { id } = await insertTestTopic(
+        name,
+        `route-rewards-program-status-${suffix}`,
+        'rewards_program_status',
+      )
+      Object.assign(topic, { id, name })
+    })
+
+    test('/', async ({ page }) => {
+      await navigateTo(page, `/rewards-program-status/${topic.id}`)
+      await expectEmptyTopicTab(page, topic.name, 'posts')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/discussions', async ({ page }) => {
+      await navigateTo(page, `/rewards-program-status/${topic.id}/discussions`)
+      await expectEmptyTopicTab(page, topic.name, 'posts')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/reviews', async ({ page }) => {
+      await navigateTo(page, `/rewards-program-status/${topic.id}/reviews`)
+      await expectEmptyTopicTab(page, topic.name, 'reviews')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/data-points', async ({ page }) => {
+      await navigateTo(page, `/rewards-program-status/${topic.id}/data-points`)
+      await expectEmptyTopicTab(page, topic.name, 'data-points')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/latest', async ({ page }) => {
+      await navigateTo(page, `/rewards-program-status/${topic.id}/latest`)
+      await expectEmptyTopicTab(page, topic.name, 'latest')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/news', async ({ page }) => {
+      await navigateTo(page, `/rewards-program-status/${topic.id}/news`)
+      await expectEmptyTopicTab(page, topic.name, 'news')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
   })
 
-  test('referral_program keeps its empty list, topic identity and selected navigation', async ({
-    page,
-  }) => {
-    const suffix = randomSuffix()
-    const name = `Playwright Referral Program Empty ${suffix}`
-    const { topicId: id } = await insertTestEmptyReferralProgram(suffix)
-    await navigateTo(page, `/referral-program/${id}/reviews`)
-    await expectEmptyTopicTab(page, name, 'reviews')
-    await navigateTo(page, `/referral-program/${id}/data-points`)
-    await expectEmptyTopicTab(page, name, 'data-points')
-    await navigateTo(page, `/referral-program/${id}/latest`)
-    await expectEmptyTopicTab(page, name, 'latest', 'referral-links')
-    await navigateTo(page, `/referral-program/${id}/news`)
-    await expectEmptyTopicTab(page, name, 'news')
+  test.describe('referral_program keeps its empty list, topic identity and selected navigation', () => {
+    const topic = { id: '', name: '' }
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+    test.beforeAll(async () => {
+      const suffix = randomSuffix()
+      const { topicId } = await insertTestEmptyReferralProgram(suffix)
+      Object.assign(topic, { id: topicId, name: `Playwright Referral Program Empty ${suffix}` })
+    })
+
+    test('/reviews', async ({ page }) => {
+      await navigateTo(page, `/referral-program/${topic.id}/reviews`)
+      await expectEmptyTopicTab(page, topic.name, 'reviews')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/data-points', async ({ page }) => {
+      await navigateTo(page, `/referral-program/${topic.id}/data-points`)
+      await expectEmptyTopicTab(page, topic.name, 'data-points')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/latest', async ({ page }) => {
+      await navigateTo(page, `/referral-program/${topic.id}/latest`)
+      await expectEmptyTopicTab(page, topic.name, 'latest', 'referral-links')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/news', async ({ page }) => {
+      await navigateTo(page, `/referral-program/${topic.id}/news`)
+      await expectEmptyTopicTab(page, topic.name, 'news')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
   })
 
-  test('topic keeps its empty list, topic identity and selected navigation', async ({ page }) => {
-    const suffix = randomSuffix()
-    const name = `Route topic ${suffix}`
-    const { id } = await insertTestTopic(name, `route-topic-${suffix}`, 'topic')
-    await navigateTo(page, `/topic/${id}/data-points`)
-    await expectEmptyTopicTab(page, name, 'data-points')
-    await navigateTo(page, `/topic/${id}/latest`)
-    await expectEmptyTopicTab(page, name, 'latest')
-    await navigateTo(page, `/topic/${id}/news`)
-    await expectEmptyTopicTab(page, name, 'news')
+  test.describe('topic keeps its empty list, topic identity and selected navigation', () => {
+    const topic = { id: '', name: '' }
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+    test.beforeAll(async () => {
+      const suffix = randomSuffix()
+      const name = `Route topic ${suffix}`
+      const { id } = await insertTestTopic(name, `route-topic-${suffix}`, 'topic')
+      Object.assign(topic, { id, name })
+    })
+
+    test('/data-points', async ({ page }) => {
+      await navigateTo(page, `/topic/${topic.id}/data-points`)
+      await expectEmptyTopicTab(page, topic.name, 'data-points')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/latest', async ({ page }) => {
+      await navigateTo(page, `/topic/${topic.id}/latest`)
+      await expectEmptyTopicTab(page, topic.name, 'latest')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/news', async ({ page }) => {
+      await navigateTo(page, `/topic/${topic.id}/news`)
+      await expectEmptyTopicTab(page, topic.name, 'news')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
   })
 
-  test('rss_feed keeps its empty list, topic identity and selected navigation', async ({
-    page,
-  }) => {
-    const suffix = randomSuffix()
-    const name = `Route rss_feed ${suffix}`
-    const { id } = await insertTestTopic(name, `route-rss-feed-${suffix}`, 'rss_feed')
-    await navigateTo(page, `/source/${id}/discussions`)
-    await expectEmptyTopicTab(page, name, 'posts')
-    await navigateTo(page, `/source/${id}/reviews`)
-    await expectEmptyTopicTab(page, name, 'reviews')
-    await navigateTo(page, `/source/${id}/data-points`)
-    await expectEmptyTopicTab(page, name, 'data-points')
-    await navigateTo(page, `/source/${id}/news`)
-    await expectEmptyTopicTab(page, name, 'news')
+  test.describe('rss_feed keeps its empty list, topic identity and selected navigation', () => {
+    const topic = { id: '', name: '' }
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
+    test.beforeAll(async () => {
+      const suffix = randomSuffix()
+      const name = `Route rss_feed ${suffix}`
+      const { id } = await insertTestTopic(name, `route-rss-feed-${suffix}`, 'rss_feed')
+      Object.assign(topic, { id, name })
+    })
+
+    test('/discussions', async ({ page }) => {
+      await navigateTo(page, `/source/${topic.id}/discussions`)
+      await expectEmptyTopicTab(page, topic.name, 'posts')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/reviews', async ({ page }) => {
+      await navigateTo(page, `/source/${topic.id}/reviews`)
+      await expectEmptyTopicTab(page, topic.name, 'reviews')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/data-points', async ({ page }) => {
+      await navigateTo(page, `/source/${topic.id}/data-points`)
+      await expectEmptyTopicTab(page, topic.name, 'data-points')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
+
+    test('/news', async ({ page }) => {
+      await navigateTo(page, `/source/${topic.id}/news`)
+      await expectEmptyTopicTab(page, topic.name, 'news')
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(topic.name)
+    })
   })
 })
 
 async function expectEmptyTopicTab(
   page: Page,
   name: string,
-  tab: 'posts' | 'reviews' | 'data-points' | 'latest' | 'news',
+  tab: TopicTab,
   rootTab = 'posts',
 ): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name)
@@ -147,7 +274,7 @@ async function expectEmptyTopicTab(
   if (tab === 'posts') await expect(page).toHaveURL(/\/posts$/)
   if (tab !== 'latest') {
     const search = page.getByTestId('list-filters-search-input')
-    await search.pressSequentially('route-owned-empty-query')
+    await search.fill('route-owned-empty-query')
     await search.press('Enter')
     await expect
       .poll(() => new URL(page.url()).searchParams.get('q'))
