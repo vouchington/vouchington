@@ -3,9 +3,6 @@ import { spawnSync } from 'node:child_process'
 export const TOOLING_DEPENDENCY_CRUISER_ROOTS = [
   'ci',
   'dev/agent-issue-labels',
-  'dev/agent-policy',
-  'dev/agent-policy.mts',
-  'dev/pr-description',
   'static-code-analysis',
   'email-templates',
   'cloudflare-worker',

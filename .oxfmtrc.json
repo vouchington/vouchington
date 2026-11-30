@@ -2,7 +2,6 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "ignorePatterns": [
     "**/.claude/skills/**",
-    ".agent-retrospectives/**",
     "coverage-full/**",
     "email-templates/__snapshots__/*.html",
     "web/tsconfig.json",

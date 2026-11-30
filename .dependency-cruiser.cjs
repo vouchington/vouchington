@@ -31,7 +31,7 @@ module.exports = {
       comment: 'repo tooling should stay acyclic so entrypoints remain easy to reason about.',
       severity: 'error',
       from: {
-        path: '^(ci|dev/agent-issue-labels|dev/agent-policy|dev/pr-description|playwright/tests|static-code-analysis)/|^dev/agent-policy\\.mts$',
+        path: '^(ci|dev/agent-issue-labels|playwright/tests|static-code-analysis)/',
       },
       to: {
         circular: true,
@@ -42,7 +42,7 @@ module.exports = {
       comment: 'runtime tooling source files must not import vitest. Use plain Node.js instead.',
       severity: 'error',
       from: {
-        path: '^(ci|dev/agent-issue-labels|static-code-analysis)/(?!.*\\.test\\.mts$)|^dev/(?:pr-description|agent-policy)/(?!.*\\.test\\.mts$)|^dev/agent-policy\\.mts$',
+        path: '^(ci|dev/agent-issue-labels|static-code-analysis)/(?!.*\\.test\\.mts$)',
       },
       to: {
         path: '^vitest($|/)',

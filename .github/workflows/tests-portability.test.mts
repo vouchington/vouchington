@@ -94,7 +94,7 @@ describe('portability path filters', () => {
 
   it('does not start on the #9389 ci-tools contract test', () => {
     expect(filterMatches(portability(), 'ci/agent-workflow-docs.test.mts')).toBe(false)
-    expect(filterMatches(portability(), 'dev/pr-description/policy.mts')).toBe(false)
+    expect(filterMatches(portability(), 'dev/plain-force-push.mts')).toBe(false)
   })
 
   it('covers first-party imports of the portability includes', () => {
