@@ -1276,8 +1276,6 @@
         reason: First-party UUIDv7 generation, validation, bounds, and conversion primitives published by the repo author.
       - name: '@vouchington/worker-runtime'
         reason: First-party generic worker runtime (queue selection, GlideMQ factory and enqueue helpers, SQS consumers, lifecycle, schedule manifests) published by the repo author.
-      - name: agent-blackboard
-        reason: First-party agent journal package published by the repo author.
       - name: coverage-check
         reason: First-party test coverage utility published by the repo author.
       - name: eslint-plugin-no-mistakes
