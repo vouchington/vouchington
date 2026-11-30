@@ -439,6 +439,8 @@ FOR EACH ROW WHEN (current_setting('app.retained_rss_registered_batch', true) IS
 EXECUTE FUNCTION fn_register_retained_identity('rss_feed_item');
 
 -- Statement scope includes conflict-only inserts and is rolled back on a statement error.
+-- A second data-modifying CTE inserting into rss_feed_items in the same statement skips row
+-- registration and fails with 23503 for IDs outside the registered batch.
 CREATE TRIGGER trigger_clear_retained_rss_feed_item_batch
 AFTER INSERT ON rss_feed_items
 FOR EACH STATEMENT EXECUTE FUNCTION fn_update_retained_rss_feed_item_batch_scope();

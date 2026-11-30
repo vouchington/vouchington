@@ -5,8 +5,17 @@ import { readClassifierRunDispatcherJobsForTest } from '@voucha/test-helpers/cla
 import { TAGGING_CLASSIFIER_SLUG } from '@voucha/test-helpers/data-stores/psql/classifier-runs/autotagger-fixture'
 import { STORY_CLUSTERING_CLASSIFIER_SLUG } from '@voucha/test-helpers/data-stores/psql/classifier-runs/story-clustering-fixture'
 import { getSubjectClassifierRunRequestFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
+import { hasTestRetainedIdentityRoot } from '@voucha/test-helpers/entities/retained-identities'
+import {
+  createTestUrlRankingItemIdentity,
+  insertTestUrlRankingItems,
+  upsertTestUrlRankingItems,
+} from '@voucha/test-helpers/entities/url-ranking-batches'
+import { insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
+import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { createRssFeedItemEmbeddingContent } from './content.mts'
 import { getRssFeedItemById } from './get.mts'
+import { upsertRssFeedItemContent } from './upsert-queries.mts'
 import { upsertRssFeedItems } from './upsert.mts'
 
 const inputFor = (guid: string, title: string) => ({
@@ -17,6 +26,38 @@ const inputFor = (guid: string, title: string) => ({
 
 const requestsOf = (rssFeedItemId: string) =>
   getSubjectClassifierRunRequestFacts({ postId: null, rssFeedItemId }, TAGGING_CLASSIFIER_SLUG)
+
+describe('RSS item retained identity registration', () => {
+  it('registers a direct insert after an all-conflict content upsert in the same transaction', async () => {
+    const link = `https://upsert-registration-${randomUUID()}.example.com/article`
+    const url = await insertTestUrlDirect(null, link)
+    if (!url) throw new Error('Failed to create RSS item URL')
+    const item = { urlId: url.id, isoDate: '2025-01-01T00:00:00Z' }
+    const existingIds = await insertTestUrlRankingItems(url.hostname.id, [item, item])
+    const newId = await createTestUrlRankingItemIdentity(url.hostname.id)
+    expect(await hasTestRetainedIdentityRoot('rss_feed_item', newId)).toBe(false)
+
+    const identities = existingIds.map(id => ({ id, guid: id }))
+    const updates = identities.map(({ guid }) => {
+      const feedItem = { guid, link, title: 'Revised title' }
+      const { content_sha256 } = createRssFeedItemEmbeddingContent(feedItem)
+      return { feedItem, content_sha256, url_id: url.id }
+    })
+    await withCommittedPostgresTransactionForTest(async query => {
+      const upserted = await upsertRssFeedItemContent(query, identities, updates)
+      expect(upserted).toHaveLength(identities.length)
+      expect(upserted).toEqual(
+        expect.arrayContaining(
+          identities.map(({ id }) => expect.objectContaining({ id, previous_url_id: url.id })),
+        ),
+      )
+
+      await upsertTestUrlRankingItems([{ ...item, id: newId }], query)
+    })
+
+    expect(await hasTestRetainedIdentityRoot('rss_feed_item', newId)).toBe(true)
+  })
+})
 
 describe('upsertRssFeedItems requests C6 for each item (real PG)', () => {
   it('writes one pending request at the item content digest, with no dispatcher queued', async () => {
