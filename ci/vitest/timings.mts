@@ -1,25 +1,24 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
+import type { ModuleTimingsReport } from '../../test-helpers/vitest-module-timings-reporter.mts'
 import type { ShardTimings } from '../shard-timings.mts'
 
-type JsonReport = { testResults?: { name: string; startTime: number; endTime: number }[] }
-
 /**
- * One timings file from every shard's Vitest JSON report, keyed by repo-relative test file path.
- * A file's seconds are its wall time in the worker (start to end), which includes module loading
- * and setup that the sum of its test durations leaves out.
+ * One timings file from every shard's module timings report, keyed by repo-relative test file path.
+ * A file's seconds are its whole cost in the worker: environment and harness setup, importing the
+ * module and its setup files, and every test and hook (see VitestModuleTimingsReporter).
  */
 export function mergeReports(
-  reports: readonly JsonReport[],
+  reports: readonly ModuleTimingsReport[],
   root: string,
   generatedAt: Date,
 ): ShardTimings {
   const merged = new Map<string, number>()
   for (const report of reports) {
-    for (const { name, startTime, endTime } of report.testResults ?? []) {
-      const path = relative(root, name)
-      merged.set(path, (merged.get(path) ?? 0) + Math.max(0, endTime - startTime) / 1000)
+    for (const { moduleId, milliseconds } of report.modules) {
+      const path = relative(root, moduleId)
+      merged.set(path, (merged.get(path) ?? 0) + Math.max(0, milliseconds) / 1000)
     }
   }
   const seconds = Object.fromEntries(
@@ -37,12 +36,12 @@ if (import.meta.main) {
     throw new Error('usage: timings.mts merge <output.json> <report-directory> <expected-count>')
   }
   const reports = globSync('**/*.json', { cwd: reportDirectory }).map(
-    (path): JsonReport =>
-      JSON.parse(readFileSync(join(reportDirectory, path), 'utf8')) as JsonReport,
+    (path): ModuleTimingsReport =>
+      JSON.parse(readFileSync(join(reportDirectory, path), 'utf8')) as ModuleTimingsReport,
   )
   // A listing that lags the uploads would record a partial suite as the whole one.
   if (reports.length !== Number(expectedReports)) {
-    throw new Error(`expected ${expectedReports} Vitest JSON reports, found ${reports.length}`)
+    throw new Error(`expected ${expectedReports} module timings reports, found ${reports.length}`)
   }
   const timings = mergeReports(reports, process.cwd(), new Date())
   writeFileSync(output, `${JSON.stringify(timings, null, 2)}\n`)

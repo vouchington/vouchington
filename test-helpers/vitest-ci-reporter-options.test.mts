@@ -21,6 +21,10 @@ describe('CI timings report', () => {
     vi.resetModules()
   })
 
+  // resetModules gives the re-imported options their own copy of the class, so compare by name.
+  const isTimingsReporter = (reporter: unknown) =>
+    reporter instanceof Object && reporter.constructor.name === 'VitestModuleTimingsReporter'
+
   async function reportersFor(file: string) {
     vi.stubEnv('VITEST_TIMINGS_REPORT_FILE', file)
     vi.stubEnv('VITEST_CI_REPORTERS', 'run')
@@ -31,17 +35,13 @@ describe('CI timings report', () => {
     return reporters
   }
 
-  it('adds a JSON reporter that writes the requested file when the shard records timings', async () => {
-    expect(await reportersFor('timings.json')).toContainEqual([
-      'json',
-      { outputFile: 'timings.json' },
-    ])
+  it('adds the module timings reporter when the shard records timings', async () => {
+    const reporters = await reportersFor('timings.json')
+    expect(reporters.filter(r => isTimingsReporter(r))).toHaveLength(1)
   })
 
-  it('adds no JSON reporter without a requested file', async () => {
-    const jsonReporters = (await reportersFor('')).filter(
-      reporter => Array.isArray(reporter) && reporter[0] === 'json',
-    )
-    expect(jsonReporters).toEqual([])
+  it('adds no timings reporter without a requested file', async () => {
+    const reporters = await reportersFor('')
+    expect(reporters.filter(r => isTimingsReporter(r))).toEqual([])
   })
 })
