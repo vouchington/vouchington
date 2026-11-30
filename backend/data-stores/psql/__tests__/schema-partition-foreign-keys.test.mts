@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { afterAll, describe, expect, it } from 'vitest'
 import { onGracefulShutdown } from '../index.mts'
 import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-policies.mts'
-import { unregisteredPartitionForeignKeys } from '../../../test-helpers/data-stores/psql/schema-history-retention-exceptions.mts'
+import {
+  registeredPartitionForeignKeys,
+  unregisteredPartitionForeignKeys,
+} from '../../../test-helpers/data-stores/psql/schema-partition-foreign-key-exceptions.mts'
 import {
   getDirectPartitionChildForeignKeyRows,
   getNonPartitionedToPartitionedForeignKeys,
@@ -24,18 +27,27 @@ describe('partition foreign keys', () => {
 
   it('registers foreign keys from ordinary tables with partition retirement', async () => {
     const rows = await getNonPartitionedToPartitionedForeignKeys()
-    const unregistered = rows
-      .flatMap(({ source_table, constraint_name, target_table }) =>
-        PARTITION_DROP_POLICIES[target_table]?.retirementReferenceTables?.includes(source_table)
-          ? []
-          : [`${source_table}.${constraint_name} -> ${target_table}`],
+    const registered: string[] = []
+    const unregistered: string[] = []
+    for (const { source_table, constraint_name, target_table } of rows) {
+      const key = `${source_table}.${constraint_name} -> ${target_table}`
+      const list = PARTITION_DROP_POLICIES[target_table]?.retirementReferenceTables?.includes(
+        source_table,
       )
-      .toSorted()
+        ? registered
+        : unregistered
+      list.push(key)
+    }
 
     assert.deepEqual(
-      unregistered,
+      unregistered.toSorted(),
       unregisteredPartitionForeignKeys.toSorted(),
-      'Remove the foreign key or implement pointer cleanup and register the source table in the target’s retirementReferenceTables in partition-drop-policies.mts. Remove any resolved exception from schema-history-retention-exceptions.mts.',
+      'Remove the foreign key or implement pointer cleanup and register the source table in the target’s retirementReferenceTables in partition-drop-policies.mts. Remove any resolved exception from schema-partition-foreign-key-exceptions.mts.',
+    )
+    assert.deepEqual(
+      registered.toSorted(),
+      registeredPartitionForeignKeys.toSorted(),
+      'Remove the foreign key or verify cleanup for this exact constraint before listing it in registeredPartitionForeignKeys. Remove stale entries from schema-partition-foreign-key-exceptions.mts.',
     )
   })
 })
