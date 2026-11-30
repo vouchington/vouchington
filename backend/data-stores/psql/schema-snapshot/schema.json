@@ -136045,26 +136045,6 @@
           "unique": false,
           "valid": true
         },
-        "idx_topic_aliases__lower_alias_trgm": {
-          "accessMethod": "gist",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_topic_aliases__lower_alias_trgm ON public.topic_aliases USING gist (lower(alias) gist_trgm_ops)",
-          "includedColumns": [],
-          "keys": [
-            {
-              "column": null,
-              "descending": false,
-              "expression": "lower(alias)",
-              "nullsFirst": false,
-              "opclass": "gist_trgm_ops"
-            }
-          ],
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "idx_topic_aliases__search_vector": {
           "accessMethod": "gin",
           "constraintBacked": false,

@@ -743,10 +743,6 @@ ON topic_aliases (alias COLLATE "C") INCLUDE (topic_id);
 CREATE INDEX IF NOT EXISTS idx_topic_aliases__search_vector
 ON topic_aliases USING GIN (search_vector);
 
--- The lower(alias) check keeps substring matches equivalent and reserves alias equality for btree.
-CREATE INDEX IF NOT EXISTS idx_topic_aliases__lower_alias_trgm
-ON topic_aliases USING GiST (LOWER(alias) gist_trgm_ops);
-
 -- indexes for foreign keys
 CREATE INDEX IF NOT EXISTS idx_topic_aliases__created_by_id
 ON topic_aliases (created_by_id);

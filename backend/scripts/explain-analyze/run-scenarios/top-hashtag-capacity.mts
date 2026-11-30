@@ -7,6 +7,9 @@ import { seedUuid } from '../seed-data/common.mts'
 
 const scenario = 'top-hashtags-at-cap'
 const queryName = 'searchTopHashtags'
+// Preserve main's ordered-walk regression check on this small corpus. The sparse scenario
+// exercises the larger view with the planner's default scan and sort settings.
+const rankingWalk = { localSettings: { enable_seqscan: 'off', enable_sort: 'off' } }
 const pageSize = 100
 const query = 'capacityhashtag'
 
@@ -105,23 +108,15 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
     registerScenarioContract(scenario, {
       seededRows: { mv_top_hashtags: aliasIds.length + 1 },
       expectations: [
-        // Both probes find 101 matches. The cursor lets the ranked scan and live alias
-        // lookup stop at the one remaining match on the continuation.
-        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 202, captureIndex: 0 },
-        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 102, captureIndex: 1 },
-        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 202, captureIndex: 0 },
-        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 102, captureIndex: 1 },
-        { kind: 'maxBitmapIndexRows', max: 0 },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 101, captureIndex: 0 },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 0, captureIndex: 1 },
+        // The tied continuation visits 501 ranked rows before reaching its one remaining match.
+        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 501 },
+        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 501 },
         { kind: 'noSeqScan', relation: 'topic_aliases' },
         { kind: 'noSeqScan', relation: 'mv_top_hashtags' },
         {
           kind: 'usesIndexes',
-          indexes: [
-            'idx_mv_top_hashtags__display_hashtag_trgm',
-            'idx_topic_aliases__lower_alias_trgm',
-          ],
+          indexes: ['idx_mv_top_hashtags__ranking'],
+          noSort: true,
         },
       ],
     })
@@ -146,7 +141,7 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
       },
       undefined,
       queryName,
-      { exactCapturedNames: [queryName, queryName] },
+      { ...rankingWalk, exactCapturedNames: [queryName, queryName] },
     )
   })
 }

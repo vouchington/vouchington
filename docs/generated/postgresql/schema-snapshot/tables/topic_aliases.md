@@ -44,7 +44,6 @@ Not partitioned — growth: unbounded.
 
 - `idx_topic_aliases__alias_c`: `CREATE INDEX idx_topic_aliases__alias_c ON public.topic_aliases USING btree (alias COLLATE "C") INCLUDE (topic_id)`
 - `idx_topic_aliases__created_by_id`: `CREATE INDEX idx_topic_aliases__created_by_id ON public.topic_aliases USING btree (created_by_id)`
-- `idx_topic_aliases__lower_alias_trgm`: `CREATE INDEX idx_topic_aliases__lower_alias_trgm ON public.topic_aliases USING gist (lower(alias) gist_trgm_ops)`
 - `idx_topic_aliases__search_vector`: `CREATE INDEX idx_topic_aliases__search_vector ON public.topic_aliases USING gin (search_vector)`
 - `idx_topic_aliases__topic_id`: `CREATE INDEX idx_topic_aliases__topic_id ON public.topic_aliases USING btree (topic_id, alias) WHERE (topic_id IS NOT NULL)`
 - `idx_topic_aliases__unlink_requested`: `CREATE INDEX idx_topic_aliases__unlink_requested ON public.topic_aliases USING btree (id) WHERE (unlink_requested_at IS NOT NULL)`
