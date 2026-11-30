@@ -2307,8 +2307,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -2735,8 +2735,8 @@ importers:
         specifier: ^0.0.0
         version: 0.0.0
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
@@ -2759,8 +2759,8 @@ importers:
         specifier: ^1.6.9
         version: 1.6.9
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
       undici:
         specifier: ^8.13.1
         version: 8.13.1
@@ -4087,7 +4087,7 @@ importers:
         version: 9.1.7
       vouchington-tooling:
         specifier: ^5.0.0
-        version: 5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        version: 5.0.0(@playwright/test@1.65.1)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)(vitest@5.1.1)
 
   backend/service-registrations:
     dependencies:
@@ -4223,8 +4223,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
     devDependencies:
       '@services/elections-votes':
         specifier: workspace:^
@@ -5126,8 +5126,8 @@ importers:
         specifier: ^1.65.1
         version: 1.65.1
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
     devDependencies:
       vitest:
         specifier: ^5.1.1
@@ -5802,8 +5802,8 @@ importers:
         specifier: ^0.0.1
         version: 0.0.1
       '@vouchington/embeds':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.2.0
+        version: 0.2.0
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -5811,8 +5811,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
       valkyries:
         specifier: ^0.15.0
         version: 0.15.0
@@ -5854,17 +5854,17 @@ importers:
         specifier: ^0.0.1
         version: 0.0.1
       '@vouchington/embeds':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.2.0
+        version: 0.2.0
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
     devDependencies:
       undici:
         specifier: ^8.13.1
@@ -5937,8 +5937,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/embeds':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.2.0
+        version: 0.2.0
       '@vouchington/rss-crawler':
         specifier: ^0.1.0
         version: 0.1.0
@@ -5965,14 +5965,14 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
 
   backend/services/crawlers:
     dependencies:
@@ -6119,8 +6119,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
@@ -6131,8 +6131,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
       valkyries:
         specifier: ^0.15.0
         version: 0.15.0
@@ -6153,8 +6153,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/embeds':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.2.0
+        version: 0.2.0
 
   backend/services/curated-aside-items:
     dependencies:
@@ -9351,8 +9351,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -10763,8 +10763,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -10772,8 +10772,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
       valkyries:
         specifier: ^0.15.0
         version: 0.15.0
@@ -11064,8 +11064,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/embeds':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.2.0
+        version: 0.2.0
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11079,8 +11079,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -11218,8 +11218,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/postgres':
         specifier: ^0.6.2
         version: 0.6.2
@@ -11781,8 +11781,8 @@ importers:
         specifier: ^0.0.0
         version: 0.0.0
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/pagination':
         specifier: ^0.0.5
         version: 0.0.5
@@ -11793,8 +11793,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12255,8 +12255,8 @@ importers:
         specifier: workspace:^
         version: link:../urls-domains-blacklist
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/robots':
         specifier: ^0.0.2
         version: 0.0.2
@@ -12267,8 +12267,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12310,8 +12310,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
@@ -13158,8 +13158,8 @@ importers:
         specifier: ^0.1.3
         version: 0.1.3(@aws-sdk/client-cloudwatch@3.1175.0)(@aws-sdk/client-firehose@3.1175.0)(@aws-sdk/client-iam@3.1175.0)(@aws-sdk/client-s3@3.1175.0)(@aws-sdk/client-ses@3.1175.0)(@aws-sdk/client-sqs@3.1175.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/http-transport':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.1
+        version: 0.2.1
       '@vouchington/localization':
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
@@ -13267,8 +13267,8 @@ importers:
         specifier: workspace:^
         version: link:../../ts-shared/utils
       '@vouchington/embeds':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.2.0
+        version: 0.2.0
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -14222,8 +14222,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
     devDependencies:
       '@services/user-referral-program-links':
         specifier: workspace:^
@@ -15662,8 +15662,8 @@ importers:
         specifier: ^0.35.5
         version: 0.35.5(@types/node@26.6.6)
       ssrf-guard:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^2.0.0
+        version: 2.1.0
     devDependencies:
       '@types/aws-lambda':
         specifier: ^8.10.164
@@ -15741,7 +15741,7 @@ importers:
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^5.0.0
-        version: 5.0.0(@playwright/test@1.65.1)(@typescript/typescript6@6.0.2)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.1)
+        version: 5.0.0(@playwright/test@1.65.1)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)(vitest@5.1.1)
 
   static-code-analysis:
     dependencies:
@@ -21089,8 +21089,8 @@ packages:
       react: ^19.3.1
       react-email: ^6.11.3
 
-  '@vouchington/embeds@0.1.0':
-    resolution: {integrity: sha512-bntvy/s7Dvug+vFSUGtAUMeD6DOYgENnZe8V/V2I8bRmjyHU9eP4eRFOw2zpFtGCGfQlQPxDTtKp3HIwtGeIvA==}
+  '@vouchington/embeds@0.2.0':
+    resolution: {integrity: sha512-ILWoiId88OtR2OFvU89zPwLGB+O2EUWtxxXXjXwCM5nfgxvIXJ6Gl6O7QTqy+wdc3Qe/5myNY3smj/YGUqQAnA==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/explain-plan@0.0.1':
@@ -21109,8 +21109,8 @@ packages:
     resolution: {integrity: sha512-A+gfEY7FU5VyIxrYt/6iqEbyL/u/MFa/ueKxaCvKJF7QEqlbdCejM3xaQuMHRezo3bflFq4bOmPH/gmE4XXIvA==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/http-transport@0.1.2':
-    resolution: {integrity: sha512-yoX2GrjAJlmfK/S4ofUCs5iTEIFrXWUKsD+/EkD0lXAOwxonpvGeyo1Y2A3FJDBqXLKsfKI54Eqa6nnuJVwj7g==}
+  '@vouchington/http-transport@0.2.1':
+    resolution: {integrity: sha512-OvW3FP9fuWh988Bf3wQYP7tMk9mIpArU5+E3HHgeneXidOpn384HNUwEuzatM8fcZ8U6v0SPNCFoNA/ockzAvQ==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/image-resize@0.2.0':
@@ -21361,6 +21361,11 @@ packages:
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
+    peerDependencies:
+      ajv: ^8.0.0
+    peerDependenciesMeta:
+      ajv:
+        optional: true
 
   ajv-formats@3.0.1:
     resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
@@ -24353,8 +24358,8 @@ packages:
     resolution: {integrity: sha512-jIQGg5h3q6+OEgsEOkdojWwJjntXEH+a8iC5TFJebC3j5eO7y6NNMC7IvbsrBDBSAsTI+seByT3tJlH9uJ+snQ==}
     hasBin: true
 
-  ssrf-guard@1.0.0:
-    resolution: {integrity: sha512-DpXh/QQIcyQqP8YtSL0fI0+0z7P02rBCBORj+YCh8UZd0qdGl/1xuQp15MAXjPHjpSdx+mML+iIwCSdRxfb1zQ==}
+  ssrf-guard@2.1.0:
+    resolution: {integrity: sha512-SFSfWDLWBJcKnxVwWk20EYexKkbwYe1sfMV0kAM/MtIijU5IO6TUqG6YsJPYZ+v56bWNgqlsFsWbg3UIk1C2tQ==}
     engines: {node: '>=24'}
 
   stacktrace-parser@0.1.11:
@@ -29711,12 +29716,34 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
+  '@typescript-eslint/parser@8.73.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)':
+    dependencies:
+      '@typescript-eslint/scope-manager': 8.73.0
+      '@typescript-eslint/types': 8.73.0
+      '@typescript-eslint/typescript-estree': 8.73.0(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)
+      '@typescript-eslint/visitor-keys': 8.73.0
+      debug: 4.4.3(supports-color@10.2.2)
+      eslint: 10.5.0(jiti@2.7.0)(supports-color@10.2.2)
+      typescript: 6.0.3
+    transitivePeerDependencies:
+      - '@typescript/native'
+      - supports-color
+
   '@typescript-eslint/project-service@8.73.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2)':
     dependencies:
       '@typescript-eslint/tsconfig-utils': 8.73.0(@typescript/typescript6@6.0.2)
       '@typescript-eslint/types': 8.73.0
       debug: 4.4.3(supports-color@10.2.2)
       typescript: '@typescript/typescript6@6.0.2'
+    transitivePeerDependencies:
+      - supports-color
+
+  '@typescript-eslint/project-service@8.73.0(supports-color@10.2.2)(typescript@6.0.3)':
+    dependencies:
+      '@typescript-eslint/tsconfig-utils': 8.73.0(typescript@6.0.3)
+      '@typescript-eslint/types': 8.73.0
+      debug: 4.4.3(supports-color@10.2.2)
+      typescript: 6.0.3
     transitivePeerDependencies:
       - supports-color
 
@@ -29728,6 +29755,10 @@ snapshots:
   '@typescript-eslint/tsconfig-utils@8.73.0(@typescript/typescript6@6.0.2)':
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
+
+  '@typescript-eslint/tsconfig-utils@8.73.0(typescript@6.0.3)':
+    dependencies:
+      typescript: 6.0.3
 
   '@typescript-eslint/types@8.73.0': {}
 
@@ -29743,6 +29774,23 @@ snapshots:
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'
+    optionalDependencies:
+      '@typescript/native': typescript@7.0.2
+    transitivePeerDependencies:
+      - supports-color
+
+  '@typescript-eslint/typescript-estree@8.73.0(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)':
+    dependencies:
+      '@typescript-eslint/project-service': 8.73.0(supports-color@10.2.2)(typescript@6.0.3)
+      '@typescript-eslint/tsconfig-utils': 8.73.0(typescript@6.0.3)
+      '@typescript-eslint/types': 8.73.0
+      '@typescript-eslint/visitor-keys': 8.73.0
+      debug: 4.4.3(supports-color@10.2.2)
+      minimatch: 11.0.9
+      semver: 7.8.6
+      tinyglobby: 0.2.17
+      ts-api-utils: 2.5.0(typescript@6.0.3)
+      typescript: 6.0.3
     optionalDependencies:
       '@typescript/native': typescript@7.0.2
     transitivePeerDependencies:
@@ -30015,10 +30063,10 @@ snapshots:
       react: 19.3.1
       react-email: 6.11.16(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
 
-  '@vouchington/embeds@0.1.0':
+  '@vouchington/embeds@0.2.0':
     dependencies:
       '@vouchington/crawler-html': 0.0.1
-      '@vouchington/http-transport': 0.1.2
+      '@vouchington/http-transport': 0.2.1
       parse5: 8.1.1
 
   '@vouchington/explain-plan@0.0.1': {}
@@ -30035,10 +30083,10 @@ snapshots:
     dependencies:
       entities: 9.0.0
 
-  '@vouchington/http-transport@0.1.2':
+  '@vouchington/http-transport@0.2.1':
     dependencies:
       '@jongleberry/api-server': 3.1.0
-      ssrf-guard: 1.0.0
+      ssrf-guard: 2.1.0
       undici: 8.13.1
 
   '@vouchington/image-resize@0.2.0(@types/node@26.6.6)':
@@ -30314,8 +30362,8 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  ajv-formats@2.1.1:
-    dependencies:
+  ajv-formats@2.1.1(ajv@8.20.0):
+    optionalDependencies:
       ajv: 8.20.0
     optional: true
 
@@ -33496,7 +33544,7 @@ snapshots:
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
-      ajv-formats: 2.1.1
+      ajv-formats: 2.1.1(ajv@8.20.0)
       ajv-keywords: 5.1.0(ajv@8.20.0)
     optional: true
 
@@ -33710,7 +33758,7 @@ snapshots:
       '@squawk-cli/linux-x64-musl': 2.74.0
       '@squawk-cli/win32-x64': 2.74.0
 
-  ssrf-guard@1.0.0:
+  ssrf-guard@2.1.0:
     dependencies:
       ipaddr.js: 2.5.0
       undici: 8.13.1
@@ -33993,6 +34041,10 @@ snapshots:
   ts-api-utils@2.5.0(@typescript/typescript6@6.0.2):
     dependencies:
       typescript: '@typescript/typescript6@6.0.2'
+
+  ts-api-utils@2.5.0(typescript@6.0.3):
+    dependencies:
+      typescript: 6.0.3
 
   ts-dedent@2.3.0: {}
 
@@ -34307,6 +34359,38 @@ snapshots:
       pg: 8.23.1
       react: 19.3.1
       typescript: '@typescript/typescript6@6.0.2'
+      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - '@typescript/native'
+      - '@vitest/coverage-v8'
+      - bufferutil
+      - eslint
+      - supports-color
+      - utf-8-validate
+
+  vouchington-tooling@5.0.0(@playwright/test@1.65.1)(@vitest/coverage-v8@5.1.1)(@vouchington/postgres@0.6.2)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.124(vitest@5.1.1))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)(vitest@5.1.1):
+    dependencies:
+      '@types/mdast': 4.0.4
+      '@types/unist': 3.0.3
+      '@typescript-eslint/parser': 8.73.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)(typescript@7.0.2)
+      coverage-check: 0.18.1(@vitest/coverage-v8@5.1.1)(vitest@5.1.1)
+      csv-parse: 7.0.3
+      picomatch: 4.0.7
+      remark: 15.0.1(supports-color@10.2.2)
+      remark-gfm: 4.0.1(supports-color@10.2.2)
+      spdx-expression-parse: 5.0.0
+      yaml: 2.9.1
+    optionalDependencies:
+      '@libpg-query/parser': 18.0.0
+      '@playwright/test': 1.65.1
+      '@typescript/typescript6': 6.0.2
+      '@vouchington/postgres': 0.6.2
+      '@vouchington/worker-runtime': 0.3.2(@aws-sdk/client-sqs@3.1175.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.1)
+      next: 16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@opentelemetry/api@1.9.1)(@playwright/test@1.65.1)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      no-mistakes: 0.109.124(vitest@5.1.1)
+      pg: 8.23.1
+      react: 19.3.1
+      typescript: 6.0.3
       vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.49.0)(yaml@2.9.1))
     transitivePeerDependencies:
       - '@typescript/native'
