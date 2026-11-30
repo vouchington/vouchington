@@ -1,6 +1,6 @@
 import { read } from '@data-stores/psql'
-import { seedArticles } from '../../../backend/scripts/seed/articles.mts'
-import { seedCopyright } from '../../../backend/scripts/seed/copyright.mts'
+import { seedArticles } from '../scripts/seed/articles.mts'
+import { seedCopyright } from '../scripts/seed/copyright.mts'
 
 /**
  * Runs the post seeders `pnpm run db:seed` runs and lists what they created, as JSON for the seed
