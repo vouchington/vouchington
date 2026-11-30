@@ -87,8 +87,9 @@ if (import.meta.main) {
       'usage: timings.mts merge <output.json> <report-directory> <expected-report-count>',
     )
   }
-  const reports = globSync('**/*.json', { cwd: reportDirectory }).map(path =>
-    JSON.parse(readFileSync(join(reportDirectory, path), 'utf8')),
+  const reports = globSync('**/*.json', { cwd: reportDirectory }).map(
+    (path): JsonReport =>
+      JSON.parse(readFileSync(join(reportDirectory, path), 'utf8')) as JsonReport,
   )
   // A listing that lags the uploads would record a partial suite as the whole one.
   if (reports.length !== Number(expectedReports)) {
