@@ -9,16 +9,16 @@ import { EXPLAIN_SCENARIO_MANIFEST } from './scenario-manifest.mts'
 import {
   type ExplainShard,
   assertFixedShardDeclarations,
+  assertOrdinaryCompletedScenarios,
   assertShardCompletedScenarios,
   isOrdinaryExplainShard,
-  parseExplainDomain,
   parseExplainShard,
 } from './explain-shards.mts'
 import { assertSeedAnchorMatches } from './seed-anchor-check.mts'
 import { SEED_ANCHOR_DATE_ENV, assertSeedAnchorNotFuture } from './seed-data/seed-anchor.mts'
 import { assertNoScenarioFailures, continueAfterFailure as runStep } from './scenario-failures.mts'
 import { assertPlanRegistry } from './plan-expectations.mts'
-import { getOrderedRunners, runOrderedRunners } from './run-ordered-scenarios.mts'
+import { parseExplainDomain, runOrderedDomains } from './run-ordered-scenarios.mts'
 import { runCommentDescendantPartitionedPages } from './run-scenarios/comment-descendant-partitioned-pages.mts'
 import { assertNoLeftoverCommentPartitions } from './seed-data/comment-descendant-partition-storage.mts'
 import { assertNoLeftoverHackerNewsScalePartitions } from './seed-data/hacker-news-scale-fixture.mts'
@@ -34,7 +34,7 @@ function warnWhenShardRunsSlow(shard: ExplainShard | undefined, startedAt: numbe
   if (!isOrdinaryExplainShard(shard) || elapsedMs <= SLOW_SHARD_WARNING_MS) return
   const minutes = (elapsedMs / 60_000).toFixed(1)
   console.log(
-    `::warning title=EXPLAIN domain ${shard} is near its limit::The ${shard} scenarios took ${minutes} minutes against the 13 minute step limit.`,
+    `::warning title=EXPLAIN shard ${shard} is near its limit::The ${shard} scenarios took ${minutes} minutes against the 13 minute step limit.`,
   )
 }
 
@@ -42,11 +42,10 @@ function warnWhenShardRunsSlow(shard: ExplainShard | undefined, startedAt: numbe
 // neither runs everything.
 async function main() {
   const startedAt = Date.now()
-  const ciShard = parseExplainShard(process.env.EXPLAIN_SHARD)
+  const shard = parseExplainShard(process.env.EXPLAIN_SHARD)
   const domain = parseExplainDomain(process.env.EXPLAIN_DOMAIN)
-  if (ciShard !== undefined && domain !== undefined)
+  if (shard !== undefined && domain !== undefined)
     throw new Error('Set either EXPLAIN_SHARD or EXPLAIN_DOMAIN, not both')
-  const shard = ciShard ?? domain
   assertFixedShardDeclarations(EXPLAIN_SCENARIO_MANIFEST)
   prepareOutputDir()
   try {
@@ -54,16 +53,22 @@ async function main() {
     await assertSeedAnchorMatches()
     await assertNoLeftoverCommentPartitions()
     await assertNoLeftoverHackerNewsScalePartitions()
-    if (shard === undefined || isOrdinaryExplainShard(shard))
-      await runOrderedRunners(getOrderedRunners(shard))
-    if (shard === undefined || shard === 'partition')
+    if (shard === undefined || isOrdinaryExplainShard(shard)) await runOrderedDomains(shard, domain)
+    if (domain === undefined && (shard === undefined || shard === 'partition'))
       await runStep(runCommentDescendantPartitionedPages.name, runCommentDescendantPartitionedPages)
     // The million-post fixture comes last in a full run so its future leaves never touch ordinary plans.
-    if (shard === undefined || shard === 'hn-scale')
+    if (domain === undefined && (shard === undefined || shard === 'hn-scale'))
       await runStep(runHackerNewsScaleScenarios.name, runHackerNewsScaleScenarios)
     const runErrors: unknown[] = []
     try {
-      assertShardCompletedScenarios(getCompletedScenarioIds(), shard, EXPLAIN_SCENARIO_MANIFEST)
+      if (domain !== undefined)
+        assertOrdinaryCompletedScenarios(
+          getCompletedScenarioIds(),
+          EXPLAIN_SCENARIO_MANIFEST,
+          domain,
+        )
+      else
+        assertShardCompletedScenarios(getCompletedScenarioIds(), shard, EXPLAIN_SCENARIO_MANIFEST)
     } catch (err) {
       runErrors.push(err)
     }

@@ -124,7 +124,7 @@ describe('explain-analyze gate artifact download', () => {
       .trim()
       .split('\n')
     const shards = JSON.parse(matrixLine?.slice('shards='.length) ?? 'null') as string[]
-    expect(shards).toContain('copyright-cases')
+    expect(shards).toContain('copyright-recovery')
     expect(shards).toContain('partition')
     const artifactName = capture?.steps?.find(step => step.with?.name?.includes('matrix.shard'))
       ?.with?.name

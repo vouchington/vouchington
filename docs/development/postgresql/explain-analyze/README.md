@@ -232,12 +232,13 @@ day. Its input digest uses dependency-cruiser to follow the preparation and seed
 their transitive workspace imports. It also hashes tracked inputs such as migrations, topic CSVs,
 workflow configuration, and the lockfile. [Seed input fingerprint](../../../../.github/workflows/explain-analyze-seed-inputs.mts)
 
-Each ordinary job runs one domain from `explain-shards.mts`.
-That registry also publishes the workflow matrix and expected result artifacts. Each domain seeds
+Each ordinary job restores the seed once and runs a group of domains in the order set by
+`ORDINARY_SHARD_DOMAINS` in `explain-shards.mts`. The run logs identify each domain, and the
+registry publishes the workflow matrix and expected result artifacts. Each domain seeds
 the extra rows it needs through idempotent helpers in `seed-data/` so it runs alone on a fresh
 seeded database (`EXPLAIN_DOMAIN=<domain>`). To add a scenario, update its scenario file,
 `scenario-manifest.mts` and its domain's `run-ordered-scenarios-<domain>.mts`. To add a domain,
-register its name in `explain-shards.mts` and its runners in `EXPLAIN_DOMAINS`. If isolation exposes
+assign it to a group in `ORDINARY_SHARD_DOMAINS` and register its runners in `EXPLAIN_DOMAINS`. If isolation exposes
 a fixture dependency, seed the required rows in that domain. Both `partition` (partitioned comment
 fixtures and the pruning proof) and `hn-scale` (million-post Hacker News) own fixed, additive
 scenario sets and run independently. Both load
@@ -245,12 +246,12 @@ their posts on parallel connections, one monthly leaf per task, with a
 single instant captured once for every timestamp, so row ids and values match a serial load and each
 leaf's rows go in the serial order; `EXPLAIN_FIXTURE_LOAD_WORKERS` overrides the worker count (1 is serial). Triggers, indexes
 and foreign keys stay enabled. Each phase commits, so a failed load leaves its leaves behind and the
-disposable database must be recreated. Use measured wall times to keep each domain within the
+disposable database must be recreated. Use measured wall times to keep each group within the
 runtime budget in [CI](../../ci.md). A scenario missing from all jobs or duplicated
 across shards fails the merge manifest checks. The
-`analyze-explain-results` job merges the domain artifacts, requires every manifest scenario once, and
+`analyze-explain-results` job merges the capture artifacts, requires every manifest scenario once, and
 enforces the plan gates, baselines and native coverage over the merged results. It reports failure
-if the seed or any domain failed. It uploads them as
+if the seed or any capture job failed. It uploads them as
 `explain-analyze-results`; a failed shard leaves only its own `explain-analyze-results-<shard>`
 artifact. The `explain-analyze-gates` job reports the combined result, including success for an
 intentional skip.

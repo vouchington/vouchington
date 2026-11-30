@@ -39,26 +39,26 @@ function validShards() {
 }
 
 describe('mergeShardResults', () => {
-  it('concatenates complete domain results in registry order', () => {
+  it('concatenates complete shard results in registry order', () => {
     const merged = mergeShardResults(validShards(), manifest)
     expect(merged.completedScenarioIds).toEqual(manifest)
     expect(merged.results.map(item => item.name)).toEqual(manifest)
     expect(merged.repeatedResults.at(-1)?.name).toBe(`${HN_SCALE_SHARD_SCENARIO_IDS.at(-1)}:repeat`)
   })
 
-  it('fails when the domain outputs leave out a scenario or repeat one', () => {
+  it('fails when shard outputs leave out a scenario or repeat one', () => {
     const shards = validShards()
-    shards[1] = shard(ORDINARY_EXPLAIN_SHARDS[0], [ordinaryIds[1]!])
+    shards[1] = shard('feeds-search', [ordinaryIds[1]!])
     expect(() => mergeShardResults(shards, manifest)).toThrow('missing=[scenario-0]')
   })
 
-  it('fails when a domain completes an unknown scenario', () => {
+  it('fails when a shard completes an unknown scenario', () => {
     const shards = validShards()
-    shards[1] = shard(ORDINARY_EXPLAIN_SHARDS[0], [ordinaryIds[0]!, 'ghost'])
+    shards[1] = shard('feeds-search', [ordinaryIds[0]!, 'ghost'])
     expect(() => mergeShardResults(shards, manifest)).toThrow('unexpected=[ghost]')
   })
 
-  it('fails when a domain artifact is absent', () => {
+  it('fails when a shard artifact is absent', () => {
     expect(() => mergeShardResults(validShards().slice(1), manifest)).toThrow(
       'one result set per shard',
     )
@@ -75,7 +75,7 @@ describe('mergeShardDirectories', () => {
         ['partition', PARTITION_SHARD_SCENARIO_IDS],
         ['hn-scale', HN_SCALE_SHARD_SCENARIO_IDS],
       ])
-      // Give each domain a distinct portion of the real manifest.
+      // Give each shard a distinct portion of the real manifest.
       for (const [index, name] of ORDINARY_EXPLAIN_SHARDS.entries())
         byShard.set(
           name,

@@ -24,7 +24,7 @@ describe('parseExplainShard', () => {
     expect(parseExplainShard(undefined)).toBeUndefined()
     expect(parseExplainShard('')).toBeUndefined()
     expect(parseExplainShard('partition')).toBe('partition')
-    expect(parseExplainShard('publication-topics')).toBe('publication-topics')
+    expect(parseExplainShard('topics-retention')).toBe('topics-retention')
     expect(() => parseExplainShard('third')).toThrow('Invalid EXPLAIN_SHARD')
   })
 
@@ -65,7 +65,7 @@ describe('assertFixedShardDeclarations', () => {
 describe('assertShardCompletedScenarios', () => {
   it('checks ordinary shards against non-fixture manifest ids and fixture shards exactly', () => {
     expect(() =>
-      assertShardCompletedScenarios(['a', 'b'], 'feeds-follows', manifest, fixedShards),
+      assertShardCompletedScenarios(['a', 'b'], 'feeds-search', manifest, fixedShards),
     ).not.toThrow()
     expect(() =>
       assertShardCompletedScenarios(['p1', 'p2'], 'partition', manifest, fixedShards),

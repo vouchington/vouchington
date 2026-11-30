@@ -3,36 +3,43 @@ import { CRITICAL_ALERT_SCENARIO_IDS } from './critical-alert-scenario-ids.mts'
 import { HACKER_NEWS_SCALE_SCENARIO_IDS } from './hacker-news-scale-scenario-ids.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
 
-// Each ordinary job owns one domain. This order also keeps the full local run's late writers last.
-export const ORDINARY_EXPLAIN_SHARDS = [
-  'ingestion-crawl',
-  'feeds-follows',
-  'search-entities',
-  'imports-retention',
-  'moderation',
-  'read-paths',
-  'story-engagement',
-  'copyright-cases',
-  'media-delivery',
-  'round-trips',
-  'uploads-reports',
-  'recovery',
-  'publication-topics',
-  'retention-recovery',
-  'embeddings-payments',
-  'rss-notifications',
-  'after-memberships',
-  'after-communities',
-  'after-notifications',
-  'after-accounts-rss',
-  'after-topics',
-  'after-retention',
-  'capacity-audit',
-] as const
+// Each ordinary job restores the seed once and runs these domains in order.
+export const ORDINARY_SHARD_DOMAINS = {
+  'feeds-search': [
+    'ingestion-crawl',
+    'feeds-follows',
+    'search-entities',
+    'imports-retention',
+    'after-communities',
+  ],
+  'posts-moderation': [
+    'moderation',
+    'read-paths',
+    'story-engagement',
+    'media-delivery',
+    'after-accounts-rss',
+  ],
+  'copyright-recovery': ['copyright-cases', 'uploads-reports', 'recovery'],
+  'topics-retention': [
+    'publication-topics',
+    'retention-recovery',
+    'after-retention',
+    'after-notifications',
+  ],
+  'notifications-memberships': [
+    'round-trips',
+    'rss-notifications',
+    'after-memberships',
+    'after-topics',
+  ],
+  'embeddings-capacity': ['embeddings-payments', 'capacity-audit'],
+} as const
+export type OrdinaryExplainShard = keyof typeof ORDINARY_SHARD_DOMAINS
+export type ExplainDomain = (typeof ORDINARY_SHARD_DOMAINS)[OrdinaryExplainShard][number]
+export const ORDINARY_EXPLAIN_SHARDS = Object.keys(ORDINARY_SHARD_DOMAINS) as OrdinaryExplainShard[]
 export const EXPLAIN_SHARDS = [...ORDINARY_EXPLAIN_SHARDS, 'partition', 'hn-scale'] as const
 export const SHARD_ARTIFACT_PREFIX = 'explain-analyze-results-'
 export type ExplainShard = (typeof EXPLAIN_SHARDS)[number]
-export type OrdinaryExplainShard = (typeof ORDINARY_EXPLAIN_SHARDS)[number]
 export type FixedExplainShard = Exclude<ExplainShard, OrdinaryExplainShard>
 
 // The partitioned comment fixture is additive: its monthly bounds start after the current UTC
@@ -66,16 +73,6 @@ export function isOrdinaryExplainShard(
   shard: ExplainShard | undefined,
 ): shard is OrdinaryExplainShard {
   return ORDINARY_EXPLAIN_SHARDS.some(ordinary => ordinary === shard)
-}
-
-export function parseExplainDomain(value: string | undefined): OrdinaryExplainShard | undefined {
-  if (value === undefined || value === '') return undefined
-  const domain = ORDINARY_EXPLAIN_SHARDS.find(candidate => candidate === value)
-  if (domain === undefined)
-    throw new Error(
-      `Invalid EXPLAIN_DOMAIN:"${value}"; expected ${ORDINARY_EXPLAIN_SHARDS.join('|')}`,
-    )
-  return domain
 }
 
 /** Checks that the fixture shard scenario sets are unique, disjoint, and belong to the manifest. */

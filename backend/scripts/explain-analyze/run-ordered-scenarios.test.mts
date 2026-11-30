@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ORDINARY_EXPLAIN_SHARDS, parseExplainDomain } from './explain-shards.mts'
+import { ORDINARY_SHARD_DOMAINS } from './explain-shards.mts'
 import { assertPlanRegistry } from './plan-expectations.mts'
-import { EXPLAIN_DOMAINS, getOrderedRunners } from './run-ordered-scenarios.mts'
+import { EXPLAIN_DOMAINS, parseExplainDomain } from './run-ordered-scenarios.mts'
 
 const EXPLAIN_DIR = import.meta.dirname
 const DOMAIN_FILE_PREFIX = 'run-ordered-scenarios-'
@@ -16,29 +16,30 @@ describe('domain shard layout', () => {
       .map(file => file.slice(DOMAIN_FILE_PREFIX.length, -DOMAIN_FILE_SUFFIX.length))
       .toSorted()
     expect(domainFiles).toEqual(
-      ORDINARY_EXPLAIN_SHARDS.filter(name => name !== 'capacity-audit').toSorted(),
+      Object.keys(EXPLAIN_DOMAINS)
+        .filter(name => name !== 'capacity-audit')
+        .toSorted(),
     )
-    expect([...ORDINARY_EXPLAIN_SHARDS].toSorted()).toEqual(Object.keys(EXPLAIN_DOMAINS).toSorted())
+    expect(Object.values(ORDINARY_SHARD_DOMAINS).flat().toSorted()).toEqual(
+      Object.keys(EXPLAIN_DOMAINS).toSorted(),
+    )
   })
 
-  it('gives each domain a nonempty runner list and runs every domain once when unsharded', () => {
-    for (const domain of ORDINARY_EXPLAIN_SHARDS) {
-      expect(getOrderedRunners(domain).length).toBeGreaterThan(0)
+  it('gives each domain a nonempty runner list and lets it run alone', () => {
+    for (const [domain, runners] of Object.entries(EXPLAIN_DOMAINS)) {
+      expect(runners.length).toBeGreaterThan(0)
       expect(parseExplainDomain(domain)).toBe(domain)
     }
     expect(parseExplainDomain(undefined)).toBeUndefined()
     expect(parseExplainDomain('')).toBeUndefined()
     expect(() => parseExplainDomain('unknown-domain')).toThrow('Invalid EXPLAIN_DOMAIN')
-
-    const expectedAll = Object.values(EXPLAIN_DOMAINS).flat()
-    expect(getOrderedRunners(undefined)).toEqual(expectedAll)
   })
 
   it('keeps every scenario runner in at most one domain so domains only share idempotent seed helpers', () => {
     const scenarioOwners = new Map<string, string[]>()
-    for (const domain of ORDINARY_EXPLAIN_SHARDS) {
+    for (const [domain, runners] of Object.entries(EXPLAIN_DOMAINS)) {
       const seenInDomain = new Set<string>()
-      for (const runner of EXPLAIN_DOMAINS[domain]) {
+      for (const runner of runners) {
         expect(seenInDomain.has(runner.name)).toBe(false)
         seenInDomain.add(runner.name)
         if (runner.name.startsWith('run'))

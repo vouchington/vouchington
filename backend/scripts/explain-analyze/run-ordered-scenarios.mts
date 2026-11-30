@@ -1,5 +1,9 @@
 import { continueAfterFailure as runStep } from './scenario-failures.mts'
-import { ORDINARY_EXPLAIN_SHARDS, type OrdinaryExplainShard } from './explain-shards.mts'
+import {
+  ORDINARY_SHARD_DOMAINS,
+  type ExplainDomain,
+  type OrdinaryExplainShard,
+} from './explain-shards.mts'
 import { INGESTION_CRAWL_RUNNERS } from './run-ordered-scenarios-ingestion-crawl.mts'
 import { FEEDS_FOLLOWS_RUNNERS } from './run-ordered-scenarios-feeds-follows.mts'
 import { SEARCH_ENTITIES_RUNNERS } from './run-ordered-scenarios-search-entities.mts'
@@ -52,15 +56,26 @@ export const EXPLAIN_DOMAINS = {
   'after-topics': AFTER_TOPICS_RUNNERS,
   'after-retention': AFTER_RETENTION_RUNNERS,
   'capacity-audit': CAPACITY_AUDIT_RUNNERS,
-} as const satisfies Record<OrdinaryExplainShard, readonly OrderedRunner[]>
+} as const satisfies Record<ExplainDomain, readonly OrderedRunner[]>
 
-export function getOrderedRunners(
-  shard: OrdinaryExplainShard | undefined,
-): readonly OrderedRunner[] {
-  if (shard === undefined) return ORDINARY_EXPLAIN_SHARDS.flatMap(domain => EXPLAIN_DOMAINS[domain])
-  return EXPLAIN_DOMAINS[shard]
+// Keep the full local run in declaration order so its late writers run last.
+const domainNames = Object.keys(EXPLAIN_DOMAINS) as ExplainDomain[]
+
+export function parseExplainDomain(value: string | undefined): ExplainDomain | undefined {
+  if (value === undefined || value === '') return undefined
+  const domain = domainNames.find(candidate => candidate === value)
+  if (domain === undefined)
+    throw new Error(`Invalid EXPLAIN_DOMAIN:"${value}"; expected ${domainNames.join('|')}`)
+  return domain
 }
 
-export async function runOrderedRunners(runners: readonly OrderedRunner[]): Promise<void> {
-  for (const runner of runners) await runStep(runner.name, runner)
+export async function runOrderedDomains(
+  shard: OrdinaryExplainShard | undefined,
+  domain: ExplainDomain | undefined,
+): Promise<void> {
+  const domains = shard === undefined ? domainNames : ORDINARY_SHARD_DOMAINS[shard]
+  for (const name of domain === undefined ? domains : [domain]) {
+    console.log(`Running EXPLAIN domain ${name}`)
+    for (const runner of EXPLAIN_DOMAINS[name]) await runStep(`${name}: ${runner.name}`, runner)
+  }
 }

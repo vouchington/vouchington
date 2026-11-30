@@ -165,7 +165,7 @@ jobs:
           # The anchor pins seed timestamps. The input digest includes the workflow and initdb settings.
           key: >-
             explain-pgdata-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.digest }}-${{ steps.anchor.outputs.date }}-${{ steps.seed-inputs.outputs.digest }}
-      - name: List the EXPLAIN domains and their artifacts
+      - name: List the EXPLAIN shards and their artifacts
         id: shards
         timeout-minutes: 1
         run: node backend/scripts/explain-analyze/explain-shards.mts >> "$GITHUB_OUTPUT"
@@ -174,7 +174,7 @@ jobs:
         run: .github/workflows/explain-analyze-background.sh finish restore
       - name: Check native RSS crawl tier snapshot and dispatch
         # It needs the unseeded database: its owned feeds must reach the bounded dispatch pages.
-        # Its coverage joins the merged native LCOV through the main shard.
+        # Its coverage joins the merged native LCOV through the feeds-search shard.
         timeout-minutes: 2
         env:
           NODE_DISABLE_COMPILE_CACHE: '1'
@@ -259,9 +259,9 @@ jobs:
         uses: ./.github/actions/valkey-logs
         timeout-minutes: 1
 
-  # Every domain starts PostgreSQL on its own copy of the same stopped seed. The registry also
-  # includes the separate partition and million-post Hacker News scale jobs.
-  # The `analyze-explain-results` job merges the domain results and enforces the plan gates.
+  # Each group starts PostgreSQL on its own copy of the stopped seed, then runs its domains.
+  # The registry also includes the partition and million-post Hacker News scale jobs.
+  # The `analyze-explain-results` job merges the group results and enforces the plan gates.
   # The `explain-analyze-gates` job reports one result to `backend.yml`.
   explain-analyze:
     name: explain-analyze (${{ matrix.shard }})
@@ -330,7 +330,7 @@ jobs:
           .github/workflows/explain-analyze-seeded-data-directory.sh export
       - name: Add crawl tier check coverage
         # The seed job ran the check against the unseeded database; one shard carries its coverage.
-        if: ${{ matrix.shard == 'ingestion-crawl' }}
+        if: ${{ matrix.shard == 'feeds-search' }}
         timeout-minutes: 2
         uses: ./.github/actions/download-artifact
         with:
@@ -339,7 +339,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
-      - name: Run the EXPLAIN domain
+      - name: Run the EXPLAIN domain group
         if: ${{ matrix.shard != 'partition' && matrix.shard != 'hn-scale' }}
         timeout-minutes: 13
         env: &native-coverage
@@ -387,14 +387,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Require the seed and every domain job
+      - name: Require the seed and every capture job
         timeout-minutes: 1
         env:
           SEED_RESULT: ${{ needs.seed-explain.result }}
-          DOMAIN_RESULT: ${{ needs.explain-analyze.result }}
+          CAPTURE_RESULT: ${{ needs.explain-analyze.result }}
         run: |
-          [[ "$SEED_RESULT" == success && "$DOMAIN_RESULT" == success ]] ||
-            { echo "::error::EXPLAIN seed: $SEED_RESULT, domains: $DOMAIN_RESULT"; exit 1; }
+          [[ "$SEED_RESULT" == success && "$CAPTURE_RESULT" == success ]] ||
+            { echo "::error::EXPLAIN seed: $SEED_RESULT, captures: $CAPTURE_RESULT"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout-3
         with:
