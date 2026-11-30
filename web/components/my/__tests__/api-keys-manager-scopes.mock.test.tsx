@@ -164,15 +164,12 @@ describe('ApiKeysManager scope selection', () => {
   it('keeps a later-page key replaced when the refreshed first page omits it', async () => {
     const old = { ...issuedApiKey.api_key, expires_at: null }
     const rotated = { ...rotatedApiKey, api_key: { ...rotatedApiKey.api_key, expires_at: null } }
+    const refreshedOnly = { ...old, id: 'refreshed-only-key', label: 'Only after refresh' }
+    const lastPage = { has_next_page: false, end_cursor: null, start_cursor: null }
+    const refresh = Promise.withResolvers<Awaited<ReturnType<typeof getApiKeys>>>()
     mockGet
-      .mockResolvedValueOnce({
-        results: [old],
-        page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-      })
-      .mockResolvedValueOnce({
-        results: [rotated.api_key],
-        page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
-      })
+      .mockResolvedValueOnce({ results: [old], page_info: lastPage })
+      .mockReturnValueOnce(refresh.promise)
     vi.mocked(rotateApiKey).mockResolvedValue(rotated)
     render(
       <ApiKeysManager
@@ -186,8 +183,11 @@ describe('ApiKeysManager scope selection', () => {
     fireEvent.click(screen.getByRole('button', { name: /Load more/i }))
     fireEvent.click(await screen.findByRole('button', { name: 'Rotate' }))
     await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2))
-    expect(await screen.findByText('Replaced')).toBeVisible()
-    expect(screen.getAllByRole('button', { name: 'Rotate' })).toHaveLength(1)
+    expect(screen.queryByText('Only after refresh')).not.toBeInTheDocument()
+    refresh.resolve({ results: [refreshedOnly, rotated.api_key], page_info: lastPage })
+    expect(await screen.findByText('Only after refresh')).toBeVisible()
+    expect(screen.getByText('Replaced')).toBeVisible()
+    expect(screen.getAllByRole('button', { name: 'Rotate' })).toHaveLength(2)
   })
 
   it('creates a user MCP key with a write scope and its required read scope', async () => {
