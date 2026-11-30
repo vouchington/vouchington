@@ -12,7 +12,6 @@ const RUNTIME_FILE_GLOBS = [
   'backend/data-stores/psql/migrations/*.{sql,mts}',
   'backend/data-stores/psql/views/*.sql',
   'backend/data-stores/psql/config-driven/*.{sql,mts}',
-  'backend/data-stores/psql/schema-snapshot/schema.json',
   'node_modules/.pnpm/@libpg-query+parser@*/node_modules/@libpg-query/parser/wasm/libpg-query.wasm',
   'node_modules/.pnpm/@glidemq+dashboard@*/node_modules/@glidemq/dashboard/dist/dashboard-ui.html',
 ]

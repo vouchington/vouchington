@@ -46,8 +46,7 @@ and its generated extension versions move together.
 [`.no-mistakes/rules/policies.yml`](../../../../.no-mistakes/rules/policies.yml) reads. `no-mistakes` owns this format and its
 generator and never reads `schema.json`; `schema.json` and the catalog describe one database for two
 readers and are generated, written, and compared together. Backend images omit the catalog through
-[`.dockerignore`](../../../../.dockerignore); `verifyLiveSchemaMatchesSnapshot` reads `schema.json`
-only.
+[`.dockerignore`](../../../../.dockerignore). The compiled runtime does not stage `schema.json`.
 
 - **Generation.** `generate.mts` calls the `no-mistakes` N-API `generatePostgresCatalog` with
   `connectionEnv: 'DATABASE_URL'`, `schema: 'public'`, `coverage: 'complete'`, and a fixed
@@ -80,7 +79,7 @@ only.
   `PARTITION_POLICIES` / `UNBOUNDED_UNPARTITIONED_TABLES` growth maps.
 - `catalog-queries.mts` — wraps platform catalog SQL with a `@data-stores/psql` transaction pinned
   with `SET LOCAL TimeZone = 'UTC'`, because `pg_get_indexdef` prints timestamptz constants in the
-  session TimeZone. `readSchemaCatalog()` is the one live adapter for generation and verification;
+  session TimeZone. `readSchemaCatalog()` is the one live adapter for generation;
   individual readers stay in `@vouchington/postgres/pg-schema-snapshot`. Queries still exclude partition children and
   extension-owned objects, and never select table data. Catalog output is covered by
   `db:snapshot:check`.
