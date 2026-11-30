@@ -124,8 +124,9 @@ commands:
       - 'ts-shared/**'
       - package.json
       - pnpm-lock.yaml
-  # Workflow static analysis runs as plain CLIs (no-mistakes#5028); .mise.toml pins both tools.
-  # actionlint finds .github/actionlint.y{,a}ml itself and runs the mise-pinned shellcheck on run: blocks.
+  # Local mirrors of the actionlint and zizmor steps in .github/workflows/actionlint.yml, which runs
+  # both CLIs directly (no-mistakes#5028); .mise.toml pins them. actionlint finds
+  # .github/actionlint.y{,a}ml itself and runs the mise-pinned shellcheck on run: blocks.
   - name: actionlint
     command: [actionlint]
     fileArgs: none

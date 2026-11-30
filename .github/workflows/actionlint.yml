@@ -1,0 +1,53 @@
+name: GitHub Actions Static Analysis
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '.github/dependabot.yml'
+      - '.github/actionlint.yaml'
+      - '.github/actionlint.yml'
+      - '.github/zizmor.yml'
+      - '.github/zizmor.yaml'
+      - '.mise.toml'
+      - 'ci/curl-to.sh'
+      - 'ci/exec-vouchington-gha.sh'
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-slim
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-2
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-2.outcome != 'success'
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      - name: Install CI tools via mise
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        # Keep mise-action's implicit cache disabled under the hosted CI cache policy.
+        with:
+          cache: false
+        timeout-minutes: 3
+      # Mirrors the actionlint entry in .no-mistakes/checks/default.yml; shellcheck is mise-pinned.
+      - name: Run actionlint
+        run: actionlint
+        timeout-minutes: 5
+      # Mirrors the zizmor entry in .no-mistakes/checks/default.yml.
+      - name: Audit GitHub Actions security
+        run: zizmor --offline --min-severity high --min-confidence high .
+        timeout-minutes: 2

@@ -3200,6 +3200,7 @@
     forbiddenActivityTypes:
       - types: [ready_for_review, converted_to_draft]
     jobInventory:
+      .github/workflows/actionlint.yml: [actionlint]
       .github/workflows/backend.yml:
         [
           backend,
@@ -3523,6 +3524,8 @@
       .github/workflows/tests-web.yml: 'parallel-safe idempotent manual tests'
       ci/no-mistakes-workflows/ci-path-coverage.yml: 'static-analysis projection; GitHub never executes it'
     concurrencyPolicy:
+      .github/workflows/actionlint.yml:
+        { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha] }
       .github/workflows/backend.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }
       .github/workflows/dependency-mirror.yml:

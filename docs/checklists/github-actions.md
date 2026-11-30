@@ -23,7 +23,7 @@ Enforced rules name their check; the check owns the detail. Judgment calls stay 
 - **CI dependency images** — anonymous Docker Hub and public mirror pulls hit shared quotas and ejected unrelated merge-queue entries ([#2653](https://github.com/vouchington/vouchington/issues/2653), [#3507](https://github.com/vouchington/vouchington/issues/3507)). Use reviewed digest-pinned GHCR dependency packages; the released Docker image mirror check guards workflow and Dockerfile image positions. See [bootstrap and recovery](../development/ci/workflows/reference-dependency-image-mirror.md#bootstrap-and-recovery).
 - **No draft-transition triggers** — no job reads draft state, so a draft transition must not start a run. The [`workflow-topology-policy`](../../.no-mistakes/rules/policies.yml) rule enforces this.
 - **Local composite actions follow a checkout** — `./` actions resolve from the workspace, which only a checkout fills. The [`github-actions-local-action-checkout`](../../.no-mistakes/rules/policies.yml) rule enforces this. Do not add a checkout to a job deliberately kept checkout-free (a required fan-in gate) just to dedupe script; weigh runner demand and registry reachability first.
-- **Workflow syntax** — `actionlint` runs in CI; run it on changed workflows before pushing.
+- **Workflow syntax** — `.github/workflows/actionlint.yml` runs `actionlint` and `zizmor` directly as CLIs, with no vouchington-tooling dependency, and the no-mistakes checks of the same names add local mirrors on top; run `actionlint` on changed workflows before pushing.
 
 ### Judgment
 
