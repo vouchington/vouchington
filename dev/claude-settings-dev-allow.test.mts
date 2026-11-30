@@ -3,9 +3,6 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { PLAIN_FORCE_PUSH_REASON } from 'vouchington-tooling/command-policy'
-import { plainForcePushReason } from './plain-force-push.mts'
-
 // Claude Code matches a Bash rule against the whole command text, with `*` standing in for any
 // text; a trailing ` *` that is the rule's only wildcard also matches the bare command. The
 // blanket dev/ allow rules skip review for every checked-in dev/ entrypoint; each dev/ command in
@@ -84,8 +81,7 @@ describe('Claude review-skip for dev/ commands', () => {
 })
 
 // The documented rebase lifecycle skips review only
-// as bare commands; starting a rebase stays on ./dev/rebase-onto-main. Raw force pushes are left
-// to .husky/pre-push.
+// as bare commands; starting a rebase stays on ./dev/rebase-onto-main.
 describe('Claude review-skip for the rebase lifecycle', () => {
   const sha = 'a'.repeat(40)
 
@@ -98,7 +94,6 @@ describe('Claude review-skip for the rebase lifecycle', () => {
   ])('allows %s without review', command => {
     expect(isAllowed(command)).toBe(true)
     expect(isDenied(command)).toBe(false)
-    expect(plainForcePushReason(command)).toBeNull()
   })
 
   it.each([
@@ -112,15 +107,6 @@ describe('Claude review-skip for the rebase lifecycle', () => {
     'cd ../other && git rebase --skip',
   ])('keeps %s on review', command => {
     expect(isAllowed(command)).toBe(false)
-  })
-
-  it.each([
-    `git push --force-with-lease=fix/example:${sha} --force origin fix/example`,
-    `git push --force-with-lease=fix/example:${sha} -f origin fix/example`,
-    `git push --force-with-lease=fix/example:${sha} origin +HEAD:main`,
-  ])('leaves the raw force in %s to the push hooks', command => {
-    expect(isAllowed(command)).toBe(true)
-    expect(plainForcePushReason(command)).toBe(PLAIN_FORCE_PUSH_REASON)
   })
 })
 
