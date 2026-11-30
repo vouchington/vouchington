@@ -18,7 +18,7 @@ Backend-unit and Playwright shards run explicit file lists balanced by recorded 
 job merges them into one Actions cache entry (`backend-unit-timings-*`, `playwright-timings-*`), and
 each run's prep job restores the newest one and assigns files with `ci/assign-shards.mts`. Missing,
 stale (14 days) or thin (under half the files) timings fall back to `--shard=i/n`. Web, web-api and
-web-integration stay count-based: web's slowest shard runs within 4% of the mean, and the other two
+web-integration stay count-based: web's shards are already balanced, and the other two
 run as one shard.
 
 The full-stack integration suite is matrix-capable so it can be split later without redesigning the
