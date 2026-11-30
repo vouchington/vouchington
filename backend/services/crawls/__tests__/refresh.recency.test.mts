@@ -259,5 +259,10 @@ describe('crawler refresh recency', () => {
     const second = await refreshHostnameCrawler(hostnameId, first.nextCursor)
     expect(second.nextCursor).toBeUndefined()
     expect(second.url_ids_to_crawl).toEqual([neverCrawledUrlId, duePlainUrlId])
+
+    const retry = await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 3, {}, [
+      neverCrawledUrlId,
+    ])
+    expect(retry.map(row => row.id)).toEqual([duePlainUrlId])
   })
 })

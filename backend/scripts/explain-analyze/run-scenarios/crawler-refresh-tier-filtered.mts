@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import onError from '@modules/on-error'
 import { write } from '@data-stores/psql'
-import { refreshHostnameCrawler } from '@services/crawlers/refresh'
+import {
+  refreshHostnameCrawler,
+  searchCrawlerRefreshUrlCandidatesByHostnameId,
+} from '@services/crawlers/refresh'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -56,6 +59,12 @@ export async function runCrawlerRefreshTierFilteredScenario(hostnameId: string):
         const second = await refreshHostnameCrawler(hostnameId, first.nextCursor)
         assert.ok(second.nextCursor)
         assert.deepEqual(second.nextCursor.selectedUrlIds, [duePlainUrlId])
+
+        const retry = await searchCrawlerRefreshUrlCandidatesByHostnameId(hostnameId, 3)
+        assert.deepEqual(
+          retry.map(candidate => candidate.id),
+          [duePlainUrlId],
+        )
       },
       undefined,
       'searchCrawlerRefreshUrlCandidatesByHostnameId',

@@ -92,14 +92,29 @@ export const searchCrawlerRefreshUrlCandidatesByHostnameId = async (
     queryOptions,
     excludeUrlIds,
   )
+  const candidates = healthy.urls
+  const excluded = [...excludeUrlIds, ...candidates.map(url => url.id)]
+  // Follow one continuation for the immediate retry. The weekly refresh keeps walking longer runs.
+  if (healthy.after) {
+    const next = await readHealthyRefreshPage(
+      hostname,
+      boundedLimit - candidates.length,
+      nowMs,
+      queryOptions,
+      excluded,
+      healthy.after,
+    )
+    candidates.push(...next.urls)
+    excluded.push(...next.urls.map(url => url.id))
+  }
   const failing = await readFailingRefreshCandidates(
     hostnameId,
-    boundedLimit - healthy.urls.length,
+    boundedLimit - candidates.length,
     nowMs,
     queryOptions,
-    [...excludeUrlIds, ...healthy.urls.map(url => url.id)],
+    excluded,
   )
-  return [...healthy.urls, ...failing]
+  return [...candidates, ...failing]
 }
 
 type RefreshHostnameCrawlerResult = {
