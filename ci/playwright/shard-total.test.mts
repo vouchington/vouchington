@@ -7,8 +7,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   isRunnablePlaywrightSpec,
+  planPlaywrightShards,
   playwrightShardTotal,
-  runnablePlaywrightSpecCount,
+  runnablePlaywrightSpecs,
   shardMatrix,
 } from './shard-total.mts'
 
@@ -69,7 +70,7 @@ describe('playwrightShardTotal', () => {
   })
 })
 
-describe('runnablePlaywrightSpecCount', () => {
+describe('runnablePlaywrightSpecs', () => {
   it('counts only nested runnable specs inside its supplied worktree', () => {
     const directory = mkdtempSync(join(tmpdir(), 'playwright-spec-count-'))
     try {
@@ -82,7 +83,10 @@ describe('runnablePlaywrightSpecCount', () => {
         'playwright/fixtures/ignored.spec.mts',
       ])
         writeFileSync(join(directory, file), '')
-      expect(runnablePlaywrightSpecCount(directory)).toBe(2)
+      expect(runnablePlaywrightSpecs(directory)).toEqual([
+        'playwright/tests/nested/two.spec.mts',
+        'playwright/tests/one.spec.mts',
+      ])
     } finally {
       rmSync(directory, { force: true, recursive: true })
     }
@@ -107,7 +111,7 @@ describe('shard-total CLI', () => {
     rmSync(directory, { force: true, recursive: true })
 
     expect(result.status).toBe(0)
-    expect(output).toBe('shard-total=3\nshard-matrix=[1,2,3]\n')
+    expect(output).toBe('shard-total=3\nshard-matrix=[1,2,3]\nshard-files={}\n')
   })
 
   it('fails without writing outputs for an invalid override', () => {
@@ -132,9 +136,114 @@ describe('shard-total CLI', () => {
   })
 })
 
+describe('shard-total CLI timings', () => {
+  function run(timings: object | string | undefined) {
+    const directory = mkdtempSync(join(tmpdir(), 'playwright-shard-total-timings-'))
+    mkdirSync(join(directory, 'playwright/tests'), { recursive: true })
+    for (const name of ['a', 'b', 'c'])
+      writeFileSync(join(directory, `playwright/tests/${name}.spec.mts`), '')
+    const outputPath = join(directory, 'github-output')
+    writeFileSync(outputPath, '')
+    const timingsPath = join(directory, 'timings.json')
+    if (timings !== undefined)
+      writeFileSync(timingsPath, typeof timings === 'string' ? timings : JSON.stringify(timings))
+    const result = spawnSync(process.execPath, ['ci/playwright/shard-total.mts'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: outputPath,
+        GITHUB_WORKSPACE: directory,
+        PLAYWRIGHT_TIMINGS_FILE: timingsPath,
+        SHARD_TOTAL_OVERRIDE: '2',
+      },
+    })
+    const output = readFileSync(outputPath, 'utf8')
+    rmSync(directory, { force: true, recursive: true })
+    return { status: result.status, output }
+  }
+
+  it('writes per-shard file lists from fresh timings', () => {
+    const { status, output } = run({
+      generatedAt: new Date().toISOString(),
+      seconds: {
+        'playwright/tests/a.spec.mts': 90,
+        'playwright/tests/b.spec.mts': 60,
+        'playwright/tests/c.spec.mts': 50,
+      },
+    })
+    expect(status).toBe(0)
+    expect(output).toBe(
+      'shard-total=2\nshard-matrix=[1,2]\n' +
+        'shard-files={"1":"playwright/tests/a.spec.mts","2":"playwright/tests/b.spec.mts playwright/tests/c.spec.mts"}\n',
+    )
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['unparseable', '{'],
+    [
+      'stale',
+      { generatedAt: '2020-01-01T00:00:00Z', seconds: { 'playwright/tests/a.spec.mts': 1 } },
+    ],
+  ])('writes no file lists for %s timings so shards use --shard=i/n', (_name, timings) => {
+    const { status, output } = run(timings)
+    expect(status).toBe(0)
+    expect(output).toBe('shard-total=2\nshard-matrix=[1,2]\nshard-files={}\n')
+  })
+})
+
 describe('shardMatrix', () => {
   it('lists every one-based shard index', () => {
     expect(shardMatrix(1)).toEqual([1])
     expect(shardMatrix(4)).toEqual([1, 2, 3, 4])
+  })
+})
+
+describe('planPlaywrightShards', () => {
+  const specs = Array.from({ length: 10 }, (_, index) => `playwright/tests/spec-${index}.spec.mts`)
+  const uniform = (seconds: number) => Object.fromEntries(specs.map(spec => [spec, seconds]))
+
+  it('sizes the shard count as recorded total over workers times the per-shard budget', () => {
+    // 10 specs x 180 s = 1800 s; 1800 / (3 workers x 200 s) = exactly 3 shards.
+    expect(planPlaywrightShards(specs, uniform(180)).shardTotal).toBe(3)
+    // One more second of total time crosses the boundary into a fourth shard.
+    expect(planPlaywrightShards(specs, { ...uniform(180), [specs[0]!]: 181 }).shardTotal).toBe(4)
+    expect(planPlaywrightShards(specs, uniform(1)).shardTotal).toBe(1)
+  })
+
+  it('counts a spec with no timing at the median when sizing the total', () => {
+    const timings = Object.fromEntries(specs.slice(0, 9).map(spec => [spec, 180]))
+    expect(planPlaywrightShards(specs, timings).shardTotal).toBe(3)
+  })
+
+  it('lists every spec once across the shard lists', () => {
+    const { shardTotal, shardFiles } = planPlaywrightShards(specs, uniform(180))
+    expect(Object.keys(shardFiles)).toEqual(['1', '2', '3'])
+    expect(shardTotal).toBe(3)
+    expect(
+      Object.values(shardFiles)
+        .flatMap(files => files.split(' '))
+        .toSorted(),
+    ).toEqual([...specs].toSorted())
+  })
+
+  it('never makes more shards than specs, so no shard is empty', () => {
+    const plan = planPlaywrightShards(specs.slice(0, 2), uniform(10_000), undefined)
+    expect(plan.shardTotal).toBe(2)
+    expect(planPlaywrightShards(specs, uniform(180), '9').shardTotal).toBe(9)
+    expect(planPlaywrightShards(specs, uniform(180), '200').shardTotal).toBe(10)
+  })
+
+  it('falls back to count-based sharding with no file lists when timings are missing', () => {
+    expect(planPlaywrightShards(specs, undefined)).toEqual({ shardTotal: 1, shardFiles: {} })
+    const many = Array.from({ length: 352 }, (_, index) => `playwright/tests/s${index}.spec.mts`)
+    expect(planPlaywrightShards(many, undefined)).toEqual({ shardTotal: 11, shardFiles: {} })
+  })
+
+  it('falls back when the timings cover fewer than half of the current specs', () => {
+    const thin = Object.fromEntries(specs.slice(0, 4).map(spec => [spec, 500]))
+    expect(planPlaywrightShards(specs, thin)).toEqual({ shardTotal: 1, shardFiles: {} })
+    const enough = Object.fromEntries(specs.slice(0, 5).map(spec => [spec, 500]))
+    expect(Object.keys(planPlaywrightShards(specs, enough).shardFiles).length).toBeGreaterThan(0)
   })
 })

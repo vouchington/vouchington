@@ -35,7 +35,7 @@ function playwrightRunScript(): string {
 
 // Stubs `pnpm` on PATH to capture the argv it would have received (NUL-delimited) instead
 // of actually invoking Playwright.
-function runPlaywrightPnpmArgs(env: { CI_SHARD: string }): string[] {
+function runPlaywrightPnpmArgs(env: { CI_SHARD: string; CI_SHARD_FILES?: string }): string[] {
   const directory = mkdtempSync(join(tmpdir(), 'run-playwright-tests-'))
   const argsPath = join(directory, 'pnpm-args')
   const pnpmStubPath = join(directory, 'pnpm')
@@ -123,6 +123,26 @@ describe('tests-playwright.yml shard invocation', () => {
       'test',
       '--shard=2/6',
     ])
+  })
+
+  it('runs only the assigned spec files, without --shard, when the shard has a file list', () => {
+    const args = runPlaywrightPnpmArgs({
+      CI_SHARD: '2/6',
+      CI_SHARD_FILES: 'playwright/tests/a.spec.mts playwright/tests/topics/b.spec.mts',
+    })
+    expect(args).toEqual([
+      'exec',
+      './ci/with-node-test-options',
+      'playwright',
+      'test',
+      'playwright/tests/a.spec.mts',
+      'playwright/tests/topics/b.spec.mts',
+    ])
+  })
+
+  it('falls back to --shard=i/n when the file list is empty', () => {
+    const args = runPlaywrightPnpmArgs({ CI_SHARD: '3/6', CI_SHARD_FILES: '' })
+    expect(args.at(-1)).toBe('--shard=3/6')
   })
 })
 

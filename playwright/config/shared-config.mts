@@ -44,6 +44,7 @@ const ASSET_ORIGIN = originOrFallback(process.env.NEXT_PUBLIC_ASSET_PREFIX || WE
 const TEMP_ROOT = process.env.RUNNER_TEMP || process.env.TMPDIR || '/tmp'
 const webServerLogDir = playwrightWebServerLogDir(process.env)
 export const CI = !!process.env.CI
+const timingsReportFile = process.env.PLAYWRIGHT_TIMINGS_REPORT_FILE
 const assetResolverRule = assetHostResolverRule(process.env.NEXT_PUBLIC_ASSET_PREFIX, WEB_PORT)
 export const CHROMIUM_USE = withOptionalLaunchOptionArg(
   devices['Desktop Chrome'],
@@ -84,7 +85,11 @@ export function createVouchaPlaywrightConfig({
     junitOutputFile,
     ci: CI,
     env: process.env,
-    extraReporters: [[apiTestServerGuardReporter]],
+    // The per-file durations that ci/playwright/timings.mts merges into the shard timings.
+    extraReporters: [
+      [apiTestServerGuardReporter],
+      ...(timingsReportFile ? [['json', { outputFile: timingsReportFile }] as const] : []),
+    ],
     globalSetup,
     baseURL: WORKER_URL,
     use: {

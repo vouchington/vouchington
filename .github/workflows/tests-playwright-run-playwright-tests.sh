@@ -16,7 +16,14 @@ if [ -r /proc/meminfo ]; then
   # shellcheck disable=SC2154
   trap 'status=$?; kill -KILL -- -"$sampler" 2>/dev/null || kill -KILL "$sampler" 2>/dev/null || true; exit "$status"' EXIT
 fi
-python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 480 pnpm exec ./ci/with-node-test-options playwright test "--shard=$CI_SHARD" && test_exit=0 || test_exit=$?
+# CI_SHARD_FILES is this shard's timing-balanced spec list from ci/playwright/shard-total.mts; it is
+# empty when the recorded timings are missing or stale, and the shard then runs --shard=i/n.
+if [ -n "${CI_SHARD_FILES:-}" ]; then
+  read -r -a shard_args <<<"$CI_SHARD_FILES"
+else
+  shard_args=("--shard=$CI_SHARD")
+fi
+python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 480 pnpm exec ./ci/with-node-test-options playwright test "${shard_args[@]}" && test_exit=0 || test_exit=$?
 # `trace: 'on-first-retry'` (playwright/config/shared-config.mts) writes a
 # trace.zip only for a test's first retry attempt, so its presence under
 # test-results/ is a direct signal that something retried in this shard —

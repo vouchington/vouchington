@@ -35,6 +35,7 @@ jobs:
     outputs:
       shard-total: ${{ steps.shards.outputs.shard-total }}
       shard-matrix: ${{ steps.shards.outputs.shard-matrix }}
+      shard-files: ${{ steps.shards.outputs.shard-files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
@@ -48,11 +49,24 @@ jobs:
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
+      # The newest timings a Nightly run on main saved (the key never matches, so the prefix does).
+      # A miss leaves no file and the shards fall back to --shard=i/n.
+      - name: Restore Playwright shard timings
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: playwright-timings
+          key: playwright-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: playwright-timings-
       - name: Compute Playwright shards
         id: shards
         timeout-minutes: 1
         env:
           SHARD_TOTAL_OVERRIDE: ${{ vars.PLAYWRIGHT_SHARD_TOTAL }}
+          PLAYWRIGHT_TIMINGS_FILE: playwright-timings/timings.json
         run: node ci/playwright/shard-total.mts
       - uses: ./.github/actions/build-web-targets
         if: ${{ !inputs.shared_build_available && steps.shards.outputs.shard-total != '1' }}
@@ -172,6 +186,9 @@ jobs:
           OTEL_LOGS_EXPORTER: ${{ inputs.otel_enabled && 'otlp' || '' }}
           OTEL_TRACES_SAMPLER: ${{ inputs.otel_enabled && 'parentbased_always_on' || '' }}
           CI_SHARD: ${{ matrix.shard }}/${{ needs.shards.outputs.shard-total }}
+          # This shard's spec list, or empty (fall back to --shard=i/n) without fresh timings.
+          CI_SHARD_FILES: ${{ fromJSON(needs.shards.outputs.shard-files)[format('{0}', matrix.shard)] }}
+          PLAYWRIGHT_TIMINGS_REPORT_FILE: playwright-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: playwright
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: test-report.junit.xml
         run: source "$GITHUB_WORKSPACE/.github/workflows/tests-playwright-run-playwright-tests.sh"
@@ -197,6 +214,18 @@ jobs:
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn
+      - name: Upload Playwright timings report
+        # Only a passing shard on main records timings, so a killed or failed shard never does.
+        if: ${{ github.ref == 'refs/heads/main' && steps.run-playwright.outcome == 'success' }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: playwright-timings-shard-${{ matrix.shard }}
+          path: playwright-timings-report-${{ matrix.shard }}.json
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Upload JUnit test results
         # Retain passing test counts for no-skip evidence as well as failures and retries.
         if: ${{ !cancelled() }}
@@ -245,3 +274,50 @@ jobs:
       - if: failure()
         uses: ./.github/actions/valkey-logs
         timeout-minutes: 1
+
+  # Runs on main only (the Nightly run). Pull requests and merge groups read what it saves.
+  playwright-timings:
+    needs: [shards, playwright-tests]
+    if: ${{ github.ref == 'refs/heads/main' && needs.playwright-tests.result == 'success' }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@abdf0163718e038ab2c9499274dd85b4f65e7b19 # v3.11.0
+        timeout-minutes: 5
+        with:
+          deadline-seconds: '270'
+      - uses: ./.github/actions/download-artifact
+        timeout-minutes: 2
+        with:
+          pattern: playwright-timings-shard-*
+          path: ${{ runner.temp }}/playwright-timing-reports
+          merge-multiple: 'true'
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+      - name: Merge shard timings
+        timeout-minutes: 1
+        env:
+          REPORT_DIRECTORY: ${{ runner.temp }}/playwright-timing-reports
+          SHARD_TOTAL: ${{ needs.shards.outputs.shard-total }}
+        run: |
+          mkdir playwright-timings
+          node ci/playwright/timings.mts merge playwright-timings/timings.json "$REPORT_DIRECTORY" "$SHARD_TOTAL"
+      - name: Save Playwright shard timings
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: playwright-timings
+          key: playwright-timings-${{ github.run_id }}-${{ github.run_attempt }}
