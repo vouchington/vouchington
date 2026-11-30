@@ -74,7 +74,10 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
         { kind: 'noSeqScan', relation: 'mv_top_hashtags' },
         {
           kind: 'usesIndexes',
-          indexes: ['idx_mv_top_hashtags__display_hashtag_trgm', 'idx_topic_aliases__alias_trgm'],
+          indexes: [
+            'idx_mv_top_hashtags__display_hashtag_trgm',
+            'idx_topic_aliases__lower_alias_trgm',
+          ],
         },
       ],
     })

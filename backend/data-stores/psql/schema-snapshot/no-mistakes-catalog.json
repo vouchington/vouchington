@@ -145974,29 +145974,6 @@
           "unique": false,
           "valid": true
         },
-        "idx_topic_aliases__alias_trgm": {
-          "accessMethod": "gist",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_topic_aliases__alias_trgm ON public.topic_aliases USING gist (alias gist_trgm_ops)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": "pg_catalog.\"default\"",
-              "column": "alias",
-              "descending": false,
-              "expression": "alias",
-              "nullsFirst": false,
-              "opclass": "public.gist_trgm_ops",
-              "orderingSupported": false
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "idx_topic_aliases__created_by_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -146011,6 +145988,29 @@
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_topic_aliases__lower_alias_trgm": {
+          "accessMethod": "gist",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_topic_aliases__lower_alias_trgm ON public.topic_aliases USING gist (lower(alias) gist_trgm_ops)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": "pg_catalog.\"default\"",
+              "column": null,
+              "descending": false,
+              "expression": "lower(alias)",
+              "nullsFirst": false,
+              "opclass": "public.gist_trgm_ops",
+              "orderingSupported": false
             }
           ],
           "live": true,

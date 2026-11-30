@@ -60,7 +60,7 @@ export async function searchTopHashtags(options: {
         WHERE display_hashtag ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
         UNION
         SELECT id FROM topic_aliases
-        WHERE alias ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
+        WHERE LOWER(alias) ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
       ) matches
       JOIN LATERAL (
         SELECT topic_alias_id, display_hashtag, item_count, contributor_count, latest_content_at, latest_content_id
