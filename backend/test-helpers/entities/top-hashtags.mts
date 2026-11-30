@@ -1,5 +1,23 @@
 import { read, write } from '@data-stores/psql'
+import { searchTopHashtags } from '../../services/topics/top-hashtags.mts'
 import { registerTestRssCategoryIdentity } from './rss-category-identities.mts'
+
+export async function searchAllHashtagPagesForTest(q: string) {
+  let page = await searchTopHashtags({ q })
+  const results = [...page.results]
+  const seenCursors = new Set<string>()
+  while (page.hasNextPage) {
+    const after = page.endCursor
+    if (!after) throw new Error('Top hashtag search is missing a continuation cursor')
+    const cursor = JSON.stringify(after)
+    if (seenCursors.has(cursor))
+      throw new Error('Top hashtag search repeated a continuation cursor')
+    seenCursors.add(cursor)
+    page = await searchTopHashtags({ q, after })
+    results.push(...page.results)
+  }
+  return results
+}
 
 export type PostHashtagSourceForTest = {
   alias: string
