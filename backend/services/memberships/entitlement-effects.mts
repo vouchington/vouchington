@@ -44,7 +44,6 @@ export async function claimPendingMembershipEntitlementEffects(
   batchSize = getMembershipWorkLimit('entitlement_effect_batch_size'),
 ): Promise<MembershipEntitlementEffect[]> {
   const deliveryClaimToken = crypto.randomUUID()
-  const maxBatchSize = membershipAdditionalWorkMaxValues.entitlement_effect_batch_size
   // The single-ID array comparison lets the ordered input drive one index probe per ID.
   // An equality join can instead scan a wider target range before matching those IDs.
   const { rows } = await write<{
@@ -59,14 +58,14 @@ export async function claimPendingMembershipEntitlementEffects(
           AND (delivery_claimed_at IS NULL
             OR delivery_claimed_at < CURRENT_TIMESTAMP - make_interval(secs => ${DELIVERY_CLAIM_TTL_SECONDS}))
         ORDER BY id
-        LIMIT LEAST(${batchSize}::bigint, ${maxBatchSize})
+        LIMIT LEAST(${batchSize}::bigint, ${membershipAdditionalWorkMaxValues.entitlement_effect_batch_size})
       )
       UPDATE membership_entitlement_effects effect
       SET delivery_claim_token = ${deliveryClaimToken},
           delivery_claimed_at = CURRENT_TIMESTAMP
       FROM (
         SELECT id FROM unnest(ARRAY(SELECT id FROM candidates ORDER BY id)) AS picked(id)
-        LIMIT LEAST(${batchSize}::bigint, ${maxBatchSize})
+        LIMIT LEAST(${batchSize}::bigint, ${membershipAdditionalWorkMaxValues.entitlement_effect_batch_size})
       ) AS selected
       WHERE effect.id = ANY(ARRAY[selected.id])
         AND effect.delivered_at IS NULL
