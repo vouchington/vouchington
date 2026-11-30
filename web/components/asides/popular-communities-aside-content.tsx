@@ -15,7 +15,7 @@ export function PopularCommunitiesAsideContent({ communities }: { communities: C
   const t = useTranslations()
   return (
     <AsideAccordion
-      title={t('extracted.asides.popularCommunitiesAsideContent.yourCommunities_b7e36bbe')}
+      title={t('extracted.asides.popularCommunitiesAsideContent.popularCommunities_1370b693')}
       data-pw='aside-accordion-communities'
     >
       <ul className='space-y-1.5'>
