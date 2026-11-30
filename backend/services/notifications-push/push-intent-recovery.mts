@@ -1,6 +1,7 @@
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
+import { INVALID_INPUT } from '@modules/on-error/error-codes'
 import { notificationsWorkMaxValues } from '@services/notifications/work-limits'
 import { sharedDbCursorScope, sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 
@@ -26,7 +27,9 @@ export async function listAvailableNotificationPushIntents(
   } = {},
 ): Promise<AvailableNotificationPushIntent[]> {
   if (!Number.isSafeInteger(limit) || limit < 1)
-    throw new TypeError('Push intent limit must be positive')
+    throw Object.assign(new TypeError('Push intent limit must be positive'), {
+      code: INVALID_INPUT,
+    })
   if (page.notificationIds?.length === 0) return []
   const cursor = page.after
   const cursorScope =
