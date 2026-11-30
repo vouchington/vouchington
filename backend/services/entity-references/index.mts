@@ -1,8 +1,10 @@
 import createHttpError from 'http-errors'
-import { isSlug, isUsername, isUUID } from '@modules/utils'
+import { isUUID } from '@modules/utils'
 import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
-import { validateRssFeedUrl } from '@services/rss-feeds/validate-rss-feed-url'
+import { getUrlsByReferenceBatch } from '@services/urls/resolve-references'
+import { getUrlHostnamesByReferenceBatch } from '@services/urls-hostnames/resolve-references'
 import { getUsersByReferenceBatch } from '@services/users/resolve-references'
+import { isMalformedReference } from './malformed-reference.mts'
 import { resolvePosts } from './resolve-post.mts'
 import { resolveRssFeeds } from './resolve-rss-feed.mts'
 import { resolveTopics } from './resolve-topic.mts'
@@ -10,8 +12,8 @@ import { resolveTopics } from './resolve-topic.mts'
 type ResolvedReference = { id: string; slug: string | null }
 
 /**
- * Resolves one entity type's references. Types other than topic, post, RSS feed, community
- * and user stay id-only: a UUID passes through and anything else is missing.
+ * Resolves one entity type's references. Types other than topic, post, RSS feed, community,
+ * user, URL and URL hostname stay id-only: a UUID passes through and anything else is missing.
  */
 async function resolveTypedReferences(
   entityType: string,
@@ -29,6 +31,16 @@ async function resolveTypedReferences(
   }
   if (entityType === 'rss_feed') return resolveRssFeeds(references)
   if (entityType === 'community') return getCommunitiesByReferenceBatch(references)
+  if (entityType === 'url') {
+    return (await getUrlsByReferenceBatch(references)).map(url =>
+      url ? { id: url.id, slug: null } : null,
+    )
+  }
+  if (entityType === 'url_hostname') {
+    return (await getUrlHostnamesByReferenceBatch(references)).map(hostname =>
+      hostname ? { id: hostname.id, slug: null } : null,
+    )
+  }
   if (entityType === 'user') {
     return (await getUsersByReferenceBatch(references)).map(user =>
       user ? { id: user.id, slug: null } : null,
@@ -96,17 +108,6 @@ export async function canonicalEntityIdsByType(
     }),
   )
   return ids
-}
-
-/** Whether no identifier form of the type accepts the value, so it can never name an entity. */
-function isMalformedReference(entityType: string, trimmed: string): boolean {
-  if (isUUID(trimmed)) return false
-  if (entityType === 'topic' || entityType === 'community') return false
-  if (entityType === 'user') return !isUsername(trimmed)
-  if (entityType === 'post') return !isSlug(trimmed.toLowerCase())
-  if (entityType === 'rss_feed') return !validateRssFeedUrl(trimmed).valid
-  // Every other type has no identifier but its id.
-  return true
 }
 
 /**
