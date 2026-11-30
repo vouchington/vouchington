@@ -103,7 +103,7 @@ export async function runAccountListCapacityScenarios(): Promise<void> {
       expectations: [
         { kind: 'noSeqScan', relation: 'oauth_clients' },
         // One revoked app in every eight, plus the lookahead of one active app.
-        { kind: 'maxProcessedRows', relation: 'oauth_clients', max: 116 },
+        { kind: 'maxProcessedRows', relation: 'oauth_clients', max: 115 },
       ],
     })
     await captureUuidPages(
@@ -116,7 +116,8 @@ export async function runAccountListCapacityScenarios(): Promise<void> {
       expectations: [
         // Lookahead is 101 grants. At most one client in every eight is revoked in the fixture.
         { kind: 'maxProcessedRows', relation: 'oauth_grants', max: 116 },
-        { kind: 'maxProcessedRows', relation: 'oauth_clients', max: 116 },
+        // EXPLAIN reports averages per loop, so total processed rows can be fractional.
+        { kind: 'maxProcessedRows', relation: 'oauth_clients', max: 101.2 },
         {
           kind: 'maxProcessedRows',
           relation: 'oauth_access_tokens',
