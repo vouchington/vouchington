@@ -109,14 +109,6 @@ paths = ['''\.test\.(m?ts|tsx)$''']
 regexes = ['''[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}''']
 
 [[allowlists]]
-description = "Sandbox command audit report test uses a fake 'key=' fixture to verify secrets never leak into non-raw output"
-targetRules = ["generic-api-key"]
-condition = "AND"
-regexTarget = "secret"
-paths = ['''^dev/sandbox-command-audit/__tests__/report\.test\.mts$''']
-regexes = ['''abcd1234efgh5678''']
-
-[[allowlists]]
 description = "API key guide shows placeholder examples prefixed with 'Example:' or in code fences"
 targetRules = ["generic-api-key"]
 condition = "AND"

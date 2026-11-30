@@ -71,9 +71,7 @@ describe('tooling dependency-cruiser runner', () => {
 
   it('keeps every declared root in scope for at least one configured boundary', () => {
     const representativePaths = [
-      ...TOOLING_DEPENDENCY_CRUISER_ROOTS.map(root =>
-        root === 'dev/agent-policy.mts' ? root : `${root}/example.mts`,
-      ),
+      ...TOOLING_DEPENDENCY_CRUISER_ROOTS.map(root => `${root}/example.mts`),
       'ts-shared/example.mts',
     ]
     const configuredFromPatterns = dependencyCruiserConfig.forbidden.flatMap(rule =>

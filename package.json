@@ -174,8 +174,5 @@
   },
   "engines": {
     "node": ">=24.16.0"
-  },
-  "vouchington-tooling": {
-    "policy": "dev/agent-policy.mts"
   }
 }

@@ -89,7 +89,6 @@ test-report.junit.xml
 .qwen/
 .grok/worktrees/
 .worktrees/
-.agent-retrospectives/
 
 # Cloudflare Worker dev secrets
 cloudflare-worker/.dev.vars
