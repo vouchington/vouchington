@@ -8,7 +8,7 @@ import {
   insertCopyrightDeliveryRecipients,
 } from './delivery-intent-batch.mts'
 import sql from 'sql-template-strings'
-import { COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE } from './delivery-live-source.mts'
+import { COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE } from './delivery-live-source.mts'
 import type {
   CopyrightDeliveryIntentInput,
   CopyrightDeliveryIntentRecord,
@@ -49,7 +49,7 @@ export async function claimCopyrightDeliveryIntent(
         AND state = 'claimed'
         AND lease_expires_at <= clock_timestamp()
         AND attempt_count >= 5
-        AND ${COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE}
+        AND ${COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE}
     )
     UPDATE copyright_notice_delivery_work_items
     SET lease_token = uuidv7(), leased_at = clock_timestamp(),
@@ -60,7 +60,7 @@ export async function claimCopyrightDeliveryIntent(
       AND attempt_count < 5
       AND ((state = 'pending' AND available_at <= CURRENT_TIMESTAMP)
         OR (state = 'claimed' AND lease_expires_at <= clock_timestamp()))
-      AND ${COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE}
+      AND ${COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE}
     RETURNING id, lease_token, copyright_notice_id, copyright_notice_email_intake_receipt_id,
       copyright_notice_submission_id, copyright_notice_correspondence_message_id, recipient_user_id,
       recipient_role, delivery_kind, target_path, channel, state, amazon_ses_message_id, attempt_count, body_ciphertext
