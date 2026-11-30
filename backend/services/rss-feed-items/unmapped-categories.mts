@@ -57,8 +57,6 @@ export async function getUnmappedRssFeedItemCategories(
     case 'all':
       query.append('TRUE')
       break
-    default:
-      throw new Error('Invalid RSS category status')
   }
   if (cursorScore !== null && cursorId !== null) {
     // Keep the tied count in the planner's estimate and exclude the exact cursor pair.
