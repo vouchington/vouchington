@@ -18,6 +18,14 @@ let oldReview: Date
 const retirementCutoff = new Date('1900-01-01T00:00:00.000Z')
 const dayMs = 86_400_000
 
+describe('copyright receipt review retirement limits', () => {
+  it.each([0, 1.5, 5_001])('rejects an invalid receipt review page size of %s', async batchSize => {
+    await expect(sweepCopyrightReceiptReviews({ batchSize, maxBatches: 1 })).rejects.toThrow(
+      RangeError,
+    )
+  })
+})
+
 describe('mixed-outcome copyright receipt review retirement pages', () => {
   useCopyrightIntakeEnvironment()
   useCopyrightEvidenceBucket()
