@@ -7,37 +7,51 @@ import { seedUuid } from '../seed-data/common.mts'
 
 const scenario = 'top-hashtags-at-cap'
 const queryName = 'searchTopHashtags'
+const pageSize = 100
 const query = 'capacityhashtag'
-const ids = Array.from({ length: 101 }, (_, index) => seedUuid(7_020_000 + index, 'e3'))
-const background = Array.from({ length: 500 }, (_, index) => seedUuid(7_020_101 + index, 'e3'))
-const aliasIds = [...ids, ...background]
+
+export type HashtagFixture = {
+  id: string
+  alias: string
+  authored_token: string
+  post_ids: string[]
+}
+
 // Three aliases tie through the latest-content keys across the page boundary. The remaining
 // aliases draw from distinct recent posts so the materialized view has a realistic rank spread.
 const lastRank = 98
-const occurrences = aliasIds.flatMap((aliasId, index) => {
-  const firstPost = index < ids.length ? 1000 + Math.min(index, lastRank) * 3 : 1400 + index * 3
-  return Array.from({ length: 3 }, (_, offset) => ({
-    alias_id: aliasId,
-    post_id: seedUuid(firstPost + offset, '05'),
-  }))
-})
+const selectiveMatches = pageSize + 1
+const selectiveAliases: HashtagFixture[] = Array.from(
+  { length: selectiveMatches + 500 },
+  (_alias, index) => {
+    const matches = index < selectiveMatches
+    const name = `${matches ? query : 'backgroundhashtag'}${index + 1}`
+    const firstPost = matches ? 1000 + Math.min(index, lastRank) * 3 : 1400 + index * 3
+    return {
+      id: seedUuid(7_020_000 + index, 'e3'),
+      alias: name,
+      authored_token: name,
+      post_ids: Array.from({ length: 3 }, (_, offset) => seedUuid(firstPost + offset, '05')),
+    }
+  },
+)
 
-async function seedHashtags(): Promise<void> {
+async function seedHashtags(aliases: readonly HashtagFixture[], aliasIds: string[]): Promise<void> {
+  const fixture = JSON.stringify(aliases)
   await using transaction = await beginTransaction()
   await transaction(
     `/* seedTopHashtagCapacityAliases */ INSERT INTO topic_aliases (id, alias)
-    SELECT id, CASE WHEN serial <= $2 THEN $3 ELSE 'backgroundhashtag' END || serial
-    FROM unnest($1::uuid[]) WITH ORDINALITY AS fixture(id, serial)`,
-    [aliasIds, ids.length, query],
+    SELECT id, alias FROM jsonb_to_recordset($1::jsonb) AS fixture(id uuid, alias text)`,
+    [fixture],
   )
   await transaction(
     `/* seedTopHashtagCapacityOccurrences */ INSERT INTO post_topic_alias_sources
       (post_id, topic_alias_id, contributor_user_id, source, authored_token)
-    SELECT post.id, alias.id, post.created_by_id, 'explicit', alias.alias
-    FROM jsonb_to_recordset($1::jsonb) AS fixture(post_id uuid, alias_id uuid)
-    JOIN posts post ON post.id = fixture.post_id
-    JOIN topic_aliases alias ON alias.id = fixture.alias_id`,
-    [JSON.stringify(occurrences)],
+    SELECT post.id, fixture.id, post.created_by_id, 'explicit', fixture.authored_token
+    FROM jsonb_to_recordset($1::jsonb) AS fixture(id uuid, authored_token text, post_ids uuid[])
+    CROSS JOIN LATERAL unnest(fixture.post_ids) AS occurrence(post_id)
+    JOIN posts post ON post.id = occurrence.post_id`,
+    [fixture],
   )
   await transaction(
     `/* seedTopHashtagCapacityRelations */ INSERT INTO relation__post__category__topic_alias
@@ -51,59 +65,18 @@ async function seedHashtags(): Promise<void> {
 
 async function refreshHashtags(): Promise<void> {
   await write('/* refreshTopHashtagCapacity */ REFRESH MATERIALIZED VIEW mv_top_hashtags')
-  await write('/* analyzeTopHashtagCapacity */ ANALYZE mv_top_hashtags')
+  await write('/* analyzeTopHashtagCapacity */ ANALYZE mv_top_hashtags, topic_aliases')
 }
 
-export async function runTopHashtagCapacityScenario(): Promise<void> {
-  await seedHashtags()
+export async function withHashtags(
+  aliases: readonly HashtagFixture[],
+  run: (aliasIds: string[]) => Promise<void>,
+): Promise<void> {
+  const aliasIds = aliases.map(alias => alias.id)
+  await seedHashtags(aliases, aliasIds)
   try {
     await refreshHashtags()
-    const expectedIds = [...ids.slice(0, lastRank), ...ids.slice(lastRank).toReversed()]
-    registerScenarioContract(scenario, {
-      seededRows: { mv_top_hashtags: aliasIds.length + 1 },
-      expectations: [
-        // The text scans each find 101 matches. The deduplicated IDs drive at most 101
-        // ranked lookups, and the continuation hydrates only the one alias below the cursor.
-        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 202 },
-        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 202, captureIndex: 0 },
-        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 102, captureIndex: 1 },
-        { kind: 'maxBitmapIndexRows', max: 202 },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 303, captureIndex: 0 },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 203, captureIndex: 1 },
-        { kind: 'noSeqScan', relation: 'topic_aliases' },
-        { kind: 'noSeqScan', relation: 'mv_top_hashtags' },
-        {
-          kind: 'usesIndexes',
-          indexes: [
-            'idx_mv_top_hashtags__display_hashtag_trgm',
-            'idx_topic_aliases__lower_alias_trgm',
-          ],
-        },
-      ],
-    })
-    await runAndCapture(
-      scenario,
-      async () => {
-        const first = await searchTopHashtags({ q: query, limit: 100 })
-        assert.deepEqual(
-          first.results.map(row => row.topic_alias_id),
-          expectedIds.slice(0, 100),
-        )
-        assert.equal(first.hasNextPage, true)
-        const after = first.results.at(-1)!
-        assert.equal(after.item_count, 3)
-        assert.equal(after.latest_content_id, seedUuid(1000 + lastRank * 3, '05'))
-        const next = await searchTopHashtags({ q: query, limit: 100, after })
-        assert.deepEqual(
-          next.results.map(row => row.topic_alias_id),
-          expectedIds.slice(100),
-        )
-        assert.equal(next.hasNextPage, false)
-      },
-      undefined,
-      queryName,
-      { exactCapturedNames: [queryName, queryName] },
-    )
+    await run(aliasIds)
   } finally {
     await using transaction = await beginTransaction()
     await transaction(
@@ -121,4 +94,59 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
     await transaction.commit()
     await refreshHashtags()
   }
+}
+
+export async function runTopHashtagCapacityScenario(): Promise<void> {
+  await withHashtags(selectiveAliases, async aliasIds => {
+    const expectedIds = [
+      ...aliasIds.slice(0, lastRank),
+      ...aliasIds.slice(lastRank, selectiveMatches).toReversed(),
+    ]
+    registerScenarioContract(scenario, {
+      seededRows: { mv_top_hashtags: aliasIds.length + 1 },
+      expectations: [
+        // Both probes find 101 matches. The cursor lets the ranked scan and live alias
+        // lookup stop at the one remaining match on the continuation.
+        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 202, captureIndex: 0 },
+        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 102, captureIndex: 1 },
+        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 202, captureIndex: 0 },
+        { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 102, captureIndex: 1 },
+        { kind: 'maxBitmapIndexRows', max: 0 },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 101, captureIndex: 0 },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 0, captureIndex: 1 },
+        { kind: 'noSeqScan', relation: 'topic_aliases' },
+        { kind: 'noSeqScan', relation: 'mv_top_hashtags' },
+        {
+          kind: 'usesIndexes',
+          indexes: [
+            'idx_mv_top_hashtags__display_hashtag_trgm',
+            'idx_topic_aliases__lower_alias_trgm',
+          ],
+        },
+      ],
+    })
+    await runAndCapture(
+      scenario,
+      async () => {
+        const first = await searchTopHashtags({ q: query, limit: pageSize })
+        assert.deepEqual(
+          first.results.map(row => row.topic_alias_id),
+          expectedIds.slice(0, pageSize),
+        )
+        assert.equal(first.hasNextPage, true)
+        const after = first.results.at(-1)!
+        assert.equal(after.item_count, 3)
+        assert.equal(after.latest_content_id, seedUuid(1000 + lastRank * 3, '05'))
+        const next = await searchTopHashtags({ q: query, limit: pageSize, after })
+        assert.deepEqual(
+          next.results.map(row => row.topic_alias_id),
+          expectedIds.slice(pageSize),
+        )
+        assert.equal(next.hasNextPage, false)
+      },
+      undefined,
+      queryName,
+      { exactCapturedNames: [queryName, queryName] },
+    )
+  })
 }

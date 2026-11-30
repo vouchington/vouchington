@@ -38,13 +38,6 @@ export async function searchTopHashtags(options: {
   const filters: string[] = []
   const q = options.q ? normalizeHashtagQuery(options.q) : ''
   const pattern = q ? `$${values.push(`%${escapeLikePattern(q)}%`)}` : null
-  // A substring with no complete trigram can require a full trigram index scan.
-  const searchByTrigram = pattern !== null && /[a-z0-9]{3}/.test(q)
-  if (pattern && !searchByTrigram) {
-    filters.push(
-      `(hashtags.display_hashtag ILIKE ${pattern} ESCAPE '\\' OR aliases.alias ILIKE ${pattern} ESCAPE '\\')`,
-    )
-  }
   if (options.mapping === 'linked') filters.push('active_topic.id IS NOT NULL')
   if (options.mapping === 'unlinked') filters.push('active_topic.id IS NULL')
   if (options.after) {
@@ -52,25 +45,12 @@ export async function searchTopHashtags(options: {
       `(hashtags.item_count, hashtags.latest_content_at, hashtags.latest_content_id, hashtags.topic_alias_id) < ($${values.push(options.after.item_count)}, $${values.push(options.after.latest_content_at)}::timestamptz, $${values.push(options.after.latest_content_id)}::uuid, $${values.push(options.after.topic_alias_id)}::uuid)`,
     )
   }
-  // Match each spelling through its own index, then deduplicate IDs that match both spellings.
-  // A scalar pattern gives custom and generic plans the same text selectivity estimate.
-  const rankedHashtags = searchByTrigram
-    ? `(
-        SELECT topic_alias_id FROM mv_top_hashtags
-        WHERE display_hashtag ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
-        UNION
-        SELECT id FROM topic_aliases
-        WHERE LOWER(alias) ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
-      ) matches
-      JOIN LATERAL (
-        SELECT topic_alias_id, display_hashtag, item_count, contributor_count, latest_content_at, latest_content_id
-        FROM mv_top_hashtags
-        WHERE topic_alias_id = matches.topic_alias_id
-        LIMIT 1
-      ) hashtags ON TRUE`
-    : 'mv_top_hashtags hashtags'
-  const { rows } = await read<TopHashtagRow>(
-    `/* searchTopHashtags */
+  const pageLimit = `$${values.push(limit + 1)}`
+  const order =
+    'ORDER BY item_count DESC, latest_content_at DESC, latest_content_id DESC, topic_alias_id DESC'
+  const page = (extra: readonly string[]) => {
+    const conditions = [...filters, ...extra]
+    return `
       SELECT
         hashtags.topic_alias_id,
         hashtags.display_hashtag AS hashtag,
@@ -79,7 +59,7 @@ export async function searchTopHashtags(options: {
         hashtags.latest_content_at,
         hashtags.latest_content_id,
         active_topic.id AS topic_id
-      FROM ${rankedHashtags}
+      FROM mv_top_hashtags hashtags
       JOIN LATERAL (
         SELECT alias.alias, alias.topic_id
         FROM topic_aliases alias
@@ -89,11 +69,49 @@ export async function searchTopHashtags(options: {
       LEFT JOIN topics active_topic
         ON active_topic.id = aliases.topic_id
         AND active_topic.deleted_at IS NULL
-      ${filters.length ? `WHERE ${filters.join(' AND ')}` : ''}
-      ORDER BY hashtags.item_count DESC, hashtags.latest_content_at DESC, hashtags.latest_content_id DESC, hashtags.topic_alias_id DESC
-      LIMIT $${values.push(limit + 1)}`,
-    values,
-  )
+      ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+      ${order}
+      LIMIT ${pageLimit}`
+  }
+  const textFilters = pattern
+    ? [
+        `(hashtags.display_hashtag ILIKE ${pattern} ESCAPE '\\' OR aliases.alias ILIKE ${pattern} ESCAPE '\\')`,
+      ]
+    : []
+  // The extra text match detects overflow. Only complete sets supply the ID filter; otherwise
+  // the ranked walk returns the page. GiST distance ordering streams matches up to the limit.
+  // A scalar limit lets both plan modes cost the streaming scan before reaching the cap.
+  const statement =
+    pattern && /[a-z0-9]{3}/.test(q)
+      ? `
+    WITH display_matches AS MATERIALIZED (
+      SELECT topic_alias_id FROM mv_top_hashtags
+      WHERE display_hashtag ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
+      ORDER BY display_hashtag <-> (SELECT ${pattern}::text)
+      LIMIT (SELECT ${pageLimit}::int + 1)
+    ), alias_matches AS MATERIALIZED (
+      SELECT id AS topic_alias_id FROM topic_aliases
+      WHERE LOWER(alias) ILIKE (SELECT ${pattern}::text) ESCAPE '\\'
+        AND (SELECT count(*) FROM display_matches) <= ${pageLimit}
+      ORDER BY LOWER(alias) <-> (SELECT ${pattern}::text)
+      LIMIT (SELECT ${pageLimit}::int + 1)
+    ), complete_text_matches AS MATERIALIZED (
+      SELECT (SELECT count(*) FROM display_matches) <= ${pageLimit}
+        AND (SELECT count(*) FROM alias_matches) <= ${pageLimit} AS complete
+    )
+    (${page([
+      '(SELECT complete FROM complete_text_matches)',
+      `hashtags.topic_alias_id = ANY(ARRAY(
+        SELECT topic_alias_id FROM display_matches
+        UNION ALL
+        SELECT topic_alias_id FROM alias_matches
+      ))`,
+    ])})
+    UNION ALL
+    (${page(['NOT (SELECT complete FROM complete_text_matches)', ...textFilters])})
+    ${order}`
+      : page(textFilters)
+  const { rows } = await read<TopHashtagRow>(`/* searchTopHashtags */ ${statement}`, values)
   return {
     results: rows.slice(0, limit).map(row => ({
       ...row,
