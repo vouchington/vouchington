@@ -220,14 +220,20 @@ Add service calls through `runAndCapture()` and register the new stable scenario
 ## CI
 
 The `EXPLAIN ANALYZE` workflow is called by `test-explain-analyze` in `backend.yml`, gated by the
-`explain-analyze:` path filter. The `seed-explain` job seeds the corpus once, so a slow runner can
-fail only one seed and the shards do not each pay for it. It then stops PostgreSQL cleanly and
-archives the data directory, and each parallel shard starts its own PostgreSQL on a
-copy. Plans depend on the seeded server's physical state as much as its rows: page counts, the
-visibility map, index creation order (which breaks cost ties) and the statistics the seed collected
-on only the relations it fills. A `pg_dump` restore rebuilds all of that and flipped near-tie plans,
-so the shards never restore or re-analyze the corpus. Each ordinary shard (`main`, `main-2`,
-`main-3` and `main-4`) owns whole domain files in `ORDINARY_SHARD_DOMAINS`
+`explain-analyze:` path filter. On a cache miss, `seed-explain` builds the corpus and runs the
+seed's targeted `VACUUM (ANALYZE)` and `CHECKPOINT`, then archives the PostgreSQL data directory
+after a clean shutdown. An exact hit restores the physical archive and skips both seed steps.
+Each shard checks the shutdown state before starting PostgreSQL on its own copy. The archive
+preserves index layout, page counts, the visibility map, and planner statistics. The seed job
+reports the cache result and archive SHA-256.
+
+The cache key includes the PostgreSQL image digest, runner OS and architecture, and seed anchor
+day. Its input digest uses dependency-cruiser to follow the preparation and seed entry points to
+their transitive workspace imports. It also hashes tracked inputs such as migrations, topic CSVs,
+workflow configuration, and the lockfile. [Seed input fingerprint](../../../../.github/workflows/explain-analyze-seed-inputs.mts)
+
+Each ordinary shard (`main`, `main-2`, `main-3` and `main-4`) owns whole domain files in
+`ORDINARY_SHARD_DOMAINS`
 (`run-ordered-scenarios.mts`), while `partition` (the partitioned comment fixture plus the pruning
 proof) and `hn-scale` (the million-post Hacker News fixture) own their fixed scenario sets in
 `explain-shards.mts`. Each domain file seeds any extra corpus it needs through idempotent helpers
@@ -251,9 +257,9 @@ enforces the plan gates, baselines and native coverage over the merged results. 
 `explain-analyze-results`; a failed shard leaves only its own `explain-analyze-results-<shard>`
 artifact.
 
-Setup that needs no Node runs beside the Node setup: the seed job restores the prepared dump and
-each shard unpacks the seeded data directory and starts PostgreSQL in a background command
-(`explain-analyze-background.sh`) that a later step waits on. The path through a run is the seed job,
+The seed job restores the prepared bootstrap database for the crawl-tier check alongside Node setup.
+Each shard unpacks the seeded snapshot and starts PostgreSQL alongside Node setup too. A later step
+waits for the background command (`explain-analyze-background.sh`). The path through a run is the seed job,
 then the slowest shard, then the gates job; on 2026-11 runs the two fixture loads (`hn-scale`,
 `partition`) set the slowest shard, and each segment repeats about 60s of runner setup, so more
 segments shorten a run only if their fixture loads shrink first.

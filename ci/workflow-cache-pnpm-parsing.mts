@@ -25,6 +25,10 @@ const ACTION_CACHE_PATHS: Readonly<Record<string, readonly string[]>> = {
   ],
   [`${ACTION}setup-backend/action.yml`]: [LINGUA_RS_PATH],
   [`${WORKFLOW}tests-playwright.yml`]: ['playwright-timings'],
+  // The CI seed publishes only the archive of its disposable, stopped database.
+  [`${WORKFLOW}explain-analyze.yml`]: [
+    '${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst',
+  ],
 }
 export const SCRIPT_FREE = ['plan-completion.yml#audit'].map(owner => `${WORKFLOW}${owner}`)
 
