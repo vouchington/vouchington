@@ -1,4 +1,57 @@
 import sql from 'sql-template-strings'
+import {
+  copyrightNoticesAdditionalMaxValues,
+  getCopyrightNoticesWorkLimit,
+} from './work-limits.mts'
+
+export function buildPendingFormScreeningDispatchesQuery(
+  after: string | undefined,
+  ids: readonly string[] | undefined,
+  limit: number,
+) {
+  const field = 'agent_form_screening_inspected_row_cap'
+  const cap = sql`LEAST(${getCopyrightNoticesWorkLimit(field)}::integer, ${copyrightNoticesAdditionalMaxValues[field]}::integer)`
+  // The cap row can advance the cursor even when it has no dispatch.
+  return sql`/* getPendingCopyrightAgentDispatches */
+    SELECT intake.copyright_notice_submission_id AS id, execution.is_pending, intake.reached_scan_cap
+    FROM (
+      SELECT id, copyright_notice_id, copyright_notice_submission_id,
+        row_number() OVER (ORDER BY copyright_notice_submission_id) = `
+    .append(cap)
+    .append(sql` AS reached_scan_cap
+      FROM copyright_notice_form_intakes
+      WHERE true
+        `)
+    .append(after ? sql`AND copyright_notice_submission_id > ${after}::uuid` : sql``)
+    .append(
+      ids === undefined
+        ? sql``
+        : sql`AND copyright_notice_submission_id = ANY(${[...ids]}::uuid[])`,
+    )
+    .append(sql`
+      ORDER BY copyright_notice_submission_id
+      LIMIT `)
+    .append(cap).append(sql`
+    ) intake
+    LEFT JOIN LATERAL (
+      SELECT CASE WHEN attempt.state = 'failed' OR (attempt.state = 'pending' AND (
+        attempt.execution_started_at IS NULL OR EXISTS (
+          SELECT 1 FROM copyright_notice_form_screening_work_items work
+          WHERE work.copyright_notice_form_intake_id = intake.id
+            AND work.attempt_id = attempt.id AND work.lease_expires_at <= clock_timestamp()
+        )
+      )) THEN (
+        SELECT notice.evidence_erased_at IS NULL
+        FROM copyright_notices notice WHERE notice.id = intake.copyright_notice_id
+      ) ELSE false END AS is_pending
+      FROM copyright_notice_form_screening_attempts attempt
+      WHERE attempt.copyright_notice_form_intake_id = intake.id
+      ORDER BY attempt.attempt_number DESC LIMIT 1
+    ) execution ON true
+    WHERE execution.is_pending OR intake.reached_scan_cap
+    ORDER BY intake.copyright_notice_submission_id
+    LIMIT ${limit + 1}`)
+}
 
 export function buildPendingCopyrightAgentDispatchesQuery() {
   return sql`/* getPendingCopyrightAgentDispatches */

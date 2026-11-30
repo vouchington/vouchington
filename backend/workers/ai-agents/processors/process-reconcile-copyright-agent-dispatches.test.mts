@@ -1,4 +1,5 @@
 import { getPendingCopyrightAgentDispatches } from '@services/copyright-notices'
+import { claimCopyrightFormScreening } from '@services/copyright-notices/form-screening-executions'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ai_agents } from '@queues/ai-agents/queues'
 import { copyrightSweepConfig } from '@services/copyright-notices/work-limits'
@@ -11,6 +12,7 @@ import {
 import { readTestPendingCopyrightAgentDispatches } from '@voucha/test-helpers/services/copyright-notices/pending-agent-dispatches'
 import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
+import { createSignedInCopyrightForm } from '@voucha/test-helpers/services/copyright-notices/screened-form'
 import {
   continuationsAfter,
   jobFor,
@@ -101,6 +103,30 @@ describe('copyrightAgentDispatchProcessors', () => {
           data: { intake_id: id },
         })
       }
+    })
+
+    it('continues form screening past a page containing only a live lease', async () => {
+      onTestFinished(
+        overrideDynamicConfigFieldsForTest(copyrightSweepConfig, {
+          agent_form_screening_inspected_row_cap: 1,
+          agent_form_screening_max_batches_per_run: 1,
+        }),
+      )
+      const { intake } = await createSignedInCopyrightForm()
+      await expect(claimCopyrightFormScreening(intake.id)).resolves.not.toBeNull()
+      const liveId = intake.copyright_notice_submission_id
+      const pendingId = await pendingFormScreening()
+      track(jobIds.form(liveId), jobIds.form(pendingId))
+      const kind = 'form-screening'
+      const options = { ids: [liveId, pendingId] }
+      const first = await getPendingCopyrightAgentDispatches({ kind, ...options })
+      expect(first.results).toEqual([])
+      await expect(stages[kind]({}, options)).resolves.toEqual({ hasMore: true })
+      const continuations = await continuationsAfter(kind, first.page_info.end_cursor!)
+      track(...continuations.map(job => job.id))
+      expect(continuations).toHaveLength(1)
+      await expect(jobFor(jobIds.form(liveId))).resolves.toBeNull()
+      await expect(jobFor(jobIds.form(pendingId))).resolves.toBeNull()
     })
 
     it('continues beyond its cap despite a failed head and resumes at the saved cursor', async () => {

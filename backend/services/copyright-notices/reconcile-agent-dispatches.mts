@@ -1,11 +1,14 @@
 import { read } from '@data-stores/psql'
-import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
+import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import { sharedDbCursorScope, sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
-import { buildPendingCopyrightAgentDispatchesQuery } from './pending-agent-dispatches-query.mts'
+import {
+  buildPendingCopyrightAgentDispatchesQuery,
+  buildPendingFormScreeningDispatchesQuery,
+} from './pending-agent-dispatches-query.mts'
 
 export type CopyrightAgentDispatch =
   | { kind: 'email'; intakeId: string }
@@ -30,6 +33,10 @@ type CopyrightAgentDispatchRow = {
  * an ID is the same dispatch: a form submission is either unscreened or screened, and appeals are
  * never form submissions. An email that staff already decided needs no recommendation, so an
  * email decided while intake was paused is not sent to the model after the switch turns on.
+ *
+ * A form-screening page that reaches the inspection cap without a matching lookahead resumes
+ * after the last inspected submission ID, even if the page has no dispatches. With a matching
+ * lookahead, the next page resumes after the last returned submission ID to include the lookahead.
  */
 export async function getPendingCopyrightAgentDispatches(
   options: {
@@ -52,6 +59,9 @@ export async function getPendingCopyrightAgentDispatches(
     'getPendingCopyrightAgentDispatches',
     options.ids === undefined ? sharedDbCursorScope(cursor?.id) : sharedDbIdsScope(options.ids),
   )
+  if (options.kind === 'form-screening') {
+    return getPendingFormScreeningDispatches(cursor?.id, options.ids, limit)
+  }
   const query = buildPendingCopyrightAgentDispatchesQuery()
   const filters = [
     ...(options.kind ? [sql`kind = ${options.kind}`] : []),
@@ -70,6 +80,32 @@ export async function getPendingCopyrightAgentDispatches(
       hasNextPage: rows.length > limit,
       getCursor: row => ({ id: row.id }),
     }),
+  }
+}
+
+async function getPendingFormScreeningDispatches(
+  after: string | undefined,
+  ids: readonly string[] | undefined,
+  limit: number,
+): Promise<CopyrightAgentDispatchPage> {
+  const { rows } = await read<{
+    id: string
+    is_pending: boolean | null
+    reached_scan_cap: boolean
+  }>(buildPendingFormScreeningDispatchesQuery(after, ids, limit))
+  const pending = rows.filter(row => row.is_pending)
+  const page = pending.slice(0, limit)
+  const tail = rows.at(-1)
+  const hasLookahead = pending.length > limit
+  const pageInfo = buildPageInfo(page, {
+    hasNextPage: hasLookahead || tail?.reached_scan_cap === true,
+    getCursor: row => ({ id: row.id }),
+  })
+  // With lookahead, resume after the last dispatch so the next page can return the lookahead.
+  if (!hasLookahead && tail?.reached_scan_cap) pageInfo.end_cursor = encodeCursor({ id: tail.id })
+  return {
+    results: page.map(({ id }) => ({ kind: 'form-screening', submissionId: id })),
+    page_info: pageInfo,
   }
 }
 
