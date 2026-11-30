@@ -28,6 +28,7 @@ import { runCommentDescendantPartitionedPages } from './run-scenarios/comment-de
 import { assertNoLeftoverCommentPartitions } from './seed-data/comment-descendant-partition-storage.mts'
 import { assertNoLeftoverHackerNewsScalePartitions } from './seed-data/hacker-news-scale-fixture.mts'
 import { runHackerNewsScaleScenarios } from './run-scenarios/hacker-news-scale.mts'
+import { withLocalExplainLock } from './local-explain-lock.mts'
 
 // The ordinary step times out at 13 minutes in explain-analyze.yml; warn well before that so a
 // growing shard shows up as an annotation instead of a timeout. It never fails the run.
@@ -98,7 +99,7 @@ async function main() {
 async function run(): Promise<void> {
   await main().finally(gracefulShutdown)
 }
-run().catch((err: unknown) => {
+withLocalExplainLock(run).catch((err: unknown) => {
   console.error(err)
   process.exitCode = 1
 })
