@@ -36,7 +36,7 @@ const seedFilePatterns = [
 ]
 const installedPackagePath = String.raw`(^|/)node_modules/`
 
-async function listExplainSeedInputs(): Promise<string[]> {
+export async function listExplainSeedInputs(): Promise<string[]> {
   const { output } = await cruise(
     seedEntryPoints,
     {
@@ -52,7 +52,11 @@ async function listExplainSeedInputs(): Promise<string[]> {
   )
   if (typeof output === 'string') throw new Error('Expected a seed import graph')
   const modulePaths = output.modules.flatMap(module => {
-    if (module.couldNotResolve) throw new Error(`Cannot resolve seed import ${module.source}`)
+    if (module.couldNotResolve) {
+      throw Object.assign(new Error(`Cannot resolve seed import ${module.source}`), {
+        code: 'UNRESOLVED_SEED_IMPORT',
+      })
+    }
     // Workspace links resolve to source files. The lockfile covers installed packages.
     return module.coreModule || module.matchesDoNotFollow ? [] : [module.source]
   })
