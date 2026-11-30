@@ -103,6 +103,7 @@
         "prepare-husky.mts",
       ],
       "project": ["**/*.mts"],
+      "ignoreBinaries": ["flock"], // Linux system utility for the local EXPLAIN lock.
       "includeEntryExports": true,
     },
     "backend/mcp": {
