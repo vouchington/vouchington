@@ -82,18 +82,6 @@ jobs:
         env:
           FILES_PER_SHARD_OVERRIDE: ${{ vars.TEST_BACKEND_UNIT_FILES_PER_SHARD }}
         run: node ci/vitest/shard-total.mts test-backend-unit
-      - name: TEMP seed synthetic timings
-        timeout-minutes: 2
-        run: |
-          mkdir -p backend-unit-timings
-          node --input-type=module -e "
-            import { writeFileSync } from 'node:fs'
-            import { jobSuiteFiles } from './ci/vitest/job-suite-count.mts'
-            const files = jobSuiteFiles(process.cwd()).get('test-backend-unit')
-            const seconds = Object.fromEntries(files.map(f => [f, 1 + ([...f].reduce((a, c) => a + c.charCodeAt(0), 0) % 97) * 0.7]))
-            writeFileSync('backend-unit-timings/timings.json', JSON.stringify({ generatedAt: new Date().toISOString(), seconds }))
-            console.log('seeded ' + files.length + ' files')
-          "
       # Computed once so every shard runs the same plan even if a newer cache lands mid-run.
       - name: Assign backend-unit files to shards by recorded time
         timeout-minutes: 2
@@ -102,28 +90,6 @@ jobs:
           VITEST_TIMINGS_FILE: backend-unit-timings/timings.json
           SHARD_TOTAL: ${{ steps.shard-total.outputs.shard-total }}
         run: node ci/vitest/shard-files.mts test-backend-unit "$SHARD_TOTAL"
-      - name: TEMP verify shard file lists
-        timeout-minutes: 2
-        env:
-          SHARD_TOTAL: ${{ steps.shard-total.outputs.shard-total }}
-        run: |
-          node --input-type=module -e "
-            import { readFileSync } from 'node:fs'
-            import { jobSuiteFiles } from './ci/vitest/job-suite-count.mts'
-            import { planVitestShardFiles } from './ci/vitest/shard-files.mts'
-            const all = jobSuiteFiles(process.cwd()).get('test-backend-unit')
-            const seconds = JSON.parse(readFileSync('backend-unit-timings/timings.json', 'utf8')).seconds
-            const plan = planVitestShardFiles(all, seconds, Number(process.env.SHARD_TOTAL))
-            console.log('fallbackReason=' + plan.fallbackReason)
-            const lists = Object.entries(plan.shardFiles).map(([k, v]) => [k, v.split(' ')])
-            const union = lists.flatMap(([, l]) => l)
-            const unique = new Set(union)
-            const missing = all.filter(f => !unique.has(f))
-            const empty = lists.filter(([, l]) => l.length === 0 || l[0] === '')
-            console.log('shards=' + lists.length + ' sizes=' + lists.map(([k, l]) => k + ':' + l.length).join(','))
-            console.log('union=' + union.length + ' unique=' + unique.size + ' full=' + all.length + ' missing=' + missing.length + ' emptyShards=' + empty.length)
-            if (lists.length === 0 || union.length !== unique.size || missing.length || unique.size !== all.length || empty.length) process.exit(1)
-          "
       - uses: ./.github/actions/make-shard-matrix
         timeout-minutes: 2
         id: shards
@@ -261,25 +227,6 @@ jobs:
         # test-execution time higher than the old <5m-per-shard target tolerated; this watchdog
         # now matches the repo's 10-minute-hard-ceiling CI runtime target instead of the stale 5m.
         timeout-minutes: 10
-      - name: TEMP verify shard ran only its listed files
-        if: ${{ !cancelled() }}
-        timeout-minutes: 2
-        env:
-          SHARD: ${{ matrix.shard }}
-          SHARD_FILE_LIST: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
-        run: |
-          node --input-type=module -e "
-            import { readFileSync } from 'node:fs'
-            import { relative } from 'node:path'
-            const listed = new Set(process.env.SHARD_FILE_LIST.split(' '))
-            const report = JSON.parse(readFileSync('backend-unit-timings-report-' + process.env.SHARD + '.json', 'utf8'))
-            const ran = new Set(report.testResults.map(r => relative(process.cwd(), r.name)))
-            const extra = [...ran].filter(f => !listed.has(f))
-            const notRun = [...listed].filter(f => !ran.has(f))
-            console.log('shard ' + process.env.SHARD + ' listed=' + listed.size + ' ran=' + ran.size + ' ranOutsideList=' + extra.length + ' listedNotRun=' + notRun.length)
-            console.log('extra: ' + extra.slice(0, 5).join(' ') + ' notRun: ' + notRun.slice(0, 5).join(' '))
-            if (extra.length) process.exit(1)
-          "
       # Vitest writes the JUnit report when the run finishes, so a shard killed by the step timeout
       # uploads nothing. Per-file durations from these reports size and audit the shards.
       - name: Upload backend-shard-${{ matrix.shard }} JUnit report
