@@ -23,7 +23,7 @@ const readWorkflow = (name: string) =>
   parse(readFileSync(`.github/workflows/${name}.yml`, 'utf8')) as Workflow
 const workflow = readWorkflow('explain-analyze')
 const gate = workflow.jobs['explain-analyze-gates']!
-const [checkShardResult, ...analysisSteps] = gate.steps!
+const analysis = workflow.jobs['analyze-explain-results']!
 
 describe('EXPLAIN change selection and required result', () => {
   const selectsExplain = picomatch(primaryPathFilters['explain-analyze']!, { dot: true })
@@ -53,6 +53,7 @@ describe('EXPLAIN change selection and required result', () => {
     )
     expect(backend.jobs.backend?.needs).toContain('test-explain-analyze')
     expect(gate.if).toBe('${{ !cancelled() }}')
+    expect(gate.needs).toEqual(['explain-analyze', 'analyze-explain-results'])
   })
 
   it('keeps full runs as the default and bypasses resource setup on an intentional skip', () => {
@@ -60,33 +61,42 @@ describe('EXPLAIN change selection and required result', () => {
     expect(workflow.jobs['prepare-postgres']?.if).toContain('!inputs.skip_explain')
     expect(workflow.jobs['seed-explain']?.if).toContain('!inputs.skip_explain')
     expect(workflow.jobs['explain-analyze']?.if).toContain("needs.seed-explain.result == 'success'")
-    expect(analysisSteps.every(step => step.if?.includes('!inputs.skip_explain'))).toBe(true)
+    expect(analysis.if).toContain('!inputs.skip_explain')
+    expect(analysis.if).toContain("needs.explain-analyze.result == 'success'")
+    expect(gate.steps?.every(step => step.run && !step.uses)).toBe(true)
   })
 
   it.each([
-    ['skipped', 'skipped', 0],
-    ['success', 'success', 0],
-    ['success', 'skipped', 1],
-    ['success', 'failure', 1],
-    ['success', 'cancelled', 1],
-    ['skipped', 'failure', 1],
-  ] as const)('expects %s, receives %s, and exits %s', (expected, actual, status) => {
-    const result = spawnSync('bash', ['-e', '-c', checkShardResult!.run!], {
-      env: {
-        ...process.env,
-        EXPECTED_RESULT: expected,
-        SHARD_RESULT: actual,
-        GITHUB_STEP_SUMMARY: '/dev/null',
-      },
-    })
-    expect(result.status).toBe(status)
-  })
+    ['skipped', 'skipped', 'skipped', 0],
+    ['success', 'success', 'success', 0],
+    ['success', 'skipped', 'skipped', 1],
+    ['success', 'failure', 'skipped', 1],
+    ['success', 'cancelled', 'skipped', 1],
+    ['success', 'success', 'failure', 1],
+    ['success', 'success', 'skipped', 1],
+    ['skipped', 'failure', 'skipped', 1],
+  ] as const)(
+    'expects %s, receives shard result %s and analysis result %s, and exits %s',
+    (expected, shards, analysisResult, status) => {
+      const result = spawnSync('bash', ['-e', '-c', gate.steps![0]!.run!], {
+        env: {
+          ...process.env,
+          EXPECTED_RESULT: expected,
+          SHARD_RESULT: shards,
+          ANALYSIS_RESULT: analysisResult,
+        },
+      })
+      expect(result.status).toBe(status)
+    },
+  )
 })
 
 describe('explain-analyze gate artifact download', () => {
   it('waits for exactly the artifacts the shard matrix uploads', () => {
     const shards = workflow.jobs['explain-analyze']?.strategy?.matrix.shard ?? []
-    const download = analysisSteps.find(step => step.with?.pattern === 'explain-analyze-results-*')
+    const download = analysis.steps?.find(
+      step => step.with?.pattern === 'explain-analyze-results-*',
+    )
 
     expect(shards.length).toBeGreaterThan(0)
     const expected = (download?.with?.['expected-names'] ?? '').split(/\s+/).filter(Boolean)

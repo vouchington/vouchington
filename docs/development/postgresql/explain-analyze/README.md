@@ -240,10 +240,11 @@ disposable database must be recreated. Balance ordinary shards by moving whole d
 `ORDINARY_SHARD_DOMAINS` using measured per-domain wall times so every shard job stays
 within the CI runtime budget in [CI](../../ci.md). A scenario missing from all shards or duplicated
 across shards fails the merge manifest checks. The
-`explain-analyze-gates` job merges the shard artifacts, requires every manifest scenario once, and
+`analyze-explain-results` job merges the shard artifacts, requires every manifest scenario once, and
 enforces the plan gates, baselines and native coverage over the merged results. It uploads them as
 `explain-analyze-results`; a failed shard leaves only its own `explain-analyze-results-<shard>`
-artifact.
+artifact. The `explain-analyze-gates` job reports the combined result, including success for an
+intentional skip.
 
 Setup that needs no Node runs beside the Node setup: the seed job restores the prepared dump and
 each shard unpacks the seeded data directory and starts PostgreSQL in a background command

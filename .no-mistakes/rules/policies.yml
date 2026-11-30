@@ -3252,7 +3252,13 @@
       .github/workflows/docs-publish.yml: [publish]
       .github/workflows/evals-backend.yml: [backend-evals, prepare-postgres]
       .github/workflows/explain-analyze.yml:
-        [explain-analyze, explain-analyze-gates, prepare-postgres, seed-explain]
+        [
+          analyze-explain-results,
+          explain-analyze,
+          explain-analyze-gates,
+          prepare-postgres,
+          seed-explain,
+        ]
       .github/workflows/ghcr-cleanup.yml: [cleanup]
       .github/workflows/gitleaks.yml: [gitleaks, gitleaks-scan]
       .github/workflows/initialize-smoke-test.yml: [initialize-smoke-test]
