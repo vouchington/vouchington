@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import {
-  CopyrightDesignatedAgentHint,
-  CopyrightTargetLookupFailure,
-} from '@/components/copyright/copyright-designated-agent-hint'
+import { CopyrightDesignatedAgentHint } from '@/components/copyright/copyright-designated-agent-hint'
+import { CopyrightTargetLookupFailure } from '@/components/copyright/copyright-target-lookup-failure'
 
 const meta = {
   title: 'Copyright/Designated Agent Hint',
@@ -25,10 +23,5 @@ export const TargetNoImages: Story = {
 }
 
 export const TargetInvalidUrl: Story = {
-  render: () => (
-    <CopyrightTargetLookupFailure
-      reason='invalid-url'
-      message='Enter the URL of a supported Voucha page.'
-    />
-  ),
+  render: () => <CopyrightTargetLookupFailure reason='invalid-url' />,
 }

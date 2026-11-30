@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/client/copyright-notice-targets'
 import onError from '@/lib/on-error'
 import { CopyrightNoticeTargetPicker } from './copyright-notice-target-picker'
+import { CopyrightTargetLookupFailure } from './copyright-target-lookup-failure'
 
 configure({ testIdAttribute: 'data-pw' })
 
@@ -31,6 +32,21 @@ function lookUp(url: string) {
   fireEvent.change(screen.getByLabelText('Hosted use URL'), { target: { value: url } })
   fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
 }
+
+describe('CopyrightTargetLookupFailure', () => {
+  it.each([
+    ['invalid-url', /supported voucha page/i],
+    ['not-found', /could not find a voucha page/i],
+    ['no-images', /found that page, but it has no hosted images/i],
+  ] as const)('says why a %s lookup failed, without the designated agent', (reason, copy) => {
+    render(<CopyrightTargetLookupFailure reason={reason} />)
+
+    const alert = screen.getByTestId(`copyright-target-${reason}`)
+    expect(alert).toHaveTextContent(copy)
+    expect(alert).not.toHaveTextContent(/designated agent|e-?mail/i)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+})
 
 describe('CopyrightNoticeTargetPicker lookup failures', () => {
   it.each([

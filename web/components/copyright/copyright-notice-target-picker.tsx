@@ -5,10 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { LabeledInput } from './copyright-form-fields'
-import {
-  CopyrightDesignatedAgentHint,
-  CopyrightTargetLookupFailure,
-} from './copyright-designated-agent-hint'
+import { CopyrightDesignatedAgentHint } from './copyright-designated-agent-hint'
+import { CopyrightTargetLookupFailure } from './copyright-target-lookup-failure'
 import {
   resolveCopyrightNoticeTargets,
   copyrightNoticeTargetKey,
@@ -18,6 +16,7 @@ import {
   CopyrightTargetLookupError,
   type CopyrightTargetLookupReason,
 } from '@/lib/api/client/copyright-target-lookup-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 import { copyrightStaffPostImageChoices } from './copyright-notice-target-picker-staff'
 
@@ -48,10 +47,8 @@ export function CopyrightNoticeTargetPicker({
   const [targetUrl, setTargetUrl] = useState(initialUrl)
   const [resolvedTargets, setResolvedTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
   const [resolving, setResolving] = useState(false)
-  const [lookupFailure, setLookupFailure] = useState<{
-    reason: CopyrightTargetLookupReason
-    message?: string
-  } | null>(null)
+  const t = useTranslations()
+  const [lookupFailure, setLookupFailure] = useState<CopyrightTargetLookupReason | null>(null)
   const resolutionRequest = useRef(0)
 
   async function resolve() {
@@ -67,19 +64,19 @@ export function CopyrightNoticeTargetPicker({
         item => !surface || item.surface === surface,
       )
       setResolvedTargets(choices)
-      setLookupFailure(choices.length === 0 ? { reason: 'no-images' } : null)
+      setLookupFailure(choices.length === 0 ? 'no-images' : null)
       onChange([])
     } catch (err) {
       if (request !== resolutionRequest.current) return
       if (err instanceof CopyrightTargetLookupError) {
         // The claimant can fix these themselves, so they get the inline message and no error report.
-        setLookupFailure({ reason: err.reason, message: err.message })
+        setLookupFailure(err.reason)
       } else {
         onError(err, {
-          fallback: 'We could not find a Voucha page at that URL. Check the link and try again.',
+          fallback: t('copyright.targetLookup.notFound'),
           tags: { form: 'copyright-notice-target' },
         })
-        setLookupFailure({ reason: 'not-found' })
+        setLookupFailure('not-found')
       }
       setResolvedTargets([])
       onChange([])
@@ -145,10 +142,7 @@ export function CopyrightNoticeTargetPicker({
         (postImagesOnly ? (
           <p role='alert'>No hosted post images were found at that URL.</p>
         ) : (
-          <CopyrightTargetLookupFailure
-            reason={lookupFailure.reason}
-            message={lookupFailure.message}
-          />
+          <CopyrightTargetLookupFailure reason={lookupFailure} />
         ))}
       {hint === undefined ? <CopyrightDesignatedAgentHint /> : hint}
       {resolvedTargets.length > 0 && (

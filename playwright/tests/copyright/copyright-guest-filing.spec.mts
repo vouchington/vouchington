@@ -50,6 +50,31 @@ test.describe('Signed-out copyright notice filing', () => {
     })
   })
 
+  test('a page without hosted images and a link that is not a Voucha page each get their own message', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+    const slug = `copyright-no-images-${suffix}`
+    await insertTestPost({
+      title: `Copyright no images ${suffix}`,
+      slug,
+      createdById: TEST_USER_ID,
+      markdown: 'Post without a hosted image.',
+    })
+    await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
+    await navigateTo(page, '/copyright/notices/new')
+    await expect(page.getByTestId('copyright-notice-target-picker-resolve')).toBeAttached()
+
+    await lookUpHostedUse(page, `/discussion/${slug}`)
+    await expect(page.getByTestId('copyright-target-no-images')).toBeVisible()
+    await expect(page.getByTestId('copyright-target-not-found')).toHaveCount(0)
+
+    await page.getByLabel('Hosted use URL').clear()
+    await lookUpHostedUse(page, `/not-a-supported-page-${suffix}`)
+    await expect(page.getByTestId('copyright-target-invalid-url')).toBeVisible()
+    await expect(page.getByTestId('copyright-target-no-images')).toHaveCount(0)
+  })
+
   test('a signed-out rights holder files a notice and sees how the case is tracked', async ({
     page,
   }) => {

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import type { CopyrightTargetLookupReason } from '@/lib/api/client/copyright-target-lookup-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 const AGENT_PAGE = '/copyright/designated-agent'
 
@@ -32,6 +31,7 @@ function DesignatedAgentLink({ children }: { children: ReactNode }) {
 export function CopyrightDesignatedAgentHint({
   agentPublished = DESIGNATED_AGENT_PUBLISHED,
 }: AgentPublishedProps) {
+  const t = useTranslations()
   return (
     <p
       data-pw='copyright-designated-agent-hint'
@@ -39,65 +39,21 @@ export function CopyrightDesignatedAgentHint({
     >
       {agentPublished ? (
         <>
-          If you cannot open the image yourself, email your notice to our{' '}
-          <DesignatedAgentLink>designated agent</DesignatedAgentLink> instead.
+          {t('copyright.designatedAgentHint.publishedBefore')}{' '}
+          <DesignatedAgentLink>
+            {t('copyright.designatedAgentHint.publishedLink')}
+          </DesignatedAgentLink>{' '}
+          {t('copyright.designatedAgentHint.publishedAfter')}
         </>
       ) : (
         <>
-          Use this form to file your notice. We have not published a designated agent yet. See the{' '}
-          <DesignatedAgentLink>designated agent status</DesignatedAgentLink> page for updates.
+          {t('copyright.designatedAgentHint.unpublishedBefore')}{' '}
+          <DesignatedAgentLink>
+            {t('copyright.designatedAgentHint.unpublishedLink')}
+          </DesignatedAgentLink>{' '}
+          {t('copyright.designatedAgentHint.unpublishedAfter')}
         </>
       )}
     </p>
   )
-}
-
-/**
- * Shown after a failed hosted-material lookup. Each reason has its own copy, so a claimant is
- * never told a link is wrong when the page exists. The designated agent route stays in the hint.
- */
-export function CopyrightTargetLookupFailure({
-  reason,
-  message,
-}: {
-  reason: CopyrightTargetLookupReason
-  /** The lookup's own text for an invalid URL, which says what is wrong with it. */
-  message?: string
-}) {
-  switch (reason) {
-    case 'invalid-url':
-      return (
-        <Alert
-          variant='destructive'
-          data-pw='copyright-target-invalid-url'
-        >
-          <AlertDescription>
-            {message ?? 'Enter the URL of a supported Voucha page.'}
-          </AlertDescription>
-        </Alert>
-      )
-    case 'not-found':
-      return (
-        <Alert
-          variant='destructive'
-          data-pw='copyright-target-not-found'
-        >
-          <AlertDescription>
-            We could not find a Voucha page at that URL. Check the link and try again.
-          </AlertDescription>
-        </Alert>
-      )
-    case 'no-images':
-      return (
-        <Alert
-          variant='destructive'
-          data-pw='copyright-target-no-images'
-        >
-          <AlertDescription>
-            We found that page, but it has no hosted images to select. Check that you pasted the
-            right link.
-          </AlertDescription>
-        </Alert>
-      )
-  }
 }
