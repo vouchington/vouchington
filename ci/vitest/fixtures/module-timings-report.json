@@ -1,11 +1,11 @@
 {
   "modules": [
     {
-      "moduleId": "/home/jong/vouchington/.claude/worktrees/agent-a8fce966bed7f3ea3/ci/vitest/.capture/setup-heavy.test.mts",
+      "moduleId": "/work/repo/ci/vitest/.capture/setup-heavy.test.mts",
       "milliseconds": 889.921301
     },
     {
-      "moduleId": "/home/jong/vouchington/.claude/worktrees/agent-a8fce966bed7f3ea3/ci/vitest/.capture/test-heavy.test.mts",
+      "moduleId": "/work/repo/ci/vitest/.capture/test-heavy.test.mts",
       "milliseconds": 665.4122140000001
     }
   ]

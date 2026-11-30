@@ -14,7 +14,7 @@ const now = new Date('2026-11-29T12:00:00Z')
 const realReport = JSON.parse(
   readFileSync(new URL('fixtures/module-timings-report.json', import.meta.url), 'utf8'),
 ) as ModuleTimingsReport
-const realRoot = '/home/jong/vouchington/.claude/worktrees/agent-a8fce966bed7f3ea3'
+const realRoot = '/work/repo'
 
 describe('mergeReports', () => {
   it('times a setup-heavy file by its import, setup and hooks, not only its test body', () => {
