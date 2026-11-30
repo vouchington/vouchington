@@ -59,11 +59,24 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
     const expected = notificationIds.slice(activeLeases, activeLeases + eligible).toSorted()
     registerScenarioContract(scenario, {
       expectations: [
-        // Generic continuation rereads the visited prefix. https://github.com/vouchington/vouchington/issues/6546
         {
           kind: 'maxProcessedRows',
           relation: 'notification_push_intents',
-          max: activeLeases + eligible,
+          captureIndex: 0,
+          max: activeLeases + limit,
+        },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'notification_push_intents',
+          captureIndex: 1,
+          max: 1,
+        },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'notification_push_intents',
+          captureIndex: 2,
+          max: 2,
+          maxByPlanCacheMode: { force_generic_plan: 1 },
         },
       ],
     })
@@ -90,6 +103,21 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
           expected.slice(limit),
         )
         assert.equal(second[0]?.user_id, user.id)
+
+        const scopedCursor = first.at(-2) ?? lastOnFirst
+        const scoped = await listAvailableNotificationPushIntents(limit, {
+          scanBefore: scopedCursor.scan_before,
+          after: {
+            updatedAt: scopedCursor.updated_at,
+            userId: scopedCursor.user_id,
+            notificationId: scopedCursor.notification_id,
+          },
+          notificationIds: [expected.at(-1)!, notificationIds[activeLeases + eligible]!],
+        })
+        assert.deepEqual(
+          scoped.map(intent => intent.notification_id),
+          expected.slice(limit),
+        )
       },
       undefined,
       'listAvailableNotificationPushIntents',

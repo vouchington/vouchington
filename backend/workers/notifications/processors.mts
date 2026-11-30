@@ -16,7 +16,10 @@ import {
 } from '@queues/notifications/enqueues'
 import { listAvailableNotificationPushIntents } from '@services/notifications-push'
 import type { CreatedNotification } from '@services/notifications/reconcile-batches'
-import { getNotificationsWorkLimit } from '@services/notifications/work-limits'
+import {
+  getNotificationsWorkLimit,
+  notificationsWorkMaxValues,
+} from '@services/notifications/work-limits'
 import {
   reconcilePostContentNotificationVisibility,
   reconcileRssFeedItemContentNotificationVisibility,
@@ -122,7 +125,8 @@ export async function processReconcileNotificationPushIntents(
     intents.map(intent => ({ userId: intent.user_id, notificationId: intent.notification_id })),
   )
   const lastIntent = intents.at(-1)
-  if (intents.length === batchSize && lastIntent) {
+  const pageSize = Math.min(batchSize, notificationsWorkMaxValues.push_intent_recovery_page_size)
+  if (intents.length === pageSize && lastIntent) {
     await enqueueContinueNotificationPushIntentReconciliation({
       scanBefore: lastIntent.scan_before,
       after: {

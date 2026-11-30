@@ -48,7 +48,7 @@ describe('listAvailableNotificationPushIntents', () => {
       after: beforeFirstPeer,
     })
     expect(firstPage.map(intent => intent.notification_id)).toEqual([ownedIds[0]])
-    const secondPage = await listAvailableNotificationPushIntents(1, {
+    const secondPage = await listAvailableNotificationPushIntents(2, {
       notificationIds: ownedIds,
       scanBefore,
       after: toCursor(firstPage[0]!),
