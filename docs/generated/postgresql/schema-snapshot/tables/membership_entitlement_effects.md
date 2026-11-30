@@ -29,7 +29,6 @@ _none_
 
 **Foreign keys:**
 
-- `membership_entitlement_effects_membership_change_id_fkey`: `FOREIGN KEY (membership_change_id) REFERENCES membership_changes(id) ON DELETE RESTRICT`
 - `membership_entitlement_effects_user_id_fkey`: `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE`
 
 **Indexes:**

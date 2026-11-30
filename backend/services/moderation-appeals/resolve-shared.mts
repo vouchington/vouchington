@@ -23,7 +23,7 @@ export const APPEAL_RETURNING = sql`
   recommended_action, ai_public_response, ai_internal_response,
   model, ai_drafted_at, public_response, internal_notes, drafted_at, edited_at, edited_by_id,
   approved_at, approved_by_id, sent_at, resolved_at, resolved_by_id,
-  resolution_action, latest_lifecycle_change_id, updated_at,
+  resolution_action, lifecycle_revision_token AS latest_lifecycle_change_id, updated_at,
   uuid_extract_timestamp(id) AS created_at
 `
 
@@ -77,7 +77,7 @@ export async function finalizeDeliveredModerationAppeal(
     )
     await Promise.all([
       query(sql`/* finalizeDeliveredModerationAppeal:setLifecycle */
-        UPDATE moderation_appeals SET latest_lifecycle_change_id = ${lifecycleId} WHERE id = ${appealId}
+        UPDATE moderation_appeals SET lifecycle_revision_token = ${lifecycleId} WHERE id = ${appealId}
       `),
       recordModerationTrainingFeedback(
         {

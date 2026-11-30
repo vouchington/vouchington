@@ -50,6 +50,9 @@ const ALLOWED_OPAQUE_JSON = new Set([
 
 // Tokens, traversal cursors, and a retained table's own primary identity are not foreign references.
 const ALLOWED_NONRELATION_UUID = new Set([
+  // Idempotency and replay keys survive expiration of the matching audit events.
+  'membership_entitlement_effects.membership_change_id',
+  'media_delivery_registry_projection_work_items.failed_change_id',
   // Durable keyset positions can outlive their scanned rows.
   'copyright_notice_operational_retention_cursors.cursor_record_id',
   'copyright_notice_operational_retention_cursors.sweep_upper_bound_record_id',

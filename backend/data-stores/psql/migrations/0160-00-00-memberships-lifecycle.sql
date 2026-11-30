@@ -486,7 +486,7 @@ COMMENT ON COLUMN membership_renewal_price_increase_notification_work_items.comp
 
 CREATE TABLE IF NOT EXISTS membership_entitlement_effects (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
-  membership_change_id UUID NOT NULL REFERENCES membership_changes(id) ON DELETE RESTRICT,
+  membership_change_id UUID NOT NULL,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   delivered_at TIMESTAMPTZ,
   delivery_claim_token TEXT,
@@ -496,6 +496,7 @@ CREATE TABLE IF NOT EXISTS membership_entitlement_effects (
   CHECK ((delivery_claim_token IS NULL) = (delivery_claimed_at IS NULL)),
   CHECK (delivery_claim_token IS NULL OR char_length(delivery_claim_token) = 36)
 );
+COMMENT ON COLUMN membership_entitlement_effects.membership_change_id IS 'Idempotency key copied from the originating change when the effect is recorded; delivery uses the live user and survives audit retention.';
 CREATE OR REPLACE TRIGGER trigger_membership_entitlement_effects_updated_at BEFORE UPDATE ON membership_entitlement_effects FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_entitlement_effects__change_id ON membership_entitlement_effects (membership_change_id);
 CREATE INDEX idx_membership_entitlement_effects__delivered_at

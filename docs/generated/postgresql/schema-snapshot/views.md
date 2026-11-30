@@ -696,45 +696,27 @@ Compact public user references without private account fields.
 
 ## `view_media_delivery_registry_current_records`
 
-Current authority record joined to its latest immutable delivery transition; no workflow state is stored on the authority parent.
+Current edge authority and delivery progress for each exact placement revision.
 
 ```sql
- SELECT record.id AS media_delivery_registry_record_id,
-    concat('image-placement:', record.placement_id, ':', record.placement_revision, ':', record.image_id) AS delivery_key,
-    record.placement_id,
-    record.placement_revision,
-    record.image_id,
-    change.desired_state,
-    record.generation,
-    record.created_at,
-    record.updated_at,
-    change.id AS latest_change_id,
-    (change.change_type)::text AS state,
-    change.delivery_attempt_count,
-    change.claimed_at,
-    change.projected_at,
-    change.invalidated_at,
-    change.completed_at,
-    change.failure_message,
-    change.next_attempt_at
-   FROM (media_delivery_registry_records record
-     JOIN LATERAL ( SELECT history.id,
-            history.media_delivery_registry_record_id,
-            history.generation,
-            history.change_type,
-            history.desired_state,
-            history.changed_by_id,
-            history.delivery_attempt_count,
-            history.claimed_at,
-            history.projected_at,
-            history.invalidated_at,
-            history.completed_at,
-            history.failure_message,
-            history.next_attempt_at,
-            history.created_at
-           FROM media_delivery_registry_changes history
-          WHERE ((history.media_delivery_registry_record_id = record.id) AND (history.id = record.latest_change_id) AND (history.generation = record.generation))
-         LIMIT 1) change ON (true));
+ SELECT id AS media_delivery_registry_record_id,
+    concat('image-placement:', placement_id, ':', placement_revision, ':', image_id) AS delivery_key,
+    placement_id,
+    placement_revision,
+    image_id,
+    desired_state,
+    generation,
+    created_at,
+    updated_at,
+    (state)::text AS state,
+    delivery_attempt_count,
+    claimed_at,
+    projected_at,
+    invalidated_at,
+    COALESCE(completed_at, failed_at) AS completed_at,
+    failure_message,
+    next_attempt_at
+   FROM media_delivery_registry_records record;
 ```
 
 ## `view_memberships`

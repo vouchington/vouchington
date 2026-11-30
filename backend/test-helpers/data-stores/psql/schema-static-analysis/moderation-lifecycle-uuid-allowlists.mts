@@ -1,4 +1,4 @@
-/** Nullable actor snapshots and lifecycle pointers intentionally outlive their owners. */
+/** Actor snapshots and client revision tokens can outlive their corresponding history. */
 export const MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
   ['moderation_appeals.approved_by_id', 'Audit ownership survives moderator deletion.'],
   [
@@ -6,8 +6,12 @@ export const MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, st
     'Lifecycle ownership FK; survives moderator deletion as audit record.',
   ],
   [
-    'moderation_appeals.latest_lifecycle_change_id',
-    'Denormalized pointer to latest lifecycle change row; no FK needed.',
+    'moderation_appeals.lifecycle_revision_token',
+    'Opaque current revision token for released clients; the audit event can expire independently.',
+  ],
+  [
+    'moderation_appeal_resolution_runs.draft_revision_token',
+    'Opaque revision token from the exact completed draft, retained with the run outcome.',
   ],
   [
     'moderation_appeals.resolved_by_id',

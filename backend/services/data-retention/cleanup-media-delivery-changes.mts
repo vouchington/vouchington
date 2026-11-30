@@ -17,7 +17,7 @@ type Options = {
 
 type Progress = { cursor_change_id: string | null; sweep_upper_bound_change_id: string | null }
 
-/** A static-eligible id page bounds reads even if every old transition is still referenced. */
+/** A static-eligible id page bounds reads even if holds preserve every candidate. */
 export async function cleanupOldMediaDeliveryChanges(
   options: Options,
 ): Promise<PersistedPage<string>> {

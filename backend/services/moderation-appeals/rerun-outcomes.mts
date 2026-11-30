@@ -93,14 +93,7 @@ export async function getAppealResolutionRunOutcome(
     latest_lifecycle_change_id: string | null
   }>(sql`
     /* getAppealResolutionRunOutcome */
-    SELECT run.status, run.ai_drafted_at,
-      CASE WHEN run.completed_at IS NOT NULL THEN (
-        SELECT change.id FROM moderation_appeal_lifecycle_changes change
-        WHERE change.moderation_appeal_id = run.moderation_appeal_id
-          AND change.change_type = 'ai_draft'
-          AND change.metadata->>'run_id' = run.id::text
-        ORDER BY change.id DESC LIMIT 1
-      ) END AS latest_lifecycle_change_id
+    SELECT run.status, run.ai_drafted_at, run.draft_revision_token AS latest_lifecycle_change_id
     FROM moderation_appeal_resolution_runs run
     WHERE run.moderation_appeal_id = ${appealId}::uuid AND run.id = ${runId}::uuid
   `)

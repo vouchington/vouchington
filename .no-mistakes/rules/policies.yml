@@ -3694,6 +3694,10 @@
         reason: 'Frozen exclusive UUIDv7 sweep end may outlive a flag; it is a range checkpoint.'
       - object: column:history_retention_cursors.sweep_cutoff_id
         reason: 'Frozen UUIDv7 sweep end may outlive a deleted history row; it is an operational checkpoint, not a relationship.'
+      - object: column:membership_entitlement_effects.membership_change_id
+        reason: 'The originating change ID deduplicates the effect after audit expiry. Delivery uses the live user.'
+      - object: column:media_delivery_registry_projection_work_items.failed_change_id
+        reason: 'The exact failed transition ID stays on the replay work item after audit expiry.'
       - object: column:domain_blocklist_sources.url
         reason: 'Decision 13 external blocklist source address; exact URL is input to the downloader.'
       - object: column:urls.url

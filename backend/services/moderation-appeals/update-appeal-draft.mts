@@ -54,7 +54,7 @@ export async function updateModerationAppealDraft(
     UPDATE moderation_appeals
     SET public_response = ${after.public_response},
         internal_notes = ${after.internal_notes},
-        latest_lifecycle_change_id = (SELECT id FROM inserted_change)
+        lifecycle_revision_token = (SELECT id FROM inserted_change)
     WHERE id = ${appealId} AND sent_at IS NULL AND resolved_at IS NULL
   `)
   assert(rowCount === 1, 404, 'Appeal not found or already sent')

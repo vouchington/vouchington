@@ -25,6 +25,7 @@ import {
   insertTestReviewDisputeResolutionRunForRetention,
   insertTestReportJudgementRunForRetention,
 } from '@voucha/test-helpers/moderation-rerun-retention'
+import { getAppealResolutionRunOutcome } from '../moderation-appeals/rerun-outcomes.mts'
 import { runDataRetentionCleanup } from './cleanup.mts'
 
 describe('durable AI rerun retention', () => {
@@ -141,7 +142,13 @@ describe('durable AI rerun retention', () => {
     expect(await getTestAppealResolutionRunStatus(excludedOld)).toBe('failed')
     expect(await getTestAppealResolutionRunStatus(selectedRecent)).toBe('active')
     expect(await getTestAppealResolutionRunStatus(oldActive)).toBe('active')
-    expect(await getTestAppealResolutionRunStatus(oldSavedDraft)).toBe('succeeded')
+    // The saved-run fixture has no corresponding draft audit event.
+    expect(await getAppealResolutionRunOutcome(appeal.id, oldSavedDraft)).toEqual({
+      run_id: oldSavedDraft,
+      status: 'succeeded',
+      ai_drafted_at: old.toISOString(),
+      latest_lifecycle_change_id: expect.any(String),
+    })
     expect(await getTestAppealResolutionRunStatus(oldLatestFailed)).toBe('failed')
   })
 

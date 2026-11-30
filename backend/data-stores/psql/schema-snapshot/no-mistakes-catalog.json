@@ -1688,7 +1688,7 @@
       "returnsSet": false
     },
     "fn_project_media_delivery_projection()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_media_delivery_projection()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  -- The BEFORE trigger retains the authority lock and rejects stale generations.\n  -- Accepted transitions advance current state in that lock order, never UUID order.\n  UPDATE media_delivery_registry_records SET latest_change_id = NEW.id\n    WHERE id = NEW.media_delivery_registry_record_id;\n  IF NEW.change_type = 'pending' THEN\n    INSERT INTO media_delivery_registry_projection_work_items(media_delivery_registry_record_id, generation, attempt_count, available_at)\n      VALUES (NEW.media_delivery_registry_record_id, NEW.generation, NEW.delivery_attempt_count, COALESCE(NEW.next_attempt_at, clock_timestamp()))\n    ON CONFLICT (media_delivery_registry_record_id) DO UPDATE SET generation = EXCLUDED.generation,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,\n      attempt_count = EXCLUDED.attempt_count, available_at = EXCLUDED.available_at, failed_change_id = NULL\n    WHERE media_delivery_registry_projection_work_items.generation <> EXCLUDED.generation\n      OR media_delivery_registry_projection_work_items.lease_token IS NULL;\n  ELSIF NEW.change_type = 'failed' THEN\n    INSERT INTO media_delivery_registry_projection_work_items\n      (media_delivery_registry_record_id, generation, failed_change_id, attempt_count, available_at)\n    VALUES (NEW.media_delivery_registry_record_id, NEW.generation, NEW.id,\n      NEW.delivery_attempt_count, clock_timestamp())\n    ON CONFLICT (media_delivery_registry_record_id) DO UPDATE SET\n      generation = EXCLUDED.generation, failed_change_id = EXCLUDED.failed_change_id,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,\n      attempt_count = EXCLUDED.attempt_count, available_at = EXCLUDED.available_at;\n  ELSIF NEW.change_type = 'claimed' THEN\n    UPDATE media_delivery_registry_projection_work_items SET failed_change_id = NULL\n      WHERE media_delivery_registry_record_id = NEW.media_delivery_registry_record_id\n        AND generation = NEW.generation AND failed_change_id IS NOT NULL;\n  ELSIF NEW.change_type = 'completed' THEN\n    DELETE FROM media_delivery_registry_projection_work_items\n      WHERE media_delivery_registry_record_id = NEW.media_delivery_registry_record_id AND generation = NEW.generation;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_media_delivery_projection()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  -- The BEFORE trigger retains the authority lock and rejects stale generations.\n  -- Accepted transitions advance current state in that lock order, never UUID order.\n  UPDATE media_delivery_registry_records SET\n    delivery_attempt_count = NEW.delivery_attempt_count,\n    claimed_at = NEW.claimed_at, projected_at = NEW.projected_at, invalidated_at = NEW.invalidated_at,\n    completed_at = CASE WHEN NEW.change_type = 'completed' THEN NEW.completed_at END,\n    failed_at = CASE WHEN NEW.change_type = 'failed' THEN NEW.completed_at END,\n    failure_message = NEW.failure_message, next_attempt_at = NEW.next_attempt_at\n    WHERE id = NEW.media_delivery_registry_record_id;\n  IF NEW.change_type = 'pending' THEN\n    INSERT INTO media_delivery_registry_projection_work_items(media_delivery_registry_record_id, generation, attempt_count, available_at)\n      VALUES (NEW.media_delivery_registry_record_id, NEW.generation, NEW.delivery_attempt_count, COALESCE(NEW.next_attempt_at, clock_timestamp()))\n    ON CONFLICT (media_delivery_registry_record_id) DO UPDATE SET generation = EXCLUDED.generation,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,\n      attempt_count = EXCLUDED.attempt_count, available_at = EXCLUDED.available_at, failed_change_id = NULL\n    WHERE media_delivery_registry_projection_work_items.generation <> EXCLUDED.generation\n      OR media_delivery_registry_projection_work_items.lease_token IS NULL;\n  ELSIF NEW.change_type = 'failed' THEN\n    INSERT INTO media_delivery_registry_projection_work_items\n      (media_delivery_registry_record_id, generation, failed_change_id, attempt_count, available_at)\n    VALUES (NEW.media_delivery_registry_record_id, NEW.generation, NEW.id,\n      NEW.delivery_attempt_count, clock_timestamp())\n    ON CONFLICT (media_delivery_registry_record_id) DO UPDATE SET\n      generation = EXCLUDED.generation, failed_change_id = EXCLUDED.failed_change_id,\n      lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,\n      attempt_count = EXCLUDED.attempt_count, available_at = EXCLUDED.available_at;\n  ELSIF NEW.change_type = 'claimed' THEN\n    UPDATE media_delivery_registry_projection_work_items SET failed_change_id = NULL\n      WHERE media_delivery_registry_record_id = NEW.media_delivery_registry_record_id\n        AND generation = NEW.generation AND failed_change_id IS NOT NULL;\n  ELSIF NEW.change_type = 'completed' THEN\n    DELETE FROM media_delivery_registry_projection_work_items\n      WHERE media_delivery_registry_record_id = NEW.media_delivery_registry_record_id AND generation = NEW.generation;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_project_post_history_author()": {
@@ -2032,7 +2032,7 @@
       "returnsSet": false
     },
     "fn_reject_media_delivery_registry_change_retention()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_media_delivery_registry_change_retention()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE cutoff_id uuid; cutoff_at timestamptz;\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    cutoff_id := NULLIF(current_setting('app.media_delivery_retention_cutoff_id', TRUE), '')::uuid;\n    cutoff_at := NULLIF(current_setting('app.media_delivery_retention_cutoff_at', TRUE), '')::timestamptz;\n    IF cutoff_id IS NOT NULL AND OLD.id < cutoff_id\n      AND cutoff_at IS NOT NULL\n      AND (OLD.completed_at IS NULL OR OLD.completed_at < cutoff_at)\n      AND NOT (OLD.change_type = 'completed' AND OLD.desired_state = 'withheld')\n      AND NOT EXISTS (SELECT 1 FROM media_delivery_registry_records record\n        WHERE record.latest_change_id = OLD.id)\n      AND NOT EXISTS (SELECT 1 FROM media_delivery_registry_projection_work_items work\n        WHERE work.failed_change_id = OLD.id) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  RAISE EXCEPTION 'media delivery registry changes are immutable outside eligible retention';\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_media_delivery_registry_change_retention()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE cutoff_id uuid; cutoff_at timestamptz;\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    cutoff_id := NULLIF(current_setting('app.media_delivery_retention_cutoff_id', TRUE), '')::uuid;\n    cutoff_at := NULLIF(current_setting('app.media_delivery_retention_cutoff_at', TRUE), '')::timestamptz;\n    IF cutoff_id IS NOT NULL AND OLD.id < cutoff_id\n      AND cutoff_at IS NOT NULL\n      AND (OLD.completed_at IS NULL OR OLD.completed_at < cutoff_at)\n      AND NOT (OLD.change_type = 'completed' AND OLD.desired_state = 'withheld') THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  RAISE EXCEPTION 'media delivery registry changes are immutable outside eligible retention';\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_media_placement()": {
@@ -65213,7 +65213,7 @@
           "ordinalPosition": 9
         }
       },
-      "comment": "Append-only edge delivery transitions. Current workflow state is the latest transition in the current authority generation.",
+      "comment": "Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.",
       "foreignKeys": {
         "media_delivery_registry_chang_media_delivery_registry_reco_fkey": {
           "columns": ["media_delivery_registry_record_id"],
@@ -65336,79 +65336,6 @@
           "ready": true,
           "unique": true,
           "valid": true
-        },
-        "uq_media_registry_changes__record_generation_id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_media_registry_changes__record_generation_id ON public.media_delivery_registry_changes USING btree (media_delivery_registry_record_id, generation, id)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "media_delivery_registry_record_id",
-              "descending": false,
-              "expression": "media_delivery_registry_record_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "generation",
-              "descending": false,
-              "expression": "generation",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.int8_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
-        "uq_media_registry_changes__record_id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_media_registry_changes__record_id ON public.media_delivery_registry_changes USING btree (media_delivery_registry_record_id, id)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "media_delivery_registry_record_id",
-              "descending": false,
-              "expression": "media_delivery_registry_record_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
         }
       },
       "physicalPartition": null,
@@ -65430,14 +65357,7 @@
           "definition": "CREATE TRIGGER trigger_media_delivery_registry_changes_immutable BEFORE DELETE OR UPDATE ON public.media_delivery_registry_changes FOR EACH ROW EXECUTE FUNCTION fn_reject_media_delivery_registry_change_retention()"
         }
       },
-      "uniqueConstraints": {
-        "uq_media_registry_changes__record_generation_id": {
-          "columns": ["media_delivery_registry_record_id", "generation", "id"]
-        },
-        "uq_media_registry_changes__record_id": {
-          "columns": ["media_delivery_registry_record_id", "id"]
-        }
-      }
+      "uniqueConstraints": {}
     },
     "media_delivery_registry_projection_work_items": {
       "checkConstraints": {
@@ -65480,7 +65400,7 @@
           "ordinalPosition": 8
         },
         "failed_change_id": {
-          "comment": "Exact authoritative failed transition requiring operator replay; null for active projection work.",
+          "comment": "Exact failed transition identity for operator replay. The work item remains replayable after its audit event expires.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -65540,17 +65460,8 @@
           "ordinalPosition": 1
         }
       },
-      "comment": "Derived current-generation projection ownership and failed replay membership; immutable transitions remain authoritative.",
+      "comment": "Current-generation projection ownership and failed replay membership.",
       "foreignKeys": {
-        "fk_media_projection_failed_change": {
-          "columns": ["media_delivery_registry_record_id", "generation", "failed_change_id"],
-          "deferrable": false,
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["media_delivery_registry_record_id", "generation", "id"],
-          "referencedTable": "media_delivery_registry_changes",
-          "validated": true
-        },
         "media_delivery_registry_proje_media_delivery_registry_reco_fkey": {
           "columns": ["media_delivery_registry_record_id"],
           "deferrable": false,
@@ -65563,29 +65474,6 @@
       },
       "hasDescendants": false,
       "indexes": {
-        "idx_med_dlvry_rgstry_prjctn_wrk_itms__failed_change": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_med_dlvry_rgstry_prjctn_wrk_itms__failed_change ON public.media_delivery_registry_projection_work_items USING btree (failed_change_id) WHERE (failed_change_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "failed_change_id",
-              "descending": false,
-              "expression": "failed_change_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(failed_change_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "idx_media_delivery_registry_projection_work_items__available": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -65653,7 +65541,7 @@
         "idx_media_delivery_registry_projection_work_items__failed": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_media_delivery_registry_projection_work_items__failed ON public.media_delivery_registry_projection_work_items USING btree (media_delivery_registry_record_id, generation, failed_change_id) WHERE (failed_change_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_media_delivery_registry_projection_work_items__failed ON public.media_delivery_registry_projection_work_items USING btree (media_delivery_registry_record_id) WHERE (failed_change_id IS NOT NULL)",
           "immediate": true,
           "keys": [
             {
@@ -65661,24 +65549,6 @@
               "column": "media_delivery_registry_record_id",
               "descending": false,
               "expression": "media_delivery_registry_record_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "generation",
-              "descending": false,
-              "expression": "generation",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.int8_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "failed_change_id",
-              "descending": false,
-              "expression": "failed_change_id",
               "nullsFirst": false,
               "opclass": "pg_catalog.uuid_ops",
               "orderingSupported": true
@@ -65725,8 +65595,20 @@
     },
     "media_delivery_registry_records": {
       "checkConstraints": {
+        "media_delivery_registry_records_check": {
+          "definition": "CHECK ((num_nonnulls(completed_at, failed_at) <= 1))",
+          "validated": true
+        },
+        "media_delivery_registry_records_delivery_attempt_count_check": {
+          "definition": "CHECK (((delivery_attempt_count >= 0) AND (delivery_attempt_count <= 5)))",
+          "validated": true
+        },
         "media_delivery_registry_records_desired_state_check": {
           "definition": "CHECK ((desired_state = ANY (ARRAY['allow'::media_delivery_desired_states, 'withheld'::media_delivery_desired_states])))",
+          "validated": true
+        },
+        "media_delivery_registry_records_failure_message_check": {
+          "definition": "CHECK (((failure_message IS NULL) OR ((char_length(failure_message) >= 1) AND (char_length(failure_message) <= 4096))))",
           "validated": true
         },
         "media_delivery_registry_records_generation_check": {
@@ -65739,6 +65621,26 @@
         }
       },
       "columns": {
+        "claimed_at": {
+          "comment": "Claim time on the current transition.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 8
+        },
+        "completed_at": {
+          "comment": "Successful completion time on the current transition.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 11
+        },
         "created_at": {
           "comment": null,
           "dataType": "timestamp with time zone",
@@ -65747,10 +65649,20 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 16
+        },
+        "delivery_attempt_count": {
+          "comment": "Claims made in this generation or explicit replay cycle.",
+          "dataType": "integer",
+          "defaultExpression": "0",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 7
         },
         "desired_state": {
-          "comment": "Staging cache of the desired edge state, captured atomically in each immutable generation transition; current delivery readers use the latest transition.",
+          "comment": "Desired edge state for the current generation, captured in each immutable delivery transition.",
           "dataType": "media_delivery_desired_states",
           "defaultExpression": null,
           "generated": null,
@@ -65758,6 +65670,26 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 5
+        },
+        "failed_at": {
+          "comment": "Terminal failure time on the current transition.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 12
+        },
+        "failure_message": {
+          "comment": "Bounded diagnostic for the current transition.",
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 14
         },
         "generation": {
           "comment": "Database-assigned, nontransactional monotonic edge authority generation. It advances for a new record, effective desired-state change, or explicit republish, so a rolled-back prepublication cannot be reused.",
@@ -65789,15 +65721,25 @@
           "nullable": false,
           "ordinalPosition": 4
         },
-        "latest_change_id": {
-          "comment": "Trigger-maintained current immutable transition, advanced under the retained authority lock independently of history UUID order.",
-          "dataType": "uuid",
+        "invalidated_at": {
+          "comment": "Successful edge invalidation time on the current transition.",
+          "dataType": "timestamp with time zone",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 10
+        },
+        "next_attempt_at": {
+          "comment": "Earliest retry time on the current pending transition.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 15
         },
         "placement_id": {
           "comment": "Typed placement authority; never inferred from image existence.",
@@ -65819,6 +65761,26 @@
           "nullable": false,
           "ordinalPosition": 3
         },
+        "projected_at": {
+          "comment": "Successful edge publication time on the current transition.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 9
+        },
+        "state": {
+          "comment": "Delivery state derived from the current generation timestamps.",
+          "dataType": "media_delivery_registry_change_types",
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "\nCASE\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::media_delivery_registry_change_types\n    WHEN (completed_at IS NOT NULL) THEN 'completed'::media_delivery_registry_change_types\n    WHEN (claimed_at IS NOT NULL) THEN 'claimed'::media_delivery_registry_change_types\n    ELSE 'pending'::media_delivery_registry_change_types\nEND",
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 13
+        },
         "updated_at": {
           "comment": null,
           "dataType": "timestamp with time zone",
@@ -65827,7 +65789,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 9
+          "ordinalPosition": 17
         }
       },
       "comment": "Durable exact image-placement delivery outbox; image and placement parents are retained.",
@@ -65839,15 +65801,6 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["placement_id", "image_id"],
           "referencedTable": "retained_image_placement_bindings",
-          "validated": true
-        },
-        "fk_media_registry_records__latest_change": {
-          "columns": ["id", "latest_change_id"],
-          "deferrable": false,
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["media_delivery_registry_record_id", "id"],
-          "referencedTable": "media_delivery_registry_changes",
           "validated": true
         },
         "media_delivery_registry_records_placement_id_fkey": {
@@ -65889,29 +65842,6 @@
           ],
           "live": true,
           "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_media_delivery_registry_records__latest_change_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_media_delivery_registry_records__latest_change_id ON public.media_delivery_registry_records USING btree (latest_change_id) WHERE (latest_change_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "latest_change_id",
-              "descending": false,
-              "expression": "latest_change_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(latest_change_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -67624,15 +67554,6 @@
       },
       "comment": "Durable at-least-once delivery intents for derived membership entitlement consumers.",
       "foreignKeys": {
-        "membership_entitlement_effects_membership_change_id_fkey": {
-          "columns": ["membership_change_id"],
-          "deferrable": false,
-          "onDelete": "RESTRICT",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "membership_changes",
-          "validated": true
-        },
         "membership_entitlement_effects_user_id_fkey": {
           "columns": ["user_id"],
           "deferrable": false,
@@ -79388,47 +79309,6 @@
           "unique": false,
           "valid": true
         },
-        "idx_moderation_appeal_lifecycle_changes__draft_run": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_moderation_appeal_lifecycle_changes__draft_run ON public.moderation_appeal_lifecycle_changes USING btree (moderation_appeal_id, ((metadata ->> 'run_id'::text)), id DESC) WHERE (change_type = 'ai_draft'::moderation_appeal_lifecycle_change_types)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "moderation_appeal_id",
-              "descending": false,
-              "expression": "moderation_appeal_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": "pg_catalog.\"default\"",
-              "column": null,
-              "descending": false,
-              "expression": "(metadata ->> 'run_id'::text)",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.text_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": true,
-              "expression": "id",
-              "nullsFirst": true,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(change_type = 'ai_draft'::moderation_appeal_lifecycle_change_types)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "moderation_appeal_lifecycle_changes_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -79473,6 +79353,10 @@
         "moderation_appeal_resolution_runs_check": {
           "definition": "CHECK (((completed_at IS NULL) = (ai_drafted_at IS NULL)))",
           "validated": true
+        },
+        "moderation_appeal_resolution_runs_check1": {
+          "definition": "CHECK (((completed_at IS NULL) = (draft_revision_token IS NULL)))",
+          "validated": true
         }
       },
       "columns": {
@@ -79504,7 +79388,17 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 9
+        },
+        "draft_revision_token": {
+          "comment": "Opaque revision of the draft saved by this exact run, retained with the outcome independently of audit history.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
         },
         "expired_at": {
           "comment": "Worker completed without saving because this generation no longer applies.",
@@ -79554,7 +79448,7 @@
           "generatedExpression": "\nCASE\n    WHEN (completed_at IS NOT NULL) THEN 'succeeded'::moderation_ai_rerun_statuses\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::moderation_ai_rerun_statuses\n    WHEN (expired_at IS NOT NULL) THEN 'expired'::moderation_ai_rerun_statuses\n    ELSE 'active'::moderation_ai_rerun_statuses\nEND",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 8
         },
         "updated_at": {
           "comment": "Last mutation timestamp maintained by the shared trigger.",
@@ -79564,7 +79458,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 9
+          "ordinalPosition": 10
         }
       },
       "comment": "Durable manual appeal AI admissions and outcomes; bounded AI rerun retention preserves recovery beyond queue cleanup.",
@@ -79900,8 +79794,8 @@
           "nullable": true,
           "ordinalPosition": 24
         },
-        "latest_lifecycle_change_id": {
-          "comment": "Denormalized pointer to the most recent lifecycle change row for this appeal.",
+        "lifecycle_revision_token": {
+          "comment": "Opaque current lifecycle revision exposed to staff clients; its value survives retirement of the matching audit event.",
           "dataType": "uuid",
           "defaultExpression": null,
           "generated": null,
@@ -80098,15 +79992,6 @@
           "onUpdate": "NO ACTION",
           "referencedColumns": ["id"],
           "referencedTable": "user_suspensions",
-          "validated": true
-        },
-        "fk_moderation_appeals_latest_lifecycle_change_id": {
-          "columns": ["latest_lifecycle_change_id"],
-          "deferrable": false,
-          "onDelete": "SET NULL",
-          "onUpdate": "NO ACTION",
-          "referencedColumns": ["id"],
-          "referencedTable": "moderation_appeal_lifecycle_changes",
           "validated": true
         },
         "moderation_appeals_appellant_user_id_fkey": {
@@ -80454,29 +80339,6 @@
           ],
           "live": true,
           "predicate": "(edited_by_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
-        "idx_moderation_appeals__latest_lifecycle_change_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_moderation_appeals__latest_lifecycle_change_id ON public.moderation_appeals USING btree (latest_lifecycle_change_id) WHERE (latest_lifecycle_change_id IS NOT NULL)",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "latest_lifecycle_change_id",
-              "descending": false,
-              "expression": "latest_lifecycle_change_id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "(latest_lifecycle_change_id IS NOT NULL)",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -176921,8 +176783,8 @@
       "materialized": false
     },
     "view_media_delivery_registry_current_records": {
-      "comment": "Current authority record joined to its latest immutable delivery transition; no workflow state is stored on the authority parent.",
-      "definition": " SELECT record.id AS media_delivery_registry_record_id,\n    concat('image-placement:', record.placement_id, ':', record.placement_revision, ':', record.image_id) AS delivery_key,\n    record.placement_id,\n    record.placement_revision,\n    record.image_id,\n    change.desired_state,\n    record.generation,\n    record.created_at,\n    record.updated_at,\n    change.id AS latest_change_id,\n    change.change_type::text AS state,\n    change.delivery_attempt_count,\n    change.claimed_at,\n    change.projected_at,\n    change.invalidated_at,\n    change.completed_at,\n    change.failure_message,\n    change.next_attempt_at\n   FROM media_delivery_registry_records record\n     JOIN LATERAL ( SELECT history.id,\n            history.media_delivery_registry_record_id,\n            history.generation,\n            history.change_type,\n            history.desired_state,\n            history.changed_by_id,\n            history.delivery_attempt_count,\n            history.claimed_at,\n            history.projected_at,\n            history.invalidated_at,\n            history.completed_at,\n            history.failure_message,\n            history.next_attempt_at,\n            history.created_at\n           FROM media_delivery_registry_changes history\n          WHERE history.media_delivery_registry_record_id = record.id AND history.id = record.latest_change_id AND history.generation = record.generation\n         LIMIT 1) change ON true;",
+      "comment": "Current edge authority and delivery progress for each exact placement revision.",
+      "definition": " SELECT id AS media_delivery_registry_record_id,\n    concat('image-placement:', placement_id, ':', placement_revision, ':', image_id) AS delivery_key,\n    placement_id,\n    placement_revision,\n    image_id,\n    desired_state,\n    generation,\n    created_at,\n    updated_at,\n    state::text AS state,\n    delivery_attempt_count,\n    claimed_at,\n    projected_at,\n    invalidated_at,\n    COALESCE(completed_at, failed_at) AS completed_at,\n    failure_message,\n    next_attempt_at\n   FROM media_delivery_registry_records record;",
       "indexes": {},
       "materialized": false
     },

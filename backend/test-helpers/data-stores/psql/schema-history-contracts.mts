@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import sql from 'sql-template-strings'
 
 export async function getHistoryTablesWithoutMutationGuards() {
   const { rows } = await read<{ table_name: string }>(
@@ -51,13 +52,18 @@ export async function getHistoryActorContracts() {
   return rows
 }
 
-export async function getMediaAuthorityProgressColumns() {
-  const { rows } = await read<{ column_name: string }>(
-    `/* getMediaAuthorityProgressColumns */
-      SELECT attname AS column_name FROM pg_attribute
-      WHERE attrelid = 'media_delivery_registry_records'::regclass AND NOT attisdropped
-        AND attname = ANY(ARRAY['state', 'claimed_at', 'completed_at', 'delivery_attempt_count', 'next_attempt_at'])
-    `,
-  )
+export async function getForeignKeysIntoRetiringHistory() {
+  const { rows } = await read<{ constraint_name: string }>(sql`
+    /* getForeignKeysIntoRetiringHistory */
+    SELECT conname AS constraint_name
+    FROM pg_constraint
+    WHERE contype = 'f' AND confrelid IN (
+      'membership_changes'::regclass,
+      'review_dispute_lifecycle_changes'::regclass,
+      'moderation_appeal_lifecycle_changes'::regclass,
+      'media_delivery_registry_changes'::regclass
+    )
+    ORDER BY conname
+  `)
   return rows
 }
