@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { open } from 'node:fs/promises'
 import { userInfo } from 'node:os'
+import { dirname } from 'node:path'
 
 const FLOCK_BUSY_EXIT_CODE = 75
 
@@ -32,15 +33,17 @@ async function flock(fd: number, options: readonly string[]): Promise<number> {
 }
 
 /** Serialize local Linux EXPLAIN commands across worktrees using the per-user runtime directory. */
-export async function withLocalExplainLock(run: () => Promise<void>): Promise<void> {
+export async function withLocalExplainLock(
+  run: () => Promise<void>,
+  lockPath?: string,
+): Promise<void> {
   const ci = process.env.CI
   if (ci === 'true' || ci === '1' || process.platform !== 'linux') return run()
 
-  const runtimeDir = `/run/user/${userInfo().uid}`
-  const path = `${runtimeDir}/voucha-explain.lock`
+  const path = lockPath ?? `/run/user/${userInfo().uid}/voucha-explain.lock`
   await using lock = await open(path, 'a', 0o600).catch((err: unknown) => {
     if (err instanceof Error && 'code' in err && err.code === 'ENOENT')
-      throw new Error(`EXPLAIN ANALYZE lock directory ${runtimeDir} is missing`, { cause: err })
+      throw new Error(`EXPLAIN ANALYZE lock directory ${dirname(path)} is missing`, { cause: err })
     throw err
   })
   let code = await flock(lock.fd, [
