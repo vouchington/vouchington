@@ -45,6 +45,7 @@ export function buildUpsertRssFeedItemsQuery(
         enclosure_url, enclosure_media_type_id, enclosure_length, duration_seconds, thumbnail_url,
         video_id, video_platform
       )
+      WHERE (SELECT fn_register_retained_rss_feed_item_batch($1::uuid[]))
       ORDER BY input.id
       ON CONFLICT (id)
       DO UPDATE SET

@@ -678,6 +678,14 @@ CREATE OR REPLACE FUNCTION public.fn_register_retained_image_identity()
  LANGUAGE plpgsql
 ```
 
+## `fn_register_retained_rss_feed_item_batch(ids uuid[])`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_register_retained_rss_feed_item_batch(ids uuid[])
+ RETURNS boolean
+ LANGUAGE plpgsql
+```
+
 ## `fn_register_vanished_reporting_day`
 
 ```sql
@@ -1805,6 +1813,14 @@ CREATE OR REPLACE FUNCTION public.fn_update_posts_search_vector()
 
 ```sql
 CREATE OR REPLACE FUNCTION public.fn_update_retained_copyright_notice_identity_residual()
+ RETURNS trigger
+ LANGUAGE plpgsql
+```
+
+## `fn_update_retained_rss_feed_item_batch_scope`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_update_retained_rss_feed_item_batch_scope()
  RETURNS trigger
  LANGUAGE plpgsql
 ```

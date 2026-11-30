@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 
@@ -41,8 +41,11 @@ export async function deleteTestUrlRankingItems(ids: string[]): Promise<void> {
   await transaction.commit()
 }
 
-export async function upsertTestUrlRankingItems(items: RankedItem[]): Promise<void> {
-  await write(sql`/* upsertTestUrlRankingItems */
+export async function upsertTestUrlRankingItems(
+  items: RankedItem[],
+  query: TransactionQuery | typeof write = write,
+): Promise<void> {
+  await query(sql`/* upsertTestUrlRankingItems */
     INSERT INTO rss_feed_items (id, url_id, data, bedrock_nova_multimodal_v1_content_sha256)
     SELECT id, url_id, jsonb_build_object('title', 'Ranking upsert', 'isoDate', iso_date),
       sha256(id::text::bytea)

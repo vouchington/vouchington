@@ -7,6 +7,8 @@ export function assertFunctionCallCap(
   result: ExplainResult,
   expectation: FunctionCallExpectation,
 ): void {
+  if (expectation.max === 0 && result.function_calls === undefined)
+    throw new Error(`${result.name} must capture function calls to forbid ${expectation.function}`)
   if (!result.function_calls_serial && hasLaunchedParallelWorkers(result.plan))
     throw new Error(
       `${result.name} launched parallel workers; transaction-local function counts omit worker calls`,
@@ -20,14 +22,14 @@ export function assertFunctionCallCap(
     )
 }
 
-/** A cap must belong to a function actually observed in at least one captured query. */
+/** A positive cap must belong to a function observed in at least one captured query. */
 export function assertScenarioFunctionCalls(
   scenarioId: string,
   results: readonly ExplainResult[],
 ): void {
   const expectations = getScenarioContract(scenarioId).expectations
   for (const expectation of expectations) {
-    if (expectation.kind !== 'maxFunctionCalls') continue
+    if (expectation.kind !== 'maxFunctionCalls' || expectation.max === 0) continue
     if (
       !results.some(
         result =>

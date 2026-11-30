@@ -107,7 +107,8 @@ _none_
 
 **Triggers:**
 
-- `trigger_register_retained_rss_feed_item_identity`: `CREATE TRIGGER trigger_register_retained_rss_feed_item_identity BEFORE INSERT ON public.rss_feed_items FOR EACH ROW EXECUTE FUNCTION fn_register_retained_identity('rss_feed_item')`
+- `trigger_clear_retained_rss_feed_item_batch`: `CREATE TRIGGER trigger_clear_retained_rss_feed_item_batch AFTER INSERT ON public.rss_feed_items FOR EACH STATEMENT EXECUTE FUNCTION fn_update_retained_rss_feed_item_batch_scope()`
+- `trigger_register_retained_rss_feed_item_identity`: `CREATE TRIGGER trigger_register_retained_rss_feed_item_identity BEFORE INSERT ON public.rss_feed_items FOR EACH ROW WHEN ((current_setting('app.retained_rss_registered_batch'::text, true) IS DISTINCT FROM 'on'::text)) EXECUTE FUNCTION fn_register_retained_identity('rss_feed_item')`
 - `trigger_rss_feed_items_updated_at`: `CREATE TRIGGER trigger_rss_feed_items_updated_at BEFORE UPDATE ON public.rss_feed_items FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()`
 - `trigger_sync_rss_feed_items_search_vector`: `CREATE TRIGGER trigger_sync_rss_feed_items_search_vector BEFORE INSERT OR UPDATE OF data ON public.rss_feed_items FOR EACH ROW EXECUTE FUNCTION fn_update_rss_feed_items_search_vector()`
 - `trigger_sync_url_latest_published_at_delete`: `CREATE TRIGGER trigger_sync_url_latest_published_at_delete AFTER DELETE ON public.rss_feed_items REFERENCING OLD TABLE AS prior_items FOR EACH STATEMENT EXECUTE FUNCTION fn_update_url_latest_published_at()`
