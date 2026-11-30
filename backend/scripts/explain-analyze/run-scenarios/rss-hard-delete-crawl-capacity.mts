@@ -19,13 +19,17 @@ export async function runRssHardDeleteCrawlCapacityScenario(): Promise<void> {
     rss_feed_hard_delete_capture_batch_size: limit,
   })
   try {
-    const unrelatedIds = await seedCrawls(write, unrelatedFixture.feedId, 5)
     const ids = await seedPendingCrawls(fixture.feedId, limit + 1)
+    // Model a populated partition where the delete page is a fraction of the crawl history.
+    const unrelatedIds = await seedCrawls(write, unrelatedFixture.feedId, 4 * limit)
+    await write('/* analyzeRssHardDeleteCrawlCapacity */ ANALYZE rss_feed_crawls')
     const first = ids[0]!
     const last = ids.at(-1)!
     registerScenarioContract(scenario, {
       allowEmptyResult: true,
-      expectations: [],
+      expectations: [
+        { kind: 'maxProcessedRows', relation: 'rss_feed_crawls', max: limit, captureIndex: 1 },
+      ],
       crossPartition: {
         rss_feed_crawls: 'A deleted feed can have retained crawl rows in successive ID partitions.',
       },
@@ -46,6 +50,7 @@ export async function runRssHardDeleteCrawlCapacityScenario(): Promise<void> {
           assert.deepEqual(await remainingCrawlIds(fixture.feedId), [])
           assert.deepEqual(await remainingCrawlIds(unrelatedFixture.feedId), unrelatedIds)
           await seedPendingCrawls(fixture.feedId, limit + 1, ids)
+          await write('/* analyzeRssHardDeleteCrawlCapacity */ ANALYZE rss_feed_crawls')
         },
       },
     )
