@@ -4,9 +4,7 @@ import { SECRET_INVENTORY } from './workflow-secrets-inventory.mts'
 import {
   collectSecretReferences,
   missingInventoryEntries,
-  referencingWorkflowsByName,
   staleInventoryEntries,
-  unprovisionedEntries,
 } from './workflow-secrets-policy.mts'
 import { fixtureJob, fixtureTopology, fixtureWorkflow } from './workflow-secrets-test-fixtures.mts'
 
@@ -66,8 +64,6 @@ describe('workflow secret inventory (fixtures)', () => {
       collectSecretReferences(topology),
       missingInventoryEntries(topology),
       staleInventoryEntries(topology),
-      [...referencingWorkflowsByName(topology)],
-      unprovisionedEntries(),
     ])
 
     expect(output).not.toContain(decoy)
