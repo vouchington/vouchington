@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 const { mockGetCommunity } = vi.hoisted(() => ({ mockGetCommunity: vi.fn<VitestLooseMock>() }))
 
-vi.mock('@/lib/api/server', () => ({
+vi.mock(import('@/lib/api/server'), () => ({
   getCommunity: mockGetCommunity,
-  getCommunityMembers: vi.fn(),
-  getCommunityModlog: vi.fn(),
+  getCommunityMembers: vi.fn<VitestLooseMock>(),
+  getCommunityModlog: vi.fn<VitestLooseMock>(),
 }))
 
 const titles = [
