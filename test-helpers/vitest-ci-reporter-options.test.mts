@@ -39,6 +39,9 @@ describe('CI timings report', () => {
   })
 
   it('adds no JSON reporter without a requested file', async () => {
-    expect((await reportersFor('')).filter(reporter => Array.isArray(reporter))).toEqual([])
+    const jsonReporters = (await reportersFor('')).filter(
+      reporter => Array.isArray(reporter) && reporter[0] === 'json',
+    )
+    expect(jsonReporters).toEqual([])
   })
 })

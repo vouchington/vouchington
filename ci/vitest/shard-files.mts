@@ -7,6 +7,9 @@ import { jobSuiteFiles } from './job-suite-count.mts'
 // Timings that cover fewer of the current files than this are too thin to balance by.
 export const VITEST_MIN_TIMED_FILE_FRACTION = 0.5
 
+// Each list travels in one environment variable, which Linux caps at 128 KiB per string.
+export const VITEST_MAX_SHARD_LIST_CHARS = 100_000
+
 export type VitestShardFilesPlan = {
   /** Test files per one-based shard, as a space-joined list; empty means use `--shard=i/n`. */
   shardFiles: Record<string, string>
@@ -51,14 +54,17 @@ export function planVitestShardFiles(
       fallbackReason: `${ambiguous[0]} is a substring of ${ambiguous[1]}`,
     }
   }
-  return {
-    shardFiles: Object.fromEntries(
-      assignShards(files, timings, shardTotal).map((list, index) => [
-        String(index + 1),
-        list.join(' '),
-      ]),
-    ),
+  const shardFiles = Object.fromEntries(
+    assignShards(files, timings, shardTotal).map((list, index) => [
+      String(index + 1),
+      list.join(' '),
+    ]),
+  )
+  const longest = Math.max(...Object.values(shardFiles).map(list => list.length))
+  if (longest > VITEST_MAX_SHARD_LIST_CHARS) {
+    return { shardFiles: {}, fallbackReason: `a shard file list is ${longest} characters long` }
   }
+  return { shardFiles }
 }
 
 function readTimings(path: string | undefined): FileSeconds | undefined {

@@ -118,6 +118,14 @@ describe('backend uncredentialed Docker test workflow', () => {
 
   it('does not restore or save a remote Vite transform cache', () => {
     // A remote Vite cache round-trip once consumed a job's entire timeout budget.
-    expect(workflow).not.toMatch(/actions\/cache\/(?:restore|save)|\.cache\/vite\/vitest/u)
+    // Only the shard timings directory (a few hundred KB of JSON) may travel through the cache.
+    const cachePaths = Object.values(stepsWorkflow.jobs ?? {}).flatMap(job =>
+      (job.steps ?? [])
+        .filter(step => step.uses?.startsWith('actions/cache/'))
+        .map(step => step.with?.['path']),
+    )
+    expect(cachePaths.length).toBeGreaterThan(0)
+    expect(new Set(cachePaths)).toEqual(new Set(['backend-unit-timings']))
+    expect(workflow).not.toContain('.cache/vite/vitest')
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { planVitestShardFiles } from './shard-files.mts'
+import { VITEST_MAX_SHARD_LIST_CHARS, planVitestShardFiles } from './shard-files.mts'
 
 const files = ['a/a.test.mts', 'b/b.test.mts', 'c/c.test.mts', 'd/d.test.mts']
 
@@ -38,6 +38,15 @@ describe('planVitestShardFiles', () => {
 
   it('falls back when more shards than files are requested', () => {
     expect(planVitestShardFiles(files, { 'a/a.test.mts': 1 }, 5).shardFiles).toEqual({})
+  })
+
+  it('falls back when a shard list would not fit in one environment variable', () => {
+    const long = ['a', 'b'].map(
+      prefix => `${prefix}/${'x'.repeat(VITEST_MAX_SHARD_LIST_CHARS)}.test.mts`,
+    )
+    const plan = planVitestShardFiles(long, { [long[0]!]: 1, [long[1]!]: 1 }, 1)
+    expect(plan.shardFiles).toEqual({})
+    expect(plan.fallbackReason).toContain('characters long')
   })
 
   it('falls back when a file path is a substring of another, since Vitest matches substrings', () => {
