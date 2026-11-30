@@ -58,6 +58,18 @@ function isStale(dir: string, owner: Owner | undefined, fs: LockFs): boolean {
   return fs.now() - statSync(dir).mtimeMs >= staleLockMs
 }
 
+/** Writes our owner token into a lock directory we just created; the release checks it is still ours. */
+export function ownLock(lock: string, now: () => number = Date.now): () => void {
+  const mine: Owner = { pid: process.pid, nonce: randomUUID(), startedAt: now() }
+  const temp = `${ownerFile(lock)}.${mine.nonce}`
+  writeFileSync(temp, JSON.stringify(mine))
+  renameSync(temp, ownerFile(lock))
+  return () => {
+    // Never remove a lock another launcher took over from us.
+    if (readOwner(lock)?.nonce === mine.nonce) rmSync(lock, { recursive: true, force: true })
+  }
+}
+
 export function acquireLock(root: string, overrides: Partial<LockFs> = {}): () => void {
   const fs = { ...defaultFs, ...overrides }
   const lock = launchLockDir(root)
@@ -79,14 +91,7 @@ export function acquireLock(root: string, overrides: Partial<LockFs> = {}): () =
       takeOver(lock, stale, fs, err)
       continue
     }
-    const mine: Owner = { pid: process.pid, nonce: randomUUID(), startedAt: fs.now() }
-    const temp = `${ownerFile(lock)}.${mine.nonce}`
-    writeFileSync(temp, JSON.stringify(mine))
-    renameSync(temp, ownerFile(lock))
-    return () => {
-      // Never remove a lock another launcher took over from us.
-      if (readOwner(lock)?.nonce === mine.nonce) rmSync(lock, { recursive: true, force: true })
-    }
+    return ownLock(lock, fs.now)
   }
   throw new Error(`Could not take the launch lock ${lock}`)
 }

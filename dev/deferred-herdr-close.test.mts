@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { runDeferredClose } from './deferred-herdr-close.mts'
+import { closeWithHerdr, herdrCloseTimeoutMs, runDeferredClose } from './deferred-herdr-close.mts'
+import { staleLockMs } from './launch-lock.mts'
 import { launchServers, servers } from './herdr-servers.mts'
 import { createFakeHerdr } from './test-helpers/fake-herdr.mts'
 
@@ -95,5 +96,37 @@ describe('deferred herdr close', () => {
     expect(attempt()).toBe(true)
     expect(closes).toBe(1)
     expect(existsSync(dir)).toBe(false)
+  })
+
+  it('leaves a lock another owner took over while it was closing', () => {
+    const closed = runDeferredClose({
+      root: dir,
+      stateFile: stateFile(),
+      lockDir: lockDir(),
+      expectedState: scheduled,
+      close: () => {
+        writeFileSync(
+          join(lockDir(), 'owner'),
+          JSON.stringify({ pid: 1, nonce: 'other', startedAt: 1 }),
+        )
+      },
+      lockWaitMs: 0,
+      sleep: () => {},
+    })
+
+    expect(closed).toBe(true)
+    expect(existsSync(lockDir())).toBe(true)
+  })
+
+  it('bounds the herdr close well under the stale lock age', () => {
+    const calls: unknown[][] = []
+    closeWithHerdr('herdr', ['tab', 'close', 't1'], ((...args: unknown[]) => {
+      calls.push(args)
+    }) as never)
+
+    expect(calls).toEqual([
+      ['herdr', ['tab', 'close', 't1'], { stdio: 'ignore', timeout: herdrCloseTimeoutMs }],
+    ])
+    expect(herdrCloseTimeoutMs).toBeLessThan(staleLockMs)
   })
 })

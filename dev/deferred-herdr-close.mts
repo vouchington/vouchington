@@ -1,5 +1,17 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { ownLock } from './launch-lock.mts'
+
+// Well under staleLockMs, so a hung herdr cannot outlive the lock it is closed under.
+export const herdrCloseTimeoutMs = 30_000
+
+export function closeWithHerdr(
+  herdrBin: string,
+  closeArgs: string[],
+  exec: typeof execFileSync = execFileSync,
+): void {
+  exec(herdrBin, closeArgs, { stdio: 'ignore', timeout: herdrCloseTimeoutMs })
+}
 
 export type DeferredCloseRun = {
   /** The worktree root. Once it is gone nothing can relaunch into it. */
@@ -45,9 +57,11 @@ export function runDeferredClose({
   }
   mkdirSync(lockDir.slice(0, lockDir.lastIndexOf('/')), { recursive: true })
   const deadline = Date.now() + lockWaitMs
+  let release: () => void
   for (;;) {
     try {
       mkdirSync(lockDir)
+      release = ownLock(lockDir)
       break
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
@@ -71,7 +85,7 @@ export function runDeferredClose({
     rmSync(stateFile, { force: true })
     return true
   } finally {
-    rmSync(lockDir, { recursive: true, force: true })
+    release()
   }
 }
 
@@ -94,7 +108,7 @@ if (import.meta.main) {
       lockDir,
       expectedState,
       close: () => {
-        execFileSync(herdrBin, closeArgs, { stdio: 'ignore' })
+        closeWithHerdr(herdrBin, closeArgs)
       },
     })
   }
