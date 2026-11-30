@@ -1,3 +1,4 @@
+import { write } from '@data-stores/psql'
 import { SEED_PREFIX, runAndCapture, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { seedUuid } from '../seed-data/common.mts'
@@ -8,6 +9,10 @@ import {
 import { getPostIds, getRssFeedItemFeedIds, searchRssFeedItems } from '../run-services.mts'
 
 export async function runFeedRssScenarios(): Promise<void> {
+  // Pack the disposable fixture's publication index before measuring its leaf-page work.
+  await write(
+    '/* prepareRssFeedPageWorkload */ REINDEX INDEX rss_feed_items_default_published_at_id_idx',
+  )
   await runRssFeedFirstAndContinuationScenarios('rss-feed-item-feed', seedUser, {
     limit: 25,
     time_range: '1w',
