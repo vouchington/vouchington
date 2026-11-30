@@ -4,23 +4,6 @@ import {
   getCopyrightNoticesWorkLimit,
 } from './work-limits.mts'
 
-const formScreeningExecution = sql`
-  LATERAL (
-    SELECT CASE WHEN attempt.state = 'failed' OR (attempt.state = 'pending' AND (
-      attempt.execution_started_at IS NULL OR EXISTS (
-        SELECT 1 FROM copyright_notice_form_screening_work_items work
-        WHERE work.copyright_notice_form_intake_id = intake.id
-          AND work.attempt_id = attempt.id AND work.lease_expires_at <= clock_timestamp()
-      )
-    )) THEN (
-      SELECT notice.evidence_erased_at IS NULL
-      FROM copyright_notices notice WHERE notice.id = intake.copyright_notice_id
-    ) ELSE false END AS is_pending
-    FROM copyright_notice_form_screening_attempts attempt
-    WHERE attempt.copyright_notice_form_intake_id = intake.id
-    ORDER BY attempt.attempt_number DESC LIMIT 1
-  ) execution ON true`
-
 export function buildPendingFormScreeningDispatchesQuery(
   after: string | undefined,
   ids: readonly string[] | undefined,
@@ -48,11 +31,23 @@ export function buildPendingFormScreeningDispatchesQuery(
     .append(sql`
       ORDER BY copyright_notice_submission_id
       LIMIT `)
-    .append(cap)
-    .append(sql`
+    .append(cap).append(sql`
     ) intake
-    LEFT JOIN `)
-    .append(formScreeningExecution).append(sql`
+    LEFT JOIN LATERAL (
+      SELECT CASE WHEN attempt.state = 'failed' OR (attempt.state = 'pending' AND (
+        attempt.execution_started_at IS NULL OR EXISTS (
+          SELECT 1 FROM copyright_notice_form_screening_work_items work
+          WHERE work.copyright_notice_form_intake_id = intake.id
+            AND work.attempt_id = attempt.id AND work.lease_expires_at <= clock_timestamp()
+        )
+      )) THEN (
+        SELECT notice.evidence_erased_at IS NULL
+        FROM copyright_notices notice WHERE notice.id = intake.copyright_notice_id
+      ) ELSE false END AS is_pending
+      FROM copyright_notice_form_screening_attempts attempt
+      WHERE attempt.copyright_notice_form_intake_id = intake.id
+      ORDER BY attempt.attempt_number DESC LIMIT 1
+    ) execution ON true
     WHERE execution.is_pending OR intake.reached_scan_cap
     ORDER BY intake.copyright_notice_submission_id
     LIMIT ${limit + 1}`)
@@ -84,8 +79,15 @@ export function buildPendingCopyrightAgentDispatchesQuery() {
       UNION ALL
       SELECT 'form-screening'::text AS kind, intake.copyright_notice_submission_id AS id
       FROM copyright_notice_form_intakes intake
-      JOIN `.append(formScreeningExecution).append(sql`
-      WHERE execution.is_pending
+      JOIN LATERAL (SELECT attempt.id, attempt.state, attempt.execution_started_at
+        FROM copyright_notice_form_screening_attempts attempt WHERE attempt.copyright_notice_form_intake_id = intake.id
+        ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON true
+      WHERE (execution.state = 'failed' OR (execution.state = 'pending'
+        AND (execution.execution_started_at IS NULL OR EXISTS (SELECT 1 FROM copyright_notice_form_screening_work_items work WHERE work.attempt_id = execution.id AND work.lease_expires_at <= clock_timestamp()))))
+        AND NOT EXISTS (
+          SELECT 1 FROM copyright_notices erased
+          WHERE erased.id = intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
+        )
       UNION ALL
       SELECT 'form-effect'::text AS kind, intake.copyright_notice_submission_id AS id
       FROM copyright_notice_form_intakes intake
@@ -193,5 +195,5 @@ export function buildPendingCopyrightAgentDispatchesQuery() {
           SELECT 1 FROM copyright_notice_submission_guidance guidance
           WHERE guidance.copyright_notice_submission_id = submission.id
         )
-    ) candidates`)
+    ) candidates`
 }

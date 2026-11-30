@@ -33,7 +33,10 @@ type CopyrightAgentDispatchRow = {
  * an ID is the same dispatch: a form submission is either unscreened or screened, and appeals are
  * never form submissions. An email that staff already decided needs no recommendation, so an
  * email decided while intake was paused is not sent to the model after the switch turns on.
- * A form-screening stage page can reach the inspection cap and return a cursor with no dispatches.
+ *
+ * A form-screening page that reaches the inspection cap without a matching lookahead resumes
+ * after the last inspected submission ID, even if the page has no dispatches. With a matching
+ * lookahead, the next page resumes after the last returned submission ID to include the lookahead.
  */
 export async function getPendingCopyrightAgentDispatches(
   options: {
