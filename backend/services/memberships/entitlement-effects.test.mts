@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   seedTestMembershipEntitlementEffectLease,
   createTestMembership,
@@ -7,6 +7,7 @@ import {
   getTestMembershipEntitlementEffects,
   getTestMembershipRaw,
 } from '@voucha/test-helpers'
+import { deleteTestUser } from '@voucha/test-helpers/data-stores/psql/moderation-admission-relations'
 import { raceMembershipEntitlementEffectLeaseForTest } from '@voucha/test-helpers/membership-entitlement-effects'
 import {
   claimPendingMembershipEntitlementEffects,
@@ -122,6 +123,7 @@ describe('membership entitlement effects', () => {
 
   it('preserves a lease committed after the guarded claim selected its candidate', async () => {
     const user = await createTestUser()
+    onTestFinished(() => deleteTestUser(user.id))
     const { result, lease, effects } = await raceMembershipEntitlementEffectLeaseForTest(
       user.id,
       () => claimPendingMembershipEntitlementEffects(1),

@@ -93,6 +93,7 @@ export async function runMembershipEntitlementEffectCapacityScenarios(): Promise
       seededRows: { membership_entitlement_effects: count },
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
+        { kind: 'queryBinds', token: 'LEAST' },
         { kind: 'noSeqScan', relation: 'membership_entitlement_effects' },
         { kind: 'usesIndexes', indexes: ['idx_membership_entitlement_effects__pending'] },
         // 149 candidate rows, 100 keyed update probes, and 100 returned from the UPDATE.
