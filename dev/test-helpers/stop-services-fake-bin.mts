@@ -2,33 +2,9 @@ import { chmod, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export async function makeStopServicesTmuxFakeBin(testDirs: string[]) {
+export async function makeStopServicesFakeBin(testDirs: string[]) {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-stop-services-bin-'))
   testDirs.push(dir)
-
-  await writeFile(
-    join(dir, 'tmux'),
-    `#!/usr/bin/env bash
-  log="\${FAKE_COMMAND_LOG:?}"
-  printf 'tmux %s\\n' "$*" >> "$log"
-  case "$1" in
-    has-session) exit "\${FAKE_TMUX_HAS_SESSION_EXIT:-1}" ;;
-    display-message)
-      case "\${!#}" in
-        '#S') printf '%s\n' "\${FAKE_TMUX_PANE_SESSION:-}" ;;
-        '#{pane_pid}')
-          if [ "\${FAKE_TMUX_PANE_PID:-}" = self ]; then
-            command -p ps -p "$PPID" -o ppid= | tr -d '[:space:]'
-          else
-            printf '%s\n' "\${FAKE_TMUX_PANE_PID:-}"
-          fi
-          ;;
-      esac
-      ;;
-  esac
-  `,
-  )
-  await chmod(join(dir, 'tmux'), 0o755)
 
   await writeFile(
     join(dir, 'docker'),

@@ -5,7 +5,7 @@ set -a
 # shellcheck source=/dev/null
 source "$REPO_ROOT/.env"
 set +a
-export LOG_LEVEL="${TMUX_LOG_LEVEL:-error}"
+export LOG_LEVEL="${DEV_SERVERS_LOG_LEVEL:-error}"
 case " ${NODE_OPTIONS:-} " in
   *' --disable-warning=DEP0205 '*) ;;
   *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--disable-warning=DEP0205" ;;

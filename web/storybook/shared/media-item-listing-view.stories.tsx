@@ -48,7 +48,7 @@ export const News: Story = {
           '/news',
           'news',
         )}
-        dataPw='localization-tmux-smoke-news-page'
+        dataPw='localization-smoke-news-page'
         headerActions={<AddSourceButton kind='news' />}
         feed={<p>Latest news items</p>}
       />

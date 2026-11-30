@@ -182,7 +182,7 @@ describe('Area CI triggers', () => {
       '.github/workflows/example.yaml',
       '.github/workflows/secret-context.test.mts',
       '.coverage-rules.yml',
-      '.agents/skills/local-site-testing/SKILL.md',
+      '.agents/skills/vouchington-local-dev/SKILL.md',
       'AGENTS.md',
       'docs/development/ci.md',
       'docs/prompts/SCHEDULED.md',

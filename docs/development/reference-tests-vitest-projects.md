@@ -14,7 +14,7 @@ Every project declares an explicit `testTimeout` and `hookTimeout`, within the [
 
 A test that spawns a child process with its own timeout keeps that timeout strictly below its project's `testTimeout`, and reports the child's signal and timeout state instead of coercing a kill into a generic failure; use `runProcess` from `dev/test-helpers/run-process.mts`.
 
-A first exec of a freshly written executable is expensive on macOS, especially under full-suite load, while re-execing it is cheap. A harness that writes fresh fake executables per test can burn a child's timeout budget under load. Build and warm one set of fakes per file in `beforeAll` and hand each test a symlink (`dev/test-helpers/tmux-fake-bin.mts`).
+A first exec of a freshly written executable is expensive on macOS, especially under full-suite load, while re-execing it is cheap. A harness that writes fresh fake executables per test can burn a child's timeout budget under load. Build and warm one set of fakes per file in `beforeAll` and hand each test a symlink.
 
 ## Project grouping
 

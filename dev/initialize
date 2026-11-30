@@ -1188,7 +1188,7 @@ print_usage() {
     echo "            or CF Worker/web-only secrets"
     echo "            Enables: monorepo + DB/Valkey-backed tests"
     echo "  web       Full setup: backend + HTTPS certs, CF Worker env, web/.env.local (default)"
-    echo "            Enables: all services via ./dev/tmux, Playwright tests"
+    echo "            Enables: all services via ./dev/servers, Playwright tests"
     echo ""
     echo "Bare './dev/initialize' defaults to 'web'."
 }
@@ -1319,7 +1319,7 @@ print_lower_mode_next_steps() {
         web)
             echo "  Web capability remains available after this $requested_mode refresh."
             echo "  Load env:       source .env"
-            echo "  Start services: ./dev/tmux"
+            echo "  Start services: ./dev/servers"
             return
             ;;
         backend)
@@ -1365,7 +1365,7 @@ print_mode_summary() {
 
             echo -e "${BLUE}Next Steps:${NC}"
             echo "  1. Load env:       source .env     (this shell; DB/Valkey-backed tests need it)"
-            echo "  2. Start services: ./dev/tmux      (services + assistant windows)"
+            echo "  2. Start services: ./dev/servers"
             if [ -f "dev/certs/localhost.pem" ] && [ -f "dev/certs/localhost-key.pem" ]; then
                 echo "  3. Open browser:   https://localhost:$WORKER_PORT"
             else

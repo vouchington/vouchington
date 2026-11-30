@@ -10,4 +10,4 @@ failures, including React hydration failures.
 
 **Symptom:** `__next_f.push` is overridden but no `__reactFiber` on any DOM element, and `x-voucha-cache: HIT` in response headers.
 
-**Fix:** re-run `./dev/initialize web` (which clears `cloudflare-worker/.wrangler/state/`, `cloudflare-worker/.wrangler/runtime/`, and `web/.next/`), then restart services with `./dev/tmux`. Playwright and CI also clear these runtime caches before starting their own servers.
+**Fix:** re-run `./dev/initialize web` (which clears `cloudflare-worker/.wrangler/state/`, `cloudflare-worker/.wrangler/runtime/`, and `web/.next/`), then restart services with `./dev/servers`. Playwright and CI also clear these runtime caches before starting their own servers.

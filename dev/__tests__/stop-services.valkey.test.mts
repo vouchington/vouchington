@@ -2,12 +2,12 @@ import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { makeStopServicesRepo, readLog, runScript } from '../test-helpers/stop-services-repo.mts'
-import { makeStopServicesTmuxFakeBin } from '../test-helpers/stop-services-tmux.mts'
+import { makeStopServicesFakeBin } from '../test-helpers/stop-services-fake-bin.mts'
 
 const testDirs: string[] = []
 
 function makeRepo(options: { isMainWorktree?: boolean; withEnv?: boolean } = {}) {
-  return makeStopServicesRepo(testDirs, { ...options, profile: 'valkey' })
+  return makeStopServicesRepo(testDirs, options)
 }
 
 describe('dev/stop-services (Valkey and reset)', () => {
@@ -17,7 +17,7 @@ describe('dev/stop-services (Valkey and reset)', () => {
 
   it('stops the configured Valkey container by default', async () => {
     const cwd = await makeRepo()
-    const binDir = await makeStopServicesTmuxFakeBin(testDirs)
+    const binDir = await makeStopServicesFakeBin(testDirs)
 
     const result = await runScript({
       binDir,
@@ -33,7 +33,7 @@ describe('dev/stop-services (Valkey and reset)', () => {
 
   it('fails instead of reporting Valkey as not running when Docker is unreachable', async () => {
     const cwd = await makeRepo()
-    const binDir = await makeStopServicesTmuxFakeBin(testDirs)
+    const binDir = await makeStopServicesFakeBin(testDirs)
 
     await expect(
       runScript({ binDir, cwd, env: { FAKE_DOCKER_PS_FAIL: '1' } }),
@@ -47,7 +47,7 @@ describe('dev/stop-services (Valkey and reset)', () => {
 
   it('keeps Valkey running when requested', async () => {
     const cwd = await makeRepo()
-    const binDir = await makeStopServicesTmuxFakeBin(testDirs)
+    const binDir = await makeStopServicesFakeBin(testDirs)
 
     const result = await runScript({
       args: ['--keep-valkey'],
@@ -64,18 +64,18 @@ describe('dev/stop-services (Valkey and reset)', () => {
 
   it('succeeds when the worktree has no web environment', async () => {
     const cwd = await makeRepo({ withEnv: false })
-    const binDir = await makeStopServicesTmuxFakeBin(testDirs)
+    const binDir = await makeStopServicesFakeBin(testDirs)
 
     const result = await runScript({ binDir, cwd, env: { VALKEY_CONTAINER: '' } })
 
-    expect(result.stdout).toContain('No tmux session for this worktree')
+    expect(result.stdout).toContain('No herdr dev servers recorded for this worktree')
     expect(result.stdout).toContain('Valkey container not configured')
     expect(result.stdout).toContain('Service stop complete')
   })
 
   it('runs reset through stop-services with Valkey preserved before DB reset', async () => {
     const cwd = await makeRepo()
-    const binDir = await makeStopServicesTmuxFakeBin(testDirs)
+    const binDir = await makeStopServicesFakeBin(testDirs)
 
     const result = await runScript({
       binDir,

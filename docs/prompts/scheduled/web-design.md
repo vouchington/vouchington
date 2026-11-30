@@ -2,7 +2,7 @@ Do a web design audit. Pick at most one concrete, bounded improvement that is sa
 
 Unit: one route or layout family.
 
-Start the managed stack with `./dev/initialize web` then `./dev/tmux`, and inspect the affected route in Chrome or Playwright after the change. If live browser QA stays unavailable after recovery, stop without publishing a UI PR. Screenshots are required for UI changes.
+Start the managed stack with `./dev/initialize web` then `./dev/servers`, and inspect the affected route in Chrome or Playwright after the change. If live browser QA stays unavailable after recovery, stop without publishing a UI PR. Screenshots are required for UI changes.
 
 - Design, UX, and code: review pages and flows for gaps, inconsistent or duplicated layouts, and code not following established patterns.
 - Reusable layouts: pages compose shared shells (`PageWithAside`, `AdminPageHeader`/`AdminTableShell`, `SettingsPageHeader`); flag pages that re-implement them.

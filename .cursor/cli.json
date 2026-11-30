@@ -12,7 +12,6 @@
       "Shell(no-mistakes)",
       "Shell(rustfmt)",
       "Shell(selene)",
-      "Shell(tmux)",
       "Shell(mise)",
       "Shell(jq)"
     ],

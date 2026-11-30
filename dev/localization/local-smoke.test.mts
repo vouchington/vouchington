@@ -32,7 +32,7 @@ async function listenOrigin(handler: RequestListener): Promise<string> {
   return `http://127.0.0.1:${port}`
 }
 
-describe('localization tmux smoke readiness', () => {
+describe('localization smoke readiness', () => {
   afterEach(async () => {
     await Promise.all(
       servers.splice(0).map(
@@ -129,7 +129,7 @@ describe('SSR localization revision diagnostic', () => {
       response.end(`<html data-localization-ssr-revision="rev-old"></html>`)
     })
     await expect(assertSsrLocalizationRevision('rev-new', origin)).rejects.toThrow(
-      /rendered revision rev-old, expected rev-new; restart the nextjs tmux window/,
+      /rendered revision rev-old, expected rev-new; restart the nextjs dev server tab/,
     )
   })
 

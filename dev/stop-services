@@ -12,6 +12,7 @@ NC='\033[0m'
 
 STOP_VALKEY=true
 VALKEY_CHECK_FAILED=false
+HERDR_STOP_FAILED=false
 
 usage() {
     cat <<'USAGE'
@@ -20,7 +21,7 @@ Usage: ./dev/stop-services [--keep-valkey]
 Stops local dev services for the current worktree only.
 
 Options:
-  --keep-valkey   Stop Node/tmux services but leave the Valkey container running
+  --keep-valkey   Stop Node and herdr services but leave the Valkey container running
   --help          Show this help
 USAGE
 }
@@ -223,74 +224,17 @@ stop_entrypoint() {
     echo ""
 }
 
-tmux_session_name() {
-    printf 'voucha-%s' "$(git_worktree_canonical_path_hash "$REPO_ROOT")"
-}
-
-stop_tmux_services() {
-    local session pane_session pane_pid command_pid parent_pid watcher depth
-
-    session=$(tmux_session_name)
-
-    if ! command -v tmux >/dev/null 2>&1; then
-        echo "tmux not found; skipping tmux service windows"
+stop_herdr_servers() {
+    if [ ! -f "$REPO_ROOT/.local/dev-servers/herdr.json" ]; then
+        echo "No herdr dev servers recorded for this worktree"
         echo ""
         return 0
     fi
 
-    if ! tmux has-session -t "=$session" 2>/dev/null; then
-        echo "No tmux session for this worktree ($session)"
-        echo ""
-        return 0
+    echo -e "${YELLOW}Closing herdr dev servers recorded for this worktree...${NC}"
+    if ! node "$REPO_ROOT/dev/stop-herdr-servers.mts"; then
+        HERDR_STOP_FAILED=true
     fi
-
-    echo -e "${YELLOW}Stopping tmux session $session (all managed and added windows)...${NC}"
-    if [ -n "${TMUX_PANE:-}" ]; then
-        pane_session=$(tmux display-message -p -t "$TMUX_PANE" '#S' 2>/dev/null || true)
-        if [ "$pane_session" = "$session" ]; then
-            pane_pid=$(tmux display-message -p -t "$TMUX_PANE" '#{pane_pid}' 2>/dev/null || true)
-            case "$pane_pid" in
-                ''|*[!0-9]*) echo -e "${YELLOW}  Could not identify caller pane; leaving tmux session running${NC}"; return 0 ;;
-            esac
-
-            # Wait for the command started by the pane shell, not merely this
-            # script: reset and teardown still have work after stop-services.
-            command_pid=$$
-            for ((depth = 0; depth < 64 && command_pid != pane_pid; depth++)); do
-                parent_pid=$(ps -p "$command_pid" -o ppid= 2>/dev/null | tr -d '[:space:]' || true)
-                case "$parent_pid" in
-                    ''|0|*[!0-9]*) break ;;
-                esac
-                if [ "$parent_pid" -eq "$pane_pid" ]; then
-                    break
-                fi
-                command_pid=$parent_pid
-            done
-
-            if [ "$command_pid" -ne "$pane_pid" ] && [ "$parent_pid" != "$pane_pid" ]; then
-                echo -e "${YELLOW}  Could not identify caller command; leaving tmux session running${NC}"
-                return 0
-            fi
-
-            if [ "$command_pid" -eq "$pane_pid" ]; then
-                parent_pid=$(ps -p "$pane_pid" -o ppid= 2>/dev/null | tr -d '[:space:]')
-                case "$parent_pid" in
-                    ''|0|*[!0-9]*) echo -e "${YELLOW}  Could not identify caller command; leaving tmux session running${NC}"; return 0 ;;
-                esac
-            else
-                parent_pid=$pane_pid
-            fi
-            printf -v watcher 'while [ "$(ps -p %s -o ppid= 2>/dev/null | tr -d "[:space:]")" = "%s" ]; do sleep 0.2; done; tmux kill-session -t "=%s" 2>/dev/null' "$command_pid" "$parent_pid" "$session"
-            if tmux run-shell -b "$watcher"; then
-                echo "  Tmux session will close when this pane's command finishes"
-            else
-                echo -e "${YELLOW}  Could not schedule tmux session shutdown; leaving it running${NC}"
-            fi
-            echo ""
-            return 0
-        fi
-    fi
-    tmux kill-session -t "=$session" 2>/dev/null || echo -e "${YELLOW}  Could not kill tmux session${NC}"
     echo ""
 }
 
@@ -347,12 +291,17 @@ stop_entrypoint "backend worker-cpu" "backend/entrypoints/worker-cpu/serve.mts"
 
 stop_valkey_container
 
-# A caller may be in a pane it added to the managed session. Close that
-# session after all other cleanup so killing its pane cannot interrupt us.
-stop_tmux_services
+# The caller may run inside a recorded herdr tab or workspace. Closing it kills this
+# script, so it comes after all other cleanup.
+stop_herdr_servers
 
 if $VALKEY_CHECK_FAILED; then
     echo -e "${RED}✗ Service stop incomplete: could not check the Valkey container $VALKEY_CONTAINER (start Docker and rerun, or pass --keep-valkey)${NC}" >&2
+    exit 1
+fi
+
+if $HERDR_STOP_FAILED; then
+    echo -e "${RED}✗ Service stop incomplete: could not close the herdr dev servers (run from a herdr pane and rerun)${NC}" >&2
     exit 1
 fi
 

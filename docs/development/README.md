@@ -3,7 +3,7 @@
 How to run all services locally and load the site in a browser.
 
 Agent workflow policy lives in [AGENTS.md](../../AGENTS.md); the
-[local-site-testing skill](../../.agents/skills/local-site-testing/SKILL.md) is the concise agent
+[vouchington-local-dev skill](../../.agents/skills/vouchington-local-dev/SKILL.md) is the concise agent
 guide for full-site startup and browser validation. Cross-repository issue mutations follow the
 [public repository issue-routing decision](public-repository-issue-routing.md).
 
@@ -19,7 +19,7 @@ and [test parallel safety](reference-tests-parallel-safety-and-test-root-hygiene
 
 - macOS, or glibc-based Linux on x64 or ARM64 (musl such as Alpine is unsupported); Node.js matching `.nvmrc`.
 - For the full web stack and Playwright: Docker Desktop (Valkey with Bloom, JSON, Search modules),
-  PostgreSQL with UUIDv7 support, and tmux.
+  PostgreSQL with UUIDv7 support, and [herdr](https://herdr.dev) to run the dev servers as tabs.
 - Claude Code, Codex, Grok, Cursor, and OpenCode CLIs are optional.
 
 Provision host dependencies with
@@ -35,11 +35,11 @@ git clone git@github.com:vouchington/vouchington.git && cd vouchington
 ./dev/initialize monorepo   # lint / unit tests only: deps and pinned tooling, no Docker or DB
 ./dev/initialize backend    # adds DB, Valkey container, migrations, .env for DB/Valkey-backed tests
 ./dev/initialize            # full web stack (alias for web)
-./dev/tmux                  # one managed session with five service windows
+./dev/servers               # run from a herdr pane: five server tabs in this worktree's herdr workspace
 ```
 
 Open the Cloudflare Worker URL (`https://localhost:8787` on main) for browser-grade validation. If
-`./dev/tmux` prints an `http://` URL, local mkcert certs are missing: use it only as a process
+`./dev/servers` prints an `http://` URL, local mkcert certs are missing: use it only as a process
 liveness fallback, then install or regenerate certs. Initialization is safe to re-run; it reuses saved
 ports and resources for the current worktree identity. Test commands are in [tests.md](tests.md), and
 `source .env` first.
@@ -59,8 +59,7 @@ Use git worktrees; each gets its own ports, database, and Valkey container. Non-
 Valkey names hash the canonical physical worktree root, not the branch or directory name, so moving a
 checkout changes its identity: rerun `./dev/initialize web`, then `./dev/cleanup` removes orphaned
 resources ([Cleanup](local-development/reference-cleanup.md)). Agent-created temporary or subagent
-worktrees go under the OS tmpdir. Run `./dev/tmux` from outside
-tmux. See [dev/AGENTS.md](../../dev/AGENTS.md) for worktree documentation.
+worktrees go under the OS tmpdir. Run `./dev/servers` from a herdr pane. See [dev/AGENTS.md](../../dev/AGENTS.md) for worktree documentation.
 
 ### Fresh-base planning
 

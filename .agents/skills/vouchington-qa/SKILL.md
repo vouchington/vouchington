@@ -6,7 +6,7 @@ user-invocable: true
 
 # Voucha QA
 
-Load `claude-in-chrome` first. Local stack startup: [local-site-testing](../local-site-testing/SKILL.md).
+Load `claude-in-chrome` first. Local stack startup: [vouchington-local-dev](../vouchington-local-dev/SKILL.md).
 Never mix targets: local is `https://localhost:$WORKER_PORT` (`http` when `dev/certs/localhost.pem` and
 `localhost-key.pem` are absent); staging is `https://staging.voucha.ai`. Never use a direct Next.js or ALB
 origin; the Cloudflare Worker is the only browser entry.

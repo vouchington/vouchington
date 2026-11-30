@@ -42,7 +42,7 @@ describe('dev/initialize print_mode_summary', () => {
     })
 
     expect(output).toContain('1. Load env:       source .env')
-    expect(output.indexOf('source .env')).toBeLessThan(output.indexOf('./dev/tmux'))
+    expect(output.indexOf('source .env')).toBeLessThan(output.indexOf('./dev/servers'))
   })
 
   it('keeps the remaining web-mode steps numbered in order', async () => {
@@ -51,7 +51,7 @@ describe('dev/initialize print_mode_summary', () => {
       script: `${exportGlobals()} print_mode_summary web`,
     })
 
-    expect(output).toContain('2. Start services: ./dev/tmux')
+    expect(output).toContain('2. Start services: ./dev/servers')
     expect(output).toContain('3. Open browser:')
     expect(output).toContain('4. Check status:   ./dev/status')
   })
