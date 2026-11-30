@@ -105,12 +105,17 @@ jobs:
       - name: TEMP verify shard file lists
         timeout-minutes: 2
         env:
-          SHARD_FILES: ${{ steps.shard-files.outputs.shard-files }}
+          SHARD_TOTAL: ${{ steps.shard-total.outputs.shard-total }}
         run: |
           node --input-type=module -e "
+            import { readFileSync } from 'node:fs'
             import { jobSuiteFiles } from './ci/vitest/job-suite-count.mts'
+            import { planVitestShardFiles } from './ci/vitest/shard-files.mts'
             const all = jobSuiteFiles(process.cwd()).get('test-backend-unit')
-            const lists = Object.entries(JSON.parse(process.env.SHARD_FILES)).map(([k, v]) => [k, v.split(' ')])
+            const seconds = JSON.parse(readFileSync('backend-unit-timings/timings.json', 'utf8')).seconds
+            const plan = planVitestShardFiles(all, seconds, Number(process.env.SHARD_TOTAL))
+            console.log('fallbackReason=' + plan.fallbackReason)
+            const lists = Object.entries(plan.shardFiles).map(([k, v]) => [k, v.split(' ')])
             const union = lists.flatMap(([, l]) => l)
             const unique = new Set(union)
             const missing = all.filter(f => !unique.has(f))
@@ -261,12 +266,12 @@ jobs:
         timeout-minutes: 2
         env:
           SHARD: ${{ matrix.shard }}
-          SHARD_FILES: ${{ needs.prep.outputs.shard-files }}
+          SHARD_FILE_LIST: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
         run: |
           node --input-type=module -e "
             import { readFileSync } from 'node:fs'
             import { relative } from 'node:path'
-            const listed = new Set(JSON.parse(process.env.SHARD_FILES)[process.env.SHARD].split(' '))
+            const listed = new Set(process.env.SHARD_FILE_LIST.split(' '))
             const report = JSON.parse(readFileSync('backend-unit-timings-report-' + process.env.SHARD + '.json', 'utf8'))
             const ran = new Set(report.testResults.map(r => relative(process.cwd(), r.name)))
             const extra = [...ran].filter(f => !listed.has(f))
