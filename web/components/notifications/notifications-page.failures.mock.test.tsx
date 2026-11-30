@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 import { NotificationsPage } from './notifications-page'
-import { getPaginatedPage } from '@/lib/api/client'
 
-type OpenNotification = (notification: { id: string }) => void
 type NotificationListProps = Parameters<typeof import('./notification-list').NotificationList>[0]
 
 const mockReceiveLoadMore = vi.fn<VitestLooseMock>()
