@@ -224,15 +224,12 @@ works; the model-quality evals spend a call per fixture, so `evals-backend.yml` 
 ## Automation
 
 Repository automation no longer dispatches agent sessions from GitHub Actions. The
-hook-harness event relay and the attended
-`triage-loop` session own what the retired dispatch workflows did: ejections, `main` failures, and
-`/shepherd`, `/plan` and `/fix` handling. An agent shepherds the PR it authored with pr-shepherd;
-posting a literal `/shepherd` comment is an optional delegation to the loop (for example when the
-session must end or the owner asks), after which the agent stops and the loop owns the PR. The loop
-runs the [prompts](../prompts/README.md) on its own schedule. Rebase onto `main` first. Rerun failed jobs only when the
+local agent sessions handle what the retired dispatch workflows did: ejections, `main` failures, and
+`/plan` and `/fix` requests. An agent shepherds the PR it authored with pr-shepherd. Local
+sessions run the [prompts](../prompts/README.md) on their own schedule. Rebase onto `main` first. Rerun failed jobs only when the
 branch is current with `main`; otherwise find the root cause and fix the flake.
 
-- **Merge queue ejection** is triaged by the attended triage loop, which groups recent ejections by
+- **Merge queue ejection** is triaged by a local agent session, which groups recent ejections by
   root cause, fixes flaky tests in new PRs, files issues, or comments on ejected PRs, and never
   changes an ejected PR. Replaced or dequeued queue entries leave runs that nothing else cancels, so
   a cancel workflow handles them; see

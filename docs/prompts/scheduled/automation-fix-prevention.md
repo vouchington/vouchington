@@ -1,4 +1,4 @@
-Review recent triage-loop flake-fix pull requests (label `automation`, title beginning `Automation fix:`; merged, open, and closed-unmerged) with authenticated `gh` reads. Pick at most one concrete, bounded improvement that is safe to ship in one PR.
+Review recent automated flake-fix pull requests (label `automation`, title beginning `Automation fix:`; merged, open, and closed-unmerged) with authenticated `gh` reads. Pick at most one concrete, bounded improvement that is safe to ship in one PR.
 
 Unit: one recurring failure class from the flake-fix corpus.
 

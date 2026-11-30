@@ -1,13 +1,13 @@
 # Scheduled Prompts
 
-Rotating maintenance prompts in [scheduled/](scheduled/). The attended triage loop schedules them
-and runs each locally; there is no GitHub Actions scheduler. The loop renders the selected prompt
+Rotating maintenance prompts in [scheduled/](scheduled/). Each prompt runs locally from a session an operator
+schedules; there is no GitHub Actions scheduler. The selected prompt is rendered
 through [scheduled-prompt.md](automation/scheduled-prompt.md). Prompts marked
 `harness-scheduled-completion: issue` use the issue wrapper in
 [automation/scheduled-issue.md](automation/scheduled-issue.md). Prompts additionally marked
 `harness-scheduled-scope: existing-issues` inspect one stable ascending page of at most 50 open
-issues per run; the loop supplies scope metadata, not an issue snapshot or cursor. The wrapper owns
-mutation limits, revalidation, and no-op reporting. The triage loop consumes these markers; keep
+issues per run; the caller supplies scope metadata, not an issue snapshot or cursor. The wrapper owns
+mutation limits, revalidation, and no-op reporting. Scheduling tooling consumes these markers; keep
 their exact text stable.
 
 ## Prompt Index
@@ -25,7 +25,7 @@ their exact text stable.
 | [ci-job-runtime.md](scheduled/ci-job-runtime.md)                           | Read-only CI job runtime audit with one tracked issue or explicit no-op.                                                                                                     |
 | [ci-log-quality.md](scheduled/ci-log-quality.md)                           | CI failures, misleading warning/error output, and excessive logs with one diagnostics-preserving fix PR.                                                                     |
 | [cloudflare-worker.md](scheduled/cloudflare-worker.md)                     | Worker routing, caching, CSP, rate limiting, sitemaps, and proxy behavior.                                                                                                   |
-| [automation-fix-prevention.md](scheduled/automation-fix-prevention.md)     | Incident-driven prevention of recurring failure classes in triage-loop flake-fix PRs: preventive lint/AST/test-harness guards and root-cause completeness.                   |
+| [automation-fix-prevention.md](scheduled/automation-fix-prevention.md)     | Incident-driven prevention of recurring failure classes in automated flake-fix PRs: preventive lint/AST/test-harness guards and root-cause completeness.                     |
 | [crawler-rss.md](scheduled/crawler-rss.md)                                 | Crawler politeness, feed parsing, dedupe, retries, and RSS ingestion reliability.                                                                                            |
 | [dependencies.md](scheduled/dependencies.md)                               | pnpm exemption and Knip hygiene, including low-importer duplicate-seam consolidation and frozen workspace dependency maintenance.                                            |
 | [docker.md](scheduled/docker.md)                                           | ECS Fargate ARM64 image size, performance, cost, cheap-first preflight, retained runtime validation, and post-merge verification tracking.                                   |

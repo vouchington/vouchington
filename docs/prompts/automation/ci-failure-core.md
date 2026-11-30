@@ -1,6 +1,6 @@
 ## CI failure rules
 
-These rules are shared by every CI-failure subagent the triage loop dispatches. The text above it names the failing runs, the
+These rules are shared by every CI-failure session. The text above it names the failing runs, the
 change under test, the fix base (the commit to branch fixes from), how to handle a failure the
 change under test caused, and the fix PR's title and `Workspace setup:` line.
 
@@ -47,14 +47,14 @@ it.
 
 ### Flaky tests
 
-A flaky test follows this flow, in order, and the triage loop owns its merge decision:
+A flaky test follows this flow, in order, and the merge decision belongs to the human owner:
 
 1. **Issue first.** Find or file one issue for the flake, with the failing runs, fingerprint, and
    proposed fix, before any fix work.
-2. **Fix.** Either return the issue to the loop so it delegates the fix to a subagent, or make the
+2. **Fix.** Either return the issue to the caller so it delegates the fix, or make the
    fix PR yourself using the steps below. The fix PR closes the issue.
 3. **Report the scope.** State in the PR body and in your report whether the fix touches only test
-   files. The loop merges a flake-fix PR only when it is test-only; a PR that changes product code,
+   files. A flake-fix PR is eligible to merge only when it is test-only; a PR that changes product code,
    CI configuration, or shared tooling is handed back for human review.
 
 ### Every fix
@@ -79,15 +79,13 @@ Every flaky test and every defect in this repository gets one fix PR per group:
    failing job runs many scenarios in one process, such as explain-analyze, the evidence is a full
    run of that job with no failure, not the failing scenario passing alone: a sibling scenario can
    share the cause.
-6. **Publish.** Create one draft PR with the
-   `pr_create` tool of the `vouchington-tooling` MCP server. Supply `### Root cause`,
-   `### Implementation choice`, and `### Options considered` as `details` entries: `pr_create`
-   renders `details` under `## Details`; use only `###` headings there, never `##`. The body needs those three
+6. **Publish.** Create one draft PR with `gh pr create`. Put `### Root cause`,
+   `### Implementation choice`, and `### Options considered` under a collapsed `## Details`
+   section; use only `###` headings there, never `##`. The body needs those three
    sections (options with pros and cons),
    implementation details, the failing runs, validation evidence, `## Related issues` with the
    closing reference, remaining follow-ups, and the `Workspace setup:` line named above. Apply the
-   `automation` label, then re-fetch the PR and require it. Never merge or arm auto-merge; the
-   triage loop decides within its grant.
+   `automation` label, then re-fetch the PR and require it. Never merge or arm auto-merge.
 
 For any PR body this session is authorized to create or update, follow the
 PR-description standard (the `ratchet-github:pr-description` skill): keep `## Summary` and

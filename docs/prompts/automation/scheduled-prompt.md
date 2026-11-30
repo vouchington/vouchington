@@ -1,13 +1,13 @@
 Run one scoped maintenance task from the scheduled prompt below.
 
 Prompt file: `{{PROMPT_PATH}}`
-Triage loop run: {{LOOP_RUN_ID}}
+Scheduled run: {{LOOP_RUN_ID}}
 
 --- BEGIN SCHEDULED PROMPT ---
 {{PROMPT_BODY}}
 --- END SCHEDULED PROMPT ---
 
-You run as a local subagent of the triage loop's cron. Before picking work, search open pull requests whose title begins with `Automation scheduled: {{PROMPT_NAME}}`. If no match exists, proceed to the implementation steps below. Only treat a match as the owning PR if it is a same-repository PR (not a fork) with that title prefix, authored by the authenticated `gh` user, and carrying the `automation` label; a human-owned or title-only match is not a mutation target. If a verified owning PR exists, do not open a duplicate: re-fetch its exact head SHA immediately before pushing, stop without mutation if it changed since the search, then push additional commits instead. If a match exists but fails verification, stop without mutation and report the existing PR.
+Before picking work, search open pull requests whose title begins with `Automation scheduled: {{PROMPT_NAME}}`. If no match exists, proceed to the implementation steps below. Only treat a match as the owning PR if it is a same-repository PR (not a fork) with that title prefix, authored by the authenticated `gh` user, and carrying the `automation` label; a human-owned or title-only match is not a mutation target. If a verified owning PR exists, do not open a duplicate: re-fetch its exact head SHA immediately before pushing, stop without mutation if it changed since the search, then push additional commits instead. If a match exists but fails verification, stop without mutation and report the existing PR.
 
 A prompt's `Unit:` line names the kind of bounded unit to pick (a folder, domain, workflow, or test group). Before auditing, pick exactly one such unit, not the whole repository, preferring the one least recently touched by this prompt (earlier `Automation scheduled: {{PROMPT_NAME}}` PRs) or most changed recently, and state in one line how you chose. Review and fix only inside that unit; report anything outside it as a recommendation.
 
@@ -39,14 +39,12 @@ arm auto-merge.
 
 The title must begin with `Automation scheduled: {{PROMPT_NAME}}` and use conventional commit
 format for the remainder. Supply a `### Scheduled prompt` `details` entry with the prompt path and
-the exact standalone line `Triage loop run: {{LOOP_RUN_ID}}`, plus `### Root cause`,
-`### Implementation choice`, and `### Options considered` entries. Include implementation details
+the exact standalone line `Scheduled run: {{LOOP_RUN_ID}}`, plus `### Root cause`,
+`### Implementation choice`, and `### Options considered` entries, all in the PR body's collapsed `## Details` section. Include implementation details
 and the pros and cons of viable options.
 
-Pass `workspaceSetup: "{{PROMPT_NAME}} scheduled prompt"` using the actual non-empty prompt name.
-The tools render `Workspace setup: {{PROMPT_NAME}} scheduled prompt` as a standalone line.
-If there is no source issue, pass an empty `relatedIssues` and
-`noSourceIssue: { reason: "scheduled prompt run" }`; the tools render these two exact standalone
+Put the standalone line `Workspace setup: {{PROMPT_NAME}} scheduled prompt` in the PR body, using the
+actual non-empty prompt name. If there is no source issue, put these two exact standalone
 lines consecutively in the visible `## Related issues` section:
 
 ```text
@@ -54,11 +52,10 @@ No source issue; scheduled prompt run.
 <!-- related-issues-validation: no-source-scheduled-prompt -->
 ```
 
-Before publication, confirm every workspace-setup line names the prompt that ran and validate the
-body with the `pr_validate` tool of the `vouchington-tooling` MCP server. For a no-source body, the
-validator checks the pair's adjacency and placement and the named scheduled workspace-setup line.
+Before publication, confirm every workspace-setup line names the prompt that ran and, for a
+no-source body, that the pair above is adjacent and sits in the visible `## Related issues` section.
 
-Never run pr-shepherd in this scheduled task; the loop shepherds the PR.
+Never run pr-shepherd in this scheduled task.
 Apply the `automation` label to the draft PR, then re-fetch it and require it to be present before
 reporting completion.
 

@@ -9,7 +9,6 @@ Cross-cutting pages; select the document that matches the work at hand.
 - [`prompts/automation/fix-dependabot.md`](../prompts/automation/fix-dependabot.md)
 - [`prompts/automation/fix-issue.md`](../prompts/automation/fix-issue.md)
 - [`prompts/automation/plan.md`](../prompts/automation/plan.md)
-- [`prompts/automation/shepherd.md`](../prompts/automation/shepherd.md)
 - [`prompts/automation/scheduled-issue.md`](../prompts/automation/scheduled-issue.md)
 - [`prompts/automation/scheduled-prompt.md`](../prompts/automation/scheduled-prompt.md)
 - [Complete scheduled prompt index](../prompts/SCHEDULED.md)

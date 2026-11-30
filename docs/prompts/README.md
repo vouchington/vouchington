@@ -1,13 +1,13 @@
 # Automation Prompts
 
-Automation prompt text lives here. The attended triage loop schedules and runs these prompts locally; no GitHub Actions workflow dispatches them.
+Automation prompt text lives here. These prompts run locally from operator or agent sessions; no GitHub Actions workflow dispatches them.
 
 ## Prompt Surfaces
 
-| Surface              | Source                                                             | Used by                                                                                                                |
-| -------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Scheduled prompts    | [scheduled/](scheduled/) (indexed in [SCHEDULED.md](SCHEDULED.md)) | The attended triage loop, which schedules and runs them locally                                                        |
-| Automation templates | [automation templates](automation/README.md)                       | Subagent prompts the attended triage loop fills in and dispatches locally (shepherd, plan, fix, CI failure, scheduled) |
+| Surface              | Source                                                             | Used by                                                                                        |
+| -------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Scheduled prompts    | [scheduled/](scheduled/) (indexed in [SCHEDULED.md](SCHEDULED.md)) | Local sessions that an operator schedules                                                      |
+| Automation templates | [automation templates](automation/README.md)                       | Subagent prompts the caller fills in and dispatches locally (plan, fix, CI failure, scheduled) |
 
 Automation templates use `{{UPPER_SNAKE_CASE}}` placeholders. The caller substitutes short values inline and supplies multiline or user-provided values from files.
 
@@ -24,26 +24,3 @@ The shared [scheduled prompt template](automation/scheduled-prompt.md) defines t
 (draft PR, verified no-op, or incomplete).
 
 These templates are Vitest fixtures, not docs-only markdown, so changes under this tree run the tooling test suites ([area test suites](../development/ci.md#area-test-suites)).
-
-## Agent-Authored PR Feedback Loop
-
-PR-triage skills use the agent-authored PR creation feedback rubric
-(`references/feedback.md` of `vouchington-workflow:triage-prs`) to turn evidence from generated PRs into improvements to their verified
-source prompt, producing skill, or shared workflow. `/triage-prs` automatically combines actionable,
-verified `docs/prompts/**` findings from its batch into one draft feedback PR with its plan stored outside Git;
-other sources keep the normal human disposition. Individual scheduled prompt bodies change only when
-evidence identifies that exact prompt as the source.
-
-```mermaid
-flowchart LR
-  A[Prompt or skill] --> B[Agent-authored PR]
-  B --> C[PR triage]
-  C --> D{Verified docs/prompts source?}
-  D -->|yes| E[Combined draft feedback PR]
-  E --> F[Retrospective: preauthorized-pr]
-  D -->|no| G[Retrospective recommendations]
-  G --> H{Human choice}
-  H -->|File issues| I[Tracked issues]
-  H -->|Make a PR| J[One draft improvement PR]
-  H -->|Defer| K[Later retrospective distill]
-```
