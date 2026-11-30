@@ -14,7 +14,7 @@ import {
   seedHolds,
   seedReviews,
   seedReviewedRecommendations,
-  withRollbackCheckedRetirement,
+  verifyReceiptRetirementPage,
   type Candidate,
 } from './copyright-receipt-review-retirement-fixture.mts'
 
@@ -130,12 +130,13 @@ async function capturePage(
   await runAndCapture(
     scenario,
     () =>
-      withRollbackCheckedRetirement(observed, allRetired, scanned, async () => {
-        assert.deepEqual(await sweepOnePage(), {
-          scanned: pageSize,
-          retired: retired.length,
-          hasMore: true,
-        })
+      verifyReceiptRetirementPage({
+        pageSize,
+        candidateBefore,
+        observed,
+        retired: allRetired,
+        scanned,
+        retiredOnPage: retired.length,
       }),
     undefined,
     queryNames,

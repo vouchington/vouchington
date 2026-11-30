@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, psql, write, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
+import { retireCopyrightReceiptReviewPage } from '@services/copyright-notices/retention-receipt-reviews'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
@@ -114,27 +115,26 @@ export function seedHolds(
     ) AS fixture`)
 }
 
-export async function withRollbackCheckedRetirement(
-  observed: readonly Candidate[],
-  retired: readonly Candidate[],
-  scanned: readonly Candidate[],
-  sweep: () => Promise<void>,
-): Promise<void> {
-  // Roll back after checking the real writes so both EXPLAIN modes can replay the original bindings.
-  const begin = psql.beginBoundedTransaction
-  psql.beginBoundedTransaction = async options => {
-    const transaction = await begin(options)
-    transaction.commit = async () => {
-      await runWithCapturedQueries(() => inspectOutcome(transaction, observed, retired, scanned))
-      await transaction.rollback()
-    }
-    return transaction
-  }
-  try {
-    await sweep()
-  } finally {
-    psql.beginBoundedTransaction = begin
-  }
+export async function verifyReceiptRetirementPage(input: {
+  pageSize: number
+  candidateBefore: Date
+  observed: readonly Candidate[]
+  retired: readonly Candidate[]
+  scanned: readonly Candidate[]
+  retiredOnPage: number
+}): Promise<void> {
+  await using transaction = await beginTransaction()
+  const result = await retireCopyrightReceiptReviewPage(
+    transaction,
+    input.pageSize,
+    input.candidateBefore,
+  )
+  assert.deepEqual(result, { scanned: input.pageSize, retired: input.retiredOnPage })
+  await runWithCapturedQueries(() =>
+    inspectOutcome(transaction, input.observed, input.retired, input.scanned),
+  )
+  // Leave the same rows available for both EXPLAIN replays.
+  await transaction.rollback()
 }
 
 async function inspectOutcome(

@@ -1,6 +1,11 @@
-import { beginBoundedTransaction } from '@data-stores/psql'
+import { beginBoundedTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { drainBatchedWrite } from './bounded-reads.mts'
+
+function validateReceiptReviewPageSize(batchSize: number): void {
+  if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 5_000)
+    throw new RangeError('Receipt review page size must be between 1 and 5,000')
+}
 
 /** Each tick locks a raw due page before testing links, delivery and preservation. */
 export async function sweepCopyrightReceiptReviews(options: {
@@ -8,8 +13,7 @@ export async function sweepCopyrightReceiptReviews(options: {
   maxBatches: number
   now?: Date
 }): Promise<{ scanned: number; retired: number; hasMore: boolean }> {
-  if (!Number.isInteger(options.batchSize) || options.batchSize < 1 || options.batchSize > 5_000)
-    throw new RangeError('Receipt review page size must be between 1 and 5,000')
+  validateReceiptReviewPageSize(options.batchSize)
   if (!Number.isInteger(options.maxBatches) || options.maxBatches < 1 || options.maxBatches > 2_000)
     throw new RangeError('Receipt review batch cap must be between 1 and 2,000')
   let scanned = 0
@@ -35,6 +39,18 @@ async function sweepReceiptReviewPage(
     connectionTimeoutMs: 5_000,
     statementTimeoutMs: 20_000,
   })
+  const result = await retireCopyrightReceiptReviewPage(transaction, batchSize, candidateBefore)
+  await transaction.commit()
+  return result
+}
+
+/** Retires one due page within the caller's transaction. */
+export async function retireCopyrightReceiptReviewPage(
+  transaction: TransactionQuery,
+  batchSize: number,
+  candidateBefore: Date,
+): Promise<{ scanned: number; retired: number }> {
+  validateReceiptReviewPageSize(batchSize)
   const { rows: candidates } = await transaction<{
     id: string
   }>(
@@ -46,10 +62,7 @@ async function sweepReceiptReviewPage(
     ORDER BY review_retirement_check_at, reviewed_at, id
     LIMIT ${batchSize} FOR UPDATE SKIP LOCKED`,
   )
-  if (candidates.length === 0) {
-    await transaction.commit()
-    return { scanned: 0, retired: 0 }
-  }
+  if (candidates.length === 0) return { scanned: 0, retired: 0 }
   // A new statement sees mutations committed before the receipt lock. Later FK inserts on the
   // receipt wait for this transaction, so a late link cannot race the final fact clear.
   await transaction(sql`/* enableCopyrightReceiptReviewRetirement */
@@ -58,7 +71,7 @@ async function sweepReceiptReviewPage(
   // Children first, in their own statement: the hold trigger must still see the final review facts.
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
-      -- no-mistakes-bound postgres-bounded-statements rows<=5000: The limited subquery selects hold primary keys. drainBatchedWrite uses the batch size that sweepCopyrightReceiptReviews validates.
+      -- no-mistakes-bound postgres-bounded-statements rows<=5000: The limited subquery selects hold primary keys. The page validates the batch size before running any SQL.
       DELETE FROM copyright_email_receipt_preservation_holds
       WHERE copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
         AND id IN (
@@ -97,6 +110,5 @@ async function sweepReceiptReviewPage(
     )
     WHERE receipt.id = ANY(${ids}::uuid[])
     RETURNING receipt.review_decision IS NULL AS retired`)
-  await transaction.commit()
   return { scanned: candidates.length, retired: rows.filter(row => row.retired).length }
 }
