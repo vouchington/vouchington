@@ -60,6 +60,7 @@ async function dispatchHostnamePage(
     pageRemaining,
   )
   let enqueued = 0
+  let consumed = 0
   if (!rows.length && !cursor.failingProbe) {
     cursor = {
       sweepStartedAt: cursor.sweepStartedAt,
@@ -73,6 +74,7 @@ async function dispatchHostnamePage(
     if (!rows.length && failingProbe) next.afterId = failingProbe.hostnameId
     const hostnameIds: string[] = []
     for (const row of rows) {
+      consumed++
       if (row.is_due === null) {
         next.failingProbe = { hostnameId: row.id, ...row.failingAfter }
         break
@@ -85,5 +87,5 @@ async function dispatchHostnamePage(
     cursor = next
   }
   await saveProgress?.(cursor)
-  return { cursor, count: enqueued, probes: probes + rows.length - enqueued, complete: false }
+  return { cursor, count: enqueued, probes: probes + consumed - enqueued, complete: false }
 }

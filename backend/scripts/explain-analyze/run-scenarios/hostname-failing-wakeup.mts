@@ -20,10 +20,7 @@ export async function runHostnameFailingWakeupScenario(sweepStartedAt: string): 
       { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'] },
       { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 2 },
       { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: failingUrls },
-      {
-        kind: 'maxBitmapIndexRows',
-        max: failingUrls,
-      },
+      { kind: 'maxBitmapIndexRows', max: 0 },
       // The failing probe checks eligibility by URL ID and has_url reads one URL per hostname.
       {
         kind: 'maxProcessedRows',
