@@ -11,8 +11,8 @@ import { countGrowthDauMau } from './read-growth.mts'
 describe('countGrowthDauMau', () => {
   it('counts a DAU author in MAU when yesterday has no rollup row for them', async () => {
     const author = await createTestUser()
-    // The reserved far-future window is held by this test alone, so no other file's rows fall in it.
-    const window = await acquireTestFutureDateWindow()
+    // The read has no upper bound, so the last reserved window keeps every other test's rows before it.
+    const window = await acquireTestFutureDateWindow({ unboundedRead: true })
     onTestFinished(() => window.release())
     const now = new Date(window.start.getTime() + 31 * 86_400_000 + 6 * 3_600_000)
     const postedAt = new Date(now.getTime() - 20 * 3_600_000)

@@ -19,14 +19,38 @@ describe('acquireTestFutureDateWindow', () => {
     expect(ordered[1]!.end.getTime()).toBeLessThanOrEqual(ordered[2]!.start.getTime())
   })
 
-  it('does not hand a held window to another caller until it is released', async () => {
-    const held = await acquireTestFutureDateWindow()
-    const others: Awaited<ReturnType<typeof acquireTestFutureDateWindow>>[] = []
+  it('keeps every other window before the one an unbounded reader holds', async () => {
+    const reader = await acquireTestFutureDateWindow({ unboundedRead: true })
+    const writers = await Promise.all(
+      Array.from({ length: 5 }, () => acquireTestFutureDateWindow()),
+    )
     onTestFinished(async () => {
-      await Promise.all(others.map(window => window.release()))
-      await held.release()
+      await Promise.all(writers.map(window => window.release()))
+      await reader.release()
     })
-    for (let attempt = 0; attempt < 3; attempt++) others.push(await acquireTestFutureDateWindow())
-    expect(others.map(window => window.start.getTime())).not.toContain(held.start.getTime())
+
+    expect(writers).toHaveLength(5)
+    for (const writer of writers) {
+      expect(writer.end.getTime()).toBeLessThanOrEqual(reader.start.getTime())
+    }
+  })
+
+  it('makes a second unbounded reader wait for the first to release', async () => {
+    const first = await acquireTestFutureDateWindow({ unboundedRead: true })
+    let secondAcquired = false
+    const second = acquireTestFutureDateWindow({ unboundedRead: true }).then(window => {
+      secondAcquired = true
+      return window
+    })
+    onTestFinished(async () => {
+      await first.release()
+      await (await second).release()
+    })
+
+    // Releasing the first is the event that lets the second through; assert it only after that.
+    await first.release()
+    const window = await second
+    expect(secondAcquired).toBe(true)
+    expect(window.start.getTime()).toBe(first.start.getTime())
   })
 })
