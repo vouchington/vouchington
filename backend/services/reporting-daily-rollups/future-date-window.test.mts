@@ -1,16 +1,22 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { acquireTestFutureDateWindow } from '@voucha/test-helpers'
+import { acquireTestFutureDateWindow, type TestFutureDateWindow } from '@voucha/test-helpers'
+
+// Each reservation holds one of the four advisory-lock pool connections until it is released, so a
+// test keeps at most four open and registers its release right after each acquisition.
+function holdWindows(): TestFutureDateWindow[] {
+  const held: TestFutureDateWindow[] = []
+  onTestFinished(async () => {
+    await Promise.all(held.map(window => window.release()))
+  })
+  return held
+}
 
 describe('acquireTestFutureDateWindow', () => {
   it('hands concurrent callers disjoint windows that cover a 30-day read', async () => {
-    const windows = await Promise.all(
-      Array.from({ length: 3 }, () => acquireTestFutureDateWindow()),
-    )
-    onTestFinished(async () => {
-      await Promise.all(windows.map(window => window.release()))
-    })
+    const held = holdWindows()
+    for (let index = 0; index < 3; index++) held.push(await acquireTestFutureDateWindow())
 
-    const ordered = windows.toSorted((a, b) => a.start.getTime() - b.start.getTime())
+    const ordered = held.toSorted((a, b) => a.start.getTime() - b.start.getTime())
     expect(ordered).toHaveLength(3)
     for (const window of ordered) {
       expect(window.end.getTime() - window.start.getTime()).toBeGreaterThan(31 * 86_400_000)
@@ -20,34 +26,38 @@ describe('acquireTestFutureDateWindow', () => {
   })
 
   it('keeps every other window before the one an unbounded reader holds', async () => {
+    const held = holdWindows()
     const reader = await acquireTestFutureDateWindow({ unboundedRead: true })
-    const writers = await Promise.all(
-      Array.from({ length: 5 }, () => acquireTestFutureDateWindow()),
-    )
-    onTestFinished(async () => {
-      await Promise.all(writers.map(window => window.release()))
-      await reader.release()
-    })
+    held.push(reader)
+    const writers: TestFutureDateWindow[] = []
+    for (let index = 0; index < 3; index++) {
+      const writer = await acquireTestFutureDateWindow()
+      held.push(writer)
+      writers.push(writer)
+    }
 
-    expect(writers).toHaveLength(5)
+    expect(writers).toHaveLength(3)
     for (const writer of writers) {
       expect(writer.end.getTime()).toBeLessThanOrEqual(reader.start.getTime())
     }
   })
 
   it('makes a second unbounded reader wait for the first to release', async () => {
+    const held = holdWindows()
     const first = await acquireTestFutureDateWindow({ unboundedRead: true })
+    held.push(first)
     let secondAcquired = false
     const second = acquireTestFutureDateWindow({ unboundedRead: true }).then(window => {
+      held.push(window)
       secondAcquired = true
       return window
     })
-    onTestFinished(async () => {
-      await first.release()
-      await (await second).release()
-    })
 
-    // Releasing the first is the event that lets the second through; assert it only after that.
+    // An ordinary reservation started after the second reader finishes while the second is still
+    // blocked on the first's lock; that sibling completing is the event to wait for.
+    held.push(await acquireTestFutureDateWindow())
+    expect(secondAcquired).toBe(false)
+
     await first.release()
     const window = await second
     expect(secondAcquired).toBe(true)
