@@ -55,8 +55,7 @@ The dequeued workflow runs on the same-repo `pull_request` event and checks out 
 2. **Merged pull request.** The script reads the pull request through the API and does nothing when
    it is merged, because merge-group-only jobs such as image publishing must finish for a merged
    group. `ROLL_BACK` is the ambiguous reason; this guard makes acting on it safe either way.
-3. **Failure evidence.** A local agent session triages `CI_FAILURE` and `CI_TIMEOUT` ejections
-   from the [merge-queue-ejection prompt](../../../prompts/automation/merge-queue-ejection.md),
+3. **Failure evidence.** A local agent session triages `CI_FAILURE` and `CI_TIMEOUT` ejections,
    which reads the group's runs because the newest group's "failed or timed-out runs caused this
    ejection". Cancelling a run changes its
    run-level conclusion to `cancelled` even when one of its jobs failed, which

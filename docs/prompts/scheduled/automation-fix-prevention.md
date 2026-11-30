@@ -8,7 +8,7 @@ Unit: one recurring failure class from the flake-fix corpus.
 
 Choose one mode:
 
-A. Preventive guard for a recurring class: a check that would have failed on the original defect, plus remediation of every current instance. Load `static-analysis-checklist` and place the rule with the [placement guide](../../development/quality/static-code-analysis/README.md#where-to-put-a-new-rule-priority-order). Behavioral classes belong in a shared test-harness invariant or regression test, not a syntactic rule. Pipeline classes belong in the flake-fix flow itself ([ci-failure-core.md](../automation/ci-failure-core.md)). If the guard flags more than ten files, follow the rollout split in that README.
+A. Preventive guard for a recurring class: a check that would have failed on the original defect, plus remediation of every current instance. Load `static-analysis-checklist` and place the rule with the [placement guide](../../development/quality/static-code-analysis/README.md#where-to-put-a-new-rule-priority-order). Behavioral classes belong in a shared test-harness invariant or regression test, not a syntactic rule. Pipeline classes belong in the flake-fix flow itself. If the guard flags more than ten files, follow the rollout split in that README.
 
 B. Root-cause completeness for a symptom-only fix: finish the real fix in one bounded PR, or recommend a tracking issue when it is too large (search open and closed issues first; a recommendation never substitutes for a patch).
 
