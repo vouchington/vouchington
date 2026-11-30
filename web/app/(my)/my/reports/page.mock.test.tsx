@@ -1,0 +1,59 @@
+import '@/test-helpers/i18n/mock-json-messages'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+const { mockGetMemberPendingModerationReports, mockGetCurrentUser, mockReportsClient } = vi.hoisted(
+  () => ({
+    mockGetMemberPendingModerationReports: vi.fn<VitestLooseMock>(),
+    mockGetCurrentUser: vi.fn<VitestLooseMock>(),
+    mockReportsClient: vi.fn<VitestLooseMock>(),
+  }),
+)
+
+vi.mock(import('@/lib/api/server'), () => ({
+  getMemberPendingModerationReports: mockGetMemberPendingModerationReports,
+}))
+
+vi.mock(import('@/lib/auth/get-current-user'), () => ({
+  getCurrentUser: mockGetCurrentUser,
+}))
+
+vi.mock(import('@/components/ui/breadcrumb'), () => ({
+  Breadcrumbs: () => <nav data-pw='breadcrumbs' />,
+}))
+
+vi.mock(import('@/components/admin/reports-client'), () => ({
+  ReportsClient: (props: unknown) => {
+    mockReportsClient(props)
+    return <div data-pw='reports-client' />
+  },
+}))
+
+import MyReportsPage from './page'
+
+const baseResponse = {
+  results: [],
+  page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+}
+
+describe('MyReportsPage', () => {
+  it('shows the member view, even to staff, and keeps links on /my/reports', async () => {
+    mockGetCurrentUser.mockResolvedValue({ roles: ['administrator'] })
+    mockGetMemberPendingModerationReports.mockResolvedValueOnce(baseResponse)
+
+    render(
+      await MyReportsPage({
+        searchParams: Promise.resolve({ after: 'cursor-1', sort: 'created_at_asc' }),
+      }),
+    )
+
+    expect(mockGetMemberPendingModerationReports).toHaveBeenCalledWith({
+      searchParams: { after: 'cursor-1', limit: 50, sort: 'created_at_asc' },
+    })
+    expect(screen.getByText('My reports')).toBeVisible()
+    expect(screen.getByText('Reports you submitted and their status.')).toBeVisible()
+    expect(mockReportsClient).toHaveBeenLastCalledWith(
+      expect.objectContaining({ viewerTier: 'member', basePath: '/my/reports' }),
+    )
+  })
+})

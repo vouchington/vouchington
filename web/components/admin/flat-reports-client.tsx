@@ -19,8 +19,16 @@ import { useFlatReportsState, type FlatReportsClientProps } from './use-flat-rep
 
 export function FlatReportsClient(props: FlatReportsClientProps) {
   const t = useTranslations()
-  const { viewerTier, data, statusFilter, sortOrder, canBulkRemove, currentAfter, clusterMode } =
-    props
+  const {
+    viewerTier,
+    data,
+    statusFilter,
+    sortOrder,
+    canBulkRemove,
+    currentAfter,
+    clusterMode,
+    basePath,
+  } = props
   const {
     bulkAction,
     bulkLoading,
@@ -89,6 +97,7 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
         <ReportsSortSelect
           viewerTier={viewerTier}
           sortOrder={sortOrder}
+          basePath={basePath}
         />
       </div>
       {viewerTier === 'staff' ? (
@@ -111,7 +120,11 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
       <AdminTableShell
         aria-label={t('extracted.reports.page.moderationReports_7824479e')}
         isEmpty={reports.length === 0}
-        emptyMessage={t('extracted.admin.reportsClient.noPendingReports_36379210')}
+        emptyMessage={
+          viewerTier === 'staff'
+            ? t('extracted.admin.reportsClient.noPendingReports_36379210')
+            : t('extracted.reports.page.youHaveNotReportedAnythingYet_e631faff')
+        }
       >
         <table className='min-w-full divide-y divide-border'>
           <ReportsTableHeader viewerTier={viewerTier} />
@@ -148,6 +161,7 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
         </table>
       </AdminTableShell>
       <ReportsPagination
+        basePath={basePath}
         pageInfo={data.page_info}
         currentAfter={currentAfter}
         statusFilter={statusFilter}

@@ -121,6 +121,7 @@ describe('ReportsClient clustered staff reports', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: /review loaded/i }))
+    fireEvent.click(screen.getByRole('button', { name: /review loaded/i }))
 
     await waitFor(() => expect(mockResolveModerationReport).toHaveBeenCalledTimes(2))
     expect(mockResolveModerationReport).toHaveBeenCalledWith('report-post-1', 'reviewed')
@@ -135,6 +136,7 @@ describe('ReportsClient clustered staff reports', () => {
     renderStaffReports()
 
     fireEvent.click(screen.getAllByRole('button', { name: /review all/i })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: /review all/i }))
 
     await waitFor(() => expect(mockResolveModerationReport).toHaveBeenCalledTimes(2))
     await waitFor(() => expect(mockOnError).toHaveBeenCalled())
@@ -150,6 +152,7 @@ describe('ReportsClient clustered staff reports', () => {
     expect(screen.getByRole('button', { name: /remove all/i })).toBeVisible()
 
     fireEvent.click(screen.getAllByRole('button', { name: /review all/i })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: /review all/i }))
 
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /remove all/i })).not.toBeInTheDocument(),
@@ -164,8 +167,9 @@ describe('ReportsClient clustered staff reports', () => {
     // (and its loading/disabled state) is gone, so nothing visible marks the action as settled.
     // Await `act` so the transition finishes before the next wave arrives; a synchronous
     // `rerender` that races a pending transition suspends inside `act` and is never rendered.
+    fireEvent.click(screen.getAllByRole('button', { name: /review all/i })[0]!)
     await act(async () => {
-      fireEvent.click(screen.getAllByRole('button', { name: /review all/i })[0]!)
+      fireEvent.click(screen.getByRole('button', { name: /review all/i }))
     })
 
     expect(screen.queryByText('Reported post')).not.toBeInTheDocument()

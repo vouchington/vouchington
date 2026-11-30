@@ -17,9 +17,18 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const data = await getCommunity(slug)
-  if (!data) return {}
+  const [currentUser, data] = await Promise.all([getCurrentUser(), getCommunity(slug)])
+  // The page 404s for everyone else; their tab title must not name the staff route.
+  if (!currentUser || !data || !canViewCommunityModeration(currentUser, data.membership)) return {}
   return createNoIndexMetadata(`Moderation — ${data.community.name}`)
+}
+
+function canViewCommunityModeration(
+  user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>,
+  membership: { role?: string | null; removed_at?: string | null } | null | undefined,
+) {
+  const role = membership?.removed_at == null ? membership?.role : null
+  return isAdmin(user) || role === 'owner' || role === 'moderator'
 }
 
 export default async function CommunityModerationPage({ params, searchParams }: PageProps) {
@@ -41,9 +50,7 @@ export default async function CommunityModerationPage({ params, searchParams }: 
   }
 
   const { community, membership } = communityData
-  const role = membership?.removed_at == null ? membership?.role : null
-
-  if (!isAdmin(currentUser) && role !== 'owner' && role !== 'moderator') {
+  if (!canViewCommunityModeration(currentUser, membership)) {
     notFound()
   }
 

@@ -1,0 +1,64 @@
+import type { Metadata } from 'next'
+import { ReportsClient } from '@/components/admin/reports-client'
+import { SettingsPageHeader } from '@/components/my/settings-page-header'
+import { Breadcrumbs } from '@/components/ui/breadcrumb'
+import { getMemberPendingModerationReports } from '@/lib/api/server'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { getTranslations } from '@/lib/i18n/get-translations'
+import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
+
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = createNoIndexMetadata('My Reports')
+
+interface PageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+/** The reports this member submitted, for every role: staff use `/reports` for the queue. */
+export default async function MyReportsPage({ searchParams }: PageProps) {
+  const t = await getTranslations()
+  const params = await searchParams
+  const after = typeof params.after === 'string' ? params.after : undefined
+  const before = typeof params.before === 'string' ? params.before : undefined
+  const statusParam = typeof params.status === 'string' ? params.status : undefined
+  const sort = params.sort === 'created_at_asc' ? 'created_at_asc' : 'created_at_desc'
+
+  const [data, currentUser] = await Promise.all([
+    getMemberPendingModerationReports({
+      searchParams: {
+        limit: 50,
+        ...(after ? { after } : {}),
+        ...(before ? { before } : {}),
+        ...(statusParam ? { status: statusParam } : {}),
+        sort,
+      },
+    }),
+    getCurrentUser(),
+  ])
+
+  return (
+    <>
+      <Breadcrumbs
+        items={buildBreadcrumbsForPath('/my/reports', {
+          isAuthenticated: !!currentUser,
+          tail: [{ name: 'My Reports', path: '/my/reports' }],
+        })}
+      />
+      <div className='mt-4 space-y-4'>
+        <SettingsPageHeader
+          title={t('extracted.reports.page.myReports_cc6e3f45')}
+          description={t('extracted.reports.page.reportsYouSubmittedAndTheirStatus_f4653f40')}
+        />
+        <ReportsClient
+          viewerTier='member'
+          data={data}
+          statusFilter={statusParam}
+          sortOrder={sort}
+          currentAfter={after}
+          basePath='/my/reports'
+        />
+      </div>
+    </>
+  )
+}

@@ -16,9 +16,10 @@ import type { ModerationReportSortParam } from '@/lib/api/client/reports'
 type ReportsNavigationProps = {
   viewerTier: 'staff' | 'member'
   sortOrder?: ModerationReportSortParam
+  basePath?: string
 }
 
-export function ReportsSortSelect({ viewerTier, sortOrder }: ReportsNavigationProps) {
+export function ReportsSortSelect({ viewerTier, sortOrder, basePath }: ReportsNavigationProps) {
   const t = useTranslations()
   const router = useRouter()
 
@@ -30,7 +31,7 @@ export function ReportsSortSelect({ viewerTier, sortOrder }: ReportsNavigationPr
         params.set('sort', value)
         params.delete('after')
         params.delete('before')
-        router.push(`/reports?${params.toString()}`, { scroll: false })
+        router.push(`${basePath ?? '/reports'}?${params.toString()}`, { scroll: false })
       }}
     >
       <SelectTrigger
@@ -58,9 +59,11 @@ type ReportsPaginationProps = {
   statusFilter?: string
   sortOrder?: ModerationReportSortParam
   clusterMode?: 'entity' | 'none'
+  basePath?: string
 }
 
 export function ReportsPagination({
+  basePath,
   pageInfo,
   currentAfter,
   statusFilter,
@@ -74,6 +77,7 @@ export function ReportsPagination({
       {(pageInfo.has_previous_page ?? Boolean(currentAfter)) && pageInfo.start_cursor ? (
         <Link
           href={buildReportsPageHref({
+            basePath,
             before: pageInfo.start_cursor,
             status: statusFilter,
             sort: sortOrder,
@@ -88,6 +92,7 @@ export function ReportsPagination({
       {pageInfo.has_next_page && pageInfo.end_cursor ? (
         <Link
           href={buildReportsPageHref({
+            basePath,
             after: pageInfo.end_cursor,
             status: statusFilter,
             sort: sortOrder,

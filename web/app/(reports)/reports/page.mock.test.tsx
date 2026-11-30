@@ -73,7 +73,8 @@ describe('ReportsPage', () => {
       searchParams: { limit: 50, sort: 'created_at_desc' },
     })
     expect(mockGetStaffPendingModerationReports).not.toHaveBeenCalled()
-    expect(screen.getByText('Moderation Reports')).toBeVisible()
+    expect(screen.getByText('My reports')).toBeVisible()
+    expect(screen.queryByText('Moderation Reports')).toBeNull()
   })
 
   it('accepts staff-only sort values for staff users', async () => {

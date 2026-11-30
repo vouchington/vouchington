@@ -29,10 +29,12 @@ type ReportsClientProps = (
   sortOrder?: ModerationReportSortParam
   currentAfter?: string
   clusterMode?: 'entity' | 'none'
+  /** Page the sort and pagination links stay on; defaults to `/reports`. */
+  basePath?: string
 }
 
 export function ReportsClient(props: ReportsClientProps) {
-  const { viewerTier, data, statusFilter, sortOrder, currentAfter, clusterMode } = props
+  const { viewerTier, data, statusFilter, sortOrder, currentAfter, clusterMode, basePath } = props
   if (viewerTier === 'staff') {
     const canBulkRemove = props.canBulkRemove ?? true
     if (isClusteredReportsResponse(data)) {
@@ -67,6 +69,7 @@ export function ReportsClient(props: ReportsClientProps) {
       sortOrder={sortOrder}
       currentAfter={currentAfter}
       clusterMode={clusterMode}
+      basePath={basePath}
     />
   )
 }
