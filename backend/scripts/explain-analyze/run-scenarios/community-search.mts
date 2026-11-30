@@ -101,8 +101,8 @@ export async function runCommunitySearchScenarios() {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
       { kind: 'usesIndexes', indexes: [COUNTS_KEY_INDEX] },
+      // Name order does one view key lookup per result and lookahead (26 total in both modes).
       { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: COMMUNITY_SEARCH_PAGE_SIZE + 1 },
-      // Name order reads the private slug hit plus one 25-result page: 27 rows, ceil(27 * 1.2) = 33.
       { kind: 'custom', name: 'communityTextCandidates' },
       // The ordered page is smaller than the plain member page, whose metric hydration already
       // accounts for 1,052 correlated post reads plus 78 key lookups: ceil(1,130 * 1.2) = 1,356.
@@ -121,9 +121,8 @@ export async function runCommunitySearchScenarios() {
   registerScenarioContract('search-communities-text-members', {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
-      // The ordered count walk read 33 rows to return 26; ceil(33 * 1.2) = 40.
       { kind: 'custom', name: 'communityTextCandidates' },
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: 40 },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
       { kind: 'maxProcessedRows', relation: 'communities', max: 1356 },
     ],
   })
@@ -135,9 +134,8 @@ export async function runCommunitySearchScenarios() {
   registerScenarioContract('search-communities-text-virtual-subscriptions', {
     expectations: [
       { kind: 'custom', name: 'searchCommunitiesEligibility' },
-      // The ordered subscription walk read 33 rows to return 26; ceil(33 * 1.2) = 40.
       { kind: 'custom', name: 'communityTextCandidates' },
-      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: 40 },
+      { kind: 'maxProcessedRows', relation: COUNTS_VIEW, max: RANKED_VIEW_ROWS },
       { kind: 'maxProcessedRows', relation: 'communities', max: 1356 },
     ],
   })
