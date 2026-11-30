@@ -1,13 +1,12 @@
 import { write } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
-import { getRssFeedItemFeedIds } from '../run-services.mts'
-import { runAndCapture } from '../run-support.mts'
 import {
   RSS_FEED_WEEKLY_PROXY_RARE_MATCH_COUNT,
   RSS_FEED_WEEKLY_PROXY_VIEWER_ID,
 } from '../seed-data/rss-feed-weekly-proxy.mts'
 import { RSS_FEED_WEEKLY_WORKLOAD_RARE_TOKEN } from '../seed-data/rss-feed-weekly-workload.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { readSparseRssFeed } from './rss-feed-pages.mts'
 
 const SCENARIO_ID = 'rss-feed-item-feed-proxy-community-list-workload'
 
@@ -44,18 +43,16 @@ export async function runRssFeedWeeklyProxyScenario(): Promise<void> {
         'The proxy-list viewer reaches rare recent items through followed list topics.',
     },
   })
-  await runAndCapture(SCENARIO_ID, async () => {
-    const page = await getRssFeedItemFeedIds(proxyViewer, {
+  const matches = await readSparseRssFeed(
+    proxyViewer,
+    {
       feed_type: 'any',
       time_range: 'all',
       text_search_query: RSS_FEED_WEEKLY_WORKLOAD_RARE_TOKEN,
       limit: 25,
-    })
-    if (
-      page.results.length !== RSS_FEED_WEEKLY_PROXY_RARE_MATCH_COUNT ||
-      page.page_info.has_next_page
-    ) {
-      throw new Error('Proxy-list RSS query must return its two topic-matched rare weekly items')
-    }
-  })
+    },
+    SCENARIO_ID,
+  )
+  if (matches.length !== RSS_FEED_WEEKLY_PROXY_RARE_MATCH_COUNT)
+    throw new Error('Proxy-list RSS query must return its two topic-matched rare weekly items')
 }

@@ -3,9 +3,9 @@ import {
   RSS_FEED_WEEKLY_WORKLOAD_SOURCE_COUNT,
   RSS_FEED_WEEKLY_WORKLOAD_OUTSIDE_TOKEN,
 } from '../seed-data/rss-feed-weekly-workload.mts'
-import { heavyFollowUser, runAndCapture } from '../run-support.mts'
-import { getRssFeedItemFeedIds } from '../run-services.mts'
+import { heavyFollowUser } from '../run-support.mts'
 import {
+  readSparseRssFeed,
   registerRssFeedPageScenario,
   runRssFeedFirstAndContinuationScenarios,
 } from './rss-feed-pages.mts'
@@ -33,17 +33,19 @@ export async function runRssFeedWeeklyFilterScenarios(): Promise<void> {
     })
     const outsideScenarioId = `${scenarioId}-outside-window`
     registerRssFeedPageScenario(outsideScenarioId, true)
-    await runAndCapture(outsideScenarioId, async () => {
-      const page = await getRssFeedItemFeedIds(heavyFollowUser, {
+    const outside = await readSparseRssFeed(
+      heavyFollowUser,
+      {
         feed_type: 'all',
         limit: 25,
         time_range,
         text_search_query: RSS_FEED_WEEKLY_WORKLOAD_OUTSIDE_TOKEN,
-      })
-      if (page.results.length !== 0 || page.page_info.has_next_page)
-        throw new Error(
-          `${time_range} RSS feed query included an item older than the seven-day horizon`,
-        )
-    })
+      },
+      outsideScenarioId,
+    )
+    if (outside.length !== 0)
+      throw new Error(
+        `${time_range} RSS feed query included an item older than the seven-day horizon`,
+      )
   }
 }
