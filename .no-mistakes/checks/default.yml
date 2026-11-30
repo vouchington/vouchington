@@ -124,15 +124,36 @@ commands:
       - 'ts-shared/**'
       - package.json
       - pnpm-lock.yaml
-  # Mirrors the vouchington-tooling actionlint workflow's zizmor step (#4018); .mise.toml pins it.
+  # Workflow static analysis runs as plain CLIs (no-mistakes#5028); .mise.toml pins both tools.
+  # actionlint finds .github/actionlint.y{,a}ml itself and runs the mise-pinned shellcheck on run: blocks.
+  - name: actionlint
+    command: [actionlint]
+    fileArgs: none
+    include:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - .github/dependabot.yml
+      - .github/actionlint.yaml
+      - .github/actionlint.yml
+      - .github/zizmor.yml
+      - .github/zizmor.yaml
+      - .mise.toml
+      - ci/curl-to.sh
+      - ci/exec-vouchington-gha.sh
   - name: zizmor
     command: [zizmor, --offline, --min-severity, high, --min-confidence, high, .]
     fileArgs: none
     include:
       - '.github/workflows/**'
       - '.github/actions/**'
+      - .github/dependabot.yml
+      - .github/actionlint.yaml
+      - .github/actionlint.yml
       - .github/zizmor.yml
+      - .github/zizmor.yaml
       - .mise.toml
+      - ci/curl-to.sh
+      - ci/exec-vouchington-gha.sh
   - name: ast-grep-rules
     command: [pnpm, run, ast-grep]
     fileArgs: none
