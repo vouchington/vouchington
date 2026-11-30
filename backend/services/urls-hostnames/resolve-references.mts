@@ -1,5 +1,7 @@
 import { read } from '@data-stores/psql'
+import net from 'node:net'
 import { isUUID } from '@modules/utils'
+import { isPublicHostname } from '@modules/utils/urls'
 
 export type UrlHostnameReference = { id: string }
 
@@ -11,9 +13,15 @@ const HOSTNAME_LABEL = /^(?!-)[a-z0-9-]+(?<!-)$/
  */
 export function parseHostnameReference(value: string): string | null {
   const trimmed = value.trim()
+  const ipv6 = /^\[([0-9a-f:.]+)\]$/i.exec(trimmed)
+  if (ipv6) {
+    const hostname = net.isIPv6(ipv6[1]!) ? new URL(`https://${trimmed}`).hostname : null
+    return hostname && isPublicHostname(hostname) ? hostname : null
+  }
   if (!trimmed || /[\s/?#@:\\]/.test(trimmed)) return null
   try {
-    const { hostname } = new URL(`https://${trimmed}`)
+    // The URL table stores hostnames without trailing dots.
+    const hostname = new URL(`https://${trimmed}`).hostname.replace(/\.+$/, '')
     return hostname.split('.').every(label => HOSTNAME_LABEL.test(label)) ? hostname : null
   } catch {
     return null
@@ -63,9 +71,7 @@ export async function getUrlHostnamesByReferenceBatch(
       JOIN hostname_input ON uh.hostname = hostname_input.hostname
       WHERE uh.publicly_introduced_at IS NOT NULL AND NOT uh.is_blocked
     )
-    SELECT DISTINCT ON (input_order) id, input_order
-    FROM hits
-    ORDER BY input_order, id`,
+    SELECT id, input_order FROM hits`,
     [ids, idOrders, hostnames, hostnameOrders],
   )
   const byOrder = new Map(rows.map(row => [row.input_order, { id: row.id }]))

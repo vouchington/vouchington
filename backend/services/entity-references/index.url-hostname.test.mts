@@ -132,6 +132,14 @@ describe('urls and hostnames', () => {
     expect(
       await getUrlHostnamesByReferenceBatch([new URL(`https://${unicodeHostname}`).hostname]),
     ).toEqual([{ id: hostnameId }])
+    const trailingDotId = await upsertTestHostnameId(`dot-${label}.example.test`)
+    expect(await getUrlHostnamesByReferenceBatch([`dot-${label}.example.test.`])).toEqual([
+      { id: trailingDotId },
+    ])
+    const ipv6Id = await upsertTestHostnameId('[2606:4700:4700::1111]')
+    expect(await getUrlHostnamesByReferenceBatch(['[2606:4700:4700::1111]'])).toEqual([
+      { id: ipv6Id },
+    ])
     for (const reference of ['example..test', '-bad.example.test', 'bad-.example.test']) {
       await expect(
         requireEntityIds([{ entityType: 'url_hostname', reference }]),
