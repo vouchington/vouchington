@@ -2,6 +2,8 @@ import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 import { parseCopyrightDsaSorDatabaseFrom } from './dsa-start-date.mts'
 
+export const COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX = 256
+
 /**
  * Audited operator switches for copyright handling. Each field ships with the code that reads it;
  * defaults keep launch moderator-first, so any automation must be switched on deliberately.
@@ -15,6 +17,7 @@ export const copyrightConfig = new DynamicConfig({
     evidenceRetentionDeletion: 'boolean',
     claimantMisuseWindowSize: 'number',
     emailThreadGraphMaxRows: 'number',
+    staffEmailQueueInspectedRowCap: 'number',
     claimantTargetsMax: 'number',
     staydownMatching: 'boolean',
     trustedFlaggerPriority: 'boolean',
@@ -35,6 +38,7 @@ export const copyrightConfig = new DynamicConfig({
     evidenceRetentionDeletion: true,
     claimantMisuseWindowSize: 1000,
     emailThreadGraphMaxRows: 1000,
+    staffEmailQueueInspectedRowCap: COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX,
     claimantTargetsMax: 20,
     staydownMatching: false,
     trustedFlaggerPriority: false,
@@ -72,6 +76,13 @@ export async function getCopyrightEmailThreadGraphMaxRows(): Promise<number> {
   await copyrightConfig.waitForInitialization()
   const value = copyrightConfig.getFields().emailThreadGraphMaxRows
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 1000
+}
+
+export function getCopyrightStaffEmailQueueInspectedRowCap(): number {
+  return getBoundedPositiveIntegerField(copyrightConfig, 'staffEmailQueueInspectedRowCap', {
+    defaultValue: COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX,
+    maxValue: COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX,
+  })
 }
 
 /**

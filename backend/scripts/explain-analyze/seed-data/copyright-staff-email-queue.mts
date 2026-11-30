@@ -6,11 +6,13 @@ import { seedUser } from '../run-support.mts'
 const BACKGROUND_ROWS = 6000
 const CHUNK_SIZE = 1000
 export const STAFF_EMAIL_QUEUE_RECEIVED_AT = '2000-01-01T00:00:00.123456Z'
+export const STAFF_EMAIL_QUEUE_BACKGROUND_RECEIVED_AT = '2001-01-01T00:00:00.000000Z'
 
 export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
   const foregroundIds = Array.from({ length: eligibleCount * 2 }, () => uuidv7()).toSorted()
   const eligibleIds = foregroundIds.filter((_, index) => index % 2 === 0)
-  const ids = [...foregroundIds, ...Array.from({ length: BACKGROUND_ROWS }, () => uuidv7())]
+  const backgroundIds = Array.from({ length: BACKGROUND_ROWS }, () => uuidv7()).toSorted()
+  const ids = [...foregroundIds, ...backgroundIds]
   const tokenId = uuidv7()
   const [ancestorId, replyId] = eligibleIds
   const reviewedIds = []
@@ -51,12 +53,18 @@ export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
         (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_media_type_id,
          raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
       SELECT receipt.id, receipt.amazon_ses_message_id,
-        CASE WHEN receipt.id = ANY($2::uuid[]) THEN $3::timestamptz ELSE '2001-01-01'::timestamptz END,
+        CASE WHEN receipt.id = ANY($2::uuid[]) THEN $3::timestamptz ELSE $5::timestamptz END,
         object.id, receipt.raw_sha256, $4::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass'
       FROM copyright_notice_email_intake_receipts receipt
       JOIN copyright_notice_storage_objects object ON object.storage_key = receipt.amazon_ses_message_id
       WHERE receipt.id = ANY($1::uuid[])`,
-      [batch, foregroundIds, STAFF_EMAIL_QUEUE_RECEIVED_AT, mediaTypeId],
+      [
+        batch,
+        foregroundIds,
+        STAFF_EMAIL_QUEUE_RECEIVED_AT,
+        mediaTypeId,
+        STAFF_EMAIL_QUEUE_BACKGROUND_RECEIVED_AT,
+      ],
     )
   }
   await transaction(
@@ -107,6 +115,7 @@ export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
 
   return {
     eligibleIds,
+    backgroundIds,
     replyId,
     seededRows: ids.length,
     cleanup: async () => {

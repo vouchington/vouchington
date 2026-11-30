@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { copyrightConfig } from './config.mts'
 import { rejectCopyrightEmailIntake } from './email-rejection.mts'
 import { searchCopyrightStaffEmailIntakes } from './read-models-staff-email-intakes.mts'
 import {
@@ -36,7 +38,7 @@ describe('searchCopyrightStaffEmailIntakes', () => {
 
     await expect(
       searchCopyrightStaffEmailIntakes(viewer, { limit: 2, after, intakeIds }),
-    ).resolves.toEqual({ intakes: [], hasNextPage: false })
+    ).resolves.toEqual({ intakes: [], hasNextPage: false, endCursor: null })
     const { intakes, hasNextPage } = await searchCopyrightStaffEmailIntakes(moderator, {
       limit: 2,
       after,
@@ -65,5 +67,50 @@ describe('searchCopyrightStaffEmailIntakes', () => {
     expect(nextPage.intakes.map(intake => intake.id)).not.toContain(foreign.id)
     expect(nextPage.intakes[1]).toMatchObject({ parse_status: 'unparsed', review_path: 'initial' })
     expect(nextPage.hasNextPage).toBe(false)
+  })
+
+  it('continues from the last inspected intake across empty and short pages', async () => {
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
+    const anchor = Date.now()
+    const at = (offset: number) => new Date(anchor + offset)
+    const intakes = await Promise.all(
+      Array.from({ length: 5 }, (_, index) => createParsedCopyrightEmailIntake(at(index))),
+    )
+    await Promise.all(
+      [0, 1, 3].map(index =>
+        rejectCopyrightEmailIntake({
+          currentUser: moderator,
+          intakeId: intakes[index]!.id,
+          recommendationId: null,
+          manualFallbackReason: 'Manual review',
+          rationale: 'Not a copyright notice',
+        }),
+      ),
+    )
+    await copyrightConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(copyrightConfig, { staffEmailQueueInspectedRowCap: 2 }),
+    )
+    const options = { limit: 3, intakeIds: intakes.map(intake => intake.id) }
+    const cursorAt = (index: number) => ({
+      id: intakes[index]!.id,
+      timestamp: at(index).toISOString().replace(/Z$/, '000Z'),
+    })
+    const empty = await searchCopyrightStaffEmailIntakes(moderator, options)
+    expect(empty).toEqual({ intakes: [], hasNextPage: true, endCursor: cursorAt(1) })
+    const short = await searchCopyrightStaffEmailIntakes(moderator, {
+      ...options,
+      after: empty.endCursor!,
+    })
+    expect(short.intakes.map(intake => intake.id)).toEqual([intakes[2]!.id])
+    expect(short.hasNextPage).toBe(true)
+    expect(short.endCursor).toEqual(cursorAt(3))
+    const last = await searchCopyrightStaffEmailIntakes(moderator, {
+      ...options,
+      after: short.endCursor!,
+    })
+    expect(last.intakes.map(intake => intake.id)).toEqual([intakes[4]!.id])
+    expect(last.hasNextPage).toBe(false)
+    expect(last.endCursor).toBeNull()
   })
 })
