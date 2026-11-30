@@ -6,11 +6,14 @@ import {
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { failTestCopyrightDeliveryIntent } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
+import { expireTestCopyrightDeliveryIntentClaim } from '@voucha/test-helpers/data-stores/psql/copyright-delivery-claims'
 import {
   bounceTestCopyrightEmailIntakeReply,
   declineTestCopyrightEmailIntake,
 } from '@voucha/test-helpers/services/copyright-notices/declined-email-intake'
 import { markCopyrightDeliveryIntentSent, prepareCopyrightEmailDelivery } from './index.mts'
+import { claimCopyrightDeliveryIntent } from './delivery-intents.mts'
+import { replayFailedCopyrightEmailIntakeReplyIntent } from './delivery-intent-recovery.mts'
 import { searchCopyrightStaffEmailIntakes } from './read-models-staff-email-intakes.mts'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 
@@ -31,7 +34,9 @@ describe('copyright email intake queue reply failures', () => {
       row => row.delivery_kind === 'email_intake_received',
     )!
     await failTestCopyrightDeliveryIntent(pendingReceipt.id)
-    await failTestCopyrightDeliveryIntent(failed.intentId)
+    await prepareCopyrightEmailDelivery(failed.intentId)
+    await expireTestCopyrightDeliveryIntentClaim(failed.intentId, 5)
+    await expect(claimCopyrightDeliveryIntent(failed.intentId)).resolves.toBeNull()
     const { leaseToken } = await prepareCopyrightEmailDelivery(sent.intentId)
     await markCopyrightDeliveryIntentSent({
       intentId: sent.intentId,
@@ -82,5 +87,16 @@ describe('copyright email intake queue reply failures', () => {
       expect(intake.waiting_since.getTime()).toBeGreaterThan(anchor + 1_000_000)
       expect(intake.waiting_since.getTime()).toBeLessThanOrEqual(timing.observedAt.getTime())
     }
+    await expect(
+      replayFailedCopyrightEmailIntakeReplyIntent({
+        intakeId: failed.intakeId,
+        actorUserId: moderator.id,
+      }),
+    ).resolves.toBe(failed.intentId)
+    const replayedQueue = await searchCopyrightStaffEmailIntakes(moderator, {
+      limit: intakeIds.length,
+      intakeIds,
+    })
+    expect(replayedQueue.intakes.map(intake => intake.id)).toEqual([awaiting.id, bounced.intakeId])
   })
 })

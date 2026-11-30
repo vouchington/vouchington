@@ -6,24 +6,17 @@ import {
   copyrightEmailReplyReferenceSql,
 } from './email-thread-review-path.mts'
 
-/** An unreviewed receipt waits unless its notice link has a final disposition. */
-function awaitingReviewSql(): SQLStatement {
-  return sql`(
-    receipt.review_decision IS NULL
-    AND (link.link_kind <> 'thread' OR link.correspondence_action IN ('admitted', 'rejected')) IS NOT TRUE
-  )`
-}
-
-/** The review-target sweep uses the same awaiting-review rule as the queue page. */
 export function copyrightEmailIntakeAwaitingReviewSql(): SQLStatement {
   return sql`
     EXISTS (
       SELECT 1 FROM copyright_notice_email_intake_receipts receipt
       LEFT JOIN copyright_notice_email_intake_notice_links link
         ON link.copyright_notice_email_intake_id = receipt.id
-      WHERE receipt.id = intake.id AND `.append(awaitingReviewSql()).append(sql`
+      WHERE receipt.id = intake.id AND fn_copyright_email_intake_awaiting_review(
+        receipt.review_decision, link.link_kind, link.correspondence_action
+      )
     )
-  `)
+  `
 }
 
 export function buildCopyrightStaffEmailIntakeQueueQuery(options: {
@@ -33,19 +26,15 @@ export function buildCopyrightStaffEmailIntakeQueueQuery(options: {
   inspectedRowCap: number
   maxGraphRows: number
 }): { query: SQLStatement; afterParameterOffset: number } {
-  const cap = () => sql`LEAST(
-    ${options.inspectedRowCap}::integer, ${COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX}::integer
-  )`
   const query = sql`/* searchCopyrightStaffEmailIntakes */
-    SELECT intake.id, intake.received_at, COALESCE(parse.status::text, 'unparsed') AS parse_status,
+    SELECT intake.id, queued.received_at, COALESCE(parse.status::text, 'unparsed') AS parse_status,
       intake.current_recommendation_identity_id AS recommendation_id,
       link.link_kind, link.copyright_notice_id AS linked_notice_id,
       reply.state AS reply_state, COALESCE(reply.bounced_at, reply.failed_at, reply.updated_at) AS reply_since,
       to_char(
-        intake.received_at AT TIME ZONE 'UTC',
+        queued.received_at AT TIME ZONE 'UTC',
         'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
-      ) AS cursor_received_at,
-      matches_filters, reached_scan_cap, `
+      ) AS cursor_received_at, `
   query.append(copyrightEmailDuplicateMessageIdSql())
   query.append(sql` AS has_duplicate_message_id, `)
   query.append(copyrightEmailAncestorNoticeConflictSql(options.maxGraphRows))
@@ -53,28 +42,27 @@ export function buildCopyrightStaffEmailIntakeQueueQuery(options: {
   query.append(copyrightEmailReplyReferenceSql())
   query.append(sql` AS has_reply_reference
     FROM (
-      SELECT id, received_at, current_recommendation_identity_id, raw_storage_object_id,
-        row_number() OVER (ORDER BY received_at, id) AS inspected_position
-      FROM copyright_notice_email_intakes
-      WHERE true`)
+      SELECT id, received_at FROM copyright_notice_email_intake_queue_states
+      WHERE is_visible AND (is_awaiting_review OR has_failed_rejection_reply OR has_failed_information_reply)`)
   if (options.intakeIds) query.append(sql` AND id = ANY(${[...options.intakeIds]}::uuid[])`)
   const afterParameterOffset = query.values.length
   if (options.after) {
     query.append(sql`
       AND (received_at, id) > (${options.after.timestamp}::timestamptz, ${options.after.id}::uuid)`)
   }
-  query
-    .append(sql`
+  query.append(sql`
       ORDER BY received_at, id
-      LIMIT `)
-    .append(cap())
-    .append(sql`
-    ) intake
-    LEFT JOIN LATERAL (
-      SELECT id, review_decision FROM copyright_notice_email_intake_receipts
-      WHERE id = intake.id AND erased_at IS NULL
+      LIMIT LEAST(
+        ${options.inspectedRowCap}::integer,
+        ${COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX}::integer,
+        ${options.limit + 1}::integer
+      )
+    ) queued
+    JOIN LATERAL (
+      SELECT id, current_recommendation_identity_id
+      FROM copyright_notice_email_intakes WHERE id = queued.id
       LIMIT 1
-    ) receipt ON true
+    ) intake ON true
     LEFT JOIN LATERAL (
       SELECT status FROM copyright_notice_email_intake_parses
       WHERE copyright_notice_email_intake_id = intake.id
@@ -95,19 +83,7 @@ export function buildCopyrightStaffEmailIntakeQueueQuery(options: {
       ORDER BY delivery_kind
       LIMIT 1
     ) reply ON true
-    -- Keep the last inspected key available even when that intake is filtered out.
-    CROSS JOIN LATERAL (
-      SELECT (
-        intake.raw_storage_object_id IS NOT NULL AND receipt.id IS NOT NULL
-        AND (`)
-    .append(awaitingReviewSql())
-    .append(sql` OR reply.id IS NOT NULL)
-      ) AS matches_filters, intake.inspected_position = `)
-    .append(cap()).append(sql` AS reached_scan_cap
-    ) eligibility
-    WHERE matches_filters OR reached_scan_cap
-    ORDER BY intake.received_at, intake.id
-    LIMIT ${options.limit + 1}
+    ORDER BY queued.received_at, queued.id
   `)
   return { query, afterParameterOffset }
 }

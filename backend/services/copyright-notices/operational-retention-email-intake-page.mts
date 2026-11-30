@@ -1,6 +1,7 @@
 import type { QueryExecutor, TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { retireCopyrightIntakeDeliveries } from './delivery-live-source.mts'
+import { hideCopyrightStaffEmailQueueIntakesSql } from './staff-email-queue-writes.mts'
 import {
   deleteChildPage,
   deleteUnlinkedAncestorEdgePage,
@@ -44,10 +45,15 @@ export async function eraseIntakePage(
   // Commit the replay fence on its own bounded tick before any irreversible S3 call.
   // A process crash or later database failure cannot make partly erased evidence admissible.
   if (state.erased_at === null) {
-    await transaction(sql`/* markUnlinkedCopyrightEmailReceiptErased */
+    await transaction(
+      sql`/* markUnlinkedCopyrightEmailReceiptErased */
+      WITH changed_intakes AS (
       UPDATE copyright_notice_email_intake_receipts
       SET erased_at = COALESCE(erased_at, CURRENT_TIMESTAMP)
-      WHERE id = ${intakeId}`)
+      WHERE id = ${intakeId}
+      RETURNING id
+      )`.append(hideCopyrightStaffEmailQueueIntakesSql()),
+    )
   }
   await retireCopyrightIntakeDeliveries(transaction, intakeId)
   if (state.erased_at === null) return { complete: false, erased: true }

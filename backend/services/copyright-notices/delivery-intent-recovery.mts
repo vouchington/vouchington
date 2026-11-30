@@ -2,6 +2,7 @@ import { beginTransaction, read } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { CopyrightDeliveryIntentRecord } from './delivery-types.mts'
 import { COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE } from './delivery-live-source.mts'
+import { projectCopyrightStaffEmailQueueDeliverySql } from './staff-email-queue-writes.mts'
 import {
   queryCopyrightSweepIdPage,
   type CopyrightSweepIdPage,
@@ -70,6 +71,7 @@ async function resetFailedCopyrightDeliveryIntent(
   await using transaction = await beginTransaction()
   const { rows } = await transaction<{ id: string; copyright_notice_id: string | null }>(
     sql`/* replayFailedCopyrightDeliveryIntent */
+    WITH changed_deliveries AS (
     UPDATE copyright_notice_delivery_work_items
     SET leased_at = NULL, failed_at = NULL, available_at = clock_timestamp(),
       attempt_count = 0, failure_ciphertext = NULL
@@ -77,7 +79,8 @@ async function resetFailedCopyrightDeliveryIntent(
       .append(scope)
       .append(sql` AND state = 'failed' AND intake_source_retired_at IS NULL AND `)
       .append(COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE)
-      .append(sql` RETURNING id, copyright_notice_id`),
+      .append(projectCopyrightStaffEmailQueueDeliverySql())
+      .append(sql` SELECT id, copyright_notice_id FROM changed_deliveries`),
   )
   const intent = rows[0]
   if (!intent) return null

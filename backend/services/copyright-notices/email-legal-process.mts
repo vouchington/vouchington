@@ -6,6 +6,7 @@ import sql from 'sql-template-strings'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import { assertNoInitialIntakeThreadBarrier } from './email-rejection.mts'
+import { closeCopyrightStaffEmailQueueReviewSql } from './staff-email-queue-writes.mts'
 
 const COPYRIGHT_EMAIL_LEGAL_PROCESS_REASON_MAX_LENGTH = 1_000
 
@@ -65,11 +66,16 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
       ${rationaleCiphertext}
     )
   `)
-  await transaction(sql`/* recordCopyrightEmailIntakeLegalProcess:currentDecision */
+  await transaction(
+    sql`/* recordCopyrightEmailIntakeLegalProcess:currentDecision */
+    WITH changed_intakes AS (
     UPDATE copyright_notice_email_intake_receipts SET
       review_decision = 'legal_process', reviewed_at = CURRENT_TIMESTAMP,
       reviewed_by_id = ${input.currentUser.id},
       review_rationale_ciphertext = ${rationaleCiphertext}
-    WHERE id = ${input.intakeId}`)
+    WHERE id = ${input.intakeId}
+    RETURNING id
+    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+  )
   await transaction.commit()
 }

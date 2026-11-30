@@ -1,3 +1,4 @@
+import { beginTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { encryptSecret } from '@modules/token-secrets'
 import assert from 'http-assert'
@@ -137,4 +138,22 @@ export async function insertCopyrightDeliveryRecipients(
     ORDER BY recipient.intent_id ASC NULLS LAST
     ON CONFLICT (copyright_notice_delivery_work_item_id) DO NOTHING
   `)
+}
+
+export async function insertCopyrightDeliveryRecipient(
+  recipientEmail: string | undefined,
+  intentId: string,
+  transaction: TransactionQuery,
+): Promise<void> {
+  if (!recipientEmail) return
+  await insertCopyrightDeliveryRecipients([{ recipientEmail, intentId }], transaction)
+}
+
+export async function recordCopyrightDeliveryRecipient(input: {
+  intentId: string
+  recipientEmail: string
+}): Promise<void> {
+  await using transaction = await beginTransaction()
+  await insertCopyrightDeliveryRecipient(input.recipientEmail, input.intentId, transaction)
+  await transaction.commit()
 }

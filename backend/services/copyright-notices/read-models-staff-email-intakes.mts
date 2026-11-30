@@ -51,10 +51,11 @@ export async function searchCopyrightStaffEmailIntakes(
   }
   if (options.intakeIds?.length === 0) return { intakes: [], hasNextPage: false, endCursor: null }
   const maxGraphRows = await getCopyrightEmailThreadGraphMaxRows()
+  const inspectedRowCap = getCopyrightStaffEmailQueueInspectedRowCap()
   const { query, afterParameterOffset } = buildCopyrightStaffEmailIntakeQueueQuery({
     ...options,
     maxGraphRows,
-    inspectedRowCap: getCopyrightStaffEmailQueueInspectedRowCap(),
+    inspectedRowCap,
   })
   const identity = Symbol('searchCopyrightStaffEmailIntakes')
   const scope = sharedDbIdsScope(options.intakeIds)
@@ -87,8 +88,6 @@ export async function searchCopyrightStaffEmailIntakes(
     has_duplicate_message_id: boolean
     has_ancestor_notice_conflict: boolean
     has_reply_reference: boolean
-    matches_filters: boolean
-    reached_scan_cap: boolean
   }>(query)
   await transaction.commit()
   observeSharedDbScope('searchCopyrightStaffEmailIntakes', scope, {
@@ -97,19 +96,12 @@ export async function searchCopyrightStaffEmailIntakes(
     rowCount: rows.length,
     first: rows[0] ? { id: rows[0].id, timestamp: rows[0].cursor_received_at } : undefined,
   })
-  const matches = rows.filter(row => row.matches_filters)
-  const tail = rows.at(-1)
-  // Keep the matching lookahead reachable. Otherwise continue past the last inspected row.
-  // Hitting the cap at the last intake still reports has_next_page, even on an empty page.
-  // One more request confirms the end with an empty terminal page.
+  const page = rows.slice(0, options.limit)
+  // A configured cap at or below the page size can stop the walk before its lookahead.
   const continuation =
-    matches.length > options.limit
-      ? matches[options.limit - 1]
-      : tail?.reached_scan_cap
-        ? tail
-        : undefined
+    rows.length > options.limit || rows.length === inspectedRowCap ? page.at(-1) : undefined
   return {
-    intakes: matches.slice(0, options.limit).map(row => ({
+    intakes: page.map(row => ({
       id: row.id,
       received_at: row.received_at,
       parse_status: row.parse_status,

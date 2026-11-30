@@ -4,21 +4,24 @@ import { v7 as uuidv7 } from 'uuid'
 import { seedUser } from '../run-support.mts'
 
 const BACKGROUND_ROWS = 6000
+const REVIEWED_HISTORY_ROWS = 10_000
 const CHUNK_SIZE = 1000
 export const STAFF_EMAIL_QUEUE_RECEIVED_AT = '2000-01-01T00:00:00.123456Z'
-export const STAFF_EMAIL_QUEUE_BACKGROUND_RECEIVED_AT = '2001-01-01T00:00:00.000000Z'
+const BACKGROUND_RECEIVED_AT = '2001-01-01T00:00:00.000000Z'
 
 export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
   const foregroundIds = Array.from({ length: eligibleCount * 2 }, () => uuidv7()).toSorted()
   const eligibleIds = foregroundIds.filter((_, index) => index % 2 === 0)
   const backgroundIds = Array.from({ length: BACKGROUND_ROWS }, () => uuidv7()).toSorted()
-  const ids = [...foregroundIds, ...backgroundIds]
+  const historyIds = Array.from({ length: REVIEWED_HISTORY_ROWS }, () => uuidv7())
+  const queueIds = [...foregroundIds, ...backgroundIds]
+  const ids = [...queueIds, ...historyIds]
   const tokenId = uuidv7()
   const [ancestorId, replyId] = eligibleIds
-  const reviewedIds = []
+  const reviewedIds = [...historyIds]
   const erasedIds = []
   const withoutPointerIds = []
-  for (const [index, id] of ids.entries()) {
+  for (const [index, id] of queueIds.entries()) {
     if (index < foregroundIds.length && index % 2 === 0) continue
     const group = Math.floor(index / 2) % 3
     if (group === 0) reviewedIds.push(id)
@@ -53,7 +56,9 @@ export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
         (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_media_type_id,
          raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
       SELECT receipt.id, receipt.amazon_ses_message_id,
-        CASE WHEN receipt.id = ANY($2::uuid[]) THEN $3::timestamptz ELSE $5::timestamptz END,
+        CASE WHEN receipt.id = ANY($2::uuid[]) THEN $3::timestamptz
+          WHEN receipt.id = ANY($5::uuid[]) THEN '1999-01-01T00:00:00Z'::timestamptz
+          ELSE $6::timestamptz END,
         object.id, receipt.raw_sha256, $4::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass'
       FROM copyright_notice_email_intake_receipts receipt
       JOIN copyright_notice_storage_objects object ON object.storage_key = receipt.amazon_ses_message_id
@@ -63,7 +68,8 @@ export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
         foregroundIds,
         STAFF_EMAIL_QUEUE_RECEIVED_AT,
         mediaTypeId,
-        STAFF_EMAIL_QUEUE_BACKGROUND_RECEIVED_AT,
+        historyIds,
+        BACKGROUND_RECEIVED_AT,
       ],
     )
   }
@@ -115,7 +121,6 @@ export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
 
   return {
     eligibleIds,
-    backgroundIds,
     replyId,
     seededRows: ids.length,
     cleanup: async () => {

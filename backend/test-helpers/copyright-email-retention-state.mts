@@ -1,5 +1,6 @@
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { projectCopyrightStaffEmailQueueFixtures } from './copyright-staff-email-queue-projection.mts'
 
 export async function readCopyrightEmailReceiptErasedAt(intakeId: string): Promise<Date | null> {
   const { rows } = await read<{ erased_at: Date | null }>(sql`
@@ -63,5 +64,6 @@ export async function commitCopyrightEmailReceiptErasureMarker(intakeId: string)
     UPDATE copyright_notice_email_intake_receipts
     SET erased_at = COALESCE(erased_at, CURRENT_TIMESTAMP) WHERE id = ${intakeId}`)
   if (rowCount !== 1) throw new Error('Expected exactly one owned copyright email receipt')
+  await projectCopyrightStaffEmailQueueFixtures([intakeId], transaction)
   await transaction.commit()
 }

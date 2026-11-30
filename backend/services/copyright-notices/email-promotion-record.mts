@@ -10,6 +10,7 @@ import { linkPendingCopyrightEmailRepliesInTransaction } from './email-thread-li
 import type { CopyrightEmailThreadGraph } from './email-thread-graph.mts'
 import type { CopyrightEmailIntake } from './email-intakes.mts'
 import { copyrightPromotionText, copyrightReceiptText } from './statement-of-reasons-wording.mts'
+import { closeCopyrightStaffEmailQueueReviewSql } from './staff-email-queue-writes.mts'
 
 export function buildEmailNotice(
   input: PromoteCopyrightEmailIntakeInput,
@@ -70,13 +71,17 @@ export async function recordEmailPromotion(
   // ast-grep-ignore: no-three-sequential-awaits -- write the receipt before the review's shared receipt guard, then add evidence only after the legal decision is recorded
   const { rows: decisions } = await transaction<{
     id: string
-  }>(sql`/* promoteCopyrightEmailIntake:currentDecision */
+  }>(
+    sql`/* promoteCopyrightEmailIntake:currentDecision */
+    WITH changed_intakes AS (
     UPDATE copyright_notice_email_intake_receipts SET
       review_decision = 'approved', reviewed_at = CURRENT_TIMESTAMP,
       reviewed_by_id = ${input.currentUser.id},
       review_rationale_ciphertext = ${rationaleCiphertext}
     WHERE id = ${intake.id} AND review_decision IS NULL AND erased_at IS NULL
-    RETURNING id`)
+    RETURNING id
+    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+  )
   assert(decisions[0], 409, 'Copyright email intake was decided concurrently')
   await transaction(sql`/* promoteCopyrightEmailIntake:review */
     INSERT INTO copyright_notice_email_intake_reviews (

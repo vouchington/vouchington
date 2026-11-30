@@ -42,23 +42,6 @@ describe('CopyrightEmailReview empty state', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 
-  it('loads the next page from an empty first page without showing the empty state', async () => {
-    intakesClient.listCopyrightEmailIntakes.mockResolvedValueOnce(makeQueuePage([makeQueueItem()]))
-    render(
-      <CopyrightEmailReview
-        data={makeQueuePage([], { has_next_page: true, end_cursor: 'inspected-intake' })}
-      />,
-    )
-
-    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
-
-    await waitFor(() => expect(getCopyrightEmailQueueButton(intakeId)).toBeInTheDocument())
-    expect(intakesClient.listCopyrightEmailIntakes).toHaveBeenCalledWith({
-      after: 'inspected-intake',
-    })
-  })
-
   it('keeps the review result visible after the last queued email is cleared', async () => {
     intakesClient.listCopyrightEmailIntakes.mockResolvedValue(makeQueuePage([]))
     intakesClient.getCopyrightEmailIntake.mockResolvedValue({

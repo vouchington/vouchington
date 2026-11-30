@@ -121,6 +121,7 @@ export async function createCopyrightEmailIntake(input: {
   const rawMediaTypeId = await upsertMediaTypes(input.rawMimeType, { query: transaction })
   const { sesVerdicts } = input
   const { rows } = await transaction<CopyrightEmailIntake>(sql`/* createCopyrightEmailIntake */
+    WITH admitted AS (
     INSERT INTO copyright_notice_email_intakes (
       id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_media_type_id, raw_byte_size,
       spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict
@@ -130,9 +131,18 @@ export async function createCopyrightEmailIntake(input: {
       ${sesVerdicts.spf}, ${sesVerdicts.dkim}, ${sesVerdicts.dmarc}, ${sesVerdicts.spam},
       ${sesVerdicts.virus}
     )
-    RETURNING id, amazon_ses_message_id, received_at, ${input.rawStorageKey}::text AS raw_storage_key,
-      raw_storage_object_id, raw_sha256, raw_media_type_id,
-      (SELECT mime_type FROM media_types WHERE id = raw_media_type_id) AS raw_mime_type, raw_byte_size
+    RETURNING id, amazon_ses_message_id, received_at, raw_storage_object_id,
+      raw_sha256, raw_media_type_id, raw_byte_size
+    ), queued AS (
+      INSERT INTO copyright_notice_email_intake_queue_states (id, received_at, is_visible, is_awaiting_review)
+      SELECT id, received_at, true, true FROM admitted
+    )
+    SELECT admitted.id, admitted.amazon_ses_message_id, admitted.received_at,
+      ${input.rawStorageKey}::text AS raw_storage_key, admitted.raw_storage_object_id,
+      admitted.raw_sha256, admitted.raw_media_type_id, media.mime_type AS raw_mime_type,
+      admitted.raw_byte_size
+    FROM admitted
+    JOIN media_types media ON media.id = admitted.raw_media_type_id
   `)
   await transaction.commit()
   return { intake: rows[0]!, isNew: true }

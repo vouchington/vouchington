@@ -16,6 +16,7 @@ import {
 import { createUnparsedCopyrightEmailIntake } from './copyright-email-intake-fixtures.mts'
 import { createCopyrightNoticeForManualAssociation } from './copyright-email-manual-association.mts'
 import { insertTestBareCopyrightTarget } from './copyright-bare-target.mts'
+import { projectCopyrightStaffEmailQueueFixtures } from './copyright-staff-email-queue-projection.mts'
 
 /** Commit owned parse and reference facts before exercising a later writer. */
 export async function createCommittedCopyrightEmailIntake({
@@ -103,6 +104,7 @@ export async function approveCommittedCopyrightEmailRoot(
     INSERT INTO copyright_notice_email_intake_notice_links (
       copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
     ) VALUES (${root.id}, ${noticeId}, 'initial', NULL)`)
+  await projectCopyrightStaffEmailQueueFixtures([root.id], transaction)
   await transaction.commit()
   return noticeId
 }
@@ -132,6 +134,7 @@ export async function attachApprovedCopyrightEmailRootToNotice(
     INSERT INTO copyright_notice_email_intake_notice_links (
       copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
     ) VALUES (${root.id}, ${noticeId}, 'initial', NULL)`)
+  await projectCopyrightStaffEmailQueueFixtures([root.id], transaction)
   await transaction.commit()
   return { intakeId: root.id }
 }

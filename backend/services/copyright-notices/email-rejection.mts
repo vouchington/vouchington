@@ -8,6 +8,7 @@ import sql from 'sql-template-strings'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
+import { closeCopyrightStaffEmailQueueReviewSql } from './staff-email-queue-writes.mts'
 import { createCopyrightEmailIntakeResponseInTransaction } from './email-intake-reply.mts'
 import {
   assertEmailReviewSource,
@@ -137,12 +138,17 @@ export async function rejectCopyrightEmailIntake(input: {
     )
   `),
     () =>
-      transaction(sql`/* rejectCopyrightEmailIntake:currentDecision */
+      transaction(
+        sql`/* rejectCopyrightEmailIntake:currentDecision */
+    WITH changed_intakes AS (
     UPDATE copyright_notice_email_intake_receipts SET
       review_decision = 'rejected', reviewed_at = CURRENT_TIMESTAMP,
       reviewed_by_id = ${input.currentUser.id},
       review_rationale_ciphertext = ${rationaleCiphertext}
-    WHERE id = ${input.intakeId}`),
+    WHERE id = ${input.intakeId}
+    RETURNING id
+    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+      ),
   ])
   const recipientEmail = parsedSender ?? replyEmail
   const response = recipientEmail

@@ -69,7 +69,7 @@ describe('searchCopyrightStaffEmailIntakes', () => {
     expect(nextPage.hasNextPage).toBe(false)
   })
 
-  it('continues from the last inspected intake across empty and short pages', async () => {
+  it('skips reviewed history and continues after each capped page', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const anchor = Date.now()
     const at = (offset: number) => new Date(anchor + offset)
@@ -89,28 +89,26 @@ describe('searchCopyrightStaffEmailIntakes', () => {
     )
     await copyrightConfig.waitForInitialization()
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(copyrightConfig, { staffEmailQueueInspectedRowCap: 2 }),
+      overrideDynamicConfigFieldsForTest(copyrightConfig, { staffEmailQueueInspectedRowCap: 1 }),
     )
     const options = { limit: 3, intakeIds: intakes.map(intake => intake.id) }
     const cursorAt = (index: number) => ({
       id: intakes[index]!.id,
       timestamp: at(index).toISOString().replace(/Z$/, '000Z'),
     })
-    const empty = await searchCopyrightStaffEmailIntakes(moderator, options)
-    expect(empty).toEqual({ intakes: [], hasNextPage: true, endCursor: cursorAt(1) })
-    const short = await searchCopyrightStaffEmailIntakes(moderator, {
+    const first = await searchCopyrightStaffEmailIntakes(moderator, options)
+    expect(first.intakes.map(intake => intake.id)).toEqual([intakes[2]!.id])
+    expect(first.hasNextPage).toBe(true)
+    expect(first.endCursor).toEqual(cursorAt(2))
+    const next = await searchCopyrightStaffEmailIntakes(moderator, {
       ...options,
-      after: empty.endCursor!,
+      after: first.endCursor!,
     })
-    expect(short.intakes.map(intake => intake.id)).toEqual([intakes[2]!.id])
-    expect(short.hasNextPage).toBe(true)
-    expect(short.endCursor).toEqual(cursorAt(3))
-    const last = await searchCopyrightStaffEmailIntakes(moderator, {
-      ...options,
-      after: short.endCursor!,
-    })
-    expect(last.intakes.map(intake => intake.id)).toEqual([intakes[4]!.id])
-    expect(last.hasNextPage).toBe(false)
-    expect(last.endCursor).toBeNull()
+    expect(next.intakes.map(intake => intake.id)).toEqual([intakes[4]!.id])
+    expect(next.hasNextPage).toBe(true)
+    expect(next.endCursor).toEqual(cursorAt(4))
+    await expect(
+      searchCopyrightStaffEmailIntakes(moderator, { ...options, after: next.endCursor! }),
+    ).resolves.toEqual({ intakes: [], hasNextPage: false, endCursor: null })
   })
 })
