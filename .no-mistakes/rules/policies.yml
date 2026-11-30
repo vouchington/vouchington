@@ -2460,24 +2460,97 @@
       share-lock-then-write: fail
       redundant-prelock: advise
 
-# Start with complete service subtrees. Unresolved executor SQL elsewhere prevents a
-# repository-wide baseline on the pinned analyzer (vouchington/vouchington#6691).
-- name: inventory PostgreSQL locks in analyzable service subtrees
+# Use complete service subtrees where possible and individual modules in mixed subtrees.
+# The installed analyzer cannot resolve the remaining executor SQL (vouchington/vouchington#6691).
+- name: inventory PostgreSQL locks in analyzable services
   rule: postgres-lock-inventory
   scope: repository
   severity: error
   include:
+    - backend/services/bluesky-accounts/native-user-state.mts
     - backend/services/bluesky-follows/**/*.{ts,mts,js,sql}
+    - backend/services/classifier-runs/run-supersession.mts
     - backend/services/communities/bans/**/*.{ts,mts,js,sql}
+    - backend/services/contribution-gating/admission-reservation-maintenance.mts
+    - backend/services/copyright-notices/action-delivery-generation.mts
+    - backend/services/copyright-notices/action-delivery-placement-locking.mts
+    - backend/services/copyright-notices/last-legal-activity.mts
+    - backend/services/copyright-notices/operational-retention-guest-capabilities.mts
+    - backend/services/copyright-notices/retention-case-purge-email-links.mts
+    - backend/services/copyright-notices/retention-case-purge-evidence.mts
+    - backend/services/copyright-notices/retention-case-purge-phases.mts
+    - backend/services/copyright-notices/retention-case-purge-pointers.mts
+    - backend/services/copyright-notices/retention-erasure-preservation.mts
+    - backend/services/copyright-notices/storage-objects.mts
+    - backend/services/crawls/cleanup.mts
     - backend/services/curated-aside-items/**/*.{ts,mts,js,sql}
+    - backend/services/data-retention/archive-user-owned-communities.mts
+    - backend/services/data-retention/cleanup-agent-moderation-hash-work.mts
+    - backend/services/data-retention/cleanup-deleted-conversations.mts
+    - backend/services/data-retention/cleanup-hostname-block-references.mts
+    - backend/services/data-retention/cleanup-moderation-candidates.mts
+    - backend/services/data-retention/cleanup-post-moderation-ledger-candidates.mts
+    - backend/services/data-retention/cleanup-post-moderation-ledger-hash-work.mts
+    - backend/services/data-retention/cleanup-vote-ballot-cursor.mts
+    - backend/services/data-retention/terminate-retained-membership-grants.mts
+    - backend/services/entity-relations/assert-publisher-type-relation.mts
+    - backend/services/follower-distributions/process-state.mts
+    - backend/services/hostname-blocking/cleanup-operation-ancestor.mts
+    - backend/services/hostname-blocking/lock-subdomain-candidate-page.mts
+    - backend/services/identity-verification/event-session-terminal.mts
+    - backend/services/identity-verification/start.mts
+    - backend/services/media-delivery-safety/delivery-lock.mts
+    - backend/services/media-delivery-safety/delivery-registry-acknowledgement.mts
+    - backend/services/media-delivery-safety/delivery-registry-claims.mts
+    - backend/services/media-delivery-safety/delivery-registry-reconciliation.mts
+    - backend/services/media-delivery-safety/delivery-registry-recovery-scan.mts
+    - backend/services/memberships/apple/notification-context.mts
+    - backend/services/memberships/apple/process-verification-context.mts
+    - backend/services/memberships/apple/process-verification-finalize.mts
+    - backend/services/memberships/google/verification-context.mts
+    - backend/services/memberships/ineligible-stripe-purchase-reversal/won-dispute-recovery-operations.mts
+    - backend/services/memberships/operation-execution-work.mts
     - backend/services/memberships/pause-collection/**/*.{ts,mts,js,sql}
+    - backend/services/memberships/provider-source.mts
+    - backend/services/memberships/refund-reconciliation/dispatcher.mts
+    - backend/services/mfa/account-change.mts
+    - backend/services/moderation-appeals/create-appeal-draft.mts
     - backend/services/notifications-push/**/*.{ts,mts,js,sql}
+    - backend/services/oauth/authorization-completion-persistence.mts
+    - backend/services/post-clearance/reset-if-content-current.mts
+    - backend/services/post-publication/capture-author-deletion-batch.mts
+    - backend/services/post-publication/identity-bridges.mts
+    - backend/services/posts/delegated-write-locks.mts
+    - backend/services/posts/image-placement-retire.mts
+    - backend/services/posts/image-publication-state.mts
+    - backend/services/posts/update.mts
+    - backend/services/report-integrity/revoke-penalty.mts
+    - backend/services/review-disputes/create-dispute-draft.mts
+    - backend/services/review-disputes/update-dispute-draft.mts
+    - backend/services/rss-feed-items/categories-chunks.mts
+    - backend/services/rss-feeds/hard-delete-child-rows.mts
+    - backend/services/rss-feeds/update-current-user.mts
     - backend/services/stripe/membership-provider-facts/**/*.{ts,mts,js,sql}
+    - backend/services/stripe/recovery.mts
+    - backend/services/topic-recommendations/get-locked-topic-recommendation-approval.mts
+    - backend/services/topics/aliases.mts
+    - backend/services/topics/link-topic-alias.mts
+    - backend/services/topics/merge-preflight.mts
+    - backend/services/topics/merge-topic-votes-page.mts
+    - backend/services/topics/unlink-topic-alias-category-phase.mts
+    - backend/services/urls-domains-blacklist-sync/membership-version.mts
+    - backend/services/urls-domains-blacklist-sync/sync-db-domain-diff.mts
+    - backend/services/user-deletions/active-user-mutation-lock.mts
+    - backend/services/user-deletions/lifecycle.mts
+    - backend/services/user-referral-program-links/children.mts
+    - backend/services/users/delete-row-locks.mts
+    - backend/services/vote-weight/admin-set.mts
   exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
   options:
     importSpecifier: '@data-stores/psql'
     executorFactoryNames: [beginTransaction, beginBoundedTransaction]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+    extraExecutorNames: [readPool, writePool]
     sqlInclude: ['backend/services/**/*.sql']
 
 - name: counter columns have nonnegative checks

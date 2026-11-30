@@ -27,7 +27,7 @@ COMMENT ON COLUMN copyright_restriction_administrator_lifts.created_at IS 'Creat
 
 
 ALTER TABLE copyright_notice_appeal_recommendations
-  -- squawk-ignore disallowed-unique-constraint, constraint-missing-not-valid -- Copyright intake is activation-gated and this stacked table is empty at deployment.
+  -- squawk-ignore disallowed-unique-constraint -- Copyright intake is activation-gated and this stacked table is empty at deployment.
   ADD CONSTRAINT copyright_appeal_recommendations_id_submission_unique
   UNIQUE (id, copyright_notice_submission_id);
 

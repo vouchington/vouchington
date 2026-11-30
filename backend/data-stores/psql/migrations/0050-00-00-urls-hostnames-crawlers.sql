@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS url_hostnames (
   CHECK (hostname = TRIM(hostname)),
   publicly_introduced_at TIMESTAMPTZ,
 
-  is_blocked BOOLEAN NOT NULL DEFAULT FALSE, -- moderation-history-guard-allow: trigger-maintained from url_hostname_blocks
+  is_blocked BOOLEAN NOT NULL DEFAULT FALSE, -- Trigger-maintained from url_hostname_blocks.
   is_crawlable BOOLEAN NOT NULL DEFAULT TRUE, -- whether this hostname is crawlable, e.g. Reddit is not crawlable
   is_emailable BOOLEAN, -- whether we can send emails to this hostname.
   should_follow_link_rel BOOLEAN, -- whether this hostname is a link rel=nofollow on the site. Only set this to true for trusted sites.
