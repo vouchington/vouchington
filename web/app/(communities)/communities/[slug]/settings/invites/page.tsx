@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params
   const data = await getCommunity(slug)
   if (!data) return {}
-  return createNoIndexMetadata(`Invites — ${data.community.name}`)
+  return createNoIndexMetadata(`Invites: ${data.community.name}`)
 }
 
 export default async function CommunityInvitesPage({ params }: PageProps) {

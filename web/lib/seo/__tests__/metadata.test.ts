@@ -6,7 +6,7 @@ const GENERIC_OG_PARAMS = {
   eyebrow: 'Community Intelligence',
   title: 'Voucha',
   description:
-    'Voucha is a social trust network — news, reviews, and recommendations from the people and sources you actually trust.',
+    'Voucha is a social trust network. News, reviews, and recommendations from the people and sources you trust.',
   domainLabel: 'voucha.ai',
 }
 

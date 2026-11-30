@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!config) return {}
   const data = await getCommunity(slug)
   if (!data) return {}
-  return createNoIndexMetadata(`${config.label} — ${data.community.name} List`)
+  return createNoIndexMetadata(`${config.label}: ${data.community.name} List`)
 }
 
 export default async function CommunityListItemTypePage({ params }: PageProps) {

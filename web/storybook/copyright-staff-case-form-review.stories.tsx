@@ -74,7 +74,7 @@ export const ReviewedApproved: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByRole('heading', { name: 'Form review recorded' })).toBeVisible()
-    await expect(canvas.getByRole('region', { name: 'AI guidance — not a decision' })).toBeVisible()
+    await expect(canvas.getByRole('region', { name: 'AI guidance, not a decision' })).toBeVisible()
     await expect(canvas.queryByRole('button', { name: 'Approve intake' })).toBeNull()
   },
 }

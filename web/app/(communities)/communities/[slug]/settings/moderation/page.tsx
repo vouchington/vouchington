@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const [currentUser, data] = await Promise.all([getCurrentUser(), getCommunity(slug)])
   // The page 404s for everyone else; their tab title must not name the staff route.
   if (!currentUser || !data || !canViewCommunityModeration(currentUser, data.membership)) return {}
-  return createNoIndexMetadata(`Moderation — ${data.community.name}`)
+  return createNoIndexMetadata(`Moderation: ${data.community.name}`)
 }
 
 function canViewCommunityModeration(

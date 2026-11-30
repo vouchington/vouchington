@@ -182,7 +182,7 @@ describe('generateMetadata (communities modmail thread)', () => {
     const result = await generateMetadata({
       params: Promise.resolve({ slug: 'test-community', threadId: 't1' }),
     })
-    expect(result).toEqual({ title: 'Modmail Thread — Test Community' })
+    expect(result).toEqual({ title: 'Modmail Thread: Test Community' })
   })
 
   it('returns empty metadata when community is not found', async () => {

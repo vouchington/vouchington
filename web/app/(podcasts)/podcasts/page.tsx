@@ -6,7 +6,7 @@ import { BrowseFeedPage } from '@/components/sources/browse-feed-page'
 export const metadata = createPageMetadata({
   title: 'Podcasts',
   description:
-    'Browse podcast shows on Voucha — discover and listen to episodes across every category.',
+    'Browse podcast shows on Voucha. Discover and listen to episodes across every category.',
   path: '/podcasts',
 })
 

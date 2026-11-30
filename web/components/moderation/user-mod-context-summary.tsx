@@ -52,7 +52,6 @@ export function UserModContextSummary({ context }: UserModContextSummaryProps) {
           {t('extracted.moderation.userModContextSummary.suspended_e392a389')}
           {context.active_suspension.suspended_reason && (
             <span className='ml-1 font-normal text-muted-foreground'>
-              —{' '}
               {t('extracted.moderation.userModContextSummary.reason_c344c2f3', {
                 reason: context.active_suspension.suspended_reason,
               })}

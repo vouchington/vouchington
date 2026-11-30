@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params
   const data = await getCommunity(slug)
   if (!data) return {}
-  return createNoIndexMetadata(`Mod Log — ${data.community.name}`)
+  return createNoIndexMetadata(`Mod Log: ${data.community.name}`)
 }
 
 export default async function CommunityModlogPage({ params }: PageProps) {
