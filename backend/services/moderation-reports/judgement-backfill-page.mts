@@ -53,11 +53,9 @@ export async function listMissingReportJudgementPage(
   after: string | null,
   before: string,
   batchSize: number,
-  remainingTargets: number,
 ): Promise<{ entities: Entity[]; nextTargetId: string | null }> {
-  const limit = Math.min(batchSize, remainingTargets)
   const hardBatchSize = moderationReportsWorkMaxValues.backfill_batch_size
-  const hardRunSize = hardBatchSize * moderationReportsWorkMaxValues.backfill_max_batches_per_run
+  const limit = Math.min(batchSize, hardBatchSize)
   const foreignKey = reportEntityFkColumn(kind)
   const target = targetReads[kind]
   const statement = sql`/* listMissingReportJudgementPage */
@@ -71,7 +69,7 @@ export async function listMissingReportJudgementPage(
     .append(sql`COALESCE(${after}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)`)
     .append(` AND c.${foreignKey} < `)
     .append(sql`${before}::uuid ORDER BY target_id
-      LIMIT LEAST(${batchSize}::int, ${hardBatchSize}::int, ${remainingTargets}::int, ${hardRunSize}::int) + 1
+      LIMIT LEAST(${batchSize}::int, ${hardBatchSize}::int)
     ) c
     LEFT JOIN LATERAL (`)
     .append(`SELECT ${target.entityType} AS entity_type FROM ${target.from} t
@@ -84,9 +82,8 @@ export async function listMissingReportJudgementPage(
     ) existing ON TRUE
     ORDER BY c.target_id`)
   const { rows } = await read<PageRow>(statement)
-  const page = rows.slice(0, limit)
   return {
-    entities: page.flatMap(row =>
+    entities: rows.flatMap(row =>
       row.entity_type && row.triggering_report_id
         ? [
             {
@@ -97,6 +94,7 @@ export async function listMissingReportJudgementPage(
           ]
         : [],
     ),
-    nextTargetId: rows.length > limit ? page.at(-1)!.target_id : null,
+    // A full page continues from its last inspected target.
+    nextTargetId: rows.length === limit ? (rows.at(-1)?.target_id ?? null) : null,
   }
 }

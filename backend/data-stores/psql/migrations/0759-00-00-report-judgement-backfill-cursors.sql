@@ -3,12 +3,13 @@ CREATE TYPE report_judgement_backfill_targets AS ENUM ('post', 'user', 'url_host
 COMMENT ON TYPE report_judgement_backfill_targets IS 'Target kinds in the report judgement backfill traversal order.';
 
 CREATE TABLE IF NOT EXISTS report_judgement_backfill_cursors (
-  is_singleton BOOLEAN PRIMARY KEY DEFAULT TRUE,
+  is_singleton BOOLEAN NOT NULL DEFAULT TRUE,
   target_kind report_judgement_backfill_targets NOT NULL DEFAULT 'post',
   cursor_target_id UUID,
   sweep_upper_bound_id UUID,
   is_sweep_complete BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT report_judgement_backfill_cursors_pkey PRIMARY KEY (is_singleton),
   CONSTRAINT report_judgement_backfill_cursors_singleton CHECK (is_singleton),
   CONSTRAINT report_judgement_backfill_cursors_progress CHECK (
     (is_sweep_complete AND target_kind = 'post' AND cursor_target_id IS NULL)

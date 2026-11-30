@@ -16,9 +16,8 @@ async function readTarget(kind: 'post' | 'user', targetId: string) {
     const hex = value.toString(16).padStart(32, '0')
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
   }
-  return (
-    await listMissingReportJudgementPage(kind, bound(signedId - 1n), bound(signedId + 1n), 1, 1)
-  ).entities
+  return (await listMissingReportJudgementPage(kind, bound(signedId - 1n), bound(signedId + 1n), 1))
+    .entities
 }
 
 describe('listMissingReportJudgementPage', () => {

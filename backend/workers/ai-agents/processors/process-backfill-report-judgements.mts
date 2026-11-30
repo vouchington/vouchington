@@ -24,48 +24,11 @@ function nextCheckpoint(
   }
 }
 
-type BackfillRunResult = { enqueued: number; hasMore: boolean }
-
-async function enqueueJudgementBackfillPage(
-  cursor: JudgementBackfillCursor,
-  before: string,
-  batchSize: number,
-  remainingTargets: number,
-) {
-  const page = await listMissingReportJudgementPage(
-    cursor.target_kind,
-    cursor.cursor_target_id,
-    before,
-    batchSize,
-    remainingTargets,
-  )
-  if (page.entities.length > 0) await enqueueBulkReportJudgements(page.entities)
-  return { nextTargetId: page.nextTargetId, enqueued: page.entities.length }
-}
-
-async function backfillRemainingBatches(
-  cursor: JudgementBackfillCursor,
-  before: string,
-  batchSize: number,
-  remainingBatches: number,
-): Promise<BackfillRunResult> {
-  const { enqueued, nextTargetId } = await enqueueJudgementBackfillPage(
-    cursor,
-    before,
-    batchSize,
-    batchSize * remainingBatches,
-  )
-  const next = nextCheckpoint(cursor, nextTargetId, before)
-  if (!(await advanceJudgementBackfillCursor(cursor, next))) return { enqueued, hasMore: true }
-  if (next.is_sweep_complete) return { enqueued, hasMore: false }
-  if (remainingBatches === 1) return { enqueued, hasMore: true }
-
-  const rest = await backfillRemainingBatches(next, before, batchSize, remainingBatches - 1)
-  return { enqueued: enqueued + rest.enqueued, hasMore: rest.hasMore }
-}
-
-export async function processBackfillReportJudgements(): Promise<BackfillRunResult> {
-  const cursor = await readJudgementBackfillCursor()
+export async function processBackfillReportJudgements(): Promise<{
+  enqueued: number
+  hasMore: boolean
+}> {
+  let cursor = await readJudgementBackfillCursor()
   const before = cursor.is_sweep_complete
     ? getMinUuidv7ForDate(new Date())
     : cursor.sweep_upper_bound_id!
@@ -77,10 +40,27 @@ export async function processBackfillReportJudgements(): Promise<BackfillRunResu
   ) {
     return { enqueued: 0, hasMore: false }
   }
-  return backfillRemainingBatches(
-    cursor,
-    before,
-    getModerationReportsWorkLimit('backfill_batch_size'),
-    getModerationReportsWorkLimit('backfill_max_batches_per_run'),
-  )
+  const batchSize = getModerationReportsWorkLimit('backfill_batch_size')
+  const maxBatches = getModerationReportsWorkLimit('backfill_max_batches_per_run')
+  let enqueued = 0
+  for (let batch = 0; batch < maxBatches; batch++) {
+    // oxlint-disable-next-line no-await-in-loop -- each batch starts from the saved checkpoint.
+    const page = await listMissingReportJudgementPage(
+      cursor.target_kind,
+      cursor.cursor_target_id,
+      before,
+      batchSize,
+    )
+    if (page.entities.length > 0) {
+      // oxlint-disable-next-line no-await-in-loop -- admission must succeed before progress is saved.
+      await enqueueBulkReportJudgements(page.entities)
+      enqueued += page.entities.length
+    }
+    const next = nextCheckpoint(cursor, page.nextTargetId, before)
+    // oxlint-disable-next-line no-await-in-loop -- a competing invocation can advance first.
+    if (!(await advanceJudgementBackfillCursor(cursor, next))) return { enqueued, hasMore: true }
+    if (next.is_sweep_complete) return { enqueued, hasMore: false }
+    cursor = next
+  }
+  return { enqueued, hasMore: true }
 }

@@ -68,27 +68,34 @@ async function seedJudgements(
   const ineligibleIds = Array.from({ length: 2 * DISPATCH }, (_, index) =>
     seedUuidAtTimestamp(now - 16 * 60000, index),
   )
+  // This domain runs independently. Older undispatched rows give the planner a
+  // realistic reason to use the partial index and its judgement ID bounds.
+  const olderIds = Array.from({ length: 20 * DISPATCH }, (_, index) =>
+    seedUuidAtTimestamp(now - 60 * 60000, index),
+  )
   const judgementTargets = [
     ...dispatchTargets,
     ...targetIds.slice(-EXCLUDED_DISPATCH_TARGETS, -1),
     ...ineligibleIds.map((_, index) => dispatchTargets[index % dispatchTargets.length]!),
+    ...olderIds.map((_, index) => dispatchTargets[index % dispatchTargets.length]!),
   ]
   await write(
     `/* seedJudgementMaintenanceJudgements */
     INSERT INTO moderation_report_judgements
       (id, reported_user_id, recommended_action, public_response, internal_response, model, dispatched_at, rerun_by_id)
     SELECT input.id, input.target, 'no_action', 'EXPLAIN', 'EXPLAIN', $3,
-      CASE WHEN input.n = $4 + 3 OR (input.n > $4 + 4 AND input.n % 2 = 0)
+       CASE WHEN input.n = $4 + 3 OR (input.n BETWEEN $4 + 5 AND $6 AND input.n % 2 = 0)
         THEN CURRENT_TIMESTAMP END,
-      CASE WHEN input.n = $4 + 4 OR (input.n > $4 + 4 AND input.n % 2 = 1)
+       CASE WHEN input.n = $4 + 4 OR (input.n BETWEEN $4 + 5 AND $6 AND input.n % 2 = 1)
         THEN $5::uuid END
     FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY input(id, target, n)`,
     [
-      [...dispatchIds, ...excludedIds, ...ineligibleIds],
+      [...dispatchIds, ...excludedIds, ...ineligibleIds, ...olderIds],
       judgementTargets,
       fixtureTag,
       dispatchIds.length,
       rerunById,
+      dispatchIds.length + excludedIds.length + ineligibleIds.length,
     ],
   )
   return dispatchIds
