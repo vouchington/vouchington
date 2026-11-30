@@ -13,7 +13,7 @@ import { PLAYWRIGHT_PODCAST_COVER_URL } from './test-helpers/playwright-image-ur
 const execFile = promisify(execFileCallback)
 
 let origin: string
-let server: http.Server
+let server: http.Server | undefined
 
 function request(path: string): Promise<{
   body: Buffer
@@ -39,13 +39,20 @@ function request(path: string): Promise<{
 }
 
 describe('Lambda dev server Playwright fixture', () => {
+  // The first import loads the whole image-resize graph (sharp, AWS SDK, Sentry init) under v8
+  // coverage: about 1.4s on a warm local machine, and the portability runner stalled past the 5s
+  // default (merge-group run 46378488419). Re-imports reuse that graph, so only this hook is slow.
+  // no-mistakes-timeout-reason: cold import of the real CLI graph under coverage, about 1.4s locally.
   beforeAll(async () => {
     ;({ server, origin } = await startLambdaDevServer())
-  })
+  }, 30_000)
 
   afterAll(async () => {
+    // A failed beforeAll leaves no server; closing nothing must not replace that failure.
+    const started = server
+    if (!started) return
     await new Promise<void>((resolve, reject) => {
-      server.close(error => {
+      started.close(error => {
         if (error) {
           reject(error)
           return

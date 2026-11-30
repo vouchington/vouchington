@@ -2,7 +2,20 @@ import http from 'node:http'
 import { vi } from 'vitest'
 import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
 
-export async function startLambdaDevServer(): Promise<{ server: http.Server; origin: string }> {
+type StartedLambdaDevServer = { server: http.Server; origin: string }
+
+// The spy lives on the shared http.Server prototype, so two overlapping calls would race for the
+// single mocked listen. Calls run one at a time; a caller that timed out still leaves its import
+// in flight, and the next call waits for it to restore its own spy first.
+let previousStart: Promise<unknown> = Promise.resolve()
+
+export function startLambdaDevServer(): Promise<StartedLambdaDevServer> {
+  const started = previousStart.then(startOwnedLambdaDevServer)
+  previousStart = started.catch(() => undefined)
+  return started
+}
+
+async function startOwnedLambdaDevServer(): Promise<StartedLambdaDevServer> {
   let server: http.Server | undefined
   // Import the actual CLI under Vitest coverage, deferring its bind to an owned loopback port.
   const listenSpy = vi.spyOn(http.Server.prototype, 'listen').mockImplementationOnce(function (
