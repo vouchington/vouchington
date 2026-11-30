@@ -59,6 +59,18 @@ jobs:
           path: playwright-timings
           key: playwright-timings-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: playwright-timings-
+      # TEMP: synthetic timings so this run exercises the file-list path. Revert before merge.
+      - name: TEMP seed synthetic Playwright timings
+        timeout-minutes: 1
+        run: |
+          mkdir -p playwright-timings
+          node -e "
+          const { globSync, writeFileSync } = require('node:fs');
+          const specs = globSync('playwright/tests/**/*.spec.mts').sort();
+          const seconds = Object.fromEntries(specs.map(f => [f, 3 + ([...f].reduce((a, c) => a + c.charCodeAt(0), 0) % 30)]));
+          writeFileSync('playwright-timings/timings.json', JSON.stringify({ generatedAt: new Date().toISOString(), seconds }));
+          console.log('seeded', specs.length, 'specs');
+          "
       - name: Compute Playwright shards
         id: shards
         timeout-minutes: 1
