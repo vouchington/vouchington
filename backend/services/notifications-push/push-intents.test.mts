@@ -5,18 +5,19 @@ import {
   createTestUserDirect,
   getTestNotificationPushIntent,
 } from '@voucha/test-helpers'
+import { INVALID_INPUT } from '@modules/on-error/error-codes'
 import { createFollowNotification } from '@services/notifications/create-follow-notification'
 import { listAvailableNotificationPushIntents } from './push-intent-recovery.mts'
 import { ensureNotificationPushIntents } from '@services/notifications'
 
 describe('listAvailableNotificationPushIntents', () => {
   it('rejects a non-positive or non-integer page size', async () => {
-    await expect(listAvailableNotificationPushIntents(0)).rejects.toThrow(
-      'Push intent limit must be positive',
-    )
-    await expect(listAvailableNotificationPushIntents(1.5)).rejects.toThrow(
-      'Push intent limit must be positive',
-    )
+    await expect(listAvailableNotificationPushIntents(0)).rejects.toMatchObject({
+      code: INVALID_INPUT,
+    })
+    await expect(listAvailableNotificationPushIntents(1.5)).rejects.toMatchObject({
+      code: INVALID_INPUT,
+    })
   })
 
   it('continues only owned pending intents past eligible earlier and later peers', async () => {
@@ -48,7 +49,8 @@ describe('listAvailableNotificationPushIntents', () => {
       after: beforeFirstPeer,
     })
     expect(firstPage.map(intent => intent.notification_id)).toEqual([ownedIds[0]])
-    const secondPage = await listAvailableNotificationPushIntents(1, {
+    // One scoped intent remains. Request two to exercise resuming from a short page.
+    const secondPage = await listAvailableNotificationPushIntents(2, {
       notificationIds: ownedIds,
       scanBefore,
       after: toCursor(firstPage[0]!),

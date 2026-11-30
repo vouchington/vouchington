@@ -1,6 +1,8 @@
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
+import { INVALID_INPUT } from '@modules/on-error/error-codes'
+import { notificationsWorkMaxValues } from '@services/notifications/work-limits'
 import { sharedDbCursorScope, sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 
 export type NotificationPushIntentRecoveryCursor = {
@@ -25,7 +27,9 @@ export async function listAvailableNotificationPushIntents(
   } = {},
 ): Promise<AvailableNotificationPushIntent[]> {
   if (!Number.isSafeInteger(limit) || limit < 1)
-    throw new TypeError('Push intent limit must be positive')
+    throw Object.assign(new TypeError('Push intent limit must be positive'), {
+      code: INVALID_INPUT,
+    })
   if (page.notificationIds?.length === 0) return []
   const cursor = page.after
   const cursorScope =
@@ -36,12 +40,8 @@ export async function listAvailableNotificationPushIntents(
     'listAvailableNotificationPushIntents',
     page.notificationIds ? sharedDbIdsScope(page.notificationIds) : cursorScope,
   )
-  const idScope = page.notificationIds ? [...page.notificationIds] : null
   const scanBefore = page.scanBefore ?? null
-  const afterUpdatedAt = page.after?.updatedAt ?? null
-  const afterUserId = page.after?.userId ?? null
-  const afterNotificationId = page.after?.notificationId ?? null
-  const { rows } = await write<AvailableNotificationPushIntent>(sql`
+  const query = sql`
     /* listAvailableNotificationPushIntents */
     WITH scan AS (
       SELECT COALESCE(${scanBefore}::timestamptz, CURRENT_TIMESTAMP) AS scan_before
@@ -51,16 +51,20 @@ export async function listAvailableNotificationPushIntents(
     FROM notification_push_intents intent
     CROSS JOIN scan
     WHERE intent.status = 'pending'
-      AND (${idScope}::uuid[] IS NULL OR intent.notification_id = ANY(${idScope}::uuid[]))
       AND (intent.lease_expires_at IS NULL OR intent.lease_expires_at <= CURRENT_TIMESTAMP)
       AND intent.updated_at <= scan.scan_before
-      AND (
-        ${afterUpdatedAt}::timestamptz IS NULL
-        OR (intent.updated_at, intent.user_id, intent.notification_id) >
-          (${afterUpdatedAt}::timestamptz, ${afterUserId}::uuid, ${afterNotificationId}::uuid)
-      )
+  `
+  if (page.notificationIds)
+    query.append(sql` AND intent.notification_id = ANY(${[...page.notificationIds]}::uuid[])`)
+  if (cursor)
+    query.append(sql`
+      AND (intent.updated_at, intent.user_id, intent.notification_id) >
+        (${cursor.updatedAt}::timestamptz, ${cursor.userId}::uuid, ${cursor.notificationId}::uuid)
+    `)
+  query.append(sql`
     ORDER BY intent.updated_at, intent.user_id, intent.notification_id
-    LIMIT ${limit}
+    LIMIT LEAST(${limit}::bigint, ${notificationsWorkMaxValues.push_intent_recovery_page_size}::bigint)
   `)
+  const { rows } = await write<AvailableNotificationPushIntent>(query)
   return rows
 }
