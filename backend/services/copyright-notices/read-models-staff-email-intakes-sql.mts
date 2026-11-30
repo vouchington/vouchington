@@ -6,26 +6,22 @@ import {
   copyrightEmailReplyReferenceSql,
 } from './email-thread-review-path.mts'
 
-function linkBlocksReviewSql(): SQLStatement {
-  return sql`(link.link_kind <> 'thread' OR link.correspondence_action IN ('admitted', 'rejected'))`
+/** An unreviewed receipt waits unless its notice link has a final disposition. */
+function awaitingReviewSql(): SQLStatement {
+  return sql`(
+    receipt.review_decision IS NULL
+    AND (link.link_kind <> 'thread' OR link.correspondence_action IN ('admitted', 'rejected')) IS NOT TRUE
+  )`
 }
 
-/**
- * The email-review queue's rule for an intake still waiting for staff, bound to the outer alias
- * `intake`: no intake review, and either no notice link or a thread link whose correspondence was
- * neither admitted nor rejected. The parse row is not part of the rule, so an intake whose parse
- * never landed still waits. The queue applies the same link rule to its joined row.
- */
+/** The review-target sweep uses the same awaiting-review rule as the queue page. */
 export function copyrightEmailIntakeAwaitingReviewSql(): SQLStatement {
   return sql`
     EXISTS (
       SELECT 1 FROM copyright_notice_email_intake_receipts receipt
-      WHERE receipt.id = intake.id AND receipt.review_decision IS NULL
-    )
-    AND NOT EXISTS (
-      SELECT 1 FROM copyright_notice_email_intake_notice_links link
-      WHERE link.copyright_notice_email_intake_id = intake.id
-        AND `.append(linkBlocksReviewSql()).append(sql`
+      LEFT JOIN copyright_notice_email_intake_notice_links link
+        ON link.copyright_notice_email_intake_id = receipt.id
+      WHERE receipt.id = intake.id AND `.append(awaitingReviewSql()).append(sql`
     )
   `)
 }
@@ -103,10 +99,9 @@ export function buildCopyrightStaffEmailIntakeQueueQuery(options: {
     CROSS JOIN LATERAL (
       SELECT (
         intake.raw_storage_object_id IS NOT NULL AND receipt.id IS NOT NULL
-        AND ((receipt.review_decision IS NULL AND `)
-    .append(linkBlocksReviewSql())
-    .append(sql` IS NOT TRUE)
-          OR reply.id IS NOT NULL)
+        AND (`)
+    .append(awaitingReviewSql())
+    .append(sql` OR reply.id IS NOT NULL)
       ) AS matches_filters, intake.inspected_position = `)
     .append(cap()).append(sql` AS reached_scan_cap
     ) eligibility
