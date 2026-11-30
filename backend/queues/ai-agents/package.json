@@ -19,8 +19,10 @@
     "@data-stores/valkey-glide-mq": "workspace:^",
     "@modules/on-error": "workspace:^",
     "@modules/scheduled-job-manifest": "workspace:^",
+    "@modules/utils": "workspace:^",
     "@queues/background-cpu": "workspace:^",
     "@services/analytics": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "glide-mq": "^0.20.0",
     "valkyries": "^0.15.0"
   },

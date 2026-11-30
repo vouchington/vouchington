@@ -60,11 +60,26 @@ contains only unfinished families. Retained child jobs collapse ordinary admissi
 trimming or a crash before the receipt can replay bounded, idempotent cleanup. A scheduled or
 operator seed restarts from durable cursor state after queue loss or a terminal failure.
 
-AI agent jobs keep no failed record: `removeOnFail` is `true`, and PostgreSQL owns every failure. A
-job on its last attempt (or throwing `UnrecoverableError`) persists the failure in its run row from
-the worker before it fails, for report-judgement reruns, appeal and dispute resolution, and the
-copyright recommendation runs. A crash or a stall past the limit skips that path, so an active run
-is never inferred from the queue.
+AI agent jobs set `removeOnFail` to `true`. For report-judgement reruns, appeal and dispute
+resolution, and copyright recommendation runs, the worker records the failure in PostgreSQL on its
+last attempt or when it throws `UnrecoverableError`. A crash or a stall past the limit skips that
+write, so an active run is never inferred from the queue.
+
+The report judgement operator backfill stores its target kind, last inspected target, and fixed
+upper bound in each job. A job admits its successor after its own judgement batches succeed. The
+hourly throttle applies to operator starts. Each continuation has a simple deduplication key scoped
+to its traversal position. Operators can restart a lost chain through the registered backfill, which
+checks for missing judgements in PostgreSQL.
+
+| Backfill transition                       | Observable state                                      | Recovery                                     | Repeat behavior                                                            |
+| ----------------------------------------- | ----------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| Admission fails                           | The current job fails before acknowledging its slice. | Its retry starts from the same job data.     | Pending judgement jobs deduplicate by target.                              |
+| Admission succeeds and the reply is lost  | The next cursor is already queued or active.          | The parent retries.                          | A continuation with the same position deduplicates while active or queued. |
+| Retries exhaust or Valkey loses the chain | The continuation stops advancing.                     | An operator starts a new traversal.          | Existing judgements are skipped, and pending jobs deduplicate.             |
+| The traversal finishes                    | The last job returns `hasMore: false`.                | Queue retention trims the completed records. | A new trigger selects targets that still need a judgement.                 |
+
+The [real GlideMQ regression](../../../backend/workers/ai-agents/processors/process-backfill-report-judgements.real-glide.test.mts)
+checks failed admission, the next queued cursor, and completion.
 
 Automatic moderation-appeal and review-dispute resolution runs commit with their parent row, and the
 queue job is admitted after the commit. If that admission fails, the error is only logged, and a

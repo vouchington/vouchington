@@ -1,9 +1,14 @@
 import { createBulkEnqueueFunction } from '@data-stores/valkey-glide-mq'
+import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import type { JobOptions } from 'glide-mq'
 import { trackJobEnqueue } from '@services/analytics'
 import { AI_AGENTS_QUEUE_NAME, AI_AGENTS_DEFAULTS, AGENT_PRIORITY } from '../config.mts'
 import { ai_agents } from '../queues.mts'
-import type { AIAgentJobPayloads, ReportJudgementJobData } from '../types.mts'
+import type {
+  AIAgentJobPayloads,
+  BackfillReportJudgementsJobData,
+  ReportJudgementJobData,
+} from '../types.mts'
 import { addAIAgentJob, createAIAgentEnqueue } from './create-enqueue.mts'
 
 type MissingJudgementEntity = { entityType: string; entityId: string; triggeringReportId: string }
@@ -99,10 +104,24 @@ export function enqueueBackfillReportJudgements(): ReturnType<
   typeof enqueueBackfillReportJudgementsJob
 > {
   return enqueueBackfillReportJudgementsJob(
-    {},
+    { target_kind: 'post', after: null, before: getMinUuidv7ForDate(new Date()) },
     {
-      priority: 100,
+      ...AI_AGENTS_DEFAULTS,
+      priority: AGENT_PRIORITY.backfill_report_judgements,
       deduplication: { id: 'backfill_report_judgements', mode: 'throttle', ttl: 3_600_000 },
     },
   )
+}
+
+export function enqueueBackfillReportJudgementsContinuation(
+  cursor: BackfillReportJudgementsJobData,
+): ReturnType<typeof enqueueBackfillReportJudgementsJob> {
+  return enqueueBackfillReportJudgementsJob(cursor, {
+    ...AI_AGENTS_DEFAULTS,
+    priority: AGENT_PRIORITY.backfill_report_judgements,
+    deduplication: {
+      id: `backfill_report_judgements_${cursor.before}_${cursor.target_kind}_${cursor.after ?? 'start'}`,
+      mode: 'simple',
+    },
+  })
 }

@@ -1,3 +1,5 @@
+import type { ModerationReportEntityType } from '@ts-shared/utils/moderation-reports'
+
 export type AutotaggerRssFeedItemJobData = {
   rss_feed_item_id: string
 }
@@ -67,7 +69,11 @@ export type CopyrightFormScreeningJobData = { submission_id: string }
 export type CopyrightAppealRecommendationJobData = { submission_id: string; run_id: string }
 export type CopyrightSubmissionGuidanceJobData = { submission_id: string; run_id: string }
 
-export type BackfillReportJudgementsJobData = Record<string, never>
+export type BackfillReportJudgementsJobData = {
+  target_kind: Exclude<ModerationReportEntityType, 'comment'>
+  after: string | null
+  before: string
+}
 
 export type AutoDispatchJudgementJobData = {
   judgement_id: string

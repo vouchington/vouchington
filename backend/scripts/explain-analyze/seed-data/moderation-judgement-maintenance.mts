@@ -3,19 +3,17 @@ import { seedUuidAtTimestamp } from './common.mts'
 
 // Defaults from moderation-reports/work-limits.mts.
 export const DISPATCH = 200
-export const BACKFILL = 500
 export const DECISION_INSTANT = new Date('2024-04-15T12:00:00.000Z')
-export const BACKFILL_TARGETS = BACKFILL + 1
-export const EXCLUDED_BACKFILL_TARGETS = 5
-const REPORTED_TARGETS = DISPATCH + 1 + BACKFILL_TARGETS + EXCLUDED_BACKFILL_TARGETS
+const EXCLUDED_DISPATCH_TARGETS = 5
+const REPORTED_TARGETS = DISPATCH + 1 + EXCLUDED_DISPATCH_TARGETS
 
 export async function seedJudgementMaintenanceFixture(fixtureTag: string) {
   const reporterIds = await seedReporters(fixtureTag)
   const targetIds = await seedUsers(fixtureTag)
-  const reports = await seedReports(targetIds, reporterIds)
+  await seedReports(targetIds, reporterIds)
   const dispatchTargets = targetIds.slice(0, DISPATCH + 1)
   const dispatchIds = await seedJudgements(dispatchTargets, targetIds, fixtureTag, reporterIds[0]!)
-  return { targetIds, reports, dispatchTargets, dispatchIds }
+  return { dispatchTargets, dispatchIds }
 }
 
 async function seedUsers(tag: string): Promise<string[]> {
@@ -41,7 +39,7 @@ async function seedReporters(tag: string): Promise<string[]> {
 }
 
 async function seedReports(targetIds: string[], reporterIds: string[]) {
-  const { rows } = await write<{ entityId: string; id: string }>(
+  await write(
     `/* seedJudgementMaintenanceReports */
     WITH cases AS (
       INSERT INTO moderation_cases (reported_user_id)
@@ -49,11 +47,9 @@ async function seedReports(targetIds: string[], reporterIds: string[]) {
     )
     INSERT INTO moderation_reports (created_via, reporter_user_id, reported_user_id, case_id, reason, original_reason)
     SELECT 'system', reporters.id, cases.reported_user_id, cases.id, 'spam', 'spam'
-    FROM cases CROSS JOIN unnest($2::uuid[]) reporters(id)
-    RETURNING reported_user_id AS "entityId", id`,
+    FROM cases CROSS JOIN unnest($2::uuid[]) reporters(id)`,
     [targetIds, reporterIds],
   )
-  return rows
 }
 
 async function seedJudgements(
@@ -72,27 +68,34 @@ async function seedJudgements(
   const ineligibleIds = Array.from({ length: 2 * DISPATCH }, (_, index) =>
     seedUuidAtTimestamp(now - 16 * 60000, index),
   )
+  // This domain runs independently. Older undispatched rows give the planner a
+  // realistic reason to use the partial index and its judgement ID bounds.
+  const olderIds = Array.from({ length: 20 * DISPATCH }, (_, index) =>
+    seedUuidAtTimestamp(now - 60 * 60000, index),
+  )
   const judgementTargets = [
     ...dispatchTargets,
-    ...targetIds.slice(-EXCLUDED_BACKFILL_TARGETS, -1),
+    ...targetIds.slice(-EXCLUDED_DISPATCH_TARGETS, -1),
     ...ineligibleIds.map((_, index) => dispatchTargets[index % dispatchTargets.length]!),
+    ...olderIds.map((_, index) => dispatchTargets[index % dispatchTargets.length]!),
   ]
   await write(
     `/* seedJudgementMaintenanceJudgements */
     INSERT INTO moderation_report_judgements
       (id, reported_user_id, recommended_action, public_response, internal_response, model, dispatched_at, rerun_by_id)
     SELECT input.id, input.target, 'no_action', 'EXPLAIN', 'EXPLAIN', $3,
-      CASE WHEN input.n = $4 + 3 OR (input.n > $4 + 4 AND input.n % 2 = 0)
+       CASE WHEN input.n = $4 + 3 OR (input.n BETWEEN $4 + 5 AND $6 AND input.n % 2 = 0)
         THEN CURRENT_TIMESTAMP END,
-      CASE WHEN input.n = $4 + 4 OR (input.n > $4 + 4 AND input.n % 2 = 1)
+       CASE WHEN input.n = $4 + 4 OR (input.n BETWEEN $4 + 5 AND $6 AND input.n % 2 = 1)
         THEN $5::uuid END
     FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY input(id, target, n)`,
     [
-      [...dispatchIds, ...excludedIds, ...ineligibleIds],
+      [...dispatchIds, ...excludedIds, ...ineligibleIds, ...olderIds],
       judgementTargets,
       fixtureTag,
       dispatchIds.length,
       rerunById,
+      dispatchIds.length + excludedIds.length + ineligibleIds.length,
     ],
   )
   return dispatchIds
