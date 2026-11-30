@@ -1,5 +1,7 @@
-import { read, write } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
+import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
 
 export type TestMembershipEntitlementEffect = {
   id: string
@@ -61,13 +63,16 @@ export async function claimTestMembershipEntitlementEffect(effectId: string): Pr
  * Seeds a fresh lease on the effect in one write, even when a concurrent claimant on a shared DB
  * already claimed or delivered the fixture, so tests start from a known leased state.
  */
-export async function seedTestMembershipEntitlementEffectLease(effectId: string): Promise<{
+export async function seedTestMembershipEntitlementEffectLease(
+  effectId: string,
+  query: QueryExecutor = write,
+): Promise<{
   id: string
   userId: string
   deliveryClaimToken: string
 }> {
   const deliveryClaimToken = crypto.randomUUID()
-  const { rows } = await write(sql`/* seedTestMembershipEntitlementEffectLease */
+  const { rows } = await query(sql`/* seedTestMembershipEntitlementEffectLease */
     UPDATE membership_entitlement_effects
     SET delivered_at = NULL,
         delivery_claim_token = ${deliveryClaimToken},
@@ -77,4 +82,42 @@ export async function seedTestMembershipEntitlementEffectLease(effectId: string)
   const effect = rows[0] as { id: string; user_id: string } | undefined
   if (!effect) throw new Error(`Expected membership entitlement effect ${effectId}`)
   return { id: effect.id, userId: effect.user_id, deliveryClaimToken }
+}
+
+export async function raceMembershipEntitlementEffectLeaseForTest<T>(
+  userId: string,
+  claim: () => Promise<T>,
+) {
+  const membershipChangeId = crypto.randomUUID()
+  // The dispatcher is global. Put this fixture ahead of ordinary shared-database effects.
+  const {
+    rows: [effect],
+  } = await write<{ id: string }>(sql`
+    /* createMembershipEntitlementEffectRaceFixture */
+    INSERT INTO membership_entitlement_effects (id, membership_change_id, user_id)
+    VALUES (uuidv7(INTERVAL '-50 years'), ${membershipChangeId}, ${userId})
+    RETURNING id`)
+  try {
+    await using holder = await beginTransaction()
+    const lease = await seedTestMembershipEntitlementEffectLease(effect!.id, holder)
+    const result = await withTestOwnedPostgresWait(
+      {
+        holderProcessId: await getTestPostgresBackendProcessId(holder),
+        pool: 'write',
+        lock: { kind: 'transaction' },
+        queryMarker: 'claimPendingMembershipEntitlementEffects',
+        releaseHolder: () => holder[Symbol.asyncDispose](),
+      },
+      async waitForLock => {
+        const pending = claim()
+        await waitForLock(pending)
+        await holder.commit()
+        return pending
+      },
+    )
+    return { result, lease, effects: await getTestMembershipEntitlementEffects(membershipChangeId) }
+  } finally {
+    await write(sql`/* deleteMembershipEntitlementEffectRaceFixture */
+      DELETE FROM membership_entitlement_effects WHERE membership_change_id = ${membershipChangeId}`)
+  }
 }

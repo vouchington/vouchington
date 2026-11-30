@@ -7,6 +7,7 @@ import {
   getTestMembershipEntitlementEffects,
   getTestMembershipRaw,
 } from '@voucha/test-helpers'
+import { raceMembershipEntitlementEffectLeaseForTest } from '@voucha/test-helpers/membership-entitlement-effects'
 import {
   claimPendingMembershipEntitlementEffects,
   completeMembershipEntitlementEffects,
@@ -116,6 +117,23 @@ describe('membership entitlement effects', () => {
     await expect(completeMembershipEntitlementEffects([currentClaim])).resolves.toBe(1)
     expect(await getTestMembershipEntitlementEffects(changeId)).toEqual([
       expect.objectContaining({ delivered_at: expect.any(Date), delivery_claim_token: null }),
+    ])
+  })
+
+  it('preserves a lease committed after the guarded claim selected its candidate', async () => {
+    const user = await createTestUser()
+    const { result, lease, effects } = await raceMembershipEntitlementEffectLeaseForTest(
+      user.id,
+      () => claimPendingMembershipEntitlementEffects(1),
+    )
+    expect(result).toEqual([])
+    expect(effects).toEqual([
+      expect.objectContaining({
+        id: lease.id,
+        delivery_claim_token: lease.deliveryClaimToken,
+        delivery_claimed_at: expect.any(Date),
+        delivered_at: null,
+      }),
     ])
   })
 
