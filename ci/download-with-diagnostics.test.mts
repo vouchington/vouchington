@@ -37,8 +37,7 @@ describe('download-with-diagnostics', () => {
     const script = [
       options.scriptPrefix ?? 'set -euo pipefail',
       'source ./ci/download-with-diagnostics.sh',
-      options.scriptSuffix ??
-        `ci_download_to "https://example.test/tool.tar.gz" "${destination}"`,
+      options.scriptSuffix ?? `ci_download_to "https://example.test/tool.tar.gz" "${destination}"`,
     ].join('\n')
 
     const result = await execFileAsync('/bin/bash', ['-c', script], {
