@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import {
   clearCategoryRelationsFixture,
   setCategoryRelationsFixture,
-} from '@/storybook/mocks/category-relations-store'
+} from '@/storybook/mocks/client-api-instance'
 import { ManageTagsDialog } from '@/components/tags/manage-tags-dialog'
 import { StoryFrame } from '@/storybook/story-frame'
 

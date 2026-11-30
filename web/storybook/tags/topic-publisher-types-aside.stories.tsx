@@ -3,7 +3,7 @@ import { TopicPublisherTypesAsideView } from '@/components/tags/topic-publisher-
 import {
   clearCategoryRelationsFixture,
   setCategoryRelationsFixture,
-} from '@/storybook/mocks/category-relations-store'
+} from '@/storybook/mocks/client-api-instance'
 import { StoryFrame } from '@/storybook/story-frame'
 import { topics } from '@/storybook/entities/fixtures/topics'
 import type { EntityRelation } from '@/lib/api/entity-relations'
