@@ -14,6 +14,7 @@ const FIXTURE_TIME = Date.UTC(2024, 3, 26)
 async function seedJudgementBackfillPosts(
   ids: readonly string[],
   reporter: string,
+  continuationAfter: string,
 ): Promise<string[]> {
   const { rows } = await write<{ id: string }>(
     `/* seedJudgementBackfillPosts */
@@ -28,11 +29,19 @@ async function seedJudgementBackfillPosts(
     ), cases AS (
       INSERT INTO moderation_cases (post_id) SELECT id FROM seeded_posts RETURNING id, post_id
     ), reports AS (
-      INSERT INTO moderation_reports (created_via, reporter_user_id, post_id, case_id, reason, original_reason)
-      SELECT 'system', $2::uuid, post_id, id, 'spam', 'spam' FROM cases RETURNING id, post_id
+      INSERT INTO moderation_reports (
+        created_via, reporter_user_id, post_id, case_id, reason, original_reason,
+        reviewed_at, resolution_action
+      )
+      SELECT 'system', $2::uuid, post_id, id, 'spam', 'spam',
+        CASE WHEN outcome.action IS NOT NULL THEN CURRENT_TIMESTAMP END, outcome.action
+      FROM cases
+      CROSS JOIN (VALUES (NULL::moderation_report_resolution_actions), ('actioned')) outcome(action)
+      WHERE outcome.action IS NULL OR post_id > $3::uuid
+      RETURNING id, post_id
     )
-    SELECT id FROM reports ORDER BY post_id`,
-    [ids, reporter],
+    SELECT DISTINCT ON (post_id) id FROM reports ORDER BY post_id, id DESC`,
+    [ids, reporter, continuationAfter],
   )
   return rows.map(row => row.id)
 }
@@ -42,13 +51,15 @@ export async function runModerationJudgementBackfillContinuationScenario(): Prom
   const ids = Array.from({ length: 2 * capacity + 1 }, (_, i) =>
     seedUuidAtTimestamp(FIXTURE_TIME, 41_000_000 + i),
   )
+  const after = ids[capacity - 1]!
+  const before = seedUuidAtTimestamp(FIXTURE_TIME, 41_000_000 + ids.length)
   const { rows } = await write<{ id: string }>(
     '/* seedJudgementBackfillReporter */ INSERT INTO users (username) VALUES ($1) RETURNING id',
     [`explain-backfill-${randomUUID()}`],
   )
   const reporterId = rows[0]!.id
   try {
-    const reportIds = await seedJudgementBackfillPosts(ids, reporterId)
+    const reportIds = await seedJudgementBackfillPosts(ids, reporterId, after)
     await write(
       '/* analyzeJudgementBackfillContinuation */ ANALYZE moderation_report_clusters, moderation_reports, moderation_report_judgements, posts',
     )
@@ -61,9 +72,10 @@ export async function runModerationJudgementBackfillContinuationScenario(): Prom
         {
           kind: 'maxProcessedRows',
           relation: 'moderation_report_clusters',
-          max: 4 * capacity,
+          // Two outcomes per target. The index walk stops at the first entry of the last target.
+          max: 2 * capacity - 1,
         },
-        { kind: 'maxProcessedRows', relation: 'moderation_reports', max: capacity },
+        { kind: 'maxProcessedRows', relation: 'moderation_reports', max: 2 * capacity },
         { kind: 'maxProcessedRows', relation: 'posts', max: capacity },
         { kind: 'maxProcessedRows', relation: 'moderation_report_judgements', max: capacity },
       ],
@@ -71,8 +83,6 @@ export async function runModerationJudgementBackfillContinuationScenario(): Prom
     await runAndCapture(
       SCENARIO,
       async () => {
-        const after = ids[capacity - 1]!
-        const before = seedUuidAtTimestamp(FIXTURE_TIME, 41_000_000 + ids.length)
         const page = await listMissingReportJudgementPage('post', after, before, capacity)
         assert.deepEqual(page, {
           entities: ids.slice(capacity, -1).map((entityId, i) => ({

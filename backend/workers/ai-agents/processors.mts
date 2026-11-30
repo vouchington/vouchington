@@ -42,7 +42,7 @@ const processors = {
   'copyright-form-screening': processCopyrightFormScreening,
   'copyright-appeal-recommendation': processCopyrightAppealRecommendation,
   'copyright-submission-guidance': processCopyrightSubmissionGuidance,
-  backfill_report_judgements: processBackfillReportJudgements,
+  backfill_report_judgements: job => processBackfillReportJudgements(job.data),
   'auto-dispatch-judgement': processAutoDispatchJudgement,
   'reconcile-auto-dispatch-judgements': processReconcileAutoDispatchJudgements,
   'recover-background-response': () => {

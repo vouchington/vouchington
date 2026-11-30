@@ -1,67 +1,45 @@
-import { getMinUuidv7ForDate } from '@modules/utils'
-import { enqueueBulkReportJudgements } from '@queues/ai-agents/enqueues/report-judgement'
 import {
-  advanceJudgementBackfillCursor,
-  judgementBackfillTargetKinds,
-  readJudgementBackfillCursor,
-  type JudgementBackfillCursor,
-} from '@services/moderation-reports/judgement-backfill-cursor'
+  enqueueBackfillReportJudgementsContinuation,
+  enqueueBulkReportJudgements,
+} from '@queues/ai-agents/enqueues/report-judgement'
+import type { BackfillReportJudgementsJobData } from '@queues/ai-agents/types'
 import { listMissingReportJudgementPage } from '@services/moderation-reports/judgement-backfill-page'
 import { getModerationReportsWorkLimit } from '@services/moderation-reports/work-limits'
 
-function nextCheckpoint(
-  current: JudgementBackfillCursor,
-  nextTargetId: string | null,
-  upperBound: string,
-): JudgementBackfillCursor {
-  const nextKind =
-    judgementBackfillTargetKinds[judgementBackfillTargetKinds.indexOf(current.target_kind) + 1]
-  return {
-    target_kind: nextTargetId ? current.target_kind : (nextKind ?? 'post'),
-    cursor_target_id: nextTargetId,
-    sweep_upper_bound_id: upperBound,
-    is_sweep_complete: nextTargetId === null && nextKind === undefined,
-  }
-}
+const targetKinds = [
+  'post',
+  'user',
+  'url_hostname',
+  'rss_feed_item',
+] as const satisfies readonly BackfillReportJudgementsJobData['target_kind'][]
 
-export async function processBackfillReportJudgements(): Promise<{
+export async function processBackfillReportJudgements(
+  cursor: BackfillReportJudgementsJobData,
+): Promise<{
   enqueued: number
   hasMore: boolean
 }> {
-  let cursor = await readJudgementBackfillCursor()
-  const before = cursor.is_sweep_complete
-    ? getMinUuidv7ForDate(new Date())
-    : cursor.sweep_upper_bound_id!
-  // A new pass must have a different bound so an old checkpoint cannot match after wraparound.
-  if (
-    cursor.is_sweep_complete &&
-    cursor.sweep_upper_bound_id &&
-    before <= cursor.sweep_upper_bound_id
-  ) {
-    return { enqueued: 0, hasMore: false }
-  }
+  const { before } = cursor
+  let { target_kind: targetKind, after } = cursor
   const batchSize = getModerationReportsWorkLimit('backfill_batch_size')
   const maxBatches = getModerationReportsWorkLimit('backfill_max_batches_per_run')
   let enqueued = 0
-  // oxlint-disable no-await-in-loop -- each page waits for admission and a saved checkpoint.
+  // oxlint-disable no-await-in-loop -- each page uses the preceding page's position after admission.
   for (let batch = 0; batch < maxBatches; batch++) {
-    // no-mistakes-disable-next-line query-reached-per-item: each query reads a bounded page, and the run reads at most 20 pages.
-    const page = await listMissingReportJudgementPage(
-      cursor.target_kind,
-      cursor.cursor_target_id,
-      before,
-      batchSize,
-    )
+    // no-mistakes-disable-next-line query-reached-per-item: each query reads a bounded page, and a job reads at most 20 pages.
+    const page = await listMissingReportJudgementPage(targetKind, after, before, batchSize)
     if (page.entities.length > 0) {
       await enqueueBulkReportJudgements(page.entities)
       enqueued += page.entities.length
     }
-    const next = nextCheckpoint(cursor, page.nextTargetId, before)
-    // no-mistakes-disable-next-line query-reached-per-item: a conditional update checkpoints each admitted page before the next page can start.
-    if (!(await advanceJudgementBackfillCursor(cursor, next))) return { enqueued, hasMore: true }
-    if (next.is_sweep_complete) return { enqueued, hasMore: false }
-    cursor = next
+    after = page.nextTargetId
+    if (after !== null) continue
+
+    const nextKind = targetKinds[targetKinds.indexOf(targetKind) + 1]
+    if (nextKind === undefined) return { enqueued, hasMore: false }
+    targetKind = nextKind
   }
   // oxlint-enable no-await-in-loop
+  await enqueueBackfillReportJudgementsContinuation({ target_kind: targetKind, after, before })
   return { enqueued, hasMore: true }
 }

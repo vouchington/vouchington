@@ -1,7 +1,7 @@
 import { read } from '@data-stores/psql'
+import type { BackfillReportJudgementsJobData } from '@queues/ai-agents/types'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { MODERATION_REPORT_STATUSES, reportEntityFkColumn } from './config.mts'
-import type { JudgementBackfillTargetKind } from './judgement-backfill-cursor.mts'
 import { moderationReportsWorkMaxValues } from './work-limits.mts'
 
 type Entity = { entityType: string; entityId: string; triggeringReportId: string }
@@ -49,7 +49,7 @@ function newestReportSql(foreignKey: string): SQLStatement {
  * Progress follows inspected targets, including already judged or ineligible ones.
  */
 export async function listMissingReportJudgementPage(
-  kind: JudgementBackfillTargetKind,
+  kind: BackfillReportJudgementsJobData['target_kind'],
   after: string | null,
   before: string,
   batchSize: number,
