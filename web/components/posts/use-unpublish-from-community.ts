@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { unpublishCommunityPost } from '@/lib/api/client/communities'
-import { toast } from 'sonner'
+import onError from '@/lib/on-error'
 
 export function useUnpublishFromCommunity({
   communityId,
@@ -22,8 +22,8 @@ export function useUnpublishFromCommunity({
       await unpublishCommunityPost(communityId, postId)
       refresh()
       return true
-    } catch {
-      toast.error('Failed to unpublish post. Please try again.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to unpublish post. Please try again.' })
       return false
     } finally {
       setIsUnpublishing(false)

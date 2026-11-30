@@ -1,4 +1,4 @@
-import { toast } from 'sonner'
+import onError from '@/lib/on-error'
 import { updateMyFinancialProfile } from '@/lib/api/client/financial-profile'
 import type { StructuredDataState } from '../data-point-fields'
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
@@ -43,9 +43,10 @@ export async function updateProfileFromStructuredData(
     if (structuredData.cards_opened_24m !== undefined)
       profilePayload.cards_opened_24m = structuredData.cards_opened_24m as number | null
     if (Object.keys(profilePayload).length > 0) await updateMyFinancialProfile(profilePayload)
-  } catch {
-    toast.error(
-      'Post saved, but profile could not be updated. Please update your profile manually.',
-    )
+  } catch (err) {
+    onError(err, {
+      fallback:
+        'Post saved, but profile could not be updated. Please update your profile manually.',
+    })
   }
 }

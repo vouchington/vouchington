@@ -7,7 +7,7 @@ import {
   isExpectedApiError,
   isRateLimitError,
 } from '@vouchington/api-client'
-import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
+import { getCodedRateLimitMessage, getRateLimitMessage } from '@/lib/api/rate-limit-error'
 
 interface OnErrorOptions {
   fallback: string
@@ -21,12 +21,14 @@ interface OnErrorOptions {
 export default function onError(err: unknown, options: OnErrorOptions): string {
   const { fallback, displayMessageByCode, tags, extra, skipSentry } = options
   let message: string
-  if (isRateLimitError(err)) {
-    message = getRateLimitMessage(err)
+  const codedMessage =
+    err instanceof ApiError && err.code !== undefined ? displayMessageByCode?.[err.code] : undefined
+  if (codedMessage !== undefined) {
+    message = codedMessage
+  } else if (isRateLimitError(err)) {
+    message = getCodedRateLimitMessage(err) ?? getRateLimitMessage(err)
   } else if (err instanceof ApiError) {
-    message =
-      (err.code === undefined ? undefined : displayMessageByCode?.[err.code]) ??
-      getApiErrorMessage(err, fallback)
+    message = getApiErrorMessage(err, fallback)
   } else {
     message = fallback
   }

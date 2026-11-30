@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import onError from '@/lib/on-error'
 import type { Notification, NotificationsUnreadSummaryResponseBody } from '@/types/api-responses'
 import {
   deleteMyNotification,
@@ -50,8 +51,8 @@ export function useInboxButton() {
       await markAllMyNotificationsRead()
       invalidateInflightRequests()
       await refreshInboxStore()
-    } catch {
-      toast.error('Failed to mark notifications as read.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to mark notifications as read.' })
     }
   }
 
@@ -63,7 +64,7 @@ export function useInboxButton() {
     } catch (err) {
       // A suspended account can still open the notification. The server refuses the read.
       if (!hasErrorCode(err, 'ACCOUNT_SUSPENDED')) {
-        toast.error('Failed to open notification.')
+        onError(err, { fallback: 'Failed to open notification.' })
         return
       }
     }
@@ -85,8 +86,8 @@ export function useInboxButton() {
       await deleteMyNotification(notificationId)
       invalidateInflightRequests()
       setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
-    } catch {
-      toast.error('Failed to delete notification.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to delete notification.' })
     }
   }
 
@@ -136,8 +137,9 @@ async function refreshInboxStore({ showError = true }: { showError?: boolean } =
     if (nextRequestId !== requestId) return false
     setInboxSnapshot({ summary })
     return true
-  } catch {
-    if (showError && nextRequestId === requestId) toast.error('Failed to load notifications.')
+  } catch (err) {
+    if (showError && nextRequestId === requestId)
+      onError(err, { fallback: 'Failed to load notifications.' })
     return false
   } finally {
     if (nextRequestId === requestId) setInboxSnapshot({ loading: false })

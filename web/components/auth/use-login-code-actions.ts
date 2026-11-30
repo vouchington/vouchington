@@ -62,9 +62,9 @@ export function useLoginCodeActions({
       handleLoginSuccess()
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        toast.error('Invalid or expired verification code')
+        onError(err, { fallback: 'Invalid or expired verification code' })
       } else {
-        toast.error('Unable to connect. Please try again.')
+        onError(err, { fallback: 'Unable to connect. Please try again.' })
       }
     } finally {
       submitting.current = false

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { toast } from 'sonner'
+import onError from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
 import { joinCommunity, leaveCommunity } from '@/lib/api/client'
 import { useAuth } from '@/lib/auth/context'
@@ -95,8 +95,8 @@ export default function JoinButton({
       await joinCommunity(communitySlug)
       setMemberOverride(true)
       refresh()
-    } catch {
-      toast.error('Failed to join community. Please try again.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to join community. Please try again.' })
     } finally {
       setLoading(false)
     }
@@ -108,8 +108,8 @@ export default function JoinButton({
       await leaveCommunity(communitySlug)
       setMemberOverride(false)
       refresh()
-    } catch {
-      toast.error('Failed to leave community. Please try again.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to leave community. Please try again.' })
     } finally {
       setLoading(false)
     }
