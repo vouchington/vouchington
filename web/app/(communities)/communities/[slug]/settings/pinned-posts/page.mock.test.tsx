@@ -5,7 +5,7 @@ import {
   makeCommunityMember,
   makeCommunityResponse,
 } from '@/test-helpers/api-responses/communities'
-import Page from './page'
+import Page, { generateMetadata } from './page'
 
 const getCurrentUserMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const getCommunityMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -46,6 +46,12 @@ describe('CommunityPinnedPostsPage', () => {
     )
     getCommunityPostsMock.mockResolvedValue({})
     getCommunityPinnedPostsMock.mockResolvedValue({ pinned_posts: [] })
+  })
+
+  it('titles the page with a colon, not an em-dash', async () => {
+    getCommunityMock.mockResolvedValue({ community: { name: 'Rewards' } })
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
+    expect(metadata.title).toBe('Pinned Posts: Rewards')
   })
 
   it('loads posts and pinned posts for staff', async () => {

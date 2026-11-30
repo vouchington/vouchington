@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import CommunityListItemTypePage from './page'
+import CommunityListItemTypePage, { generateMetadata } from './page'
 
 const {
   mockGetCommunity,
@@ -64,6 +64,14 @@ describe('CommunityListItemTypePage', () => {
     mockGetCommunityListRssFeeds.mockResolvedValue(topicsData)
     mockGetCommunityListTopics.mockResolvedValue(topicsData)
     mockGetCurrentUser.mockResolvedValue(null)
+  })
+
+  it('titles the page with a colon, not an em-dash', async () => {
+    mockGetCommunity.mockResolvedValue({ community: { name: 'Rewards' } })
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: 'rewards', itemType: 'topics' }),
+    })
+    expect(metadata.title).toBe('Topics: Rewards List')
   })
 
   it('renders the list items page', async () => {

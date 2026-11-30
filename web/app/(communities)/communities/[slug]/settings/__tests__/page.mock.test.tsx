@@ -2,7 +2,8 @@ import '@/test-helpers/i18n/mock-json-messages'
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import CommunitySettingsPage from '../page'
+import CommunitySettingsPage, { generateMetadata } from '../page'
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 
 interface HeaderBag {
   get: (key: string) => string | null
@@ -83,6 +84,12 @@ describe('CommunitySettingsPage', () => {
       (slug: string, path: string) => `/communities/${slug}${path}`,
     )
     headersMock.mockResolvedValue({ get: () => null })
+  })
+
+  it('titles the page with a colon, not an em-dash', async () => {
+    getCommunityMock.mockResolvedValue({ community: { name: 'Rewards' } })
+    await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
+    expect(createNoIndexMetadata).toHaveBeenCalledWith('Settings: Rewards')
   })
 
   it('renders the settings form for a community owner', async () => {
