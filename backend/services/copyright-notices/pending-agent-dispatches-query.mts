@@ -77,29 +77,54 @@ export function buildPendingCopyrightAgentDispatchesQuery() {
         WHERE link.copyright_notice_email_intake_id = intake.id
       )
       UNION ALL
-      SELECT 'form-screening'::text AS kind, intake.copyright_notice_submission_id AS id
-      FROM copyright_notice_form_intakes intake
-      JOIN LATERAL (SELECT attempt.id, attempt.state, attempt.execution_started_at
-        FROM copyright_notice_form_screening_attempts attempt WHERE attempt.copyright_notice_form_intake_id = intake.id
-        ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON true
-      WHERE (execution.state = 'failed' OR (execution.state = 'pending'
-        AND (execution.execution_started_at IS NULL OR EXISTS (SELECT 1 FROM copyright_notice_form_screening_work_items work WHERE work.attempt_id = execution.id AND work.lease_expires_at <= clock_timestamp()))))
+      SELECT 'appeal'::text AS kind, submission.id
+      FROM copyright_notice_submissions submission
+      WHERE submission.kind = 'appeal'
         AND NOT EXISTS (
           SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
+          WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM copyright_notice_appeal_recommendations recommendation
+          WHERE recommendation.copyright_notice_submission_id = submission.id
         )
       UNION ALL
-      SELECT 'form-effect'::text AS kind, intake.copyright_notice_submission_id AS id
-      FROM copyright_notice_form_intakes intake
-      JOIN copyright_notice_submissions submission
-        ON submission.id = intake.copyright_notice_submission_id
+      SELECT 'submission-guidance'::text AS kind, submission.id
+      FROM copyright_notice_submissions submission
+      WHERE submission.kind IN ('counter_notice', 'court_or_ccb_hold')
+        AND NOT EXISTS (
+          SELECT 1 FROM copyright_notices erased
+          WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM copyright_notice_submission_guidance guidance
+          WHERE guidance.copyright_notice_submission_id = submission.id
+        )
+    ) candidates`
+}
+
+export function buildPendingCopyrightFormEffectDispatchesQuery({
+  afterId,
+  ids,
+  inspectedRowCap,
+  hardMax,
+}: {
+  afterId: string | undefined
+  ids: readonly string[] | undefined
+  inspectedRowCap: number
+  hardMax: number
+}) {
+  // Project eligibility during the index walk so LIMIT counts inspected intakes.
+  return sql`/* getPendingCopyrightFormEffectDispatches */
+    SELECT intake.copyright_notice_submission_id AS id, (
+      SELECT TRUE
+      FROM copyright_notice_submissions submission
       JOIN copyright_notices notice ON notice.id = intake.copyright_notice_id
       JOIN LATERAL (SELECT attempt.state, attempt.copyright_notice_form_screening_id
         FROM copyright_notice_form_screening_attempts attempt WHERE attempt.copyright_notice_form_intake_id = intake.id
         ORDER BY attempt.attempt_number DESC LIMIT 1) execution ON execution.state = 'completed'
       JOIN copyright_notice_form_screenings screening
         ON screening.id = execution.copyright_notice_form_screening_id
-          AND fn_current_copyright_form_screening(submission.id, screening.id)
       LEFT JOIN LATERAL (
         SELECT submission.current_assessment_identity_id AS id
         WHERE submission.current_assessed_by_id IS NULL
@@ -112,32 +137,34 @@ export function buildPendingCopyrightAgentDispatchesQuery() {
           submission.current_assessment_is_substantially_compliant AS is_substantially_compliant
         WHERE submission.current_assessment_identity_id IS NOT NULL
       ) current_assessment ON true
-      WHERE submission.source_kind = 'signed_in_form'
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
+      WHERE submission.id = intake.copyright_notice_submission_id
+        AND submission.source_kind = 'signed_in_form'
+        AND notice.evidence_erased_at IS NULL
         AND notice.jurisdiction = 'us_dmca'
         AND char_length(notice.claimant_contact_ciphertext) > 0
         AND char_length(btrim(notice.work_description)) > 0
         AND intake.has_good_faith_belief
         AND intake.has_accuracy_authority_under_penalty_of_perjury
         AND char_length(intake.electronic_signature_ciphertext) > 0
-        AND EXISTS (
-          SELECT 1 FROM copyright_notice_targets target
-          JOIN copyright_notice_target_images target_image
-            ON target_image.copyright_notice_target_id = target.id
-          WHERE target.copyright_notice_id = intake.copyright_notice_id
-            AND char_length(btrim(target.hosted_use_url)) > 0
-        )
-        AND EXISTS (
-          SELECT 1 FROM copyright_notice_delivery_work_items receipt
-          JOIN copyright_notice_delivery_recipients recipient
-            ON recipient.copyright_notice_delivery_work_item_id = receipt.id
-          WHERE receipt.copyright_notice_id = intake.copyright_notice_id
-            AND receipt.recipient_role = 'claimant' AND receipt.channel = 'email'
-            AND receipt.delivery_kind = 'claimant_receipt'
-        )
+        -- Skip target and receipt probes for rejected screenings.
+        AND CASE WHEN screening.recommendation = 'not_obviously_invalid' THEN
+          fn_current_copyright_form_screening(submission.id, screening.id)
+          AND EXISTS (
+            SELECT 1 FROM copyright_notice_targets target
+            JOIN copyright_notice_target_images target_image
+              ON target_image.copyright_notice_target_id = target.id
+            WHERE target.copyright_notice_id = intake.copyright_notice_id
+              AND char_length(btrim(target.hosted_use_url)) > 0
+          )
+          AND EXISTS (
+            SELECT 1 FROM copyright_notice_delivery_work_items receipt
+            JOIN copyright_notice_delivery_recipients recipient
+              ON recipient.copyright_notice_delivery_work_item_id = receipt.id
+            WHERE receipt.copyright_notice_id = intake.copyright_notice_id
+              AND receipt.recipient_role = 'claimant' AND receipt.channel = 'email'
+              AND receipt.delivery_kind = 'claimant_receipt'
+          )
+        ELSE FALSE END
         AND NOT EXISTS (
           SELECT 1 FROM copyright_notice_form_intake_reviews review
           WHERE review.copyright_notice_form_intake_id = intake.id
@@ -171,29 +198,15 @@ export function buildPendingCopyrightAgentDispatchesQuery() {
               )
           )
         )
-      UNION ALL
-      SELECT 'appeal'::text AS kind, submission.id
-      FROM copyright_notice_submissions submission
-      WHERE submission.kind = 'appeal'
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notice_appeal_recommendations recommendation
-          WHERE recommendation.copyright_notice_submission_id = submission.id
-        )
-      UNION ALL
-      SELECT 'submission-guidance'::text AS kind, submission.id
-      FROM copyright_notice_submissions submission
-      WHERE submission.kind IN ('counter_notice', 'court_or_ccb_hold')
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notice_submission_guidance guidance
-          WHERE guidance.copyright_notice_submission_id = submission.id
-        )
-    ) candidates`
+      LIMIT 1
+    ) IS TRUE AS eligible
+    FROM copyright_notice_form_intakes intake
+    WHERE intake.copyright_notice_submission_id > COALESCE(${afterId ?? null}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+    `.append(
+    ids === undefined
+      ? sql``
+      : sql`AND intake.copyright_notice_submission_id = ANY(${[...ids]}::uuid[])`,
+  ).append(sql`
+    ORDER BY intake.copyright_notice_submission_id
+    LIMIT LEAST(${inspectedRowCap}::integer, ${hardMax}::integer)`)
 }

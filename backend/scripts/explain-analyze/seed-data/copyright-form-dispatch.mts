@@ -92,6 +92,7 @@ export async function seedCopyrightFormDispatch(timestamp: number, pendingCount:
 
   return {
     lastLiveScreeningId: submissions[stageHistory - 1]!,
+    intakeSubmissionIds: submissions,
     pendingByStage: {
       'form-screening': submissions.slice(stageHistory, perStage),
       'form-effect': submissions.slice(perStage + stageHistory),

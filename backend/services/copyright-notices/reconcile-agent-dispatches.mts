@@ -8,7 +8,12 @@ import { sharedDbCursorScope, sharedDbIdsScope } from '@vouchington/postgres/que
 import {
   buildPendingCopyrightAgentDispatchesQuery,
   buildPendingFormScreeningDispatchesQuery,
+  buildPendingCopyrightFormEffectDispatchesQuery,
 } from './pending-agent-dispatches-query.mts'
+import {
+  copyrightNoticesAdditionalMaxValues,
+  getCopyrightNoticesWorkLimit,
+} from './work-limits.mts'
 
 export type CopyrightAgentDispatch =
   | { kind: 'email'; intakeId: string }
@@ -29,23 +34,20 @@ type CopyrightAgentDispatchRow = {
 
 /**
  * Durable source-of-truth sweep for post-commit enqueue failures and exhausted queue retries, paged
- * by the dispatched intake or submission ID. An ID keyset skips no work because every row sharing
- * an ID is the same dispatch: a form submission is either unscreened or screened, and appeals are
- * never form submissions. An email that staff already decided needs no recommendation, so an
- * email decided while intake was paused is not sent to the model after the switch turns on.
+ * by the intake or submission ID within a stage. An email that staff already decided needs no
+ * recommendation, so an email decided while intake was paused is not sent to the model after the
+ * switch turns on.
  *
  * A form-screening page that reaches the inspection cap without a matching lookahead resumes
  * after the last inspected submission ID, even if the page has no dispatches. With a matching
  * lookahead, the next page resumes after the last returned submission ID to include the lookahead.
  */
-export async function getPendingCopyrightAgentDispatches(
-  options: {
-    after?: string
-    limit?: number
-    ids?: readonly string[]
-    kind?: CopyrightAgentDispatch['kind']
-  } = {},
-): Promise<CopyrightAgentDispatchPage> {
+export async function getPendingCopyrightAgentDispatches(options: {
+  after?: string
+  limit?: number
+  ids?: readonly string[]
+  kind: CopyrightAgentDispatch['kind']
+}): Promise<CopyrightAgentDispatchPage> {
   const limit = options.limit ?? 100
   assert(
     Number.isInteger(limit) && limit > 0 && limit <= 100,
@@ -62,15 +64,13 @@ export async function getPendingCopyrightAgentDispatches(
   if (options.kind === 'form-screening') {
     return getPendingFormScreeningDispatches(cursor?.id, options.ids, limit)
   }
+  if (options.kind === 'form-effect') {
+    return getPendingCopyrightFormEffectDispatches(limit, cursor?.id, options.ids)
+  }
   const query = buildPendingCopyrightAgentDispatchesQuery()
-  const filters = [
-    ...(options.kind ? [sql`kind = ${options.kind}`] : []),
-    ...(options.ids !== undefined ? [sql`id = ANY(${[...options.ids]}::uuid[])`] : []),
-    ...(cursor ? [sql`id > ${cursor.id}`] : []),
-  ]
-  filters.forEach((filter, index) => {
-    query.append(index === 0 ? sql`\n    WHERE ` : sql` AND `).append(filter)
-  })
+  query.append(sql`\n    WHERE kind = ${options.kind}`)
+  if (options.ids !== undefined) query.append(sql` AND id = ANY(${[...options.ids]}::uuid[])`)
+  if (cursor) query.append(sql` AND id > ${cursor.id}`)
   query.append(sql`\n    ORDER BY id LIMIT ${limit + 1}`)
   const { rows } = await read<CopyrightAgentDispatchRow>(query)
   const page = rows.slice(0, limit)
@@ -105,6 +105,37 @@ async function getPendingFormScreeningDispatches(
   if (!hasLookahead && tail?.reached_scan_cap) pageInfo.end_cursor = encodeCursor({ id: tail.id })
   return {
     results: page.map(({ id }) => ({ kind: 'form-screening', submissionId: id })),
+    page_info: pageInfo,
+  }
+}
+
+async function getPendingCopyrightFormEffectDispatches(
+  limit: number,
+  afterId: string | undefined,
+  ids: readonly string[] | undefined,
+): Promise<CopyrightAgentDispatchPage> {
+  const inspectedRowCap = getCopyrightNoticesWorkLimit('agent_form_effect_inspected_row_cap')
+  const { rows } = await read<{ id: string; eligible: boolean }>(
+    buildPendingCopyrightFormEffectDispatchesQuery({
+      afterId,
+      ids,
+      inspectedRowCap,
+      hardMax: copyrightNoticesAdditionalMaxValues.agent_form_effect_inspected_row_cap,
+    }),
+  )
+  const eligible = rows.filter(row => row.eligible)
+  const page = eligible.slice(0, limit)
+  const pageInfo = buildPageInfo(page, {
+    hasNextPage: eligible.length > limit || rows.length === inspectedRowCap,
+    getCursor: row => ({ id: row.id }),
+  })
+  const lastInspected = rows.at(-1)
+  // A full inspection window can end with a skipped row, even on an empty page.
+  if (eligible.length <= limit && rows.length === inspectedRowCap && lastInspected) {
+    pageInfo.end_cursor = encodeCursor({ id: lastInspected.id })
+  }
+  return {
+    results: page.map(({ id }) => ({ kind: 'form-effect', submissionId: id })),
     page_info: pageInfo,
   }
 }
