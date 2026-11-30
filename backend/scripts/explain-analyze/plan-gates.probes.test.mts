@@ -79,6 +79,37 @@ describe('EXPLAIN input row budgets', () => {
     expect(() => assertRequiredPlanShape(sort(1, 1))).toThrow('expected at most 0')
   })
 
+  it('tightens a processed-row gate for one plan mode', async () => {
+    const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
+    const scenario = 'topic-additional-hostnames-at-cap'
+    registerScenarioContract(scenario, {
+      expectations: [
+        {
+          kind: 'maxProcessedRows',
+          relation: 'url_hostnames',
+          max: 300,
+          maxByPlanCacheMode: { force_generic_plan: 101 },
+          captureIndex: 1,
+        },
+      ],
+    })
+    const page = {
+      ...result(scenario, {
+        'Node Type': 'Index Scan',
+        'Relation Name': 'url_hostnames',
+        'Actual Rows': 102,
+        'Actual Loops': 1,
+      }),
+      capture_index: 1,
+    }
+    expect(() =>
+      assertRequiredPlanShape({ ...page, plan_cache_mode: 'force_custom_plan' }),
+    ).not.toThrow()
+    expect(() =>
+      assertRequiredPlanShape({ ...page, plan_cache_mode: 'force_generic_plan' }),
+    ).toThrow('processed 102 rows from url_hostnames; expected at most 101')
+  })
+
   it('sums function scan input rows across loops and nodes', async () => {
     const { assertRequiredPlanShape, registerScenarioContract } = await loadGates()
     const scenario = 'rss-ingest-source-associations-at-cap'
