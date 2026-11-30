@@ -583,7 +583,7 @@
 {"id":"copy.extracted.asides.followTopicsAsideContent.followTopicsToPersonalizeYourFeed_a90a7acd","value":"Suivez les sujets pour personnaliser votre flux avec le contenu qui vous intéresse."},
 {"id":"copy.extracted.asides.followTopicsAsideContent.followTopics_699c77e5","value":"Suivre les sujets"},
 {"id":"copy.extracted.asides.popularCommunitiesAsideContent.browseAllCommunities_c4aefba0","value":"Parcourir toutes les communautés →"},
-{"id":"copy.extracted.asides.popularCommunitiesAsideContent.yourCommunities_b7e36bbe","value":"Vos Communautés"},
+{"id":"copy.extracted.asides.popularCommunitiesAsideContent.yourCommunities_b7e36bbe","value":"Communautés Populaires"},
 {"id":"copy.extracted.asides.recommendedTopicsAsideContent.dismissTopicname_65a0aed1","value":"Rejeter {topicName}"},
 {"id":"copy.extracted.asides.recommendedTopicsAsideContent.failedToDismiss_78d9fad2","value":"Impossible de rejeter"},
 {"id":"copy.extracted.asides.recommendedTopicsAsideContent.failedToFollowTopic_82dd9258","value":"Impossible de suivre le sujet"},

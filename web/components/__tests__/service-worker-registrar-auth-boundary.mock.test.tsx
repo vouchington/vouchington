@@ -22,6 +22,7 @@ vi.mock(import('@/lib/push-ownership-lock'), () => ({
 
 vi.mock(import('@/lib/push-service-worker'), () => ({
   clearPushBinding: clearBindingMock,
+  readOrInitializePushBinding: vi.fn<VitestLooseMock>(),
 }))
 
 describe('ServiceWorkerRegistrar authenticated boundary', () => {
