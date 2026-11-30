@@ -60,6 +60,10 @@ export function planVitestShardFiles(
       list.join(' '),
     ]),
   )
+  // An empty list would run that shard as `--shard=i/n` next to explicit lists, duplicating files.
+  if (Object.values(shardFiles).some(list => list === '')) {
+    return { shardFiles: {}, fallbackReason: 'a timing-balanced shard would be empty' }
+  }
   const longest = Math.max(...Object.values(shardFiles).map(list => list.length))
   if (longest > VITEST_MAX_SHARD_LIST_CHARS) {
     return { shardFiles: {}, fallbackReason: `a shard file list is ${longest} characters long` }

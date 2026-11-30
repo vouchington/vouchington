@@ -40,6 +40,13 @@ describe('planVitestShardFiles', () => {
     expect(planVitestShardFiles(files, { 'a/a.test.mts': 1 }, 5).shardFiles).toEqual({})
   })
 
+  it('falls back when zero-second timings would leave a shard empty', () => {
+    const timings = Object.fromEntries(files.map(file => [file, 0]))
+    const plan = planVitestShardFiles(files, timings, 2)
+    expect(plan.shardFiles).toEqual({})
+    expect(plan.fallbackReason).toContain('would be empty')
+  })
+
   it('falls back when a shard list would not fit in one environment variable', () => {
     const long = ['a', 'b'].map(
       prefix => `${prefix}/${'x'.repeat(VITEST_MAX_SHARD_LIST_CHARS)}.test.mts`,
