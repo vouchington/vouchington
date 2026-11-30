@@ -13,6 +13,14 @@ repository variables override it, and `PLAYWRIGHT_SHARD_TOTAL` overrides the Pla
 count, so shards can be retuned from measured job times without a code change. A set variable wins
 over the code default, so a code edit has no effect while it is set.
 
+Backend-unit and Playwright shards run explicit file lists balanced by recorded time, not
+`--shard=i/n`. Passing shards on `main` (the Nightly run) upload per-file durations, a `*-timings`
+job merges them into one Actions cache entry (`backend-unit-timings-*`, `playwright-timings-*`), and
+each run's prep job restores the newest one and assigns files with `ci/assign-shards.mts`. Missing,
+stale (14 days) or thin (under half the files) timings fall back to `--shard=i/n`. Web, web-api and
+web-integration stay count-based: web's slowest shard runs within 4% of the mean, and the other two
+run as one shard.
+
 The full-stack integration suite is matrix-capable so it can be split later without redesigning the
 report and artifact contracts, but its build and setup dominate its runtime, so file-count fan-out
 would only duplicate that work.

@@ -32,10 +32,10 @@ function projectFileSet(worktreeRoot: string, project: InlineVitestProject): Set
   return matches
 }
 
-export function countJobSuiteFiles(
+export function jobSuiteFiles(
   worktreeRoot: string,
   projects: readonly unknown[] = vitestConfig.test?.projects ?? [],
-): Map<string, number> {
+): Map<string, string[]> {
   const mapping = projectToJob()
   const filesByJob = new Map<string, Set<string>>()
   for (const project of projects) {
@@ -52,5 +52,14 @@ export function countJobSuiteFiles(
     for (const file of projectFiles) jobFiles.add(file)
     filesByJob.set(job, jobFiles)
   }
-  return new Map([...filesByJob].map(([job, files]) => [job, files.size]))
+  return new Map([...filesByJob].map(([job, files]) => [job, [...files].toSorted()]))
+}
+
+export function countJobSuiteFiles(
+  worktreeRoot: string,
+  projects: readonly unknown[] = vitestConfig.test?.projects ?? [],
+): Map<string, number> {
+  return new Map(
+    [...jobSuiteFiles(worktreeRoot, projects)].map(([job, files]) => [job, files.length]),
+  )
 }

@@ -29,6 +29,7 @@ const ACTION_CACHE_PATHS: Readonly<Record<string, readonly string[]>> = {
   [`${WORKFLOW}explain-analyze.yml`]: [
     '${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst',
   ],
+  [`${WORKFLOW}tests-backend-unit.yml`]: ['backend-unit-timings'],
 }
 export const SCRIPT_FREE = ['plan-completion.yml#audit'].map(owner => `${WORKFLOW}${owner}`)
 

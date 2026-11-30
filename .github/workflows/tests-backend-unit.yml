@@ -48,6 +48,7 @@ jobs:
     outputs:
       shard-matrix: ${{ steps.shards.outputs.matrix }}
       shard-total: ${{ steps.shards.outputs.total }}
+      shard-files: ${{ steps.shard-files.outputs.shard-files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,12 +66,30 @@ jobs:
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
+      # The newest timings a Nightly run on main saved (the key never matches, so the prefix does).
+      # A miss leaves no file and the shards fall back to --shard=i/n.
+      - name: Restore backend-unit shard timings
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend-unit-timings
+          key: backend-unit-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: backend-unit-timings-
       - name: Resolve backend-unit shard total
         timeout-minutes: 2
         id: shard-total
         env:
           FILES_PER_SHARD_OVERRIDE: ${{ vars.TEST_BACKEND_UNIT_FILES_PER_SHARD }}
         run: node ci/vitest/shard-total.mts test-backend-unit
+      # Computed once so every shard runs the same plan even if a newer cache lands mid-run.
+      - name: Assign backend-unit files to shards by recorded time
+        timeout-minutes: 2
+        id: shard-files
+        env:
+          VITEST_TIMINGS_FILE: backend-unit-timings/timings.json
+          SHARD_TOTAL: ${{ steps.shard-total.outputs.shard-total }}
+        run: node ci/vitest/shard-files.mts test-backend-unit "$SHARD_TOTAL"
       - uses: ./.github/actions/make-shard-matrix
         timeout-minutes: 2
         id: shards
@@ -190,6 +209,9 @@ jobs:
           GIT_COMMIT: ${{ github.sha }}
           IMAGE_ORIGIN: http://127.0.0.1:3100
           CI_SHARD: ${{ matrix.shard }}/${{ needs.prep.outputs.shard-total }}
+          # This shard's test file list, or empty (fall back to --shard=i/n) without fresh timings.
+          CI_SHARD_FILES: ${{ fromJSON(needs.prep.outputs.shard-files)[format('{0}', matrix.shard)] }}
+          VITEST_TIMINGS_REPORT_FILE: backend-unit-timings-report-${{ matrix.shard }}.json
           CI_PROJECT: backend-unit
           VITEST_CI_REPORTERS: run
           VITEST_DIAGNOSTICS: ${{ (inputs.diagnostics || vars.VITEST_DIAGNOSTICS == '1') && '1' || '0' }}
@@ -216,6 +238,18 @@ jobs:
           overwrite: true
           name: backend-junit-shard-${{ matrix.shard }}
           path: test-report.junit.xml
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Upload backend-shard-${{ matrix.shard }} timings report
+        # Only a passing shard on main records timings, so a killed or failed shard never does.
+        if: ${{ github.ref == 'refs/heads/main' && steps.backend-tests.outcome == 'success' }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: backend-unit-timings-shard-${{ matrix.shard }}
+          path: backend-unit-timings-report-${{ matrix.shard }}.json
           retention-days: 7
           if-no-files-found: ignore
       # The incremental file survives a step killed by its timeout, which writes no JUnit report.
@@ -331,3 +365,50 @@ jobs:
           EXPECTED_SHARDS: ${{ needs.prep.outputs.shard-total }}
         shell: bash
         run: source ci/check-backend-query-profile-manifests.sh
+
+  # Runs on main only (the Nightly run). Pull requests and merge groups read what it saves.
+  backend-unit-timings:
+    needs: [prep, backend-tests]
+    if: ${{ github.ref == 'refs/heads/main' && needs.backend-tests.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-4
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-4.outcome != 'success'
+        timeout-minutes: 1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@abdf0163718e038ab2c9499274dd85b4f65e7b19 # v3.11.0
+        timeout-minutes: 5
+        with:
+          deadline-seconds: '270'
+      - uses: ./.github/actions/download-artifact
+        timeout-minutes: 2
+        with:
+          pattern: backend-unit-timings-shard-*
+          path: ${{ runner.temp }}/backend-unit-timing-reports
+          merge-multiple: 'true'
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+      - name: Merge shard timings
+        timeout-minutes: 1
+        env:
+          REPORT_DIRECTORY: ${{ runner.temp }}/backend-unit-timing-reports
+          SHARD_TOTAL: ${{ needs.prep.outputs.shard-total }}
+        run: |
+          mkdir backend-unit-timings
+          node ci/vitest/timings.mts merge backend-unit-timings/timings.json "$REPORT_DIRECTORY" "$SHARD_TOTAL"
+      - name: Save backend-unit shard timings
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: backend-unit-timings
+          key: backend-unit-timings-${{ github.run_id }}-${{ github.run_attempt }}

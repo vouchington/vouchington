@@ -111,11 +111,18 @@ vitest_workers=$(node --input-type=module --eval '
   import { parseVitestMaxWorkers } from "./test-helpers/vitest-config/environment.mts"
   console.log(parseVitestMaxWorkers(process.env.VITEST_MAX_WORKERS))
 ')
+# CI_SHARD_FILES is this shard's timing-balanced test file list from ci/vitest/shard-files.mts; it is
+# empty when the recorded timings are missing or stale, and the shard then runs --shard=i/n.
+if [ -n "${CI_SHARD_FILES:-}" ]; then
+  read -r -a shard_args <<<"$CI_SHARD_FILES"
+else
+  shard_args=(--shard "$CI_SHARD")
+fi
 (
   unset VITEST_MAX_WORKERS
   export VITEST_BACKEND_MAX_WORKERS="$vitest_workers"
   export VITEST_AI_USAGE_DDL_MAX_WORKERS=1
-  pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-ai-usage-monthly-ddl --project backend-partition-retirement --project backend-platform-stats-cache --project backend-mocks --project backend-migration-initializers --project backend-real-glide-mq --shard "$CI_SHARD"
+  pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-ai-usage-monthly-ddl --project backend-partition-retirement --project backend-platform-stats-cache --project backend-mocks --project backend-migration-initializers --project backend-real-glide-mq "${shard_args[@]}"
 ) 2>&1 | tee backend-unit-output.log | console_filter
 node backend/test-helpers/api/request-query-profile-stale.mts --collect \
   "$CI_SHARD" backend-unit-output.log "$REQUEST_QUERY_PROFILE_HITS_FILE"

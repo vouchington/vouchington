@@ -14,3 +14,31 @@ describe('CI whole-test skip acceptance', () => {
     expect(reporters).toContain('junit')
   })
 })
+
+describe('CI timings report', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  async function reportersFor(file: string) {
+    vi.stubEnv('VITEST_TIMINGS_REPORT_FILE', file)
+    vi.stubEnv('VITEST_CI_REPORTERS', 'run')
+    vi.resetModules()
+    const { vitestCiReporterOptions: options } = await import('./vitest-ci-reporter-options.mts')
+    const reporters = ciReporters(options)
+    if (!Array.isArray(reporters)) throw new Error('CI reporter array missing')
+    return reporters
+  }
+
+  it('adds a JSON reporter that writes the requested file when the shard records timings', async () => {
+    expect(await reportersFor('timings.json')).toContainEqual([
+      'json',
+      { outputFile: 'timings.json' },
+    ])
+  })
+
+  it('adds no JSON reporter without a requested file', async () => {
+    expect((await reportersFor('')).filter(reporter => Array.isArray(reporter))).toEqual([])
+  })
+})
