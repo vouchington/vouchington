@@ -5,6 +5,10 @@ import {
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
+import {
+  reviewDisputeHistoryHoldProbe,
+  reviewDisputeHistoryPendingProbe,
+} from './review-dispute-history-retirement.mts'
 
 export type PartitionDropRefusal =
   | 'no-declared-retention'
@@ -97,6 +101,12 @@ export async function getPartitionDropStatusRefusals(
     if (policy.copyrightHistory) {
       checks.push(`WHEN ${copyrightHistoryHoldProbe(candidate.table, partition)} THEN 'legal-hold'`)
     }
+    if (policy.reviewDisputeHistory) {
+      checks.push(`WHEN ${reviewDisputeHistoryHoldProbe(partition)} THEN 'legal-hold'`)
+      checks.push(
+        `WHEN ${reviewDisputeHistoryPendingProbe(partition, referenceDate)} THEN 'in-flight'`,
+      )
+    }
     const inFlightChecks = (policy.inFlightPredicates ?? []).map(
       predicate => `EXISTS (SELECT 1 FROM ${partition} WHERE ${predicate} LIMIT 1)`,
     )
@@ -147,6 +157,16 @@ export async function getPartitionDropRefusal(
     const { rows } = await query(`/* getPartitionDropRefusal:copyrightLegalHold */
       SELECT 1 WHERE ${copyrightHistoryHoldProbe(candidate.table, partition)}`)
     if (rows.length > 0) return 'legal-hold'
+  }
+  if (policy.reviewDisputeHistory) {
+    const { rows } = await query<{ reason: PartitionDropRefusal | null }>(
+      `/* getPartitionDropRefusal:reviewDisputeHistory */
+       SELECT CASE
+         WHEN ${reviewDisputeHistoryHoldProbe(partition)} THEN 'legal-hold'
+         WHEN ${reviewDisputeHistoryPendingProbe(partition, referenceDate)} THEN 'in-flight'
+       END AS reason`,
+    )
+    if (rows[0]?.reason) return rows[0].reason
   }
 
   const inFlightPredicates = policy.inFlightPredicates ?? []

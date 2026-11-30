@@ -510,6 +510,14 @@ CREATE OR REPLACE FUNCTION public.fn_project_retire_notification_push_intent()
  LANGUAGE plpgsql
 ```
 
+## `fn_project_review_dispute_lifecycle_revision`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_project_review_dispute_lifecycle_revision()
+ RETURNS trigger
+ LANGUAGE plpgsql
+```
+
 ## `fn_project_rss_feed_fetch_state`
 
 ```sql

@@ -27,6 +27,10 @@ export const MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, st
     'Lifecycle ownership FK; survives moderator deletion as audit record.',
   ],
   [
+    'review_disputes.lifecycle_revision_token',
+    'Opaque audit lookup token which deliberately survives partition retirement.',
+  ],
+  [
     'review_disputes.resolved_by_id',
     'Lifecycle ownership FK; survives moderator deletion as audit record.',
   ],

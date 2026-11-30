@@ -34,6 +34,7 @@ describe('partition drop policy coverage', () => {
           'post_revisions',
           'post_clearance_changes',
           'community_post_review_changes',
+          'review_dispute_lifecycle_changes',
         ].includes(config.table)
           ? null
           : config.retentionDays,

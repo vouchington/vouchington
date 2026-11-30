@@ -66,6 +66,14 @@ export async function guardAndRetireMonthlyPartition(
       '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
     )
   }
+  if (policy?.reviewDisputeHistory) {
+    // lock-reason: prevents case preservation and proceeding holds on the disputed post from committing between the probe and drop; writers: copyright hold admission and image placement changes.
+    await transaction(`/* cleanupPartitions:lockReviewDisputeHolds */
+      LOCK TABLE copyright_notice_legal_hold_assessments,
+        copyright_notice_legal_hold_assessment_targets, copyright_case_preservation_holds,
+        copyright_notice_targets, image_placements
+      IN SHARE MODE NOWAIT`)
+  }
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
   if (reason) return reason
   if (candidate.table === 'post_clearance_changes') {

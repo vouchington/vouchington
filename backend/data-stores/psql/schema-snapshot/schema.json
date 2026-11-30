@@ -1672,6 +1672,9 @@
     "fn_project_retire_notification_push_intent": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_project_retire_notification_push_intent()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  -- Retire the prior effect before its foreign keys can cascade to the new generation.\n  DELETE FROM notification_push_intents\n  WHERE user_id = OLD.user_id AND notification_id = OLD.id;\n  RETURN NEW;\nEND;\n$function$\n"
     },
+    "fn_project_review_dispute_lifecycle_revision": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_project_review_dispute_lifecycle_revision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  UPDATE review_disputes AS dispute\n  SET lifecycle_revision_token = newest.id\n  FROM (\n    SELECT DISTINCT ON (review_dispute_id) review_dispute_id, id\n    FROM new_dispute_changes\n    ORDER BY review_dispute_id, id DESC\n  ) AS newest\n  WHERE dispute.id = newest.review_dispute_id\n    AND (dispute.lifecycle_revision_token IS NULL OR dispute.lifecycle_revision_token < newest.id);\n  RETURN NULL;\nEND;\n$function$\n"
+    },
     "fn_project_rss_feed_fetch_state": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_project_rss_feed_fetch_state()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.is_enabled = TRUE AND NEW.deleted_at IS NULL THEN\n    INSERT INTO rss_feed_fetch_states (rss_feed_id)\n    VALUES (NEW.id)\n    ON CONFLICT (rss_feed_id) DO NOTHING;\n  ELSIF TG_OP = 'UPDATE' THEN\n    DELETE FROM rss_feed_fetch_states\n    WHERE rss_feed_id = NEW.id;\n  END IF;\n  RETURN NULL;\nEND;\n$function$\n"
     },
@@ -1994,7 +1997,7 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_purchase_reversal_refund_observation_currency()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  scan_currency currency_codes;\nBEGIN\n  SELECT currency_code INTO scan_currency\n  FROM membership_ineligible_purchase_reversal_refund_scans\n  WHERE id = NEW.membership_ineligible_purchase_reversal_refund_scan_id;\n  IF scan_currency IS DISTINCT FROM NEW.currency_code THEN\n    RAISE EXCEPTION 'succeeded refund observation currency does not match its scan'\n      USING ERRCODE = '23514';\n  END IF;\n  RETURN NEW;\nEND $function$\n"
     },
     "fn_reject_review_dispute_subject_snapshot": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_review_dispute_subject_snapshot()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF OLD.post_id IS DISTINCT FROM NEW.post_id\n    OR OLD.topic_id IS DISTINCT FROM NEW.topic_id\n    OR OLD.disputed_rating IS DISTINCT FROM NEW.disputed_rating THEN\n    RAISE EXCEPTION 'review dispute subject snapshot cannot change'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_review_dispute_subject_snapshot()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF OLD.post_id IS DISTINCT FROM NEW.post_id\n    OR OLD.topic_id IS DISTINCT FROM NEW.topic_id\n    OR OLD.disputed_rating IS DISTINCT FROM NEW.disputed_rating\n    OR OLD.post_author_user_id IS DISTINCT FROM NEW.post_author_user_id THEN\n    RAISE EXCEPTION 'review dispute subject snapshot cannot change'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_reject_review_succession_mutation": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_review_succession_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF ROW(\n    NEW.id,\n    NEW.predecessor_post_id,\n    NEW.successor_post_id,\n    NEW.author_user_id,\n    NEW.predecessor_archived_at\n  ) IS DISTINCT FROM ROW(\n    OLD.id,\n    OLD.predecessor_post_id,\n    OLD.successor_post_id,\n    OLD.author_user_id,\n    OLD.predecessor_archived_at\n  ) THEN\n    RAISE EXCEPTION 'review succession identity and archive epoch are immutable';\n  END IF;\n\n  IF OLD.automatically_restored_at IS NULL\n    AND OLD.manual_override_at IS NULL\n    AND (\n      (NEW.automatically_restored_at IS NOT NULL AND NEW.manual_override_at IS NULL)\n      OR (NEW.automatically_restored_at IS NULL AND NEW.manual_override_at IS NOT NULL)\n    )\n  THEN\n    RETURN NEW;\n  END IF;\n\n  RAISE EXCEPTION 'review succession only allows one terminal lifecycle transition';\nEND;\n$function$\n"
@@ -126334,7 +126337,7 @@
           "type": "uuid"
         }
       },
-      "comment": "Append-only audit log of state transitions for review disputes.",
+      "comment": "Append-only staff review dispute audit. Owner: Moderation. Scheduled monthly retirement uses review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes and held evidence are excluded from scheduled retirement.",
       "foreignKeys": {
         "review_dispute_lifecycle_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -126355,18 +126358,25 @@
           "validated": true
         }
       },
-      "growth": "bounded",
+      "growth": "unbounded",
       "indexes": {
         "idx_review_dispute_lifecycle_changes__changed_by_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_review_dispute_lifecycle_changes__changed_by_id ON public.review_dispute_lifecycle_changes USING btree (changed_by_id) WHERE (changed_by_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_review_dispute_lifecycle_changes__changed_by_id ON ONLY public.review_dispute_lifecycle_changes USING btree (changed_by_id, id) WHERE (changed_by_id IS NOT NULL)",
           "includedColumns": [],
           "keys": [
             {
               "column": "changed_by_id",
               "descending": false,
               "expression": "changed_by_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            },
+            {
+              "column": "id",
+              "descending": false,
+              "expression": "id",
               "nullsFirst": false,
               "opclass": "uuid_ops"
             }
@@ -126380,7 +126390,7 @@
         "idx_review_dispute_lifecycle_changes__dispute_created": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_review_dispute_lifecycle_changes__dispute_created ON public.review_dispute_lifecycle_changes USING btree (review_dispute_id, id DESC)",
+          "definition": "CREATE INDEX idx_review_dispute_lifecycle_changes__dispute_created ON ONLY public.review_dispute_lifecycle_changes USING btree (review_dispute_id, id DESC)",
           "includedColumns": [],
           "keys": [
             {
@@ -126407,7 +126417,7 @@
         "review_dispute_lifecycle_changes_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX review_dispute_lifecycle_changes_pkey ON public.review_dispute_lifecycle_changes USING btree (id)",
+          "definition": "CREATE UNIQUE INDEX review_dispute_lifecycle_changes_pkey ON ONLY public.review_dispute_lifecycle_changes USING btree (id)",
           "includedColumns": [],
           "keys": [
             {
@@ -126425,15 +126435,25 @@
           "valid": true
         }
       },
-      "partition": null,
-      "physicalPartition": null,
+      "partition": {
+        "accessClass": "retention-window",
+        "children": "monthly",
+        "key": "id",
+        "retentionOwner": "cleanupPartitions",
+        "strategy": "RANGE"
+      },
+      "physicalPartition": {
+        "key": "RANGE (id)",
+        "strategy": "range"
+      },
       "primaryKey": {
         "columns": ["id"],
         "definition": "PRIMARY KEY (id)"
       },
-      "relationKind": "table",
+      "relationKind": "partitioned table",
       "triggers": {
         "trigger_ensure_review_dispute_lifecycle_changes_actor": "CREATE TRIGGER trigger_ensure_review_dispute_lifecycle_changes_actor BEFORE INSERT ON public.review_dispute_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_ensure_retained_actor_identity('changed_by_id')",
+        "trigger_project_review_dispute_lifecycle_revision": "CREATE TRIGGER trigger_project_review_dispute_lifecycle_revision AFTER INSERT ON public.review_dispute_lifecycle_changes REFERENCING NEW TABLE AS new_dispute_changes FOR EACH STATEMENT EXECUTE FUNCTION fn_project_review_dispute_lifecycle_revision()",
         "trigger_review_dispute_lifecycle_changes_append_only": "CREATE TRIGGER trigger_review_dispute_lifecycle_changes_append_only BEFORE DELETE OR UPDATE ON public.review_dispute_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
       },
       "uniqueConstraints": {}
@@ -126676,7 +126696,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
           "type": "uuid"
         },
         "ai_draft_run_id": {
@@ -126687,7 +126707,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "type": "uuid"
         },
         "ai_drafted_at": {
@@ -126698,7 +126718,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12,
+          "ordinalPosition": 13,
           "type": "timestamp with time zone"
         },
         "ai_internal_response": {
@@ -126709,7 +126729,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10,
+          "ordinalPosition": 11,
           "type": "text"
         },
         "ai_public_response": {
@@ -126720,7 +126740,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9,
+          "ordinalPosition": 10,
           "type": "text"
         },
         "approved_at": {
@@ -126731,7 +126751,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 20,
+          "ordinalPosition": 21,
           "type": "timestamp with time zone"
         },
         "approved_by_id": {
@@ -126742,7 +126762,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 21,
+          "ordinalPosition": 22,
           "type": "uuid"
         },
         "claim_text": {
@@ -126753,7 +126773,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 7,
+          "ordinalPosition": 8,
           "type": "text"
         },
         "created_at": {
@@ -126764,7 +126784,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 26,
+          "ordinalPosition": 28,
           "type": "timestamp with time zone"
         },
         "disputant_user_id": {
@@ -126797,7 +126817,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17,
+          "ordinalPosition": 18,
           "type": "timestamp with time zone"
         },
         "edited_at": {
@@ -126808,7 +126828,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18,
+          "ordinalPosition": 19,
           "type": "timestamp with time zone"
         },
         "edited_by_id": {
@@ -126819,7 +126839,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 19,
+          "ordinalPosition": 20,
           "type": "uuid"
         },
         "id": {
@@ -126841,8 +126861,19 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 16,
+          "ordinalPosition": 17,
           "type": "text"
+        },
+        "lifecycle_revision_token": {
+          "collation": null,
+          "comment": "Latest appended event token for the optional staff audit link. It deliberately has no foreign key so an audit partition can retire independently.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 27,
+          "type": "uuid"
         },
         "model": {
           "collation": null,
@@ -126852,8 +126883,19 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "type": "text"
+        },
+        "post_author_user_id": {
+          "collation": null,
+          "comment": "Retained post author at filing, used for legal preservation after the post is reassigned.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6,
+          "type": "uuid"
         },
         "post_id": {
           "collation": null,
@@ -126874,7 +126916,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15,
+          "ordinalPosition": 16,
           "type": "text"
         },
         "reason": {
@@ -126885,7 +126927,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 6,
+          "ordinalPosition": 7,
           "type": "review_dispute_reasons"
         },
         "recommended_action": {
@@ -126896,7 +126938,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8,
+          "ordinalPosition": 9,
           "type": "review_dispute_actions"
         },
         "resolution_action": {
@@ -126907,7 +126949,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 25,
+          "ordinalPosition": 26,
           "type": "review_dispute_actions"
         },
         "resolved_at": {
@@ -126918,7 +126960,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 23,
+          "ordinalPosition": 24,
           "type": "timestamp with time zone"
         },
         "resolved_by_id": {
@@ -126929,7 +126971,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 24,
+          "ordinalPosition": 25,
           "type": "uuid"
         },
         "sent_at": {
@@ -126940,7 +126982,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 22,
+          "ordinalPosition": 23,
           "type": "timestamp with time zone"
         },
         "topic_id": {
@@ -126962,11 +127004,11 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 27,
+          "ordinalPosition": 29,
           "type": "timestamp with time zone"
         }
       },
-      "comment": "Disputes filed by verified topic claimants against reviews of their topic. Resolved disputes and their lifecycle changes are deleted after 24 months; public annotations survive independently.",
+      "comment": "Disputes filed by verified topic claimants. Scheduled cleanup waits 24 months after resolution and until lifecycle history has retired. Public annotations survive independently.",
       "foreignKeys": {
         "fk_review_disputes__ai_draft_requested_run_id": {
           "columns": ["id", "ai_draft_requested_run_id"],
@@ -127011,6 +127053,15 @@
           "onUpdate": "no action",
           "referencedColumns": ["id"],
           "referencedTable": "users",
+          "validated": true
+        },
+        "review_disputes_post_author_user_id_fkey": {
+          "columns": ["post_author_user_id"],
+          "definition": "FOREIGN KEY (post_author_user_id) REFERENCES retained_user_identities(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "retained_user_identities",
           "validated": true
         },
         "review_disputes_post_id_fkey": {
@@ -127184,6 +127235,26 @@
           "unique": true,
           "valid": true
         },
+        "idx_review_disputes__post_author_user_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_review_disputes__post_author_user_id ON public.review_disputes USING btree (post_author_user_id) WHERE (post_author_user_id IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "post_author_user_id",
+              "descending": false,
+              "expression": "post_author_user_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(post_author_user_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_review_disputes__post_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -127300,7 +127371,8 @@
       },
       "relationKind": "table",
       "triggers": {
-        "trigger_review_disputes_guard_subject_snapshot": "CREATE TRIGGER trigger_review_disputes_guard_subject_snapshot BEFORE UPDATE OF post_id, topic_id, disputed_rating ON public.review_disputes FOR EACH ROW EXECUTE FUNCTION fn_reject_review_dispute_subject_snapshot()",
+        "trigger_review_disputes_guard_subject_snapshot": "CREATE TRIGGER trigger_review_disputes_guard_subject_snapshot BEFORE UPDATE OF post_id, topic_id, disputed_rating, post_author_user_id ON public.review_disputes FOR EACH ROW EXECUTE FUNCTION fn_reject_review_dispute_subject_snapshot()",
+        "trigger_review_disputes_snapshot_author": "CREATE TRIGGER trigger_review_disputes_snapshot_author BEFORE INSERT ON public.review_disputes FOR EACH ROW EXECUTE FUNCTION fn_project_post_history_author()",
         "trigger_review_disputes_updated_at": "CREATE TRIGGER trigger_review_disputes_updated_at BEFORE UPDATE ON public.review_disputes FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
       },
       "uniqueConstraints": {}

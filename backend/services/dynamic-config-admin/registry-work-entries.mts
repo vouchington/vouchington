@@ -18,8 +18,10 @@ import {
 } from '@services/memberships/work-limits'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 import { copyrightStageLimitFields } from './registry-copyright-stage-fields.mts'
+import { reviewDisputeHistoryRetentionRegistryEntry } from './registry-review-dispute-history-retention-entry.mts'
 
 export const workDynamicConfigRegistryEntries = [
+  reviewDisputeHistoryRetentionRegistryEntry,
   defineDynamicConfigNamespace({
     namespace: 'psql-partition-cleanup-config',
     label: 'Partition cleanup',

@@ -75,6 +75,7 @@ const PARTITION_POLICY_ENTRIES: [string, PartitionPolicy][] = [
   ['post_clearance_changes', monthlyRange('id')],
   ['mcp_call_audit_events', defaultRange('id')],
   ['community_post_review_changes', monthlyRange('id')],
+  ['review_dispute_lifecycle_changes', monthlyRange('id')],
   [
     'user_sessions',
     {

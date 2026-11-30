@@ -36,6 +36,7 @@ export const REGISTRY_ORDER = [
   'fetch-retry-config',
   'user-import-export-config',
   'data-retention-config',
+  'review-dispute-history-retention',
   'comment-placeholder-config',
   'moderation-exposure-config',
   'psql-moderation-retention-config',

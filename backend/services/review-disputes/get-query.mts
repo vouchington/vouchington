@@ -16,8 +16,8 @@ export const DISPUTE_SELECT = sql`
   rd.resolution_action, rd.updated_at,
   (
     SELECT change.id FROM review_dispute_lifecycle_changes change
-    WHERE change.review_dispute_id = rd.id
-    ORDER BY change.id DESC LIMIT 1
+    WHERE change.id = rd.lifecycle_revision_token AND change.review_dispute_id = rd.id
+    LIMIT 1
   ) AS latest_lifecycle_change_id,
   uuid_extract_timestamp(rd.id) AS created_at,
   CASE WHEN p.deleted_at IS NULL THEN

@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS review_disputes (
   topic_id uuid NOT NULL REFERENCES topics (id) ON DELETE CASCADE,
   disputed_rating smallint NOT NULL CHECK (disputed_rating BETWEEN 1 AND 5),
   disputant_user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  post_author_user_id uuid REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   reason review_dispute_reasons NOT NULL,
   claim_text text NOT NULL CHECK (char_length(claim_text) <= 4000),
 
@@ -76,6 +77,8 @@ CREATE TABLE IF NOT EXISTS review_disputes (
   -- guardrails-disable-next-line uuid-must-be-key
   resolved_by_id uuid REFERENCES users (id) ON DELETE SET NULL,
   resolution_action review_dispute_actions,
+  -- guardrails-disable-next-line uuid-must-be-key
+  lifecycle_revision_token uuid,
 
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -117,7 +120,8 @@ AS $$
 BEGIN
   IF OLD.post_id IS DISTINCT FROM NEW.post_id
     OR OLD.topic_id IS DISTINCT FROM NEW.topic_id
-    OR OLD.disputed_rating IS DISTINCT FROM NEW.disputed_rating THEN
+    OR OLD.disputed_rating IS DISTINCT FROM NEW.disputed_rating
+    OR OLD.post_author_user_id IS DISTINCT FROM NEW.post_author_user_id THEN
     RAISE EXCEPTION 'review dispute subject snapshot cannot change'
       USING ERRCODE = 'check_violation';
   END IF;
@@ -126,9 +130,16 @@ END;
 $$;
 
 CREATE OR REPLACE TRIGGER trigger_review_disputes_guard_subject_snapshot
-  BEFORE UPDATE OF post_id, topic_id, disputed_rating ON review_disputes
+  BEFORE UPDATE OF post_id, topic_id, disputed_rating, post_author_user_id ON review_disputes
   FOR EACH ROW
   EXECUTE FUNCTION fn_reject_review_dispute_subject_snapshot();
+
+CREATE TRIGGER trigger_review_disputes_snapshot_author
+  BEFORE INSERT ON review_disputes
+  FOR EACH ROW
+  EXECUTE FUNCTION fn_project_post_history_author();
+CREATE INDEX idx_review_disputes__post_author_user_id
+  ON review_disputes (post_author_user_id) WHERE post_author_user_id IS NOT NULL;
 
 -- Append-only audit/lifecycle log
 CREATE TABLE IF NOT EXISTS review_dispute_lifecycle_changes (
@@ -139,10 +150,34 @@ CREATE TABLE IF NOT EXISTS review_dispute_lifecycle_changes (
   changed_by_id uuid REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   metadata jsonb NOT NULL DEFAULT '{}',
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
-);
+) PARTITION BY RANGE (id);
+
+CREATE TABLE IF NOT EXISTS review_dispute_lifecycle_changes_default
+  PARTITION OF review_dispute_lifecycle_changes DEFAULT;
 
 CREATE INDEX IF NOT EXISTS idx_review_dispute_lifecycle_changes__dispute_created
   ON review_dispute_lifecycle_changes (review_dispute_id, id DESC);
+
+CREATE FUNCTION fn_project_review_dispute_lifecycle_revision()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE review_disputes AS dispute
+  SET lifecycle_revision_token = newest.id
+  FROM (
+    SELECT DISTINCT ON (review_dispute_id) review_dispute_id, id
+    FROM new_dispute_changes
+    ORDER BY review_dispute_id, id DESC
+  ) AS newest
+  WHERE dispute.id = newest.review_dispute_id
+    AND (dispute.lifecycle_revision_token IS NULL OR dispute.lifecycle_revision_token < newest.id);
+  RETURN NULL;
+END;
+$$;
+COMMENT ON FUNCTION fn_project_review_dispute_lifecycle_revision() IS 'Publishes the newest appended event token on each dispute in the same transaction.';
+CREATE TRIGGER trigger_project_review_dispute_lifecycle_revision
+  AFTER INSERT ON review_dispute_lifecycle_changes
+  REFERENCING NEW TABLE AS new_dispute_changes
+  FOR EACH STATEMENT EXECUTE FUNCTION fn_project_review_dispute_lifecycle_revision();
 
 -- One row per admitted AI draft request. The row id is the request identity; the partial unique
 -- index admits one active run per dispute, so duplicate admissions read the existing run.
@@ -233,11 +268,13 @@ CREATE INDEX IF NOT EXISTS idx_notifications__review_dispute
 ON notifications (review_dispute_id)
 WHERE review_dispute_id IS NOT NULL AND deleted_at IS NULL;
 
-COMMENT ON TABLE review_disputes IS 'Disputes filed by verified topic claimants against reviews of their topic. Resolved disputes and their lifecycle changes are deleted after 24 months; public annotations survive independently.';
+COMMENT ON TABLE review_disputes IS 'Disputes filed by verified topic claimants. Scheduled cleanup waits 24 months after resolution and until lifecycle history has retired. Public annotations survive independently.';
 COMMENT ON COLUMN review_disputes.post_id IS 'The disputed review post.';
 COMMENT ON COLUMN review_disputes.topic_id IS 'The topic the disputed review rates (the claimant''s topic).';
 COMMENT ON COLUMN review_disputes.disputed_rating IS 'Immutable snapshot of the topic rating when the dispute was filed.';
 COMMENT ON COLUMN review_disputes.disputant_user_id IS 'The verified topic claimant who filed the dispute.';
+COMMENT ON COLUMN review_disputes.post_author_user_id IS 'Retained post author at filing, used for legal preservation after the post is reassigned.';
+COMMENT ON COLUMN review_disputes.lifecycle_revision_token IS 'Latest appended event token for the optional staff audit link. It deliberately has no foreign key so an audit partition can retire independently.';
 COMMENT ON COLUMN review_disputes.reason IS 'Legal-angle reason for the dispute.';
 COMMENT ON COLUMN review_disputes.claim_text IS 'The disputant''s explanation of their claim.';
 COMMENT ON COLUMN review_disputes.recommended_action IS 'AI-recommended action (set by the dispute-resolution agent).';
@@ -263,7 +300,7 @@ COMMENT ON COLUMN review_dispute_lifecycle_changes.change_type IS 'The type of s
 COMMENT ON COLUMN review_dispute_lifecycle_changes.changed_by_id IS 'The user who performed the action; NULL for system actions.';
 COMMENT ON COLUMN review_dispute_lifecycle_changes.metadata IS 'Extra structured metadata for this lifecycle event (e.g. AI model, token counts).';
 
-COMMENT ON TABLE review_dispute_lifecycle_changes IS 'Append-only audit log of state transitions for review disputes.';
+COMMENT ON TABLE review_dispute_lifecycle_changes IS 'Append-only staff review dispute audit. Owner: Moderation. Scheduled monthly retirement uses review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes and held evidence are excluded from scheduled retirement.';
 
 CREATE TABLE IF NOT EXISTS post_dispute_annotations (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -312,4 +349,5 @@ CREATE INDEX IF NOT EXISTS idx_post_dispute_annotations__review_dispute_id
 
 CREATE TRIGGER trigger_ensure_review_dispute_lifecycle_changes_actor BEFORE INSERT ON review_dispute_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_ensure_retained_actor_identity('changed_by_id');
 CREATE TRIGGER trigger_review_dispute_lifecycle_changes_append_only BEFORE UPDATE OR DELETE ON review_dispute_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
-CREATE INDEX idx_review_dispute_lifecycle_changes__changed_by_id ON review_dispute_lifecycle_changes(changed_by_id) WHERE changed_by_id IS NOT NULL;
+CREATE INDEX idx_review_dispute_lifecycle_changes__changed_by_id
+  ON review_dispute_lifecycle_changes (changed_by_id, id) WHERE changed_by_id IS NOT NULL;
