@@ -163,7 +163,6 @@ describe('ApiKeysManager scope selection', () => {
 
   it('keeps a later-page key replaced when the refreshed first page omits it', async () => {
     const old = { ...issuedApiKey.api_key, expires_at: null }
-    // The fixture expiry is a fixed date that passes; an expired key has no Rotate button.
     const rotated = { ...rotatedApiKey, api_key: { ...rotatedApiKey.api_key, expires_at: null } }
     mockGet
       .mockResolvedValueOnce({
