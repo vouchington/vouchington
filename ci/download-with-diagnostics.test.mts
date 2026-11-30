@@ -38,7 +38,7 @@ describe('download-with-diagnostics', () => {
       options.scriptPrefix ?? 'set -euo pipefail',
       'source ./ci/download-with-diagnostics.sh',
       options.scriptSuffix ??
-        `ci_download_to "https://example.test/tool.tar.gz" "${destination}" --retry 3`,
+        `ci_download_to "https://example.test/tool.tar.gz" "${destination}"`,
     ].join('\n')
 
     const result = await execFileAsync('/bin/bash', ['-c', script], {
@@ -138,7 +138,7 @@ exit 7
 `,
       scriptPrefix: 'set +e',
       scriptSuffix: [
-        'ci_download_to "https://example.test/tool.tar.gz" "$DOWNLOAD_DESTINATION" --retry 3',
+        'ci_download_to "https://example.test/tool.tar.gz" "$DOWNLOAD_DESTINATION"',
         'download_status=$?',
         'false',
         'false_status=$?',
