@@ -32,3 +32,24 @@ export async function getDirectPartitionChildForeignKeyRows(): Promise<
   )
   return rows
 }
+
+export async function getNonPartitionedToPartitionedForeignKeys() {
+  const { rows } = await read<{
+    source_table: string
+    constraint_name: string
+    target_table: string
+  }>(
+    `/* getNonPartitionedToPartitionedForeignKeys */
+      SELECT source.relname AS source_table, foreign_key.conname AS constraint_name,
+        target.relname AS target_table
+      FROM pg_constraint foreign_key
+      JOIN pg_class source ON source.oid = foreign_key.conrelid
+      JOIN pg_namespace source_namespace ON source_namespace.oid = source.relnamespace
+      JOIN pg_class target ON target.oid = foreign_key.confrelid
+      JOIN pg_namespace target_namespace ON target_namespace.oid = target.relnamespace
+      WHERE foreign_key.contype = 'f' AND foreign_key.conparentid = 0
+        AND source.relkind = 'r' AND NOT source.relispartition AND target.relkind = 'p'
+        AND source_namespace.nspname = 'public' AND target_namespace.nspname = 'public'`,
+  )
+  return rows
+}

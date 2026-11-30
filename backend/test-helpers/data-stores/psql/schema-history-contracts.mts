@@ -1,6 +1,38 @@
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
+const auditCommentPattern = String.raw`\maudit (logs?|trails?|histor(y|ies)|ledgers?|records?)\M`
+
+export async function matchesHistoryAuditComment(comment: string): Promise<boolean> {
+  const { rows } = await read<{ matches: boolean }>(sql`
+    /* matchesHistoryAuditComment */
+    SELECT ${comment}::text ~* ${auditCommentPattern} AS matches`)
+  return rows[0]!.matches
+}
+
+export async function getHistoryTablesWithoutRetentionComments() {
+  const { rows } = await read<{ table_name: string; table_comment: string | null }>(
+    `/* getHistoryTablesWithoutRetentionComments */
+      SELECT table_row.relname AS table_name, obj_description(table_row.oid, 'pg_class') AS table_comment
+      FROM pg_class table_row JOIN pg_namespace namespace ON namespace.oid = table_row.relnamespace
+      WHERE namespace.nspname = 'public' AND table_row.relkind IN ('r', 'p')
+        AND NOT table_row.relispartition
+        AND (table_row.relname ~ '_(changes|revisions|attempts)$|(^|_)audit(_|$)'
+          OR table_row.relname IN ('oauth_authorization_server_events', 'oauth_native_session_token_mints')
+          OR obj_description(table_row.oid, 'pg_class') ~* $1)`,
+    [auditCommentPattern],
+  )
+  return rows
+    .flatMap(({ table_name, table_comment }) =>
+      table_comment &&
+      /^Retention window:[ \t]*\S/im.test(table_comment) &&
+      /^Retention owner:[ \t]*\S/im.test(table_comment)
+        ? []
+        : [table_name],
+    )
+    .toSorted()
+}
+
 export async function getHistoryTablesWithoutMutationGuards() {
   const { rows } = await read<{ table_name: string }>(
     `/* getHistoryTablesWithoutMutationGuards */
