@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 
 import { join } from 'node:path'
 import {
   EXPLAIN_SHARDS,
+  SHARD_ARTIFACT_PREFIX,
   assertShardCompletedScenarios,
   type ExplainShard,
 } from './explain-shards.mts'
@@ -10,7 +11,6 @@ import { loadLatestPairedResults } from './paired-results.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
 import { EXPLAIN_SCENARIO_MANIFEST } from './scenario-manifest.mts'
 
-export const SHARD_ARTIFACT_PREFIX = 'explain-analyze-results-'
 const V8_DIRECTORY = 'pruning-v8'
 
 export interface ShardResults {

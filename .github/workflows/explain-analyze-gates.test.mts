@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 import picomatch from 'picomatch'
@@ -6,11 +6,18 @@ import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { primaryPathFilters } from '../test-helpers/path-filter-test-fixtures.mts'
 
-type Step = { if?: string; run?: string; uses?: string; with?: Record<string, string> }
+type Step = {
+  id?: string
+  if?: string
+  run?: string
+  uses?: string
+  with?: Record<string, string>
+}
 type Job = {
   if?: string
   needs?: string[]
-  strategy?: { matrix: { shard: string[] } }
+  outputs?: Record<string, string>
+  strategy?: { matrix: { shard: string } }
   steps?: Step[]
   with?: Record<string, unknown>
 }
@@ -94,15 +101,35 @@ describe('EXPLAIN change selection and required result', () => {
 
 describe('explain-analyze gate artifact download', () => {
   it('waits for exactly the artifacts the shard matrix uploads', () => {
-    const shards = workflow.jobs['explain-analyze']?.strategy?.matrix.shard ?? []
+    const seed = workflow.jobs['seed-explain']
+    const capture = workflow.jobs['explain-analyze']
+    const seedStep = seed?.steps?.find(step => step.id === 'shards')
     const download = analysis.steps?.find(
       step => step.with?.pattern === 'explain-analyze-results-*',
     )
 
-    expect(shards.length).toBeGreaterThan(0)
-    const expected = (download?.with?.['expected-names'] ?? '').split(/\s+/).filter(Boolean)
-    expect(expected.toSorted()).toEqual(
-      shards.map(shard => `explain-analyze-results-${shard}`).toSorted(),
+    expect(capture?.strategy?.matrix.shard).toContain('needs.seed-explain.outputs.shards')
+    expect(download?.with?.['expected-names']).toBe(
+      '${{ needs.seed-explain.outputs.artifact-names }}',
+    )
+    expect(seed?.outputs).toMatchObject({
+      shards: '${{ steps.shards.outputs.shards }}',
+      'artifact-names': '${{ steps.shards.outputs.artifact-names }}',
+    })
+    const script = seedStep?.run?.split(' ')[1]
+    if (!script) throw new Error('Missing seed job domain registry command')
+    const [matrixLine, artifactsLine] = execFileSync(process.execPath, [script], {
+      encoding: 'utf8',
+    })
+      .trim()
+      .split('\n')
+    const shards = JSON.parse(matrixLine?.slice('shards='.length) ?? 'null') as string[]
+    expect(shards).toContain('copyright-cases')
+    expect(shards).toContain('partition')
+    const artifactName = capture?.steps?.find(step => step.with?.name?.includes('matrix.shard'))
+      ?.with?.name
+    expect(artifactsLine?.slice('artifact-names='.length).split(' ')).toEqual(
+      shards.map(shard => artifactName?.replace('${{ matrix.shard }}', shard)),
     )
   })
 })

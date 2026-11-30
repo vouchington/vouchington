@@ -232,28 +232,25 @@ day. Its input digest uses dependency-cruiser to follow the preparation and seed
 their transitive workspace imports. It also hashes tracked inputs such as migrations, topic CSVs,
 workflow configuration, and the lockfile. [Seed input fingerprint](../../../../.github/workflows/explain-analyze-seed-inputs.mts)
 
-Each ordinary shard (`main`, `main-2`, `main-3` and `main-4`) owns whole domain files in
-`ORDINARY_SHARD_DOMAINS`
-(`run-ordered-scenarios.mts`), while `partition` (the partitioned comment fixture plus the pruning
-proof) and `hn-scale` (the million-post Hacker News fixture) own their fixed scenario sets in
-`explain-shards.mts`. Each domain file seeds any extra corpus it needs through idempotent helpers
-in `seed-data/` so it runs alone on a fresh seeded database (`EXPLAIN_DOMAIN=<domain>`), without
-relying on leftovers from earlier domains. Adding a scenario touches only its scenario file,
-`scenario-manifest.mts` and its domain's `run-ordered-scenarios-<domain>.mts` (plus registering the
-new domain in `EXPLAIN_DOMAINS` and assigning it to a shard in `ORDINARY_SHARD_DOMAINS` when adding
-a new domain). A plan that changes after moving a domain is
-fixed by seeding its required corpus, never by loosening its contract. Both `partition` and
-`hn-scale` are additive, so no other scenario reads them and each has its own shard. Both load
+Each ordinary job runs one domain from `explain-shards.mts`.
+That registry also publishes the workflow matrix and expected result artifacts. Each domain seeds
+the extra rows it needs through idempotent helpers in `seed-data/` so it runs alone on a fresh
+seeded database (`EXPLAIN_DOMAIN=<domain>`). To add a scenario, update its scenario file,
+`scenario-manifest.mts` and its domain's `run-ordered-scenarios-<domain>.mts`. To add a domain,
+register its name in `explain-shards.mts` and its runners in `EXPLAIN_DOMAINS`. If isolation exposes
+a fixture dependency, seed the required rows in that domain. Both `partition` (partitioned comment
+fixtures and the pruning proof) and `hn-scale` (million-post Hacker News) own fixed, additive
+scenario sets and run independently. Both load
 their posts on parallel connections, one monthly leaf per task, with a
 single instant captured once for every timestamp, so row ids and values match a serial load and each
 leaf's rows go in the serial order; `EXPLAIN_FIXTURE_LOAD_WORKERS` overrides the worker count (1 is serial). Triggers, indexes
 and foreign keys stay enabled. Each phase commits, so a failed load leaves its leaves behind and the
-disposable database must be recreated. Balance ordinary shards by moving whole domain names in
-`ORDINARY_SHARD_DOMAINS` using measured per-domain wall times so every shard job stays
-within the CI runtime budget in [CI](../../ci.md). A scenario missing from all shards or duplicated
+disposable database must be recreated. Use measured wall times to keep each domain within the
+runtime budget in [CI](../../ci.md). A scenario missing from all jobs or duplicated
 across shards fails the merge manifest checks. The
-`analyze-explain-results` job merges the shard artifacts, requires every manifest scenario once, and
-enforces the plan gates, baselines and native coverage over the merged results. It uploads them as
+`analyze-explain-results` job merges the domain artifacts, requires every manifest scenario once, and
+enforces the plan gates, baselines and native coverage over the merged results. It reports failure
+if the seed or any domain failed. It uploads them as
 `explain-analyze-results`; a failed shard leaves only its own `explain-analyze-results-<shard>`
 artifact. The `explain-analyze-gates` job reports the combined result, including success for an
 intentional skip.

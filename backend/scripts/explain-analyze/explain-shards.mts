@@ -3,10 +3,34 @@ import { CRITICAL_ALERT_SCENARIO_IDS } from './critical-alert-scenario-ids.mts'
 import { HACKER_NEWS_SCALE_SCENARIO_IDS } from './hacker-news-scale-scenario-ids.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
 
-// Ordinary shards each own a set of whole domain files (ORDINARY_SHARD_DOMAINS in
-// run-ordered-scenarios.mts). Fixture shards (`partition`, `hn-scale`) own fixed scenario sets.
-export const ORDINARY_EXPLAIN_SHARDS = ['main', 'main-2', 'main-3', 'main-4'] as const
+// Each ordinary job owns one domain. This order also keeps the full local run's late writers last.
+export const ORDINARY_EXPLAIN_SHARDS = [
+  'ingestion-crawl',
+  'feeds-follows',
+  'search-entities',
+  'imports-retention',
+  'moderation',
+  'read-paths',
+  'story-engagement',
+  'copyright-cases',
+  'media-delivery',
+  'round-trips',
+  'uploads-reports',
+  'recovery',
+  'publication-topics',
+  'retention-recovery',
+  'embeddings-payments',
+  'rss-notifications',
+  'after-memberships',
+  'after-communities',
+  'after-notifications',
+  'after-accounts-rss',
+  'after-topics',
+  'after-retention',
+  'capacity-audit',
+] as const
 export const EXPLAIN_SHARDS = [...ORDINARY_EXPLAIN_SHARDS, 'partition', 'hn-scale'] as const
+export const SHARD_ARTIFACT_PREFIX = 'explain-analyze-results-'
 export type ExplainShard = (typeof EXPLAIN_SHARDS)[number]
 export type OrdinaryExplainShard = (typeof ORDINARY_EXPLAIN_SHARDS)[number]
 export type FixedExplainShard = Exclude<ExplainShard, OrdinaryExplainShard>
@@ -20,8 +44,8 @@ export const PARTITION_SHARD_SCENARIO_IDS: readonly string[] = [
   ...CRITICAL_ALERT_SCENARIO_IDS,
 ]
 
-// The million-post Hacker News fixture seeds its own future partitions and cleans them up, so
-// only its scenarios read it. It runs in its own job so its seeding time never extends `main`.
+// The million-post Hacker News fixture seeds its own future partitions. Only its scenarios read
+// them, and its load runs in parallel with the ordinary domains.
 export const HN_SCALE_SHARD_SCENARIO_IDS: readonly string[] = HACKER_NEWS_SCALE_SCENARIO_IDS
 
 export const FIXED_SHARD_SCENARIO_IDS: Readonly<Record<FixedExplainShard, readonly string[]>> = {
@@ -42,6 +66,16 @@ export function isOrdinaryExplainShard(
   shard: ExplainShard | undefined,
 ): shard is OrdinaryExplainShard {
   return ORDINARY_EXPLAIN_SHARDS.some(ordinary => ordinary === shard)
+}
+
+export function parseExplainDomain(value: string | undefined): OrdinaryExplainShard | undefined {
+  if (value === undefined || value === '') return undefined
+  const domain = ORDINARY_EXPLAIN_SHARDS.find(candidate => candidate === value)
+  if (domain === undefined)
+    throw new Error(
+      `Invalid EXPLAIN_DOMAIN:"${value}"; expected ${ORDINARY_EXPLAIN_SHARDS.join('|')}`,
+    )
+  return domain
 }
 
 /** Checks that the fixture shard scenario sets are unique, disjoint, and belong to the manifest. */
@@ -101,4 +135,11 @@ export function assertShardCompletedScenarios(
     return
   }
   assertScenarioManifest(completed, fixedShards[shard])
+}
+
+if (import.meta.main) {
+  console.log(`shards=${JSON.stringify(EXPLAIN_SHARDS)}`)
+  console.log(
+    `artifact-names=${EXPLAIN_SHARDS.map(name => `${SHARD_ARTIFACT_PREFIX}${name}`).join(' ')}`,
+  )
 }

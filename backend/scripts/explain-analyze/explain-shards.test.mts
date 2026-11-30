@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  EXPLAIN_SHARDS,
   FIXED_SHARD_SCENARIO_IDS,
   HN_SCALE_SHARD_SCENARIO_IDS,
   ORDINARY_EXPLAIN_SHARDS,
@@ -25,7 +24,7 @@ describe('parseExplainShard', () => {
     expect(parseExplainShard(undefined)).toBeUndefined()
     expect(parseExplainShard('')).toBeUndefined()
     expect(parseExplainShard('partition')).toBe('partition')
-    expect(parseExplainShard('main-3')).toBe('main-3')
+    expect(parseExplainShard('publication-topics')).toBe('publication-topics')
     expect(() => parseExplainShard('third')).toThrow('Invalid EXPLAIN_SHARD')
   })
 
@@ -66,7 +65,7 @@ describe('assertFixedShardDeclarations', () => {
 describe('assertShardCompletedScenarios', () => {
   it('checks ordinary shards against non-fixture manifest ids and fixture shards exactly', () => {
     expect(() =>
-      assertShardCompletedScenarios(['a', 'b'], 'main', manifest, fixedShards),
+      assertShardCompletedScenarios(['a', 'b'], 'feeds-follows', manifest, fixedShards),
     ).not.toThrow()
     expect(() =>
       assertShardCompletedScenarios(['p1', 'p2'], 'partition', manifest, fixedShards),
@@ -80,18 +79,17 @@ describe('assertShardCompletedScenarios', () => {
   })
 
   it('rejects empty, duplicate, unknown, or fixture scenarios inside an ordinary shard or domain', () => {
-    expect(() => assertOrdinaryCompletedScenarios([], manifest, 'main', fixedShards)).toThrow(
-      'completed no scenarios',
-    )
     expect(() =>
-      assertOrdinaryCompletedScenarios(['a', 'a'], manifest, 'main', fixedShards),
+      assertOrdinaryCompletedScenarios([], manifest, 'feeds-follows', fixedShards),
+    ).toThrow('completed no scenarios')
+    expect(() =>
+      assertOrdinaryCompletedScenarios(['a', 'a'], manifest, 'feeds-follows', fixedShards),
     ).toThrow('duplicates=[a]')
     expect(() =>
       assertOrdinaryCompletedScenarios(['a', 'p1'], manifest, 'recovery', fixedShards),
     ).toThrow('unexpected=[p1]')
     expect(() =>
-      assertOrdinaryCompletedScenarios(['a', 'ghost'], manifest, 'main-2', fixedShards),
+      assertOrdinaryCompletedScenarios(['a', 'ghost'], manifest, 'copyright-cases', fixedShards),
     ).toThrow('unexpected=[ghost]')
-    expect(EXPLAIN_SHARDS).toEqual(['main', 'main-2', 'main-3', 'main-4', 'partition', 'hn-scale'])
   })
 })
