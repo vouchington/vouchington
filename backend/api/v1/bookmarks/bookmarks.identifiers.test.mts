@@ -70,7 +70,7 @@ describe('bookmark routes - entity identifiers', () => {
     const request = await authenticatedRequest()
 
     const bySlug = await referenceLookupsFor(async () => {
-      await request.put(`/api/v1/bookmarks/topic/${topic.slug}/save`).expect(200)
+      await request.put(`/api/v1/bookmarks/topic/${topic.slug}/follow`).expect(200)
     }, topic.slug)
     const byId = await referenceLookupsFor(async () => {
       await request.get(`/api/v1/bookmarks/topic/${topic.id}`).expect(200)
