@@ -30,7 +30,8 @@ export async function runSparseTopHashtagScenario(): Promise<void> {
     .map(alias => alias.id)
     .toReversed()
   assert.equal(expectedIds.length, 150)
-  await withHashtags(aliases, async () => {
+  await withHashtags(aliases, async (_aliasIds, transaction) => {
+    const queryOptions = { query: transaction }
     assert.equal(getTopicsWorkLimit('top_hashtag_inspected_row_cap'), inspectedRowCap)
     registerScenarioContract(scenario, {
       seededRows: { mv_top_hashtags: rankedCount + 1 },
@@ -46,7 +47,7 @@ export async function runSparseTopHashtagScenario(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const first = await searchTopHashtags({ q: fragment, limit: pageSize })
+        const first = await searchTopHashtags({ q: fragment, limit: pageSize }, queryOptions)
         assert.deepEqual(
           first.results.map(row => row.topic_alias_id),
           expectedIds.slice(0, 2),
@@ -54,11 +55,10 @@ export async function runSparseTopHashtagScenario(): Promise<void> {
         assert.equal(first.hasNextPage, true)
         assert.ok(first.endCursor)
         assert.equal(first.endCursor.topic_alias_id, aliases[99_001]?.id)
-        const next = await searchTopHashtags({
-          q: fragment,
-          limit: pageSize,
-          after: first.endCursor,
-        })
+        const next = await searchTopHashtags(
+          { q: fragment, limit: pageSize, after: first.endCursor },
+          queryOptions,
+        )
         assert.deepEqual(
           next.results.map(row => row.topic_alias_id),
           expectedIds.slice(2, 3),
@@ -66,16 +66,22 @@ export async function runSparseTopHashtagScenario(): Promise<void> {
         assert.equal(next.hasNextPage, true)
         assert.equal(next.endCursor?.topic_alias_id, aliases[98_001]?.id)
 
-        const empty = await searchTopHashtags({ q: 'no-sparse-hashtag-match', limit: pageSize })
+        const empty = await searchTopHashtags(
+          { q: 'no-sparse-hashtag-match', limit: pageSize },
+          queryOptions,
+        )
         assert.deepEqual(empty.results, [])
         assert.equal(empty.hasNextPage, true)
         assert.deepEqual(empty.endCursor, first.endCursor)
 
-        const terminal = await searchTopHashtags({
-          q: fragment,
-          limit: pageSize,
-          after: { ...first.endCursor, topic_alias_id: aliases[400]!.id },
-        })
+        const terminal = await searchTopHashtags(
+          {
+            q: fragment,
+            limit: pageSize,
+            after: { ...first.endCursor, topic_alias_id: aliases[400]!.id },
+          },
+          queryOptions,
+        )
         assert.deepEqual(
           terminal.results.map(row => row.topic_alias_id),
           expectedIds.slice(-1),
@@ -85,7 +91,7 @@ export async function runSparseTopHashtagScenario(): Promise<void> {
       },
       undefined,
       queryName,
-      { exactCapturedNames: [queryName, queryName, queryName, queryName] },
+      { exactCapturedNames: [queryName, queryName, queryName, queryName], transaction },
     )
   })
 }

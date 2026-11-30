@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { searchTopHashtags } from '@services/topics/top-hashtags'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -12,7 +12,6 @@ const queryName = 'searchTopHashtags'
 const rankingWalk = { localSettings: { enable_seqscan: 'off', enable_sort: 'off' } }
 const pageSize = 100
 const query = 'capacityhashtag'
-const cleanupBatchSize = 1_000
 
 export type HashtagFixture = {
   id: string
@@ -40,9 +39,12 @@ const selectiveAliases: HashtagFixture[] = Array.from(
   },
 )
 
-async function seedHashtags(aliases: readonly HashtagFixture[], aliasIds: string[]): Promise<void> {
+async function seedHashtags(
+  transaction: TransactionQuery,
+  aliases: readonly HashtagFixture[],
+  aliasIds: readonly string[],
+): Promise<void> {
   const fixture = JSON.stringify(aliases)
-  await using transaction = await beginTransaction()
   await transaction(
     `/* seedTopHashtagCapacityAliases */ INSERT INTO topic_aliases (id, alias)
     SELECT id, alias FROM jsonb_to_recordset($1::jsonb) AS fixture(id uuid, alias text)`,
@@ -64,49 +66,31 @@ async function seedHashtags(aliases: readonly HashtagFixture[], aliasIds: string
     FROM post_topic_alias_sources WHERE topic_alias_id = ANY($1::uuid[])`,
     [aliasIds],
   )
-  await transaction.commit()
 }
 
-async function refreshHashtags(): Promise<void> {
-  await write('/* refreshTopHashtagCapacity */ REFRESH MATERIALIZED VIEW mv_top_hashtags')
-  await write('/* analyzeTopHashtagCapacity */ ANALYZE mv_top_hashtags, topic_aliases')
+async function refreshHashtags(transaction: TransactionQuery): Promise<void> {
+  // Plan the refresh using the distribution of the fixture rows.
+  await transaction(`/* analyzeTopHashtagCapacityInputs */
+    ANALYZE topic_aliases, post_topic_alias_sources, relation__post__category__topic_alias`)
+  await transaction('/* refreshTopHashtagCapacity */ REFRESH MATERIALIZED VIEW mv_top_hashtags')
+  await transaction('/* analyzeTopHashtagCapacity */ ANALYZE mv_top_hashtags')
 }
 
 export async function withHashtags(
   aliases: readonly HashtagFixture[],
-  run: (aliasIds: string[]) => Promise<void>,
+  run: (aliasIds: string[], transaction: TransactionQuery) => Promise<void>,
 ): Promise<void> {
   const aliasIds = aliases.map(alias => alias.id)
-  await seedHashtags(aliases, aliasIds)
-  try {
-    await refreshHashtags()
-    await run(aliasIds)
-  } finally {
-    // Deleting each alias runs foreign-key checks. Keep each cleanup statement bounded even
-    // when the scenario seeds 100,000 aliases.
-    for (let offset = 0; offset < aliasIds.length; offset += cleanupBatchSize) {
-      const batch = aliasIds.slice(offset, offset + cleanupBatchSize)
-      await using transaction = await beginTransaction()
-      await transaction(
-        '/* deleteTopHashtagCapacitySources */ DELETE FROM post_topic_alias_sources WHERE topic_alias_id = ANY($1::uuid[])',
-        [batch],
-      )
-      await transaction(
-        '/* deleteTopHashtagCapacityRelations */ DELETE FROM relation__post__category__topic_alias WHERE object_id = ANY($1::uuid[])',
-        [batch],
-      )
-      await transaction(
-        '/* deleteTopHashtagCapacityAliases */ DELETE FROM topic_aliases WHERE id = ANY($1::uuid[])',
-        [batch],
-      )
-      await transaction.commit()
-    }
-    await refreshHashtags()
-  }
+  // Disposal rolls back the fixture and the refreshed view together.
+  await using transaction = await beginTransaction()
+  await seedHashtags(transaction, aliases, aliasIds)
+  await refreshHashtags(transaction)
+  await run(aliasIds, transaction)
 }
 
 export async function runTopHashtagCapacityScenario(): Promise<void> {
-  await withHashtags(selectiveAliases, async aliasIds => {
+  await withHashtags(selectiveAliases, async (aliasIds, transaction) => {
+    const queryOptions = { query: transaction }
     const expectedIds = [
       ...aliasIds.slice(0, lastRank),
       ...aliasIds.slice(lastRank, selectiveMatches).toReversed(),
@@ -129,7 +113,7 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const first = await searchTopHashtags({ q: query, limit: pageSize })
+        const first = await searchTopHashtags({ q: query, limit: pageSize }, queryOptions)
         assert.deepEqual(
           first.results.map(row => row.topic_alias_id),
           expectedIds.slice(0, pageSize),
@@ -140,7 +124,7 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
         assert.equal(after.topic_alias_id, first.results.at(-1)?.topic_alias_id)
         assert.equal(after.item_count, 3)
         assert.equal(after.latest_content_id, seedUuid(1000 + lastRank * 3, '05'))
-        const next = await searchTopHashtags({ q: query, limit: pageSize, after })
+        const next = await searchTopHashtags({ q: query, limit: pageSize, after }, queryOptions)
         assert.deepEqual(
           next.results.map(row => row.topic_alias_id),
           expectedIds.slice(pageSize),
@@ -150,7 +134,7 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
       },
       undefined,
       queryName,
-      { ...rankingWalk, exactCapturedNames: [queryName, queryName] },
+      { ...rankingWalk, exactCapturedNames: [queryName, queryName], transaction },
     )
   })
 }

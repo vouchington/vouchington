@@ -3,7 +3,7 @@ import {
   type ExplainPlanCacheMode,
   type ExplainResult,
 } from '@vouchington/explain-plan'
-import type { QueryInput } from '@data-stores/psql/types'
+import type { QueryInput, TransactionQuery } from '@data-stores/psql/types'
 import { connectWithRetry, LEADING_QUERY_ANNOTATION_PATTERN } from '@vouchington/postgres'
 import { readPool } from '@data-stores/psql/setup'
 
@@ -48,6 +48,8 @@ export async function explainAnalyze(
     planOnly?: boolean // EXPLAIN without executing; callers read only plan costs
     /** Recreate captured session-local objects before preparing the measured statement. */
     setupSql?: string
+    /** Capture against uncommitted data on the fixture connection. */
+    transaction?: TransactionQuery
   } = {},
 ): Promise<ExplainResult> {
   let text: string
@@ -59,9 +61,30 @@ export async function explainAnalyze(
     throw new Error('Unable to extract SQL text from input')
   }
 
+  const { transaction, ...captureOptions } = options
+  const statementTag = 'explainAnalyze'
   return captureExplain({
-    ...options,
+    ...captureOptions,
     withClient: async run => {
+      if (transaction) {
+        const { client } = transaction
+        // The capture's rollback restores its local settings and any writes to the fixture.
+        return run({
+          async query(statement, parameters) {
+            if (statement === `/* ${statementTag} */ BEGIN`)
+              return client.query('/* beginExplainFixtureCapture */ SAVEPOINT explain_capture')
+            if (statement === `/* ${statementTag} */ ROLLBACK`) {
+              await client.query(
+                '/* rollbackExplainFixtureCapture */ ROLLBACK TO SAVEPOINT explain_capture',
+              )
+              return client.query(
+                '/* releaseExplainFixtureCapture */ RELEASE SAVEPOINT explain_capture',
+              )
+            }
+            return client.query(statement, parameters)
+          },
+        })
+      }
       const client = await connectWithRetry(readPool)
       try {
         return await run(client)
@@ -74,7 +97,7 @@ export async function explainAnalyze(
     values: values ?? [],
     jit: options.jit ?? getExplainJitMode(),
     workMem: EXPLAIN_WORK_MEM,
-    statementTag: 'explainAnalyze',
+    statementTag,
   })
 }
 

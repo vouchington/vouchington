@@ -7,7 +7,7 @@ import {
 } from '@vouchington/explain-plan'
 import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
-import { write } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
 import { assertRequiredPlanShape } from './plan-gates.mts'
 import { getScenarioContract } from './plan-expectations.mts'
@@ -31,6 +31,7 @@ export type Capture = {
   planCacheMode: ExplainPlanCacheMode
   localSettings?: Readonly<Record<string, string>>
   setupSql?: string
+  transaction?: TransactionQuery
 }
 
 const repeatedResults: ExplainResult[] = []
@@ -43,6 +44,15 @@ const seedPlanDiagnosticScenarios = new Set([
 
 const resample = { statements: 0, milliseconds: 0 }
 
+function explainCaptured(
+  input: Capture,
+  options: { localSettings?: Readonly<Record<string, string>>; planOnly?: boolean } = {},
+) {
+  const { name, text, values, localSettings, setupSql, planCacheMode, transaction } = input
+  const captureOptions = { localSettings, setupSql, planCacheMode, transaction, ...options }
+  return explainAnalyze(name, text, values, captureOptions)
+}
+
 // The paired captures share one database, so they cannot show that a sequential scan is a coin
 // flip across databases. Price the same statement without sequential scans, plan only, so the
 // gate can tell a near-tie from a missing index (see seq-scan-ties.mts).
@@ -50,10 +60,8 @@ async function probeSeqScanAlternative(input: Capture, result: ProbedExplainResu
   const scannedRelations = getLargeTableSeqScanRelations(result, PLAN_ANALYSIS_OPTIONS)
   await probeBaselinedScans(input, result, scannedRelations)
   if (scannedRelations.length === 0) return
-  const probe = await explainAnalyze(input.name, input.text, input.values, {
+  const probe = await explainCaptured(input, {
     localSettings: { ...input.localSettings, enable_seqscan: 'off' },
-    setupSql: input.setupSql,
-    planCacheMode: input.planCacheMode,
     planOnly: true,
   })
   result.no_seq_scan_total_cost = costWithoutSeqScan(probe.plan, scannedRelations)
@@ -71,15 +79,13 @@ async function probeBaselinedScans(
     relation => !scannedRelations.includes(relation),
   )
   if (baselined.length === 0) return
-  const forced = await explainAnalyze(input.name, input.text, input.values, {
+  const forced = await explainCaptured(input, {
     localSettings: {
       ...input.localSettings,
       enable_indexscan: 'off',
       enable_bitmapscan: 'off',
       enable_indexonlyscan: 'off',
     },
-    setupSql: input.setupSql,
-    planCacheMode: input.planCacheMode,
     planOnly: true,
   })
   const scans = Object.fromEntries(
@@ -124,18 +130,12 @@ async function capturePlan(input: Capture, pass: 1 | 2): Promise<ExplainResult> 
   } else {
     await input.beforeExplain?.(input)
   }
-  const result = await explainAnalyze(input.name, input.text, input.values, {
-    localSettings: input.localSettings,
-    setupSql: input.setupSql,
-    planCacheMode: input.planCacheMode,
-  })
+  const result = await explainCaptured(input)
   if (contract.expectations.some(expectation => expectation.kind === 'maxFunctionCalls')) {
     // Keep the plan capture and its shape gates on the caller's settings. PostgreSQL's
     // transaction-local function counters omit calls in parallel worker backends.
-    const serial = await explainAnalyze(input.name, input.text, input.values, {
+    const serial = await explainCaptured(input, {
       localSettings: { ...input.localSettings, max_parallel_workers_per_gather: '0' },
-      setupSql: input.setupSql,
-      planCacheMode: input.planCacheMode,
     })
     if (hasLaunchedParallelWorkers(serial.plan))
       throw new Error(`${input.name} launched parallel workers during serial function-call capture`)
@@ -163,14 +163,15 @@ export async function captureScenarioTwice(
     )
   }
 
-  // Each EXPLAIN rolls back its transaction. The service callback and fixture cleanup run before
-  // the pair of passes. A scenario's beforeExplain hook can commit setup before each capture.
+  // A capture inside a fixture transaction rolls back to its savepoint. Resample on the
+  // fixture connection so ANALYZE sees the same uncommitted rows as both passes.
   const relations = getResampleRelations(firstResults)
   // Both sources only name parents from the fixed large-table registry (at most 22).
   if (relations.length > 0) {
     const names = relations.map(relation => `"${relation.replaceAll('"', '""')}"`).join(', ')
     const startedAt = performance.now()
-    await write(`/* explainSeqScanStability */ ANALYZE ${names}`)
+    const analyze = inputs[0]?.transaction ?? write
+    await analyze(`/* explainSeqScanStability */ ANALYZE ${names}`)
     resample.statements += 1
     resample.milliseconds += performance.now() - startedAt
   }
