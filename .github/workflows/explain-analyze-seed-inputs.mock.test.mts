@@ -5,8 +5,12 @@ import { listExplainSeedInputs } from './explain-analyze-seed-inputs.mts'
 vi.mock(import('dependency-cruiser'), { spy: true })
 
 describe('EXPLAIN seed cache inputs', () => {
-  it('includes the RSS feed helper reached through the crawl-tier contract', async () => {
-    expect(await listExplainSeedInputs()).toContain('backend/test-helpers/rss-feed-create.mts')
+  it('includes the error handler reached through the fixture loader and the database setup', async () => {
+    const inputs = await listExplainSeedInputs([
+      'backend/scripts/explain-analyze/seed-data/parallel-fixture-load.mts',
+    ])
+
+    expect(inputs).toContain('backend/modules/on-error/index.mts')
   })
 
   it('rejects a graph with an unresolved import', async ({ onTestFinished }) => {
