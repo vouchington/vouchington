@@ -27,7 +27,7 @@ export type PlanExpectation =
   | { kind: 'forbidCorrelatedAggregates' }
   | { kind: 'singleLeaf'; parent: string; key?: string }
   | { kind: 'maxPartitionLeaves'; parent: string; max: number; captureIndex?: number }
-  | { kind: 'maxFunctionCalls'; function: string; max: number }
+  | { kind: 'maxFunctionCalls'; function: string; max: number; captureIndex?: number }
   | { kind: 'custom'; name: string }
 
 export interface ScenarioPlanContract {

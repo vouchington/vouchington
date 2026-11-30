@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { psql, write } from '@data-stores/psql'
-import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
+import { write } from '@data-stores/psql'
 import { sweepCopyrightReceiptReviews } from '@services/copyright-notices/retention-receipt-reviews'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
+  countExpiredHolds,
   deferDueReviews,
-  inspectOutcome,
   makeOldCandidates,
   makeRecentIds,
   reviewedRecommendationRelation,
   seedHolds,
   seedReviews,
   seedReviewedRecommendations,
+  verifyReceiptRetirementPage,
   type Candidate,
 } from './copyright-receipt-review-retirement-fixture.mts'
 
@@ -31,6 +31,7 @@ const deleteQuery = 'deleteExpiredCopyrightReceiptPreservationHolds'
 const eraseReviewedQuery = 'deleteRetiredCopyrightReviewedRecommendations'
 const retireQuery = 'retireCopyrightReceiptReviewPage'
 const authorizeQuery = 'enableCopyrightReceiptReviewRetirement'
+const eligibilityFunction = 'fn_copyright_receipt_review_retirement_eligible'
 const queryNames = [pageQuery, deleteQuery, eraseReviewedQuery, retireQuery]
 
 function sweepOnePage() {
@@ -43,6 +44,7 @@ async function capturePage(
   observed: readonly Candidate[],
   previouslyScanned: readonly Candidate[],
 ) {
+  const expiredHoldsPerPage = countExpiredHolds(page)
   const retired = page.filter(candidate => candidate.holdState === 0 || candidate.holdState === 3)
   const scanned = [...previouslyScanned, ...page]
   // The continuation can bitmap-scan and sort the remaining due receipts before LIMIT.
@@ -57,7 +59,7 @@ async function capturePage(
       copyright_notice_email_intake_receipts: oldReviewCount + recentReviewCount,
       [reviewedRecommendationRelation]: oldReviewCount + recentReviewCount,
       copyright_email_receipt_preservation_holds:
-        oldReviewCount - Math.floor(oldReviewCount / 4) + recentHoldCount,
+        observed.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
     },
     expectations: [
       { kind: 'queryBinds', token: 'LIMIT', queryContains: pageQuery },
@@ -75,12 +77,22 @@ async function capturePage(
         captureIndex: 0,
         max: isContinuation ? remainingDue : pageSize,
       },
-      // The gate counts both the bounded candidate scan (375) and the outer receipt-scoped DELETE scan (375).
+      // A 500-receipt page has 125 expired holds, so the candidate scan and primary-key
+      // DELETE lookup each visit 125 rows, for 250 total.
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_email_receipt_preservation_holds',
         captureIndex: 1,
-        max: 750,
+        max: 2 * expiredHoldsPerPage,
+      },
+      {
+        kind: 'usesIndexes',
+        indexes: [
+          'idx_cpyrght_eml_rcpt_prsrvtn_hlds__receipt_release',
+          'copyright_email_receipt_preservation_holds_pkey',
+        ],
+        queryContains: deleteQuery,
+        noSort: true,
       },
       // The gate counts the indexed target read and the UPDATE output.
       {
@@ -95,12 +107,15 @@ async function capturePage(
         captureIndex: 2,
         max: 500, // Each capture passes 250 eligible copies and filters out 250 ineligible copies.
       },
-      // This limits calls, not the work inside each call. See #6568.
-      {
-        kind: 'maxFunctionCalls',
-        function: 'fn_copyright_receipt_review_retirement_eligible',
-        max: 2 * pageSize,
-      },
+      // The recommendation delete checks every copy and its trigger rechecks eligible copies.
+      ...[0, 2 * expiredHoldsPerPage, page.length + retired.length, 2 * pageSize].map(
+        (max, captureIndex) => ({
+          kind: 'maxFunctionCalls' as const,
+          function: eligibilityFunction,
+          captureIndex,
+          max,
+        }),
+      ),
       {
         kind: 'maxInputRows',
         nodeType: 'Sort',
@@ -114,31 +129,15 @@ async function capturePage(
   })
   await runAndCapture(
     scenario,
-    async () => {
-      // The sweep owns its transaction, and the database will not let us restore cleared review
-      // facts. Run every real statement, assert its effects on that connection, then roll back at
-      // the adapter's commit boundary so both EXPLAIN modes can replay the original bindings.
-      const begin = psql.beginBoundedTransaction
-      psql.beginBoundedTransaction = async options => {
-        const transaction = await begin(options)
-        transaction.commit = async () => {
-          await runWithCapturedQueries(() =>
-            inspectOutcome(transaction, observed, allRetired, scanned),
-          )
-          await transaction.rollback()
-        }
-        return transaction
-      }
-      try {
-        assert.deepEqual(await sweepOnePage(), {
-          scanned: pageSize,
-          retired: retired.length,
-          hasMore: true,
-        })
-      } finally {
-        psql.beginBoundedTransaction = begin
-      }
-    },
+    () =>
+      verifyReceiptRetirementPage({
+        pageSize,
+        candidateBefore,
+        observed,
+        retired: allRetired,
+        scanned,
+        retiredOnPage: retired.length,
+      }),
     undefined,
     queryNames,
     {

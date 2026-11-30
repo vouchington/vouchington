@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
+import { retireCopyrightReceiptReviewPage } from '@services/copyright-notices/retention-receipt-reviews'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
@@ -83,6 +85,10 @@ export function makeRecentIds(timestamp: number, oldCount: number, oldStride: nu
 
 export type Candidate = ReturnType<typeof makeOldCandidates>[number]
 
+export function countExpiredHolds(candidates: readonly Candidate[]): number {
+  return candidates.filter(candidate => candidate.holdState === 0).length
+}
+
 export function seedHolds(
   candidates: readonly Candidate[],
   recentIds: string[],
@@ -109,7 +115,29 @@ export function seedHolds(
     ) AS fixture`)
 }
 
-export async function inspectOutcome(
+export async function verifyReceiptRetirementPage(input: {
+  pageSize: number
+  candidateBefore: Date
+  observed: readonly Candidate[]
+  retired: readonly Candidate[]
+  scanned: readonly Candidate[]
+  retiredOnPage: number
+}): Promise<void> {
+  await using transaction = await beginTransaction()
+  const result = await retireCopyrightReceiptReviewPage(
+    transaction,
+    input.pageSize,
+    input.candidateBefore,
+  )
+  assert.deepEqual(result, { scanned: input.pageSize, retired: input.retiredOnPage })
+  await runWithCapturedQueries(() =>
+    inspectOutcome(transaction, input.observed, input.retired, input.scanned),
+  )
+  // Leave the same rows available for both EXPLAIN replays.
+  await transaction.rollback()
+}
+
+async function inspectOutcome(
   query: TransactionQuery,
   observed: readonly Candidate[],
   retired: readonly Candidate[],
