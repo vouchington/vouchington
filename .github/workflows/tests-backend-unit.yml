@@ -369,7 +369,7 @@ jobs:
   # Runs on main only (the Nightly run). Pull requests and merge groups read what it saves.
   backend-unit-timings:
     needs: [prep, backend-tests]
-    if: ${{ github.ref == 'refs/heads/main' && needs.backend-tests.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.backend-tests.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
