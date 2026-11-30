@@ -41,7 +41,7 @@ describe('urls and hostnames', () => {
       ])
     })
     expect(result.every(id => id !== null)).toBe(true)
-    expect(queries.filter(query => /ReferenceBatch/.test(query.text))).toHaveLength(0)
+    expect(queries.filter(query => query.text.includes('ReferenceBatch'))).toHaveLength(0)
   })
 
   it('answers 404 for a well-formed unknown value and 422 for a malformed one', async () => {
