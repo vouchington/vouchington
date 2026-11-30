@@ -42,7 +42,11 @@ jobs:
         # Keep mise-action's implicit cache disabled under the hosted CI cache policy.
         with:
           cache: false
+          install: false
         timeout-minutes: 3
+      - name: Install CI tools via mise (retry transient downloads)
+        run: ci/mise-install-with-retry.sh
+        timeout-minutes: 6
       # Mirrors the actionlint entry in .no-mistakes/checks/default.yml; shellcheck is mise-pinned.
       - name: Run actionlint
         run: actionlint

@@ -95,7 +95,11 @@ jobs:
         # Keep mise-action's implicit cache disabled under the hosted CI cache policy.
         with:
           cache: false
+          install: false
         timeout-minutes: 3
+      - name: Install CI tools via mise (retry transient downloads)
+        run: ci/mise-install-with-retry.sh
+        timeout-minutes: 6
       - run: pnpm exec oxlint --type-aware --deny-warnings
         timeout-minutes: 5
       - name: ast-grep
@@ -189,7 +193,11 @@ jobs:
         # Keep mise-action's implicit cache disabled under the hosted CI cache policy.
         with:
           cache: false
+          install: false
         timeout-minutes: 3
+      - name: Install CI tools via mise (retry transient downloads)
+        run: ci/mise-install-with-retry.sh
+        timeout-minutes: 6
       - name: Run no-mistakes
         run: pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check
         timeout-minutes: 6
