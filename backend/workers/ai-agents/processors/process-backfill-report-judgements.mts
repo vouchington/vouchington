@@ -43,8 +43,9 @@ export async function processBackfillReportJudgements(): Promise<{
   const batchSize = getModerationReportsWorkLimit('backfill_batch_size')
   const maxBatches = getModerationReportsWorkLimit('backfill_max_batches_per_run')
   let enqueued = 0
+  // oxlint-disable no-await-in-loop -- each page waits for admission and a saved checkpoint.
   for (let batch = 0; batch < maxBatches; batch++) {
-    // oxlint-disable-next-line no-await-in-loop -- each batch starts from the saved checkpoint.
+    // no-mistakes-disable-next-line query-reached-per-item: each query reads a bounded page, and the run reads at most 20 pages.
     const page = await listMissingReportJudgementPage(
       cursor.target_kind,
       cursor.cursor_target_id,
@@ -52,15 +53,15 @@ export async function processBackfillReportJudgements(): Promise<{
       batchSize,
     )
     if (page.entities.length > 0) {
-      // oxlint-disable-next-line no-await-in-loop -- admission must succeed before progress is saved.
       await enqueueBulkReportJudgements(page.entities)
       enqueued += page.entities.length
     }
     const next = nextCheckpoint(cursor, page.nextTargetId, before)
-    // oxlint-disable-next-line no-await-in-loop -- a competing invocation can advance first.
+    // no-mistakes-disable-next-line query-reached-per-item: a conditional update checkpoints each admitted page before the next page can start.
     if (!(await advanceJudgementBackfillCursor(cursor, next))) return { enqueued, hasMore: true }
     if (next.is_sweep_complete) return { enqueued, hasMore: false }
     cursor = next
   }
+  // oxlint-enable no-await-in-loop
   return { enqueued, hasMore: true }
 }
