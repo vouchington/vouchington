@@ -34776,7 +34776,7 @@
           "validated": true
         }
       },
-      "growth": "bounded",
+      "growth": "unbounded",
       "indexes": {
         "idx_copyright_notice_email_intake_queue_states__received_id": {
           "accessMethod": "btree",
