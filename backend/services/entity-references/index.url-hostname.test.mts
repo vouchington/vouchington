@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { upsertTestHostnameId } from '@voucha/test-helpers/entities/email-domain-hostname'
 import { insertTestUrl } from '@voucha/test-helpers/entities/urls'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import { getUrlsByReferenceBatch } from '@services/urls/resolve-references'
+import { getUrlHostnamesByReferenceBatch } from '@services/urls-hostnames/resolve-references'
 import { canonicalEntityIdsByType, requireEntityIds } from './index.mts'
 
 describe('urls and hostnames', () => {
@@ -61,5 +63,27 @@ describe('urls and hostnames', () => {
     await expect(
       requireEntityIds([{ entityType: 'url_hostname', reference: 'not a hostname!' }]),
     ).rejects.toMatchObject({ status: 422 })
+  })
+
+  it('resolves ids, names and unknown values together for a batch caller', async () => {
+    const known = await insertUrl()
+    const unknownId = crypto.randomUUID()
+
+    expect(await getUrlsByReferenceBatch([known.id, 'not a url', known.url, unknownId])).toEqual([
+      { id: known.id },
+      null,
+      { id: known.id },
+      null,
+    ])
+    expect(
+      await getUrlHostnamesByReferenceBatch([
+        known.hostnameId,
+        'not a hostname!',
+        known.hostname,
+        unknownId,
+      ]),
+    ).toEqual([{ id: known.hostnameId }, null, { id: known.hostnameId }, null])
+    expect(await getUrlsByReferenceBatch(['not a url'])).toEqual([null])
+    expect(await getUrlHostnamesByReferenceBatch(['not a hostname!'])).toEqual([null])
   })
 })
