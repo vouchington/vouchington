@@ -49,8 +49,7 @@ rebuild, not config-driven repair generators. One check catches drift:
 
 **Nothing checks the live schema after migrations.** The migrate task does not compare the live
 catalog with the committed snapshot, so drift between staging or production and `schema.json` is
-not detected after a run. A guard that rejects edits to already-merged migrations is planned for
-once the staging database is no longer being rebuilt.
+not detected after a run.
 
 The snapshot includes column ordinal positions, so refine an unpublished migration by preserving
 `CREATE TABLE` column order and validate against a complete fresh migration; an incrementally

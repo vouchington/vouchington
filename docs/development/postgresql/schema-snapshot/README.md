@@ -46,7 +46,7 @@ and its generated extension versions move together.
 [`.no-mistakes/rules/policies.yml`](../../../../.no-mistakes/rules/policies.yml) reads. `no-mistakes` owns this format and its
 generator and never reads `schema.json`; `schema.json` and the catalog describe one database for two
 readers and are generated, written, and compared together. Backend images omit the catalog through
-[`.dockerignore`](../../../../.dockerignore). Nothing in the migrate task reads `schema.json`.
+[`.dockerignore`](../../../../.dockerignore). The compiled runtime does not stage `schema.json`.
 
 - **Generation.** `generate.mts` calls the `no-mistakes` N-API `generatePostgresCatalog` with
   `connectionEnv: 'DATABASE_URL'`, `schema: 'public'`, `coverage: 'complete'`, and a fixed
