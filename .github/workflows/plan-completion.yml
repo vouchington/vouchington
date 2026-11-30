@@ -38,7 +38,7 @@ jobs:
           ref: ${{ github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@abdf0163718e038ab2c9499274dd85b4f65e7b19 # v3.11.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
