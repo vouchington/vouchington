@@ -20,6 +20,7 @@ import { resolveTestRetentionDispute } from '@voucha/test-helpers/entities/moder
 import { insertTestReviewDispute } from '@voucha/test-helpers/entities/review-disputes'
 import {
   createTestReviewDisputeHistoryMonth,
+  installTestReviewDisputeHistoryRewriteTrigger,
   readTestReviewDisputeHistory,
 } from '@voucha/test-helpers/entities/review-dispute-history-retention'
 import {
@@ -208,6 +209,26 @@ describe('held partition rebuild: review dispute history', () => {
     await resolveTestRetentionDispute(pending.disputeId, fixture.eventDate)
     await releasePreservationHoldForTest(holdId, fixture.target.author.id)
     await expect(fixture.run(10)).resolves.toMatchObject({ outcomes: [{ outcome: 'dropped' }] })
+  })
+
+  it('aborts the rebuild and keeps the old partition when a reinserted row differs', async () => {
+    const fixture = await createFixture()
+    const holdId = await insertPreservationHoldForTest(
+      fixture.target.claimant.id,
+      fixture.target.author.id,
+    )
+    const removeTrigger = await installTestReviewDisputeHistoryRewriteTrigger(
+      fixture.target.disputeId,
+    )
+    onTestFinished(removeTrigger)
+    await expect(fixture.run(10)).resolves.toMatchObject({
+      outcomes: [{ outcome: 'refused', reason: 'retirement-error' }],
+    })
+    await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
+      fixture.kept,
+    )
+    await expect(readTestReviewDisputeHistory(fixture.neighbour.disputeId)).resolves.toHaveLength(1)
+    await releasePreservationHoldForTest(holdId, fixture.target.author.id)
   })
 
   it('keeps the whole partition above the held-row cap', async () => {
