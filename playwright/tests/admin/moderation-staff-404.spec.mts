@@ -11,12 +11,28 @@ const REACT_OR_SCRIPT_ISSUE_PATTERN = /same key|unique "key"|script tag/i
 const EXPECTED_404_RESOURCE_ERROR =
   /^Failed to load resource: the server responded with a status of 404\b/
 
-function trackConsoleIssues(page: Page): string[] {
+function matchesExpectedDocumentPath(locationUrl: string, expectedPaths: ReadonlySet<string>) {
+  if (!locationUrl) return false
+  try {
+    return expectedPaths.has(new URL(locationUrl).pathname)
+  } catch {
+    return false
+  }
+}
+
+function trackConsoleIssues(page: Page, expected404Paths: readonly string[]): string[] {
+  const expectedPaths = new Set(expected404Paths)
   const issues: string[] = []
   page.on('console', message => {
     const type = message.type()
     const text = message.text()
-    if (type === 'error' && EXPECTED_404_RESOURCE_ERROR.test(text)) return
+    if (
+      type === 'error' &&
+      EXPECTED_404_RESOURCE_ERROR.test(text) &&
+      matchesExpectedDocumentPath(message.location().url, expectedPaths)
+    ) {
+      return
+    }
     if (type === 'error' || (type === 'warning' && REACT_OR_SCRIPT_ISSUE_PATTERN.test(text))) {
       issues.push(`[${type}] ${text}`)
     }
@@ -48,16 +64,19 @@ test.describe('Staff 404 titles and 404 console cleanliness', () => {
       insertTestCommunityMember({ communityId: community.id, userId: member.id, role: 'member' }),
     ])
 
-    const consoleIssues = trackConsoleIssues(page)
-    await loginAsUser(page, member.id)
-
-    for (const staffPath of [
+    const staffPaths = [
       '/copyright/review-queue',
       '/copyright/email-review',
       `/communities/${communitySlug}/settings/moderation`,
-    ]) {
+    ]
+    const consoleIssues = trackConsoleIssues(page, staffPaths)
+    await loginAsUser(page, member.id)
+
+    for (const staffPath of staffPaths) {
       await navigateTo(page, staffPath)
-      await expect(page.getByTestId('status-page-title')).toBeVisible()
+      const statusTitle = page.getByTestId('status-page-title')
+      await expect(statusTitle).toBeVisible()
+      await expect(statusTitle).toContainText('Page not found')
       await expect(page).toHaveTitle('Voucha')
     }
 
@@ -68,12 +87,15 @@ test.describe('Staff 404 titles and 404 console cleanliness', () => {
     page,
   }) => {
     const moderator = await createSiteModeratorUser()
-    const consoleIssues = trackConsoleIssues(page)
+    const communityModerationPath = '/communities/voucha-platform/settings/moderation'
+    const consoleIssues = trackConsoleIssues(page, [communityModerationPath])
 
     await loginAsUser(page, moderator.id)
-    await navigateTo(page, '/communities/voucha-platform/settings/moderation')
+    await navigateTo(page, communityModerationPath)
 
-    await expect(page.getByTestId('status-page-title')).toBeVisible()
+    const statusTitle = page.getByTestId('status-page-title')
+    await expect(statusTitle).toBeVisible()
+    await expect(statusTitle).toContainText('Page not found')
     await expect(page).toHaveTitle('Voucha')
     expect(consoleIssues).toStrictEqual([])
   })
@@ -81,10 +103,13 @@ test.describe('Staff 404 titles and 404 console cleanliness', () => {
   test('generic 404 page renders with generic title and no React key or script-tag console errors', async ({
     page,
   }) => {
-    const consoleIssues = trackConsoleIssues(page)
-    await navigateTo(page, `/this-route-does-not-exist-moderation-${randomSuffix()}`)
+    const missingPath = `/this-route-does-not-exist-moderation-${randomSuffix()}`
+    const consoleIssues = trackConsoleIssues(page, [missingPath])
+    await navigateTo(page, missingPath)
 
-    await expect(page.getByTestId('status-page-title')).toBeVisible()
+    const statusTitle = page.getByTestId('status-page-title')
+    await expect(statusTitle).toBeVisible()
+    await expect(statusTitle).toContainText('Page not found')
     await expect(page).toHaveTitle('Voucha')
     expect(consoleIssues).toStrictEqual([])
   })

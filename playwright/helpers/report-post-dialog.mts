@@ -1,4 +1,4 @@
-import type { Locator, Page } from './test.mts'
+import { expect, type Locator, type Page } from './test.mts'
 import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 type PostReportReason = 'spam' | 'harassment'
@@ -29,7 +29,9 @@ export async function submitPostReportViaDialog(
   await navigateTo(page, `/discussion/${postSlug}`)
   await waitForBelowFoldHydration(page)
 
-  await page.getByTestId('post-detail-overflow-trigger').click()
+  const overflowTrigger = page.getByTestId('post-detail-overflow-trigger')
+  await expect(overflowTrigger).toBeEnabled()
+  await overflowTrigger.click()
   await page.getByTestId('report-menu-item').click()
 
   const dialog = page.getByTestId('report-dialog')
