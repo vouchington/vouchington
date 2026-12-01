@@ -1,3 +1,4 @@
+import { write } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { runAndCapture, seedParentTopicId, seedTopicId } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -54,6 +55,13 @@ export async function runViewDrivenHostnameScenarios(): Promise<void> {
     ],
   })
   await runAndCapture('search-blocked-hostnames', () => searchBlockedHostnames({ limit: 25 }))
+  // Hostnames inserted by the scenarios above and earlier domains sit in the trigram index's
+  // fastupdate pending list until autovacuum flushes it. gincostestimate charges for those pages
+  // (bitmap index scan cost 137 with 23 pending pages, 39 after a flush on this seed), and that
+  // charge shrinks the generic plan's margin over the hostname_key walk by an amount that
+  // depends on autovacuum timing. Flush it so the planner prices the index as steady-state
+  // production leaves it.
+  await write('/* flushUrlHostnameTrigramPendingList */ VACUUM (ANALYZE) url_hostnames')
   registerScenarioContract('url-hostname-search-text', {
     expectations: [
       { kind: 'queryBinds', token: 'candidate_hostnames' },
