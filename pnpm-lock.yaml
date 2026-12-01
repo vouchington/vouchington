@@ -2256,6 +2256,9 @@ importers:
       '@services/entity-fetch':
         specifier: workspace:^
         version: link:../services/entity-fetch
+      '@services/entity-references':
+        specifier: workspace:^
+        version: link:../services/entity-references
       '@services/pagination':
         specifier: workspace:^
         version: link:../services/pagination
@@ -5391,9 +5394,6 @@ importers:
       '@services/post-publication':
         specifier: workspace:^
         version: link:../post-publication
-      '@services/search-params':
-        specifier: workspace:^
-        version: link:../search-params
       '@services/users':
         specifier: workspace:^
         version: link:../users
@@ -11396,6 +11396,9 @@ importers:
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache
+      '@services/entity-references':
+        specifier: workspace:^
+        version: link:../entity-references
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
@@ -12567,9 +12570,6 @@ importers:
       '@services/referral-program-link-validations':
         specifier: workspace:^
         version: link:../referral-program-link-validations
-      '@services/search-params':
-        specifier: workspace:^
-        version: link:../search-params
       '@services/topics':
         specifier: workspace:^
         version: link:../topics

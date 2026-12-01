@@ -5,7 +5,7 @@ import { createPaginationParser } from '@modules/pagination'
 import { apiQuery } from '../../api-query-contract.mts'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { getMyCommunityMemberships } from '@services/communities'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const myCommunitiesParser = createPaginationParser({
   cursor: { type: 'simple' },

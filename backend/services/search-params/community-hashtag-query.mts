@@ -1,4 +1,4 @@
-import { resolveHashtagTopicSearch } from '@services/search-params'
+import { resolveHashtagTopicSearch } from './hashtag-topic-search.mts'
 
 export type CommunityHashtagQuery = {
   /** The text left after the hashtags are taken out; `undefined` when `q` held only hashtags. */

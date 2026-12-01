@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { updateTopic } from './update.mts'
 import { getTopicByAny } from './get.mts'
 import { createTestUser, insertTestTopic } from '@voucha/test-helpers'
-import { getTopicIdByAnyCached } from '@services/entity-cache/lookups'
+import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
 import { normalizeKey } from '@ts-shared/utils/strings'
@@ -228,7 +228,7 @@ describe('updateTopic', () => {
     ).rejects.toMatchObject({ status: 422, message: 'Invalid topic type: brand' })
   })
 
-  it('invalidates topic lookup cache for old and new slug when slug changes', async () => {
+  it('resolves the old and new slug after the slug changes', async () => {
     const random = Math.random().toString(36).slice(2, 15)
     const user = await createTestUser({ administrator: true })
     const originalSlug = `lookup-topic-${random}`
@@ -238,15 +238,19 @@ describe('updateTopic', () => {
       createdById: user!.id,
     })
     const topic = await getTopicByAny(topicId)
-    await getTopicIdByAnyCached(originalSlug)
 
     const newSlug = `lookup-topic-updated-${random}`
     await updateTopic(user!, topic!, { slug: newSlug })
 
-    const oldLookup = await getTopicIdByAnyCached(originalSlug)
-    const newLookup = await getTopicIdByAnyCached(newSlug)
+    const oldLookup = await topicIdForReference(originalSlug)
+    const newLookup = await topicIdForReference(newSlug)
 
     expect(oldLookup).toBe(topicId)
     expect(newLookup).toBe(topicId)
   })
 })
+
+async function topicIdForReference(reference: string): Promise<string | null> {
+  const [topic] = await getTopicsByReferenceBatch([reference])
+  return topic?.id ?? null
+}

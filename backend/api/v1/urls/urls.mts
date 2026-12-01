@@ -5,7 +5,7 @@ import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
 import { defineQueryContract, queryString, queryUuid } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { searchUrls } from '@services/urls'
 import {
   currentUserCanFilterHostnameModeration,

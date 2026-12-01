@@ -12,10 +12,15 @@ import {
 import { type PaginationRuntimeLimitBounds, createPaginationParser } from '@modules/pagination'
 import type { PrivateUser } from '@services/users/types'
 import { currentUserCanFilterHostnameModeration } from '@services/urls-hostnames'
-import { getTopicIdByAnyCached, getTopicIdsByAnyCachedBatch } from '@services/entity-cache'
-import { extractIdentifier, extractIdentifiers, checkShouldReturnEmpty } from './resolve.mts'
+import {
+  extractIdentifier,
+  extractIdentifiers,
+  checkShouldReturnEmpty,
+  optionalIdentifier,
+  resolveFilterIds,
+} from './resolve.mts'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
-import { prepareQueryForValidation } from './prepare-query.mts'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { validateTopicSearchTerms } from './hashtag-topic-search.mts'
 
 function parseModerationBooleanParam(canFilter: boolean, value: unknown): boolean | undefined {
@@ -74,9 +79,9 @@ async function parseHostnamesSearchParamsImpl(
     ['topics'],
     searchParamsMaxValues.max_topic_search_terms,
   )
-  const [resolvedTopicId, resolvedTopicIds] = await Promise.all([
-    topicIdentifier ? getTopicIdByAnyCached(topicIdentifier) : Promise.resolve(undefined),
-    getTopicIdsByAnyCachedBatch(topicIdentifiers),
+  const [[resolvedTopicId], resolvedTopicIds] = await resolveFilterIds([
+    { entityType: 'topic', identifiers: optionalIdentifier(topicIdentifier) },
+    { entityType: 'topic', identifiers: topicIdentifiers },
   ])
   const shouldReturnEmpty = checkShouldReturnEmpty(
     [{ identifier: topicIdentifier, resolved: resolvedTopicId }],

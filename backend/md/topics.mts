@@ -1,7 +1,7 @@
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import app from '@voucha/api/app'
 import type { Context } from '@jongleberry/api-server'
-import { getTopicIdByAnyCached } from '@services/entity-cache'
+import { requireEntityId } from '@services/entity-references'
 import {
   getTopicByAnyCached,
   getTopicByAnyCachedBatch,
@@ -88,8 +88,7 @@ app.route('/md/topics').get(async (ctx: Context) => {
 })
 
 app.route('/md/topics/:idOrSlug').get(async (ctx: Context) => {
-  const topicId = await getTopicIdByAnyCached(ctx.params.idOrSlug!)
-  ctx.assert(topicId, 404, 'Topic not found')
+  const topicId = await requireEntityId('topic', ctx.params.idOrSlug!)
   const topic = await getTopicByAnyCached(topicId)
   ctx.assert(topic, 404, 'Topic not found')
   const topicTypes = parseTypeConstraint(ctx.query.topic_types)

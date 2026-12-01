@@ -1,7 +1,7 @@
 import { createPaginationParser } from '@modules/pagination'
 import { validateUUID } from '@modules/utils/ids'
 import { getPaginationLimitsForContract } from '@services/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import type { PrivateUser } from '@services/users/types'
 import {
   createHouseholdInvitation,

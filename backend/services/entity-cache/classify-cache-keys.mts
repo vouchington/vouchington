@@ -3,7 +3,7 @@ import { normalizeKey } from '@ts-shared/utils/strings'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 
 // getCacheKeys classifies strings as UUIDs or slugs/usernames.
-// URL strings (https://...) match neither and are intentionally excluded — use getUrlLookupKeys.
+// URL strings (https://...) match neither and are intentionally excluded.
 export function getCacheKeys(keys: unknown[]): { ids: Set<string>; slugs: Set<string> } {
   const stringKeys: string[] = (keys.flat(Infinity) as unknown[]).flatMap((x: unknown) => {
     if (!x) return []

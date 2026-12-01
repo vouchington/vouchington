@@ -13,7 +13,7 @@ import {
 import { indexById } from '@modules/utils'
 import { requireEntityId, requireEntityIds } from '@services/entity-references'
 import { entityRelationViewerFor } from '@services/users'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import {

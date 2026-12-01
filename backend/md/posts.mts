@@ -1,7 +1,7 @@
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import app from '@voucha/api/app'
 import type { Context } from '@jongleberry/api-server'
-import { getPostIdByAnyCached } from '@services/entity-cache'
+import { requireEntityId } from '@services/entity-references'
 import {
   getPostElectionByIdCached,
   getPostElectionByIdCachedBatch,
@@ -119,8 +119,7 @@ app.route('/md/posts').get(async (ctx: Context) => {
 })
 
 app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
-  const postId = await getPostIdByAnyCached(ctx.params.idOrSlug!)
-  ctx.assert(postId, 404, 'Post not found')
+  const postId = await requireEntityId('post', ctx.params.idOrSlug!)
   const { post } = await getAnonymousPostSnapshotByAnyCached(postId, 'discovery')
   ctx.assert(post, 404, 'Post not found')
   const postTypes = parseTypeConstraint(ctx.query.post_types)

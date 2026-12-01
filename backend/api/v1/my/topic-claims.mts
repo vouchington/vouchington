@@ -5,7 +5,7 @@ import { getTopicClaimState, listTopicClaimsForUser } from '@services/topic-clai
 import { myTopicClaimFilters, topicClaimPageParser } from '@services/topic-claims/page-query'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 // GET /api/v1/my/topic-claims — list current user's topic claims
 app.route('/api/v1/my/topic-claims').get(async (ctx: Context) => {

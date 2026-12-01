@@ -5,7 +5,7 @@ import type { Context } from '@jongleberry/api-server'
 import { createPaginationParser } from '@modules/pagination'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { assertNotSuspended } from '@services/users/suspension'
 import {
   hasNotification,

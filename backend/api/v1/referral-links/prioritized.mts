@@ -17,7 +17,7 @@ import {
 import { defineQueryContract, queryBoolean } from '@vouchington/pagination'
 import { apiQuery } from '../../api-query-contract.mts'
 import { parseAndValidatePaginatedRequest } from '../../validate-paginated-query.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const allFlagQuery = defineQueryContract({ all: queryBoolean() })
 const prioritizedReferralLinksParser = createPaginationParser({

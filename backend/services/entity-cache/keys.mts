@@ -6,7 +6,7 @@ import { getCacheKeys } from './classify-cache-keys.mts'
 // URL/hostname key resolvers live in url-keys.mts (kept out of this file to stay under the
 // scc-complexity budget); re-exported here so `@services/entity-cache/keys` consumers resolve
 // unchanged.
-export { getUrlCacheKeys, getUrlLookupKeys, getUrlHostnameCacheKeys } from './url-keys.mts'
+export { getUrlCacheKeys, getUrlHostnameCacheKeys } from './url-keys.mts'
 export { getCacheKeys } from './classify-cache-keys.mts'
 
 export const getUserCacheKeys = async (...keys: unknown[]): Promise<string[]> => {

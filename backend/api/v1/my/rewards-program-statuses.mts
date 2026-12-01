@@ -11,7 +11,7 @@ import {
   deleteIndividualRewardsProgramStatusById,
 } from '@services/individuals-households'
 import { assertNotSuspended } from '@services/users'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 type CreateRewardsProgramStatusRequest = { rewards_program_status_topic_id: string }
 

@@ -14,7 +14,7 @@ import {
   queryInteger,
   queryString,
 } from '@vouchington/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 import { getListForWrite, searchListItems, currentUserCanViewList } from '@services/lists'
 import { isAdminUser } from '@services/users'

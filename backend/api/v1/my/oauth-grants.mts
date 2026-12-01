@@ -7,7 +7,7 @@ import { buildPageInfo, createPaginationParser, decodeScopedUuidCursor } from '@
 import { requireAuth, validateRequestContract, validateUUIDParam } from '../../response-helpers.mts'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const oauthGrantsParser = createPaginationParser({
   cursor: { type: 'simple' },

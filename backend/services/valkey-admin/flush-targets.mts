@@ -3,39 +3,21 @@ import type { FlushTargetPrefixRegistry, ServiceFlushConcern } from './concerns.
 export const CACHE_GROUPS = [
   {
     name: 'users',
-    prefixes: ['users_private', 'users_public', 'users_lookup', 'user_metrics'],
+    prefixes: ['users_private', 'users_public', 'user_metrics'],
   },
   {
     name: 'topics',
-    prefixes: [
-      'topics',
-      'topics_with_redirect',
-      'topics_lookup',
-      'topic_metrics',
-      'topic_elections',
-    ],
+    prefixes: ['topics', 'topics_with_redirect', 'topic_metrics', 'topic_elections'],
   },
   {
     name: 'posts',
-    prefixes: [
-      'posts',
-      'anonymous_post_snapshots',
-      'posts_lookup',
-      'post_metrics',
-      'post_elections',
-    ],
+    prefixes: ['posts', 'anonymous_post_snapshots', 'post_metrics', 'post_elections'],
   },
   { name: 'communities', prefixes: ['communities'] },
   { name: 'rss', prefixes: ['rss_feeds', 'rss_feed_items', 'rss_feed_item_elections'] },
   {
     name: 'urls',
-    prefixes: [
-      'urls',
-      'urls_lookup',
-      'url_hostnames',
-      'hostname_elections',
-      'email-domain-validation',
-    ],
+    prefixes: ['urls', 'url_hostnames', 'hostname_elections', 'email-domain-validation'],
   },
   {
     name: 'elections',

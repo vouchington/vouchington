@@ -111,18 +111,29 @@ export async function canonicalEntityIdsByType(
 }
 
 /**
- * Ids for an API request. A UUID passes through and another identifier form resolves. A value no
- * identifier form of the type accepts answers 422, and a well-formed value that names nothing
- * answers 404, so a request never reaches the database with a value its column cannot hold.
+ * Ids for references that may name nothing, such as a search filter that answers an empty page.
+ * A value no identifier form of the type accepts answers 422 before any lookup, and a well-formed
+ * value that names nothing is null. One lookup statement per entity type.
  */
-export async function requireEntityIds(references: readonly EntityReference[]): Promise<string[]> {
+export async function lookupEntityIds(
+  references: readonly EntityReference[],
+): Promise<Array<string | null>> {
   for (const { entityType, reference } of references) {
     if (isMalformedReference(entityType, reference.trim())) {
       const label = entityType.replaceAll('_', ' ')
       throw createHttpError(422, `Invalid ${label} identifier`)
     }
   }
-  const ids = await canonicalEntityIdsByType(references)
+  return canonicalEntityIdsByType(references)
+}
+
+/**
+ * Ids for an API request. A UUID passes through and another identifier form resolves. A value no
+ * identifier form of the type accepts answers 422, and a well-formed value that names nothing
+ * answers 404, so a request never reaches the database with a value its column cannot hold.
+ */
+export async function requireEntityIds(references: readonly EntityReference[]): Promise<string[]> {
+  const ids = await lookupEntityIds(references)
   return ids.map((id, index) => {
     if (id) return id
     const label = references[index]!.entityType.replaceAll('_', ' ')

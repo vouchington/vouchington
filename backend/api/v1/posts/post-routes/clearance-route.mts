@@ -28,7 +28,7 @@ import app from '../../../app.mts'
 import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../../response-helpers.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import {
   getPostElectionSidecars,
   indexPostModerationsByPostId,

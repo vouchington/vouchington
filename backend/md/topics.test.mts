@@ -1,15 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { caches } from '@services/entity-cache/caches'
 import type { PrivateUser } from '@services/users/types'
 import { createRequest } from '@voucha/test-helpers/api/server'
 // Register this package routes on the shared app singleton for route tests.
 import './index.mts'
-import {
-  insertTestTopic,
-  createTestUser,
-  softDeleteTopic,
-  updateTopicSlugForTest,
-} from '@voucha/test-helpers'
+import { insertTestTopic, createTestUser, softDeleteTopic } from '@voucha/test-helpers'
 
 describe('topics', () => {
   let user: PrivateUser
@@ -145,22 +139,6 @@ describe('topics', () => {
       const request = createRequest()
       const response = await request.get(`/md/topics/${slug}`).expect(200)
       expect(response.text).toContain(`Slug MD Topic ${random}`)
-    })
-
-    it('uses cached slug resolution before fetching the canonical topic for markdown details', async () => {
-      const random = Math.random().toString(36).slice(2, 8)
-      const slug = `cached-resolution-md-topic-${random}`
-      const topicId = await insertTestTopic({
-        name: `Cached Resolution MD Topic ${random}`,
-        slug,
-        createdById: user.id,
-      })
-      await caches.topics_lookup.set(slug, topicId)
-      await updateTopicSlugForTest(topicId, `cached-resolution-md-topic-new-${random}`)
-
-      const request = createRequest()
-      const response = await request.get(`/md/topics/${slug}`).expect(200)
-      expect(response.text).toContain(`Cached Resolution MD Topic ${random}`)
     })
 
     it('returns 304 for matching If-None-Match on detail page', async () => {

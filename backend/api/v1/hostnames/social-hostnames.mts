@@ -12,7 +12,7 @@ import { indexById } from '@modules/utils'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { createPaginationParser } from '@modules/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const socialHostnamesParser = createPaginationParser({
   cursor: { type: 'score' },

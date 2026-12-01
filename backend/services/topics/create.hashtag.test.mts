@@ -11,7 +11,7 @@ import {
 import { createTopicAliases, createUnlinkedTopicAlias } from './aliases.mts'
 import { createTopic } from './create.mts'
 import { getTopicByAny } from './get.mts'
-import { getTopicIdByAnyCached } from '@services/entity-cache/lookups'
+import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { normalizeKey } from '@ts-shared/utils/strings'
@@ -92,7 +92,7 @@ describe('createTopic hashtag alias source', () => {
         ),
       )
       expect(await testBloomFilter.exists(normalizeKey(sourceAlias))).toBe(true)
-      await expect(getTopicIdByAnyCached(sourceAlias)).resolves.toBe(topic.id)
+      await expect(topicIdForReference(sourceAlias)).resolves.toBe(topic.id)
     } finally {
       entityCacheBloomFilters.topics = originalBloomFilter
       await testBloomFilter.delete().catch(() => {})
@@ -154,3 +154,8 @@ describe('createTopic hashtag alias source', () => {
     })
   })
 })
+
+async function topicIdForReference(reference: string): Promise<string | null> {
+  const [topic] = await getTopicsByReferenceBatch([reference])
+  return topic?.id ?? null
+}

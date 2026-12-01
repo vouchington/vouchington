@@ -7,7 +7,7 @@ import {
   queryString,
 } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import {
   VALID_COMMUNITY_NEWS_FEED_TYPES,
   VALID_FEED_TIME_RANGES,

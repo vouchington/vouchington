@@ -7,7 +7,7 @@ import {
   requiredQueryEnum,
   requiredQueryString,
 } from '@vouchington/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { isAdminUser } from '@services/users'
 import { checkAvailability, type AvailabilityKind } from '@services/availability'
 

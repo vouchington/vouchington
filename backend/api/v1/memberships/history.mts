@@ -1,6 +1,6 @@
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { createPaginationParser } from '@modules/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { apiQuery } from '../../api-query-contract.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'

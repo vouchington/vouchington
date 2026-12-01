@@ -3,7 +3,7 @@ import type { Context } from '@jongleberry/api-server'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { defineQueryContract, queryEnum, queryUuid } from '@vouchington/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { isUUID } from '@modules/utils'
 import { getListsContainingEntity, type ListItemType } from '@services/lists'
 

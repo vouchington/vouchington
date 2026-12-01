@@ -10,7 +10,7 @@ import {
   simplePaginationParser,
   preciseTimestampPaginationParser,
 } from '@modules/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { getPaginationLimitsForContract } from '@services/pagination'
 import {
   getConversationMessages,

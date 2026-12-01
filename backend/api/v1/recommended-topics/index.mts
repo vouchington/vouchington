@@ -6,7 +6,7 @@ import { requireAuth, validateRequestContract } from '../../response-helpers.mts
 import { apiQuery } from '../../api-query-contract.mts'
 import { defineQueryContract, queryBoolean } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { getRecommendedTopics } from '@services/recommended-topics'
 import { getTopicByAnyCachedBatch, getTopicMetricsByAnyCachedBatch } from '@services/entity-fetch'
 import { getBookmarksForEntities } from '@services/bookmarks/get'

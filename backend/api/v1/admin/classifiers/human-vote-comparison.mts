@@ -2,7 +2,7 @@ import app from '../../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { getClassifierHumanVoteComparison } from '@services/classifiers'
 import { isModerationStaff } from '@services/users'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { defineQueryContract, queryString, queryUuid } from '@vouchington/pagination'
 import {
   requireAuthAndRateLimit,

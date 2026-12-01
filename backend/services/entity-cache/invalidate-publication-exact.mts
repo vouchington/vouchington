@@ -1,5 +1,4 @@
 import { caches } from './caches.mts'
-import { getCacheKeys } from './keys.mts'
 import { deleteFromCachesInChunks } from './invalidate.mts'
 export type ExactPublicationCacheKeys = {
   postIds: readonly string[]
@@ -24,20 +23,14 @@ export async function invalidateExactPublicationCacheKeys(
   const topicKeys = [...topics]
   const feedKeys = [...rssFeeds]
   const itemKeys = [...new Set(keys.rssFeedItemIds)]
-  const postSlugs = [...getCacheKeys(postKeys).slugs]
-  const userSlugs = [...getCacheKeys(userKeys).slugs]
-  const topicSlugs = [...getCacheKeys(topicKeys).slugs]
   await deleteFromCachesInChunks([
     { cache: caches.posts, keys: postKeys },
-    { cache: caches.posts_lookup, keys: postSlugs },
     { cache: caches.post_metrics, keys: postKeys },
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
-    { cache: caches.users_lookup, keys: userSlugs },
     { cache: caches.user_metrics, keys: userKeys },
     { cache: caches.topics, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
-    { cache: caches.topics_lookup, keys: topicSlugs },
     { cache: caches.topic_metrics, keys: topicKeys },
     { cache: caches.rss_feeds, keys: feedKeys },
     { cache: caches.rss_feed_items, keys: itemKeys },

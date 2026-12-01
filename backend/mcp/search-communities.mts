@@ -2,12 +2,8 @@ import { searchParamsMaxValues } from '@services/search-params/config'
 import type { MergedToolSource } from './create-merged-tool.mts'
 import { topicReferenceSchema } from './entity-reference-schema.mts'
 import { resolvedTopicFilters } from '@services/entity-references/resolve-topic'
-import { validateTopicSearchTerms } from '@services/search-params'
-import {
-  COMMUNITY_SORT_MODES,
-  resolveCommunityHashtagQuery,
-  searchCommunities,
-} from '@services/communities'
+import { validateTopicSearchTerms, resolveCommunityHashtagQuery } from '@services/search-params'
+import { COMMUNITY_SORT_MODES, searchCommunities } from '@services/communities'
 import type { BasicUser } from '@services/users/types'
 import {
   COMMUNITY_PAGE_LIMIT,

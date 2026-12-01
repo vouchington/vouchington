@@ -18,7 +18,7 @@ import { parseJsonBody, requireAuth, validateRequestContract } from '../../respo
 import { createPaginationParser, decodeScopedTierCursor, encodeCursor } from '@modules/pagination'
 import { isUUID } from '@modules/utils'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import createHttpError from 'http-errors'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 

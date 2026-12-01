@@ -8,7 +8,7 @@ import {
   listStripePurchaseCollisionReviews,
 } from '@services/memberships/ineligible-stripe-purchase-reversal/collision-review-page'
 import { disposeStripePurchaseCollisionReview } from '@services/memberships/ineligible-stripe-purchase-reversal/collision-review-disposition'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import type { Context } from '@jongleberry/api-server'
 import { apiQuery } from '../../api-query-contract.mts'
 import app from '../../app.mts'

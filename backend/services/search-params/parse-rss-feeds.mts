@@ -10,10 +10,16 @@ import {
   withQueryContract,
 } from '@vouchington/pagination'
 import type { ResolvedSearchParams } from './types.mts'
-import { getTopicIdByAnyCached, getTopicIdsByAnyCachedBatch } from '@services/entity-cache'
-import { extractIdentifier, extractIdentifiers, checkShouldReturnEmpty } from './resolve.mts'
+import {
+  extractIdentifier,
+  extractIdentifiers,
+  checkShouldReturnEmpty,
+  optionalIdentifier,
+  parseNullableBooleanish,
+  resolveFilterIds,
+} from './resolve.mts'
 import { resolveHashtagTopicSearch, validateTopicSearchTerms } from './hashtag-topic-search.mts'
-import { prepareQueryForValidation } from './prepare-query.mts'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import {
   RSS_FEED_SORTS,
@@ -110,20 +116,22 @@ export async function resolveRssFeedsSearchParams(
 
   const [
     hashtagSearch,
-    resolvedTopicId,
-    resolvedTopicIds,
-    resolvedPublisherTypeId,
-    resolvedPublisherTypeIds,
-    resolvedCategoryTopicId,
+    [
+      [resolvedTopicId],
+      resolvedTopicIds,
+      [resolvedPublisherTypeId],
+      resolvedPublisherTypeIds,
+      [resolvedCategoryTopicId],
+    ],
   ] = await Promise.all([
     resolveHashtagTopicSearch(q),
-    topicIdentifier ? getTopicIdByAnyCached(topicIdentifier) : Promise.resolve(undefined),
-    getTopicIdsByAnyCachedBatch(topicIdentifiers),
-    publisherTypeIdentifier
-      ? getTopicIdByAnyCached(publisherTypeIdentifier)
-      : Promise.resolve(undefined),
-    getTopicIdsByAnyCachedBatch(publisherTypeIdentifiers),
-    categoryIdentifier ? getTopicIdByAnyCached(categoryIdentifier) : Promise.resolve(undefined),
+    resolveFilterIds([
+      { entityType: 'topic', identifiers: optionalIdentifier(topicIdentifier) },
+      { entityType: 'topic', identifiers: topicIdentifiers },
+      { entityType: 'topic', identifiers: optionalIdentifier(publisherTypeIdentifier) },
+      { entityType: 'topic', identifiers: publisherTypeIdentifiers },
+      { entityType: 'topic', identifiers: optionalIdentifier(categoryIdentifier) },
+    ]),
   ])
 
   const shouldReturnEmpty =
@@ -141,18 +149,8 @@ export async function resolveRssFeedsSearchParams(
     hashtagSearch.hasUnknown ||
     hashtagSearch.filters.some(filter => filter.kind === 'exact_alias')
 
-  const enabled =
-    typeof enabledParam === 'string' && enabledParam.toLowerCase() === 'null'
-      ? null
-      : enabledParam === undefined
-        ? undefined
-        : parseBooleanish(enabledParam)
-  const discoverable =
-    typeof discoverableParam === 'string' && discoverableParam.toLowerCase() === 'null'
-      ? null
-      : discoverableParam === undefined
-        ? undefined
-        : parseBooleanish(discoverableParam)
+  const enabled = parseNullableBooleanish(enabledParam)
+  const discoverable = parseNullableBooleanish(discoverableParam)
 
   const topicIds = [...new Set(resolvedTopicIds.filter((id): id is string => !!id))]
   const publisherTypeIds = resolvedPublisherTypeIds.filter((id): id is string => !!id)

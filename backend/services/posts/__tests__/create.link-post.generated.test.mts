@@ -13,7 +13,7 @@ import type { PrivateUser } from '@services/users/types'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { manualTagLimitConfig } from '@services/tag-limits'
 import { TAG_LIMIT_REACHED } from '@modules/on-error/error-codes'
-import { getTopicIdByAnyCached } from '@services/entity-cache/lookups'
+import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 import { getPostByAny } from '../get.mts'
 
 describe('create.link-post.generated', () => {
@@ -119,10 +119,15 @@ describe('create.link-post.generated', () => {
       ).rejects.toMatchObject({ status: 403, code: TAG_LIMIT_REACHED })
 
       expect(await getPostByAny(slug)).toBeNull()
-      expect(await getTopicIdByAnyCached(firstHashtag)).toBeNull()
-      expect(await getTopicIdByAnyCached(secondHashtag)).toBeNull()
+      expect(await topicIdForReference(firstHashtag)).toBeNull()
+      expect(await topicIdForReference(secondHashtag)).toBeNull()
     } finally {
       restore()
     }
   })
 })
+
+async function topicIdForReference(reference: string): Promise<string | null> {
+  const [topic] = await getTopicsByReferenceBatch([reference])
+  return topic?.id ?? null
+}

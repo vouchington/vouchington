@@ -21,10 +21,6 @@ export const caches = {
     prefix: `users_public:${PUBLIC_USER_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.users_public,
   }),
-  users_lookup: new ValkeyCache({
-    prefix: 'users_lookup',
-    ttlSeconds: CACHE_TTLS_SECONDS.users_lookup,
-  }),
   user_metrics: new ValkeyCache({
     prefix: 'user_metrics',
     ttlSeconds: CACHE_TTLS_SECONDS.user_metrics,
@@ -36,10 +32,6 @@ export const caches = {
   topics_with_redirect: new EntityBloomCache('topics', {
     prefix: `topics_with_redirect:${TOPIC_PLACEMENT_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.topics_with_redirect,
-  }),
-  topics_lookup: new ValkeyCache({
-    prefix: 'topics_lookup',
-    ttlSeconds: CACHE_TTLS_SECONDS.topics_lookup,
   }),
   topic_metrics: new ValkeyCache({
     prefix: 'topic_metrics',
@@ -99,13 +91,6 @@ export const caches = {
     ttlSeconds: CACHE_TTLS_SECONDS.urls,
     // URL paths are case-sensitive; SHA-256 hashing prevents collisions from ValkeyCache's
     // default toLowerCase() normalization (e.g. /Path and /path must be distinct cache keys).
-    keySerializer: (key: string) => createHash('sha256').update(key.trim()).digest('hex'),
-  }),
-  urls_lookup: new ValkeyCache({
-    prefix: 'urls_lookup',
-    ttlSeconds: CACHE_TTLS_SECONDS.urls_lookup,
-    // URL paths are case-sensitive. normalizeUrlForCache preserves path case, and SHA-256
-    // hashing the key ensures case-distinct paths (e.g. /Path vs /path) don't collide in cache.
     keySerializer: (key: string) => createHash('sha256').update(key.trim()).digest('hex'),
   }),
   url_hostnames: new ValkeyCache({

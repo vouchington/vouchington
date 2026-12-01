@@ -18,7 +18,7 @@ import {
 import { isUUID } from '@modules/utils'
 import { apiQuery } from '../../api-query-contract.mts'
 import { defineQueryContract, queryUuid } from '@vouchington/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 type IssueUserWarningRequest = {
   userId: ApiUuidContract

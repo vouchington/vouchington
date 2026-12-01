@@ -4,7 +4,7 @@ import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
 import { createTestUser, insertTestTopic } from '@voucha/test-helpers'
 import { getTopicByAny } from '../get.mts'
 import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
-import { getTopicIdByAnyCached } from '@services/entity-cache/lookups'
+import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/merge-topics'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { normalizeKey } from '@ts-shared/utils/strings'
@@ -196,10 +196,10 @@ describe('createTopicAliases', () => {
       createdById: user!.id,
     })
     const alias = `create-cache-alias-${random}`
-    expect(await getTopicIdByAnyCached(alias)).toBeNull()
+    expect(await topicIdForReference(alias)).toBeNull()
 
     await createTopicAliases(topicId, alias)
-    expect(await getTopicIdByAnyCached(alias)).toBe(topicId)
+    expect(await topicIdForReference(alias)).toBe(topicId)
   })
 
   it('keeps topic lookup cache at the linked topic when a claim conflicts', async () => {
@@ -217,10 +217,10 @@ describe('createTopicAliases', () => {
     })
     const alias = `movable-cache-alias-${random}`
     await createTopicAliases(topic1Id, alias)
-    expect(await getTopicIdByAnyCached(alias)).toBe(topic1Id)
+    expect(await topicIdForReference(alias)).toBe(topic1Id)
 
     await expect(createTopicAliases(topic2Id, alias)).rejects.toMatchObject({ status: 409 })
-    expect(await getTopicIdByAnyCached(alias)).toBe(topic1Id)
+    expect(await topicIdForReference(alias)).toBe(topic1Id)
   })
 })
 
@@ -292,3 +292,8 @@ describe('bloom filter', () => {
     })
   })
 })
+
+async function topicIdForReference(reference: string): Promise<string | null> {
+  const [topic] = await getTopicsByReferenceBatch([reference])
+  return topic?.id ?? null
+}

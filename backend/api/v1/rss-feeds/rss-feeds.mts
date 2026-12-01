@@ -32,7 +32,7 @@ import { defineQueryContract, queryBoolean } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import createHttpError from 'http-errors'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 type CreateRssFeedBody = {
   rss_feed_url: string

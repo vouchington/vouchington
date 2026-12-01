@@ -4,7 +4,7 @@ import { searchTopicAliases } from '../search-topic-aliases.mts'
 import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
 import { createTestUser, insertTestTopic } from '@voucha/test-helpers'
 import { getTopicByAny } from '../get.mts'
-import { getTopicIdByAnyCached } from '@services/entity-cache/lookups'
+import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 
 describe('searchTopicAliases', () => {
   it('searches aliases by prefix', async () => {
@@ -136,10 +136,10 @@ describe('unlinkTopicAlias', () => {
     })
     const alias = `delete-cache-alias-${random}`
     const [created] = await createTopicAliases(topicId, alias)
-    expect(await getTopicIdByAnyCached(alias)).toBe(topicId)
+    expect(await topicIdForReference(alias)).toBe(topicId)
 
     await unlinkTopicAlias(created!.id, { expectedTopicId: topicId })
-    expect(await getTopicIdByAnyCached(alias)).toBeNull()
+    expect(await topicIdForReference(alias)).toBeNull()
   })
 })
 
@@ -180,3 +180,8 @@ describe('trigger-maintained topic aliases', () => {
     expect(topic!.aliases).toHaveLength(0)
   })
 })
+
+async function topicIdForReference(reference: string): Promise<string | null> {
+  const [topic] = await getTopicsByReferenceBatch([reference])
+  return topic?.id ?? null
+}
