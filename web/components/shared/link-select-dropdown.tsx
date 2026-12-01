@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { cn } from '@/lib/utils'
 import { FILTER_CONTROL_HEIGHT } from './filter-control-height'
 
@@ -29,6 +30,7 @@ export function LinkSelectDropdown({
   ariaLabel: string
   dataPw?: string
 }) {
+  const didHydrate = useDidHydrate()
   // WCAG 2.5.3 requires the visible label, in this order, inside the accessible name.
   const accessibleName = ariaLabel.toLowerCase().includes(label.toLowerCase())
     ? ariaLabel
@@ -36,7 +38,10 @@ export function LinkSelectDropdown({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger
+        asChild
+        disabled={!didHydrate}
+      >
         <Button
           type='button'
           variant='outline'

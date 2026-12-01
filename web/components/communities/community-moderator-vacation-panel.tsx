@@ -11,6 +11,7 @@ import {
   setSuppressCommunityDigestsWhileOnVacation,
 } from '@/lib/api/client/moderator-vacation'
 import type { CommunityMemberVacation } from '@/types/api-responses'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   ModeratorVacationDigestToggle,
@@ -34,6 +35,7 @@ export function CommunityModeratorVacationPanel({
   initialSuppressCommunityDigestsWhileOnVacation = false,
 }: Props) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const DURATION_OPTIONS = moderatorVacationDurationOptions(t)
   const [active, setActive] = useState(initialVacation !== null)
   const [duration, setDuration] = useState(() =>
@@ -151,7 +153,7 @@ export function CommunityModeratorVacationPanel({
             id='mod-vacation'
             checked={active}
             onCheckedChange={handleToggle}
-            disabled={isPending}
+            disabled={isPending || !didHydrate}
             data-pw='mod-vacation-toggle'
           />
           <div className='space-y-1'>
@@ -176,7 +178,7 @@ export function CommunityModeratorVacationPanel({
         )}
         <ModeratorVacationDigestToggle
           checked={suppressDigests}
-          disabled={isPending}
+          disabled={isPending || !didHydrate}
           label={t(
             'extracted.communities.communityModeratorVacationPanel.pauseCommunityDigestsWhileOnVacation_cac8f6d2',
           )}

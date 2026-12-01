@@ -13,6 +13,7 @@ import { useRecaptchaToken } from '@/hooks/use-recaptcha-token'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
 import { toast } from 'sonner'
 import type { Community } from '@/types/api-responses'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { DiscussInCommunityActionDialog } from './discuss-in-community-action-dialog'
 
@@ -28,6 +29,7 @@ export function DiscussInCommunityAction({
   source,
 }: DiscussInCommunityActionProps) {
   const t = useTranslations()
+  const didHydrate = useDidHydrate()
   const { push } = useRouter()
   const [open, setOpen] = useState(false)
   const [communities, setCommunities] = useState<Community[]>([])
@@ -128,6 +130,7 @@ export function DiscussInCommunityAction({
           type='button'
           variant='outline'
           size='touchSm'
+          disabled={!didHydrate}
           data-pw='discuss-in-community-button'
         >
           <StartDiscussionIcon data-icon='inline-start' />
