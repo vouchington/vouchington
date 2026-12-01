@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params
   const data = await getCommunity(slug)
   if (!data) return {}
-  return createNoIndexMetadata(`Modmail Thread — ${data.community.name}`)
+  return createNoIndexMetadata(`Modmail Thread: ${data.community.name}`)
 }
 
 export default async function ModmailThreadPage({ params }: PageProps) {

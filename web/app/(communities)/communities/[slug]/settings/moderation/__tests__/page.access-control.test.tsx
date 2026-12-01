@@ -78,7 +78,7 @@ describe('CommunityModerationPage access control', () => {
       mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
       mockIsAdmin.mockReturnValue(false)
 
-      expect(await generateMetadata(params)).toMatchObject({ title: 'Moderation — Test Community' })
+      expect(await generateMetadata(params)).toMatchObject({ title: 'Moderation: Test Community' })
     })
 
     it('keeps the generic title for users the page answers with a 404', async () => {

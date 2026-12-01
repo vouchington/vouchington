@@ -58,7 +58,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params
   const data = await getCommunity(slug)
   if (!data) return {}
-  return createNoIndexMetadata(`Moderation Analytics — ${data.community.name}`)
+  return createNoIndexMetadata(`Moderation Analytics: ${data.community.name}`)
 }
 
 export default async function CommunityModerationAnalyticsPage({

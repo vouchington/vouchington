@@ -19,7 +19,7 @@ describe('CopyrightStaffSubmissionGuidance', () => {
         }}
       />,
     )
-    const region = screen.getByRole('region', { name: 'AI guidance — not a decision' })
+    const region = screen.getByRole('region', { name: 'AI guidance, not a decision' })
     expect(within(region).getByText('The filing identifies the restricted image.')).toBeVisible()
     expect(
       within(region).getByText('Identification of the material: unclear. Compare the image ID.'),
@@ -49,7 +49,7 @@ describe('CopyrightStaffSubmissionGuidance', () => {
         }}
       />,
     )
-    const region = screen.getByRole('region', { name: 'AI guidance — not a decision' })
+    const region = screen.getByRole('region', { name: 'AI guidance, not a decision' })
     expect(
       within(region).getByText(
         'Designated agent received proof: missing. No receipt date is given.',

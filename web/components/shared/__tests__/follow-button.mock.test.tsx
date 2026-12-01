@@ -233,7 +233,7 @@ describe('follow-button', () => {
             entityId='topic-1'
           />,
         )
-        const link = screen.getByRole('link', { name: /Follow — sign in to follow/i })
+        const link = screen.getByRole('link', { name: /Follow: sign in to follow/i })
         expect(link).toBeDefined()
         expect(link.getAttribute('href')).toBe('/login?next=%2Ftopics%2Ftopic-1&intent=follow')
       })
@@ -248,7 +248,7 @@ describe('follow-button', () => {
           />,
         )
 
-        const link = screen.getByRole('link', { name: /Follow — sign in to follow/i })
+        const link = screen.getByRole('link', { name: /Follow: sign in to follow/i })
         expect(link.getAttribute('href')).toBe(
           '/login?next=%2Ftopics%2Ftopic-1%3Ftab%3Dposts&intent=follow',
         )

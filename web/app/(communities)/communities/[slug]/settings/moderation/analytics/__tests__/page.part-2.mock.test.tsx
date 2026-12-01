@@ -108,7 +108,7 @@ describe('CommunityModerationAnalyticsPage site moderator fallback', () => {
         params: Promise.resolve({ slug: 'test-community' }),
         searchParams: Promise.resolve({}),
       }),
-    ).resolves.toEqual({ title: 'Moderation Analytics — Test Community' })
+    ).resolves.toEqual({ title: 'Moderation Analytics: Test Community' })
 
     getCommunityMock.mockResolvedValueOnce(null)
     await expect(

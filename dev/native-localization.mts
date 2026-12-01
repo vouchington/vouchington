@@ -1,5 +1,6 @@
 import { writeNativeResourceFiles } from '../ts-shared/ui-messages/native-resource-writer.mts'
 import { generateNativeResourceFiles } from '../ts-shared/ui-messages/native-resources.mts'
+import { assertNoEmDash, readEnUsRows, type CatalogRow } from './localization/no-em-dash.mts'
 import { isAbsolute, resolve } from 'node:path'
 import type { NativeConsumerManifestEntry } from '../ts-shared/ui-messages/native-consumer-manifest.mts'
 import type { NativeCatalogs } from '../ts-shared/ui-messages/native-resource-catalog.mts'
@@ -7,6 +8,7 @@ import type { NativeCatalogs } from '../ts-shared/ui-messages/native-resource-ca
 type NativeLocalizationInputs = Readonly<{
   manifest?: readonly NativeConsumerManifestEntry[]
   catalogs?: NativeCatalogs
+  enUsRows?: readonly CatalogRow[]
 }>
 
 async function runNativeLocalization(
@@ -16,6 +18,7 @@ async function runNativeLocalization(
   const args = [...argv]
   if (args.length === 1 && args[0] === '--validate') {
     generateNativeResourceFiles(inputs)
+    assertNoEmDash(inputs.enUsRows ?? readEnUsRows())
     return
   }
 

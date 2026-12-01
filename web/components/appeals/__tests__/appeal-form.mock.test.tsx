@@ -254,7 +254,7 @@ describe('AppealForm', () => {
 
     await waitFor(() => {
       expect(mockOnSuccess).toHaveBeenCalledWith(
-        'You already have a pending appeal for this item — your appeal is under review.',
+        'You already have a pending appeal for this item. Your appeal is under review.',
       )
       expect(onSuccessProp).toHaveBeenCalled()
     })

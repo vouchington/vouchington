@@ -21,11 +21,11 @@ describe('CopyrightStaffFormGuidance', () => {
         }}
       />,
     )
-    expect(screen.getByRole('region', { name: 'AI guidance — not a decision' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'AI guidance — not a decision' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'AI guidance, not a decision' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'AI guidance, not a decision' })).toBeVisible()
     expect(screen.getByText('Claims a copied product photo.')).toBeVisible()
-    expect(screen.getByText('Identification of the work: unclear — No original URL.')).toBeVisible()
-    expect(screen.getByText('Accuracy and authority statement: missing — Unchecked.')).toBeVisible()
+    expect(screen.getByText('Identification of the work: unclear. No original URL.')).toBeVisible()
+    expect(screen.getByText('Accuracy and authority statement: missing. Unchecked.')).toBeVisible()
     expect(screen.getByText('Possible fair use: Used in a product review.')).toBeVisible()
     expect(screen.getByText('Advisory suggestion: Request information')).toBeVisible()
   })

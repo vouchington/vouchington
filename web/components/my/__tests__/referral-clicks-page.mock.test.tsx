@@ -165,7 +165,7 @@ describe('ReferralClicksPage', () => {
       },
     }
     render(<ReferralClicksPage initialData={data} />)
-    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText('N/A')).toBeInTheDocument()
   })
 
   it('appends results when the next page is loaded', async () => {

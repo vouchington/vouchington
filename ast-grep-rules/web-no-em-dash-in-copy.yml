@@ -1,0 +1,43 @@
+id: web-no-em-dash-in-copy
+language: Tsx
+severity: error
+message: >-
+  Voucha copy uses no em-dashes. Use a period, colon or comma, or split the sentence. See
+  .agents/skills/voucha-brand/SKILL.md. A lone "—" used as an empty-value placeholder is allowed.
+files:
+  - web/**/*.ts
+  - web/**/*.tsx
+ignores:
+  - web/**/__tests__/**
+  - web/**/*.test.ts
+  - web/**/*.test.tsx
+  - web/storybook/**
+rule:
+  any:
+    - kind: jsx_text
+    - kind: string
+    - kind: template_string
+  # An em-dash next to other text; a lone placeholder dash has no word character.
+  regex: \w[\s\S]*—|—[\s\S]*\w
+examples:
+  - code: |
+      export const title = 'Sign in — it is free'
+    isValid: false
+    file: 'web/app/example.ts'
+  - code: |
+      export const title = `Members — ${name}`
+    isValid: false
+    file: 'web/app/example.ts'
+  - code: |
+      export const Cell = () => <td>Sign in — free</td>
+    isValid: false
+    file: 'web/app/example.tsx'
+  - code: |
+      export const empty = '—'
+    isValid: true
+    file: 'web/app/example.ts'
+  - code: |
+      // Runtime config — comment only
+      export const title = 'Sign in'
+    isValid: true
+    file: 'web/app/example.ts'

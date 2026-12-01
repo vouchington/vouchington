@@ -23,16 +23,16 @@ function getFirstSearchParam(value: string | string[] | undefined): string {
 function getIntentMessage(intent: string): string {
   switch (intent) {
     case 'follow': {
-      return "Sign in to follow — we'll send you right back."
+      return "Sign in to follow. We'll send you right back."
     }
     case 'vote': {
-      return "Sign in to cast your vote — we'll send you right back."
+      return "Sign in to cast your vote. We'll send you right back."
     }
     case 'write': {
-      return "Sign in to start writing — we'll send you right back."
+      return "Sign in to start writing. We'll send you right back."
     }
     default: {
-      return "Use your email or a provider to get started — it's free."
+      return "Use your email or a provider to get started. It's free."
     }
   }
 }

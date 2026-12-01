@@ -60,14 +60,14 @@ describe('IntentSwitcher', () => {
     render(<IntentSwitcher variant='navbar' />)
     expect(screen.getByTestId('intent-switcher-trigger')).toHaveAttribute(
       'aria-label',
-      'Navigate intents — News',
+      'Navigate intents: News',
     )
   })
 
   it('includes the visible sidebar label in the accessible name', () => {
     render(<IntentSwitcher variant='sidebar' />)
     const trigger = screen.getByTestId('intent-switcher-trigger')
-    expect(trigger).toHaveAttribute('aria-label', 'Navigate intents — News')
+    expect(trigger).toHaveAttribute('aria-label', 'Navigate intents: News')
     expect(trigger).toHaveTextContent('News')
   })
 

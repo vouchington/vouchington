@@ -67,7 +67,7 @@ describe('createTopicSectionMetadata', () => {
     expect(result).toEqual({
       metadataBase: new URL('https://voucha.ai'),
       description:
-        'Voucha is a social trust network — news, reviews, and recommendations from the people and sources you actually trust.',
+        'Voucha is a social trust network. News, reviews, and recommendations from the people and sources you trust.',
       robots: {
         index: false,
         follow: false,

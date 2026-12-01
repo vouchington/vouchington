@@ -94,14 +94,14 @@ export function CommunityOnboardingChecklist({
             done={hasRules}
             href={createCommunityPathname(communitySlug, '/settings')}
             label='Set up community rules'
-            description='Set the tone — let members know what makes your community worth joining.'
+            description='Set the tone. Let members know what makes your community worth joining.'
             dataPw='onboarding-item-rules'
           />
           <ChecklistItem
             done={automodConfigured}
             href={createCommunityPathname(communitySlug, '/settings/moderation')}
             label='Configure automod'
-            description='Let the queue work for you — automod handles the routine stuff.'
+            description='Let the queue work for you. Automod handles the routine stuff.'
             dataPw='onboarding-item-automod'
           />
           <ChecklistItem

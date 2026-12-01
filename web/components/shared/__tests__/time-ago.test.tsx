@@ -167,23 +167,23 @@ describe.each(boundaryInstants)('TimeAgo at $boundary', ({ instant }) => {
     vi.useRealTimers()
   })
 
-  it('renders "—" for null date', () => {
+  it('renders "N/A" for null date', () => {
     render(<TimeAgo date={null} />)
-    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText('N/A')).toBeInTheDocument()
   })
 
-  it('renders "—" for undefined date', () => {
+  it('renders "N/A" for undefined date', () => {
     render(<TimeAgo date={undefined} />)
-    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText('N/A')).toBeInTheDocument()
   })
 
-  it('renders "—" for an invalid date string', () => {
+  it('renders "N/A" for an invalid date string', () => {
     render(<TimeAgo date='not-a-date' />)
-    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText('N/A')).toBeInTheDocument()
   })
 
   it('renders the relative label for Unix epoch (timestamp 0)', () => {
-    // epoch is a valid date; we should not render "—" for it
+    // epoch is a valid date; we should not render "N/A" for it
     render(<TimeAgo date='1970-01-01T00:00:00.000Z' />)
     act(() => {
       vi.advanceTimersByTime(1)

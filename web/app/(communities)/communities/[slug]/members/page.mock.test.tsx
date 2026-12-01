@@ -1,6 +1,6 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import CommunityMembersPage from './page'
+import CommunityMembersPage, { generateMetadata } from './page'
 
 const { mockGetCommunity, mockGetCommunityMembers } = vi.hoisted(() => ({
   mockGetCommunity: vi.fn<VitestLooseMock>(),
@@ -38,6 +38,12 @@ describe('CommunityMembersPage', () => {
     mockGetCommunityMembers.mockReset()
     mockGetCommunity.mockResolvedValue(communityData)
     mockGetCommunityMembers.mockResolvedValue(membersData)
+  })
+
+  it('titles the page with a colon, not an em-dash', async () => {
+    mockGetCommunity.mockResolvedValue({ community: { name: 'Rewards' } })
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
+    expect(metadata.title).toBe('Members: Rewards')
   })
 
   it('renders the members page', async () => {

@@ -8,7 +8,7 @@ describe('renderWelcomeEmail', () => {
   it('renders the expected subject and snapshots', async () => {
     const result = await renderWelcomeEmail(WelcomeEmail.PreviewProps!)
 
-    expect(result.subject).toBe('Welcome to Voucha — here\u2019s what you can do')
+    expect(result.subject).toBe('Welcome to Voucha. Here\u2019s what you can do')
     await expect(omitReactEmailPreviewPadding(result.html)).toMatchFileSnapshot(
       fileURLToPath(new URL('__snapshots__/welcome.html', import.meta.url)),
     )

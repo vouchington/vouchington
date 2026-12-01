@@ -137,7 +137,7 @@ describe('OAuthConsentPage', () => {
       },
     })
     render(await OAuthConsentPage({ searchParams: Promise.resolve({ request_id: 'request-1' }) }))
-    expect(screen.getByText('Sensitive permissions — explicit access')).toBeInTheDocument()
+    expect(screen.getByText('Sensitive permissions: explicit access')).toBeInTheDocument()
     expect(screen.getByText(/Read your credit score range/)).toBeInTheDocument()
     expect(screen.getByText(/Read your spending categories/)).toBeInTheDocument()
     expect(screen.getByText(/excluding financial profile and spending/)).toBeInTheDocument()

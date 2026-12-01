@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import CommunityModlogPage from './page'
+import CommunityModlogPage, { generateMetadata } from './page'
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 
 const getCurrentUserMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const getCommunityMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -76,6 +77,12 @@ describe('CommunityModlogPage', () => {
       throw new Error('redirect')
     })
     getCommunityModlogMock.mockResolvedValue(mockModlogData)
+  })
+
+  it('titles the page with a colon, not an em-dash', async () => {
+    getCommunityMock.mockResolvedValue({ community: { name: 'Rewards' } })
+    await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
+    expect(createNoIndexMetadata).toHaveBeenCalledWith('Mod Log: Rewards')
   })
 
   it('renders the modlog panel for an owner', async () => {

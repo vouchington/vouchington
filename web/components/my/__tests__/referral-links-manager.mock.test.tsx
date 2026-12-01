@@ -213,7 +213,7 @@ describe('ReferralLinksManager — error handlers', () => {
 
     await waitFor(() => {
       expect(mockOnSuccess).toHaveBeenCalledWith(
-        'Unfurl requested — per-card links will appear shortly',
+        'Unfurl requested. Per-card links will appear shortly',
       )
     })
     expect(mockUnfurlReferralLink).toHaveBeenCalledWith(fakeLink.id)

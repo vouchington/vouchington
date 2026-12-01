@@ -37,7 +37,7 @@ describe('StatusPage', () => {
       StatusPage({
         status: 404,
         title: 'Page not found',
-        description: "We couldn't find that page — it may have moved or never existed.",
+        description: "We couldn't find that page. It may have moved or never existed.",
         t,
       }),
     )

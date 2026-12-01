@@ -35,16 +35,37 @@ function initializeFixtureRepository(root: string): void {
 
 describe('native localization CLI', () => {
   it('validates the tiny supplied catalog through --validate', async () => {
+    const enUsRows = [{ id: 'copy.common.save', value: 'Save {name}' }]
     await expect(
-      runNativeLocalizationCli(['--validate'], { manifest, catalogs }, true),
+      runNativeLocalizationCli(['--validate'], { manifest, catalogs, enUsRows }, true),
     ).resolves.toBeUndefined()
     await expect(
       runNativeLocalizationCli(
         ['--validate'],
-        { manifest, catalogs: { ...catalogs, es: { common: { save: 'Guardar {value}' } } } },
+        {
+          manifest,
+          catalogs: { ...catalogs, es: { common: { save: 'Guardar {value}' } } },
+          enUsRows,
+        },
         true,
       ),
     ).rejects.toThrow('Placeholder mismatch for "common.save" in es')
+  })
+
+  it('rejects an en-US string with an em-dash and names its id', async () => {
+    const enUsRows = [{ id: 'copy.common.save', value: 'Save — now' }]
+    await expect(
+      runNativeLocalizationCli(['--validate'], { manifest, catalogs, enUsRows }, true),
+    ).rejects.toThrow(/voucha-brand[\s\S]*copy\.common\.save/)
+  })
+
+  it('rejects an em-dash inside a plural form and names its id', async () => {
+    const enUsRows = [
+      { id: 'copy.common.save', value: { one: 'One — item', other: '{count} items' } },
+    ]
+    await expect(
+      runNativeLocalizationCli(['--validate'], { manifest, catalogs, enUsRows }, true),
+    ).rejects.toThrow(/voucha-brand[\s\S]*copy\.common\.save/)
   })
 
   it('rejects generation without explicit output and consumer roots', async () => {

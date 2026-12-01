@@ -5,7 +5,7 @@ import {
   makeCommunityMember,
   makeCommunityResponse,
 } from '@/test-helpers/api-responses/communities'
-import Page from './page'
+import Page, { generateMetadata } from './page'
 
 const getCurrentUserMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const getCommunityMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -42,6 +42,12 @@ describe('CommunityApplicationsPage', () => {
       makeCommunityResponse({ community, membership: makeCommunityMember({ role: 'owner' }) }),
     )
     getCommunityApplicationsMock.mockResolvedValue({})
+  })
+
+  it('titles the page with a colon, not an em-dash', async () => {
+    getCommunityMock.mockResolvedValue({ community: { name: 'Rewards' } })
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
+    expect(metadata.title).toBe('Applications: Rewards')
   })
 
   it('loads applications for staff', async () => {

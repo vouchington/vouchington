@@ -75,7 +75,7 @@ describe('generateMetadata', () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ communitySlug: 'test-community', threadId: 't1' }),
     })
-    expect(metadata).toEqual({ title: 'Modmail — test-community' })
+    expect(metadata).toEqual({ title: 'Modmail: test-community' })
   })
 })
 
