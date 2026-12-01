@@ -210,7 +210,8 @@ jobs:
           PG_IMAGE: ${{ steps.image.outputs.ref }}
         run: .github/workflows/explain-analyze-seeded-data-directory.sh save
       - name: Save the seeded PostgreSQL cache
-        if: steps.seed-cache.outputs.cache-hit != 'true'
+        # A merge-group cache is scoped to its temporary queue ref, which no later run can read.
+        if: steps.seed-cache.outputs.cache-hit != 'true' && github.event_name != 'merge_group'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         timeout-minutes: 3
         with:
