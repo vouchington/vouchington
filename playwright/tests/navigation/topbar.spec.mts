@@ -71,6 +71,22 @@ test.describe('Topbar', () => {
     expect(await getRoundedHeight(page.getByTestId('navbar-search-shell'))).toBe(32)
   })
 
+  test('search collapses to a 44px icon-only button at 390px and opens search', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await navigateTo(page, '/')
+    const searchButton = page.getByRole('button', { name: /Open search/ })
+    await expect(searchButton.getByText('Search...')).toBeHidden()
+    const buttonBox = requireTestValue(await searchButton.boundingBox(), 'Expected search box')
+    expect(buttonBox.width).toBeGreaterThanOrEqual(44)
+    expect(buttonBox.width).toBeLessThan(60)
+    expect(buttonBox.height).toBeGreaterThanOrEqual(44)
+    await searchButton.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByTestId('search-input')).toBeVisible()
+  })
+
   test('shows Sign In button for unauthenticated users', async ({ page }) => {
     await navigateTo(page, '/')
     await expect(page.getByTestId('navbar-signin-link')).toHaveAttribute('href', '/login')

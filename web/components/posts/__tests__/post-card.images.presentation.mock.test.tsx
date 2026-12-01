@@ -90,6 +90,22 @@ describe('PostCard image presentation', () => {
     )
   })
 
+  it('links the compact thumbnail to the post slug, not the UUID', async () => {
+    const PostCard = await loadPostCard()
+    const post = { ...postWithImages(1), slug: 'test-post-title-abc123' }
+    const { container } = render(
+      <PostCard
+        post={post}
+        view='compact'
+      />,
+    )
+
+    expect(container.querySelector('img')?.closest('a')).toHaveAttribute(
+      'href',
+      '/discussion/test-post-title-abc123',
+    )
+  })
+
   it('shows raw vote counts with the signed-out voting link', async () => {
     const PostCard = await loadPostCard()
     render(

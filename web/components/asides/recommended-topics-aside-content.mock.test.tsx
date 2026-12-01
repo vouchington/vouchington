@@ -74,6 +74,25 @@ describe('RecommendedTopicsAsideContent', () => {
     expect(screen.getByRole('link', { name: 'Chase Sapphire' })).toBeInTheDocument()
   })
 
+  it('shows an RSS source topic by its title, without the source URL', () => {
+    render(
+      <RecommendedTopicsAsideContent
+        topics={
+          [
+            {
+              id: 'topic-3',
+              name: 'Planet Money (https://example.com/feed.xml)',
+              slug: 'planet-money',
+              topic_type: 'rss_feed',
+            },
+          ] as never
+        }
+        initialBookmarks={{}}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'Planet Money' })).toBeInTheDocument()
+  })
+
   it('renders a link to /my/topics/dismissed-recommendations', () => {
     render(
       <RecommendedTopicsAsideContent
