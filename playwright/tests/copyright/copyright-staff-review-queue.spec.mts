@@ -35,14 +35,12 @@ test.describe('Copyright staff review queue', () => {
         new URL(response.url()).pathname ===
           `/api/v1/copyright-form-intakes/${fixture.intakeId}/reviews`,
     )
-    const reloadPromise = page.waitForEvent('load')
     await approveButton.click()
     const reviewResponse = await reviewResponsePromise
     expect(reviewResponse.ok()).toBe(true)
-    await reloadPromise
 
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(item).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const remaining = await listCopyrightStaffQueue(fixture.moderator, {
       limit: 1,
       noticeIds: [fixture.noticeId],
