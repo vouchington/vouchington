@@ -5,7 +5,7 @@ import {
   planNodeUsesIndex,
   processedRows,
 } from '@vouchington/explain-plan'
-import { sequentiallyScanned, baseRelationName } from './plan-nodes.mts'
+import { sequentiallyScanned, baseRelationName, nodesOutsideSubplans } from './plan-nodes.mts'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import { executingPartitionLeaves } from './pruning/plan-gate.mts'
 import { getScenarioContract, type PlanExpectation } from './plan-expectations.mts'
@@ -88,7 +88,9 @@ function evaluateExpectation(
       if (
         missing.length ||
         (expectation.noSort &&
-          nodes.some(node => stringFromUnknown(node['Node Type']).includes('Sort')))
+          (expectation.ignoreSubplanSorts ? nodesOutsideSubplans(result.plan) : nodes).some(node =>
+            stringFromUnknown(node['Node Type']).includes('Sort'),
+          ))
       )
         throw new Error(
           `${result.name} must use ${expectation.anyOf ? 'one of index(es)' : 'index(es)'} ${expectation.indexes.join(', ')}${expectation.noSort ? ' without an explicit Sort' : ''}`,
