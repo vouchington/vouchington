@@ -49,7 +49,7 @@ export const copyrightRegistryEntry = defineDynamicConfigNamespace({
     },
     staffEmailQueueInspectedRowCap: {
       description:
-        'Maximum email intakes inspected per staff queue page. A short or empty page can still have a continuation cursor.',
+        'Maximum email intakes inspected per staff queue page. A cap below the page size can return a short page that still has a continuation cursor.',
       minValue: 1,
       maxValue: COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX,
       integer: true,
