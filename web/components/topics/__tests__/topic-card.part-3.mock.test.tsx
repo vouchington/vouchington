@@ -128,6 +128,21 @@ describe('TopicCard', () => {
     votes_count_down: 7,
   }
 
+  it('shows an RSS feed source by its title, without the feed URL', () => {
+    render(
+      <TopicCard
+        topic={{
+          ...mockTopic,
+          name: 'Eye of the Flyer (https://eyeoftheflyer.com/feed/)',
+          topic_type: 'rss_feed',
+        }}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'Eye of the Flyer' })).toBeInTheDocument()
+    expect(screen.queryByText(/eyeoftheflyer\.com/)).toBeNull()
+  })
+
   it('renders vote button for anonymous viewers with signedOut=true', () => {
     render(
       <TopicCard

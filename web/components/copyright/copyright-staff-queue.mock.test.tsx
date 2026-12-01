@@ -143,8 +143,8 @@ describe('CopyrightStaffQueue recovery actions', () => {
         }}
       />,
     )
-    const euCase = screen.getByRole('heading', { name: /eu_dsa ·/ }).closest('article')!
-    const usCase = screen.getByRole('heading', { name: /us_dmca ·/ }).closest('article')!
+    const euCase = screen.getByRole('heading', { name: /EU DSA ·/ }).closest('article')!
+    const usCase = screen.getByRole('heading', { name: /US DMCA ·/ }).closest('article')!
     expect(within(euCase).getByText('EU/UK notice details')).toBeVisible()
     expect(within(euCase).getByText('Territorial notice review')).toBeVisible()
     expect(within(euCase).queryByText('Guest access')).toBeNull()

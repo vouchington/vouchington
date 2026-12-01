@@ -9,8 +9,8 @@ import {
 
 let suspendedUserId = ''
 let unsuspendUserId = ''
-let suspendedPostId = ''
-let regularPostId = ''
+let suspendedPostSlug = ''
+let regularPostSlug = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
@@ -29,17 +29,19 @@ test.beforeAll(async () => {
   if (!unsuspendUser) throw new Error('Failed to create unsuspend user')
   unsuspendUserId = unsuspendUser.id
 
-  suspendedPostId = await insertTestPost({
+  suspendedPostSlug = `susp-post-e2e-${random}`
+  await insertTestPost({
     createdById: suspendedUser.id,
     title: `Suspended user post ${random}`,
-    slug: `susp-post-e2e-${random}`,
+    slug: suspendedPostSlug,
     markdown: `This post is from a suspended user ${random}`,
   })
 
-  regularPostId = await insertTestPost({
+  regularPostSlug = `regular-post-e2e-${random}`
+  await insertTestPost({
     createdById: regularUser.id,
     title: `Regular user post ${random}`,
-    slug: `regular-post-e2e-${random}`,
+    slug: regularPostSlug,
     markdown: `This post is from a regular user ${random}`,
   })
 
@@ -51,12 +53,12 @@ test.describe('User Suspension — Content Visibility', () => {
   test("suspended user's posts are hidden from the public /posts feed", async ({ page }) => {
     await navigateTo(page, '/posts?sort=new')
 
-    // The regular user's post should appear (post links use the post ID in href)
-    const regularPostLink = page.locator(`a[href*="${regularPostId}"]`)
+    // The regular user's post should appear (post links use the post slug in href)
+    const regularPostLink = page.locator(`a[href*="${regularPostSlug}"]`)
     await expect(regularPostLink).not.toHaveCount(0)
 
     // The suspended user's post should NOT appear
-    const suspendedPostLink = page.locator(`a[href*="${suspendedPostId}"]`)
+    const suspendedPostLink = page.locator(`a[href*="${suspendedPostSlug}"]`)
     await expect(suspendedPostLink).toHaveCount(0)
   })
 

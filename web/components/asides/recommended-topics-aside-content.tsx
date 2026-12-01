@@ -9,6 +9,7 @@ import { bookmarkEntity } from '@/lib/api/client/bookmarks'
 import { getRelationLimitMessage } from '@/lib/api/relation-limit-error'
 import { ApiError } from '@vouchington/api-client'
 import { topicHref } from '@/lib/links/entity-href'
+import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import type { Topic } from '@/types/api-responses/shared'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -113,7 +114,7 @@ export function RecommendedTopicsAsideContent({
               prefetch={false}
               className='min-w-0 flex-1 truncate text-sm text-primary hover:underline'
             >
-              {topic.name}
+              {getTopicDisplayTitle(topic)}
             </Link>
             <div className='flex shrink-0 gap-1'>
               <Button
@@ -132,7 +133,7 @@ export function RecommendedTopicsAsideContent({
                 aria-label={t(
                   'extracted.asides.recommendedTopicsAsideContent.dismissTopicname_65a0aed1',
                   {
-                    topicName: topic.name,
+                    topicName: getTopicDisplayTitle(topic),
                   },
                 )}
                 onClick={() => handleDismiss(topic.id)}

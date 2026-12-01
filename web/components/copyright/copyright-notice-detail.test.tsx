@@ -40,7 +40,7 @@ describe('CopyrightNoticeDetailView', () => {
       />,
     )
 
-    expect(screen.getByText(/us_dmca · .* · Current claimant/)).toBeInTheDocument()
+    expect(screen.getByText(/US DMCA · .* · Current claimant/)).toBeInTheDocument()
     expect(screen.getByText('Notice received', { exact: false })).toBeInTheDocument()
     expect(screen.getByText('Material withheld', { exact: false })).toBeInTheDocument()
     expect(screen.queryByText(/notice_received/)).not.toBeInTheDocument()

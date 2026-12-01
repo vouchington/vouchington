@@ -5,6 +5,7 @@ import { formatUtcDate } from '@ts-shared/utils/format'
 import Link from 'next/link'
 import { createPostPathname, domainHref, topicHref, urlHref } from '@/lib/links/entity-href'
 import { getPostSlugFromType } from '@/lib/route-configs'
+import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { PostContentText } from '@/components/posts/post-content-text'
 import type { CommunityListItem, CommunityListItemType } from '@/types/api-responses'
@@ -34,7 +35,7 @@ export function CommunityListItemContent({ item, itemType, data }: CommunityList
           prefetch={false}
           className='font-medium hover:underline'
         >
-          {topic.name}
+          {getTopicDisplayTitle(topic)}
         </Link>
       )
     }

@@ -74,15 +74,31 @@ describe('TopCommunities', () => {
     expect(screen.getByRole('link', { name: 'Browse all communities →' })).toBeInTheDocument()
   })
 
-  it('formats member counts with the resolved UI locale', () => {
-    const community = makeCommunity({
-      name: 'Cafe Fans',
-      slug: 'cafe-fans',
+  it('pluralizes the member count', () => {
+    const solo = makeCommunity({ id: 'community-solo', name: 'Solo Club', slug: 'solo-club' })
+    const crowd = makeCommunity({ id: 'community-crowd', name: 'Crowd Club', slug: 'crowd-club' })
+    const data = makeCommunitiesSearchResponse({
+      communities: [solo, crowd],
+      communityMetrics: {
+        [solo.id]: makeCommunityMetrics({ id: solo.id, member_count: 1 }),
+        [crowd.id]: makeCommunityMetrics({ id: crowd.id, member_count: 1200 }),
+      },
     })
+
+    render(<TopCommunities data={projectTopCommunities(data)} />)
+
+    expect(screen.getByRole('link', { name: /Solo Club/ }).textContent).toBe('Solo Club1 member')
+    expect(screen.getByRole('link', { name: /Crowd Club/ }).textContent).toBe(
+      'Crowd Club1,200 members',
+    )
+  })
+
+  it('renders member counts in the resolved UI locale', () => {
+    const community = makeCommunity({ name: 'Cafe Fans', slug: 'cafe-fans' })
     const data = makeCommunitiesSearchResponse({
       communities: [community],
       communityMetrics: {
-        [community.id]: makeCommunityMetrics({ id: community.id, member_count: 1200 }),
+        [community.id]: makeCommunityMetrics({ id: community.id, member_count: 1 }),
       },
     })
 
@@ -94,6 +110,6 @@ describe('TopCommunities', () => {
       </UiLocaleProvider>,
     )
 
-    expect(screen.getByRole('link', { name: /Cafe Fans/ }).textContent).toMatch(/1,2.*mil miembros/)
+    expect(screen.getByRole('link', { name: /Cafe Fans/ }).textContent).toBe('Cafe Fans1 miembro')
   })
 })
