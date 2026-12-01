@@ -17,6 +17,7 @@ import { navigateTo, openRadixDropdown, randomSuffix } from 'vouchington-tooling
 let reportId = ''
 let reporterUserId = ''
 let postTitle = ''
+let postSlug = ''
 let postId = ''
 const seededReportsUrl = '/reports?sort=created_at_desc'
 const seededFlatReportsUrl = '/reports?cluster=none&sort=created_at_desc&limit=100'
@@ -42,9 +43,10 @@ test.beforeAll(async () => {
   if (!target) throw new Error('Failed to create target user')
 
   postTitle = `Reported post ${suffix}`
+  postSlug = `rpt-post-${suffix}`
   postId = await insertTestPost({
     title: postTitle,
-    slug: `rpt-post-${suffix}`,
+    slug: postSlug,
     createdById: target.id,
     markdown: 'This post will be reported.',
   })
@@ -153,6 +155,10 @@ test.describe('Admin moderation reports', () => {
     await expect(reportCluster).toBeVisible()
     await expect(reportCluster).toContainText('spam 3')
     await expect(reportCluster.getByTestId('report-cluster-card-toggle')).toBeVisible()
+    await expect(reportCluster.getByTestId('report-cluster-open-admin')).toHaveAttribute(
+      'href',
+      `/discussion/${postSlug}`,
+    )
     await expect(reportCluster.getByTestId('report-cluster-actions-review-loaded')).toBeVisible()
     await expect(reportCluster.getByTestId('report-cluster-actions-dismiss-loaded')).toBeVisible()
     await expect(reportCluster.getByTestId('report-cluster-actions-remove-target')).toBeVisible()

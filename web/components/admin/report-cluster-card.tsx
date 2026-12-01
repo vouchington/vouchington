@@ -129,6 +129,7 @@ export function ReportClusterCard({
           </CollapsibleTrigger>
           {showAdminLink ? (
             <Link
+              data-pw='report-cluster-open-admin'
               href={adminHref}
               className='inline-flex min-h-11 items-center gap-1 text-xs underline'
               prefetch={false}
@@ -139,6 +140,7 @@ export function ReportClusterCard({
           ) : null}
           {targetHref ? (
             <Link
+              data-pw='report-cluster-open-target'
               href={targetHref}
               className='inline-flex min-h-11 items-center gap-1 text-xs underline'
               prefetch={false}
