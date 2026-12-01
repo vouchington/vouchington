@@ -25,6 +25,7 @@ import { checkFiniteEnumRippleGuard } from './finite-enum-ripple-guard.mts'
 import { checkSchemaDocDriftGuard } from './schema-doc-drift-guard.mts'
 import { checkClientParityMatrixGuard } from './client-parity-matrix-guard.mts'
 import { checkGhApiShellQuoting } from './gh-api-shell-quoting-guard.mts'
+import { checkMiseGithubTokenGuard } from './mise-github-token-guard.mts'
 import { checkLivingDocsPinGuard } from './living-docs-pin-guard.mts'
 import { checkMonetaryContracts, checkMonetarySnapshot } from './monetary-contract-guard.mts'
 import { checkCanonicalChildLinks } from 'vouchington-tooling/markdown-canonical-children'
@@ -115,6 +116,7 @@ export async function checkRepoFilePolicy(
   checkPostPublicationReaderInventory(ctx, errors)
   checkPostPublicationWriterInventory(ctx, errors)
   checkGhApiShellQuoting(ctx.repoRoot, trackedFiles, errors)
+  checkMiseGithubTokenGuard(ctx.repoRoot, trackedFiles, errors)
   const ghaWorkspacePolicy = await checkGhaWorkspacePolicy(ctx, {
     workflowDirectories: ['.github/workflows', 'ci/no-mistakes-workflows'],
   })

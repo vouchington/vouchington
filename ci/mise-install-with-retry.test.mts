@@ -18,10 +18,16 @@ describe('mise-install-with-retry', () => {
   // whether the seeded corrupt download was still cached.
   async function run(
     failures: number,
-    options: { args?: string[]; hangFirstCall?: boolean; message?: string } = {},
+    options: {
+      args?: string[]
+      env?: Record<string, string>
+      hangFirstCall?: boolean
+      message?: string
+    } = {},
   ) {
     const {
       args = [],
+      env = {},
       hangFirstCall = false,
       message = 'mise error: no checksum entry found',
     } = options
@@ -43,7 +49,7 @@ describe('mise-install-with-retry', () => {
       `#!/usr/bin/env bash
 if [ "$1" = bin-paths ]; then echo "/opt/mise/installs/tool/1.0/bin"; exit 0; fi
 echo "$*" >> "${counter}"
-calls=$(wc -l < "${counter}")
+calls=$(wc -l < "${counter}" | tr -d ' ')
 if [ -e "${corrupt}" ]; then echo present >> "${cacheSeen}"; else echo absent >> "${cacheSeen}"; fi
 if [ "$calls" -eq 1 ] && [ "${hangFirstCall}" = true ]; then sleep 30; fi
 if [ "$calls" -le ${failures} ]; then
@@ -55,7 +61,12 @@ fi
     await chmod(mise, 0o755)
     const result = await execFileAsync('/bin/bash', ['./ci/mise-install-with-retry.sh', ...args], {
       env: {
-        ...process.env,
+        ...Object.fromEntries(
+          Object.entries(process.env).filter(
+            ([key]) => !['GITHUB_ACTIONS', 'GITHUB_TOKEN', 'MISE_GITHUB_TOKEN'].includes(key),
+          ),
+        ),
+        ...env,
         GITHUB_PATH: githubPath,
         MISE_DATA_DIR: dataDir,
         MISE_INSTALL_ATTEMPT_TIMEOUT_SECONDS: hangFirstCall ? '1' : '60',
@@ -146,5 +157,29 @@ fi
     if (!result.ok) throw new Error('expected success')
     expect(calls).toHaveLength(2)
     expect(result.value.stderr).toContain('attempt 1 timed out after 1s')
+  })
+
+  it('fails before running mise in GitHub Actions without a token', async () => {
+    const { calls, result } = await run(0, { env: { GITHUB_ACTIONS: 'true', GITHUB_TOKEN: '' } })
+    expect(result.ok).toBe(false)
+    if (result.ok) throw new Error('expected failure')
+    expect(result.error).toMatchObject({ code: 1 })
+    expect(result.error.stderr).toContain('::error::mise install has no GitHub token')
+    expect(result.error.stderr).toContain('MISE_GITHUB_TOKEN')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('runs mise in GitHub Actions with MISE_GITHUB_TOKEN', async () => {
+    const { calls, result } = await run(0, {
+      env: { GITHUB_ACTIONS: 'true', MISE_GITHUB_TOKEN: 'fake-token' },
+    })
+    expect(result.ok).toBe(true)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('runs mise outside GitHub Actions without a token', async () => {
+    const { calls, result } = await run(0)
+    expect(result.ok).toBe(true)
+    expect(calls).toHaveLength(1)
   })
 })
