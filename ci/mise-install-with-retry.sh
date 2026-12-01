@@ -12,7 +12,16 @@
 # recent actionlint runs took 2 to 5 s, so 60 s is a generous multiple. Worst case, when both
 # attempts hang, is 60 s + 10 s backoff + 60 s = 130 s; the workflow step's timeout-minutes still
 # bounds the step.
+# In GitHub Actions the step must set `env: MISE_GITHUB_TOKEN: ${{ github.token }}` (#7004). Without
+# a token mise calls the GitHub API anonymously and hits the shared-IP rate limit, so a missing
+# token fails here before mise runs. Outside Actions the script does not check.
 set -uo pipefail
+
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ -z "${MISE_GITHUB_TOKEN:-}" ] && [ -z "${GITHUB_TOKEN:-}" ]; then
+  # shellcheck disable=SC2016 # the ${{ }} text is literal advice for the workflow author
+  echo '::error::mise install has no GitHub token; set `env: MISE_GITHUB_TOKEN: ${{ github.token }}` on the step that runs ci/mise-install-with-retry.sh' >&2
+  exit 1
+fi
 
 attempts="${MISE_INSTALL_ATTEMPTS:-2}"
 backoff_seconds="${MISE_INSTALL_BACKOFF_SECONDS:-10}"
