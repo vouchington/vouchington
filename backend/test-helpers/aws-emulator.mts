@@ -33,7 +33,7 @@ const packageDir = join(
 
 /**
  * Starts the pinned emulator; the package download honors HTTPS_PROXY where a sandbox needs one.
- * A download that stalls or hits a transient failure is cancelled and started again, see
+ * A download that stalls, hits a transient failure or fails its digest is cancelled and started again, see
  * `startWithDownloadRetry`; `cancel` stops it when the test run closes.
  */
 export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {

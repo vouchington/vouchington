@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startWithDownloadRetry, type DownloadAttempt } from './aws-emulator-download-attempts.mts'
 import {
+  AwsEmulatorDigestMismatchError,
   AwsEmulatorDownloadError,
-  startWithDownloadRetry,
-  type DownloadAttempt,
-} from './aws-emulator-download-attempts.mts'
+} from './aws-emulator-download-errors.mts'
 
 const URL = 'https://downloads.example.test/aws-emulator.deb'
 const DEADLINE_MS = 1
@@ -27,6 +27,24 @@ function downloadsWith(fetches: Fetch[], onAttempt: (n: number) => void = () => 
     const response = await attempt.track(fetchFn)(URL, { signal: attempt.signal })
     if (!response.ok) throw new Error(`AWS Emulator download failed: ${response.status} ${URL}`)
     await response.arrayBuffer()
+    return 'started'
+  }
+}
+
+const EXPECTED = 'e'.repeat(64)
+const FIRST_ACTUAL = 'a'.repeat(64)
+const SECOND_ACTUAL = 'b'.repeat(64)
+
+/** A download that completes, then fails the way the package reports a digest mismatch. */
+function downloadsThenVerifies(outcomes: Fetch[], actuals: string[], log: string[] = []) {
+  const download = downloadsWith(outcomes, n => log.push(`attempt ${n}`))
+  let verified = 0
+  return async (attempt: DownloadAttempt): Promise<string> => {
+    await download(attempt)
+    const actual = actuals[verified++]
+    if (actual !== EXPECTED) {
+      throw new Error(`AWS Emulator package digest ${actual} does not match pinned ${EXPECTED}`)
+    }
     return 'started'
   }
 }
@@ -155,5 +173,58 @@ describe('AWS Emulator download attempts', () => {
     cancel.abort(new Error('closing'))
     expect(await failure).toMatchObject({ url: URL, attempts: 1 })
     expect(attempts).toBe(1)
+  })
+
+  it('starts once more after a digest mismatch', async () => {
+    const log: string[] = []
+    const started = startWithDownloadRetry(
+      downloadsThenVerifies([ok, ok], [FIRST_ACTUAL, EXPECTED], log),
+    )
+    await expect(started).resolves.toBe('started')
+    expect(log).toEqual(['attempt 1', 'attempt 2'])
+  })
+
+  it('fails naming the expected digest and both actuals after two mismatches', async () => {
+    const log: string[] = []
+    const failure = await startWithDownloadRetry(
+      downloadsThenVerifies([ok, ok], [FIRST_ACTUAL, SECOND_ACTUAL], log),
+    ).catch((err: unknown) => err)
+    expect(failure).toBeInstanceOf(AwsEmulatorDigestMismatchError)
+    expect(failure).toMatchObject({
+      expected: EXPECTED,
+      actuals: [FIRST_ACTUAL, SECOND_ACTUAL],
+      attempts: 2,
+      maxAttempts: 2,
+    })
+    expect(log).toEqual(['attempt 1', 'attempt 2'])
+  })
+
+  it('counts a mismatch and a following 5xx against the same two attempts', async () => {
+    const log: string[] = []
+    const failure = await startWithDownloadRetry(
+      downloadsThenVerifies([ok, status(503), ok], [FIRST_ACTUAL, EXPECTED], log),
+    ).catch((err: unknown) => err)
+    expect(failure).toBeInstanceOf(AwsEmulatorDownloadError)
+    expect(failure).toMatchObject({ attempts: 2, maxAttempts: 2, reason: 'HTTP 503' })
+    expect(log).toEqual(['attempt 1', 'attempt 2'])
+  })
+
+  it('lists only the digests of attempts that reached verification, within two fetches', async () => {
+    const log: string[] = []
+    const failure = await startWithDownloadRetry(
+      downloadsThenVerifies([status(503), ok, ok], [FIRST_ACTUAL, EXPECTED], log),
+    ).catch((err: unknown) => err)
+    expect(failure).toBeInstanceOf(AwsEmulatorDigestMismatchError)
+    expect(failure).toMatchObject({ actuals: [FIRST_ACTUAL], attempts: 2, maxAttempts: 2 })
+    expect(log).toEqual(['attempt 1', 'attempt 2'])
+  })
+
+  it('does not retry a 404 into a second download', async () => {
+    const log: string[] = []
+    const failure = await startWithDownloadRetry(
+      downloadsThenVerifies([status(404), ok], [EXPECTED], log),
+    ).catch((err: unknown) => err)
+    expect(failure).toMatchObject({ attempts: 1, reason: 'HTTP 404' })
+    expect(log).toEqual(['attempt 1'])
   })
 })

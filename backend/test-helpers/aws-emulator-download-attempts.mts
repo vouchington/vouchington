@@ -1,3 +1,9 @@
+import {
+  AwsEmulatorDigestMismatchError,
+  AwsEmulatorDownloadError,
+  parseDigestMismatch,
+} from './aws-emulator-download-errors.mts'
+
 /**
  * One AWS Emulator package download that has not finished within this is a stall, not latency:
  * a healthy download and start finishes in 18-20s on a CI runner, while a stalled one sat
@@ -19,32 +25,6 @@ export type DownloadAttempt = {
   signal: AbortSignal
   /** Wraps the fetch handed to the package so the attempt knows which URL failed and how. */
   track: (fetchFn: FetchFn) => FetchFn
-}
-
-/** The download failed for good; the message names the URL, the cause, and the attempts made. */
-export class AwsEmulatorDownloadError extends Error {
-  override readonly name = 'AwsEmulatorDownloadError'
-  readonly url: string
-  readonly attempts: number
-  readonly maxAttempts: number
-  readonly reason: string
-
-  constructor(
-    url: string,
-    attempts: number,
-    maxAttempts: number,
-    reason: string,
-    options: { cause: unknown },
-  ) {
-    super(
-      `AWS Emulator download failed after ${attempts} of ${maxAttempts} attempts: ${url}: ${reason}`,
-      options,
-    )
-    this.url = url
-    this.attempts = attempts
-    this.maxAttempts = maxAttempts
-    this.reason = reason
-  }
 }
 
 /** A transient status is worth another attempt; any other 4xx repeats on every attempt. */
@@ -96,17 +76,27 @@ function describeError(err: unknown): string {
 
 /**
  * Runs `start` under a per-attempt deadline and starts it again only for a stall, a transport
- * error, or a 5xx, 408 or 429 answer. A digest mismatch, any other 4xx, or a failure that did not
- * touch the download, or that comes after its body ended, is thrown unchanged at once, so a real fault is never retried into a slower failure. A
- * failed download throws `AwsEmulatorDownloadError`. `cancel` aborts the running attempt and stops
- * the retries, so a closing test run is left with nothing pending.
+ * error, a 5xx, 408 or 429 answer, or a digest mismatch, within one budget of `attempts` in total.
+ * `@vouchington/aws` downloads each attempt into a fresh staging directory and removes it, so a
+ * retried mismatch always fetches fresh bytes. A mismatch on the last attempt throws
+ * `AwsEmulatorDigestMismatchError` naming the expected and every actual digest. Any other 4xx, or a failure that did not touch the download, or that comes after its body ended, is
+ * thrown unchanged at once, so a real fault is never retried into a slower failure. A failed
+ * download throws `AwsEmulatorDownloadError`. `cancel` aborts the running attempt and stops the
+ * retries, so a closing test run is left with nothing pending.
  */
 export async function startWithDownloadRetry<T>(
   start: (attempt: DownloadAttempt) => Promise<T>,
-  options: { attempts?: number; deadlineMs?: number; cancel?: AbortSignal } = {},
+  options: {
+    attempts?: number
+    deadlineMs?: number
+    cancel?: AbortSignal
+  } = {},
 ): Promise<T> {
   const maxAttempts = options.attempts ?? AWS_EMULATOR_DOWNLOAD_ATTEMPTS
   const deadlineMs = options.deadlineMs ?? AWS_EMULATOR_DOWNLOAD_ATTEMPT_DEADLINE_MS
+  const mismatchedDigests: string[] = []
+  // Read fresh each time: the run can close while an attempt is awaited.
+  const isCancelled = (): boolean => options.cancel?.aborted === true
   for (let attempt = 1; ; attempt++) {
     // The runtime owns the timer behind AbortSignal.timeout; it is unref'd and holds no listener
     // once the attempt ends, so a closing run neither waits on it nor sees it fire.
@@ -137,8 +127,25 @@ export async function startWithDownloadRetry<T>(
         },
       })
     } catch (err) {
+      const mismatch = parseDigestMismatch(err)
+      if (mismatch !== undefined && !isCancelled()) {
+        mismatchedDigests.push(mismatch.actual)
+        if (attempt >= maxAttempts) {
+          throw new AwsEmulatorDigestMismatchError(
+            mismatch.expected,
+            mismatchedDigests,
+            attempt,
+            maxAttempts,
+            { cause: err },
+          )
+        }
+        process.stderr.write(
+          `[aws-emulator] download attempt ${attempt}/${maxAttempts} had digest ${mismatch.actual}, expected ${mismatch.expected}; retrying\n`,
+        )
+        continue
+      }
       if (trace === undefined) throw err
-      const cancelled = options.cancel?.aborted === true
+      const cancelled = isCancelled()
       const stalled = deadline.aborted && !cancelled
       const { status, url } = trace
       const retryable =
