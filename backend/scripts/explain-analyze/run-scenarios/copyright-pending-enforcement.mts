@@ -14,11 +14,32 @@ import {
 
 const operation = 'searchPendingCopyrightEnforcementAssessmentIds'
 
+// A backlog one hundred pages deep, as after an enforcement outage. The page's LIMIT then cuts a small
+// fraction of the estimated result, so the sort-free index walk is an order of magnitude cheaper
+// than any plan that sorts the whole pending set. A two-page backlog left the Sort alternative
+// within 15% of the index walk, and a statistics shift between runs flipped the plan.
+const PENDING_BACKLOG_PAGES = 100
+
+const BACKLOG_TABLES = `copyright_notices, copyright_notice_submissions, copyright_notice_targets,
+  copyright_notice_target_images, copyright_notice_form_intakes, copyright_notice_form_screenings,
+  copyright_notice_form_screening_attempts, copyright_notice_delivery_work_items,
+  copyright_notice_delivery_recipients`
+
+async function analyzeCopyrightPendingEnforcementTables() {
+  await write(`/* analyzeCopyrightPendingEnforcement */ ANALYZE ${BACKLOG_TABLES}`)
+  // The query also reads these tables, which the fixture leaves empty. Until something analyzes
+  // them the planner uses defaults that autovacuum timing replaces mid-run, and the estimated
+  // row count the LIMIT is weighed against swings with it.
+  await write(`/* analyzeCopyrightPendingEnforcementEmptyRelations */
+    ANALYZE user_suspensions, copyright_restrictions, copyright_territorial_redress_requests,
+      copyright_notice_form_intake_reviews`)
+}
+
 export async function runCopyrightPendingEnforcementScenarios() {
   const { batchSize: limit } = getCopyrightSweepLimits('enforcement')
   assert.equal(limit, 100)
   await copyrightConfig.waitForInitialization()
-  const fixture = await seedCopyrightPendingEnforcement(2 * limit + 1)
+  const fixture = await seedCopyrightPendingEnforcement(PENDING_BACKLOG_PAGES * limit + 1)
   const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, {
     automaticProvisionalWithholding: true,
     automaticProvisionalWithholdingSince: fixture.since.toISOString(),
@@ -28,11 +49,7 @@ export async function runCopyrightPendingEnforcementScenarios() {
     automaticWithholdingPosterDailyCap: 3,
   })
   try {
-    await write(`/* analyzeCopyrightPendingEnforcement */
-      ANALYZE copyright_notices, copyright_notice_submissions, copyright_notice_targets,
-        copyright_notice_target_images, copyright_notice_form_intakes, copyright_notice_form_screenings,
-        copyright_notice_form_screening_attempts, copyright_notice_delivery_work_items,
-        copyright_notice_delivery_recipients`)
+    await analyzeCopyrightPendingEnforcementTables()
     const cursor: { after?: string } = {}
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
       const expected = fixture.pendingIds.slice(index * limit, (index + 1) * limit)
@@ -90,5 +107,9 @@ export async function runCopyrightPendingEnforcementScenarios() {
   } finally {
     restore()
     await fixture.cleanup()
+    // Cleanup deletes the backlog but leaves its dead tuples and the statistics that describe it,
+    // and the scenarios that follow in this shard read the same tables through
+    // fn_current_copyright_form_screening. Vacuum so they plan and scan the emptied tables.
+    await write(`/* vacuumCopyrightPendingEnforcement */ VACUUM (ANALYZE) ${BACKLOG_TABLES}`)
   }
 }

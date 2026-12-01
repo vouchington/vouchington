@@ -1,9 +1,26 @@
 import type { TransactionQuery } from '@data-stores/psql'
 
+// The case purge runs one DO statement per batch. A single DO over every notice of a
+// ten-thousand-notice fixture outlasts the 30s statement_timeout on a CI runner.
+const CLEANUP_NOTICE_BATCH = 500
+
 export async function cleanupCopyrightRecoveryFixture(
   transaction: TransactionQuery,
   notices: string[],
   image?: { id: string; placements: string[] },
+): Promise<void> {
+  for (let start = 0; start < notices.length; start += CLEANUP_NOTICE_BATCH) {
+    await cleanupCopyrightRecoveryNotices(
+      transaction,
+      notices.slice(start, start + CLEANUP_NOTICE_BATCH),
+    )
+  }
+  await cleanupCopyrightRecoveryIdentities(transaction, notices, image)
+}
+
+async function cleanupCopyrightRecoveryNotices(
+  transaction: TransactionQuery,
+  notices: string[],
 ): Promise<void> {
   await transaction(
     `/* cleanupCopyrightRecoveryFixture:scope */
@@ -65,6 +82,13 @@ export async function cleanupCopyrightRecoveryFixture(
       END LOOP;
     END;
     $cleanup$`)
+}
+
+async function cleanupCopyrightRecoveryIdentities(
+  transaction: TransactionQuery,
+  notices: string[],
+  image?: { id: string; placements: string[] },
+): Promise<void> {
   await transaction(
     `/* cleanupCopyrightRecoveryFixture:parties */
       DELETE FROM copyright_notice_party_identities WHERE copyright_notice_id = ANY($1::uuid[])`,
