@@ -27,7 +27,6 @@ export type FlatReportsClientProps = (
   sortOrder?: ModerationReportSortParam
   currentAfter?: string
   clusterMode?: 'entity' | 'none'
-  basePath?: string
 }
 
 export function useFlatReportsState({ canBulkRemove, data, viewerTier }: FlatReportsClientProps) {

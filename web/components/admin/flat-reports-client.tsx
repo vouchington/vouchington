@@ -19,16 +19,8 @@ import { useFlatReportsState, type FlatReportsClientProps } from './use-flat-rep
 
 export function FlatReportsClient(props: FlatReportsClientProps) {
   const t = useTranslations()
-  const {
-    viewerTier,
-    data,
-    statusFilter,
-    sortOrder,
-    canBulkRemove,
-    currentAfter,
-    clusterMode,
-    basePath,
-  } = props
+  const { viewerTier, data, statusFilter, sortOrder, canBulkRemove, currentAfter, clusterMode } =
+    props
   const {
     bulkAction,
     bulkLoading,
@@ -97,7 +89,6 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
         <ReportsSortSelect
           viewerTier={viewerTier}
           sortOrder={sortOrder}
-          basePath={basePath}
         />
       </div>
       {viewerTier === 'staff' ? (
@@ -162,7 +153,7 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
         </table>
       </AdminTableShell>
       <ReportsPagination
-        basePath={basePath}
+        viewerTier={viewerTier}
         pageInfo={data.page_info}
         currentAfter={currentAfter}
         statusFilter={statusFilter}

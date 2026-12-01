@@ -2,22 +2,15 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const {
-  mockGetMemberPendingModerationReports,
-  mockGetStaffPendingModerationReports,
-  mockGetCurrentUser,
-  mockHeaders,
-  mockReportsClient,
-} = vi.hoisted(() => ({
-  mockGetMemberPendingModerationReports: vi.fn<VitestLooseMock>(),
-  mockGetStaffPendingModerationReports: vi.fn<VitestLooseMock>(),
-  mockGetCurrentUser: vi.fn<VitestLooseMock>(),
-  mockHeaders: vi.fn<VitestLooseMock>().mockResolvedValue({ get: () => null }),
-  mockReportsClient: vi.fn<VitestLooseMock>(),
-}))
+const { mockGetStaffPendingModerationReports, mockGetCurrentUser, mockHeaders, mockReportsClient } =
+  vi.hoisted(() => ({
+    mockGetStaffPendingModerationReports: vi.fn<VitestLooseMock>(),
+    mockGetCurrentUser: vi.fn<VitestLooseMock>(),
+    mockHeaders: vi.fn<VitestLooseMock>().mockResolvedValue({ get: () => null }),
+    mockReportsClient: vi.fn<VitestLooseMock>(),
+  }))
 
 vi.mock(import('@/lib/api/server'), () => ({
-  getMemberPendingModerationReports: mockGetMemberPendingModerationReports,
   getStaffPendingModerationReports: mockGetStaffPendingModerationReports,
 }))
 
@@ -59,22 +52,23 @@ describe('ReportsPage', () => {
     expect(mockGetStaffPendingModerationReports).toHaveBeenCalledWith({
       searchParams: { cluster: 'entity', limit: 50, sort: 'created_at_desc' },
     })
-    expect(mockGetMemberPendingModerationReports).not.toHaveBeenCalled()
     expect(screen.getByText('Moderation Reports')).toBeVisible()
   })
 
-  it('renders the reports heading for a signed-in member', async () => {
+  it.each([
+    [{}, '/my/reports'],
+    [
+      { sort: 'created_at_asc', status: 'reviewed' },
+      '/my/reports?sort=created_at_asc&status=reviewed',
+    ],
+    [{ status: ['a', 'b'], after: 'c-1' }, '/my/reports?status=a&status=b&after=c-1'],
+  ])('redirects a member to /my/reports keeping the search params %j', async (query, target) => {
     mockGetCurrentUser.mockResolvedValue({ roles: [] })
-    mockGetMemberPendingModerationReports.mockResolvedValueOnce(baseResponse)
 
-    render(await ReportsPage({ searchParams: Promise.resolve({}) }))
-
-    expect(mockGetMemberPendingModerationReports).toHaveBeenCalledWith({
-      searchParams: { limit: 50, sort: 'created_at_desc' },
+    await expect(ReportsPage({ searchParams: Promise.resolve(query) })).rejects.toMatchObject({
+      digest: expect.stringContaining(target),
     })
     expect(mockGetStaffPendingModerationReports).not.toHaveBeenCalled()
-    expect(screen.getByText('My reports')).toBeVisible()
-    expect(screen.queryByText('Moderation Reports')).toBeNull()
   })
 
   it('accepts staff-only sort values for staff users', async () => {
@@ -149,7 +143,6 @@ describe('ReportsPage', () => {
     expect(mockGetStaffPendingModerationReports).toHaveBeenNthCalledWith(2, {
       searchParams: { limit: 50, sort: 'severity', status: 'reviewed' },
     })
-    expect(mockGetMemberPendingModerationReports).not.toHaveBeenCalled()
     expect(mockReportsClient).toHaveBeenLastCalledWith(
       expect.objectContaining({
         clusterMode: 'none',
@@ -157,18 +150,6 @@ describe('ReportsPage', () => {
         sortOrder: 'severity',
       }),
     )
-  })
-
-  it('limits member sort values to created-time ordering', async () => {
-    mockGetCurrentUser.mockResolvedValue({ roles: [] })
-    mockGetMemberPendingModerationReports.mockResolvedValueOnce(baseResponse)
-
-    render(await ReportsPage({ searchParams: Promise.resolve({ sort: 'severity' }) }))
-
-    expect(mockGetMemberPendingModerationReports).toHaveBeenCalledWith({
-      searchParams: { limit: 50, sort: 'created_at_desc' },
-    })
-    expect(mockGetStaffPendingModerationReports).not.toHaveBeenCalled()
   })
 
   it.each(['after', 'before'] as const)(
@@ -197,7 +178,6 @@ describe('ReportsPage', () => {
       expect(mockGetStaffPendingModerationReports).toHaveBeenNthCalledWith(2, {
         searchParams: { limit: 50, sort: 'severity' },
       })
-      expect(mockGetMemberPendingModerationReports).not.toHaveBeenCalled()
       expect(mockReportsClient).toHaveBeenLastCalledWith(
         expect.objectContaining({
           clusterMode: 'none',

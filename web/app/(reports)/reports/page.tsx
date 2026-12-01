@@ -1,7 +1,4 @@
-import {
-  getMemberPendingModerationReports,
-  getStaffPendingModerationReports,
-} from '@/lib/api/server'
+import { getStaffPendingModerationReports } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -12,7 +9,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { ReportsClient } from '@/components/admin/reports-client'
 import type { ModerationReportSortParam } from '@/lib/api/client/reports'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import type { ReactNode } from 'react'
+import { redirect } from 'next/navigation'
 
 export const metadata: Metadata = createNoIndexMetadata('Reports')
 
@@ -23,7 +20,6 @@ interface PageProps {
 }
 
 export default async function ReportsPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
   const params = await searchParams
   const after = typeof params.after === 'string' ? params.after : undefined
   const before = typeof params.before === 'string' ? params.before : undefined
@@ -36,11 +32,13 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const isStaff =
     (currentUser?.roles.includes('administrator') ?? false) ||
     (currentUser?.roles.includes('moderator') ?? false)
+  // Members see their own reports at `/my/reports`; `/reports` is the staff queue.
+  if (!isStaff) redirect(buildMemberReportsPath(params))
+  const t = await getTranslations()
   const canBulkRemoveReports = currentUser?.roles.includes('administrator') ?? false
-  const sort = getModerationReportSort(sortParam, isStaff)
-  const requestedFlatStaffSort =
-    isStaff && (sortParam === 'severity' || sortParam === 'most_reported')
-  const useClusteredReports = isStaff && clusterParam !== 'none' && !requestedFlatStaffSort
+  const sort = getModerationReportSort(sortParam)
+  const requestedFlatStaffSort = sortParam === 'severity' || sortParam === 'most_reported'
+  const useClusteredReports = clusterParam !== 'none' && !requestedFlatStaffSort
   const clusteredSort =
     sortParam === 'created_at_asc' || sortParam === 'created_at_desc'
       ? sortParam
@@ -48,68 +46,46 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const requestSort = useClusteredReports ? clusteredSort : sort
   const aboutCommunityModerator = useClusteredReports && aboutCommunityModeratorParam
 
-  let reportsClient: ReactNode
-  if (isStaff) {
-    let effectiveAfter = after
-    let effectiveClusterMode: 'entity' | 'none' = useClusteredReports ? 'entity' : 'none'
-    let data
-    try {
-      data = await getStaffPendingModerationReports({
-        searchParams: {
-          limit: 50,
-          ...(after ? { after } : {}),
-          ...(before ? { before } : {}),
-          ...(statusParam ? { status: statusParam } : {}),
-          sort: requestSort,
-          ...(useClusteredReports ? { cluster: 'entity' as const } : {}),
-          ...(aboutCommunityModerator ? { about_community_moderator: true } : {}),
-        },
-      })
-    } catch (err) {
-      if (!useClusteredReports || aboutCommunityModerator) throw err
-      Sentry.captureException(err)
-      effectiveAfter = undefined
-      effectiveClusterMode = 'none'
-      data = await getStaffPendingModerationReports({
-        searchParams: {
-          limit: 50,
-          ...(statusParam ? { status: statusParam } : {}),
-          sort,
-        },
-      })
-    }
-    reportsClient = (
-      <ReportsClient
-        viewerTier='staff'
-        data={data}
-        canBulkRemove={canBulkRemoveReports}
-        statusFilter={statusParam}
-        sortOrder={effectiveClusterMode === 'entity' ? requestSort : sort}
-        currentAfter={effectiveAfter}
-        clusterMode={effectiveClusterMode}
-        aboutCommunityModerator={aboutCommunityModerator}
-      />
-    )
-  } else {
-    const data = await getMemberPendingModerationReports({
+  let effectiveAfter = after
+  let effectiveClusterMode: 'entity' | 'none' = useClusteredReports ? 'entity' : 'none'
+  let data
+  try {
+    data = await getStaffPendingModerationReports({
       searchParams: {
         limit: 50,
         ...(after ? { after } : {}),
         ...(before ? { before } : {}),
         ...(statusParam ? { status: statusParam } : {}),
+        sort: requestSort,
+        ...(useClusteredReports ? { cluster: 'entity' as const } : {}),
+        ...(aboutCommunityModerator ? { about_community_moderator: true } : {}),
+      },
+    })
+  } catch (err) {
+    if (!useClusteredReports || aboutCommunityModerator) throw err
+    Sentry.captureException(err)
+    effectiveAfter = undefined
+    effectiveClusterMode = 'none'
+    data = await getStaffPendingModerationReports({
+      searchParams: {
+        limit: 50,
+        ...(statusParam ? { status: statusParam } : {}),
         sort,
       },
     })
-    reportsClient = (
-      <ReportsClient
-        viewerTier='member'
-        data={data}
-        statusFilter={statusParam}
-        sortOrder={sort}
-        currentAfter={after}
-      />
-    )
   }
+  const reportsClient = (
+    <ReportsClient
+      viewerTier='staff'
+      data={data}
+      canBulkRemove={canBulkRemoveReports}
+      statusFilter={statusParam}
+      sortOrder={effectiveClusterMode === 'entity' ? requestSort : sort}
+      currentAfter={effectiveAfter}
+      clusterMode={effectiveClusterMode}
+      aboutCommunityModerator={aboutCommunityModerator}
+    />
+  )
 
   const breadcrumbItems = buildBreadcrumbsForPath('/reports', {
     isAuthenticated: !!currentUser,
@@ -123,16 +99,8 @@ export default async function ReportsPage({ searchParams }: PageProps) {
       <div className='mt-4 space-y-4'>
         <div data-pw='reports-heading'>
           <AdminPageHeader
-            title={
-              isStaff
-                ? t('extracted.reports.page.moderationReports_7824479e')
-                : t('extracted.reports.page.myReports_cc6e3f45')
-            }
-            description={
-              isStaff
-                ? t('extracted.reports.page.reviewUserSubmittedReportsAndJump_9a1c4e83')
-                : t('extracted.reports.page.reportsYouSubmittedAndTheirStatus_f4653f40')
-            }
+            title={t('extracted.reports.page.moderationReports_7824479e')}
+            description={t('extracted.reports.page.reviewUserSubmittedReportsAndJump_9a1c4e83')}
           />
         </div>
         {reportsClient}
@@ -141,20 +109,25 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   )
 }
 
-function getModerationReportSort(
-  rawSort: string | undefined,
-  isStaff: boolean,
-): ModerationReportSortParam {
-  if (isStaff) {
-    if (
-      rawSort === 'severity' ||
-      rawSort === 'most_reported' ||
-      rawSort === 'created_at_asc' ||
-      rawSort === 'created_at_desc'
-    ) {
-      return rawSort
+function buildMemberReportsPath(params: Record<string, string | string[] | undefined>): string {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+      query.append(key, item)
     }
-    return 'severity'
   }
-  return rawSort === 'created_at_asc' ? 'created_at_asc' : 'created_at_desc'
+  const queryString = query.toString()
+  return queryString ? `/my/reports?${queryString}` : '/my/reports'
+}
+
+function getModerationReportSort(rawSort: string | undefined): ModerationReportSortParam {
+  if (
+    rawSort === 'severity' ||
+    rawSort === 'most_reported' ||
+    rawSort === 'created_at_asc' ||
+    rawSort === 'created_at_desc'
+  ) {
+    return rawSort
+  }
+  return 'severity'
 }

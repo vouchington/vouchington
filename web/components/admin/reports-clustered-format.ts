@@ -10,7 +10,7 @@ export function formatReasonBreakdown(
 }
 
 export function buildReportsPageHref(options: {
-  basePath?: string
+  viewerTier?: 'staff' | 'member'
   aboutCommunityModerator?: boolean
   after?: string
   before?: string
@@ -26,6 +26,6 @@ export function buildReportsPageHref(options: {
   if (options.after) params.set('after', options.after)
   if (options.before) params.set('before', options.before)
   const query = params.toString()
-  const basePath = options.basePath ?? '/reports'
+  const basePath = options.viewerTier === 'member' ? '/my/reports' : '/reports'
   return query ? `${basePath}?${query}` : basePath
 }

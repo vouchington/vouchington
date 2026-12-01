@@ -23,6 +23,7 @@ export const StaffNavigation: Story = {
           sortOrder='severity'
         />
         <ReportsPagination
+          viewerTier='staff'
           pageInfo={{
             has_previous_page: true,
             has_next_page: true,
@@ -54,6 +55,7 @@ export const MemberNavigation: Story = {
           sortOrder='created_at_desc'
         />
         <ReportsPagination
+          viewerTier='member'
           pageInfo={{
             has_previous_page: false,
             has_next_page: true,
