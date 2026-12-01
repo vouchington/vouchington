@@ -1,7 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getImageModerationState } from '@voucha/test-helpers'
+import { beginTransaction, getImageModerationState, markImageDeleted } from '@voucha/test-helpers'
+import {
+  captureImageDeletionTransactions,
+  createImageDeletionFixture,
+} from '@voucha/test-helpers/image-deletion'
+import { seedOwnedUploadCleanupStorage } from '@voucha/test-helpers/image-upload-cleanup-storage'
+import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { createTestPostDeliveryFixture } from '@voucha/test-helpers/media-delivery-post'
-import { deleteImageById } from '../delete.mts'
+import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
+import * as mediaDeliverySafety from '@services/media-delivery-safety'
+import { deleteImageById, processImageDeletionPage } from '../delete.mts'
+import { admitDeletionEffect } from '../delete-page-acknowledge.mts'
+import { getImageByIdFromPrimary } from '../get.mts'
 
 describe('image deletion delivery recovery', () => {
   afterEach(() => {
@@ -18,5 +28,101 @@ describe('image deletion delivery recovery', () => {
     await expect(getImageModerationState(fixture.imageId)).resolves.not.toEqual(before)
     expect(fixture.edge.put).not.toHaveBeenCalled()
     expect(fixture.edge.invalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('repairs delivery state and rethrows when the deletion fence transaction fails', async () => {
+    const fixture = await createTestPostDeliveryFixture()
+    const repairSpy = vi
+      .spyOn(mediaDeliverySafety, 'repairFailedImageDeliveryMutation')
+      .mockResolvedValue(undefined)
+
+    await expect(
+      deleteImageById(fixture.imageId, {
+        beginTransaction: async (...args) =>
+          rejectQuery(
+            await beginTransaction(...args),
+            statement => statement.includes('/* deleteImageById:fence */'),
+            'injected fence failure',
+          ),
+      }),
+    ).rejects.toThrow('injected fence failure')
+
+    expect(repairSpy).toHaveBeenCalledWith({ imageIds: [fixture.imageId] })
+  })
+
+  it('rethrows admission errors by default and reports them when reportFailure is set', async () => {
+    const admissionError = new Error('queue admission unavailable')
+
+    await expect(admitDeletionEffect(() => Promise.reject(admissionError), undefined)).rejects.toBe(
+      admissionError,
+    )
+
+    await expect(admitDeletionEffect(() => Promise.reject(admissionError), true)).resolves.toBe(
+      false,
+    )
+    expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(admissionError, {})
+  })
+
+  it('cleans up storage when a concurrent deletion page completes while waiting on the row lock', async () => {
+    const fixture = await createImageDeletionFixture(0)
+    await markImageDeleted(fixture.imageId)
+    const image = await getImageByIdFromPrimary(fixture.imageId, true)
+    const storage = await seedOwnedUploadCleanupStorage([image!.id, image!.s3_key])
+
+    const call1HoldingLock = Promise.withResolvers<void>()
+    const releaseCall1 = Promise.withResolvers<void>()
+    const call2EnteredLock = Promise.withResolvers<void>()
+    const call1Capture = captureImageDeletionTransactions()
+    const call2Capture = captureImageDeletionTransactions()
+    const call1Begin: typeof call1Capture.beginTransaction = async (...args) => {
+      const tx = await call1Capture.beginTransaction(...args)
+      return new Proxy(tx, {
+        async apply(target, thisArg, argumentsList: Parameters<typeof tx>) {
+          const [input] = argumentsList
+          const text = typeof input === 'string' ? input : input.text
+          if (text.includes('/* processImageDeletionPage:complete */')) {
+            call1HoldingLock.resolve()
+            await releaseCall1.promise
+          }
+          return Reflect.apply(target, thisArg, argumentsList)
+        },
+      })
+    }
+    const call2Begin: typeof call2Capture.beginTransaction = async (...args) => {
+      const tx = await call2Capture.beginTransaction(...args)
+      return new Proxy(tx, {
+        async apply(target, thisArg, argumentsList: Parameters<typeof tx>) {
+          const [input] = argumentsList
+          const text = typeof input === 'string' ? input : input.text
+          if (text.includes('/* processImageDeletionPage:lock */')) {
+            call2EnteredLock.resolve()
+          }
+          return Reflect.apply(target, thisArg, argumentsList)
+        },
+      })
+    }
+
+    const first = processImageDeletionPage(fixture.imageId, {
+      retirement: { family: 'complete' },
+      beginTransaction: call1Begin,
+    })
+    void first.catch(() => undefined)
+    let second: Promise<void> | undefined
+    try {
+      await call1HoldingLock.promise
+      second = processImageDeletionPage(fixture.imageId, {
+        retirement: { family: 'complete' },
+        beginTransaction: call2Begin,
+      })
+      await call2EnteredLock.promise
+    } finally {
+      releaseCall1.resolve()
+    }
+    await Promise.all([first, second!])
+
+    await expect(storage.deleted()).resolves.toContainEqual({
+      Bucket: storage.buckets.images,
+      Key: fixture.imageId,
+    })
   })
 })
