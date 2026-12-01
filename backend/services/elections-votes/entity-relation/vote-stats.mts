@@ -5,6 +5,7 @@ import {
   write,
   type QueryExecutor,
 } from '@data-stores/psql'
+import { PRIOR_VOTE_SCORES_RETURNING } from '@services/entity-relations/prior-vote-scores'
 import sql from 'sql-template-strings'
 import { invalidate } from '@services/entity-cache'
 import { recordPostTopicRelationPublicationChanges } from '@services/entity-relations'
@@ -54,16 +55,10 @@ async function updateEntityRelationVoteStatsIfChanged(
     'entityRelationTable',
   )
   const query = sql`/* updateEntityRelationVoteStatsIfChanged */
-    WITH current AS (
-      SELECT id, votes_score_net AS prior_votes_score_net, votes_score_sort AS prior_votes_score_sort
-      FROM `
+    WITH updated AS (
+      UPDATE `
     .append(table)
-    .append(sql`
-      WHERE id = ${target.entityRelationId}
-      FOR UPDATE
-    ), updated AS (
-      UPDATE `)
-    .append(table).append(sql` AS relation
+    .append(sql` AS relation
       SET
         votes_score_up   = ${stats.votes_score_up},
         votes_score_none = ${stats.votes_score_none},
@@ -71,8 +66,7 @@ async function updateEntityRelationVoteStatsIfChanged(
         votes_count_up   = ${stats.votes_count_up},
         votes_count_none = ${stats.votes_count_none},
         votes_count_down = ${stats.votes_count_down}
-      FROM current
-      WHERE relation.id = current.id
+      WHERE relation.id = ${target.entityRelationId}
         AND (
           votes_score_up   IS DISTINCT FROM ${stats.votes_score_up} OR
           votes_score_none IS DISTINCT FROM ${stats.votes_score_none} OR
@@ -81,8 +75,9 @@ async function updateEntityRelationVoteStatsIfChanged(
           votes_count_none IS DISTINCT FROM ${stats.votes_count_none} OR
           votes_count_down IS DISTINCT FROM ${stats.votes_count_down}
         )
-      RETURNING subject_id, object_id, current.prior_votes_score_net,
-        current.prior_votes_score_sort, relation.votes_score_sort AS next_votes_score_sort
+      RETURNING subject_id, object_id, `)
+    .append(PRIOR_VOTE_SCORES_RETURNING)
+    .append(sql`, relation.votes_score_sort AS next_votes_score_sort
     ) SELECT * FROM updated`)
   const { rows } = await queryExecutor<UpdatedEntityRelationVoteStats>(query)
   return rows[0]

@@ -6,6 +6,7 @@ import {
   recordPostTopicRelationPublicationChanges,
 } from '@services/entity-relations'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
+import { PRIOR_VOTE_SCORES_RETURNING } from '@services/entity-relations/prior-vote-scores'
 import sql from 'sql-template-strings'
 
 const electionTables = new Set(
@@ -84,10 +85,7 @@ export async function recomputeEntityRelationVoteStats(
 
   tables.forEach((table, index) => {
     if (index > 0) statement.append(sql`, `)
-    statement.append(`current_${index} AS (SELECT
-      relation.id, relation.subject_id, relation.object_id,
-      relation.votes_score_net AS prior_votes_score_net,
-      relation.votes_score_sort AS prior_votes_score_sort
+    statement.append(`locked_${index} AS (SELECT relation.id, relation.subject_id
       FROM `)
     statement.append(assertWhitelistedSqlIdentifier(table, electionTables, 'entityRelationTable'))
     statement.append(sql` relation
@@ -108,24 +106,21 @@ export async function recomputeEntityRelationVoteStats(
       votes_count_none = stats.votes_count_none,
       votes_count_down = stats.votes_count_down
       FROM stats, `)
-    statement.append(`current_${index}`)
+    statement.append(`locked_${index}`)
     statement.append(sql`
       WHERE relation.id = stats.entity_relation_id
         AND relation.subject_id = stats.subject_id
         AND stats.entity_relation = ${table}
         AND `)
-    statement.append(`current_${index}`)
+    statement.append(`locked_${index}`)
     statement.append(sql`.id = relation.id AND `)
-    statement.append(`current_${index}`)
+    statement.append(`locked_${index}`)
     statement.append(sql`.subject_id = relation.subject_id
-      RETURNING relation.subject_id, relation.object_id,
-        `)
-    statement.append(`current_${index}`)
-    statement.append(sql`.prior_votes_score_net,
+      RETURNING relation.subject_id, relation.object_id, `)
+    statement.append(PRIOR_VOTE_SCORES_RETURNING)
+    statement.append(sql`,
         relation.votes_score_net AS next_votes_score_net,
-        `)
-    statement.append(`current_${index}`)
-    statement.append(sql`.prior_votes_score_sort, relation.votes_score_sort AS next_votes_score_sort
+        relation.votes_score_sort AS next_votes_score_sort
     )`)
   })
   statement.append(sql` `)

@@ -1,5 +1,6 @@
 import { assertWhitelistedSqlIdentifier } from '@data-stores/psql'
 import { ELECTION_ENTITY_TABLE_IDENTIFIERS } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
+import { PRIOR_VOTE_SCORE_NET_RETURNING } from '@services/entity-relations/prior-vote-scores'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
 
@@ -17,22 +18,8 @@ export function buildElectionStatsUpdateQuery(
     'entityTable',
   )
   const statement = sql`/* updateElectionStatsIfChanged */
-  WITH current AS (
-    SELECT id, votes_score_net AS prior_votes_score_net
-    FROM `
-  statement.append(table)
-  statement.append(sql`
-    WHERE id = ${entityId}`)
-
-  if (config.deletedAtFilter) {
-    statement.append(sql`
-      AND deleted_at IS NULL`)
-  }
-
-  statement.append(sql`
-    FOR UPDATE
-  ), updated AS (
-    UPDATE `)
+  WITH updated AS (
+    UPDATE `
   statement.append(table)
   statement.append(sql` AS entity
     SET
@@ -44,8 +31,13 @@ export function buildElectionStatsUpdateQuery(
       votes_count_down          = ${stats.votes_count_down},
       votes_snapshot_xmax       = ${stats.snapshot.xmax}::xid8,
       votes_snapshot_xip_count  = ${stats.snapshot.xipCount}
-    FROM current
-    WHERE entity.id = current.id
+    WHERE entity.id = ${entityId}
+`)
+  if (config.deletedAtFilter) {
+    statement.append(sql`
+      AND entity.deleted_at IS NULL`)
+  }
+  statement.append(sql`
       -- A snapshot with a greater epoch-aware xmax is newer. At equal xmax no new transaction
       -- below that boundary can appear, so the in-progress set can only shrink.
       AND (
@@ -66,7 +58,9 @@ export function buildElectionStatsUpdateQuery(
         entity.votes_snapshot_xmax       IS DISTINCT FROM ${stats.snapshot.xmax}::xid8 OR
         entity.votes_snapshot_xip_count  IS DISTINCT FROM ${stats.snapshot.xipCount}
       )
-    RETURNING current.prior_votes_score_net
+    RETURNING `)
+  statement.append(PRIOR_VOTE_SCORE_NET_RETURNING)
+  statement.append(sql`
   ) SELECT * FROM updated
     `)
   return statement
