@@ -183,24 +183,3 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
     },
   ],
 ])
-
-function isWithinRetentionBounds(
-  value: number | undefined,
-  { minimum, maximum }: { minimum: number; maximum: number },
-): value is number {
-  return value !== undefined && Number.isSafeInteger(value) && value >= minimum && value <= maximum
-}
-
-export function reviewDisputeHistoryDropPolicy(months: number | undefined): PartitionDropPolicy {
-  const policy = PARTITION_DROP_POLICIES[REVIEW_DISPUTE_HISTORY]!
-  return isWithinRetentionBounds(months, REVIEW_DISPUTE_HISTORY_RETENTION)
-    ? { ...policy, minimumRetentionMonths: months }
-    : policy
-}
-
-export function mcpCallAuditDropPolicy(days: number | undefined): PartitionDropPolicy {
-  const policy = PARTITION_DROP_POLICIES[MCP_CALL_AUDIT]!
-  return isWithinRetentionBounds(days, MCP_CALL_AUDIT_RETENTION)
-    ? { ...policy, minimumRetentionDays: days }
-    : policy
-}

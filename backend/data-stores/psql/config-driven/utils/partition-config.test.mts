@@ -15,9 +15,9 @@ import {
   MCP_CALL_AUDIT_RETENTION,
   PARTITION_DROP_POLICIES,
   REVIEW_DISPUTE_HISTORY,
-  mcpCallAuditDropPolicy,
 } from './partition-drop-policies.mts'
 import {
+  mcpCallAuditDropPolicy,
   resolvePartitionDropPolicies,
   resolvePartitionDropPolicy,
 } from './resolve-partition-drop-policies.mts'

@@ -30,8 +30,8 @@ import {
 import {
   MCP_CALL_AUDIT,
   PARTITION_DROP_POLICIES,
-  mcpCallAuditDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
+import { mcpCallAuditDropPolicy } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
 import { createPostClearancePartitions } from './create-post-clearance-partitions.mts'

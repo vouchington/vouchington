@@ -22,7 +22,7 @@ import {
   releasePreservationHoldForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { cleanupPartitions } from './monthly-partitions.mts'
-import { reviewDisputeHistoryDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
+import { reviewDisputeHistoryDropPolicy } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import {
   getMonthlyPartitionUpperBound,
   getPartitionDropStatusRefusals,
