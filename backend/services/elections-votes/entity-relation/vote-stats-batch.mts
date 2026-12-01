@@ -157,22 +157,21 @@ async function refreshChunk(
         COALESCE(aggregated.votes_count_none, 0)::integer AS votes_count_none,
         COALESCE(aggregated.votes_count_down, 0)::integer AS votes_count_down
       FROM target_ids target LEFT JOIN aggregated ON aggregated.entity_relation_id = target.id
-    ), current AS MATERIALIZED (
-      SELECT relation.id, relation.votes_score_net AS prior_votes_score_net,
-        relation.votes_score_sort AS prior_votes_score_sort
+    ), locked AS MATERIALIZED (
+      SELECT relation.id
       FROM `)
   query.append(table)
   query.append(sql` relation JOIN stats ON stats.id = relation.id
       ORDER BY relation.id
-      FOR UPDATE
+      FOR UPDATE OF relation
     ), updated AS (UPDATE `)
   query.append(table)
   query.append(sql` relation SET
       votes_score_up = stats.votes_score_up, votes_score_none = stats.votes_score_none,
       votes_score_down = stats.votes_score_down, votes_count_up = stats.votes_count_up,
       votes_count_none = stats.votes_count_none, votes_count_down = stats.votes_count_down
-      FROM stats, current
-      WHERE relation.id = stats.id AND current.id = relation.id AND (
+      FROM stats, locked
+      WHERE relation.id = stats.id AND locked.id = relation.id AND (
         relation.votes_score_up IS DISTINCT FROM stats.votes_score_up OR relation.votes_score_none IS DISTINCT FROM stats.votes_score_none OR
         relation.votes_score_down IS DISTINCT FROM stats.votes_score_down OR relation.votes_count_up IS DISTINCT FROM stats.votes_count_up OR
         relation.votes_count_none IS DISTINCT FROM stats.votes_count_none OR relation.votes_count_down IS DISTINCT FROM stats.votes_count_down
@@ -180,9 +179,9 @@ async function refreshChunk(
         relation.id,
         relation.subject_id,
         relation.object_id,
-        current.prior_votes_score_net,
+        old.votes_score_net AS prior_votes_score_net,
         relation.votes_score_net AS next_votes_score_net,
-        current.prior_votes_score_sort, relation.votes_score_sort AS next_votes_score_sort
+        old.votes_score_sort AS prior_votes_score_sort, relation.votes_score_sort AS next_votes_score_sort
     ) SELECT * FROM updated`)
   return (await executor<UpdatedEntityRelationVoteStats>(query)).rows
 }
