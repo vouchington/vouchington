@@ -5,7 +5,7 @@ import {
   write,
   type QueryExecutor,
 } from '@data-stores/psql'
-import { returningPriorVoteScores } from '@services/entity-relations/prior-vote-scores'
+import { PRIOR_VOTE_SCORES_RETURNING } from '@services/entity-relations/prior-vote-scores'
 import sql from 'sql-template-strings'
 import { invalidate } from '@services/entity-cache'
 import { recordPostTopicRelationPublicationChanges } from '@services/entity-relations'
@@ -76,7 +76,7 @@ async function updateEntityRelationVoteStatsIfChanged(
           votes_count_down IS DISTINCT FROM ${stats.votes_count_down}
         )
       RETURNING subject_id, object_id, `)
-    .append(returningPriorVoteScores({ sort: true }))
+    .append(PRIOR_VOTE_SCORES_RETURNING)
     .append(sql`, relation.votes_score_sort AS next_votes_score_sort
     ) SELECT * FROM updated`)
   const { rows } = await queryExecutor<UpdatedEntityRelationVoteStats>(query)

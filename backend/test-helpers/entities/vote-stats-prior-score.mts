@@ -12,15 +12,17 @@ export async function getTransactionBackendPid(query: TransactionQuery): Promise
   return rows[0]!.pid
 }
 
-export async function isBackendWaitingOnLock(
-  query: TransactionQuery,
-  pid: number,
-): Promise<boolean> {
-  const { rows } = await query<{ waiting: boolean }>(sql`/* isBackendWaitingOnLock */
-    SELECT EXISTS (
-      SELECT 1 FROM pg_stat_activity WHERE pid = ${pid} AND wait_event_type = 'Lock'
-    ) AS waiting`)
-  return rows[0]!.waiting
+/** Resolves once the backend is queued on a lock, or rejects at the deadline. */
+export async function waitForBackendOnLock(query: TransactionQuery, pid: number): Promise<void> {
+  const deadline = performance.now() + 2_000
+  while (performance.now() < deadline) {
+    const { rows } = await query<{ waiting: boolean }>(sql`/* isBackendWaitingOnLock */
+      SELECT EXISTS (
+        SELECT 1 FROM pg_stat_activity WHERE pid = ${pid} AND wait_event_type = 'Lock'
+      ) AS waiting`)
+    if (rows[0]!.waiting) return
+  }
+  throw new Error(`Backend ${pid} did not queue on a lock`)
 }
 
 export async function getTopicVotesScoreNet(

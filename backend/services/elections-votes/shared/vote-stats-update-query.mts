@@ -1,6 +1,6 @@
 import { assertWhitelistedSqlIdentifier } from '@data-stores/psql'
 import { ELECTION_ENTITY_TABLE_IDENTIFIERS } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
-import { returningPriorVoteScores } from '@services/entity-relations/prior-vote-scores'
+import { PRIOR_VOTE_SCORE_NET_RETURNING } from '@services/entity-relations/prior-vote-scores'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { AggregatedElectionStats, EntityElectionConfig } from './types.mts'
 
@@ -59,7 +59,7 @@ export function buildElectionStatsUpdateQuery(
         entity.votes_snapshot_xip_count  IS DISTINCT FROM ${stats.snapshot.xipCount}
       )
     RETURNING `)
-  statement.append(returningPriorVoteScores({ sort: false }))
+  statement.append(PRIOR_VOTE_SCORE_NET_RETURNING)
   statement.append(sql`
   ) SELECT * FROM updated
     `)

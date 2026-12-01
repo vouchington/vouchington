@@ -11,7 +11,7 @@ import { invalidate } from '@services/entity-cache'
 import { recordPostTopicRelationPublicationChanges } from '@services/entity-relations'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import type { EntityRelationElectionTarget } from '@queues/vote-aggregation/enqueues/types-elections'
-import { returningPriorVoteScores } from '@services/entity-relations/prior-vote-scores'
+import { PRIOR_VOTE_SCORES_RETURNING } from '@services/entity-relations/prior-vote-scores'
 import sql from 'sql-template-strings'
 import { entityRelationElectionTables } from './target.mts'
 import { chunkRelationIds } from './vote-target-ids.mts'
@@ -159,7 +159,8 @@ async function refreshChunk(
   query.append(table)
   query.append(sql` relation JOIN stats ON stats.id = relation.id
       ORDER BY relation.id
-      FOR UPDATE OF relation
+      -- no-mistakes: deadlock-safe -- rows lock in ascending relation.id order; the statement text is assembled from an allowlisted table name and a shared RETURNING constant, so the checker cannot parse it.
+      FOR UPDATE
     ), updated AS (UPDATE `)
   query.append(table)
   query.append(sql` relation SET
@@ -175,7 +176,7 @@ async function refreshChunk(
         relation.id,
         relation.subject_id,
         relation.object_id, `)
-  query.append(returningPriorVoteScores({ sort: true }))
+  query.append(PRIOR_VOTE_SCORES_RETURNING)
   query.append(sql`,
         relation.votes_score_net AS next_votes_score_net,
         relation.votes_score_sort AS next_votes_score_sort

@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { beginTransaction, createTestTopic } from '@voucha/test-helpers'
 import {
   getTopicVotesScoreNet,
   getTransactionBackendPid,
-  isBackendWaitingOnLock,
+  waitForBackendOnLock,
 } from '@voucha/test-helpers/entities/vote-stats-prior-score'
 import { TOPIC_ELECTION_CONFIG } from '../topic/config.mts'
 import { buildElectionStatsUpdateQuery } from './vote-stats-update-query.mts'
@@ -37,9 +37,7 @@ describe('vote stats prior score', () => {
       buildElectionStatsUpdateQuery(TOPIC_ELECTION_CONFIG, topic.id, statsForNetScore(-1, '2')),
     )
     // Wait until the second writer is queued behind the first writer's uncommitted row version.
-    await vi.waitFor(async () => {
-      expect(await isBackendWaitingOnLock(first, secondPid)).toBe(true)
-    })
+    await waitForBackendOnLock(first, secondPid)
     await first.commit()
 
     expect((await secondWrite).rows[0]?.prior_votes_score_net).toBe(1)

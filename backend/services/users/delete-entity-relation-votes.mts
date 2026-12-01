@@ -6,7 +6,7 @@ import {
   recordPostTopicRelationPublicationChanges,
 } from '@services/entity-relations'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
-import { returningPriorVoteScores } from '@services/entity-relations/prior-vote-scores'
+import { PRIOR_VOTE_SCORES_RETURNING } from '@services/entity-relations/prior-vote-scores'
 import sql from 'sql-template-strings'
 
 const electionTables = new Set(
@@ -117,7 +117,7 @@ export async function recomputeEntityRelationVoteStats(
     statement.append(`locked_${index}`)
     statement.append(sql`.subject_id = relation.subject_id
       RETURNING relation.subject_id, relation.object_id, `)
-    statement.append(returningPriorVoteScores({ sort: true }))
+    statement.append(PRIOR_VOTE_SCORES_RETURNING)
     statement.append(sql`,
         relation.votes_score_net AS next_votes_score_net,
         relation.votes_score_sort AS next_votes_score_sort
