@@ -101,6 +101,25 @@ describe('measure', () => {
     expect(measure({ selected_tests: [{ test_file: 'a.test.mts' }] }, files).plannedFiles).toBe(1)
   })
 
+  it('keeps the fallback reason and warnings from the plan', () => {
+    const result = measure(
+      {
+        fallback_triggered: true,
+        fallback_reason: 'setup is dynamic',
+        warnings: [{ type: 'vitest-setup-dynamic', file: 'vitest.config.mts', line: 90 }],
+      },
+      files,
+    )
+    expect(result.fallbackReason).toBe('setup is dynamic')
+    expect(result.warnings).toEqual([
+      { type: 'vitest-setup-dynamic', file: 'vitest.config.mts', line: 90 },
+    ])
+    expect(measure({ selected_tests: [] }, files)).toMatchObject({
+      fallbackReason: null,
+      warnings: [],
+    })
+  })
+
   it('plans everything on a full-suite fallback and nothing without a plan', () => {
     expect(measure({ fallback_triggered: true }, files)).toMatchObject({
       plannedFiles: 2,
@@ -118,13 +137,22 @@ describe('renderSummary and main', () => {
       run: { id: '1', workflow: 'Backend', headSha: 'abcdef0123456789', base: 'main' },
       frameworks: {
         vitest: measure({ selected_tests: [] }, parseJunit(vitestXml)),
-        playwright: { error: 'no plan' },
-        web: measure({ fallback_triggered: true }, parseJunit(vitestXml)),
+        playwright: { error: 'no plan', exitCode: 124, stderrTail: 'timed out\nafter 180s' },
+        web: measure(
+          {
+            fallback_triggered: true,
+            fallback_reason: 'setup is dynamic',
+            warnings: [{ type: 'vitest-setup-dynamic', file: 'vitest.config.mts', line: 90 }],
+          },
+          parseJunit(vitestXml),
+        ),
       },
     })
     expect(text).toContain('| vitest | 0 / 2 | 0.1 of 0.1 | 1 |')
-    expect(text).toContain('plan failed: no plan')
-    expect(text).toContain('(full-suite fallback)')
+    expect(text).toContain('plan failed (exit 124): no plan')
+    expect(text).toContain('timed out\nafter 180s')
+    expect(text).toContain('(full-suite fallback: setup is dynamic)')
+    expect(text).toContain('- `vitest-setup-dynamic` at `vitest.config.mts:90`')
     expect(text).toContain('- `backend/a.test.mts`')
   })
 
@@ -154,8 +182,30 @@ describe('renderSummary and main', () => {
     main(settings())
     const report = JSON.parse(readFileSync(join(root, 'out/test-plan-shadow.json'), 'utf8'))
     expect(report.frameworks.vitest.misses).toEqual([])
+    expect(report.frameworks.playwright).toMatchObject({ exitCode: null, stderrTail: '' })
     expect(report.frameworks.playwright.error).toBeTruthy()
     expect(readFileSync(join(root, 'summary.md'), 'utf8')).toContain('Test plan shadow')
+  })
+
+  it('records the exit code and stderr tail of a planner that wrote no JSON', () => {
+    const root = tempRoot()
+    mkdirSync(join(root, 'junit/backend-junit'), { recursive: true })
+    writeFileSync(join(root, 'junit/backend-junit/r.xml'), vitestXml)
+    writeFileSync(join(root, 'vitest.json'), '')
+    writeFileSync(join(root, 'vitest.json.exit'), '124\n')
+    const stderr = Array.from({ length: 30 }, (_, index) => `line ${index}`).join('\n')
+    writeFileSync(join(root, 'vitest.json.stderr'), `${stderr}\n`)
+    stubEnv({
+      JUNIT_DIR: join(root, 'junit'),
+      VITEST_PLAN: join(root, 'vitest.json'),
+      OUT_DIR: join(root, 'out'),
+    })
+    main(settings())
+    const report = JSON.parse(readFileSync(join(root, 'out/test-plan-shadow.json'), 'utf8'))
+    expect(report.frameworks.vitest.exitCode).toBe(124)
+    expect(report.frameworks.vitest.stderrTail.split('\n')).toEqual(
+      Array.from({ length: 20 }, (_, index) => `line ${index + 10}`),
+    )
   })
 
   it('skips a framework whose area uploaded no reports', () => {

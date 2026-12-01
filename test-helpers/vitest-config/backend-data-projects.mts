@@ -1,7 +1,6 @@
 import { resolveAiUsageDdlMaxWorkers } from './environment.mts'
 import type { TestProjectConfiguration } from 'vitest/config'
 import { backendNoDataUnitTestFiles } from './backend-no-data-unit-tests.mts'
-import { backendDataStoresSetupFiles } from './backend-data-stores-setup-files.mts'
 
 export const backendDataStoreTestDefaults = {
   pool: 'forks' as const,
@@ -87,7 +86,11 @@ export const backendDataProjects: TestProjectConfiguration[] = [
     test: {
       ...backendDataStoreTestDefaults,
       name: 'backend-data-stores',
-      setupFiles: backendDataStoresSetupFiles(backendDataStoreTestDefaults.setupFiles),
+      // Keep this a literal array: the test planner falls back to the full suite on a function call. The route snapshot stays last so earlier vi.mock registrations apply first.
+      setupFiles: [
+        ...backendDataStoreTestDefaults.setupFiles,
+        './backend/test-helpers/vitest.setup.production-routes.mts',
+      ],
       runner: './test-helpers/vitest.runner.backend-data-guards.mts',
       include: [
         'backend/{agents,api,data-stores,entrypoints,md,queues,rss,scripts,service-registrations,services,sitemaps,mcp,worker-runtime,workers}/**/*.test.mts',
@@ -96,13 +99,10 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         'backend/test-helpers/psql-pool-metrics.test.mts',
         'backend/test-helpers/post-search-query-syntax.test.mts',
         'backend/test-helpers/dynamic-config.test.mts',
-        'backend/test-helpers/services/posts/test-support.test.mts',
-        'backend/test-helpers/services/users/test-support.test.mts',
+        'backend/test-helpers/services/{posts,users}/test-support.test.mts',
         'backend/test-helpers/workers/entity-listeners/test-support.test.mts',
-        'backend/test-helpers/entities/bluesky-link-authorizations.test.mts',
-        'backend/test-helpers/entities/login-tokens.test.mts',
-        'backend/test-helpers/playwright-seed-assertions.test.mts',
-        'backend/test-helpers/playwright-seed-rows.test.mts',
+        'backend/test-helpers/entities/{bluesky-link-authorizations,login-tokens}.test.mts',
+        'backend/test-helpers/playwright-seed-{assertions,rows}.test.mts',
       ],
       exclude: [
         '**/node_modules/**',
