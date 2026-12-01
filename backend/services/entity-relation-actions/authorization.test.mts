@@ -8,7 +8,7 @@ import {
 } from '@voucha/test-helpers'
 import { rejectPostgresReadForTest } from '@voucha/test-helpers/injected-failures'
 import { upsertTestHostnameId } from '@voucha/test-helpers/entities/email-domain-hostname'
-import { invalidate } from '@services/entity-cache/invalidate'
+import { invalidate } from '../entity-cache/invalidate.mts'
 import { currentUserCanBookmarkTarget } from './authorization.mts'
 import { prepareBookmarkActions, upsertPreparedBookmarkActions } from './bookmark.mts'
 
