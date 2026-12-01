@@ -15,6 +15,7 @@ import {
   submitPostVote,
 } from '@/lib/api/client/elections'
 import { userTabForPostType } from '@/lib/links/entity-href'
+import { getPostPath } from '@/lib/post-helpers'
 import { useAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ReportMenuKebab } from '@/components/shared/report-menu-item'
@@ -93,7 +94,7 @@ export function PostCardFooter({
       ) : null}
       <Link
         prefetch={false}
-        href={`/${routePath}/${post.id}`}
+        href={getPostPath(routePath, post)}
         className='flex items-center gap-1 hover:text-foreground'
       >
         <CommentCountIcon className='h-3 w-3' />

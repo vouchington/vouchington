@@ -24,7 +24,7 @@ import {
   type SubmitRecovery,
   type SubmitReview,
 } from './copyright-staff-review-buttons'
-import { copyrightCaseLabel } from './copyright-case-label'
+import { copyrightCaseLabel, copyrightJurisdictionLabel } from './copyright-case-label'
 
 export function CopyrightStaffCase({
   notice,
@@ -53,7 +53,8 @@ export function CopyrightStaffCase({
       <header>
         <h2 className='font-semibold'>{copyrightCaseLabel(notice)}</h2>
         <p className='text-sm text-muted-foreground'>
-          {notice.jurisdiction} · received {formatUtcDateTime(notice.received_at, uiLocale)}
+          {copyrightJurisdictionLabel(notice.jurisdiction)} · received{' '}
+          {formatUtcDateTime(notice.received_at, uiLocale)}
         </p>
         <CopyrightStaffQueueStatus notice={notice} />
       </header>

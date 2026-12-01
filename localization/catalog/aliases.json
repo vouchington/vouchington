@@ -9059,6 +9059,7 @@
 {"alias":"extracted.topics.topicCard.vouchForName_26bd5b51","consumer":"web","copyId":"copy.extracted.topics.topicCard.vouchForName_26bd5b51"},
 {"alias":"extracted.topics.topicCard.vouchForThisTopic_c6af0bfd","consumer":"web","copyId":"copy.extracted.topics.topicCard.vouchForThisTopic_c6af0bfd"},
 {"alias":"extracted.topics.topicCardFediverseRow.unclassified_1372a381","consumer":"web","copyId":"copy.extracted.topics.topicCardFediverseRow.unclassified_1372a381"},
+{"alias":"extracted.topics.topicCardMetrics.followerCount","consumer":"web","copyId":"copy.extracted.topics.topicCardMetrics.followerCount"},
 {"alias":"extracted.topics.topicCommunitiesAsideContent.communitiesAboutThisTopic_cc0f36b8","consumer":"web","copyId":"copy.extracted.topics.topicCommunitiesAsideContent.communitiesAboutThisTopic_cc0f36b8"},
 {"alias":"extracted.topics.topicCommunitiesAsideContent.seeAll_d7a8c446","consumer":"web","copyId":"copy.extracted.topics.topicCommunitiesAsideContent.seeAll_d7a8c446"},
 {"alias":"extracted.topics.topicDescriptionAside.aboutTopicname_568ddb3c","consumer":"web","copyId":"copy.extracted.topics.topicDescriptionAside.aboutTopicname_568ddb3c"},

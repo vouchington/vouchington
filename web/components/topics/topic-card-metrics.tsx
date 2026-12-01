@@ -1,9 +1,8 @@
 'use client'
 
 import { Users, Star } from 'lucide-react'
-import { formatCompactNumber } from '@ts-shared/utils/format'
 import { calculateWeightedAverage } from '@vouchington/utils/format'
-import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import type { Topic, TopicMetrics } from '@/types/topics'
 
 interface TopicCardMetricsProps {
@@ -12,7 +11,7 @@ interface TopicCardMetricsProps {
 }
 
 export function TopicCardMetrics({ topic, metrics }: TopicCardMetricsProps) {
-  const uiLocale = useUiLocale()
+  const t = useTranslations()
   const averageRating = metrics?.ratings ? calculateWeightedAverage(metrics.ratings.count) : null
   const followerCount = metrics?.bookmarks.follow || 0
   const reviewCount = metrics?.ratings
@@ -31,14 +30,16 @@ export function TopicCardMetrics({ topic, metrics }: TopicCardMetricsProps) {
 
       {/* Review count — hidden for topics that don't allow reviews */}
       {topic.should_allow_reviews && reviewCount > 0 && (
-        <span>{formatCompactNumber(reviewCount, uiLocale)} reviews</span>
+        <span>{t('shared.countLabel.format', { count: reviewCount, unit: 'review' })}</span>
       )}
 
       {/* Follower count */}
       {followerCount > 0 && (
         <div className='flex items-center gap-1'>
           <Users className='h-4 w-4' />
-          <span>{formatCompactNumber(followerCount, uiLocale)} followers</span>
+          <span>
+            {t('extracted.topics.topicCardMetrics.followerCount', { count: followerCount })}
+          </span>
         </div>
       )}
     </div>

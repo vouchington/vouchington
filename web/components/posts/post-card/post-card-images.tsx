@@ -9,6 +9,7 @@ import {
 import { PostImage } from '@/components/shared/post-image'
 import { humanizePostType } from '@ts-shared/utils/format'
 import type { Post } from '@/types/posts'
+import { getPostPath } from '@/lib/post-helpers'
 
 export function PostCardImages({
   post,
@@ -26,7 +27,7 @@ export function PostCardImages({
   if (view === 'compact' && firstImage) {
     return (
       <Link
-        href={`/${routePath}/${post.id}`}
+        href={getPostPath(routePath, post)}
         prefetch={false}
       >
         <PostImage

@@ -1,6 +1,6 @@
 import { calculateWeightedAverage } from '@vouchington/utils/format'
 import { communityHref, topicHref } from '@/lib/links/entity-href'
-import { getTopicDisplayName } from '@/lib/topics/display-name'
+import { getTopicDisplayName, getTopicDisplayTitle } from '@/lib/topics/display-name'
 import type {
   CommunitiesSearchResponseBody,
   PlatformStatsResponse,
@@ -76,7 +76,7 @@ export function projectTrendingTopics(
     return [
       {
         id: result.id,
-        name: topic.name,
+        name: getTopicDisplayTitle(topic),
         href: topicHref(topic),
         typeLabel: getTopicTypeLabel(topic.topic_type),
         allowReviews: topic.should_allow_reviews,

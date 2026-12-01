@@ -18,6 +18,7 @@ import {
 import type { HostnameElection } from '@/types/hostnames'
 import type { FediverseInstanceAttributes } from '@/types/fediverse-instances'
 import { topicHref } from '@/lib/links/entity-href'
+import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 import { ScoreVote } from '@/components/votes/score-vote'
 import { clearTopicVote, submitTopicVote } from '@/lib/api/client/elections'
 import { useAuth } from '@/lib/auth/context'
@@ -88,7 +89,7 @@ export function TopicCard({
                 href={topicHref(topic)}
                 className='hover:underline'
               >
-                {topic.name}
+                {getTopicDisplayTitle(topic)}
               </Link>
             </h3>
 

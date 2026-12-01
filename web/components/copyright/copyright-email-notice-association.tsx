@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { copyrightJurisdictionLabel } from './copyright-case-label'
 import { EntityAutocomplete } from '@/components/shared/entity-autocomplete'
 import {
   searchCopyrightNoticeAssociationTargets,
@@ -9,7 +10,7 @@ import {
 } from '@/lib/api/client/copyright-notice-association-search'
 
 function label(notice: CopyrightNoticeAssociationChoice) {
-  return `${notice.jurisdiction} · ${notice.received_at.slice(0, 10)} · ${notice.claimant_display_name?.trim() || 'Claimant unavailable'} · ${notice.work_description.trim() || 'Work unavailable'}`
+  return `${copyrightJurisdictionLabel(notice.jurisdiction)} · ${notice.received_at.slice(0, 10)} · ${notice.claimant_display_name?.trim() || 'Claimant unavailable'} · ${notice.work_description.trim() || 'Work unavailable'}`
 }
 
 export function CopyrightEmailNoticeAssociation({

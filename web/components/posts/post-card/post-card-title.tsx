@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import type { Post } from '@/types/posts'
+import { getPostPath } from '@/lib/post-helpers'
 import { PostContentText } from '@/components/posts/post-content-text'
 import { humanizePostType } from '@ts-shared/utils/format'
 
@@ -41,7 +42,7 @@ export function PostCardTitle({
       <div className='relative z-10'>
         <Link
           prefetch={false}
-          href={`/${routePath}/${post.id}`}
+          href={getPostPath(routePath, post)}
           className='block after:absolute after:inset-0 after:z-0 after:content-[""] hover:underline'
           data-pw='post-card-title-link'
         >
@@ -67,7 +68,7 @@ export function PostCardTitle({
     <div className='relative z-10 flex items-start justify-between gap-2'>
       <Link
         prefetch={false}
-        href={`/${routePath}/${post.id}`}
+        href={getPostPath(routePath, post)}
         className='block after:absolute after:inset-0 after:z-0 after:content-[""] hover:underline'
       >
         <PostContentText

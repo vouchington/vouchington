@@ -1,9 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { formatCompactNumber } from '@ts-shared/utils'
 import type { TopCommunitiesViewModel } from '@/lib/view-models/homepage-view-models'
-import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface TopCommunitiesProps {
@@ -12,7 +10,6 @@ interface TopCommunitiesProps {
 
 export function TopCommunities({ data }: TopCommunitiesProps) {
   const t = useTranslations()
-  const uiLocale = useUiLocale()
   if (!data) {
     return (
       <p className='text-sm text-muted-foreground'>
@@ -50,7 +47,7 @@ export function TopCommunities({ data }: TopCommunitiesProps) {
               {community.memberCount != null && (
                 <span className='shrink-0 text-xs text-muted-foreground'>
                   {t('extracted.home.topCommunities.countMembers_201eb3d9', {
-                    count: formatCompactNumber(community.memberCount, uiLocale),
+                    count: community.memberCount,
                   })}
                 </span>
               )}

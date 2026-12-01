@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { topicHref } from '@/lib/links/entity-href'
+import { getTopicDisplayTitle } from '@/lib/topics/display-name'
 
 export function TrendingTopicsAsideContent({
   heading,
@@ -29,7 +30,7 @@ export function TrendingTopicsAsideContent({
               prefetch={false}
               className='text-sm text-primary hover:underline'
             >
-              {topic.name}
+              {getTopicDisplayTitle(topic)}
             </Link>
           </li>
         ))}
