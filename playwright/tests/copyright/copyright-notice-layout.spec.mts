@@ -33,7 +33,26 @@ async function assertNoticeFormAlignsWithReports(
     'Expected reports heading bounding box',
   )
 
-  await navigateTo(page, '/copyright/notices/new')
+  if (!expectSidebar) {
+    await page.getByTestId('sidebar-trigger').click()
+  }
+  const copyrightLink = page.getByTestId('footer-site-link-copyright')
+  await expect(copyrightLink).toBeVisible()
+  await copyrightLink.click()
+  await expect(page).toHaveURL(/\/copyright$/)
+  if (!expectSidebar) {
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+
+  const submitNoticeLink = page.getByRole('link', {
+    name: 'Submit a copyright notice',
+    exact: true,
+  })
+  await expect(submitNoticeLink).toBeVisible()
+  await submitNoticeLink.click()
+  await expect(page).toHaveURL(/\/copyright\/notices\/new$/)
+
   if (expectSidebar) {
     await ensureSidebarOpen(page)
   }
@@ -76,6 +95,7 @@ test.describe('Copyright notice form layout and notices empty state', () => {
       copyrightAcceptedNoticeCursorScope,
     )
     await withCleanUser(page)
+    // ast-grep-ignore: playwright-no-query-string-navigation -- /copyright/notices is a global SSR list with no filter control; an epoch cursor deep link is the only parallel-safe way to render its empty state in the shared Playwright DB
     await navigateTo(page, `/copyright/notices?after=${encodeURIComponent(emptyCursor)}`)
 
     await expect(page.getByRole('main')).toHaveCount(1)
