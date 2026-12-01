@@ -22,6 +22,7 @@
     "ts-shared-junit",
     "storybook-browser-junit",
     "web-api-junit-shard-*",
+    "forward-clock-junit-*",
     "web-integration-junit-shard-*",
     "web-test-report-shard-*",
     "playwright-junit-*",
