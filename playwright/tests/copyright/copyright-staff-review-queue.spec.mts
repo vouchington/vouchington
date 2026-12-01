@@ -20,7 +20,7 @@ test.describe('Copyright staff review queue', () => {
       .and(page.locator(`[data-notice-id="${fixture.noticeId}"]`))
     await revealOwnedQueueItem(page, item, QUEUE_ENDPOINT)
 
-    const rationaleInput = page.getByTestId('copyright-staff-review-rationale')
+    const rationaleInput = page.getByLabel('Review rationale')
     const approveButton = item.getByTestId('copyright-staff-review-buttons-approve')
     await expect(rationaleInput).toBeVisible()
     await expect(approveButton).toBeVisible()
