@@ -59,6 +59,8 @@ jobs:
           install: false
         timeout-minutes: 3
       - name: Install Gitleaks and Lychee (retry transient downloads)
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
         run: ci/mise-install-with-retry.sh aqua:gitleaks/gitleaks aqua:lycheeverse/lychee
         timeout-minutes: 6
       - name: Verify Gitleaks and Lychee are active for tooling tests
