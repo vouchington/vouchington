@@ -21,13 +21,16 @@ describe('GET /api/v1/copyright-jurisdiction-availability', () => {
     expect(typeof response.body.copyright_jurisdiction_availability.us_dmca).toBe('boolean')
   })
 
-  it('reports US intake closed while it is switched off', async () => {
-    vi.stubEnv('COPYRIGHT_INTAKE_ENABLED', 'false')
+  it.each([
+    ['false', false],
+    ['true', true],
+  ])('reports US intake as %s when the switch is %s', async (setting, open) => {
+    vi.stubEnv('COPYRIGHT_INTAKE_ENABLED', setting)
 
     const response = await createRequest()
       .get('/api/v1/copyright-jurisdiction-availability')
       .expect(200)
 
-    expect(response.body.copyright_jurisdiction_availability.us_dmca).toBe(false)
+    expect(response.body.copyright_jurisdiction_availability.us_dmca).toBe(open)
   })
 })

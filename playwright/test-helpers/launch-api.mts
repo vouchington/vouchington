@@ -20,4 +20,8 @@ if (!process.env.AWS_ACCESS_KEY_ID && !process.env.BEDROCK_AWS_ACCESS_KEY_ID) {
   process.env.BEDROCK_AWS_SECRET_ACCESS_KEY = 'playwright-fake-bedrock-secret-access-key'
 }
 
+// The notice page shows a closed state while intake is off. Only the switch is set: the Playwright
+// stack has no S3 or SES configuration, so the specs stub the submit itself.
+process.env.COPYRIGHT_INTAKE_ENABLED = 'true'
+
 await import('../../backend/entrypoints/api/serve.mts')

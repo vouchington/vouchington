@@ -1,8 +1,4 @@
-export {
-  assertCopyrightIntakeEnabled,
-  isCopyrightIntakeAvailable,
-  isCopyrightIntakeEnabled,
-} from './activation.mts'
+export { assertCopyrightIntakeEnabled, isCopyrightIntakeEnabled } from './activation.mts'
 export { liftCopyrightRestrictionWithoutSetter } from './restriction-lifts.mts'
 export { currentUserCanLiftCopyrightRestriction } from './authorization.mts'
 export { createCopyrightFormIntake, createCopyrightGuestIdentity } from './form-intakes.mts'

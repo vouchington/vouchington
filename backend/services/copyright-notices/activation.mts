@@ -29,13 +29,3 @@ export function assertCopyrightIntakeEnabled(env: NodeJS.ProcessEnv = process.en
     assert(false, 503, 'Copyright media delivery enforcement is not configured')
   }
 }
-
-/** The non-throwing form of {@link assertCopyrightIntakeEnabled}, for pages that must not offer a filing that would 503. */
-export function isCopyrightIntakeAvailable(env: NodeJS.ProcessEnv = process.env): boolean {
-  try {
-    assertCopyrightIntakeEnabled(env)
-    return true
-  } catch {
-    return false
-  }
-}

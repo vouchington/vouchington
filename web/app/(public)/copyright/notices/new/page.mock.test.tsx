@@ -177,9 +177,10 @@ describe('NewCopyrightNoticePage while intake is off', () => {
   it('says intake is closed and offers no form or submit path', async () => {
     render(await NewCopyrightNoticePage())
 
-    expect(screen.getByTestId('copyright-notice-closed')).toHaveTextContent(
-      /not open yet.*no form to fill in/i,
-    )
+    expect(
+      screen.getByRole('heading', { name: 'Copyright notices are not open yet' }),
+    ).toBeVisible()
+    expect(screen.getByText(/no form to fill in/i)).toBeVisible()
     expect(screen.getByRole('link', { name: 'designated agent status' })).toHaveAttribute(
       'href',
       '/copyright/designated-agent',

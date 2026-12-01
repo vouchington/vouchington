@@ -5,10 +5,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 export function CopyrightNoticeClosed() {
   const t = useTranslations()
   return (
-    <section
-      data-pw='copyright-notice-closed'
-      className='space-y-2 rounded-md border p-4'
-    >
+    <section className='space-y-2 rounded-md border p-4'>
       <h2 className='text-lg font-semibold'>{t('copyright.noticeClosed.title')}</h2>
       <p>{t('copyright.noticeClosed.body')}</p>
       <p className='text-sm text-muted-foreground'>
