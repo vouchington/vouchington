@@ -9,7 +9,8 @@ import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginate
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { CommunityContributeActions, type ContributionWait } from './community-contribute-actions'
+import { CommunityContributeActions } from './community-contribute-actions'
+import type { ContributionWait } from '@/lib/api/contribution-limit-message'
 import { useHackerNewsReferenceRefresh } from '@/components/hacker-news/use-hacker-news-reference-refresh'
 
 interface CommunityFeedProps {

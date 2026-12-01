@@ -6,11 +6,10 @@ import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import {
+  type ContributionWait,
   formatContributionWait,
   getContributionRetryMessage,
 } from '@/lib/api/contribution-limit-message'
-
-export type ContributionWait = { kind: 'account' | 'limit'; seconds: number }
 
 export function CommunityContributeActions({
   communitySlug,

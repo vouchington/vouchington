@@ -6,6 +6,9 @@ type Translate = ReturnType<typeof useTranslations>
 
 const CONTRIBUTION_QUOTA_EXCEEDED = 'CONTRIBUTION_QUOTA_EXCEEDED'
 
+/** `account` is the new-account gate; `limit` is a posting limit that resets on its own. */
+export type ContributionWait = { kind: 'account' | 'limit'; seconds: number }
+
 const MINUTE = 60
 const HOUR = 3_600
 const DAY = 86_400
@@ -23,6 +26,21 @@ export function getContributionWaitSeconds(
   }
   const retryAfter = status.admission.retry_after_seconds
   return !status.admission.allowed && retryAfter !== undefined && retryAfter > 0 ? retryAfter : null
+}
+
+/**
+ * The wait and which gate it comes from. Only a status with `gated_until` is the new-account
+ * wait; every other wait comes from the admission limit.
+ */
+export function getContributionWait(
+  status: ContributionStatusResponseBody | null | undefined,
+  nowMs: number,
+): ContributionWait | null {
+  const seconds = getContributionWaitSeconds(status, nowMs)
+  if (seconds === null || !status) return null
+  const isAccountGate =
+    !status.contribution_status.allowed && status.contribution_status.gated_until !== undefined
+  return { kind: isAccountGate ? 'account' : 'limit', seconds }
 }
 
 /** "in 26 minutes", in the viewer's locale, rounded up to the unit that fits the wait. */

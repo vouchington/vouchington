@@ -4,8 +4,7 @@ import { notFound } from 'next/navigation'
 import { getCommunity, getCommunityPosts, getMyContributionStatus } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { CommunityFeed } from '@/components/communities/community-feed'
-import type { ContributionWait } from '@/components/communities/community-contribute-actions'
-import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
+import { getContributionWait } from '@/lib/api/contribution-limit-message'
 import { PostFilters } from '@/components/posts/post-filters'
 import { ListSearchError } from '@/components/shared/list-search-error'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
@@ -94,14 +93,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
     canCreatePost && currentUser
       ? await getMyContributionStatus({ action: 'discussion' }).catch(() => null)
       : null
-  const contributionWaitSeconds = getContributionWaitSeconds(contributionStatus, Date.now())
-  const contributionWait: ContributionWait | null =
-    contributionWaitSeconds === null
-      ? null
-      : {
-          kind: contributionStatus?.contribution_status.allowed ? 'limit' : 'account',
-          seconds: contributionWaitSeconds,
-        }
+  const contributionWait = getContributionWait(contributionStatus, Date.now())
   const breadcrumbItems = buildBreadcrumbsForPath(communityHref(community), {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],

@@ -3,6 +3,7 @@ import { ApiError } from '@vouchington/api-client'
 import {
   formatContributionWait,
   getContributionLimitDisplayMessages,
+  getContributionWait,
   getContributionWaitSeconds,
 } from './contribution-limit-message'
 
@@ -49,6 +50,34 @@ describe('getContributionWaitSeconds', () => {
     const status = { contribution_status: open, daily_quota: quota, admission: open }
     expect(getContributionWaitSeconds(status, NOW)).toBeNull()
     expect(getContributionWaitSeconds(null, NOW)).toBeNull()
+  })
+})
+
+describe('getContributionWait', () => {
+  it('is the account wait only while gated until a date', () => {
+    const status = {
+      contribution_status: {
+        allowed: false,
+        reason: 'account_too_new' as const,
+        gated_until: '2026-12-04T00:00:00Z',
+      },
+      daily_quota: quota,
+      admission: open,
+    }
+    expect(getContributionWait(status, NOW)).toEqual({ kind: 'account', seconds: 3 * 86_400 })
+  })
+
+  it('is a limit wait for a gate without a date and for an open account', () => {
+    const admission = { allowed: false, retry_after_seconds: 1563 }
+    const unverified = {
+      contribution_status: { allowed: false, reason: 'email_verification_required' as const },
+      daily_quota: quota,
+      admission,
+    }
+    const allowed = { contribution_status: open, daily_quota: quota, admission }
+    expect(getContributionWait(unverified, NOW)).toEqual({ kind: 'limit', seconds: 1563 })
+    expect(getContributionWait(allowed, NOW)).toEqual({ kind: 'limit', seconds: 1563 })
+    expect(getContributionWait(null, NOW)).toBeNull()
   })
 })
 
