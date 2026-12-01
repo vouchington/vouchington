@@ -18,7 +18,7 @@ vi.mock(import('@/components/copyright/copyright-eu-complaint-form'), () => ({
     <div>Complaint for {noticeId}</div>
   ),
 }))
-import CopyrightComplaintPage from './page'
+import CopyrightComplaintPage, { generateMetadata } from './page'
 
 const nav = createNavMock()
 const params = { params: Promise.resolve({ id: '019f0000-0000-7000-8000-000000000001' }) }
@@ -46,5 +46,13 @@ describe('CopyrightComplaintPage', () => {
       missing ? null : makeCopyrightEuParticipantNotice({ canSubmit: false }),
     )
     await expect(CopyrightComplaintPage(params)).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+  it('titles the page only for an eligible participant', async () => {
+    vi.mocked(getCopyrightParticipantNoticeServer).mockResolvedValue(
+      makeCopyrightEuParticipantNotice(),
+    )
+    expect(await generateMetadata(params)).toMatchObject({ title: 'Copyright decision complaint' })
+    vi.mocked(getCopyrightParticipantNoticeServer).mockResolvedValue(null)
+    expect(await generateMetadata(params)).toEqual({})
   })
 })
