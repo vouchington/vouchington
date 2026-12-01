@@ -104,22 +104,25 @@ describe('topic import name matching', () => {
 describe('topic import follow errors', () => {
   it('follows valid topics when another target cannot be bookmarked', async () => {
     await relationLimitsConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(relationLimitsConfig, { follow_topic: 1 }))
+    // Room for both: the topic deleted mid-import still counts for admission, which ran before it.
+    onTestFinished(overrideDynamicConfigFieldsForTest(relationLimitsConfig, { follow_topic: 2 }))
     const caller = await createTestUser()
     const [invalid, valid] = await Promise.all([createTestTopic(), createTestTopic()])
-    await softDeleteTopic(invalid.id, caller.id)
     const unknown = `Missing topic ${randomUUID()}`
     const names = [invalid.name, valid.name, unknown]
     const options = {
       assertCanCreateTopicRecommendations: async () => {
+        // Deleted after the import looked the topic up, before the follow is written.
+        await softDeleteTopic(invalid.id, caller.id)
         throw new Error('Recommendation disabled for this test')
       },
       importAttemptId: randomUUID(),
     }
     const results = await importTopics(caller, WEB_PROVENANCE, names, options)
     expect(await importTopics(caller, WEB_PROVENANCE, names, options)).toEqual(results)
-    expect(results[0]).toMatchObject({ status: 'error' })
+    expect(results[0]).toMatchObject({ status: 'error', error: 'Topic not found' })
     expect(results[1]).toMatchObject({ status: 'followed', entity_id: valid.id })
+    expect(await getTopicFollowExistsForTest(caller.id, invalid.id)).toBe(false)
     expect(await getTopicFollowExistsForTest(caller.id, valid.id)).toBe(true)
   })
   it('returns a per-item error when the follow is rejected', async () => {

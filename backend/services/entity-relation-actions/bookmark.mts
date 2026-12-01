@@ -167,6 +167,8 @@ export async function upsertBookmarkAction(
     ['user', 'url', 'url_hostname'].includes(input.entityType) && !isUUID(input.entityId.trim())
   const target = { ...input, entityId, resolved }
   const [relation] = await upsertBookmarkActions(currentUser, authority, [target])
+  // A topic soft-deleted since the lookup is not written.
+  assert(relation, 404, 'Entity not found')
   return relation
 }
 

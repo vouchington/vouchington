@@ -147,7 +147,8 @@ export async function setBookmarkTargets(
       direct.map(item => item.value),
     )
     for (const [position, { index }] of direct.entries()) {
-      const relation = relations[position]!
+      const relation = relations[position]
+      assert(relation, 404, 'Entity not found')
       const target = args.targets[index]!
       const { id, subject_id, object_id, created_at, created_by_id } = relation
       results[index] = {

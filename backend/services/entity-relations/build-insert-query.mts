@@ -112,7 +112,14 @@ export function buildInsertBody(
   query.append(sql`
       FROM input
       LEFT JOIN existing
-        ON existing.subject_id = input.subject_id AND existing.object_id = input.object_id
+        ON existing.subject_id = input.subject_id AND existing.object_id = input.object_id`)
+  // A bookmark never lands on a topic soft-deleted since the caller looked it up, so the caller
+  // needs no second read of the topic. The row is simply not inserted and not returned.
+  if (relation.is_bookmark && relation.object_type === 'topic') {
+    query.append(sql`
+      JOIN topics live_topic ON live_topic.id = input.object_id AND live_topic.deleted_at IS NULL`)
+  }
+  query.append(sql`
       ORDER BY input.subject_id, input.object_id
       ON CONFLICT (`)
   query.append(primaryKeyColumns.join(', '))
