@@ -104,6 +104,16 @@ describe('TopicCard', () => {
     expect(screen.getByText(/150 followers/)).toBeInTheDocument()
   })
 
+  it('uses the singular follower form for one follower', () => {
+    render(
+      <TopicCard
+        topic={mockTopic}
+        metrics={{ ...mockMetrics, bookmarks: { ...mockMetrics.bookmarks, follow: 1 } }}
+      />,
+    )
+    expect(screen.getByText('1 follower')).toBeInTheDocument()
+  })
+
   describe('hideBookmarkActions', () => {
     it('suppresses FollowButton and mute EntityBookmarkButton when hideBookmarkActions=true', () => {
       setTopicCardUser({ account_type: null, id: 'user-1', roles: [] })

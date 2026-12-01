@@ -35,7 +35,12 @@ export function NavbarSearchButton({ onOpenSearch }: NavbarSearchButtonProps) {
         className='flex h-8 w-8 min-w-0 items-center justify-center rounded-md sm:w-auto sm:flex-1 sm:justify-start border border-input bg-background px-3 text-sm text-muted-foreground shadow-sm transition-colors group-hover:bg-accent group-hover:text-accent-foreground'
       >
         <Search className='h-4 w-4 shrink-0 sm:mr-2' />
-        <span className='hidden truncate sm:inline'>{searchText}</span>
+        <span
+          data-pw='navbar-search-label'
+          className='hidden truncate sm:inline'
+        >
+          {searchText}
+        </span>
         <KbdGroup className='ml-auto hidden shrink-0 sm:inline-flex'>
           <Kbd>{modifier}</Kbd>
           {/* Flex layout drops this space visually. Axe still reads it, so Ctrl and K stay separate words. */}{' '}

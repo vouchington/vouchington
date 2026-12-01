@@ -150,6 +150,24 @@ describe('PostCardFooter', () => {
     )
   })
 
+  it('links the comment count to the post slug, not the UUID', () => {
+    render(
+      <PostCardFooter
+        post={{ ...post, slug: 'test-discussion-abc123' }}
+        routePath='discussion'
+        commentCount={3}
+        hideDownCount={false}
+        initialSaved={false}
+        initialHidden={false}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: '3 comments' })).toHaveAttribute(
+      'href',
+      '/discussion/test-discussion-abc123',
+    )
+  })
+
   it('uses the recommendation ballot for topic-recommendation posts', () => {
     render(
       <PostCardFooter
