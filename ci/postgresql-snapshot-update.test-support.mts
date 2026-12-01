@@ -27,30 +27,29 @@ export async function fixture(): Promise<{ root: string; env: NodeJS.ProcessEnv;
   const bin = join(root, 'bin')
   await mkdir(bin)
   const workflow = `jobs:\n  postgres-schema-tests:\n    services:\n      postgres:\n        image: ${image}\n`
-  await writeFile(join(root, 'permission.json'), JSON.stringify({ permission: 'write' }))
-  await writeFile(
-    join(root, 'pr.json'),
-    JSON.stringify({
-      number: 663,
-      state: 'open',
-      head: { ref: 'feat/snapshot', sha: headSha, repo: { full_name: repository } },
-      base: { ref: 'main', sha: baseSha, repo: { full_name: repository } },
-    }),
-  )
-  await writeFile(
-    join(root, 'compare.json'),
-    JSON.stringify({
-      status: 'ahead',
-      merge_base_commit: { sha: baseSha },
-    }),
-  )
-  await writeFile(
-    join(root, 'workflow.json'),
-    JSON.stringify({
-      encoding: 'base64',
-      content: Buffer.from(workflow).toString('base64'),
-    }),
-  )
+  await Promise.all([
+    writeFile(join(root, 'permission.json'), JSON.stringify({ permission: 'write' })),
+    writeFile(
+      join(root, 'pr.json'),
+      JSON.stringify({
+        number: 663,
+        state: 'open',
+        head: { ref: 'feat/snapshot', sha: headSha, repo: { full_name: repository } },
+        base: { ref: 'main', sha: baseSha, repo: { full_name: repository } },
+      }),
+    ),
+    writeFile(
+      join(root, 'compare.json'),
+      JSON.stringify({ status: 'ahead', merge_base_commit: { sha: baseSha } }),
+    ),
+    writeFile(
+      join(root, 'workflow.json'),
+      JSON.stringify({
+        encoding: 'base64',
+        content: Buffer.from(workflow).toString('base64'),
+      }),
+    ),
+  ])
   const mockGh = join(bin, 'gh')
   await writeFile(
     mockGh,
@@ -133,21 +132,24 @@ export async function publicationFixture({
   const remote = join(root, 'remote.git')
   const snapshot = join(candidate, 'backend/data-stores/psql/schema-snapshot')
   const markdown = join(candidate, 'docs/generated/postgresql/schema-snapshot')
-  await mkdir(markdown, { recursive: true })
-  await mkdir(snapshot, { recursive: true })
-  await writeFile(join(snapshot, 'generate.mts'), '// source sentinel\n')
-  await writeFile(join(snapshot, 'schema.json'), '{}\n')
-  await writeFile(join(snapshot, 'no-mistakes-catalog.json'), '{}\n')
-  await writeFile(join(markdown, 'README.md'), '# Schema\n')
-  await writeFile(join(markdown, 'orphan.md'), '# Old leaf\n')
-  await writeFile(join(markdown, '../README.md'), '# Documentation owner\n')
+  await Promise.all([mkdir(markdown, { recursive: true }), mkdir(snapshot, { recursive: true })])
+  await Promise.all([
+    writeFile(join(snapshot, 'generate.mts'), '// source sentinel\n'),
+    writeFile(join(snapshot, 'schema.json'), '{}\n'),
+    writeFile(join(snapshot, 'no-mistakes-catalog.json'), '{}\n'),
+    writeFile(join(markdown, 'README.md'), '# Schema\n'),
+    writeFile(join(markdown, 'orphan.md'), '# Old leaf\n'),
+    writeFile(join(markdown, '../README.md'), '# Documentation owner\n'),
+  ])
   await git(candidate, 'init', '-b', 'feat/snapshot')
   await git(candidate, 'add', '.')
   await git(candidate, 'commit', '-m', 'initial')
   const actualHead = await git(candidate, 'rev-parse', 'HEAD')
   if (withRemote) {
-    await git(root, 'init', '--bare', remote)
-    await git(candidate, 'remote', 'add', 'origin', remote)
+    await Promise.all([
+      git(root, 'init', '--bare', remote),
+      git(candidate, 'remote', 'add', 'origin', remote),
+    ])
     await git(candidate, 'push', 'origin', 'HEAD:refs/heads/feat/snapshot')
   }
   const pr = JSON.parse(await readFile(join(root, 'pr.json'), 'utf8'))
