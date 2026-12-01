@@ -76,8 +76,8 @@ test.describe('Topbar', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await navigateTo(page, '/')
-    const searchButton = page.getByRole('button', { name: /Open search/ })
-    await expect(searchButton.getByText('Search...')).toBeHidden()
+    const searchButton = page.getByTestId('navbar-search-button')
+    await expect(page.getByTestId('navbar-search-label')).toBeHidden()
     const buttonBox = requireTestValue(await searchButton.boundingBox(), 'Expected search box')
     expect(buttonBox.width).toBeGreaterThanOrEqual(44)
     expect(buttonBox.width).toBeLessThan(60)
