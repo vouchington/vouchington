@@ -74,25 +74,23 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
     ...postTimeRangeParams(resolvedSearchParams.time_range),
     ...(q ? { q } : {}),
   }
-  const postsDataResult = await getCommunityPosts(slug, { searchParams: nextPageParams }).catch(
-    (err: unknown) => {
-      const message = getListSearchErrorMessage(err)
-      if (!message) throw err
-      return { error: message }
-    },
-  )
-  const hasSearchError = isListSearchErrorResult(postsDataResult)
-  const searchError = hasSearchError ? postsDataResult.error : null
-  const postsData = hasSearchError ? null : postsDataResult
-
   const { community } = communityData
   const membership = communityData.membership
   const canCreatePost =
     community.archived_at == null && membership != null && membership.removed_at == null
-  const contributionStatus =
+  const [postsDataResult, contributionStatus] = await Promise.all([
+    getCommunityPosts(slug, { searchParams: nextPageParams }).catch((err: unknown) => {
+      const message = getListSearchErrorMessage(err)
+      if (!message) throw err
+      return { error: message }
+    }),
     canCreatePost && currentUser
-      ? await getMyContributionStatus({ action: 'discussion' }).catch(() => null)
-      : null
+      ? getMyContributionStatus({ action: 'discussion' }).catch(() => null)
+      : Promise.resolve(null),
+  ])
+  const hasSearchError = isListSearchErrorResult(postsDataResult)
+  const searchError = hasSearchError ? postsDataResult.error : null
+  const postsData = hasSearchError ? null : postsDataResult
   const contributionWait = getContributionWait(contributionStatus, Date.now())
   const breadcrumbItems = buildBreadcrumbsForPath(communityHref(community), {
     isAuthenticated: !!currentUser,
