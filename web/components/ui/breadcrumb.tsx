@@ -13,6 +13,7 @@ import {
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 function Breadcrumb({
+  className,
   ref,
   ...props
 }: React.ComponentPropsWithoutRef<'nav'> & {
@@ -26,6 +27,7 @@ function Breadcrumb({
       ref={ref}
       aria-label={t('extracted.ui.breadcrumb.breadcrumb_d6dc6b5e')}
       data-pw='breadcrumb-nav'
+      className={cn('min-w-0 max-w-full', className)}
       {...props}
     />
   )
@@ -41,7 +43,7 @@ function BreadcrumbList({
     <ol
       ref={ref}
       className={cn(
-        'flex flex-nowrap items-center gap-1.5 min-w-0 text-sm text-muted-foreground sm:gap-2.5',
+        'flex flex-wrap items-center gap-1.5 min-w-0 max-w-full text-sm text-muted-foreground sm:gap-2.5',
         className,
       )}
       {...props}
@@ -58,7 +60,7 @@ function BreadcrumbItem({
   return (
     <li
       ref={ref}
-      className={cn('inline-flex items-center gap-1.5 min-w-0', className)}
+      className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5', className)}
       {...props}
     />
   )
@@ -80,7 +82,7 @@ function BreadcrumbLink({
     <Comp
       ref={ref}
       className={cn(
-        'inline-flex min-h-7 items-center whitespace-nowrap transition-colors hover:text-foreground',
+        'inline-flex min-h-7 max-w-full min-w-0 items-center [overflow-wrap:anywhere] transition-colors hover:text-foreground',
         className,
       )}
       {...props}
@@ -98,7 +100,7 @@ function BreadcrumbPage({
     <span
       ref={ref}
       aria-current='page'
-      className={cn('block min-w-0 truncate font-normal text-foreground', className)}
+      className={cn('block max-w-full min-w-0 truncate font-normal text-foreground', className)}
       {...props}
     />
   )
@@ -145,7 +147,7 @@ function Breadcrumbs({ items }: BreadcrumbsProps) {
 
           return (
             <React.Fragment key={`${name}:${item.path}`}>
-              <BreadcrumbItem className={isLast ? 'shrink' : 'shrink-0'}>
+              <BreadcrumbItem>
                 {isLast ? (
                   <BreadcrumbPage data-pw={`breadcrumb-current-${pathSlug}`}>{name}</BreadcrumbPage>
                 ) : (

@@ -198,6 +198,19 @@ describe('DomainDetailPage', () => {
     expect(breadcrumb.textContent).toContain('example.com')
   })
 
+  it('renders the domain heading with wrapping classes for long hostnames', async () => {
+    const longHostname = 'very-long-subdomain-name-that-exceeds-mobile-viewport.example.com'
+    mockGetHostname.mockResolvedValue({
+      ...BASE_DATA,
+      hostname: { ...BASE_DATA.hostname, hostname: longHostname },
+    })
+    const ui = await DomainDetailPage({ params: Promise.resolve({ id: longHostname }) })
+    render(ui)
+    const heading = document.querySelector('[data-pw="domain-detail-heading"]')
+    expect(heading?.textContent).toBe(longHostname)
+    expect(heading).toHaveClass('min-w-0', 'break-all')
+  })
+
   it('calls notFound when hostname is not found', async () => {
     mockGetHostname.mockResolvedValue(null)
     mockNotFound.mockImplementation(() => {

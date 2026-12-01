@@ -116,4 +116,46 @@ describe('Breadcrumbs', () => {
 
     consoleSpy.mockRestore()
   })
+
+  it('wraps deep breadcrumb trails and constrains long segments to prevent narrow-viewport overflow', () => {
+    const { container } = render(
+      <Breadcrumbs
+        items={[
+          { name: 'Home', path: '/' },
+          { name: 'Posts', path: '/posts' },
+          { name: 'Chase Sapphire Preferred', path: '/card/chase-sapphire-preferred' },
+          { name: 'Discussions', path: '/card/chase-sapphire-preferred/discussions' },
+          {
+            name: 'very-long-unbroken-discussion-title-segment-that-would-overflow-390px',
+            path: '/discussion/123',
+          },
+          { name: 'Comment', path: '/discussion/123/comment/456' },
+        ]}
+      />,
+    )
+
+    const nav = container.querySelector('nav[data-pw="breadcrumb-nav"]')
+    expect(nav).toHaveClass('min-w-0', 'max-w-full')
+
+    const list = container.querySelector('ol')
+    expect(list).toHaveClass('flex-wrap', 'min-w-0', 'max-w-full')
+    expect(list).not.toHaveClass('flex-nowrap')
+
+    const linkItems = Array.from(container.querySelectorAll('ol > li:not([aria-hidden="true"])'))
+    expect(linkItems).toHaveLength(6)
+    for (const item of linkItems) {
+      expect(item).toHaveClass('min-w-0', 'max-w-full')
+      expect(item).not.toHaveClass('shrink-0')
+    }
+
+    const links = Array.from(container.querySelectorAll('a'))
+    expect(links).toHaveLength(5)
+    for (const link of links) {
+      expect(link).toHaveClass('min-w-0', 'max-w-full', '[overflow-wrap:anywhere]')
+      expect(link).not.toHaveClass('whitespace-nowrap')
+    }
+
+    const current = container.querySelector('[aria-current="page"]')
+    expect(current).toHaveClass('min-w-0', 'max-w-full', 'truncate')
+  })
 })

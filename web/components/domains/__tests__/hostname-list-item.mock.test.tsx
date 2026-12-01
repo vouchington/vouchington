@@ -80,3 +80,16 @@ describe('HostnameListItem — blocked badge visibility', () => {
     expect(screen.getByText('Blocked')).toBeInTheDocument()
   })
 })
+
+describe('HostnameListItem hostname wrapping', () => {
+  it('allows long hostnames to break cleanly without horizontal overflow', () => {
+    const longHostname = 'very-long-subdomain-name-that-exceeds-mobile-viewport.example.com'
+    const { container } = render(
+      <HostnameListItem hostname={makeHostname({ hostname: longHostname })} />,
+    )
+
+    const hostnameLink = container.querySelector('[data-pw="domains-list-hostname-link"]')
+    expect(hostnameLink).toHaveTextContent(longHostname)
+    expect(hostnameLink).toHaveClass('min-w-0', 'break-all')
+  })
+})

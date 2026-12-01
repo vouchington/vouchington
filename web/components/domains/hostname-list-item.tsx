@@ -37,7 +37,7 @@ export function HostnameListItem({
             <Link
               href={domainHref(hostname)}
               prefetch={false}
-              className='text-xl font-semibold hover:underline'
+              className='min-w-0 break-all text-xl font-semibold hover:underline'
               data-pw='domains-list-hostname-link'
             >
               {hostname.hostname}
