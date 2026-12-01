@@ -19,6 +19,14 @@ import {
   insertTestCommunityMember,
   insertTestPost,
 } from '../../../backend/test-helpers/index.mts'
+import { createTestTopic } from '../../../backend/test-helpers/entities/create-test-entities.mts'
+import { createTestRssFeedItemWithUrl } from '../../../backend/test-helpers/entities/test-entities.mts'
+import {
+  insertTestStory,
+  setTestItemStoryId,
+} from '../../../backend/test-helpers/entities/stories.mts'
+import { insertTestPostStory } from '../../../backend/test-helpers/entities/post-stories.mts'
+import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 
 const ROUTES_PER_TEST_BATCH = 4
 const sweepPlan = buildPersonaSweepPlan()
@@ -119,6 +127,26 @@ test.beforeAll(async () => {
     postType: 'discussion',
   })
 
+  // Story detail pages require a linked story row with a discoverable RSS feed item to be public.
+  const storyTitle = `PW Sweep Story ${suffix}`
+  const storySourceTopic = await createTestTopic({
+    user: member,
+    name: `PW Sweep Story Source ${suffix}`,
+    slug: `pw-sweep-story-src-${suffix}`,
+  })
+  const storyFeed = await insertTestRssFeed(storySourceTopic.id, suffix)
+  const story = await insertTestStory({ title: storyTitle })
+  const storyFeedItem = await createTestRssFeedItemWithUrl(storyFeed.id)
+  await setTestItemStoryId(storyFeedItem.id, story.id)
+  const storyId = await insertTestPost({
+    title: storyTitle,
+    slug: `pw-sweep-story-${suffix}`,
+    createdById: member.id,
+    markdown: '',
+    postType: 'story',
+  })
+  await insertTestPostStory(storyId, story.id, member.id)
+
   sweepState.personaUsers = {
     memberId: member.id,
     plusId: plus.id,
@@ -130,6 +158,7 @@ test.beforeAll(async () => {
     communitySlug,
     editableDiscussionId,
     memberUsername,
+    storyId,
   }
 })
 
