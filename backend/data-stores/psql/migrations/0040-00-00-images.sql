@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS images (
   is_flagged_by_openai_omni_moderation BOOLEAN,
   openai_omni_moderation_created_at TIMESTAMPTZ,
 
-  quarantine_pending_at TIMESTAMPTZ, -- moderation-history-guard-allow: a sensitive-image transfer remains blocked until its permanent evidence copy succeeds
+  quarantine_pending_at TIMESTAMPTZ, -- A sensitive-image transfer remains blocked until its permanent evidence copy succeeds.
   quarantined_at TIMESTAMPTZ, -- moderation-history-guard-allow: permanent evidence retention — quarantine is irreversible; no lifted_at needed
   quarantine_s3_key TEXT,
 
