@@ -1857,6 +1857,7 @@
       backend/analytics-integration: [backend]
       backend-data-stores: [backend]
       backend-partition-retirement: [backend]
+      backend-review-dispute-retirement: [backend]
       backend-post-revision-retirement: [backend]
       backend-ai-usage-monthly-ddl: [backend]
       backend-platform-stats-cache: [backend]
