@@ -66,10 +66,10 @@ changed files.
   this (`CI_DOWNLOAD_EXPECTED_SHA256`) for the artifact download action, the Trivy installers and the
   regctl installer; `ci/mise-install-with-retry.sh` applies it to `mise install`, and
   `backend/test-helpers/aws-emulator-download-attempts.mts` applies it to the backend tests'
-  AWS Emulator package, counting stalls, transport errors and mismatches in the same two attempts.
-  In GitHub Actions `ci/mise-install-with-retry.sh` fails at once when neither `MISE_GITHUB_TOKEN`
-  nor `GITHUB_TOKEN` is set, so a step must set `MISE_GITHUB_TOKEN: ${{ github.token }}` (#7004). Verification itself
+  AWS Emulator package, counting stalls, transport errors and mismatches in the same two attempts. Verification itself
   is never weakened to make a retry pass: an empty or malformed expected digest refuses the download.
+  In GitHub Actions `ci/mise-install-with-retry.sh` fails at once when neither `MISE_GITHUB_TOKEN`
+  nor `GITHUB_TOKEN` is set, so a step must set `MISE_GITHUB_TOKEN: ${{ github.token }}` (#7004).
 - `lingua-rs` downloads a native binary from GitHub releases in its postinstall, which made installs
   slow and flaky. Jobs that never load language detection skip that download; every job that runs
   backend code keeps the binary, cached by [setup-backend](../../.github/actions/setup-backend/action.yml)
