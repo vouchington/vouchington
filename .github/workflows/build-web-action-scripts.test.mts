@@ -101,16 +101,17 @@ printf 200`,
 
     const result = run('install-trivy.sh', root, bin, {
       TRIVY_VERSION: trivyVersion,
+      CI_DOWNLOAD_BACKOFF_SECONDS: '0',
       GITHUB_WORKSPACE: resolve('.'),
       RUNNER_TEMP: root,
       HOME: root,
     })
 
     expect(result.status).toBe(1)
-    expect(readFileSync(join(root, 'curl.log'), 'utf8').split('\n').filter(Boolean)).toHaveLength(4)
-    expect(result.stderr).toContain('checksum mismatch on both attempts')
-    expect(result.stderr).toContain("attempt 1: expected 'deadbeef', got '")
-    expect(result.stderr).toContain("attempt 2: expected 'deadbeef', got '")
+    expect(readFileSync(join(root, 'curl.log'), 'utf8').split('\n').filter(Boolean)).toHaveLength(3)
+    expect(result.stderr).toMatch(
+      /checksum mismatch on every attempt: expected deadbeef, got [0-9a-f]{64} [0-9a-f]{64}/,
+    )
   })
 
   it('fails the Trivy guard and records the missing scanner', () => {

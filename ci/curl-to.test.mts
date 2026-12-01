@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,7 +16,7 @@ describe('curl-to ci_download_to retries', () => {
   })
 
   // Fake curl that replays `statuses` in order (the last repeats), counting calls.
-  async function run(statuses: string[]) {
+  async function run(statuses: string[], expectedSha256 = '') {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-curl-to-'))
     testDirs.push(dir)
     const counter = join(dir, 'calls')
@@ -46,6 +47,7 @@ if [ "$status" = 000 ]; then exit 7; fi
         env: {
           ...process.env,
           CI_DOWNLOAD_BACKOFF_SECONDS: '0',
+          CI_DOWNLOAD_EXPECTED_SHA256: expectedSha256,
           PATH: `${dir}:${process.env.PATH ?? ''}`,
         },
       },
@@ -54,7 +56,11 @@ if [ "$status" = 000 ]; then exit 7; fi
       .catch((err: unknown) => {
         if (!(err instanceof Error) || !('stdout' in err) || typeof err.stdout !== 'string')
           throw err
-        return { stdout: err.stdout, ok: false as const }
+        return {
+          stderr: 'stderr' in err && typeof err.stderr === 'string' ? err.stderr : '',
+          stdout: err.stdout,
+          ok: false as const,
+        }
       })
     const calls = (await readFile(counter, 'utf8')).split('\n').filter(Boolean).length
     return { calls, destination, result }
@@ -95,5 +101,32 @@ if [ "$status" = 000 ]; then exit 7; fi
     const { calls, result } = await run([status, '200'])
     expect(result.ok).toBe(true)
     expect(calls).toBe(2)
+  })
+
+  // The fake curl always writes "partial".
+  const partialSha256 = createHash('sha256').update('partial').digest('hex')
+
+  it('accepts a download that matches the expected sha256 on the first attempt', async () => {
+    const { calls, result } = await run(['200'], partialSha256)
+    expect(result.ok).toBe(true)
+    expect(calls).toBe(1)
+  })
+
+  it('downloads again after a checksum mismatch and fails naming every digest', async () => {
+    const { calls, destination, result } = await run(['200'], 'aaaa')
+    expect(result.ok).toBe(false)
+    if (result.ok) throw new Error('expected failure')
+    expect(calls).toBe(2)
+    expect(result.stdout).toContain('DOWNLOAD CHECKSUM MISMATCH')
+    expect(result.stderr).toContain(
+      `checksum mismatch on every attempt: expected aaaa, got ${partialSha256} ${partialSha256}`,
+    )
+    await expect(stat(destination)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('does not refetch a 404 even when a digest is expected', async () => {
+    const { calls, result } = await run(['404'], 'aaaa')
+    expect(result.ok).toBe(false)
+    expect(calls).toBe(1)
   })
 })

@@ -121,9 +121,12 @@ fi
     }
   })
 
+  // The message is real mise 2026.11.15 output for a 404 download URL; the script's 4xx match
+  // depends on this format.
   it('does not retry an HTTP 4xx response', async () => {
     const { calls, result } = await run(99, {
-      message: 'HTTP status client error (404 Not Found) for url (https://github.com/x)',
+      message:
+        'http:x@1: HTTP status client error (404 Not Found) for url (https://github.com/jdx/mise/releases/download/v0.0.0-nonexistent/x.tar.gz)',
     })
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)

@@ -39,16 +39,20 @@ function setup(artifacts: Fixture[], hiddenListCalls = 0) {
 echo "$@" >> "${root}/curl.log"
 out=''; url=''
 while [ $# -gt 0 ]; do
-  case "$1" in -o) out="$2"; shift 2;; http*) url="$1"; shift;; *) shift;; esac
+  case "$1" in -o|--output) out="$2"; shift 2;; http*) url="$1"; shift;; *) shift;; esac
 done
 case "$url" in
   *"/artifacts?"*)
     n=$(( $(cat "${root}/list.count" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/list.count"
     if [ $n -le ${hiddenListCalls} ]; then cp "${root}/lagging.json" "$out"; else cp "${root}/list.json" "$out"; fi;;
   *"/zip")
-    id="\${url%/zip}"; cp "${root}/\${id##*/}.zip" "$out"
+    id="\${url%/zip}"
     n=$(( $(cat "${root}/zip.count" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/zip.count"
-    if [ -e "${root}/corrupt-first" ] && [ $n -eq 1 ]; then echo corrupt >> "$out"; fi;;
+    status=$(sed -n "\${n}p" "${root}/zip.statuses" 2>/dev/null); status=\${status:-$(tail -n 1 "${root}/zip.statuses" 2>/dev/null)}; status=\${status:-200}
+    case "$status" in 2*) cp "${root}/\${id##*/}.zip" "$out"
+      if [ -e "${root}/corrupt-first" ] && [ $n -eq 1 ]; then echo corrupt >> "$out"; fi
+      if [ -e "${root}/corrupt-always" ]; then echo corrupt >> "$out"; fi;; esac
+    printf '%s' "$status";;
 esac
 `
   writeFileSync(join(bin, 'curl'), curl, { mode: 0o755 })
@@ -63,6 +67,7 @@ function run(root: string, bin: string, env: Record<string, string>) {
       ...process.env,
       PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`,
       GH_TOKEN: 'token',
+      CI_DOWNLOAD_BACKOFF_SECONDS: '0',
       ARTIFACT_REPOSITORY: 'owner/repo',
       ARTIFACT_RUN_ID: '1',
       ARTIFACT_PATH: join(root, 'out'),
@@ -112,8 +117,8 @@ describe('download-artifact composite action', () => {
     const mismatch = setup([{ id: 41, name: 'db', content: 'x', digest: 'sha256:00' }])
     const bad = run(mismatch.root, mismatch.bin, { ARTIFACT_NAME: 'db' })
     expect(bad.status).toBe(1)
-    expect(bad.stderr).toContain(
-      'digest mismatch on both attempts: expected sha256:00, got sha256:',
+    expect(bad.stderr).toMatch(
+      /checksum mismatch on every attempt: expected 00, got [0-9a-f]+ [0-9a-f]+/,
     )
     expect(readFileSync(join(mismatch.root, 'zip.count'), 'utf8').trim()).toBe('2')
     expect(existsSync(join(mismatch.root, 'out'))).toBe(false)
@@ -132,9 +137,44 @@ describe('download-artifact composite action', () => {
     writeFileSync(join(root, 'corrupt-first'), '')
     const result = run(root, bin, { ARTIFACT_NAME: 'db' })
     expect(result.status).toBe(0)
-    expect(result.stderr).toContain('(attempt 1/2)')
+    expect(result.stdout).toContain('DOWNLOAD CHECKSUM MISMATCH')
     expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
     expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('dump')
+  })
+
+  it('does not retry an archive download that gets a 404', () => {
+    const { root, bin } = setup([{ id: 71, name: 'db', content: 'x' }])
+    writeFileSync(join(root, 'zip.statuses'), '404\n')
+    const result = run(root, bin, { ARTIFACT_NAME: 'db' })
+    expect(result.status).toBe(1)
+    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('1')
+    expect(existsSync(join(root, 'out'))).toBe(false)
+  })
+
+  it('retries an archive download once after a 503', () => {
+    const { root, bin } = setup([{ id: 72, name: 'db', content: 'ok' }])
+    writeFileSync(join(root, 'zip.statuses'), '503\n200\n')
+    const result = run(root, bin, { ARTIFACT_NAME: 'db' })
+    expect(result.status).toBe(0)
+    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
+    expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('ok')
+  })
+
+  it('stops after two archive attempts when the server keeps failing', () => {
+    const { root, bin } = setup([{ id: 73, name: 'db', content: 'x' }])
+    writeFileSync(join(root, 'zip.statuses'), '503\n')
+    const result = run(root, bin, { ARTIFACT_NAME: 'db' })
+    expect(result.status).toBe(1)
+    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
+  })
+
+  it('fails after two corrupt archive downloads naming the digests', () => {
+    const { root, bin } = setup([{ id: 74, name: 'db', content: 'x' }])
+    writeFileSync(join(root, 'corrupt-always'), '')
+    const result = run(root, bin, { ARTIFACT_NAME: 'db' })
+    expect(result.status).toBe(1)
+    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
+    expect(result.stderr).toMatch(/checksum mismatch on every attempt: expected [0-9a-f]{64}, got /)
   })
 
   it('warns instead of failing when a pattern matches nothing, and rejects both selectors', () => {
