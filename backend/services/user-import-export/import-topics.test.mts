@@ -107,11 +107,11 @@ describe('topic import follow errors', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(relationLimitsConfig, { follow_topic: 1 }))
     const caller = await createTestUser()
     const [invalid, valid] = await Promise.all([createTestTopic(), createTestTopic()])
+    await softDeleteTopic(invalid.id, caller.id)
     const unknown = `Missing topic ${randomUUID()}`
     const names = [invalid.name, valid.name, unknown]
     const options = {
       assertCanCreateTopicRecommendations: async () => {
-        await softDeleteTopic(invalid.id, caller.id)
         throw new Error('Recommendation disabled for this test')
       },
       importAttemptId: randomUUID(),

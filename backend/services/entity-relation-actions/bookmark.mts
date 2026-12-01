@@ -162,9 +162,9 @@ export async function upsertBookmarkAction(
   input: BookmarkActionInput,
 ) {
   const entityId = await requireEntityId(input.entityType, input.entityId)
-  // A user or hostname read by name already passed the guard's visibility rule.
+  // A user, URL or hostname read by name already passed the guard's visibility rule.
   const resolved =
-    ['user', 'url_hostname'].includes(input.entityType) && !isUUID(input.entityId.trim())
+    ['user', 'url', 'url_hostname'].includes(input.entityType) && !isUUID(input.entityId.trim())
   const target = { ...input, entityId, resolved }
   const [relation] = await upsertBookmarkActions(currentUser, authority, [target])
   return relation
