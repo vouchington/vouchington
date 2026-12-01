@@ -1,4 +1,5 @@
 import { expect, test } from '../../helpers/test.mts'
+import { apiRequest } from '../../helpers/api-request.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
@@ -136,19 +137,11 @@ test.describe('Per-page aside content — fresh user', () => {
       createdById: freshUser.id,
     })
 
-    // Join through the real UI so the backend invalidates the user's membership cache.
-    await navigateTo(page, `/communities/${slug}`)
-    const joinResponsePromise = page.waitForResponse(
-      res =>
-        res.request().method() === 'POST' &&
-        new URL(res.url()).pathname === `/api/v1/communities/${slug}/members` &&
-        res.status() === 201,
-    )
-    await page.getByTestId('community-join-button').click()
-    await joinResponsePromise
-    await expect(page.getByTestId('join-button-leave')).toBeVisible()
+    // Join through the API so the backend invalidates the user's membership cache.
+    const joinResponse = await apiRequest(page, 'POST', `/api/v1/communities/${slug}/members`)
+    expect(joinResponse.status()).toBe(201)
 
-    await navigateTo(page, '/feed/news')
+    await page.reload()
     await expect(aside.getByTestId('aside-accordion-communities')).toHaveCount(0)
   })
 

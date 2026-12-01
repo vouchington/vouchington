@@ -33,9 +33,10 @@ test.describe('Plus member contribution limits', () => {
     page,
   }) => {
     const { user: plusUser, suffix } = await createPlusUser('pw-plus-post')
+    const communityName = `PW Plus Limit ${suffix}`
     const communitySlug = `pw-plus-limit-${suffix}`
     const community = await insertTestCommunity({
-      name: `PW Plus Limit ${suffix}`,
+      name: communityName,
       slug: communitySlug,
       createdById: plusUser.id,
     })
@@ -46,7 +47,12 @@ test.describe('Plus member contribution limits', () => {
     })
 
     await loginAsUser(page, plusUser.id)
-    await navigateTo(page, '/discussions/create')
+    await navigateTo(page, `/communities/${communitySlug}`)
+
+    const startDiscussionLink = page.getByTestId('community-feed-start-discussion')
+    await expect(startDiscussionLink).toBeVisible()
+    await startDiscussionLink.click()
+    await expect(page).toHaveURL(`/discussions/create?community=${communitySlug}`)
 
     const titleInput = page.getByTestId('post-form-title-input')
     await expect(titleInput).toBeEnabled()
@@ -66,8 +72,20 @@ test.describe('Plus member contribution limits', () => {
     expect((await createPostResponse).status()).toBe(201)
     await page.waitForURL(/\/discussion\//)
 
-    // Returning to /discussions/create must name the posting limit and reset time without a plan upsell.
-    await navigateTo(page, '/discussions/create')
+    // Return to the community via the breadcrumb link: the community page explains the wait before clicking Start Discussion.
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: communityName })
+      .click()
+    await expect(page).toHaveURL(`/communities/${communitySlug}`)
+    const communityWait = page.getByTestId('community-contribute-wait')
+    await expect(communityWait).toBeVisible()
+    await expect(communityWait).toContainText(POST_LIMIT_PATTERN)
+    await expect(communityWait).toContainText(RETRY_TIME_PATTERN)
+
+    // Clicking Start Discussion opens /discussions/create showing the posting limit and reset time without a plan upsell.
+    await startDiscussionLink.click()
+    await expect(page).toHaveURL(`/discussions/create?community=${communitySlug}`)
     await expect(page.getByTestId('contribution-gated-cta')).toBeVisible()
     await expect(page.getByTestId('post-form')).not.toBeAttached()
     const description = page.getByTestId('contribution-gated-cta-description')
@@ -75,13 +93,6 @@ test.describe('Plus member contribution limits', () => {
     await expect(description).toContainText(RETRY_TIME_PATTERN)
     await expect(page.getByTestId('contribution-gated-cta-primary')).toHaveCount(0)
     await expect(page.getByTestId('contribution-gated-cta-secondary')).toHaveCount(0)
-
-    // The community page also explains the posting wait before the Plus member clicks Start Discussion.
-    await navigateTo(page, `/communities/${communitySlug}`)
-    const communityWait = page.getByTestId('community-contribute-wait')
-    await expect(communityWait).toBeVisible()
-    await expect(communityWait).toContainText(POST_LIMIT_PATTERN)
-    await expect(communityWait).toContainText(RETRY_TIME_PATTERN)
   })
 
   test.describe('comment 429 limit toast', () => {

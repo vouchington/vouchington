@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from '../../helpers/test.mts'
+import { apiRequest } from '../../helpers/api-request.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { DESKTOP_VIEWPORT, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
@@ -128,19 +129,15 @@ test.describe('Communities Sidebar Navigation', () => {
       await expect(sidebar.getByTestId('sidebar-explore-communities-link')).toBeVisible()
       await expect(sidebar.getByTestId('sidebar-group-my-communities')).toHaveCount(0)
 
-      // Join through the application flow so the membership cache invalidates cleanly.
-      await navigateTo(page, `/communities/${joinedSlug}`)
-      const joinResponsePromise = page.waitForResponse(
-        res =>
-          res.request().method() === 'POST' &&
-          new URL(res.url()).pathname === `/api/v1/communities/${joinedSlug}/members` &&
-          res.status() === 201,
+      // Join through the API so the backend invalidates the user's membership cache cleanly.
+      const joinResponse = await apiRequest(
+        page,
+        'POST',
+        `/api/v1/communities/${joinedSlug}/members`,
       )
-      await page.getByTestId('community-join-button').click()
-      await joinResponsePromise
-      await expect(page.getByTestId('join-button-leave')).toBeVisible()
+      expect(joinResponse.status()).toBe(201)
 
-      await navigateTo(page, '/communities')
+      await page.reload()
       const myCommunities = sidebar.getByTestId('sidebar-group-my-communities')
       await expect(myCommunities).toBeVisible()
       await expect(myCommunities).toContainText(joinedCommunityName)
