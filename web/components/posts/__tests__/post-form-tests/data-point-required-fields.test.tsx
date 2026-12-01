@@ -39,8 +39,8 @@ describe('PostForm data point required fields', () => {
     fillContent()
     fireEvent.click(screen.getByText('Post'))
 
-    expect(await screen.findByText('Choose a result.')).toBeTruthy()
-    expect(screen.getByText('Choose your credit score range.')).toBeTruthy()
+    expect(await screen.findByText('Choose a result.')).toBeInTheDocument()
+    expect(screen.getByText('Choose your credit score range.')).toBeInTheDocument()
     expect(screen.queryByText('Choose a credit card.')).toBeNull()
     expect(screen.getByTestId('credit-card-result-trigger').getAttribute('aria-invalid')).toBe(
       'true',
@@ -57,7 +57,7 @@ describe('PostForm data point required fields', () => {
     fireEvent.click(await screen.findByTestId('data-point-vertical-option-credit-card'))
     fireEvent.click(screen.getByText('Post'))
 
-    expect(await screen.findByText('Choose a credit card.')).toBeTruthy()
+    expect(await screen.findByText('Choose a credit card.')).toBeInTheDocument()
     expect(mockCreatePost).not.toHaveBeenCalled()
   })
 
@@ -70,14 +70,14 @@ describe('PostForm data point required fields', () => {
     )
     fillContent()
     fireEvent.click(screen.getByText('Post'))
-    expect(await screen.findByText('Choose a result.')).toBeTruthy()
+    expect(await screen.findByText('Choose a result.')).toBeInTheDocument()
 
     await chooseResult()
 
     await waitFor(() => {
       expect(screen.queryByText('Choose a result.')).toBeNull()
     })
-    expect(screen.getByText('Choose your credit score range.')).toBeTruthy()
+    expect(screen.getByText('Choose your credit score range.')).toBeInTheDocument()
   })
 
   it('shows a field the API names inline, never the validator text', async () => {
@@ -99,7 +99,7 @@ describe('PostForm data point required fields', () => {
     await chooseResult()
     fireEvent.click(screen.getByText('Post'))
 
-    expect(await screen.findByText('Choose a result.')).toBeTruthy()
+    expect(await screen.findByText('Choose a result.')).toBeInTheDocument()
     expect(mockCreatePost).toHaveBeenCalledTimes(1)
     expect(mockToastError).not.toHaveBeenCalled()
   })
