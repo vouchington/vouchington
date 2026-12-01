@@ -18570,7 +18570,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Append-only audit log of community agent prompt changes made by moderators.",
+      "comment": "Append-only audit log of community agent prompt changes made by moderators.\nRetention window: Newest 200 revisions per community by default (agent_prompt_history_retained_revisions_per_community, never below 200, at most 2000); older revisions are deleted whatever their age. Rows also cascade-delete with their community.\nRetention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), community_agent_prompt_revisions pass",
       "foreignKeys": {
         "community_agent_prompt_revisions_community_agent_prompt_id_fkey": {
           "columns": ["community_agent_prompt_id"],
@@ -24010,7 +24010,7 @@
           "ordinalPosition": 8
         }
       },
-      "comment": "Append-only audit history for community publication decisions and platform overrides.",
+      "comment": "Append-only audit history for community publication decisions and platform overrides.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a legal preservation hold covers the post author account.\nRetention owner: cleanupPartitions (monthly partition retirement), community publication review",
       "foreignKeys": {
         "community_post_review_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -29157,7 +29157,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Append-only outcome ledger; the rows after the latest replay determine retry budget and dead-letter state.",
+      "comment": "Append-only outcome ledger; the rows after the latest replay determine retry budget and dead-letter state.\nRetention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold blocks the purge.\nRetention owner: Copyright case purge (runCopyrightCasePurgePage)",
       "foreignKeys": {
         "copyright_dsa_statement_submi_copyright_dsa_statement_subm_fkey": {
           "columns": ["copyright_dsa_statement_submission_id"],
@@ -31820,7 +31820,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Numbered execution history across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.",
+      "comment": "Numbered execution history across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.\nRetention window: 180 days by default (copyright_action_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.\nRetention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention action_attempts)",
       "foreignKeys": {
         "copyright_notice_action_attempts_work_item_id_fkey": {
           "columns": ["work_item_id"],
@@ -34697,7 +34697,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Numbered transport executions across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.",
+      "comment": "Numbered transport executions across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.\nRetention window: 180 days by default (copyright_delivery_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.\nRetention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention delivery_attempts)",
       "foreignKeys": {
         "copyright_notice_delivery_attempts_work_item_id_fkey": {
           "columns": ["work_item_id"],
@@ -38383,7 +38383,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.",
+      "comment": "Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a copyright case preservation hold covers the case parties.\nRetention owner: cleanupPartitions (monthly partition retirement), copyright history",
       "foreignKeys": {
         "copyright_notice_email_intake_reviews_reviewed_by_id_fkey": {
           "columns": ["reviewed_by_id"],
@@ -40543,7 +40543,7 @@
           "ordinalPosition": 10
         }
       },
-      "comment": "Monotonic screening executions; current authority and numbering come from the latest attempt, while older terminal attempts expire under bounded operational retention.",
+      "comment": "Monotonic screening executions; current authority and numbering come from the latest attempt, while older terminal attempts expire under bounded operational retention.\nRetention window: 180 days by default (copyright_form_screening_attempt_days, at most 3650) after a non-pending attempt completed or failed, and only when a newer attempt exists for the same intake and no work item references it. The latest attempt stays.\nRetention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention form_screening_attempts)",
       "foreignKeys": {
         "fk_copyright_notice_form_screening_attempts__intake": {
           "columns": ["copyright_notice_form_intake_id"],
@@ -42679,7 +42679,7 @@
           "ordinalPosition": 19
         }
       },
-      "comment": "Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.",
+      "comment": "Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a copyright case preservation hold covers the case parties.\nRetention owner: cleanupPartitions (monthly partition retirement), copyright history",
       "foreignKeys": {
         "copyright_lifecycle_event_action_intent_fk": {
           "columns": ["copyright_notice_id", "copyright_notice_action_intent_id"],
@@ -55036,7 +55036,7 @@
           "ordinalPosition": 4
         }
       },
-      "comment": "Append-only audit log of dynamic configuration changes made by administrators.",
+      "comment": "Append-only audit log of dynamic configuration changes made by administrators.\nRetention window: 12 calendar months, and only revisions beyond the newest 50 per configuration key (config_history_retained_revisions_per_key, never below 50, at most 500). Younger revisions and the newest 50 per key stay.\nRetention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), dynamic_configuration_revisions pass",
       "foreignKeys": {
         "dynamic_configuration_revisions_revised_by_id_fkey": {
           "columns": ["revised_by_id"],
@@ -56461,7 +56461,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Append-only audit log of admin allowlist decisions for fediverse_instance topics. Current state is the latest row per topic_id.",
+      "comment": "Append-only audit log of admin allowlist decisions for fediverse_instance topics. Current state is the latest row per topic_id.\nRetention window: A change is deleted once a newer change for the same topic has existed for 12 calendar months. The latest change per topic never expires.\nRetention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), fediverse_instance_integration_changes pass",
       "foreignKeys": {
         "fediverse_instance_integration_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -61042,7 +61042,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Durable identity-verification payment-attempt and entitlement audit. Support grants are parent entitlements; each Checkout is an immutable child attempt.",
+      "comment": "Durable identity-verification payment-attempt and entitlement audit. Support grants are parent entitlements; each Checkout is an immutable child attempt.\nRetention window: Kept while the owning account exists. After account deletion the row is pseudonymized to the deleted-user identity and deleted 84 calendar months after created_at (identity_attempt_retention_months, never below 84, at most 1200), and only once no child Checkout attempt references it as its grant entitlement.\nRetention owner: runDataRetentionCleanup, legal record cleanup (cleanupLegalRecords); pseudonymizeIdentityVerificationAttempts at account deletion",
       "foreignKeys": {
         "identity_verification_attempt_grant_entitlement_attempt_id_fkey": {
           "columns": ["grant_entitlement_attempt_id"],
@@ -65296,7 +65296,7 @@
           "ordinalPosition": 9
         }
       },
-      "comment": "Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.",
+      "comment": "Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.\nRetention window: 90 days after completion. Completed withheld transitions never expire here, and a transition whose placement party has an open legal preservation hold, or a hold released within 90 days, is kept.\nRetention owner: runDataRetentionCleanup, media delivery change cleanup (cleanupOldMediaDeliveryChanges)",
       "foreignKeys": {
         "media_delivery_registry_chang_media_delivery_registry_reco_fkey": {
           "columns": ["media_delivery_registry_record_id"],
@@ -75594,7 +75594,7 @@
           "ordinalPosition": 10
         }
       },
-      "comment": "Append-only provider refund attempts; only a missing provider refund ID may be enriched after insertion.",
+      "comment": "Append-only provider refund attempts; only a missing provider refund ID may be enriched after insertion.\nRetention window: Deleted with its membership operation ledger once the operation is fiscally due: completed before the start of the UTC year seven years ago, with the fiscal and reversal checks of fn_membership_operation_fiscal_retention_due passing.\nRetention owner: runDataRetentionCleanup, payment ledger cleanup (cleanupPaymentLedgers, membership_operation_ledger)",
       "foreignKeys": {
         "fk_membership_refund_operation_attempts__operation_context": {
           "columns": ["membership_operation_id", "membership_provider_context_id"],
@@ -90287,7 +90287,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Immutable numbered provider exchanges, retained with their authorization; deletion follows authorization retention.",
+      "comment": "Immutable numbered provider exchanges, retained with their authorization; deletion follows authorization retention.\nRetention window: Deleted with its oauth_authorizations row once that authorization expires: 10 minutes after creation for authentication, 5 minutes (REAUTH_TTL_SECONDS) for other purposes.\nRetention owner: runDataRetentionCleanup, expired OAuth authorization cleanup (cleanupExpiredOAuthAuthorizations)",
       "foreignKeys": {
         "oauth_authorization_exchange_attemp_oauth_authorization_id_fkey": {
           "columns": ["oauth_authorization_id"],
@@ -90907,7 +90907,7 @@
           "ordinalPosition": 6
         }
       },
-      "comment": "Durable OAuth consent and token revocation evidence. Ordinary mutation is rejected; bounded retention deletes after 12 months while the latest consent remains through the live grant and for 12 months after its end.",
+      "comment": "Durable OAuth consent and token revocation evidence. Ordinary mutation is rejected; bounded retention deletes after 12 months while the latest consent remains through the live grant and for 12 months after its end.\nRetention window: 12 months. The latest consent_approved event of a grant stays while the grant is live and for 12 months after it ends. An open legal preservation hold on the account keeps its events.\nRetention owner: runDataRetentionCleanup, security record cleanup (cleanupSecurityRecords, oauth_events)",
       "foreignKeys": {
         "oauth_authorization_server_events_grant_id_fkey": {
           "columns": ["grant_id"],
@@ -93206,7 +93206,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Native-session MCP token issuance audit survives grant or session deletion, rejects ordinary mutation, and is retired after 12 months unless the account has an active preservation hold.",
+      "comment": "Native-session MCP token issuance audit survives grant or session deletion, rejects ordinary mutation, and is retired after 12 months unless the account has an active preservation hold.\nRetention window: 12 months, unless the account has an open legal preservation hold.\nRetention owner: runDataRetentionCleanup, security record cleanup (cleanupSecurityRecords, oauth_native_mints)",
       "foreignKeys": {
         "oauth_native_session_token_mints_user_id_fkey": {
           "columns": ["user_id"],
@@ -94936,7 +94936,7 @@
           "ordinalPosition": 6
         }
       },
-      "comment": "Immutable claim history: one numbered row per acquired admission execution, retained with its replay reservation.",
+      "comment": "Immutable claim history: one numbered row per acquired admission execution, retained with its replay reservation.\nRetention window: Deleted by cascade with its post_admission_reservations row once retention_expires_at passes and no live claim remains: 48 hours from the reservation, or 48 hours 5 minutes after commit for a committed replay.\nRetention owner: runDataRetentionCleanup, contribution admission cleanup (cleanupExpiredContributionAdmissions)",
       "foreignKeys": {
         "post_admission_attempts_reservation_id_fkey": {
           "columns": ["reservation_id"],
@@ -96171,7 +96171,7 @@
           "ordinalPosition": 6
         }
       },
-      "comment": "Append-only audit log of post clearance transitions.",
+      "comment": "Append-only audit log of post clearance transitions.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a legal preservation hold covers the post author account.\nRetention owner: cleanupPartitions (monthly partition retirement), moderation clearance",
       "foreignKeys": {
         "post_clearance_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -97766,7 +97766,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "One open automated attempt per version and source. GlideMQ owns retries, leases, and provider backoff.",
+      "comment": "One open automated attempt per version and source. GlideMQ owns retries, leases, and provider backoff.\nRetention window: Deleted by cascade with its post_moderation_versions row. A superseded version is deleted 90 days by default (post_moderation_retention_days, never below 90) after it is superseded. The current version stays while its post exists.\nRetention owner: runDataRetentionCleanup, post moderation ledger cleanup (cleanupModerationEmbeddingFamilies)",
       "foreignKeys": {
         "post_moderation_attempts_version_id_fkey": {
           "columns": ["version_id"],
@@ -99495,7 +99495,7 @@
           "ordinalPosition": 3
         }
       },
-      "comment": "Append-only revision log for posts. Stores per-field before/after diffs.",
+      "comment": "Append-only revision log for posts. Stores per-field before/after diffs.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire.\nRetention owner: cleanupPartitions (monthly partition retirement), post revisions",
       "foreignKeys": {
         "post_revisions_post_id_fkey": {
           "columns": ["post_id"],
@@ -141357,7 +141357,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Append-only feed setting decisions; current values are the latest row per feed and change type.",
+      "comment": "Append-only feed setting decisions; current values are the latest row per feed and change type.\nRetention window: A change is deleted once a newer change for the same feed and change type is 90 days old. The latest change per feed and change type never expires.\nRetention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), rss_feed_setting_changes pass",
       "foreignKeys": {
         "rss_feed_setting_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -153695,7 +153695,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Append-only revision log for topics. Stores per-field before/after diffs.",
+      "comment": "Append-only revision log for topics. Stores per-field before/after diffs.\nRetention window: 12 calendar months. Only whole monthly partitions past that minimum retire.\nRetention owner: cleanupPartitions (monthly partition retirement), topic revisions",
       "foreignKeys": {
         "topic_revisions_revised_by_id_fkey": {
           "columns": ["revised_by_id"],
@@ -159270,7 +159270,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Durable ledger of deterministic S3 object keys that an export worker may still upload.",
+      "comment": "Durable ledger of deterministic S3 object keys that an export worker may still upload.\nRetention window: 30 days after the owning request completed or failed, once the request has no export artifact and 7 days after the attempt last held an upload lease (the export bucket lifecycle). Range partitions retire only after the same 30-day minimum, when every request in the range is terminal.\nRetention owner: runDataRetentionCleanup, account data request retention (cleanupExpiredUserDataRequestAttempts); operator partition retirement (operatorPartitionDrop)",
       "foreignKeys": {
         "user_data_request_attempts_request_id_fkey": {
           "columns": ["request_id"],
@@ -169425,7 +169425,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Bounded actor-owned exact response replays for topic-import batches; completed and abandoned attempts expire after 48 hours.",
+      "comment": "Bounded actor-owned exact response replays for topic-import batches; completed and abandoned attempts expire after 48 hours.\nRetention window: Completed replays and abandoned pending attempts expire 48 hours after the attempt was last written (retention_expires_at).\nRetention owner: runDataRetentionCleanup, topic import attempt cleanup (cleanupExpiredTopicImportAttempts)",
       "foreignKeys": {
         "user_topic_import_attempts_user_id_fkey": {
           "columns": ["user_id"],
