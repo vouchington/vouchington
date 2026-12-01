@@ -34,10 +34,10 @@ describe('fetchWithPinnedDns', () => {
     })
   })
 
-  it('maps UnsafeUrlError with private IP reason to HttpOperationError(403)', async () => {
+  it('maps UnsafeUrlError with private_address code to HttpOperationError(403)', async () => {
     const { UnsafeUrlError } = await import('ssrf-guard/node')
     mockSafeFetch.mockRejectedValue(
-      new UnsafeUrlError('https://10.0.0.1/', 'IP address is private: 10.0.0.1'),
+      new UnsafeUrlError('https://10.0.0.1/', 'IP address is private: 10.0.0.1', 'private_address'),
     )
     const signal = AbortSignal.timeout(5000)
     const failure = await fetchWithPinnedDns('https://10.0.0.1/', signal, LIMITS).catch(
@@ -47,9 +47,9 @@ describe('fetchWithPinnedDns', () => {
     expect((failure as HttpOperationError).statusCode).toBe(403)
   })
 
-  it('maps UnsafeUrlError with invalid URL reason to HttpOperationError(400)', async () => {
+  it('maps UnsafeUrlError with invalid_url code to HttpOperationError(400)', async () => {
     const { UnsafeUrlError } = await import('ssrf-guard/node')
-    mockSafeFetch.mockRejectedValue(new UnsafeUrlError('not-a-url', 'invalid URL'))
+    mockSafeFetch.mockRejectedValue(new UnsafeUrlError('not-a-url', 'invalid URL', 'invalid_url'))
     const signal = AbortSignal.timeout(5000)
     const failure = await fetchWithPinnedDns('not-a-url', signal, LIMITS).catch(
       (err: unknown) => err,
@@ -58,10 +58,14 @@ describe('fetchWithPinnedDns', () => {
     expect((failure as HttpOperationError).statusCode).toBe(400)
   })
 
-  it('maps UnsafeUrlError with protocol not allowed reason to HttpOperationError(400)', async () => {
+  it('maps UnsafeUrlError with protocol_not_allowed code to HttpOperationError(400)', async () => {
     const { UnsafeUrlError } = await import('ssrf-guard/node')
     mockSafeFetch.mockRejectedValue(
-      new UnsafeUrlError('file:///etc/passwd', 'protocol not allowed: file:'),
+      new UnsafeUrlError(
+        'file:///etc/passwd',
+        'protocol not allowed: file:',
+        'protocol_not_allowed',
+      ),
     )
     const signal = AbortSignal.timeout(5000)
     const failure = await fetchWithPinnedDns('file:///etc/passwd', signal, LIMITS).catch(
@@ -71,10 +75,14 @@ describe('fetchWithPinnedDns', () => {
     expect((failure as HttpOperationError).statusCode).toBe(400)
   })
 
-  it('maps UnsafeUrlError with too-many-redirects reason to HttpOperationError(403)', async () => {
+  it('maps UnsafeUrlError with too_many_redirects code to HttpOperationError(403)', async () => {
     const { UnsafeUrlError } = await import('ssrf-guard/node')
     mockSafeFetch.mockRejectedValue(
-      new UnsafeUrlError('https://example.com/', 'too many redirects (max: 10)'),
+      new UnsafeUrlError(
+        'https://example.com/',
+        'too many redirects (max: 10)',
+        'too_many_redirects',
+      ),
     )
     const signal = AbortSignal.timeout(5000)
     const failure = await fetchWithPinnedDns('https://example.com/', signal, LIMITS).catch(

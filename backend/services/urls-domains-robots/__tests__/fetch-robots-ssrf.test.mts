@@ -4,7 +4,7 @@ import {
 } from '@modules/utils/http'
 import { isNetworkError, isRetryableError } from '@vouchington/http-transport/fetch'
 import { readResponseBody as readResponseBodyFn } from '@modules/utils/http-body'
-import type { validateUrl as validateUrlFn } from 'ssrf-guard/node'
+import type { UnsafeUrlError, validateUrl as validateUrlFn } from 'ssrf-guard/node'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchRobotsTxtOutcome } from '../fetch-retry.mts'
 
@@ -18,6 +18,7 @@ const PUBLIC_ADDRESSES = [{ address: '93.184.216.34', family: 4 as const }]
 class TestUnsafeUrlError extends Error {
   rawUrl: string
   reason: string
+  code: UnsafeUrlError['code'] = undefined
 
   constructor(rawUrl: string, reason: string) {
     super(`Unsafe URL: ${reason} (${rawUrl})`)

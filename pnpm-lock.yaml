@@ -2759,8 +2759,8 @@ importers:
         specifier: ^1.6.9
         version: 1.6.9
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
       undici:
         specifier: ^8.13.1
         version: 8.13.1
@@ -4223,8 +4223,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
     devDependencies:
       '@services/elections-votes':
         specifier: workspace:^
@@ -5126,8 +5126,8 @@ importers:
         specifier: ^1.65.1
         version: 1.65.1
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
     devDependencies:
       vitest:
         specifier: ^5.1.1
@@ -5811,8 +5811,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
       valkyries:
         specifier: ^0.15.0
         version: 0.15.0
@@ -5863,8 +5863,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
     devDependencies:
       undici:
         specifier: ^8.13.1
@@ -5971,8 +5971,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
 
   backend/services/crawlers:
     dependencies:
@@ -6131,8 +6131,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
       valkyries:
         specifier: ^0.15.0
         version: 0.15.0
@@ -9351,8 +9351,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -10775,8 +10775,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
       valkyries:
         specifier: ^0.15.0
         version: 0.15.0
@@ -11082,8 +11082,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -11796,8 +11796,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -12270,8 +12270,8 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -14225,8 +14225,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
     devDependencies:
       '@services/user-referral-program-links':
         specifier: workspace:^
@@ -15665,8 +15665,8 @@ importers:
         specifier: ^0.35.5
         version: 0.35.5(@types/node@26.6.6)
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
     devDependencies:
       '@types/aws-lambda':
         specifier: ^8.10.164
@@ -24361,8 +24361,8 @@ packages:
     resolution: {integrity: sha512-jIQGg5h3q6+OEgsEOkdojWwJjntXEH+a8iC5TFJebC3j5eO7y6NNMC7IvbsrBDBSAsTI+seByT3tJlH9uJ+snQ==}
     hasBin: true
 
-  ssrf-guard@2.1.0:
-    resolution: {integrity: sha512-SFSfWDLWBJcKnxVwWk20EYexKkbwYe1sfMV0kAM/MtIijU5IO6TUqG6YsJPYZ+v56bWNgqlsFsWbg3UIk1C2tQ==}
+  ssrf-guard@2.2.0:
+    resolution: {integrity: sha512-AybU5ZcP+Y6reOM/lQEyIOKWIj301XMRX2tgr9/0ARrDW7Mlr6wIBUS66PXantssHusPM/jrlFrN2XuCGPLFog==}
     engines: {node: '>=24'}
 
   stacktrace-parser@0.1.11:
@@ -30089,7 +30089,7 @@ snapshots:
   '@vouchington/http-transport@0.2.1':
     dependencies:
       '@jongleberry/api-server': 3.1.0
-      ssrf-guard: 2.1.0
+      ssrf-guard: 2.2.0
       undici: 8.13.1
 
   '@vouchington/image-resize@0.2.0(@types/node@26.6.6)':
@@ -33761,7 +33761,7 @@ snapshots:
       '@squawk-cli/linux-x64-musl': 2.74.0
       '@squawk-cli/win32-x64': 2.74.0
 
-  ssrf-guard@2.1.0:
+  ssrf-guard@2.2.0:
     dependencies:
       ipaddr.js: 2.5.0
       undici: 8.13.1

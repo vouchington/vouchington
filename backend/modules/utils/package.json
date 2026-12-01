@@ -41,7 +41,7 @@
     "http-assert": "^1.5.0",
     "http-errors": "^2.0.1",
     "slugify": "^1.6.9",
-    "ssrf-guard": "^2.0.0",
+    "ssrf-guard": "^2.2.0",
     "undici": "^8.13.1",
     "validator": "^13.15.35"
   },
