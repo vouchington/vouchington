@@ -50,12 +50,11 @@ type StructuredDataFieldError = Error & { code: string; field?: string; status: 
 function structuredDataSchemaError(errors: typeof ajv.errors): StructuredDataFieldError {
   const err = errors?.[0]
   if (!err) return createCodedError(422, 'structured_data is invalid', STRUCTURED_DATA_INVALID)
-  const path = err.instancePath.split('/').filter(Boolean)
+  const segments = err.instancePath.split('/').filter(Boolean)
   const params = err.params as { missingProperty?: string; additionalProperty?: string }
   const extra = params.missingProperty ?? params.additionalProperty
-  if (extra) path.push(extra)
-  const field = path.join('.')
-  const parent = err.instancePath.split('/').filter(Boolean).join('.')
+  const parent = segments.join('.')
+  const field = extra ? [...segments, extra].join('.') : parent
   const message = `${parent ? `structured_data.${parent}` : 'structured_data'} ${err.message ?? 'is invalid'}`
   const error = createCodedError(
     422,
