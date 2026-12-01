@@ -113,3 +113,19 @@ export async function insertTopicRecommendationForRetention(postId: string): Pro
     INSERT INTO post_topic_recommendations (post_id, topic_title, topic_slug)
     VALUES (${postId}, ${`Retention ${postId}`}, ${`retention-${postId}`})`)
 }
+
+export async function insertTrustedFlaggerChangeAt(
+  flaggerId: string,
+  changedById: string,
+  previousChangeId: string | null,
+  changeType: 'suspended' | 'reinstated' | 'revoked',
+  at: Date,
+): Promise<string> {
+  const id = uuidv7({ msecs: at.getTime() })
+  await write(sql`/* insertTrustedFlaggerChangeAt */
+    INSERT INTO copyright_trusted_flagger_changes (
+      id, copyright_trusted_flagger_id, previous_copyright_trusted_flagger_change_id,
+      change_type, changed_by_id, reason
+    ) VALUES (${id}, ${flaggerId}, ${previousChangeId}, ${changeType}, ${changedById}, 'Retention fixture')`)
+  return id
+}

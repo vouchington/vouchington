@@ -94,5 +94,51 @@ export async function mutatePage(
       )
       return result.rowCount ?? 0
     }
+    case 'copyright_trusted_flagger_changes': {
+      const result = await query(
+        `/* deleteOldTrustedFlaggerHistoryPage */
+         WITH RECURSIVE eligible AS (
+           SELECT old.id, old.copyright_trusted_flagger_id,
+             old.previous_copyright_trusted_flagger_change_id
+           FROM copyright_trusted_flagger_changes AS old
+           JOIN copyright_trusted_flaggers AS flagger
+             ON flagger.id = old.copyright_trusted_flagger_id
+           JOIN copyright_trusted_flagger_changes AS successor
+             ON successor.copyright_trusted_flagger_id = old.copyright_trusted_flagger_id
+            AND successor.previous_copyright_trusted_flagger_change_id = old.id
+           WHERE old.id = ANY($1::uuid[])
+             AND successor.id < $2::uuid
+             AND NOT EXISTS (
+               SELECT 1 FROM user_legal_preservation_holds AS preservation_hold
+               WHERE preservation_hold.account_user_id = flagger.user_id
+                 AND preservation_hold.released_at IS NULL
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM copyright_trusted_flagger_changes AS chain_row
+               JOIN user_legal_preservation_holds AS preservation_hold
+                 ON preservation_hold.account_user_id = chain_row.changed_by_id
+                AND preservation_hold.released_at IS NULL
+               WHERE chain_row.copyright_trusted_flagger_id = old.copyright_trusted_flagger_id
+             )
+         ),
+         deletable_prefix AS (
+           SELECT id, copyright_trusted_flagger_id
+           FROM eligible
+           WHERE previous_copyright_trusted_flagger_change_id IS NULL
+           UNION ALL
+           SELECT next_row.id, next_row.copyright_trusted_flagger_id
+           FROM eligible AS next_row
+           JOIN deletable_prefix AS prior
+             ON prior.copyright_trusted_flagger_id = next_row.copyright_trusted_flagger_id
+            AND next_row.previous_copyright_trusted_flagger_change_id = prior.id
+         )
+         DELETE FROM copyright_trusted_flagger_changes AS target
+         USING deletable_prefix
+         WHERE target.id = deletable_prefix.id
+           AND target.id = ANY($1::uuid[])`,
+        [ids, getMinUuidv7ForDate(cutoff)],
+      )
+      return result.rowCount ?? 0
+    }
   }
 }

@@ -3,6 +3,7 @@ import { getMinUuidv7ForDate } from '@modules/utils'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
+import { getCopyrightTrustedFlaggerChangeRetentionDays } from './config.mts'
 import {
   HISTORY_KINDS,
   hasMonotonicEligibility,
@@ -81,6 +82,10 @@ function cutoffFor(kind: HistoryKind, now: Date): Date {
     followed_user_import_requests: now,
     pending_user_import_requests: getRetentionCutoffDate(180, now),
     community_agent_prompt_revisions: now,
+    copyright_trusted_flagger_changes: getRetentionCutoffDate(
+      getCopyrightTrustedFlaggerChangeRetentionDays(),
+      now,
+    ),
   } satisfies Record<HistoryKind, Date>
   return cutoffs[kind]
 }
@@ -165,7 +170,7 @@ async function cleanupHistoryPage(
   const hasMore = residual.length > 0 || rows.length > forwardBudget
   let changed = 0
   if (pageIds.length > 0) {
-    // This transaction-local flag is accepted only by the four named immutable history
+    // This transaction-local flag is accepted only by the five named immutable history
     // tables; updates and all other tables still reject mutation.
     await transaction(
       `/* enableHistoryRetentionDelete */ SELECT set_config('app.history_retention_cleanup', 'on', true)`,

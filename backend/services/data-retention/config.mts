@@ -1,35 +1,12 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
-export type DataRetentionConfig = {
-  batch_size: number
-  ai_usage_raw_retention_days: number
-  ai_rerun_retention_days: number
-  classifier_retention_days: number
-  post_moderation_retention_days: number
-  community_moderator_scan_page_size: number
-  community_purge_batch_size: number
-  topic_import_attempt_batch_size: number
-  vote_integrity_detail_days: number
-  max_batches_per_run: number
-  partition_status_probe_limit: number
-  identity_attempt_retention_months: number
-  deletion_proof_retention_months: number
-  released_hold_retention_months: number
-  moderation_batch_size: number
-  moderation_max_batches_per_run: number
-  ses_bounce_retention_days: number
-  ai_retention_page_size: number
-  ai_retention_max_pages_per_run: number
-  copyright_form_screening_attempt_days: number
-  copyright_action_attempt_days: number
-  copyright_delivery_attempt_days: number
-  copyright_guest_capability_days: number
-  copyright_unlinked_email_intake_days: number
-  copyright_email_thread_reply_days: number
-  copyright_ai_run_days: number
-  config_history_retained_revisions_per_key: number
-  agent_prompt_history_retained_revisions_per_community: number
-}
+
+/** DSA Art. 15/22/24 trusted-flagger history retention bounds in days. */
+export const COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS = {
+  minimum: 366,
+  default: 1_095,
+  maximum: 3_650,
+} as const
 
 /** The per-cleanup limits one retention run applies. Every cleanup in the run takes both. */
 export type DataRetentionLimits = {
@@ -39,7 +16,7 @@ export type DataRetentionLimits = {
 
 const DATA_RETENTION_CONFIG_KEY = 'data-retention-config'
 
-export const DEFAULT_DATA_RETENTION_CONFIG: DataRetentionConfig = {
+export const DEFAULT_DATA_RETENTION_CONFIG = {
   batch_size: 500,
   ai_usage_raw_retention_days: 180,
   ai_rerun_retention_days: 90,
@@ -66,8 +43,14 @@ export const DEFAULT_DATA_RETENTION_CONFIG: DataRetentionConfig = {
   copyright_unlinked_email_intake_days: 90,
   copyright_email_thread_reply_days: 180,
   copyright_ai_run_days: 90,
+  copyright_trusted_flagger_change_retention_days:
+    COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.default,
   config_history_retained_revisions_per_key: 50,
   agent_prompt_history_retained_revisions_per_community: 200,
+}
+
+export type DataRetentionConfig = {
+  [K in keyof typeof DEFAULT_DATA_RETENTION_CONFIG]: number
 }
 
 export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
@@ -97,6 +80,8 @@ export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   copyright_unlinked_email_intake_days: 3_650,
   copyright_email_thread_reply_days: 3_650,
   copyright_ai_run_days: 3_650,
+  copyright_trusted_flagger_change_retention_days:
+    COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.maximum,
   config_history_retained_revisions_per_key: 500,
   agent_prompt_history_retained_revisions_per_community: 2_000,
 }
@@ -130,6 +115,7 @@ export const dataRetentionConfig = new DynamicConfig({
     copyright_unlinked_email_intake_days: 'number',
     copyright_email_thread_reply_days: 'number',
     copyright_ai_run_days: 'number',
+    copyright_trusted_flagger_change_retention_days: 'number',
     config_history_retained_revisions_per_key: 'number',
     agent_prompt_history_retained_revisions_per_community: 'number',
   },
@@ -197,4 +183,11 @@ export function getAIRetentionPageLimits(): DataRetentionLimits {
 
 export function getAiUsageRawRetentionDays(): number {
   return Math.max(180, readDataRetentionField('ai_usage_raw_retention_days'))
+}
+
+export function getCopyrightTrustedFlaggerChangeRetentionDays(): number {
+  return Math.max(
+    COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.minimum,
+    readDataRetentionField('copyright_trusted_flagger_change_retention_days'),
+  )
 }

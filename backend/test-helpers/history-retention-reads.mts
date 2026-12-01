@@ -90,6 +90,10 @@ export async function readRemainingHistoryIds(kind: HistoryKind, ids: string[]):
       result = await write<{ id: string }>(sql`/* readRemainingImportHistoryIds */
         SELECT id FROM user_import_requests WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
       break
+    case 'copyright_trusted_flagger_changes':
+      result = await write<{ id: string }>(sql`/* readRemainingTrustedFlaggerHistoryIds */
+        SELECT id FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
+      break
   }
   return result.rows.map(row => row.id)
 }
@@ -127,6 +131,16 @@ export async function attemptFlaggedConfigHistoryUpdate(id: string): Promise<voi
   await query.commit()
 }
 
+export async function attemptDirectTrustedFlaggerHistoryDelete(id: string): Promise<void> {
+  await write(sql`/* attemptDirectTrustedFlaggerHistoryDelete */
+    DELETE FROM copyright_trusted_flagger_changes WHERE id = ${id}`)
+}
+
+export async function attemptDirectTrustedFlaggerHistoryUpdate(id: string): Promise<void> {
+  await write(sql`/* attemptDirectTrustedFlaggerHistoryUpdate */
+    UPDATE copyright_trusted_flagger_changes SET reason = 'Mutated reason' WHERE id = ${id}`)
+}
+
 /** Remove only a test's synthetic rows, including immutable histories. */
 export async function cleanupHistoryFixtureIds(kind: HistoryKind, ids: string[]): Promise<void> {
   if (ids.length === 0) return
@@ -159,6 +173,11 @@ export async function cleanupHistoryFixtureIds(kind: HistoryKind, ids: string[])
     case 'pending_user_import_requests':
       await query(
         sql`/* cleanTestImportHistory */ DELETE FROM user_import_requests WHERE id = ANY(${ids}::uuid[])`,
+      )
+      break
+    case 'copyright_trusted_flagger_changes':
+      await query(
+        sql`/* cleanTestTrustedFlaggerHistory */ DELETE FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[])`,
       )
       break
   }
