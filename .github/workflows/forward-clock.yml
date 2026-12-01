@@ -22,7 +22,6 @@ permissions:
 
 env:
   NODE_ENV: test
-  LINGUA_RS_SKIP_DOWNLOAD: '1'
 
 jobs:
   prep:

@@ -11,8 +11,17 @@ set -euo pipefail
 : "${POSTGRES_IMAGE:?}"
 container=voucha-forward-clock-postgres
 
+# libfaketime's wrappers around epoll_wait and the sleep calls swallow the signal behind
+# statement_timeout, lock_timeout and deadlock_timeout once the offset is non-zero, so a
+# waiting backend is never cancelled. This shim is preloaded first and passes those calls to the
+# kernel; it uses only raw syscalls, so a build on the runner runs against the image's glibc.
+shim_dir="$(mktemp -d)"
+gcc -shared -fPIC -O2 -Wall -Werror -o "$shim_dir/raw-waits.so" \
+  "$(dirname "${BASH_SOURCE[0]}")/forward-clock-raw-waits.c"
+
 timeout --kill-after=2s 90s docker pull "$POSTGRES_IMAGE"
 docker run --pull=never -d --name "$container" -p 127.0.0.1::5432 --tmpfs /var/lib/postgresql:rw,size=1g \
+  -v "$shim_dir/raw-waits.so:/opt/forward-clock/raw-waits.so:ro" \
   -e POSTGRES_USER=postgres -e POSTGRES_DB=postgres -e POSTGRES_HOST_AUTH_METHOD=trust \
   -e FAKETIME="+${OFFSET_DAYS}d" \
   --entrypoint bash "$POSTGRES_IMAGE" -c '
@@ -20,7 +29,7 @@ docker run --pull=never -d --name "$container" -p 127.0.0.1::5432 --tmpfs /var/l
     apt-get install -y -qq --no-install-recommends libfaketime >/dev/null
     lib="$(dpkg -L libfaketime | grep "/libfaketime.so.1$" | head -n 1)"
     chown postgres:postgres /var/lib/postgresql
-    exec gosu postgres env LD_PRELOAD="$lib" FAKETIME_DONT_FAKE_MONOTONIC=1 \
+    exec gosu postgres env LD_PRELOAD="/opt/forward-clock/raw-waits.so:$lib" FAKETIME_DONT_FAKE_MONOTONIC=1 \
       docker-entrypoint.sh postgres -c max_connections=300 \
         -c log_min_messages=error -c autovacuum_naptime=1s -c autovacuum_analyze_threshold=0 \
         -c autovacuum_analyze_scale_factor=0 -c log_lock_waits=on -c log_min_error_statement=error \
@@ -51,5 +60,12 @@ server_epoch="$(docker exec "$container" psql -U postgres -At --no-psqlrc -c 'SE
 runner_epoch="$(date -u +%s)"
 if [ $((server_epoch - runner_epoch)) -lt $((OFFSET_DAYS * 86400 - 3600)) ]; then
   echo "::error::PostgreSQL clock is not ${OFFSET_DAYS} days ahead of the runner (server ${server_epoch}, runner ${runner_epoch})"
+  exit 1
+fi
+
+# Fails the job when a statement timeout does not fire, which is how the shifted clock broke every
+# lock-wait test. pg_sleep(8) must be cancelled by a 1s timeout instead of running to its end.
+if docker exec "$container" psql -U postgres --no-psqlrc -c "SET statement_timeout = 1000" -c "SELECT pg_sleep(8)" >/dev/null 2>&1; then
+  echo "::error::PostgreSQL statement_timeout did not cancel a statement under the shifted clock"
   exit 1
 fi

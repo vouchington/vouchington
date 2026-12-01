@@ -20,7 +20,9 @@ export FAKETIME_DONT_FAKE_MONOTONIC=1
 # The migration runs under the shifted clock too: monthly partitions cover the months around the
 # migration time, so a database migrated at the real date has none for the shifted one.
 if [ "$JOB" != test-backend-modules ]; then
-  (cd backend && node data-stores/psql/migrate.mts)
+  # The same preparation as prepare-postgres.yml, minus its checks and dump.
+  (cd backend && ENVIRONMENT=staging node data-stores/psql/migrate.mts)
+  node backend/test-helpers/prepare-ai-usage-date-partitions.mts
   # The regular run restores a dump and analyzes it; a freshly migrated schema has no statistics.
   docker exec voucha-forward-clock-postgres psql -U postgres --no-psqlrc --set=ON_ERROR_STOP=1 --command=ANALYZE
 fi
@@ -39,6 +41,4 @@ fi
 
 # Date.now() reads the shifted CLOCK_REALTIME; the monotonic clock stays real so timers and
 # timeouts keep their real duration. The preload is exported above, before the migration.
-# Names the cause in the log when the native language-detection addon does not load.
-(cd backend && node -e "import('lingua-rs').catch(error => console.error('lingua-rs failed to load:', error))")
 pnpm exec ./ci/with-node-test-options vitest run "${project_args[@]}" "${shard_args[@]+"${shard_args[@]}"}"
