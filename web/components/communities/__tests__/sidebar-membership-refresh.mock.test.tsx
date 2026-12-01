@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import JoinButton from '../join-button'
 import { CommunitiesSidebarGroup } from '../communities-sidebar-group'
+import { searchMyCommunities } from '@/lib/api/client/communities'
 import { SidebarContent, SidebarProvider } from '@/components/ui/sidebar'
 import {
   makeCommunitiesSearchResponse,
@@ -118,5 +119,41 @@ describe('My Communities rail after Join and Leave', () => {
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: /QA Club/i })).not.toBeInTheDocument()
     })
+  })
+
+  it('keeps the Leave refetch result when a slower mount fetch resolves after it', async () => {
+    server.joined = true
+    let resolveMount!: (value: CommunitiesSearchResponseBody) => void
+    vi.mocked(searchMyCommunities).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveMount = resolve
+        }),
+    )
+    renderRailAndButton({
+      __entity_type: 'community_member',
+      id: 'member-1',
+      community_id: 'community-qa',
+      user_id: 'user-1',
+      role: 'member',
+      created_at: '2024-01-01T00:00:00.000Z',
+      updated_at: '2024-01-01T00:00:00.000Z',
+      removed_at: null,
+      approved_by_id: null,
+      removed_by_id: null,
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /^leave$/i }))
+    await screen.findByRole('button', { name: /^join$/i })
+
+    await act(async () => {
+      resolveMount(
+        makeCommunitiesSearchResponse({
+          communities: [makeCommunity({ id: 'community-qa', name: 'QA Club', slug: 'qa-club' })],
+          communityMetrics: {},
+        }),
+      )
+    })
+    expect(screen.queryByRole('link', { name: /QA Club/i })).not.toBeInTheDocument()
   })
 })

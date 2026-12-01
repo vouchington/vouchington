@@ -1,7 +1,7 @@
 /* oxlint-disable no-mistakes/playwright-literals -- Bookmarks items derived from COMMUNITIES_INTENT config; data-pw values are literal strings in the config. */
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -35,12 +35,14 @@ export function CommunitiesSidebarGroup() {
   const t = useTranslations()
   const pathname = usePathname()
   const [myCommunities, setMyCommunities] = useState<Community[]>([])
+  const latestRequest = useRef(0)
 
   useEffect(() => {
     let cancelled = false
+    const request = ++latestRequest.current
     fetchMyCommunities()
       .then(communities => {
-        if (!cancelled) {
+        if (!cancelled && request === latestRequest.current) {
           const fetchedIds = new Set(communities.map(c => c.id))
           setMyCommunities(prev => {
             const prepended = prev.filter(c => !fetchedIds.has(c.id))
@@ -56,12 +58,11 @@ export function CommunitiesSidebarGroup() {
 
   useEffect(() => {
     let cancelled = false
-    let latestRequest = 0
     function handleMembershipChanged() {
-      const request = ++latestRequest
+      const request = ++latestRequest.current
       fetchMyCommunities()
         .then(communities => {
-          if (!cancelled && request === latestRequest) setMyCommunities(communities)
+          if (!cancelled && request === latestRequest.current) setMyCommunities(communities)
         })
         .catch(Sentry.captureException)
     }
