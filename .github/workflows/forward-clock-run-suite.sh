@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Runs one suite shard with the process clock shifted OFFSET_DAYS ahead through libfaketime. The
+# database server and the migration run before the shift is exported, so only the tests see it.
+# There is no --bail: the run exists to list every test that breaks, not the first three.
+: "${JOB:?}"
+: "${OFFSET_DAYS:?}"
+: "${CI_SHARD:?}"
+
+sudo apt-get update -qq
+sudo apt-get install -y -qq --no-install-recommends faketime
+faketime_lib="$(dpkg -L faketime | grep '/libfaketime.so.1$' | head -n 1)"
+test -n "$faketime_lib"
+
+if [ "$JOB" != test-backend-modules ]; then
+  (cd backend && node data-stores/psql/migrate.mts)
+fi
+
+read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB")"
+shard_args=()
+if [ "$CI_SHARD" != 1/1 ]; then shard_args=(--shard "$CI_SHARD"); fi
+
+export VITEST_CI_REPORTERS=run
+if [ "$JOB" = test-backend-unit ]; then
+  # Same worker split the regular backend-unit run uses.
+  export VITEST_BACKEND_MAX_WORKERS=3
+  export VITEST_AI_USAGE_DDL_MAX_WORKERS=1
+  unset VITEST_MAX_WORKERS
+fi
+
+# Date.now() in the test process reads the shifted CLOCK_REALTIME; the monotonic clock stays real
+# so timers and timeouts keep their real duration.
+export LD_PRELOAD="$faketime_lib"
+export FAKETIME="+${OFFSET_DAYS}d"
+export FAKETIME_DONT_FAKE_MONOTONIC=1
+pnpm exec ./ci/with-node-test-options vitest run "${project_args[@]}" "${shard_args[@]+"${shard_args[@]}"}"

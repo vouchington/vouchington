@@ -173,6 +173,16 @@ job sends it under a carryforward flag without gating. Each concurrency group st
 literal area prefix and cancels only superseded pull-request runs, and
 [`nightly.yml`](../../.github/workflows/nightly.yml) calls every area daily.
 
+[`forward-clock.yml`](../../.github/workflows/forward-clock.yml) runs weekly, never on a pull request or
+in the merge queue, to find test time bombs before they go off: a test that pins a fake clock to a fixed
+date but compares against the real clock passes until that date and then fails every PR at once (#6934).
+It runs the web-api, backend-modules and backend-unit suites with the test process clock (libfaketime)
+and the PostgreSQL clock (libfaketime inside the server container) shifted 60 and 90 days ahead, so a
+fixed expiry, a TTL or a token compared with `now()` fails in the run. Valkey keeps the real clock. A
+failure opens or updates one tracking issue listing the failing tests, and a clean run closes it. Fix a
+finding by deriving dates from the controlled clock or using relative expiries, never by moving the
+pinned date forward.
+
 Repository policy ratchets need the comparison commit's tree even in a shallow checkout. Pull
 requests and merge groups use the event base, while manual and scheduled runs compare the previous
 commit. An unavailable base blocks validation; it must not silently substitute the current tree.

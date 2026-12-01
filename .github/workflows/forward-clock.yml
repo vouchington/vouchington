@@ -1,0 +1,176 @@
+name: Forward-clock tests
+
+# Finds test time bombs before they go off. A test that pins a fake clock to a fixed date but
+# compares against the real clock (an expiry, a TTL, a token, a fixture date) passes today and
+# breaks every PR on one known future day (2026-11-30, #6934). This run executes the backend and
+# web-api suites with the process clock and the PostgreSQL clock shifted 60 and 90 days ahead, so
+# the next one is found weeks early. It runs on a schedule only: never on a pull request or in the
+# merge queue, so a finding warns without blocking a merge. A failure opens or updates one
+# tracking issue listing the failing tests. See docs/development/ci.md.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: forward-clock
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_ENV: test
+  LINGUA_RS_SKIP_DOWNLOAD: '1'
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
+        timeout-minutes: 5
+        with:
+          deadline-seconds: '270'
+      - name: Resolve backend-unit shard total
+        timeout-minutes: 2
+        id: shard-total
+        run: node ci/vitest/shard-total.mts test-backend-unit
+      - name: Build the forward-clock matrix
+        timeout-minutes: 2
+        id: matrix
+        env:
+          SHARD_TOTAL: ${{ steps.shard-total.outputs.shard-total }}
+        run: node ci/forward-clock.mts matrix "$SHARD_TOTAL"
+
+  suites:
+    needs: [prep]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prep.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        id: checkout-2
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        if: steps.checkout-2.outcome != 'success'
+        timeout-minutes: 1
+      - uses: ./.github/actions/setup-backend
+        timeout-minutes: 6
+      - name: Start clock-shifted PostgreSQL
+        if: ${{ matrix.job != 'test-backend-modules' }}
+        timeout-minutes: 5
+        env:
+          OFFSET_DAYS: ${{ matrix.offset_days }}
+          POSTGRES_IMAGE: ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+        run: source "$GITHUB_WORKSPACE/.github/workflows/forward-clock-start-postgres.sh"
+      - uses: ./.github/actions/start-valkey
+        if: ${{ matrix.job != 'test-backend-modules' }}
+        timeout-minutes: 2
+      - name: Run ${{ matrix.name }}
+        env:
+          JOB: ${{ matrix.job }}
+          OFFSET_DAYS: ${{ matrix.offset_days }}
+          CI_SHARD: ${{ matrix.shard }}
+          CI_PROJECT: ${{ matrix.suite }}
+          GIT_COMMIT: ${{ github.sha }}
+          IMAGE_ORIGIN: http://127.0.0.1:3100
+          VITEST_MAX_WORKERS: '3'
+          VITEST_JUNIT_OUTPUT_FILE: ${{ matrix.name }}.junit.xml
+        run: source "$GITHUB_WORKSPACE/.github/workflows/forward-clock-run-suite.sh"
+        timeout-minutes: 20
+      - name: Upload ${{ matrix.name }} JUnit report
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: forward-clock-junit-${{ matrix.name }}
+          path: ${{ matrix.name }}.junit.xml
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: failure()
+        uses: ./.github/actions/valkey-logs
+        timeout-minutes: 1
+
+  # Runs whatever the suites did, so a clean run closes the tracking issue a failing one opened.
+  report:
+    needs: [prep, suites]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
+        timeout-minutes: 5
+        with:
+          deadline-seconds: '270'
+          install-scripts: 'false'
+      # A suites job that never started leaves no report; the report script then files the issue
+      # from the job result alone.
+      - name: Download JUnit reports
+        continue-on-error: true
+        uses: ./.github/actions/download-artifact
+        timeout-minutes: 3
+        with:
+          pattern: forward-clock-junit-*
+          path: ${{ runner.temp }}/forward-clock-reports
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+      - name: Open, update or close the tracking issue
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORTS_ROOT: ${{ runner.temp }}/forward-clock-reports
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+        run: node ci/forward-clock-report.mts

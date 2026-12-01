@@ -3131,6 +3131,10 @@
       # GitHub-hosted successes in #2260.
       - job: '.github/workflows/tests-backend-modules.yml#backend-modules'
         maxMinutes: 25
+      # Scheduled forward-clock shards migrate a clock-shifted database and install libfaketime
+      # before a 20m Vitest step; there is no --bail, so a failing run lists every broken test.
+      - job: '.github/workflows/forward-clock.yml#suites'
+        maxMinutes: 25
       # Each shard restores the prepared database and initializes backend before its Vitest watchdog.
       # Reporting and full LCOV persistence include a bounded upload retry within the whole-job cap.
       - job: '.github/workflows/tests-backend-unit.yml#backend-tests'
@@ -3333,6 +3337,7 @@
           prepare-postgres,
           seed-explain,
         ]
+      .github/workflows/forward-clock.yml: [prep, report, suites]
       .github/workflows/ghcr-cleanup.yml: [cleanup]
       .github/workflows/gitleaks.yml: [gitleaks, gitleaks-scan]
       .github/workflows/initialize-smoke-test.yml: [initialize-smoke-test]
@@ -3616,6 +3621,8 @@
         { pending: coalesce-latest, cancellation: retain-running, scope: [event] }
       .github/workflows/docs-publish.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [run] }
+      .github/workflows/forward-clock.yml:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/ghcr-cleanup.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/gitleaks.yml:
