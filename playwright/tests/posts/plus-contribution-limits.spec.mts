@@ -66,7 +66,7 @@ test.describe('Plus member contribution limits', () => {
     const createPostResponse = page.waitForResponse(
       response =>
         response.request().method() === 'POST' &&
-        new URL(response.url()).pathname === '/api/v1/posts',
+        new URL(response.url()).pathname === `/api/v1/communities/${communitySlug}/posts`,
     )
     await submitButton.click()
     expect((await createPostResponse).status()).toBe(201)
