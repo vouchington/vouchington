@@ -3,11 +3,19 @@ import { randomUUID } from 'node:crypto'
 import {
   getUserPrivateByAnyCached,
   getUserPublicByAnyCached,
+  getUserPublicByAnyCachedBatch,
   getTopicByAnyCached,
   getTopicByAnyWithRedirectCached,
 } from './get.mts'
 import { caches } from '@services/entity-cache/caches'
-import { createTestUser, softDeleteUser, WEB_PROVENANCE } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  enableQueryCapture,
+  stopTestQueryCapture,
+  WEB_PROVENANCE,
+} from '@voucha/test-helpers'
+import { deleteUser } from '@services/users/delete'
+import { getUserMetricsByAnyCached } from './metrics.mts'
 import { createTopic } from '@services/topics/create'
 import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/merge-topics'
 import { getPrivateUserByAny, getPublicUserByAny } from '@services/users/get'
@@ -75,16 +83,45 @@ describe('get', () => {
     expect(result).toBeNull()
   })
 
-  it('fails closed when a cached private or public user was deleted', async () => {
-    const user = await createTestUser({ administrator: true })
+  it('stops resolving a deleted user through every cached user getter right after deletion', async () => {
+    const user = await createTestUser()
     const username = user.username!
-    expect(await getUserPrivateByAnyCached(user.id)).not.toBeNull()
-    expect(await getUserPublicByAnyCached(username)).not.toBeNull()
+    await getUserPrivateByAnyCached(user.id)
+    await getUserPrivateByAnyCached(username)
+    await getUserPublicByAnyCached(user.id)
+    await getUserPublicByAnyCached(username)
+    await getUserPublicByAnyCachedBatch([user.id, username])
+    await getUserMetricsByAnyCached(user.id)
+    await getUserMetricsByAnyCached(username)
 
-    await softDeleteUser(user.id)
+    await deleteUser(user, user)
 
     expect(await getUserPrivateByAnyCached(user.id)).toBeNull()
+    expect(await getUserPrivateByAnyCached(username)).toBeNull()
+    expect(await getUserPublicByAnyCached(user.id)).toBeNull()
     expect(await getUserPublicByAnyCached(username)).toBeNull()
+    expect(await getUserPublicByAnyCachedBatch([user.id, username])).toEqual([null, null])
+    await expect(getUserMetricsByAnyCached(user.id)).rejects.toMatchObject({ status: 404 })
+    expect(await getUserMetricsByAnyCached(username)).toBeNull()
+  })
+
+  it('serves a cached user hit without running a query', async () => {
+    const user = await createTestUser()
+    await getUserPrivateByAnyCached(user.id)
+    await getUserPublicByAnyCached(user.id)
+    await getUserPublicByAnyCachedBatch([user.id])
+
+    enableQueryCapture()
+    let queries: ReturnType<typeof stopTestQueryCapture>
+    try {
+      await getUserPrivateByAnyCached(user.id)
+      await getUserPublicByAnyCached(user.id)
+      await getUserPublicByAnyCachedBatch([user.id])
+    } finally {
+      queries = stopTestQueryCapture()
+    }
+
+    expect(queries).toEqual([])
   })
 
   it('getTopicByAnyCached returns cached topic by slug', async () => {

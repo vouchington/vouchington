@@ -23,27 +23,20 @@ import { getUrlByAnyCached } from '@services/urls/get'
 import { getUrlHostnameByAny } from '@services/urls-hostnames/get'
 import { getUrlHostnamesByAnyBatch } from '@services/urls-hostnames/get-batch'
 import { caches } from '@services/entity-cache/caches'
-import { write } from '@data-stores/psql'
 
-const getUserPrivateByAnyFromCache = caches.users_private.cacheGetByAny(getPrivateUserByAny)
-// Anonymous reads use the cached public snapshot without a live deletion recheck.
-export const getUserPublicByAnyFromCache = caches.users_public.cacheGetByAny(getPublicUserByAny)
-const getUserPublicByAnyBatchFromCache =
-  caches.users_public.cacheGetByAnyBatch(getPublicUsersByAnyBatch)
+// deleteUser clears these entries after its commit, so a hit needs no live deletion recheck.
+// A miss fills from the primary: a lagging replica would otherwise re-cache the deleted user
+// right after the invalidation and serve it until the TTL.
+export const getUserPrivateByAnyCached = caches.users_private.cacheGetByAny(identifier =>
+  getPrivateUserByAny(identifier, { readOnly: false }),
+)
+export const getUserPublicByAnyCached = caches.users_public.cacheGetByAny(identifier =>
+  getPublicUserByAny(identifier, { readOnly: false }),
+)
+export const getUserPublicByAnyCachedBatch = caches.users_public.cacheGetByAnyBatch(identifiers =>
+  getPublicUsersByAnyBatch(identifiers, { readOnly: false }),
+)
 
-export async function getUserPrivateByAnyCached(identifier: string) {
-  return returnActiveCachedUser(await getUserPrivateByAnyFromCache(identifier))
-}
-
-export async function getUserPublicByAnyCached(identifier: string) {
-  return returnActiveCachedUser(await getUserPublicByAnyFromCache(identifier))
-}
-
-export async function getUserPublicByAnyCachedBatch(identifiers: string[]) {
-  const users = await getUserPublicByAnyBatchFromCache(identifiers)
-  const activeIds = await getActiveUserIds(users.flatMap(user => (user ? [user.id] : [])))
-  return users.map(user => (user && activeIds.has(user.id) ? user : null))
-}
 export { getTopicByAnyCached, getTopicByAnyCachedBatch } from '@services/topics/get-cached'
 export const getTopicByAnyWithRedirectCached =
   caches.topics_with_redirect.cacheGetByAny(getTopicByAnyWithRedirect)
@@ -78,23 +71,3 @@ export const getPostElectionByIdCachedBatch =
   caches.post_elections.cacheGetByAnyBatch(getPostElectionsByIdBatch)
 export const getRssFeedItemElectionByIdCachedBatch =
   caches.rss_feed_item_elections.cacheGetByAnyBatch(getRssFeedItemElectionsByIdBatch)
-
-async function returnActiveCachedUser<T extends { id: string }>(user: T | null): Promise<T | null> {
-  if (!user) return null
-  const activeIds = await getActiveUserIds([user.id])
-  return activeIds.has(user.id) ? user : null
-}
-
-async function getActiveUserIds(userIds: string[]): Promise<Set<string>> {
-  const uniqueUserIds = [...new Set(userIds)]
-  if (uniqueUserIds.length === 0) return new Set()
-  const { rows } = await write(
-    `/* getActiveUserIdsForEntityCache */
-      SELECT id
-      FROM users
-      WHERE id = ANY($1::uuid[])
-        AND deleted_at IS NULL`,
-    [uniqueUserIds],
-  )
-  return new Set(rows.map(row => row.id as string))
-}

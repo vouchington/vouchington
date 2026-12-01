@@ -128,7 +128,7 @@ export async function deleteUser(
 
   await settleUserDeletionOperations(
     [
-      invalidate.users(deletion.target.id, deletion.target.username),
+      invalidate.usersWithMetrics(deletion.target.id, deletion.target.username),
       attemptImmediateUserDeletionCacheEviction(deletion.request.id, deletion.target),
     ],
     'User deletion follow-ups failed',
