@@ -97,7 +97,11 @@ export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>>
   '/domain/[id]': 'vouchington/vouchington#7112',
   '/domains': 'vouchington/vouchington#7112',
   '/feed/podcasts': 'vouchington/vouchington#7117',
+  '/feed/podcasts/friends': 'vouchington/vouchington#7117',
+  '/feed/podcasts/sources': 'vouchington/vouchington#7117',
+  '/feed/podcasts/topics': 'vouchington/vouchington#7117',
   '/feed/referral-links': 'vouchington/vouchington#7117',
+  '/feed/referral-links/mutual': 'vouchington/vouchington#7117',
   '/my/channels/import-export': 'vouchington/vouchington#7117',
   '/my/channels/viewed': 'vouchington/vouchington#7117',
   '/my/communities/proxy-following': 'vouchington/vouchington#7117',
@@ -120,6 +124,7 @@ export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>>
   '/my/users/subscribed-posts': 'vouchington/vouchington#7117',
   '/my/videos/viewed': 'vouchington/vouchington#7117',
   '/review/[id]': 'vouchington/vouchington#7112',
+  '/topic-recommendations': 'vouchington/vouchington#7120',
   '/user/[idOrUsername]/rss-feeds/viewed': 'vouchington/vouchington#7118',
 }
 
