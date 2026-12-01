@@ -50,7 +50,8 @@ describe('bookmark routes - url and hostname identifiers', () => {
     }, hostname)
     const byId = await request.get(`/api/v1/bookmarks/url/${id}`).expect(200)
 
-    expect(lookups).toHaveLength(1)
+    // One URL statement and one hostname visibility statement.
+    expect(lookups).toHaveLength(2)
     expect(byId.body.bookmarks.save).toBe(true)
   })
 

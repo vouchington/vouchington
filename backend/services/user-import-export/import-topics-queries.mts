@@ -31,12 +31,12 @@ export function prepareTopicInput(rawName: string, index: number): PreparedTopic
   return { index, rawName, name, slug }
 }
 
-/** Topic import uses the shared reference resolver, including merges and aliases. */
+/** Topic import resolves the slug each name derives to through the shared resolver, including merges and aliases. */
 export async function findTopicsBySlugOrName(
   inputs: PreparedTopicInput[],
 ): Promise<Map<number, string>> {
   if (inputs.length === 0) return new Map()
-  const topics = await resolveTopics(inputs.map(input => input.name))
+  const topics = await resolveTopics(inputs.map(input => input.slug))
   return new Map(
     inputs.flatMap((input, index) => {
       const topic = topics[index]

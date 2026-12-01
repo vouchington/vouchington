@@ -108,7 +108,7 @@ export function buildTopicByAnyCandidates(idOrSlug: string): {
         source_topic.id AS source_topic_id,
         source_topic.slug AS source_topic_slug,
         source_topic.topic_type::text AS source_topic_type,
-        2 AS priority
+        1 AS priority
       FROM topics source_topic
       JOIN topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
       WHERE source_topic.slug = $1
@@ -124,7 +124,7 @@ export function buildTopicByAnyCandidates(idOrSlug: string): {
         NULL::uuid AS source_topic_id,
         NULL::text AS source_topic_slug,
         NULL::text AS source_topic_type,
-        1 AS priority
+        2 AS priority
       FROM topic_aliases ta
       JOIN topics t ON t.id = ta.topic_id
       WHERE ta.alias = $1

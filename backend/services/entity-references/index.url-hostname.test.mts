@@ -89,7 +89,7 @@ describe('urls and hostnames', () => {
       { id: known.id },
       null,
       { id: known.id },
-      null,
+      { id: unknownId },
     ])
     expect(
       await resolveHostnames([known.hostnameId, 'not a hostname!', known.hostname, unknownId]),

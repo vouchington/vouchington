@@ -90,10 +90,10 @@ describe('entity relation identifiers', () => {
       expect(response.body.message).toBe('Topic not found')
     })
 
-    it('answers 404 for text that is neither a slug nor an id', async () => {
+    it('answers 422 for text that is neither a slug nor an id', async () => {
       await createRequest()
         .get(`/api/v1/entity-relations/topic/${encodeURIComponent('not a slug!')}/related/topic`)
-        .expect(404)
+        .expect(422)
     })
 
     it('answers 422 for a non-id subject of a type that only has ids', async () => {

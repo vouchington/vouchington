@@ -131,8 +131,8 @@ function topicAnyBatchStatementBody(inputCtes: string): string {
         slug_input_data.input_order,
         CASE
           WHEN t.slug = slug_input_data.input_value AND t.merged_into_topic_id IS NULL THEN 0
-          WHEN t.slug = slug_input_data.input_value THEN 2
-          ELSE 1
+          WHEN t.slug = slug_input_data.input_value THEN 1
+          ELSE 2
         END,
         t.id
     ),
