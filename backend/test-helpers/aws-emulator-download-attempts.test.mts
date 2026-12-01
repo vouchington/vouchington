@@ -175,14 +175,13 @@ describe('AWS Emulator download attempts', () => {
     expect(attempts).toBe(1)
   })
 
-  it('discards the unverified package and starts once more after a digest mismatch', async () => {
+  it('starts once more after a digest mismatch', async () => {
     const log: string[] = []
     const started = startWithDownloadRetry(
       downloadsThenVerifies([ok, ok], [FIRST_ACTUAL, EXPECTED], log),
-      { discardUnverified: () => Promise.resolve(log.push('discard')).then(() => undefined) },
     )
     await expect(started).resolves.toBe('started')
-    expect(log).toEqual(['attempt 1', 'discard', 'attempt 2'])
+    expect(log).toEqual(['attempt 1', 'attempt 2'])
   })
 
   it('fails naming the expected digest and both actuals after two mismatches', async () => {
@@ -208,23 +207,6 @@ describe('AWS Emulator download attempts', () => {
     expect(failure).toBeInstanceOf(AwsEmulatorDownloadError)
     expect(failure).toMatchObject({ attempts: 2, maxAttempts: 2, reason: 'HTTP 503' })
     expect(log).toEqual(['attempt 1', 'attempt 2'])
-  })
-
-  it('starts no second attempt when the run closes while the package is discarded', async () => {
-    const log: string[] = []
-    const cancel = new AbortController()
-    const failure = await startWithDownloadRetry(
-      downloadsThenVerifies([ok, ok], [FIRST_ACTUAL, EXPECTED], log),
-      {
-        cancel: cancel.signal,
-        discardUnverified: () => {
-          cancel.abort(new Error('closing'))
-          return Promise.resolve()
-        },
-      },
-    ).catch((err: unknown) => err)
-    expect(failure).not.toBeInstanceOf(AwsEmulatorDigestMismatchError)
-    expect(log).toEqual(['attempt 1'])
   })
 
   it('lists only the digests of attempts that reached verification, within two fetches', async () => {

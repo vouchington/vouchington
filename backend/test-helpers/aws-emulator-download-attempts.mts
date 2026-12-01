@@ -77,9 +77,9 @@ function describeError(err: unknown): string {
 /**
  * Runs `start` under a per-attempt deadline and starts it again only for a stall, a transport
  * error, a 5xx, 408 or 429 answer, or a digest mismatch, within one budget of `attempts` in total.
- * A mismatch calls `discardUnverified` so the next attempt downloads fresh bytes, and a second
- * one throws `AwsEmulatorDigestMismatchError` naming the expected and every actual digest. Any
- * other 4xx, or a failure that did not touch the download, or that comes after its body ended, is
+ * `@vouchington/aws` downloads each attempt into a fresh staging directory and removes it, so a
+ * retried mismatch always fetches fresh bytes. A mismatch on the last attempt throws
+ * `AwsEmulatorDigestMismatchError` naming the expected and every actual digest. Any other 4xx, or a failure that did not touch the download, or that comes after its body ended, is
  * thrown unchanged at once, so a real fault is never retried into a slower failure. A failed
  * download throws `AwsEmulatorDownloadError`. `cancel` aborts the running attempt and stops the
  * retries, so a closing test run is left with nothing pending.
@@ -90,13 +90,12 @@ export async function startWithDownloadRetry<T>(
     attempts?: number
     deadlineMs?: number
     cancel?: AbortSignal
-    discardUnverified?: () => Promise<void>
   } = {},
 ): Promise<T> {
   const maxAttempts = options.attempts ?? AWS_EMULATOR_DOWNLOAD_ATTEMPTS
   const deadlineMs = options.deadlineMs ?? AWS_EMULATOR_DOWNLOAD_ATTEMPT_DEADLINE_MS
   const mismatchedDigests: string[] = []
-  // Read fresh each time: the run can close while an attempt or a discard is awaited.
+  // Read fresh each time: the run can close while an attempt is awaited.
   const isCancelled = (): boolean => options.cancel?.aborted === true
   for (let attempt = 1; ; attempt++) {
     // The runtime owns the timer behind AbortSignal.timeout; it is unref'd and holds no listener
@@ -140,9 +139,6 @@ export async function startWithDownloadRetry<T>(
             { cause: err },
           )
         }
-        await options.discardUnverified?.()
-        // A run that closed while the package was being discarded starts no further attempt.
-        if (isCancelled()) throw err
         process.stderr.write(
           `[aws-emulator] download attempt ${attempt}/${maxAttempts} had digest ${mismatch.actual}, expected ${mismatch.expected}; retrying\n`,
         )

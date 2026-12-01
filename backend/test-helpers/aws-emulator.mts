@@ -68,6 +68,6 @@ function startDownloadingAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEm
         await dispatcher.destroy()
       }
     },
-    { cancel, discardUnverified: () => discardUnverifiedBinary(packageDir) },
+    { cancel },
   )
 }
