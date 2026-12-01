@@ -6,6 +6,9 @@ import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-p
 import type { PreDetachReferenceCleanup } from '../config-driven/utils/partition-pre-detach-cleanups.mts'
 import type { QueryExecutor } from '../types.mts'
 
+// Generated, annotated statements are accepted here instead of one literal statement per operation:
+// the list is closed and typed, and each annotation stays searchable as a plain string in
+// partition-pre-detach-cleanups.mts, which the schema test checks against the foreign keys.
 function cleanupStatement(cleanup: PreDetachReferenceCleanup, partitionName: string): string {
   const annotation = `/* ${cleanup.annotation} */`
   const table = assertSafeSqlIdentifier(cleanup.table)
