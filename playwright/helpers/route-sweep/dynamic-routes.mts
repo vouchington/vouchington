@@ -1,6 +1,6 @@
 import type { RouteSweepFixtures, RouteSweepPersona } from './catalog.mts'
 
-export interface DynamicRouteSweepSpec {
+interface DynamicRouteSweepSpec {
   personas: readonly RouteSweepPersona[]
   resolve: (fixtures: RouteSweepFixtures) => string
 }

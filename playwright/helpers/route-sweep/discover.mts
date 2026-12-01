@@ -15,7 +15,7 @@ import {
 import { DYNAMIC_SWEEP_RESOLVERS } from './dynamic-routes.mts'
 import { DYNAMIC_ALIAS_OR_FEATURE_SCOPED_PATTERNS, TOPIC_FAMILY_PREFIXES } from './aliases.mts'
 
-export type ClassifiedAppRoute =
+type ClassifiedAppRoute =
   | { kind: 'excluded'; pattern: string; reason: string }
   | { kind: 'admin-only'; pattern: string }
   | { kind: 'alias'; pattern: string; canonical: string }
@@ -28,7 +28,7 @@ export type ClassifiedAppRoute =
 
 export type SweepRouteEntry = Extract<ClassifiedAppRoute, { kind: 'sweep' }>
 
-export function webAppDirectory(repoRoot = resolve(import.meta.dirname, '../../..')): string {
+function webAppDirectory(repoRoot = resolve(import.meta.dirname, '../../..')): string {
   return resolve(repoRoot, 'web/app')
 }
 

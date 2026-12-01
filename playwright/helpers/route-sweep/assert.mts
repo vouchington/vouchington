@@ -27,7 +27,7 @@ export function isPageSpecificTitle(title: string): boolean {
   return trimmed.length > 0 && trimmed.toLowerCase() !== 'voucha'
 }
 
-export interface SignedOutHygieneCapture {
+interface SignedOutHygieneCapture {
   myApiRequests: string[]
   unauthorizedResponses: string[]
   unauthorizedConsoleErrors: string[]
