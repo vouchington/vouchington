@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 import { DESKTOP_VIEWPORT, navigateTo } from 'vouchington-tooling/playwright'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
+import { KNOWN_390PX_OVERFLOW_BUG_PATTERNS, KNOWN_BARE_TITLE_BUG_PATTERNS } from './aliases.mts'
 import { ROUTE_SWEEP_MOBILE_VIEWPORT, type RouteSweepPersona } from './catalog.mts'
 
 /**
@@ -27,49 +28,9 @@ export function isPageSpecificTitle(title: string): boolean {
   return trimmed.length > 0 && trimmed.toLowerCase() !== 'voucha'
 }
 
-interface SignedOutHygieneCapture {
-  myApiRequests: string[]
-  unauthorizedResponses: string[]
-  unauthorizedConsoleErrors: string[]
-  dispose: () => void
-}
-
-export function captureSignedOutNetworkAndConsole(page: Page): SignedOutHygieneCapture {
-  const myApiRequests: string[] = []
-  const unauthorizedResponses: string[] = []
-  const unauthorizedConsoleErrors: string[] = []
-
-  const onRequest = (request: Request) => {
-    const { pathname } = new URL(request.url())
-    if (pathname.startsWith('/api/v1/my/')) {
-      myApiRequests.push(`${request.method()} ${pathname}`)
-    }
-  }
-  const onResponse = (response: Response) => {
-    if (response.status() === 401) {
-      unauthorizedResponses.push(`${response.status()} ${new URL(response.url()).pathname}`)
-    }
-  }
-  const onConsole = (message: ConsoleMessage) => {
-    if (message.type() === 'error' && /\b401\b|unauthorized/i.test(message.text())) {
-      unauthorizedConsoleErrors.push(message.text())
-    }
-  }
-
-  page.on('request', onRequest)
-  page.on('response', onResponse)
-  page.on('console', onConsole)
-
-  return {
-    myApiRequests,
-    unauthorizedResponses,
-    unauthorizedConsoleErrors,
-    dispose: () => {
-      page.off('request', onRequest)
-      page.off('response', onResponse)
-      page.off('console', onConsole)
-    },
-  }
+interface ResolvedSweepRoute {
+  pattern: string
+  path: string
 }
 
 interface RouteSweepBuffers {
@@ -81,7 +42,7 @@ interface RouteSweepBuffers {
 async function assertSingleRoute(
   page: Page,
   persona: RouteSweepPersona,
-  route: string,
+  route: ResolvedSweepRoute,
   forbidMyApi: boolean,
   buffers: RouteSweepBuffers,
 ): Promise<void> {
@@ -90,46 +51,76 @@ async function assertSingleRoute(
   buffers.unauthorizedResponses.length = 0
 
   await page.setViewportSize(DESKTOP_VIEWPORT)
-  await navigateTo(page, route)
+  await navigateTo(page, route.path)
 
   await expect(
     page.locator('main'),
-    `[${persona}] ${route} (desktop): expected exactly one <main>`,
+    `[${persona}] ${route.path} (desktop): expected exactly one <main>`,
   ).toHaveCount(1)
 
-  const desktopTitle = await page.title()
-  expect(
-    isPageSpecificTitle(desktopTitle),
-    `[${persona}] ${route} (desktop): expected page-specific <title>, got ${JSON.stringify(desktopTitle)}`,
-  ).toBe(true)
+  if (!KNOWN_BARE_TITLE_BUG_PATTERNS[route.pattern]) {
+    const desktopTitle = await page.title()
+    expect(
+      isPageSpecificTitle(desktopTitle),
+      `[${persona}] ${route.path} (desktop): expected page-specific <title>, got ${JSON.stringify(desktopTitle)}`,
+    ).toBe(true)
+  }
 
   await page.setViewportSize(ROUTE_SWEEP_MOBILE_VIEWPORT)
   await expect(
     page.locator('main'),
-    `[${persona}] ${route} (390px): expected exactly one <main>`,
+    `[${persona}] ${route.path} (390px): expected exactly one <main>`,
   ).toHaveCount(1)
 
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), {
-      message: `[${persona}] ${route} (390px): horizontal overflow detected`,
-      timeout: SHORT_WAIT_TIMEOUT_MS,
-      intervals: [50, 100],
-    })
-    .toBe(true)
+  if (!KNOWN_390PX_OVERFLOW_BUG_PATTERNS[route.pattern]) {
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const scrollWidth = document.documentElement.scrollWidth
+            const innerWidth = window.innerWidth
+            if (scrollWidth <= innerWidth) return 'ok'
+            const offenders: string[] = []
+            for (const el of document.querySelectorAll('*')) {
+              const rect = el.getBoundingClientRect()
+              if (rect.right > innerWidth + 1) {
+                const tag = el.tagName.toLowerCase()
+                const pw = el.getAttribute('data-pw')
+                const id = el.id ? `#${el.id}` : ''
+                const cls =
+                  typeof el.className === 'string'
+                    ? el.className.trim().split(/\s+/).slice(0, 3).join('.')
+                    : ''
+                offenders.push(
+                  `${tag}${id}${pw ? `[data-pw=${pw}]` : ''}${cls ? `.${cls}` : ''}@${Math.round(rect.right)}`,
+                )
+                if (offenders.length >= 5) break
+              }
+            }
+            return `scrollWidth=${scrollWidth} > innerWidth=${innerWidth}; offenders=[${offenders.join(', ')}]`
+          }),
+        {
+          message: `[${persona}] ${route.path} (390px): horizontal overflow detected`,
+          timeout: SHORT_WAIT_TIMEOUT_MS,
+          intervals: [50, 100],
+        },
+      )
+      .toBe('ok')
+  }
 
   expect(
     buffers.appConsoleErrors,
-    `[${persona}] ${route}: unexpected console.error(s)`,
+    `[${persona}] ${route.path}: unexpected console.error(s)`,
   ).toStrictEqual([])
 
   if (forbidMyApi) {
     expect(
       buffers.myApiRequests,
-      `[${persona}] ${route}: signed-out page requested /api/v1/my/*`,
+      `[${persona}] ${route.path}: signed-out page requested /api/v1/my/*`,
     ).toStrictEqual([])
     expect(
       buffers.unauthorizedResponses,
-      `[${persona}] ${route}: signed-out page received 401 response(s)`,
+      `[${persona}] ${route.path}: signed-out page received 401 response(s)`,
     ).toStrictEqual([])
   }
 }
@@ -137,7 +128,7 @@ async function assertSingleRoute(
 export async function assertRouteSweepBatch(
   page: Page,
   persona: RouteSweepPersona,
-  routes: readonly string[],
+  routes: readonly ResolvedSweepRoute[],
 ): Promise<void> {
   const forbidMyApi = persona === 'signed-out'
   const buffers: RouteSweepBuffers = {

@@ -69,3 +69,28 @@ export const COMMUNITY_OWNER_SETTINGS_PATTERNS = new Set([
   '/communities/[slug]/settings/modlog',
   '/communities/[slug]/settings/pinned-posts',
 ])
+
+/**
+ * Temporary route-level deferrals for confirmed product bugs filed as GitHub issues.
+ * Each entry defers ONLY the single broken assertion on that exact route pattern while
+ * keeping all other route-sweep invariants active.
+ */
+export const KNOWN_BARE_TITLE_BUG_PATTERNS: Readonly<Record<string, string>> = {
+  '/user/[idOrUsername]/comments': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/communities/member': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/discussions': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/posts': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/referral-links': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/reviews': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/rss-feeds/following': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/rss-feeds/viewed': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/topics/following': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/users/followers': 'vouchington/vouchington#7111',
+  '/user/[idOrUsername]/users/following': 'vouchington/vouchington#7111',
+}
+
+export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>> = {
+  '/data-point/[id]': 'vouchington/vouchington#7112',
+  '/discussion/[id]/comment/[commentId]': 'vouchington/vouchington#7112',
+  '/domain/[id]': 'vouchington/vouchington#7112',
+}

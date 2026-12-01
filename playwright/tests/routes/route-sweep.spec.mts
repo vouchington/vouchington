@@ -54,7 +54,10 @@ async function assertPersonaBatch(
 ): Promise<void> {
   await authenticatePersona(page, persona)
   const activeFixtures = requireTestValue(sweepState.fixtures, 'Expected sweep route fixtures')
-  const routes = batch.map(entry => entry.resolve(activeFixtures))
+  const routes = batch.map(entry => ({
+    pattern: entry.pattern,
+    path: entry.resolve(activeFixtures),
+  }))
   await assertRouteSweepBatch(page, persona, routes)
 }
 

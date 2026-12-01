@@ -7,6 +7,8 @@ import {
   discoverAppRoutePatterns,
   isAllowedLocalNoiseConsoleError,
   isPageSpecificTitle,
+  KNOWN_390PX_OVERFLOW_BUG_PATTERNS,
+  KNOWN_BARE_TITLE_BUG_PATTERNS,
   pageFileToRoutePattern,
   ROUTE_SWEEP_PERSONAS,
   SEEDED_ROUTE_SWEEP_DEFAULTS,
@@ -91,5 +93,17 @@ describe('route-sweep helper', () => {
     expect(isAllowedLocalNoiseConsoleError('TypeError: Cannot read properties of undefined')).toBe(
       false,
     )
+  })
+
+  it('tracks only real discovered route patterns with linked GitHub issues in bug deferrals', () => {
+    const discovered = new Set(discoverAppRoutePatterns())
+    const deferrals = [
+      ...Object.entries(KNOWN_BARE_TITLE_BUG_PATTERNS),
+      ...Object.entries(KNOWN_390PX_OVERFLOW_BUG_PATTERNS),
+    ]
+    for (const [pattern, issueRef] of deferrals) {
+      expect(discovered.has(pattern)).toBe(true)
+      expect(issueRef).toMatch(/^vouchington\/vouchington#\d+$/)
+    }
   })
 })

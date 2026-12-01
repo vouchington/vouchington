@@ -2,11 +2,7 @@ import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
-import {
-  followTopicById,
-  insertTestCommunity,
-  insertTestCommunityMember,
-} from '../../../backend/test-helpers/index.mts'
+import { followTopicById, insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 
 const LG_VIEWPORT = { width: 1024, height: 768 }
 const CHASE_TOPIC_ID = '019c64e6-f710-74cb-b36d-130af8ff1067'
@@ -133,16 +129,24 @@ test.describe('Per-page aside content — fresh user', () => {
     await expect(trigger).not.toContainText('Your Communities')
 
     const suffix = randomSuffix()
-    const community = await insertTestCommunity({
+    const slug = `pw-feed-rail-${suffix}`
+    await insertTestCommunity({
       name: `Feed Rail Joined ${suffix}`,
-      slug: `pw-feed-rail-${suffix}`,
+      slug,
       createdById: freshUser.id,
     })
-    await insertTestCommunityMember({
-      communityId: community.id,
-      userId: freshUser.id,
-      role: 'member',
-    })
+
+    // Join through the real UI so the backend invalidates the user's membership cache.
+    await navigateTo(page, `/communities/${slug}`)
+    const joinResponsePromise = page.waitForResponse(
+      res =>
+        res.request().method() === 'POST' &&
+        new URL(res.url()).pathname === `/api/v1/communities/${slug}/members` &&
+        res.status() === 201,
+    )
+    await page.getByTestId('community-join-button').click()
+    await joinResponsePromise
+    await expect(page.getByTestId('join-button-leave')).toBeVisible()
 
     await navigateTo(page, '/feed/news')
     await expect(aside.getByTestId('aside-accordion-communities')).toHaveCount(0)
