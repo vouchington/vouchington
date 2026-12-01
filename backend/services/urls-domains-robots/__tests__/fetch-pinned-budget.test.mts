@@ -2,7 +2,7 @@ import {
   cancelResponseBody,
   type fetchWithTimeout as fetchWithTimeoutFn,
 } from '@modules/utils/http'
-import type { validateUrl as validateUrlFn } from 'ssrf-guard/node'
+import type { UnsafeUrlError, validateUrl as validateUrlFn } from 'ssrf-guard/node'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchPinnedRobotsTxt } from '../fetch-pinned.mts'
 
@@ -15,6 +15,7 @@ const PUBLIC_ADDRESSES = [{ address: '93.184.216.34', family: 4 as const }]
 class TestUnsafeUrlError extends Error {
   rawUrl: string
   reason: string
+  code: UnsafeUrlError['code'] = undefined
 
   constructor(rawUrl: string, reason: string) {
     super(`Unsafe URL: ${reason} (${rawUrl})`)

@@ -4,12 +4,13 @@ import {
   CrawlerSsrfError,
   CrawlerTimeoutError,
 } from '@modules/on-error/errors'
-import type { validateUrl as validateSafeUrl } from 'ssrf-guard/node'
+import type { UnsafeUrlError, validateUrl as validateSafeUrl } from 'ssrf-guard/node'
 import { fetchUrl } from './index.mts'
 
 class TestUnsafeUrlError extends Error {
   rawUrl: string
   reason: string
+  code: UnsafeUrlError['code'] = undefined
   constructor(rawUrl: string, reason: string) {
     super(`Unsafe URL: ${reason} (${rawUrl})`)
     this.name = 'UnsafeUrlError'
