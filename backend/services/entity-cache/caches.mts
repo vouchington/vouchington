@@ -65,10 +65,6 @@ export const caches = {
     prefix: 'communities:v1',
     ttlSeconds: CACHE_TTLS_SECONDS.communities,
   }),
-  posts_lookup: new ValkeyCache({
-    prefix: 'posts_lookup',
-    ttlSeconds: CACHE_TTLS_SECONDS.posts_lookup,
-  }),
   post_metrics: new ValkeyCache({
     prefix: 'post_metrics',
     ttlSeconds: CACHE_TTLS_SECONDS.post_metrics,

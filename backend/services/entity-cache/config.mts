@@ -12,7 +12,6 @@ export const CACHE_TTLS_SECONDS = {
   topic_elections: FIVE_MINUTES_IN_SECONDS,
   posts: ONE_HOUR_IN_SECONDS,
   communities: ONE_HOUR_IN_SECONDS,
-  posts_lookup: ONE_DAY_IN_SECONDS,
   post_metrics: ONE_HOUR_IN_SECONDS,
   post_elections: FIVE_MINUTES_IN_SECONDS,
   agent_moderation_elections: FIVE_MINUTES_IN_SECONDS,
