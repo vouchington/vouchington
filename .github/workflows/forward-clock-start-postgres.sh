@@ -17,8 +17,9 @@ docker run --pull=never -d --name "$container" -p 127.0.0.1::5432 --tmpfs /var/l
   -e FAKETIME="+${OFFSET_DAYS}d" \
   --entrypoint bash "$POSTGRES_IMAGE" -c '
     apt-get update -qq >/dev/null
-    apt-get install -y -qq --no-install-recommends faketime >/dev/null
-    lib="$(dpkg -L faketime | grep "/libfaketime.so.1$" | head -n 1)"
+    apt-get install -y -qq --no-install-recommends libfaketime >/dev/null
+    lib="$(dpkg -L libfaketime | grep "/libfaketime.so.1$" | head -n 1)"
+    chown postgres:postgres /var/lib/postgresql
     exec gosu postgres env LD_PRELOAD="$lib" FAKETIME_DONT_FAKE_MONOTONIC=1 \
       docker-entrypoint.sh postgres -c max_connections=300
   ' >/dev/null

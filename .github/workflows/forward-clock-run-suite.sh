@@ -9,8 +9,8 @@ set -euo pipefail
 : "${CI_SHARD:?}"
 
 sudo apt-get update -qq
-sudo apt-get install -y -qq --no-install-recommends faketime
-faketime_lib="$(dpkg -L faketime | grep '/libfaketime.so.1$' | head -n 1)"
+sudo apt-get install -y -qq --no-install-recommends libfaketime
+faketime_lib="$(dpkg -L libfaketime | grep '/libfaketime.so.1$' | head -n 1)"
 test -n "$faketime_lib"
 
 if [ "$JOB" != test-backend-modules ]; then

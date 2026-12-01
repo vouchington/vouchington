@@ -154,7 +154,6 @@ jobs:
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
-          install-scripts: 'false'
       # A suites job that never started leaves no report; the report script then files the issue
       # from the job result alone.
       - name: Download JUnit reports
