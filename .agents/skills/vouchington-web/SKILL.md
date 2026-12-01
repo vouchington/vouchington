@@ -20,7 +20,7 @@ Load `react-rules` (no-mistakes) and `ratchet-code:react-app-structure` first. T
 ## Errors
 
 - Show API failures through the shared API error toast helper. It renders by error code from the translation catalog and keeps retry and wait details.
-- Never write `toast.error('literal')` in a `catch`.
+- Never write `toast.error('literal')` in a `catch` (ast-grep `web-no-literal-error-toast-in-catch`). Mutation catch blocks call `onError(err, { fallback })` instead.
 
 ## Viewer actions
 
