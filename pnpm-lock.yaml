@@ -15662,8 +15662,8 @@ importers:
         specifier: ^0.35.5
         version: 0.35.5(@types/node@26.6.6)
       ssrf-guard:
-        specifier: ^2.0.0
-        version: 2.1.0
+        specifier: ^2.2.0
+        version: 2.2.0
     devDependencies:
       '@types/aws-lambda':
         specifier: ^8.10.164
@@ -24362,6 +24362,10 @@ packages:
     resolution: {integrity: sha512-SFSfWDLWBJcKnxVwWk20EYexKkbwYe1sfMV0kAM/MtIijU5IO6TUqG6YsJPYZ+v56bWNgqlsFsWbg3UIk1C2tQ==}
     engines: {node: '>=24'}
 
+  ssrf-guard@2.2.0:
+    resolution: {integrity: sha512-AybU5ZcP+Y6reOM/lQEyIOKWIj301XMRX2tgr9/0ARrDW7Mlr6wIBUS66PXantssHusPM/jrlFrN2XuCGPLFog==}
+    engines: {node: '>=24'}
+
   stacktrace-parser@0.1.11:
     resolution: {integrity: sha512-WjlahMgHmCJpqzU8bIBy4qtsZdU9lRlcZE3Lvyej6t4tuOuv1vk57OW3MBrj6hXBFx/nNoC9MPMTcr5YA7NQbg==}
     engines: {node: '>=6'}
@@ -30086,7 +30090,7 @@ snapshots:
   '@vouchington/http-transport@0.2.1':
     dependencies:
       '@jongleberry/api-server': 3.1.0
-      ssrf-guard: 2.1.0
+      ssrf-guard: 2.2.0
       undici: 8.13.1
 
   '@vouchington/image-resize@0.2.0(@types/node@26.6.6)':
@@ -33759,6 +33763,11 @@ snapshots:
       '@squawk-cli/win32-x64': 2.74.0
 
   ssrf-guard@2.1.0:
+    dependencies:
+      ipaddr.js: 2.5.0
+      undici: 8.13.1
+
+  ssrf-guard@2.2.0:
     dependencies:
       ipaddr.js: 2.5.0
       undici: 8.13.1

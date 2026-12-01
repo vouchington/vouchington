@@ -29,8 +29,7 @@ export async function fetchWithPinnedDns(
     })
   } catch (err) {
     if (err instanceof UnsafeUrlError) {
-      const isClientInputError =
-        err.reason === 'invalid URL' || err.reason.startsWith('protocol not allowed:')
+      const isClientInputError = err.code === 'invalid_url' || err.code === 'protocol_not_allowed'
       throw new HttpOperationError(`URL not allowed: ${err.reason}`, isClientInputError ? 400 : 403)
     }
     throw err
