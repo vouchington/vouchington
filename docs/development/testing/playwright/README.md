@@ -35,9 +35,9 @@ Never sleep. Register `waitForResponse` before the triggering action, wait for a
 
 Background jobs can take up to a minute. Do not trigger a UI action and wait for the queued job; seed the end state directly with the backend test-helper factories, mock upload endpoints with `page.route()`, and use the RSS import route-mock helper. Turnstile is stubbed by `navigateTo()`, so login specs mock the token endpoint and still assert the submit button is enabled before clicking. Discoverable passkey sign-in cannot be automated reliably with Chrome's headless CDP virtual authenticator; route-mock the options and verify endpoints and stub `navigator.credentials.get`, and keep real WebAuthn verification in backend tests.
 
-## AWS in the browser stack
+## AWS and Google Cloud in the browser stack
 
-The browser stack has no AWS account and no AWS Emulator (that serves the Vitest projects), so a request that reaches AWS fails with `Could not load credentials from any providers`, and the UI error monitor fails the test on the resulting 5xx and error toast. `playwright/test-helpers/launch-api.mts` points the backend's Bedrock Runtime client at an in-process stand-in that returns a deterministic embedding, so semantic search and the topic similarity panels work; the credentialed project, which carries real AWS credentials, keeps real Bedrock. Stub any other AWS-backed call with `page.route()` or seed its end state.
+The browser stack has no AWS account and no AWS Emulator (that serves the Vitest projects), so a request that reaches AWS fails with `Could not load credentials from any providers`, and the UI error monitor fails the test on the resulting 5xx and error toast. Neither Playwright project has a Google Cloud project, so when `VERTEX_PROJECT_ID` is unset `playwright/test-helpers/launch-api.mts` answers the Vertex embedding route in-process (Google STS, IAM and `embedContent`) with a deterministic embedding, so semantic search and the topic similarity panels work. Stub any other AWS- or Google-backed call with `page.route()` or seed its end state.
 
 ## CF Worker logs
 
