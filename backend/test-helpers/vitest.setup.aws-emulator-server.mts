@@ -17,7 +17,12 @@ declare module 'vitest' {
 
 // Every project in one Vitest process shares one emulator: each project runs this global setup,
 // and a second emulator would only cost startup time and memory.
-type SharedEmulator = { started: Promise<RunningAwsEmulator>; users: number }
+type SharedEmulator = {
+  started: Promise<RunningAwsEmulator>
+  users: number
+  // Aborted on teardown so a download still running when Vitest closes ends with it.
+  cancel: AbortController
+}
 const sharedKey = Symbol.for('voucha.test.awsEmulator')
 const shared = globalThis as typeof globalThis & { [sharedKey]?: SharedEmulator }
 
@@ -26,7 +31,10 @@ export async function setup({
 }: {
   provide: (key: 'awsEmulator', value: AwsEmulatorConnection) => void
 }): Promise<void> {
-  shared[sharedKey] ??= { started: startAndProvision(), users: 0 }
+  if (shared[sharedKey] === undefined) {
+    const cancel = new AbortController()
+    shared[sharedKey] = { started: startAndProvision(cancel.signal), users: 0, cancel }
+  }
   const entry = shared[sharedKey]
   entry.users += 1
   const { stop: _stop, ...connection } = await entry.started
@@ -39,11 +47,19 @@ export async function teardown(): Promise<void> {
   entry.users -= 1
   if (entry.users > 0) return
   shared[sharedKey] = undefined
-  await (await entry.started).stop()
+  entry.cancel.abort(new Error('AWS Emulator setup cancelled by teardown'))
+  // A start that failed was reported by startAndProvision and failed the run through setup.
+  const emulator = await entry.started.catch(() => undefined)
+  await emulator?.stop()
 }
 
-async function startAndProvision(): Promise<RunningAwsEmulator> {
-  const emulator = await startVouchaAwsEmulator()
+async function startAndProvision(cancel: AbortSignal): Promise<RunningAwsEmulator> {
+  // Vitest reports a failed global setup as "No test files found" and a close error, so the cause
+  // is written here, once for the shared start, where the job log shows it.
+  const emulator = await startVouchaAwsEmulator(cancel).catch((err: unknown) => {
+    if (!cancel.aborted) process.stderr.write(`[aws-emulator] setup failed: ${String(err)}\n`)
+    throw err
+  })
   try {
     trustAwsEmulatorCertificate(emulator.caPem)
     const client = new S3Client({

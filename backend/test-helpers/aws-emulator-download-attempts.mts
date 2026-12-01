@@ -9,26 +9,118 @@ export const AWS_EMULATOR_DOWNLOAD_ATTEMPT_DEADLINE_MS = 45_000
 /** The first try plus one restart. A stalled host fails in at most 90s, inside the package's own 180s. */
 export const AWS_EMULATOR_DOWNLOAD_ATTEMPTS = 2
 
+type FetchFn = (url: string, init: { signal: AbortSignal }) => Promise<Response>
+
+/** What one attempt saw of the package download; absent when the package was already cached. */
+type DownloadTrace = { url: string; status?: number; transportError?: unknown }
+
+export type DownloadAttempt = {
+  /** Aborts when the attempt deadline passes or the caller cancels. */
+  signal: AbortSignal
+  /** Wraps the fetch handed to the package so the attempt knows which URL failed and how. */
+  track: (fetchFn: FetchFn) => FetchFn
+}
+
+/** The download failed for good; the message names the URL, the cause, and the attempts made. */
+export class AwsEmulatorDownloadError extends Error {
+  override readonly name = 'AwsEmulatorDownloadError'
+  constructor(
+    readonly url: string,
+    readonly attempts: number,
+    readonly maxAttempts: number,
+    readonly reason: string,
+    options: { cause: unknown },
+  ) {
+    super(
+      `AWS Emulator download failed after ${attempts} of ${maxAttempts} attempts: ${url}: ${reason}`,
+      options,
+    )
+  }
+}
+
+/** A transient status is worth another attempt; any other 4xx repeats on every attempt. */
+export function isRetryableDownloadStatus(status: number): boolean {
+  return status >= 500 || status === 408 || status === 429
+}
+
+/** Reports a body read that fails mid-transfer, which is a transport error, not a bad package. */
+function observeBodyErrors(response: Response, onError: (err: unknown) => void): Response {
+  if (response.body === null) return response
+  const reader = response.body.getReader()
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const chunk = await reader.read()
+        if (chunk.done) controller.close()
+        else controller.enqueue(chunk.value)
+      } catch (err) {
+        onError(err)
+        controller.error(err)
+      }
+    },
+    cancel: reason => reader.cancel(reason),
+  })
+  return new Response(body, response)
+}
+
+function describeError(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
+
 /**
- * Runs `start` under a per-attempt deadline and starts it again only when that deadline fired.
- * `start` hands the signal to the package download so a stalled transfer is cancelled, not left
- * running. A failure that is not the deadline (a digest mismatch, a refused connection) is thrown
- * at once, so a real fault is never retried into a slower failure.
+ * Runs `start` under a per-attempt deadline and starts it again only for a stall, a transport
+ * error, or a 5xx, 408 or 429 answer. A digest mismatch, any other 4xx, or a failure that did not
+ * touch the download is thrown at once, so a real fault is never retried into a slower failure. A
+ * failed download throws `AwsEmulatorDownloadError`. `cancel` aborts the running attempt and stops
+ * the retries, so a closing test run is left with nothing pending.
  */
-export async function startWithStalledDownloadRetry<T>(
-  start: (attemptSignal: AbortSignal) => Promise<T>,
-  options: { attempts?: number; deadlineMs?: number } = {},
+export async function startWithDownloadRetry<T>(
+  start: (attempt: DownloadAttempt) => Promise<T>,
+  options: { attempts?: number; deadlineMs?: number; cancel?: AbortSignal } = {},
 ): Promise<T> {
-  const attempts = options.attempts ?? AWS_EMULATOR_DOWNLOAD_ATTEMPTS
+  const maxAttempts = options.attempts ?? AWS_EMULATOR_DOWNLOAD_ATTEMPTS
   const deadlineMs = options.deadlineMs ?? AWS_EMULATOR_DOWNLOAD_ATTEMPT_DEADLINE_MS
   for (let attempt = 1; ; attempt++) {
-    const attemptSignal = AbortSignal.timeout(deadlineMs)
+    // The runtime owns the timer behind AbortSignal.timeout; it is unref'd and holds no listener
+    // once the attempt ends, so a closing run neither waits on it nor sees it fire.
+    const deadline = AbortSignal.timeout(deadlineMs)
+    const signal = options.cancel ? AbortSignal.any([deadline, options.cancel]) : deadline
+    let trace: DownloadTrace | undefined
     try {
-      return await start(attemptSignal)
+      return await start({
+        signal,
+        track: fetchFn => async (url, init) => {
+          trace = { url }
+          try {
+            const response = await fetchFn(url, init)
+            trace = { url, status: response.status }
+            return observeBodyErrors(response, err => {
+              trace = { url, status: response.status, transportError: err }
+            })
+          } catch (err) {
+            trace = { url, transportError: err }
+            throw err
+          }
+        },
+      })
     } catch (err) {
-      if (!attemptSignal.aborted || attempt >= attempts) throw err
+      if (trace === undefined) throw err
+      const cancelled = options.cancel?.aborted === true
+      const stalled = deadline.aborted && !cancelled
+      const { status, url } = trace
+      const retryable =
+        !cancelled &&
+        (stalled ||
+          trace.transportError !== undefined ||
+          (status !== undefined && isRetryableDownloadStatus(status)))
+      let reason = describeError(err)
+      if (stalled) reason = `stalled after ${deadlineMs}ms`
+      else if (status !== undefined && status >= 400) reason = `HTTP ${status}`
+      if (!retryable || attempt >= maxAttempts) {
+        throw new AwsEmulatorDownloadError(url, attempt, maxAttempts, reason, { cause: err })
+      }
       process.stderr.write(
-        `[aws-emulator] download attempt ${attempt}/${attempts} stalled after ${deadlineMs}ms; retrying\n`,
+        `[aws-emulator] download attempt ${attempt}/${maxAttempts} of ${url} failed (${reason}); retrying\n`,
       )
     }
   }
