@@ -37,7 +37,14 @@ describe('vote stats prior score', () => {
       buildElectionStatsUpdateQuery(TOPIC_ELECTION_CONFIG, topic.id, statsForNetScore(-1, '2')),
     )
     // Wait until the second writer is queued behind the first writer's uncommitted row version.
-    await waitForBackendOnLock(first, secondPid)
+    try {
+      await waitForBackendOnLock(first, secondPid)
+    } catch (err) {
+      // Release the row so the queued write finishes before the scope disposes `second`.
+      await first.rollback()
+      await secondWrite.catch(() => undefined)
+      throw err
+    }
     await first.commit()
 
     expect((await secondWrite).rows[0]?.prior_votes_score_net).toBe(1)
