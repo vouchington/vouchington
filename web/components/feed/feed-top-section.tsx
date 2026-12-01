@@ -24,7 +24,7 @@ export function FeedTopSection({
       data-pw='feed-top-section'
     >
       {action ? (
-        <div className='flex flex-wrap items-start justify-between'>
+        <div className='flex flex-wrap items-start justify-between gap-3 sm:pr-12 lg:pr-0'>
           <FeedPageHeader
             category={category}
             activeFilterPath={activeFilterPath}

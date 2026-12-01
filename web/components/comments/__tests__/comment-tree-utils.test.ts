@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCommentNodeData, buildTree } from '../comment-tree-utils'
+import { buildCommentNodeData, buildQuoteMarkdown, buildTree } from '../comment-tree-utils'
 import type { AgentModeration, AgentModerationElection } from '@/types/agents'
 import type { ElectionVote, Post, PostElection } from '@/types/posts'
 
@@ -111,5 +111,17 @@ describe('comment-tree-utils', () => {
     expect(node.children[0]?.html).toBe('<p>Child</p>')
     expect(node.children[0]?.election).toBeUndefined()
     expect(node.children[0]?.electionVote).toBeUndefined()
+  })
+
+  it('builds quote markdown using rootPostSlug when provided and falls back to rootPostId', () => {
+    const comment = makePost({ id: 'c1', markdown: 'Hello world' })
+    const uuid = '11111111-1111-4111-8111-111111111111'
+
+    const withSlug = buildQuoteMarkdown(comment, 'discussion', uuid, 'my-readable-slug')
+    expect(withSlug).toContain('[→ view comment](/discussion/my-readable-slug/comment/c1)')
+    expect(withSlug).not.toContain(uuid)
+
+    const withoutSlug = buildQuoteMarkdown(comment, 'discussion', uuid)
+    expect(withoutSlug).toContain(`[→ view comment](/discussion/${uuid}/comment/c1)`)
   })
 })

@@ -27,7 +27,7 @@ export default function DynamicConfigPage() {
   )
 
   return (
-    <div>
+    <div className='min-w-0'>
       <Breadcrumbs items={BREADCRUMBS} />
       <div className='mb-6'>
         <AdminPageHeader
@@ -47,8 +47,8 @@ export default function DynamicConfigPage() {
           </Button>
         </AdminPageHeader>
       </div>
-      <div className='grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]'>
-        <aside className='space-y-3'>
+      <div className='grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]'>
+        <aside className='min-w-0 space-y-3'>
           <Input
             value={query}
             onChange={event => setQuery(event.target.value)}
@@ -57,7 +57,7 @@ export default function DynamicConfigPage() {
             data-pw='dynamic-config-search'
           />
           <div
-            className='rounded-lg border bg-card'
+            className='overflow-hidden rounded-lg border bg-card'
             data-pw='dynamic-config-namespace-list'
           >
             {filteredNamespaces.map(namespace => (
@@ -66,18 +66,18 @@ export default function DynamicConfigPage() {
                 type='button'
                 variant='ghost'
                 onClick={() => state.selectNamespace(namespace.namespace)}
-                className={`h-auto w-full justify-start rounded-none border-b px-3 py-3 text-left last:border-b-0 hover:bg-muted/50 ${
+                className={`h-auto w-full min-w-0 flex-col items-start justify-start gap-0.5 whitespace-normal rounded-none border-b px-3 py-3 text-left last:border-b-0 hover:bg-muted/50 ${
                   namespace.namespace === state.activeNamespace ? 'bg-muted' : ''
                 }`}
                 data-pw='dynamic-config-namespace-button'
               >
                 <span
-                  className='block text-sm font-medium text-foreground'
+                  className='block w-full truncate text-sm font-medium text-foreground'
                   data-pw='dynamic-config-namespace-button-label'
                 >
                   {namespace.label}
                 </span>
-                <span className='block truncate font-mono text-xs text-muted-foreground'>
+                <span className='block w-full truncate font-mono text-xs text-muted-foreground'>
                   {namespace.namespace}
                 </span>
               </Button>

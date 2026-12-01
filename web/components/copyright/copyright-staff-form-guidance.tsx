@@ -1,7 +1,13 @@
+'use client'
+
+import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CopyrightFormGuidance } from '@/types/copyright-notices'
 import { COPYRIGHT_AI_GUIDANCE_LABEL } from './copyright-staff-guidance-label'
+import { copyrightGuidanceStatusLabel } from './copyright-staff-labels'
 
-const ELEMENT_LABELS: Record<CopyrightFormGuidance['elements'][number]['element'], string> = {
+const ELEMENT_LABELS: Partial<
+  Record<CopyrightFormGuidance['elements'][number]['element'], string>
+> = {
   signature: 'Signature',
   work_identification: 'Identification of the work',
   material_identification: 'Identification of the material',
@@ -10,13 +16,13 @@ const ELEMENT_LABELS: Record<CopyrightFormGuidance['elements'][number]['element'
   accuracy_authority_statement: 'Accuracy and authority statement',
 }
 
-const RISK_LABELS: Record<CopyrightFormGuidance['risk_notes'][number]['kind'], string> = {
+const RISK_LABELS: Partial<Record<CopyrightFormGuidance['risk_notes'][number]['kind'], string>> = {
   possible_fair_use: 'Possible fair use',
   abuse_signal: 'Abuse signal',
   mismatched_claimant: 'Mismatched claimant',
 }
 
-const ACTION_LABELS: Record<CopyrightFormGuidance['suggested_action'], string> = {
+const ACTION_LABELS: Partial<Record<CopyrightFormGuidance['suggested_action'], string>> = {
   approve_intake: 'Approve intake',
   request_information: 'Request information',
   reject_intake: 'Reject intake',
@@ -25,6 +31,10 @@ const ACTION_LABELS: Record<CopyrightFormGuidance['suggested_action'], string> =
 
 /** Advisory form guidance. It informs the moderator's review and never records a decision. */
 export function CopyrightStaffFormGuidance({ guidance }: { guidance: CopyrightFormGuidance }) {
+  const t = useTranslations()
+  const fallbackItem = t('copyright.staff.guidanceFallback.item')
+  const fallbackRisk = t('copyright.staff.guidanceFallback.risk')
+  const fallbackAction = t('copyright.staff.guidanceFallback.action')
   return (
     <section
       aria-label={COPYRIGHT_AI_GUIDANCE_LABEL}
@@ -35,7 +45,8 @@ export function CopyrightStaffFormGuidance({ guidance }: { guidance: CopyrightFo
       <ul className='space-y-1'>
         {guidance.elements.map(item => (
           <li key={item.element}>
-            {ELEMENT_LABELS[item.element]}: {item.status}
+            {ELEMENT_LABELS[item.element] ?? fallbackItem}:{' '}
+            {copyrightGuidanceStatusLabel(item.status, t)}
             {item.gap ? `. ${item.gap}` : ''}
           </li>
         ))}
@@ -44,13 +55,13 @@ export function CopyrightStaffFormGuidance({ guidance }: { guidance: CopyrightFo
         <ul className='space-y-1'>
           {guidance.risk_notes.map(risk => (
             <li key={`${risk.kind}:${risk.note}`}>
-              {RISK_LABELS[risk.kind]}: {risk.note}
+              {RISK_LABELS[risk.kind] ?? fallbackRisk}: {risk.note}
             </li>
           ))}
         </ul>
       ) : null}
       <p className='text-muted-foreground'>
-        Advisory suggestion: {ACTION_LABELS[guidance.suggested_action]}
+        Advisory suggestion: {ACTION_LABELS[guidance.suggested_action] ?? fallbackAction}
       </p>
     </section>
   )

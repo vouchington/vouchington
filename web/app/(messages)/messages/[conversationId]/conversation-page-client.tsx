@@ -39,7 +39,10 @@ export function DirectMessagePageClient({
   const [liveParticipants, setLiveParticipants] =
     useState<DirectMessageParticipant[]>(initialParticipants)
   const others = liveParticipants.filter(participant => participant.user_id !== currentUserId)
-  const conversationName = getGroupConversationLabel(others)
+  const conversationName =
+    others.length === 0
+      ? t('extracted.messages.groupThreadHeader.conversation')
+      : getGroupConversationLabel(others)
 
   const breadcrumbItems = useResolvedBreadcrumbs({
     tail: [
@@ -113,12 +116,10 @@ export function DirectMessagePageClient({
       <div className='flex h-full flex-col gap-4'>
         <Breadcrumbs items={breadcrumbItems} />
 
-        {liveParticipants.length > 0 && (
-          <GroupThreadHeader
-            participants={liveParticipants}
-            currentUserId={currentUserId}
-          />
-        )}
+        <GroupThreadHeader
+          participants={liveParticipants}
+          currentUserId={currentUserId}
+        />
 
         <DirectMessageList
           messages={messages}

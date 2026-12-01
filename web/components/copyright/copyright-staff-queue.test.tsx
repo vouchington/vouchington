@@ -200,10 +200,10 @@ describe('CopyrightStaffQueue', () => {
       expect(screen.getByText('Original photograph.')).toBeInTheDocument()
       const screeningText =
         state === 'completed'
-          ? 'Agent: invalid_or_spam. Needs review.'
-          : `Screening ${state}. Moderator review required.`
+          ? 'Agent: Invalid or spam. Needs review.'
+          : `Screening status: ${state === 'pending' ? 'Pending' : 'Failed'}. Moderator review required.`
       expect(screen.getByText(screeningText)).toBeInTheDocument()
-      expect(screen.queryAllByText(/Agent: invalid_or_spam/)).toHaveLength(
+      expect(screen.queryAllByText(/Agent: Invalid or spam/)).toHaveLength(
         state === 'completed' ? 1 : 0,
       )
       expect(screen.queryAllByRole('region', { name: 'AI guidance, not a decision' })).toHaveLength(
@@ -280,7 +280,7 @@ describe('CopyrightStaffQueue', () => {
       )
       expect(screen.getByRole('heading', { name: 'Form review recorded' })).toBeVisible()
       expect(screen.getByText(new RegExp(`^${decision} on `))).toBeVisible()
-      expect(screen.getByText('Agent: invalid_or_spam. Needs review.')).toBeVisible()
+      expect(screen.getByText('Agent: Invalid or spam. Needs review.')).toBeVisible()
       expect(screen.getByRole('region', { name: 'AI guidance, not a decision' })).toBeVisible()
       expect(screen.getByText('Claims an unlicensed copy of a photograph.')).toBeVisible()
       expect(screen.queryByText('Pending form review')).not.toBeInTheDocument()

@@ -51,6 +51,7 @@ describe('RootAppShell auth boundary', () => {
       id: 'user-1',
       roles: ['user'],
       account_type: 'ai_agent',
+      username: 'private-name',
     })
   })
 })

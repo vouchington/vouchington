@@ -167,4 +167,39 @@ describe('CopyrightStaffTerritorial', () => {
       'The case details could not be loaded.',
     )
   })
+
+  it.each([
+    ['no_action', 'Current decision: No action'],
+    ['restrict', 'Current decision: Restrict'],
+    ['unexpected_outcome' as 'restrict', 'Current decision: Other outcome'],
+  ] as const)(
+    'renders a human label for territorial decision outcome=%s without raw codes',
+    (outcome, expected) => {
+      const base = makeItem(openAcknowledgment, 'eu_dsa')
+      const itemWithDecision: CopyrightStaffQueueItem = {
+        ...base,
+        territorial: {
+          ...base.territorial!,
+          decision: {
+            id: 'decision-1',
+            outcome,
+            decided_at: '2026-09-02T10:00:00Z',
+            rationale: 'Reviewed.',
+            public_explanation: 'Reviewed.',
+          },
+        },
+      }
+      const { container } = render(
+        <CopyrightStaffTerritorial
+          item={itemWithDecision}
+          onReview={action => {
+            void action()
+          }}
+          pending={false}
+        />,
+      )
+      expect(screen.getByRole('heading', { name: expected })).toBeVisible()
+      expect(container).not.toHaveTextContent(`Current decision: ${outcome}`)
+    },
+  )
 })

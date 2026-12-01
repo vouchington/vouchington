@@ -97,9 +97,11 @@ export function buildQuoteMarkdown(
   comment: Post,
   rootPostType: string,
   rootPostId: string,
+  rootPostSlug?: string | null,
 ): string {
   const text = comment.markdown ?? ''
-  const permalink = `/${rootPostType}/${rootPostId}/comment/${comment.id}`
+  const rootPostPathId = rootPostSlug || rootPostId
+  const permalink = `/${rootPostType}/${rootPostPathId}/comment/${comment.id}`
   const quoted = text
     .split('\n')
     .map(line => `> ${line}`)

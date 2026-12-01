@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
@@ -40,7 +41,7 @@ vi.mock(
   import('@/lib/seo/metadata'),
   () =>
     ({
-      createNoIndexMetadata: (t: string) => ({ title: t }),
+      createNoIndexMetadata: (t?: string) => (t ? { title: t, noIndex: true } : { noIndex: true }),
     }) as unknown as typeof import('@/lib/seo/metadata'),
 )
 
@@ -56,7 +57,9 @@ vi.mock(import('../conversation-page-client'), () => ({
   DirectMessagePageClient: () => <div data-pw='dm-page-client'>client</div>,
 }))
 
-import DirectMessagePage from '../page'
+import * as pageModule from '../page'
+
+const { default: DirectMessagePage, generateMetadata } = pageModule
 
 describe('DirectMessagePage', () => {
   beforeEach(() => {
@@ -80,10 +83,81 @@ describe('DirectMessagePage', () => {
   })
 
   it('calls notFound when thread is missing', async () => {
+    mockGetCurrentUser.mockResolvedValueOnce({ id: 'user-1' })
     mockGetMyMessageThread.mockResolvedValueOnce(null)
     await expect(
       DirectMessagePage({ params: Promise.resolve({ conversationId: 'conv-1' }) }),
     ).rejects.toThrow('NOT_FOUND')
     expect(mockNotFound).toHaveBeenCalled()
+  })
+
+  describe('generateMetadata', () => {
+    it('exports generateMetadata instead of a static generic Messages title', () => {
+      expect(typeof generateMetadata).toBe('function')
+      expect('metadata' in pageModule).toBe(false)
+    })
+
+    it('returns a conversation-specific title after auth and thread verification', async () => {
+      mockGetCurrentUser.mockResolvedValueOnce({ id: 'user-1' })
+      mockGetMyMessageThread.mockResolvedValueOnce({
+        results: [],
+        page_info: { has_next_page: false, end_cursor: null },
+      })
+      mockGetConversationParticipants.mockResolvedValueOnce({
+        results: [
+          {
+            id: 'p-1',
+            conversation_id: 'conv-1',
+            user_id: 'user-1',
+            role: 'owner',
+            created_at: '2026-01-01T00:00:00Z',
+            username: 'me',
+            profile_image_id: null,
+          },
+          {
+            id: 'p-2',
+            conversation_id: 'conv-1',
+            user_id: 'user-2',
+            role: 'member',
+            created_at: '2026-01-01T00:00:00Z',
+            username: 'alice',
+            profile_image_id: null,
+          },
+        ],
+      })
+
+      const meta = await generateMetadata({ params: Promise.resolve({ conversationId: 'conv-1' }) })
+      expect(meta).toEqual({ title: '@alice | Messages', noIndex: true })
+    })
+
+    it('falls back to Conversation | Messages when there are no other participants', async () => {
+      mockGetCurrentUser.mockResolvedValueOnce({ id: 'user-1' })
+      mockGetMyMessageThread.mockResolvedValueOnce({
+        results: [],
+        page_info: { has_next_page: false, end_cursor: null },
+      })
+      mockGetConversationParticipants.mockResolvedValueOnce({ results: [] })
+
+      const meta = await generateMetadata({ params: Promise.resolve({ conversationId: 'conv-1' }) })
+      expect(meta).toEqual({ title: 'Conversation | Messages', noIndex: true })
+    })
+
+    it('does not leak title or call /api/v1/my/* when unauthenticated', async () => {
+      mockGetCurrentUser.mockResolvedValueOnce(null)
+
+      const meta = await generateMetadata({ params: Promise.resolve({ conversationId: 'conv-1' }) })
+      expect(meta).toEqual({ noIndex: true })
+      expect(mockGetMyMessageThread).not.toHaveBeenCalled()
+      expect(mockGetConversationParticipants).not.toHaveBeenCalled()
+    })
+
+    it('does not leak title when thread is missing or unauthorized', async () => {
+      mockGetCurrentUser.mockResolvedValueOnce({ id: 'user-1' })
+      mockGetMyMessageThread.mockResolvedValueOnce(null)
+
+      const meta = await generateMetadata({ params: Promise.resolve({ conversationId: 'conv-1' }) })
+      expect(meta).toEqual({ noIndex: true })
+      expect(mockGetConversationParticipants).not.toHaveBeenCalled()
+    })
   })
 })

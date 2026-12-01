@@ -50,6 +50,42 @@ describe('DirectMessagePageClient', () => {
     )
     expect(screen.getByText('No messages yet. Send the first one!')).toBeInTheDocument()
     expect(container.querySelector('[data-pw="dm-thread-messages"]')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Conversation' })).toBeInTheDocument()
+  })
+
+  it('renders participant names in the h1 heading when other participants exist', () => {
+    render(
+      <DirectMessagePageClient
+        conversationId='conv-1'
+        currentUserId='user-1'
+        initialMessages={[]}
+        initialHasMore={false}
+        initialEndCursor={null}
+        initialParticipants={[
+          {
+            id: 'p-1',
+            conversation_id: 'conv-1',
+            user_id: 'user-1',
+            role: 'owner',
+            created_at: '2026-01-01T00:00:00Z',
+            username: 'me',
+            profile_image_id: null,
+          },
+          {
+            id: 'p-2',
+            conversation_id: 'conv-1',
+            user_id: 'user-2',
+            role: 'member',
+            created_at: '2026-01-01T00:00:00Z',
+            username: 'alice',
+            profile_image_id: null,
+          },
+        ]}
+        isOwner
+        initialParticipantAddPolicy='owner_only'
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: '@alice' })).toBeInTheDocument()
   })
 
   it('renders messages with sender labels', () => {

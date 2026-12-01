@@ -19,6 +19,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface CommentTreeProps {
   data: CommentTreeViewModel
   rootPostId: string
+  rootPostSlug?: string | null
   rootPostType: string
   rootLockedAt: string | null
   isAdmin: boolean
@@ -28,6 +29,7 @@ interface CommentTreeProps {
 export function CommentTree({
   data,
   rootPostId,
+  rootPostSlug,
   rootPostType,
   rootLockedAt,
   isAdmin,
@@ -41,7 +43,7 @@ export function CommentTree({
 
   function handleQuote(comment: Post) {
     if (isThreadLocked || comment.locked_at != null) return
-    comments.setQuoteMarkdown(buildQuoteMarkdown(comment, rootPostType, rootPostId))
+    comments.setQuoteMarkdown(buildQuoteMarkdown(comment, rootPostType, rootPostId, rootPostSlug))
     comments.setReplyToId(comment.id)
   }
 
@@ -101,6 +103,7 @@ export function CommentTree({
             node={node}
             depth={0}
             rootPostId={rootPostId}
+            rootPostSlug={rootPostSlug}
             rootPostType={rootPostType}
             collapsedIds={comments.collapsedIds}
             replyToId={comments.replyToId}

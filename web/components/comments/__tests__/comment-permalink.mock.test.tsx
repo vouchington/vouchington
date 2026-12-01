@@ -49,7 +49,21 @@ vi.mock(
 )
 
 vi.mock(import('../comment-tree'), () => ({
-  CommentTree: () => <div>Comment Tree</div>,
+  CommentTree: ({
+    rootPostId,
+    rootPostSlug,
+  }: {
+    rootPostId: string
+    rootPostSlug?: string | null
+  }) => (
+    <div
+      data-testid='comment-tree'
+      data-root-post-id={rootPostId}
+      data-root-post-slug={rootPostSlug ?? ''}
+    >
+      Comment Tree
+    </div>
+  ),
 }))
 
 vi.mock(import('@/lib/api/client/posts'), () => ({
@@ -178,6 +192,8 @@ describe('CommentPermalink', () => {
       'href',
       '/discussion/root-post',
     )
+    expect(screen.getByTestId('comment-tree')).toHaveAttribute('data-root-post-id', 'root-1')
+    expect(screen.getByTestId('comment-tree')).toHaveAttribute('data-root-post-slug', 'root-post')
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
     await waitFor(() =>
       expect(mockFetchPostDescendants).toHaveBeenCalledWith('comment-1', {

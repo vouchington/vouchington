@@ -1,8 +1,8 @@
-import type { MessageKey } from '@ts-shared/ui-messages'
+import type { createTranslator, MessageKey } from '@ts-shared/ui-messages'
+import type { ModeratorActionType } from '@ts-shared/utils/moderation-catalogs'
 import type { ModerationTransparencyMetric } from '@/types/moderation-analytics'
-import type { useTranslations } from '@/lib/i18n/use-translations'
 
-type Translate = ReturnType<typeof useTranslations>
+type Translate = ReturnType<typeof createTranslator>
 
 const METRIC_LABEL_KEYS: Record<ModerationTransparencyMetric, MessageKey> = {
   appeals: 'extracted.moderationAnalytics.moderationTransparencyPanel.appeals_3ff7e7d5',
@@ -13,99 +13,115 @@ const METRIC_LABEL_KEYS: Record<ModerationTransparencyMetric, MessageKey> = {
   reports: 'extracted.moderationAnalytics.moderationTransparencyPanel.reports_dacca3cb',
 }
 
-const CATEGORY_LABEL_KEYS: Record<string, MessageKey> = {
-  topic_claim_verify: 'moderation.staffActions.topic_claim_verify',
-  topic_claim_reject: 'moderation.staffActions.topic_claim_reject',
-  topic_claim_revoke: 'moderation.staffActions.topic_claim_revoke',
-  report_claim: 'moderation.staffActions.report_claim',
-  report_unclaim: 'moderation.staffActions.report_unclaim',
-  report_escalate: 'moderation.staffActions.report_escalate',
-  report_deescalate: 'moderation.staffActions.report_deescalate',
-  report_integrity_flag_review: 'moderation.staffActions.report_integrity_flag_review',
-  report_integrity_penalty_apply: 'moderation.staffActions.report_integrity_penalty_apply',
-  report_integrity_penalty_review: 'moderation.staffActions.report_integrity_penalty_review',
-  report_integrity_penalty_revoke: 'moderation.staffActions.report_integrity_penalty_revoke',
-  vote_integrity_flag_review: 'moderation.staffActions.vote_integrity_flag_review',
-  vote_integrity_penalty_apply: 'moderation.staffActions.vote_integrity_penalty_apply',
-  vote_integrity_penalty_review: 'moderation.staffActions.vote_integrity_penalty_review',
-  vote_integrity_penalty_revoke: 'moderation.staffActions.vote_integrity_penalty_revoke',
-  vote_weight_set: 'moderation.staffActions.vote_weight_set',
-  vote_weight_reset: 'moderation.staffActions.vote_weight_reset',
-  agent_moderation_vote_set: 'moderation.staffActions.agent_moderation_vote_set',
-  agent_moderation_vote_delete: 'moderation.staffActions.agent_moderation_vote_delete',
-  mod_note_delete: 'moderation.staffActions.mod_note_delete',
-  report_judgement_rerun: 'moderation.staffActions.report_judgement_rerun',
-  appeal_resolution_draft_rerun: 'moderation.staffActions.appeal_resolution_draft_rerun',
-  dispute_resolution_draft_rerun: 'moderation.staffActions.dispute_resolution_draft_rerun',
-  oauth_client_verify: 'moderation.staffActions.oauth_client_verify',
-  oauth_client_unverify: 'moderation.staffActions.oauth_client_unverify',
-  crawler_create: 'moderation.staffActions.crawler_create',
-  crawler_update: 'moderation.staffActions.crawler_update',
-  crawler_delete: 'moderation.staffActions.crawler_delete',
-  rss_category_assign: 'moderation.staffActions.rss_category_assign',
-  rss_category_reject: 'moderation.staffActions.rss_category_reject',
-  rss_category_unreject: 'moderation.staffActions.rss_category_unreject',
-  queue_pause: 'moderation.staffActions.queue_pause',
-  queue_resume: 'moderation.staffActions.queue_resume',
-  queue_retry_failed: 'moderation.staffActions.queue_retry_failed',
-  scheduled_job_run: 'moderation.staffActions.scheduled_job_run',
-  backfill_run: 'moderation.staffActions.backfill_run',
-  article_sync_run: 'moderation.staffActions.article_sync_run',
-  import_batch_create: 'moderation.staffActions.import_batch_create',
-
-  accept: 'extracted.appeals.appealRow.accept_89713b9c',
+const MODERATOR_ACTION_LABEL_KEYS: Record<ModeratorActionType, MessageKey> = {
   activate_restriction:
     'extracted.moderationAnalytics.moderationTransparencyPanel.activateRestriction_2f9a4f31',
-  agent_moderation:
-    'extracted.moderationAnalytics.moderationTransparencyPanel.agentModeration_3c1e8b62',
+  agent_moderation_vote_delete: 'moderation.staffActions.agent_moderation_vote_delete',
+  agent_moderation_vote_set: 'moderation.staffActions.agent_moderation_vote_set',
+  appeal_resolution_draft_rerun: 'moderation.staffActions.appeal_resolution_draft_rerun',
   approve: 'extracted.moderationAnalytics.moderationTransparencyPanel.approve_3a8e5c42',
+  article_sync_run: 'moderation.staffActions.article_sync_run',
+  backfill_run: 'moderation.staffActions.backfill_run',
   ban: 'extracted.moderationAnalytics.moderationTransparencyPanel.ban_4b7d6e53',
   change_role: 'extracted.moderationAnalytics.moderationTransparencyPanel.changeRole_5c6f7a64',
-  community_ai: 'extracted.moderationAnalytics.moderationTransparencyPanel.communityAi_05e3ed5f',
-  deny: 'extracted.appeals.appealRow.deny_05a2d733',
+  crawler_create: 'moderation.staffActions.crawler_create',
+  crawler_delete: 'moderation.staffActions.crawler_delete',
+  crawler_update: 'moderation.staffActions.crawler_update',
   dismiss_appeal:
     'extracted.moderationAnalytics.moderationTransparencyPanel.dismissAppeal_6d5e8b75',
   dismiss_report:
     'extracted.moderationAnalytics.moderationTransparencyPanel.dismissReport_7e4f9c86',
-  harassment: 'extracted.shared.reportReasonFieldset.harassment_98a7655d',
-  illegal_content: 'extracted.shared.reportReasonFieldset.illegalContent_641a0f48',
+  dispute_resolution_draft_rerun: 'moderation.staffActions.dispute_resolution_draft_rerun',
+  import_batch_create: 'moderation.staffActions.import_batch_create',
   lift_ban: 'extracted.moderationAnalytics.moderationTransparencyPanel.liftBan_8f3a1d97',
   lift_restriction:
     'extracted.moderationAnalytics.moderationTransparencyPanel.liftRestriction_9a2b4e18',
   lock: 'extracted.moderationAnalytics.moderationTransparencyPanel.lock_1b3c5f29',
-  misinformation: 'extracted.shared.reportReasonFieldset.misinformation_34d52e35',
-  openai_omni:
-    'extracted.moderationAnalytics.moderationTransparencyPanel.openAiModeration_4d2f9c73',
-  other: 'extracted.shared.reportReasonFieldset.other_f97e9da0',
+  mod_note_delete: 'moderation.staffActions.mod_note_delete',
+  oauth_client_unverify: 'moderation.staffActions.oauth_client_unverify',
+  oauth_client_verify: 'moderation.staffActions.oauth_client_verify',
   pin: 'extracted.moderationAnalytics.moderationTransparencyPanel.pin_2c4d6a30',
-  post_clearance_reject:
-    'extracted.moderationAnalytics.moderationTransparencyPanel.postClearanceRejection_5e3a1d84',
-  reduce: 'extracted.appeals.appealRow.reduce_42412678',
+  preservation_hold_place: 'moderation.staffActions.preservation_hold_place',
+  preservation_hold_release: 'moderation.staffActions.preservation_hold_release',
+  queue_pause: 'moderation.staffActions.queue_pause',
+  queue_resume: 'moderation.staffActions.queue_resume',
+  queue_retry_failed: 'moderation.staffActions.queue_retry_failed',
   reject: 'extracted.moderationAnalytics.moderationTransparencyPanel.reject_3d5e7b41',
   remove: 'extracted.moderationAnalytics.moderationTransparencyPanel.remove_4e6f8c52',
   remove_member: 'extracted.moderationAnalytics.moderationTransparencyPanel.removeMember_5f7a9d63',
+  report_claim: 'moderation.staffActions.report_claim',
+  report_deescalate: 'moderation.staffActions.report_deescalate',
+  report_escalate: 'moderation.staffActions.report_escalate',
+  report_integrity_flag_review: 'moderation.staffActions.report_integrity_flag_review',
+  report_integrity_penalty_apply: 'moderation.staffActions.report_integrity_penalty_apply',
+  report_integrity_penalty_review: 'moderation.staffActions.report_integrity_penalty_review',
+  report_integrity_penalty_revoke: 'moderation.staffActions.report_integrity_penalty_revoke',
+  report_judgement_rerun: 'moderation.staffActions.report_judgement_rerun',
+  report_unclaim: 'moderation.staffActions.report_unclaim',
   resolve_appeal:
     'extracted.moderationAnalytics.moderationTransparencyPanel.resolveAppeal_6a8b1e74',
   resolve_report:
     'extracted.moderationAnalytics.moderationTransparencyPanel.resolveReport_7b9c2f85',
-  spam: 'extracted.shared.reportReasonFieldset.spam_94a9eac4',
-  spam_detection:
-    'extracted.moderationAnalytics.moderationTransparencyPanel.spamDetection_6f4b2e95',
+  rss_category_assign: 'moderation.staffActions.rss_category_assign',
+  rss_category_reject: 'moderation.staffActions.rss_category_reject',
+  rss_category_unreject: 'moderation.staffActions.rss_category_unreject',
+  scheduled_job_run: 'moderation.staffActions.scheduled_job_run',
+  story_item_add: 'moderation.staffActions.story_item_add',
+  story_item_remove: 'moderation.staffActions.story_item_remove',
+  story_official_item_set: 'moderation.staffActions.story_official_item_set',
+  story_rename: 'moderation.staffActions.story_rename',
+  stripe_purchase_collision_review_dispose:
+    'moderation.staffActions.stripe_purchase_collision_review_dispose',
   suspend: 'extracted.moderationAnalytics.moderationTransparencyPanel.suspend_8c1d3a96',
+  topic_claim_reject: 'moderation.staffActions.topic_claim_reject',
+  topic_claim_revoke: 'moderation.staffActions.topic_claim_revoke',
+  topic_claim_verify: 'moderation.staffActions.topic_claim_verify',
   unlock: 'extracted.moderationAnalytics.moderationTransparencyPanel.unlock_ae3f5c28',
   unpin: 'extracted.moderationAnalytics.moderationTransparencyPanel.unpin_bf4a6d39',
   unsuspend: 'extracted.moderationAnalytics.moderationTransparencyPanel.unsuspend_c0b5e7a40',
-  vote_manipulation: 'extracted.shared.reportReasonFieldset.voteManipulation_6612069f',
+  vote_integrity_flag_review: 'moderation.staffActions.vote_integrity_flag_review',
+  vote_integrity_penalty_apply: 'moderation.staffActions.vote_integrity_penalty_apply',
+  vote_integrity_penalty_review: 'moderation.staffActions.vote_integrity_penalty_review',
+  vote_integrity_penalty_revoke: 'moderation.staffActions.vote_integrity_penalty_revoke',
+  vote_weight_reset: 'moderation.staffActions.vote_weight_reset',
+  vote_weight_set: 'moderation.staffActions.vote_weight_set',
   warn: 'extracted.moderationAnalytics.moderationTransparencyPanel.warn_d1c6f8b51',
 }
 
-const FALLBACK_LABEL_KEY = 'extracted.shared.reportReasonFieldset.other_f97e9da0'
+const CATEGORY_LABEL_KEYS: Record<string, MessageKey> = {
+  ...MODERATOR_ACTION_LABEL_KEYS,
+  accept: 'extracted.appeals.appealRow.accept_89713b9c',
+  agent_moderation:
+    'extracted.moderationAnalytics.moderationTransparencyPanel.agentModeration_3c1e8b62',
+  community_ai: 'extracted.moderationAnalytics.moderationTransparencyPanel.communityAi_05e3ed5f',
+  deny: 'extracted.appeals.appealRow.deny_05a2d733',
+  harassment: 'extracted.shared.reportReasonFieldset.harassment_98a7655d',
+  illegal_content: 'extracted.shared.reportReasonFieldset.illegalContent_641a0f48',
+  misinformation: 'extracted.shared.reportReasonFieldset.misinformation_34d52e35',
+  openai_omni:
+    'extracted.moderationAnalytics.moderationTransparencyPanel.openAiModeration_4d2f9c73',
+  other: 'extracted.shared.reportReasonFieldset.other_f97e9da0',
+  post_clearance_reject:
+    'extracted.moderationAnalytics.moderationTransparencyPanel.postClearanceRejection_5e3a1d84',
+  reduce: 'extracted.appeals.appealRow.reduce_42412678',
+  spam: 'extracted.shared.reportReasonFieldset.spam_94a9eac4',
+  spam_detection:
+    'extracted.moderationAnalytics.moderationTransparencyPanel.spamDetection_6f4b2e95',
+  vote_manipulation: 'extracted.shared.reportReasonFieldset.voteManipulation_6612069f',
+}
+
+const FALLBACK_LABEL_KEY: MessageKey = 'extracted.shared.reportReasonFieldset.other_f97e9da0'
 
 export function moderationTransparencyMetricLabel(
   metric: ModerationTransparencyMetric,
   t: Translate,
 ) {
   const key = (METRIC_LABEL_KEYS as Partial<Record<string, MessageKey>>)[metric]
+  return t(key ?? FALLBACK_LABEL_KEY)
+}
+
+export function moderatorActionLabel(actionType: ModeratorActionType, t: Translate) {
+  const key = (MODERATOR_ACTION_LABEL_KEYS as Partial<Record<string, MessageKey>>)[actionType]
   return t(key ?? FALLBACK_LABEL_KEY)
 }
 

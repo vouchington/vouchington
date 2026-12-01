@@ -14,7 +14,10 @@ export function DynamicConfigHistory({ history }: { history: DynamicConfigHistor
   const t = useTranslations()
   const deletedUserLabel = t('shared.user.deletedUser')
   return (
-    <Card data-pw='dynamic-config-history'>
+    <Card
+      className='min-w-0'
+      data-pw='dynamic-config-history'
+    >
       <CardHeader>
         <CardTitle>{t('extracted.dynamicConfig.history.changeHistory_b6e82749')}</CardTitle>
       </CardHeader>
@@ -28,11 +31,11 @@ export function DynamicConfigHistory({ history }: { history: DynamicConfigHistor
             {history.map(entry => (
               <div
                 key={entry.id}
-                className='rounded-md border p-3'
+                className='min-w-0 rounded-md border p-3'
                 data-pw='dynamic-config-history-entry'
               >
                 <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
-                  <span className='font-medium'>
+                  <span className='min-w-0 break-words font-medium'>
                     {getUserLabel(entry.changed_by, deletedUserLabel)}
                   </span>
                   <time
@@ -46,11 +49,11 @@ export function DynamicConfigHistory({ history }: { history: DynamicConfigHistor
                   {Object.entries(entry.changed_fields).map(([field, change]) => (
                     <div
                       key={field}
-                      className='grid gap-1 text-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]'
+                      className='grid grid-cols-1 gap-1 text-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]'
                     >
-                      <dt className='font-mono text-muted-foreground'>{field}</dt>
-                      <dd className='font-mono'>{String(change.previous)}</dd>
-                      <dd className='font-mono'>{String(change.next)}</dd>
+                      <dt className='min-w-0 break-all font-mono text-muted-foreground'>{field}</dt>
+                      <dd className='min-w-0 break-all font-mono'>{String(change.previous)}</dd>
+                      <dd className='min-w-0 break-all font-mono'>{String(change.next)}</dd>
                     </div>
                   ))}
                 </dl>

@@ -46,7 +46,7 @@ export function CommentPermalink({
     ancestors.markdown_to_html?.[targetCommentId] ??
     descendants.markdown_to_html?.[targetCommentId] ??
     ''
-  const rootPostPathId = rootPost.slug ?? rootPost.id
+  const rootPostPathId = rootPost.slug || rootPost.id
   const rootPostTitleText = rootPost.title || rootPost.markdown.slice(0, 80)
   const hasAuthoredTitle = Boolean(rootPostTitleText.trim())
   const rootPostTitle =
@@ -116,6 +116,7 @@ export function CommentPermalink({
         data={descendants}
         descendantsSourceId={targetCommentId}
         rootPostId={rootPostId}
+        rootPostSlug={rootPost.slug}
         rootPostType={rootPostType}
         rootLockedAt={rootPost.locked_at ?? null}
         isAdmin={isAdmin}

@@ -51,11 +51,13 @@ export function AsideDrawer({
 
   return (
     <>
-      {/* Sticky toggle row. The button keeps a 44px hit target, so this row is not
-          zero-height. When the aside column is open on desktop, offset by the aside
-          width (334px) so the button sits at the right edge of the content column.
-          px-4 matches the main content gutter; ContentContainer centres to 1200px. */}
-      <div className='pointer-events-none sticky top-14 z-20'>
+      {/* Toggle row. The button keeps a 44px hit target, so this row is not
+          zero-height. Stays sticky on mobile/tablet (<lg) for drawer access while
+          scrolling, and static on desktop (lg+) so it never floats over right-aligned
+          page header actions such as "Add News Source" as the user scrolls.
+          When the aside column is open on desktop, offset by the aside width (334px)
+          so the button sits at the right edge of the content column. */}
+      <div className='pointer-events-none sticky top-14 z-20 lg:static'>
         <ContentContainer>
           <div
             className={cn(

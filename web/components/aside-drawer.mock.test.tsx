@@ -163,4 +163,20 @@ describe('AsideDrawer', () => {
 
     expect(screen.getByTestId('page-aside-drawer')).toBeInTheDocument()
   })
+
+  it('uses static positioning on desktop so the toggle never floats over right-aligned page header actions when scrolled', () => {
+    render(
+      <Wrapper>
+        <AsideDrawer showFooter>
+          <div>Infinite scroll content</div>
+        </AsideDrawer>
+      </Wrapper>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Toggle page sidebar' })
+    const outerWrapper = button.parentElement?.parentElement?.parentElement
+    expect(outerWrapper).not.toBeNull()
+    expect(outerWrapper).toHaveClass('sticky', 'top-14', 'lg:static')
+    expect(outerWrapper).not.toHaveClass('top-12')
+  })
 })

@@ -61,8 +61,8 @@ export function DynamicConfigFieldRow({
   return (
     <tr>
       <td className='px-4 py-3 align-top'>
-        <Label className='font-mono text-sm'>{field.name}</Label>
-        <p className='mt-1 text-xs text-muted-foreground'>{field.description}</p>
+        <Label className='break-all font-mono text-sm'>{field.name}</Label>
+        <p className='mt-1 break-words text-xs text-muted-foreground'>{field.description}</p>
       </td>
       <td className='px-4 py-3 align-top'>
         {field.type === 'boolean' ? (
@@ -74,9 +74,9 @@ export function DynamicConfigFieldRow({
             data-pw='dynamic-config-boolean-field'
           />
         ) : field.type === 'string' ? (
-          <div className='flex items-center gap-2'>
+          <div className='flex min-w-0 flex-wrap items-center gap-2'>
             <Input
-              className='w-48 font-mono text-sm'
+              className='w-full min-w-32 max-w-48 font-mono text-sm sm:w-48'
               value={displayValue}
               onChange={event => setDraft(event.target.value)}
               disabled={!canUpdate}
@@ -104,9 +104,9 @@ export function DynamicConfigFieldRow({
             )}
           </div>
         ) : (
-          <div className='flex items-center gap-2'>
+          <div className='flex min-w-0 flex-wrap items-center gap-2'>
             <Input
-              className='w-36 font-mono text-sm'
+              className='w-full min-w-24 max-w-36 font-mono text-sm sm:w-36'
               value={displayValue}
               inputMode={field.integer ? 'numeric' : 'decimal'}
               onChange={event => setDraft(event.target.value)}
@@ -138,7 +138,7 @@ export function DynamicConfigFieldRow({
             }}
           >
             <SelectTrigger
-              className='w-40'
+              className='w-full min-w-32 max-w-40 sm:w-40'
               aria-label={t('extracted.dynamicConfig.fieldRow.localOverrideForFieldname_053ef4ec', {
                 fieldName: field.name,
               })}

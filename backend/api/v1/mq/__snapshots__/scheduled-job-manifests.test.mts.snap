@@ -3447,7 +3447,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Refresh mv_platform_stats materialized view (every five minutes)",
+        "description": "Refresh platform stats materialized view (every five minutes)",
         "id": "refresh-platform-stats",
         "kind": "scheduled-jobs",
         "schedule": "0,5,10,15,20,25,30,35,40,45,50,55 * * * *",
@@ -3486,7 +3486,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Refresh mv_trending_rss_feeds materialized view (every five minutes)",
+        "description": "Refresh trending RSS feeds materialized view (every five minutes)",
         "id": "refresh-trending-rss-feeds",
         "kind": "scheduled-jobs",
         "schedule": "1,6,11,16,21,26,31,36,41,46,51,56 * * * *",
@@ -3525,7 +3525,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Refresh mv_trending_communities materialized view (every five minutes)",
+        "description": "Refresh trending communities materialized view (every five minutes)",
         "id": "refresh-trending-communities",
         "kind": "scheduled-jobs",
         "schedule": "4,9,14,19,24,29,34,39,44,49,54,59 * * * *",
@@ -3564,7 +3564,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Refresh mv_community_search_counts materialized view (every five minutes)",
+        "description": "Refresh community search counts materialized view (every five minutes)",
         "id": "refresh-community-search-counts",
         "kind": "scheduled-jobs",
         "schedule": "1,6,11,16,21,26,31,36,41,46,51,56 * * * *",
@@ -3603,7 +3603,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Refresh mv_trending_topics materialized view (every five minutes)",
+        "description": "Refresh trending topics materialized view (every five minutes)",
         "id": "refresh-trending-topics",
         "kind": "scheduled-jobs",
         "schedule": "0,5,10,15,20,25,30,35,40,45,50,55 * * * *",
@@ -3642,7 +3642,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Refresh mv_revenue_memberships materialized view (every five minutes)",
+        "description": "Refresh membership revenue materialized view (every five minutes)",
         "id": "refresh-revenue-memberships",
         "kind": "scheduled-jobs",
         "schedule": "2,7,12,17,22,27,32,37,42,47,52,57 * * * *",
@@ -3681,7 +3681,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Refresh mv_revenue_changes materialized view (every five minutes)",
+        "description": "Refresh revenue changes materialized view (every five minutes)",
         "id": "refresh-revenue-changes",
         "kind": "scheduled-jobs",
         "schedule": "3,8,13,18,23,28,33,38,43,48,53,58 * * * *",
@@ -3720,7 +3720,7 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Refresh mv_referral_program_link_counts materialized view (every five minutes)",
+        "description": "Refresh referral program link counts materialized view (every five minutes)",
         "id": "refresh-referral-program-link-counts",
         "kind": "scheduled-jobs",
         "schedule": "0,5,10,15,20,25,30,35,40,45,50,55 * * * *",
@@ -4297,7 +4297,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "enqueueRefreshTopHashtags",
   },
   {
-    "description": "Refresh mv_platform_stats materialized view (every five minutes)",
+    "description": "Refresh platform stats materialized view (every five minutes)",
     "id": "refresh-platform-stats",
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",
@@ -4305,7 +4305,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Refresh mv_trending_rss_feeds materialized view (every five minutes)",
+    "description": "Refresh trending RSS feeds materialized view (every five minutes)",
     "id": "refresh-trending-rss-feeds",
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",
@@ -4313,7 +4313,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Refresh mv_trending_communities materialized view (every five minutes)",
+    "description": "Refresh trending communities materialized view (every five minutes)",
     "id": "refresh-trending-communities",
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",
@@ -4321,7 +4321,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Refresh mv_community_search_counts materialized view (every five minutes)",
+    "description": "Refresh community search counts materialized view (every five minutes)",
     "id": "refresh-community-search-counts",
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",
@@ -4329,7 +4329,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Refresh mv_trending_topics materialized view (every five minutes)",
+    "description": "Refresh trending topics materialized view (every five minutes)",
     "id": "refresh-trending-topics",
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",
@@ -4337,7 +4337,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Refresh mv_revenue_memberships materialized view (every five minutes)",
+    "description": "Refresh membership revenue materialized view (every five minutes)",
     "id": "refresh-revenue-memberships",
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",
@@ -4345,7 +4345,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Refresh mv_revenue_changes materialized view (every five minutes)",
+    "description": "Refresh revenue changes materialized view (every five minutes)",
     "id": "refresh-revenue-changes",
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",
@@ -4353,7 +4353,7 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Refresh mv_referral_program_link_counts materialized view (every five minutes)",
+    "description": "Refresh referral program link counts materialized view (every five minutes)",
     "id": "refresh-referral-program-link-counts",
     "job_name": "refreshMaterializedView",
     "queue_name": "psql",

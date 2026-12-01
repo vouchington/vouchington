@@ -229,6 +229,16 @@ describe('scheduled job manifest catalog', () => {
     ).toMatchSnapshot()
   })
 
+  it('uses human-readable descriptions without raw mv_ view identifiers', () => {
+    const rawDescriptions = [
+      ...SCHEDULED_JOBS_REGISTRY.map(job => job.description),
+      ...SCHEDULED_JOB_MANIFESTS.flatMap(m => m.jobs)
+        .flatMap(job => job.operatorSurfaces)
+        .flatMap(surface => (surface.kind === 'scheduled-jobs' ? [surface.description] : [])),
+    ].filter(description => /\bmv_[a-z0-9_]+\b/i.test(description))
+    expect(rawDescriptions).toEqual([])
+  })
+
   it('keeps the crawl-tier materialized-view trigger behavior', async () => {
     const entry = SCHEDULED_JOBS_REGISTRY.find(job => job.id === 'refreshRssFeedCrawlTiers')
     if (!entry) throw new Error('refreshRssFeedCrawlTiers scheduled job not found')

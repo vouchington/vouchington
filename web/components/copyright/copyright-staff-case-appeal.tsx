@@ -11,7 +11,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { reviewCopyrightAppeal } from '@/lib/api/client/copyright-notices'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
+import { copyrightAppealRecommendationLabel } from './copyright-staff-labels'
 import type { SubmitReview } from './copyright-staff-review-buttons'
 
 export function CopyrightStaffAppealReview({
@@ -29,11 +31,28 @@ export function CopyrightStaffAppealReview({
   rationale: string
   submit: SubmitReview
 }) {
+  const t = useTranslations()
   const activeRestrictions = restrictions.filter(
     restriction =>
       appeal.target_ids.includes(restriction.target_id) && restriction.status !== 'lifted',
   )
   const [decisions, setDecisions] = useState<Record<string, 'confirm' | 'reverse'>>({})
+  const recommendationSummary = appeal.recommendation
+    ? appeal.recommendation.rationale.trim()
+      ? t('copyright.staff.agentRecommendationWithRationale', {
+          recommendation: copyrightAppealRecommendationLabel(
+            appeal.recommendation.recommendation,
+            t,
+          ),
+          rationale: appeal.recommendation.rationale.trim(),
+        })
+      : t('copyright.staff.agentRecommendation', {
+          recommendation: copyrightAppealRecommendationLabel(
+            appeal.recommendation.recommendation,
+            t,
+          ),
+        })
+    : null
   const review = () =>
     reviewCopyrightAppeal(appeal.submission_id, {
       rationale,
@@ -50,9 +69,7 @@ export function CopyrightStaffAppealReview({
       <h3 className='font-medium'>Appeal</h3>
       <p className='text-sm'>
         {appeal.reason}
-        {appeal.recommendation
-          ? ` Agent: ${appeal.recommendation.recommendation}. ${appeal.recommendation.rationale}`
-          : ''}
+        {recommendationSummary ? ` ${recommendationSummary}` : ''}
       </p>
       {activeRestrictions.map((restriction, index) => (
         <div

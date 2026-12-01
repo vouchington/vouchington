@@ -17,7 +17,7 @@ export function CopyrightFilerDisclosure({ currentUser }: { currentUser: ClientA
       profile name and a link to your profile on accepted cases. See your{' '}
       <Link
         className='underline'
-        href={userHref(currentUser)}
+        href={userHref({ id: currentUser.id, username: currentUser.username?.trim() || null })}
       >
         profile
       </Link>

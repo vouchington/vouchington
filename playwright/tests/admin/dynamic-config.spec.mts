@@ -1,5 +1,5 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { assertNoHorizontalScroll, navigateTo } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 // Each click loads that namespace's details and history. Walking the full
@@ -76,6 +76,19 @@ test.describe('Dynamic Config', () => {
     await expect(page.getByTestId('dynamic-config-namespace-title')).toContainText('reCAPTCHA')
     await expect(page.getByTestId('dynamic-config-number-field').first()).toBeVisible()
     await expect(page.getByTestId('dynamic-config-save-field').first()).toBeVisible()
+  })
+
+  test('renders without horizontal overflow at 390px and sets a page-specific title', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await navigateTo(page, '/admin/dynamic-config')
+
+    await expect(page).toHaveTitle(/^Dynamic Config \| Admin/)
+    await expect(page.getByTestId('dynamic-config-heading')).toBeVisible()
+    await expect(page.getByTestId('dynamic-config-namespace-button').first()).toBeVisible()
+    await expect(page.getByTestId('dynamic-config-fields-table')).toBeVisible()
+    await assertNoHorizontalScroll(page)
   })
 
   for (const { slice, name } of Array.from({ length: namespacePanelSliceCount }, (_, index) => ({

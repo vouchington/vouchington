@@ -1,22 +1,42 @@
 'use client'
 
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import type { Translator } from '@ts-shared/ui-messages'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { reviewCopyrightFormIntake } from '@/lib/api/client/copyright-notices'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
 import { CopyrightStaffFormGuidance } from './copyright-staff-form-guidance'
+import {
+  copyrightScreeningRecommendationLabel,
+  copyrightScreeningStateLabel,
+  copyrightSourceKindLabel,
+} from './copyright-staff-labels'
 import { ReviewButtons, type SubmitReview } from './copyright-staff-review-buttons'
 
 type FormReview = NonNullable<CopyrightStaffQueueItem['form_review']>
 
-function screeningSummary({ screening, source_kind }: FormReview, reviewed: boolean): string {
-  if (!screening) return source_kind
-  if (screening.state === 'completed') {
-    return `Agent: ${screening.recommendation}. ${screening.rationale}`
+function screeningSummary(
+  { screening, source_kind }: FormReview,
+  reviewed: boolean,
+  t: Translator,
+): string {
+  if (!screening) {
+    return t('copyright.staff.formReview.sourceSummary', {
+      source: copyrightSourceKindLabel(source_kind, t),
+    })
   }
+  if (screening.state === 'completed') {
+    const recommendation = copyrightScreeningRecommendationLabel(screening.recommendation, t)
+    const rationale = screening.rationale?.trim()
+    return rationale
+      ? t('copyright.staff.agentRecommendationWithRationale', { recommendation, rationale })
+      : t('copyright.staff.agentRecommendation', { recommendation })
+  }
+  const state = copyrightScreeningStateLabel(screening.state, t)
   return reviewed
-    ? `Screening ${screening.state}.`
-    : `Screening ${screening.state}. Moderator review required.`
+    ? t('copyright.staff.formReview.screeningStateReviewed', { state })
+    : t('copyright.staff.formReview.screeningStatePendingReview', { state })
 }
 
 /**
@@ -36,6 +56,7 @@ export function CopyrightStaffFormReview({
   rationale: string
   submit: SubmitReview
 }) {
+  const t = useTranslations()
   const uiLocale = useUiLocale()
   if (!formReview) return null
   const { review } = formReview
@@ -53,7 +74,7 @@ export function CopyrightStaffFormReview({
             </time>
             .
           </p>
-          <p className='text-sm'>{screeningSummary(formReview, true)}</p>
+          <p className='text-sm'>{screeningSummary(formReview, true, t)}</p>
         </section>
       ) : (
         <ReviewButtons
@@ -63,7 +84,7 @@ export function CopyrightStaffFormReview({
           approve={() => reviewCopyrightFormIntake(formReview.intake_id, true, rationale)}
           reject={() => reviewCopyrightFormIntake(formReview.intake_id, false, rationale)}
           heading='Pending form review'
-          description={screeningSummary(formReview, false)}
+          description={screeningSummary(formReview, false, t)}
           approveLabel='Approve intake'
           rejectLabel='Reject intake'
         />

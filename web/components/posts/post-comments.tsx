@@ -12,6 +12,7 @@ interface PostCommentsProps {
   data: PostsResponseBody
   descendantsSourceId?: string
   rootPostId: string
+  rootPostSlug?: string | null
   rootPostType: string
   rootLockedAt: string | null
   isAdmin: boolean
@@ -21,6 +22,7 @@ interface PostCommentsProps {
 export function PostComments({
   data,
   rootPostId,
+  rootPostSlug,
   descendantsSourceId = rootPostId,
   rootPostType,
   rootLockedAt,
@@ -52,6 +54,7 @@ export function PostComments({
       <CommentTree
         data={projectCommentTree(mergedData)}
         rootPostId={rootPostId}
+        rootPostSlug={rootPostSlug}
         rootPostType={rootPostType}
         rootLockedAt={rootLockedAt}
         isAdmin={isAdmin}

@@ -17,12 +17,43 @@ describe('toClientAuthUser', () => {
       id: 'user-1',
       roles: ['administrator'],
       account_type: 'official',
+      username: 'private-name',
     })
     expect(Object.keys(toClientAuthUser(privateUser)).toSorted()).toStrictEqual([
       'account_type',
       'id',
       'roles',
+      'username',
     ])
+  })
+
+  it('normalizes missing or whitespace-only usernames to null', () => {
+    expect(
+      toClientAuthUser({
+        id: 'user-1',
+        roles: ['user'],
+        username: '   ',
+        account_type: null,
+      }),
+    ).toStrictEqual({
+      id: 'user-1',
+      roles: ['user'],
+      account_type: null,
+      username: null,
+    })
+    expect(
+      toClientAuthUser({
+        id: 'user-1',
+        roles: ['user'],
+        username: '  trimmed-handle  ',
+        account_type: null,
+      }),
+    ).toStrictEqual({
+      id: 'user-1',
+      roles: ['user'],
+      account_type: null,
+      username: 'trimmed-handle',
+    })
   })
 
   it.each(['official', 'system', 'ai_agent', null] as const)(
@@ -30,7 +61,7 @@ describe('toClientAuthUser', () => {
     account_type => {
       expect(
         toClientAuthUser({ id: 'user-1', roles: ['user'], username: 'system', account_type }),
-      ).toStrictEqual({ id: 'user-1', roles: ['user'], account_type })
+      ).toStrictEqual({ id: 'user-1', roles: ['user'], account_type, username: 'system' })
     },
   )
 })

@@ -5,6 +5,7 @@ import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchCommunityModlog } from '@/lib/api/client'
 import type { Community, ModlogResponseBody, ModeratorActionView } from '@/types/api-responses'
+import { moderatorActionLabel } from '@/components/moderation/moderation-transparency-labels'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
@@ -74,12 +75,16 @@ export function CommunityModlogPanel({ community, initialData }: Props) {
               >
                 <div className='flex flex-wrap items-center gap-2'>
                   <span className='font-medium'>
-                    {actor?.username ? `@${actor.username}` : (action.actor_user_id ?? 'System')}
+                    {actor?.username
+                      ? `@${actor.username}`
+                      : action.actor_user_id
+                        ? actor?.display_account?.name || t('moderation.modlog.unknownModerator')
+                        : t('extracted.modlog.page.system_7a4d2e63')}
                   </span>
                   <span className='text-muted-foreground'>
                     {t('extracted.communities.communityModlogPanel.text_a137f17a')}
                   </span>
-                  <span className='font-mono text-xs'>{action.action_type}</span>
+                  <span>{moderatorActionLabel(action.action_type, t)}</span>
                   {action.reason && (
                     <>
                       <span className='text-muted-foreground'>

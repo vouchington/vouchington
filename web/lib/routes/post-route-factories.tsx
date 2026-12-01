@@ -167,12 +167,13 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             activeTab='comments'
             commentCount={metrics?.count.descendants ?? 0}
             postType={slug}
-            postId={post.id}
+            postId={post.slug || post.id}
             isAuthenticated={!!currentUser}
           />
           <PostComments
             data={descendants}
             rootPostId={post.id}
+            rootPostSlug={post.slug}
             rootPostType={slug}
             rootLockedAt={post.locked_at ?? null}
             isAdmin={currentUser?.roles.includes('administrator') ?? false}

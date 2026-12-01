@@ -22,6 +22,33 @@ import {
   type MembershipGrantState,
 } from './membership-grant-state'
 
+type Translate = ReturnType<typeof useTranslations>
+
+function formatPlanLabel(plan: string, t: Translate): string {
+  switch (plan) {
+    case 'plus':
+      return t('extracted.grants.membershipsAdminClient.plus_8a784378')
+    case 'pro':
+      return t('extracted.grants.membershipsAdminClient.pro_957b0b87')
+    case 'free':
+      return t('extracted.memberships.freePlanCard.free_f411a1fb')
+    default:
+      return t('extracted.grants.membershipsAdminClient.plan_fa8ed0bd')
+  }
+}
+
+function formatIntervalLabel(interval: string, t: Translate): string {
+  switch (interval) {
+    case 'monthly':
+      return t('extracted.memberships.planCards.monthly_9b11f6b7')
+    case 'yearly':
+    case 'annually':
+      return t('extracted.memberships.planCards.yearly_6e69b59e')
+    default:
+      return t('extracted.shared.reportReasonFieldset.other_f97e9da0')
+  }
+}
+
 export function MembershipGrantForm({
   state,
   dispatch,
@@ -121,9 +148,9 @@ export function MembershipGrantForm({
                 // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from SKU row data
                 data-pw={`memberships-grant-sku-option-${s.id}`}
               >
-                {t('extracted.grants.membershipsAdminClient.skuidIntervalPriceCurrency_cc8fbf2b', {
-                  skuId: s.id,
-                  interval: s.interval,
+                {t('extracted.grants.membershipsAdminClient.skuOptionLabel', {
+                  plan: formatPlanLabel(s.plan, t),
+                  interval: formatIntervalLabel(s.interval, t),
                   price: formatMoney(s.price, uiLocale),
                   currency: s.price.currency.toUpperCase(),
                 })}

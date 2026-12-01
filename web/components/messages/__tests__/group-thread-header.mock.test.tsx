@@ -35,17 +35,28 @@ function makeParticipant(
 }
 
 describe('GroupThreadHeader', () => {
-  it('renders "Conversation" when no other participants', () => {
+  it('renders "Conversation" as an h1 when no other participants', () => {
     render(
       <GroupThreadHeader
         participants={[makeParticipant('p-1', 'u-1', 'me')]}
         currentUserId='u-1'
       />,
     )
-    expect(screen.getByText('Conversation')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Conversation' })).toBeInTheDocument()
   })
 
-  it('renders participant username labels when others exist', () => {
+  it('renders "Conversation" as an h1 when participants list is empty', () => {
+    render(
+      <GroupThreadHeader
+        participants={[]}
+        currentUserId='u-1'
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Conversation' })).toBeInTheDocument()
+    expect(screen.queryByTestId('avatar')).toBeNull()
+  })
+
+  it('renders participant username labels as an h1 when others exist', () => {
     const participants = [
       makeParticipant('p-1', 'u-1', 'me'),
       makeParticipant('p-2', 'u-2', 'alice'),
@@ -57,7 +68,7 @@ describe('GroupThreadHeader', () => {
         currentUserId='u-1'
       />,
     )
-    expect(screen.getByText('@alice, @bob')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '@alice, @bob' })).toBeInTheDocument()
   })
 
   it('renders "+N more" suffix when more than 3 others', () => {

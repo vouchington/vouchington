@@ -1,6 +1,10 @@
+'use client'
+
 import { reviewCopyrightCounterNotice } from '@/lib/api/client/copyright-notices'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { copyrightImageSurfaceLabel, type CopyrightStaffQueueItem } from '@/types/copyright-notices'
 import { CopyrightStaffClaimantMisuse } from './copyright-staff-claimant-misuse'
+import { copyrightCorrespondenceKindLabel } from './copyright-staff-labels'
 import { CopyrightStaffSubmissionGuidance } from './copyright-staff-submission-guidance'
 import { ReviewButtons, type SubmitReview } from './copyright-staff-review-buttons'
 
@@ -50,12 +54,17 @@ export function CopyrightStaffCounterNotices({
 }
 
 export function CopyrightStaffCorrespondence({ notice }: { notice: CopyrightStaffQueueItem }) {
+  const t = useTranslations()
   return notice.email_correspondence.map(correspondence => (
     <section
       className='rounded border p-3 text-sm'
       key={`${correspondence.kind}-${correspondence.reviewed_at}-${correspondence.submission_id}`}
     >
-      <h3 className='font-medium'>Email correspondence: {correspondence.kind}</h3>
+      <h3 className='font-medium'>
+        {t('copyright.staff.correspondence.heading', {
+          kind: copyrightCorrespondenceKindLabel(correspondence.kind, t),
+        })}
+      </h3>
       <p className='text-muted-foreground'>
         {correspondence.action === 'admitted'
           ? correspondence.kind === 'withdrawal'
