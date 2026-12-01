@@ -83,9 +83,17 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-policy
+        continue-on-error: true
         with:
           fetch-depth: 2 # the baseline check diffs a pull request against HEAD^1
-        timeout-minutes: 3
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-policy.outcome != 'success'
+        with:
+          fetch-depth: 2 # the baseline check diffs a pull request against HEAD^1
+        timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
         timeout-minutes: 5
         with:
