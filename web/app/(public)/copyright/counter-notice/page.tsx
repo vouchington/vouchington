@@ -1,11 +1,16 @@
+import type { Metadata } from 'next'
 import { createPageMetadata } from '@/lib/seo/metadata'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import Link from 'next/link'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
-export const metadata = createPageMetadata({
-  title: 'Counter-notice and restoration',
-  path: '/copyright/counter-notice',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: t('copyright.pageTitle.counterNoticePolicy'),
+    path: '/copyright/counter-notice',
+  })
+}
 export default function CounterNoticePage() {
   return (
     <div className='max-w-3xl space-y-4'>

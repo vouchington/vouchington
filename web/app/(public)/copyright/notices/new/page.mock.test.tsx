@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'

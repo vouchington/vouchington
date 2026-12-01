@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock(import('@/lib/copyright/participant-notice-access'), () => ({

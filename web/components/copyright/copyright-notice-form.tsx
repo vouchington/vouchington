@@ -87,10 +87,10 @@ export function CopyrightNoticeForm() {
   }
 
   const missing = [
-    targets.length === 0 && 'find and select the hosted material',
-    !values.goodFaithBelief && 'confirm your good-faith belief',
-    !values.authorityDeclaration && 'confirm the accuracy and authority statement',
-    !turnstile.token && 'wait for the security check to finish',
+    targets.length === 0 && t('copyright.noticeForm.missingTarget'),
+    !values.goodFaithBelief && t('copyright.noticeForm.missingGoodFaith'),
+    !values.authorityDeclaration && t('copyright.noticeForm.missingAccuracy'),
+    !turnstile.token && t('copyright.noticeForm.missingSecurity'),
   ].filter((reason): reason is string => reason !== false)
 
   if (guestReceipt)
@@ -188,7 +188,9 @@ export function CopyrightNoticeForm() {
         Submit notice
       </Button>
       {missing.length > 0 && (
-        <p className='text-sm text-muted-foreground'>To submit: {missing.join('; ')}.</p>
+        <p className='text-sm text-muted-foreground'>
+          {t('copyright.noticeForm.toSubmit', { reasons: missing.join('; ') })}
+        </p>
       )}
     </form>
   )

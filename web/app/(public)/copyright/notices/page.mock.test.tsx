@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +10,7 @@ vi.mock(import('@/lib/api/server/copyright-notices'), () => ({
 }))
 
 import { getCopyrightNotices } from '@/lib/api/server/copyright-notices'
-import CopyrightNoticesPage, { metadata } from './page'
+import CopyrightNoticesPage, { generateMetadata } from './page'
 
 const searchParams = { searchParams: Promise.resolve({}) }
 
@@ -18,8 +19,8 @@ describe('CopyrightNoticesPage', () => {
     vi.clearAllMocks()
   })
 
-  it('titles the page and keeps it out of search', () => {
-    expect(metadata).toMatchObject({
+  it('titles the page and keeps it out of search', async () => {
+    expect(await generateMetadata()).toMatchObject({
       title: 'Accepted copyright notices',
       robots: { index: false },
     })

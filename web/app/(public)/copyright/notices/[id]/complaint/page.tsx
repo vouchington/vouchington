@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { notFound } from 'next/navigation'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { getComplaintNotice } from '@/lib/copyright/participant-notice-access'
 import { CopyrightEuComplaintForm } from '@/components/copyright/copyright-eu-complaint-form'
 import { PageWithAside } from '@/components/page-with-aside'
@@ -16,7 +17,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params
   if (!(await getComplaintNotice(id))) return {}
-  return createNoIndexMetadata('Copyright decision complaint')
+  const t = await getTranslations()
+  return createNoIndexMetadata(t('copyright.pageTitle.complaint'))
 }
 
 export default async function CopyrightComplaintPage({

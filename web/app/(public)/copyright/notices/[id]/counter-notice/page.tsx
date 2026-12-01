@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { getPosterResponseNotice } from '@/lib/copyright/participant-notice-access'
 import { CopyrightCounterNoticeForm } from '@/components/copyright/copyright-response-forms'
 import { notFound } from 'next/navigation'
@@ -14,7 +15,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params
   if (!(await getPosterResponseNotice(id))) return {}
-  return createNoIndexMetadata('Counter-notice')
+  const t = await getTranslations()
+  return createNoIndexMetadata(t('copyright.pageTitle.counterNotice'))
 }
 export default async function CopyrightCounterNoticePage({
   params,
