@@ -80,10 +80,12 @@ describe('bookmark routes - entity identifiers', () => {
     expect(byId).toHaveLength(1)
   })
 
-  it('follows a user by username, and looks nothing up for the user id', async () => {
+  it('follows a user by username, and answers the user id from the warm user cache', async () => {
     const target = await createTestUserDirect()
     const username = target.username!
     const request = await authenticatedRequest()
+    // The first read fills the public user cache, which a user id resolves through.
+    await request.get(`/api/v1/bookmarks/user/${target.id}`).expect(200)
 
     const byId = await referenceLookupsFor(async () => {
       await request.put(`/api/v1/bookmarks/user/${target.id}/follow`).expect(200)

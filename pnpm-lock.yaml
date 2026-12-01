@@ -8128,6 +8128,9 @@ importers:
       '@services/api-keys':
         specifier: workspace:^
         version: link:../api-keys
+      '@services/entity-references':
+        specifier: workspace:^
+        version: link:../entity-references
       '@services/mcp-work-config':
         specifier: workspace:^
         version: link:../mcp-work-config
@@ -8186,9 +8189,6 @@ importers:
       '@services/elections-votes':
         specifier: workspace:^
         version: link:../elections-votes
-      '@services/entity-references':
-        specifier: workspace:^
-        version: link:../entity-references
       '@services/feeds':
         specifier: workspace:^
         version: link:../feeds
