@@ -4,6 +4,7 @@ import { getUrlsByIds, getMyContributionStatus, getTopic } from '@/lib/api/serve
 import { PostForm } from '@/components/posts/post-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { PageWithAside } from '@/components/page-with-aside'
@@ -41,6 +42,7 @@ export default async function CreateDiscussionPage({ searchParams }: CreateDiscu
   ])
 
   const isGated = isContributionGated(contributionData)
+  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
 
   const topic = topicData?.topic
   const initialDiscussionCategories = topic ? [{ id: topic.id, name: topic.name }] : undefined
@@ -56,6 +58,8 @@ export default async function CreateDiscussionPage({ searchParams }: CreateDiscu
           <ContributionGatedCta
             status={contributionData.contribution_status}
             admission={contributionData.admission}
+            tier={contributionData.action_limit?.tier}
+            waitSeconds={contributionWaitSeconds}
             actionNoun={t('extracted.create.page.startADiscussion_136138e7')}
           />
         ) : (

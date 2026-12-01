@@ -44,6 +44,7 @@ describe('comment contribution capacity', () => {
     await expect(admit('comment', commentPolicy)).resolves.toMatchObject({ kind: 'created' })
     await expect(admit('comment', commentPolicy)).rejects.toMatchObject({
       code: CONTRIBUTION_QUOTA_EXCEEDED,
+      retryAfterSeconds: expect.toSatisfy((seconds: number) => seconds > 0 && seconds <= 86_400),
     })
     await expect(
       getContributionAdmissionCapacityStatus(user.id, 'discussion', policy(1, -1)),

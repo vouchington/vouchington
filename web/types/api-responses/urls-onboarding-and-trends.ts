@@ -103,11 +103,17 @@ export interface ContributionStatusResponseBody {
     reason?: ContributionGatingReason
     gated_until?: string
   }
+  /**
+   * Usage of the daily counter that votes and entity relations draw from, or of the requested
+   * `action` window. Posts, comments, reviews and data points are admitted against their own
+   * ledger, so they are not counted here; read `admission` for those limits.
+   */
   daily_quota: {
     limit: number
     used: number
     window_seconds?: number
   }
+  /** Counter windows for the requested `action`; posting actions are limited by `admission`. */
   action_limit?: {
     action: ContributionLimitAction
     tier: ContributionLimitTier
@@ -123,6 +129,7 @@ export interface ContributionStatusResponseBody {
       window_seconds: number
     }
   }
+  /** Whether a post or comment is admitted now, and when a full window frees a slot. */
   admission: {
     allowed: boolean
     reason?: 'global_limit' | 'type_limit'

@@ -17,7 +17,7 @@ describe('MCP recommendation capacity envelope', () => {
   afterAll(async () => {
     await closeScopedDynamicConfigContext([contributionLimitConfig])
   })
-  it('reports exhausted owner capacity as non-retryable without inventing a delay', async () => {
+  it('reports exhausted owner capacity with the real wait from the admission ledger', async () => {
     const user = { ...(await createTestUser()), membership_plan: 'plus' as const }
     await createTestMembership({ user_id: user.id, plan: 'plus' })
     overrideDynamicConfigFieldsForTest(contributionLimitConfig, {
@@ -47,6 +47,7 @@ describe('MCP recommendation capacity envelope', () => {
       code: 'CONTRIBUTION_QUOTA_EXCEEDED',
       retryable: false,
     })
-    expect(result.error).not.toHaveProperty('retryAfterSeconds')
+    expect(result.error.retryAfterSeconds).toBeGreaterThan(0)
+    expect(result.error.retryAfterSeconds).toBeLessThanOrEqual(3_600)
   })
 })

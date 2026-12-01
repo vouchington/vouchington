@@ -1,4 +1,6 @@
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
 import { useState } from 'react'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -37,6 +39,7 @@ export function usePostFormSubmit({
   onSubmitted?: (href: string) => void
 }) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
   const emailRecovery = useEmailVerificationRecovery()
@@ -104,6 +107,7 @@ export function usePostFormSubmit({
         [IMAGE_PLACEMENT_LIMIT_REACHED]: IMAGE_PLACEMENT_LIMIT_MESSAGE,
         POST_IMAGE_LIMIT_REACHED: t('shared.postImageLimit'),
         POST_CATEGORY_LIMIT_REACHED: t('shared.postCategoryLimit'),
+        ...getContributionLimitDisplayMessages(t, uiLocale, err, 'post'),
       },
       tags: { form: 'post-submit' },
     })

@@ -56,7 +56,7 @@ describe('contribution capacity window filtering', () => {
 
   it.each([
     { limit: -1, expected: { allowed: true } },
-    { limit: 0, expected: { allowed: false, reason: 'type_limit', retryAfterSeconds: 1 } },
+    { limit: 0, expected: { allowed: false, reason: 'type_limit' } },
   ])('preserves empty-window capacity for limit $limit', async ({ limit, expected }) => {
     const actor = await createTestUser()
     await expect(

@@ -4,6 +4,7 @@ import { getMyContributionStatus, getTopic } from '@/lib/api/server'
 import { PostForm } from '@/components/posts/post-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { PageWithAside } from '@/components/page-with-aside'
@@ -36,6 +37,7 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
 
   const isOfficial = isPlatformAccount(user)
   const isGated = isContributionGated(contributionData)
+  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
 
   const topic = topicData?.topic
   const initialReviewTopic = topic?.should_allow_reviews
@@ -65,6 +67,8 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
           <ContributionGatedCta
             status={contributionData.contribution_status}
             admission={contributionData.admission}
+            tier={contributionData.action_limit?.tier}
+            waitSeconds={contributionWaitSeconds}
             actionNoun={t('extracted.create.page.writeAReview_c47c72ec')}
           />
         ) : (

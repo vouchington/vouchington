@@ -4,6 +4,7 @@ import { verifyDeviceJwt, type DeviceTokenPayload } from '@ts-shared/session-jwt
 import { v7 } from 'uuid'
 import onError from '@modules/on-error'
 import { createRequestClientInfoListener } from '@modules/request-client-info/listener'
+import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
 import { isRequestClientInfoEnforced } from '@services/request-client-info'
 import { verifyDeviceAndSessionTokens } from '@services/jwt-session'
 import { createOriginGuardedListener as createListenerWithOriginGuard } from './app-origin-guard.mts'
@@ -113,6 +114,14 @@ app.errorHandler((ctx, error: unknown) => {
   }
   if (isBotChallengeRequiredError(error)) {
     ctx.json({ ...body, action: error.action })
+  } else if (
+    status === 429 &&
+    body.code === CONTRIBUTION_QUOTA_EXCEEDED &&
+    error instanceof Error &&
+    'retryAfterSeconds' in error &&
+    typeof error.retryAfterSeconds === 'number'
+  ) {
+    ctx.json({ ...body, retry_after_seconds: error.retryAfterSeconds })
   } else if (
     status === 422 &&
     body.code === 'community_list_feed_limit_reached' &&

@@ -10,6 +10,10 @@ import type {
   ContributionPolicyWindow,
 } from './policy.mts'
 import { assertDailyOnlyContributionAdmissionCapacity } from './admission-daily-capacity.mts'
+import {
+  contributionAdmissionCapacityStatusStatement,
+  type ContributionCapacityStatusRow,
+} from './admission-capacity-query.mts'
 
 export const MAX_CONTRIBUTION_POLICY_WINDOW_SECONDS = 86_400
 export const CONTRIBUTION_QUOTA_RETENTION_DAYS = 7
@@ -60,12 +64,31 @@ export async function assertContributionAdmissionCapacity(
     WHERE actor_user_id = ${actorId}`)
   const row = counts.rows[0]
   if (!row) throw new Error('Contribution admission quota counts were not returned')
-  if (isOverCapacity(row, policy))
-    throw createCodedError(
-      429,
-      'Contribution limit exceeded. Please try again later.',
-      CONTRIBUTION_QUOTA_EXCEEDED,
+  if (isOverCapacity(row, policy)) {
+    const retryAfterSeconds = await readRetryAfterSeconds(query, actorId, quotaSource, policy)
+    throw Object.assign(
+      createCodedError(
+        429,
+        'Contribution limit exceeded. Please try again later.',
+        CONTRIBUTION_QUOTA_EXCEEDED,
+      ),
+      retryAfterSeconds === null ? {} : { retryAfterSeconds },
     )
+  }
+}
+
+/** Seconds until the oldest counted contribution leaves the window that is full, or null. */
+async function readRetryAfterSeconds(
+  query: TransactionQuery,
+  actorId: string,
+  quotaSource: string,
+  policy: ContributionPolicy,
+): Promise<number | null> {
+  const result = await query<ContributionCapacityStatusRow>(
+    contributionAdmissionCapacityStatusStatement(actorId, quotaSource, policy),
+  )
+  const seconds = Number(result.rows[0]?.retry_after_seconds)
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : null
 }
 
 export async function recordContributionAdmissionConsumption(

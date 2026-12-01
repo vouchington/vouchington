@@ -1,23 +1,24 @@
 'use client'
 
-import Link from 'next/link'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 import { Pin } from 'lucide-react'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
-import { Button } from '@/components/ui/button'
-import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import { PostCard } from '@/components/posts/post-card'
 import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { CommunityContributeActions } from './community-contribute-actions'
+import type { ContributionWait } from '@/lib/api/contribution-limit-message'
 import { useHackerNewsReferenceRefresh } from '@/components/hacker-news/use-hacker-news-reference-refresh'
 
 interface CommunityFeedProps {
   data: CommunityPostsResponseBody
   communitySlug: string
   canCreatePost?: boolean
+  /** Why posting is on hold and for how long, so the wait shows before anyone clicks Start. */
+  contributionWait?: ContributionWait | null
   allowReviewPosts?: boolean
   allowDataPointPosts?: boolean
   nextPageParams?: PaginatedListParams
@@ -29,6 +30,7 @@ export function CommunityFeed({
   data,
   communitySlug,
   canCreatePost = false,
+  contributionWait = null,
   allowReviewPosts = false,
   allowDataPointPosts = false,
   nextPageParams = EMPTY_PAGE_PARAMS,
@@ -62,7 +64,7 @@ export function CommunityFeed({
       communitySlug={communitySlug}
       allowReviewPosts={allowReviewPosts}
       allowDataPointPosts={allowDataPointPosts}
-      t={t}
+      contributionWait={contributionWait}
     />
   ) : null
   if (pinnedPosts.length === 0 && visiblePosts.length === 0 && !(hasNextPage && endCursor)) {
@@ -127,74 +129,5 @@ export function CommunityFeed({
         </div>
       </InfiniteScroll>
     </HackerNewsReferencesProvider>
-  )
-}
-
-function CommunityContributeActions({
-  communitySlug,
-  allowReviewPosts,
-  allowDataPointPosts,
-  t,
-}: {
-  communitySlug: string
-  allowReviewPosts: boolean
-  allowDataPointPosts: boolean
-  t: ReturnType<typeof useTranslations>
-}) {
-  const communityParam = `community=${encodeURIComponent(communitySlug)}`
-  /* c8 ignore start -- icon aliases are covered by Vitest; selected browser coverage does not visit community CTAs */
-  const StartDiscussionIcon = EntityActionIcons.startDiscussion
-  const WriteReviewIcon = EntityActionIcons.writeReview
-  const ShareDataPointIcon = EntityActionIcons.shareDataPoint
-  /* c8 ignore stop */
-
-  return (
-    <div className='flex flex-wrap gap-2'>
-      <Button
-        asChild
-        size='sm'
-      >
-        <Link
-          href={`/discussions/create?${communityParam}`}
-          data-pw='community-feed-start-discussion'
-          prefetch={false}
-        >
-          <StartDiscussionIcon data-icon='inline-start' />
-          {t('extracted.communities.communityFeed.startDiscussion_84132a9c')}
-        </Link>
-      </Button>
-      {allowReviewPosts && (
-        <Button
-          asChild
-          size='sm'
-          variant='outline'
-        >
-          <Link
-            href={`/reviews/create?${communityParam}`}
-            data-pw='community-feed-write-review'
-            prefetch={false}
-          >
-            <WriteReviewIcon data-icon='inline-start' />
-            {t('extracted.communities.communityFeed.writeReview_5c39f86e')}
-          </Link>
-        </Button>
-      )}
-      {allowDataPointPosts && (
-        <Button
-          asChild
-          size='sm'
-          variant='outline'
-        >
-          <Link
-            href={`/data-points/create?${communityParam}`}
-            data-pw='community-feed-share-data-point'
-            prefetch={false}
-          >
-            <ShareDataPointIcon data-icon='inline-start' />
-            {t('extracted.communities.communityFeed.shareDataPoint_3de8c756')}
-          </Link>
-        </Button>
-      )}
-    </div>
   )
 }

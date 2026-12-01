@@ -8,18 +8,28 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ContributionStatusResponseBody } from '@/types/api-responses/urls-onboarding-and-trends'
 import { useRouter } from 'next/navigation'
 import { useEmailVerificationRecovery } from '@/lib/email-verification-recovery-context'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import {
+  getContributionLimitSentence,
+  getContributionRetryMessage,
+  joinContributionSentences,
+} from '@/lib/api/contribution-limit-message'
 
 interface ContributionGatedCtaProps {
   status: ContributionStatusResponseBody['contribution_status']
   admission?: ContributionStatusResponseBody['admission']
   actionNoun?: string
+  /** The viewer's limit tier; members on a paid plan are not pointed at plans. */
+  tier?: NonNullable<ContributionStatusResponseBody['action_limit']>['tier']
+  /** Seconds until the gate lifts, computed on the server so the text is stable across hydration. */
+  waitSeconds?: number | null
 }
 
 interface CtaConfig {
   title: string
   description: string
-  primaryLabel: string
-  primaryHref: string
+  primaryLabel?: string
+  primaryHref?: string
   secondaryLabel?: string
   secondaryHref?: string
 }
@@ -29,13 +39,19 @@ function getCtaConfig(
   admission: ContributionStatusResponseBody['admission'] | undefined,
   actionNoun: string,
   t: ReturnType<typeof useTranslations>,
+  context: { locale: string; tier: CtaTier | undefined; waitSeconds: number | null },
 ): CtaConfig {
+  const retry = getContributionRetryMessage(t, context.locale, context.waitSeconds)
+  // Plus, Pro and administrators already have a paid or staff limit; plans would not lift it.
+  const canUpgrade =
+    context.tier === undefined || context.tier === 'free' || context.tier === 'just_joined'
   if (status.reason === 'account_too_new') {
+    const intro = t('extracted.posts.contributionGatedCta.newAccountsHaveA7Day_36a2d008', {
+      actionNoun,
+    })
     return {
       title: t('extracted.posts.contributionGatedCta.almostThereJustAShortWait_3a01a0c2'),
-      description: t('extracted.posts.contributionGatedCta.newAccountsHaveA7Day_36a2d008', {
-        actionNoun,
-      }),
+      description: context.waitSeconds === null ? intro : joinContributionSentences(intro, retry),
       primaryLabel: t('extracted.posts.contributionGatedCta.viewPlans_a72e2bd3'),
       primaryHref: '/plans',
     }
@@ -64,11 +80,13 @@ function getCtaConfig(
       title: t('extracted.posts.contributionGatedCta.youCanTActionnounRightNow_736d6ea7', {
         actionNoun,
       }),
-      description: t(
-        'extracted.posts.contributionGatedCta.youHaveReachedTheCurrentContribution_b3fa428c',
-      ),
-      primaryLabel: t('extracted.posts.contributionGatedCta.viewPlans_a72e2bd3'),
-      primaryHref: '/plans',
+      description: getContributionLimitSentence(t, context.locale, 'post', context.waitSeconds),
+      ...(canUpgrade
+        ? {
+            primaryLabel: t('extracted.posts.contributionGatedCta.viewPlans_a72e2bd3'),
+            primaryHref: '/plans',
+          }
+        : {}),
     }
   }
 
@@ -84,12 +102,25 @@ function getCtaConfig(
   }
 }
 
-export function ContributionGatedCta({ status, admission, actionNoun }: ContributionGatedCtaProps) {
+type CtaTier = NonNullable<ContributionGatedCtaProps['tier']>
+
+export function ContributionGatedCta({
+  status,
+  admission,
+  actionNoun,
+  tier,
+  waitSeconds = null,
+}: ContributionGatedCtaProps) {
   const t = useTranslations()
+  const locale = useUiLocale()
   const router = useRouter()
   const emailRecovery = useEmailVerificationRecovery()
   const resolvedActionNoun = actionNoun ?? t('extracted.posts.contributionGatedCta.post_72231043')
-  const config = getCtaConfig(status, admission, resolvedActionNoun, t)
+  const config = getCtaConfig(status, admission, resolvedActionNoun, t, {
+    locale,
+    tier,
+    waitSeconds,
+  })
 
   return (
     <Card
@@ -114,7 +145,7 @@ export function ContributionGatedCta({ status, admission, actionNoun }: Contribu
             >
               {config.primaryLabel}
             </Button>
-          ) : (
+          ) : config.primaryHref && config.primaryLabel ? (
             <Button
               asChild
               data-pw='contribution-gated-cta-primary'
@@ -126,7 +157,7 @@ export function ContributionGatedCta({ status, admission, actionNoun }: Contribu
                 {config.primaryLabel}
               </Link>
             </Button>
-          )}
+          ) : null}
           {config.secondaryHref && (
             <Link
               href={config.secondaryHref}

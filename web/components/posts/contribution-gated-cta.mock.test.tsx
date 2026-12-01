@@ -60,6 +60,17 @@ describe('ContributionGatedCta', () => {
       expect(primaryBtn.getAttribute('data-pw')).toBe('contribution-gated-cta-primary')
     })
 
+    it('shows how long a new account has to wait', () => {
+      render(
+        <ContributionGatedCta
+          status={{ allowed: false, reason: 'account_too_new' }}
+          tier='just_joined'
+          waitSeconds={3 * 86_400}
+        />,
+      )
+      expect(screen.getByText(/You can try again in 3 days\./)).toBeInTheDocument()
+    })
+
     it('does not render a secondary link', () => {
       const { container } = render(
         <ContributionGatedCta status={{ allowed: false, reason: 'account_too_new' }} />,
@@ -143,21 +154,48 @@ describe('ContributionGatedCta', () => {
   })
 
   describe('admission limit', () => {
-    it('renders a rate limit message before generic account fallback', () => {
+    it('names the limit and the wait, and upsells a free member', () => {
       render(
         <ContributionGatedCta
           status={{ allowed: true }}
-          admission={{
-            allowed: false,
-            reason: 'type_limit',
-            retry_after_seconds: 60,
-          }}
+          admission={{ allowed: false, reason: 'type_limit', retry_after_seconds: 1563 }}
+          tier='free'
+          waitSeconds={1563}
           actionNoun='write a review'
         />,
       )
 
       expect(screen.getByText(/You can't write a review right now/)).toBeInTheDocument()
-      expect(screen.getByText(/current contribution limit/)).toBeInTheDocument()
+      expect(
+        screen.getByText('You have reached the posting limit. You can try again in 27 minutes.'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'View plans' })).toBeInTheDocument()
+    })
+
+    it.each(['plus', 'pro', 'admin'] as const)('does not upsell a %s member', tier => {
+      render(
+        <ContributionGatedCta
+          status={{ allowed: true }}
+          admission={{ allowed: false, reason: 'type_limit', retry_after_seconds: 60 }}
+          tier={tier}
+          waitSeconds={60}
+        />,
+      )
+
+      expect(screen.getByText(/You can try again in 1 minute\./)).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'View plans' })).toBeNull()
+    })
+
+    it('falls back to a plain retry line when the server sent no wait', () => {
+      render(
+        <ContributionGatedCta
+          status={{ allowed: true }}
+          admission={{ allowed: false, reason: 'type_limit' }}
+          tier='plus'
+        />,
+      )
+
+      expect(screen.getByText(/Please try again later\./)).toBeInTheDocument()
     })
 
     it('keeps account-age guidance when both account and action gates block', () => {
@@ -174,7 +212,7 @@ describe('ContributionGatedCta', () => {
       )
 
       expect(screen.getByText('Almost there. Just a short wait')).toBeInTheDocument()
-      expect(screen.queryByText(/current contribution limit/)).toBeNull()
+      expect(screen.queryByText(/posting limit/)).toBeNull()
     })
   })
 
