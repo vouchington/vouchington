@@ -77,6 +77,30 @@ describe('topic import follow audits', () => {
   })
 })
 
+describe('topic import name matching', () => {
+  it('follows an existing topic whose name matches although its slug differs from the derived slug', async () => {
+    const caller = await createTestUser()
+    const suffix = randomUUID().slice(0, 8)
+    const existingId = await insertTestTopic({
+      createdById: caller.id,
+      name: `Sapphire Reserve ${suffix}`,
+      slug: `csr-${suffix}`,
+    })
+    let recommendationGateCalls = 0
+
+    const [result] = await importTopics(caller, WEB_PROVENANCE, [`SAPPHIRE reserve ${suffix}`], {
+      assertCanCreateTopicRecommendations: async () => {
+        recommendationGateCalls += 1
+      },
+      importAttemptId: randomUUID(),
+    })
+
+    expect(result).toMatchObject({ status: 'followed', entity_id: existingId })
+    expect(recommendationGateCalls).toBe(0)
+    await expect(getTopicFollowExistsForTest(caller.id, existingId)).resolves.toBe(true)
+  })
+})
+
 describe('topic import follow errors', () => {
   it('follows valid topics when another target cannot be bookmarked', async () => {
     await relationLimitsConfig.waitForInitialization()
