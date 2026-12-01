@@ -55,7 +55,8 @@ export function resolveContributionPolicy(
   const tier: Exclude<ContributionPolicyTier, 'safety'> | null =
     actor.tier === 'just_joined' ? null : actor.tier
   return {
-    global: getPolicy(snapshot, 'authored_post', tier),
+    // Comments have their own limit and neither consume nor are checked against the shared post limit.
+    global: source === 'comment' ? unlimitedPolicy() : getPolicy(snapshot, 'authored_post', tier),
     type: getPolicy(snapshot, mapPolicyAction(source), tier),
   }
 }
@@ -95,6 +96,11 @@ function getWindow(
     limit: requiredNumber(snapshot, `${action}_${tier}_${window}_limit`),
     windowSeconds: requiredNumber(snapshot, `${action}_${tier}_${window}_window_seconds`),
   }
+}
+
+function unlimitedPolicy(): ContributionPolicyWindowPair {
+  const window = { limit: -1, windowSeconds: 86_400 }
+  return { short: window, daily: window }
 }
 
 function fixedBlockedPolicy(): ContributionPolicyWindowPair {

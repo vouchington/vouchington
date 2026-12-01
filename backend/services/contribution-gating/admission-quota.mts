@@ -51,8 +51,8 @@ export async function assertContributionAdmissionCapacity(
     await query<ContributionAdmissionQuotaCounts>(sql`/* assertContributionAdmissionCapacity.count */
     WITH observed_at AS (SELECT clock_timestamp() AS value)
     SELECT
-      COUNT(*) FILTER (WHERE committed_at >= observed_at.value - (${policy.global.short.windowSeconds} * INTERVAL '1 second') AND consumption_mode = 'all_windows') AS global_short,
-      COUNT(*) FILTER (WHERE committed_at >= observed_at.value - (${policy.global.daily.windowSeconds} * INTERVAL '1 second')) AS global_daily,
+      COUNT(*) FILTER (WHERE source <> 'comment' AND committed_at >= observed_at.value - (${policy.global.short.windowSeconds} * INTERVAL '1 second') AND consumption_mode = 'all_windows') AS global_short,
+      COUNT(*) FILTER (WHERE source <> 'comment' AND committed_at >= observed_at.value - (${policy.global.daily.windowSeconds} * INTERVAL '1 second')) AS global_daily,
       COUNT(*) FILTER (WHERE source = ${quotaSource} AND committed_at >= observed_at.value - (${policy.type.short.windowSeconds} * INTERVAL '1 second') AND consumption_mode = 'all_windows') AS type_short,
       COUNT(*) FILTER (WHERE source = ${quotaSource} AND committed_at >= observed_at.value - (${policy.type.daily.windowSeconds} * INTERVAL '1 second')) AS type_daily
     FROM post_admission_quota_consumptions

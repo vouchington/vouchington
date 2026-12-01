@@ -94,7 +94,7 @@ describe('contribution policy', () => {
       ['free' | 'plus' | 'pro', ReturnType<typeof createContributionPolicyActor>]
     >) {
       for (const [source, expected] of Object.entries(AUTHORED_CONTRIBUTION_POLICY_DEFAULTS)) {
-        if (source === 'authored_post') continue
+        if (source === 'authored_post' || source === 'comment') continue
         const resolved = policy.resolveContributionPolicy(config, actor, source as never)
         expect(resolved).toMatchObject({
           global: {
@@ -108,6 +108,16 @@ describe('contribution policy', () => {
         })
       }
     }
+  })
+
+  it('does not apply the shared authored_post limit to comments', () => {
+    const actor = createContributionPolicyActor('not-a-uuid', 'plus')
+    const resolved = policy.resolveContributionPolicy(snapshot(), actor, 'comment')
+    const comment = AUTHORED_CONTRIBUTION_POLICY_DEFAULTS.comment.plus
+    expect(resolved.global.short.limit).toBe(-1)
+    expect(resolved.global.daily.limit).toBe(-1)
+    expect(resolved.type.short.limit).toBe(comment.shortLimit)
+    expect(resolved.type.daily.limit).toBe(comment.dailyLimit)
   })
 
   it('builds daily-only policies without a short-window field', () => {
