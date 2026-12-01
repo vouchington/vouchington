@@ -80,6 +80,40 @@ describe('web image composite action shell programs', () => {
     expect(result.stderr).toBe('Unsupported platform: OtherOS-OtherOS\n')
   })
 
+  it('downloads the Trivy archive once more on a checksum mismatch, then names every digest', () => {
+    const { root, bin } = createFixture()
+    executable(bin, 'trivy', 'exit 1')
+    executable(bin, 'uname', 'case "$1" in -s) echo Linux;; *) echo x86_64;; esac')
+    executable(
+      bin,
+      'curl',
+      `echo call >> "${root}/curl.log"
+out=''; url=''
+while [ $# -gt 0 ]; do
+  case "$1" in --output) out="$2"; shift 2;; http*) url="$1"; shift;; *) shift;; esac
+done
+case "$url" in
+  *checksums.txt) echo "${'d'.repeat(64)}  trivy_${trivyVersion}_Linux-64bit.tar.gz" > "$out";;
+  *) echo "corrupt" > "$out";;
+esac
+printf 200`,
+    )
+
+    const result = run('install-trivy.sh', root, bin, {
+      TRIVY_VERSION: trivyVersion,
+      CI_DOWNLOAD_BACKOFF_SECONDS: '0',
+      GITHUB_WORKSPACE: resolve('.'),
+      RUNNER_TEMP: root,
+      HOME: root,
+    })
+
+    expect(result.status).toBe(1)
+    expect(readFileSync(join(root, 'curl.log'), 'utf8').split('\n').filter(Boolean)).toHaveLength(3)
+    expect(result.stderr).toMatch(
+      /checksum mismatch on every attempt: expected d{64}, got [0-9a-f]{64} [0-9a-f]{64}/,
+    )
+  })
+
   it('fails the Trivy guard and records the missing scanner', () => {
     const { root, bin } = createFixture()
     const summary = join(root, 'summary')

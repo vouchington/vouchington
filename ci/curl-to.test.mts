@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,7 +16,7 @@ describe('curl-to ci_download_to retries', () => {
   })
 
   // Fake curl that replays `statuses` in order (the last repeats), counting calls.
-  async function run(statuses: string[]) {
+  async function run(statuses: string[], expectedSha256?: string) {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-curl-to-'))
     testDirs.push(dir)
     const counter = join(dir, 'calls')
@@ -46,6 +47,7 @@ if [ "$status" = 000 ]; then exit 7; fi
         env: {
           ...process.env,
           CI_DOWNLOAD_BACKOFF_SECONDS: '0',
+          ...(expectedSha256 === undefined ? {} : { CI_DOWNLOAD_EXPECTED_SHA256: expectedSha256 }),
           PATH: `${dir}:${process.env.PATH ?? ''}`,
         },
       },
@@ -54,7 +56,11 @@ if [ "$status" = 000 ]; then exit 7; fi
       .catch((err: unknown) => {
         if (!(err instanceof Error) || !('stdout' in err) || typeof err.stdout !== 'string')
           throw err
-        return { stdout: err.stdout, ok: false as const }
+        return {
+          stderr: 'stderr' in err && typeof err.stderr === 'string' ? err.stderr : '',
+          stdout: err.stdout,
+          ok: false as const,
+        }
       })
     const calls = (await readFile(counter, 'utf8')).split('\n').filter(Boolean).length
     return { calls, destination, result }
@@ -96,4 +102,43 @@ if [ "$status" = 000 ]; then exit 7; fi
     expect(result.ok).toBe(true)
     expect(calls).toBe(2)
   })
+
+  const wrongSha256 = 'a'.repeat(64)
+  // The fake curl always writes "partial".
+  const partialSha256 = createHash('sha256').update('partial').digest('hex')
+
+  it('accepts a download that matches the expected sha256 on the first attempt', async () => {
+    const { calls, result } = await run(['200'], partialSha256)
+    expect(result.ok).toBe(true)
+    expect(calls).toBe(1)
+  })
+
+  it('downloads again after a checksum mismatch and fails naming every digest', async () => {
+    const { calls, destination, result } = await run(['200'], wrongSha256)
+    expect(result.ok).toBe(false)
+    if (result.ok) throw new Error('expected failure')
+    expect(calls).toBe(2)
+    expect(result.stdout).toContain('DOWNLOAD CHECKSUM MISMATCH')
+    expect(result.stderr).toContain(
+      `checksum mismatch on every attempt: expected ${wrongSha256}, got ${partialSha256} ${partialSha256}`,
+    )
+    await expect(stat(destination)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('does not refetch a 404 even when a digest is expected', async () => {
+    const { calls, result } = await run(['404'], wrongSha256)
+    expect(result.ok).toBe(false)
+    expect(calls).toBe(1)
+  })
+
+  it.each(['', 'aaaa', 'A'.repeat(64)])(
+    'refuses a set but invalid expected sha256 %j without downloading',
+    async invalid => {
+      const { calls, result } = await run(['200'], invalid)
+      expect(result.ok).toBe(false)
+      if (result.ok) throw new Error('expected failure')
+      expect(calls).toBe(0)
+      expect(result.stderr).toContain('CI_DOWNLOAD_EXPECTED_SHA256 must be 64 lowercase hex digits')
+    },
+  )
 })

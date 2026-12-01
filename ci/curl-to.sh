@@ -5,7 +5,10 @@
 # as 618); any other 4xx repeats on every attempt, so it fails at once. Each attempt is capped at
 # --max-time 30: the 50 MB trivy archive downloads in about 1 s on a healthy link (measured) and the
 # checksum file in well under 1 s, so 30 s is a generous multiple. Worst case per download is about
-# 2 x 30 s + 5 s backoff = 65 s.
+# 2 x 30 s + 5 s backoff = 65 s. A caller can pass its own --max-time after the destination.
+# With CI_DOWNLOAD_EXPECTED_SHA256 set, a 2xx download must also hash to that value. A mismatch
+# deletes the file and counts as one of the same attempts (#6992); if the last attempt also
+# mismatches, the error names the expected digest and every attempt's actual.
 ci_download_to() {
   if [ "$#" -lt 2 ]; then
     echo "Error: ci_download_to requires both url and destination arguments" >&2
@@ -14,9 +17,16 @@ ci_download_to() {
   local url="$1"
   local destination="$2"
   shift 2
+  # Unset means "no checksum wanted"; a set value must be a real digest, so an empty or malformed
+  # one (a missing manifest entry, a truncated field) can never skip verification.
+  if [ -n "${CI_DOWNLOAD_EXPECTED_SHA256+x}" ] && ! [[ "$CI_DOWNLOAD_EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "Error: CI_DOWNLOAD_EXPECTED_SHA256 must be 64 lowercase hex digits, got '${CI_DOWNLOAD_EXPECTED_SHA256}'; refusing to download ${url} unverified" >&2
+    return 1
+  fi
   local attempts="${CI_DOWNLOAD_ATTEMPTS:-2}"
   local backoff="${CI_DOWNLOAD_BACKOFF_SECONDS:-5}"
-  local attempt=1 http_status curl_status
+  local attempt=1 http_status curl_status actual
+  local -a actuals=()
   while true; do
     if http_status=$(
       curl \
@@ -35,7 +45,27 @@ ci_download_to() {
       curl_status=$?
     fi
     if [ "$curl_status" -eq 0 ] && [[ "$http_status" =~ ^2[0-9][0-9]$ ]]; then
-      return 0
+      if [ -z "${CI_DOWNLOAD_EXPECTED_SHA256+x}" ]; then
+        return 0
+      fi
+      if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum "$destination" | cut -d' ' -f1)
+      else
+        actual=$(shasum -a 256 "$destination" | cut -d' ' -f1)
+      fi
+      if [ "$actual" = "$CI_DOWNLOAD_EXPECTED_SHA256" ]; then
+        return 0
+      fi
+      actuals+=("$actual")
+      rm -f "$destination"
+      echo "DOWNLOAD CHECKSUM MISMATCH: ${url} → sha256 ${actual} (attempt ${attempt}/${attempts})"
+      if [ "$attempt" -ge "$attempts" ]; then
+        echo "::error::${url} checksum mismatch on every attempt: expected ${CI_DOWNLOAD_EXPECTED_SHA256}, got ${actuals[*]}" >&2
+        return 1
+      fi
+      sleep "$backoff"
+      attempt=$((attempt + 1))
+      continue
     fi
     rm -f "$destination"
     echo "DOWNLOAD FAILED: ${url} → HTTP ${http_status:-000} (curl exit ${curl_status}, attempt ${attempt}/${attempts})"

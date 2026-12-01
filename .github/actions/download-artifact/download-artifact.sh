@@ -3,6 +3,9 @@
 # Every network call has a finite deadline so the step always exits once the files are on disk.
 set -euo pipefail
 
+# shellcheck disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/../../../ci/curl-to.sh"
+
 api="${GITHUB_API_URL:-https://api.github.com}/repos/${ARTIFACT_REPOSITORY}"
 name="${ARTIFACT_NAME:-}"
 pattern="${ARTIFACT_PATTERN:-}"
@@ -77,17 +80,22 @@ while IFS= read -r artifact; do
   matched=$((matched + 1))
   id="$(jq -r .id <<<"$artifact")"
   expected="$(jq -r '.digest // ""' <<<"$artifact")"
-  if [[ "$expected" != sha256:* ]]; then
-    echo "::error::Artifact ${artifact_name} has no SHA-256 digest to verify." >&2
+  if ! [[ "$expected" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo "::error::Artifact ${artifact_name} has no SHA-256 digest to verify (want sha256:<64 hex>, got '${expected}')." >&2
     exit 1
   fi
   archive="$scratch/${id}.zip"
-  call 120 -o "$archive" "${api}/actions/artifacts/${id}/zip"
-  actual="sha256:$(sha256sum "$archive" | cut -d' ' -f1)"
-  if [[ "$actual" != "$expected" ]]; then
-    echo "::error::Artifact ${artifact_name} digest ${actual} does not match ${expected}." >&2
+  # Two attempts in total (#6992): ci_download_to retries a transport failure, a 5xx, 408 or 429 and
+  # a digest mismatch, fails at once on any other 4xx, and names the expected digest and every
+  # actual if the last attempt still mismatches. The listing calls above keep curl's own retry.
+  CI_DOWNLOAD_EXPECTED_SHA256="${expected#sha256:}" ci_download_to \
+    "${api}/actions/artifacts/${id}/zip" "$archive" --max-time 120 \
+    --header "Authorization: Bearer ${GH_TOKEN}" \
+    --header 'Accept: application/vnd.github+json' \
+    --header 'X-GitHub-Api-Version: 2022-11-28' || {
+    echo "::error::Artifact ${artifact_name} could not be downloaded and verified against ${expected}." >&2
     exit 1
-  fi
+  }
   destination="$ARTIFACT_PATH"
   if [[ -z "$name" && "$merge" != 'true' ]]; then destination="${destination}/${artifact_name}"; fi
   mkdir -p "$destination"
