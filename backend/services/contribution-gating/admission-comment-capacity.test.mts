@@ -7,7 +7,9 @@ import {
 import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
 import { runContributionAdmission } from './admission.mts'
 import { getContributionAdmissionCapacityStatus } from './admission-capacity-status.mts'
-import type { ContributionPolicy } from './policy.mts'
+import { AUTHORED_CONTRIBUTION_POLICY_DEFAULTS } from './limit-defaults.mts'
+import { createContributionPolicyActor } from './policy-actor.mts'
+import { resolveContributionPolicy, type ContributionPolicy } from './policy.mts'
 
 function policy(globalLimit: number, typeLimit: number): ContributionPolicy {
   return {
@@ -53,5 +55,31 @@ describe('comment contribution capacity', () => {
     await expect(
       getContributionAdmissionCapacityStatus(user.id, 'discussion', policy(1, -1)),
     ).resolves.toMatchObject({ allowed: false, reason: 'global_limit' })
+  })
+
+  it('admits a comment after a discussion has used the shared post window', async () => {
+    const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const actor = createContributionPolicyActor(user.id, 'plus')
+    const snapshot = Object.fromEntries(
+      Object.entries(AUTHORED_CONTRIBUTION_POLICY_DEFAULTS).flatMap(([action, tiers]) =>
+        Object.entries(tiers).flatMap(([tier, value]) => [
+          [`${action}_${tier}_short_limit`, value.shortLimit],
+          [`${action}_${tier}_short_window_seconds`, value.shortWindowSeconds],
+          [`${action}_${tier}_daily_limit`, value.dailyLimit],
+          [`${action}_${tier}_daily_window_seconds`, value.dailyWindowSeconds],
+        ]),
+      ),
+    )
+    const admit = (source: 'comment' | 'discussion') =>
+      runContributionAdmission({
+        actorId: user.id,
+        idempotencyKey: crypto.randomUUID(),
+        intent: { request: crypto.randomUUID() },
+        source,
+        policy: resolveContributionPolicy(snapshot, actor, source),
+        execute: executeTestAdmittedPost,
+      })
+    await expect(admit('discussion')).resolves.toMatchObject({ kind: 'created' })
+    await expect(admit('comment')).resolves.toMatchObject({ kind: 'created' })
   })
 })
