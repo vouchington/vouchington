@@ -20,9 +20,11 @@ export async function runCopyrightRestoreIntentCapacityScenario(): Promise<void>
       },
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
-        // Main's generic plan walks the global ID order. Tighten after #6586.
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_action_work_items', max: 4_167 },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_targets', max: 2_600 },
+        {
+          kind: 'usesIndexes',
+          indexes: ['copyright_notice_action_work_items_copyright_notice_id_id_key'],
+        },
+        { kind: 'maxProcessedRows', relation: 'copyright_notice_action_work_items', max: 200 },
         { kind: 'maxInputRows', nodeType: 'Sort', max: 120 },
       ],
     })
