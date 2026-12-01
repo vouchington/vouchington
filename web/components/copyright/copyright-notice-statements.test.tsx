@@ -29,4 +29,28 @@ describe('statement delivery outcomes', () => {
       state === 'pending' || state === 'claimed',
     )
   })
+
+  it('wraps long URLs in statement text so narrow mobile viewports do not overflow', () => {
+    const statementText =
+      'You may submit a counter-notice at https://voucha.ai/copyright/notices/019f0000-0000-7000-8000-000000000001/counter-notice.'
+    render(
+      <CopyrightNoticeStatements
+        uiLocale='en-US'
+        statements={[
+          {
+            id: 'statement-long-url',
+            delivery_kind: 'poster_review_notice',
+            state: 'sent',
+            sent_at: '2026-10-01T12:00:00Z',
+            text: statementText,
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.getByText(statementText)).toHaveClass(
+      'whitespace-pre-wrap',
+      '[overflow-wrap:anywhere]',
+    )
+  })
 })

@@ -55,4 +55,46 @@ describe('CopyrightEuNoticeDetail', () => {
       screen.queryByRole('link', { name: 'Complain about this decision' }),
     ).not.toBeInTheDocument()
   })
+
+  it('breaks long hosted-use URLs and wraps complaint decision rationale on narrow viewports', () => {
+    const hostedUseUrl = 'https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
+    const rationale =
+      'See https://voucha.ai/copyright/notices/019f0000-0000-7000-8000-000000000001/counter-notice.'
+    const notice = makeCopyrightEuParticipantNotice({
+      eu: {
+        complaint: {
+          can_submit: false,
+          window_ends_at: null,
+          request: null,
+          decision: {
+            staff_disposition: 'maintain',
+            rationale,
+            decided_at: '2026-10-03T12:00:00Z',
+          },
+        },
+      },
+    })
+    render(
+      <CopyrightEuNoticeDetail
+        uiLocale='en-US'
+        notice={{
+          ...notice,
+          targets: [
+            {
+              id: 'target-eu-1',
+              surface: 'post-image',
+              hosted_use_url: hostedUseUrl,
+              restriction_status: 'active',
+            },
+          ],
+        }}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: hostedUseUrl })).toHaveClass('break-all')
+    expect(screen.getByText(rationale)).toHaveClass(
+      'whitespace-pre-wrap',
+      '[overflow-wrap:anywhere]',
+    )
+  })
 })

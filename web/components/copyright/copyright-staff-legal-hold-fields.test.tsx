@@ -83,5 +83,9 @@ describe('copyright staff legal-hold fields', () => {
     expect(setCommencedAt).toHaveBeenCalled()
     expect(setReceivedAt).toHaveBeenCalled()
     expect(setSelectedTargetIds).toHaveBeenCalled()
+    expect(screen.getByText('Target 1: https://voucha.ai/discussion/one')).toHaveClass(
+      'min-w-0',
+      '[overflow-wrap:anywhere]',
+    )
   })
 })

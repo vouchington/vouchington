@@ -156,4 +156,35 @@ describe('CopyrightNoticeDetailView', () => {
     expect(screen.getByText('Stored decision evidence.')).toBeInTheDocument()
     expect(screen.getByText('Delivery pending')).toBeInTheDocument()
   })
+
+  it('breaks long hosted-use URLs and wraps poster response links on narrow viewports', () => {
+    const hostedUseUrl = 'https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
+    render(
+      <CopyrightNoticeDetailView
+        uiLocale='en-US'
+        notice={{
+          id: '019f0000-0000-7000-8000-000000000001',
+          jurisdiction: 'us_dmca',
+          received_at: '2026-01-01T00:00:00.000Z',
+          accepted_at: '2026-01-02T00:00:00.000Z',
+          provisional_withholding_at: null,
+          target_count: 1,
+          claimant: { user_id: 'claimant-123', display_name: 'Current claimant' },
+          targets: [
+            {
+              id: 'target-123',
+              surface: 'post-image',
+              hosted_use_url: hostedUseUrl,
+              restriction_status: 'active',
+            },
+          ],
+          timeline: [],
+        }}
+        responseEligibility={{ viewer_role: 'poster', respondable_target_ids: ['target-123'] }}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: hostedUseUrl })).toHaveClass('break-all')
+    expect(screen.getByRole('link', { name: 'Appeal' }).parentElement).toHaveClass('flex-wrap')
+  })
 })
