@@ -176,9 +176,11 @@ literal area prefix and cancels only superseded pull-request runs, and
 [`forward-clock.yml`](../../.github/workflows/forward-clock.yml) runs weekly, never on a pull request or
 in the merge queue, to find test time bombs before they go off: a test that pins a fake clock to a fixed
 date but compares against the real clock passes until that date and then fails every PR at once (#6934).
-It runs the web-api, backend-modules and backend-unit suites with the test process clock (libfaketime)
-and the PostgreSQL clock (libfaketime inside the server container) shifted 60 and 90 days ahead, so a
-fixed expiry, a TTL or a token compared with `now()` fails in the run. Valkey keeps the real clock. A
+It runs the web-api, backend-modules and backend-unit suites with the test process clock (libfaketime),
+the PostgreSQL clock and the Valkey clock (libfaketime inside each server container) shifted 60 and
+90 days ahead, so a fixed expiry, a TTL or a token compared with `now()` fails in the run. A few test
+files talk to a peer that keeps real time, such as the AWS emulator or a real HTTPS host, and cannot run
+on a shifted clock; they are listed in `CLOCK_INCOMPATIBLE_TEST_GLOBS` in `ci/forward-clock.mts`. A
 failure opens or updates one tracking issue listing the failing tests, and a clean run closes it. Fix a
 finding by deriving dates from the controlled clock or using relative expiries, never by moving the
 pinned date forward.

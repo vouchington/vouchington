@@ -11,7 +11,6 @@ on:
   schedule:
     - cron: '17 6 * * 1'
   workflow_dispatch:
-  pull_request: # TEMPORARY validation trigger, removed before review
 
 concurrency:
   group: forward-clock
@@ -131,7 +130,7 @@ jobs:
   # Runs whatever the suites did, so a clean run closes the tracking issue a failing one opened.
   report:
     needs: [prep, suites]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
