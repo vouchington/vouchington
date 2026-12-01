@@ -31,8 +31,10 @@ export async function runCopyrightStatutoryRestorationCapacityScenarios(): Promi
             relation: 'copyright_notice_submissions',
             max: index === 0 ? 27953 : 78453,
           },
-          { kind: 'maxProcessedRows', relation: 'copyright_notice_deadlines', max: 1303 },
-          { kind: 'maxInputRows', nodeType: 'Sort', max: index === 0 ? 581 : 803 },
+          // The page walks deadlines in id order and stops at its LIMIT, so it reads only open deadlines, never the 4,000 resolved and cancelled ones ahead of them.
+          { kind: 'maxProcessedRows', relation: 'copyright_notice_deadlines', max: 610 },
+          { kind: 'maxInputRows', nodeType: 'Sort', max: pageSize + 1 },
+          { kind: 'usesIndexes', indexes: ['idx_copyright_notice_deadlines__open'] },
         ],
       })
       await runAndCapture(
