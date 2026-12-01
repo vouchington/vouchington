@@ -109,18 +109,30 @@ describe('AWS Emulator download attempts', () => {
     await expect(startWithDownloadRetry(downloadsWith([resets, ok]))).resolves.toBe('started')
   })
 
-  it('does not retry a digest mismatch', async () => {
+  it('names the transport cause that undici hides behind fetch failed', async () => {
+    const reset: Fetch = () =>
+      Promise.reject(
+        new TypeError('fetch failed', {
+          cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
+        }),
+      )
+    await expect(startWithDownloadRetry(downloadsWith([reset, reset]))).rejects.toMatchObject({
+      url: URL,
+      attempts: 2,
+      reason: 'fetch failed (ECONNRESET: read ECONNRESET)',
+    })
+  })
+
+  it('surfaces a failure after the download finished unchanged and unretried', async () => {
+    const failure = new Error('AWS Emulator at https://127.0.0.1:1 answered health with 503')
     let attempts = 0
     const start = async (attempt: DownloadAttempt) => {
       attempts += 1
-      await attempt.track(ok)(URL, { signal: attempt.signal })
-      throw new Error('AWS Emulator package digest abc does not match pinned def')
+      const response = await attempt.track(ok)(URL, { signal: attempt.signal })
+      await response.arrayBuffer()
+      throw failure
     }
-    await expect(startWithDownloadRetry(start)).rejects.toMatchObject({
-      name: 'AwsEmulatorDownloadError',
-      url: URL,
-      attempts: 1,
-    })
+    await expect(startWithDownloadRetry(start)).rejects.toBe(failure)
     expect(attempts).toBe(1)
   })
 

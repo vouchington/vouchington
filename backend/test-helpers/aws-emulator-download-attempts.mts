@@ -43,34 +43,52 @@ export function isRetryableDownloadStatus(status: number): boolean {
   return status >= 500 || status === 408 || status === 429
 }
 
-/** Reports a body read that fails mid-transfer, which is a transport error, not a bad package. */
-function observeBodyErrors(response: Response, onError: (err: unknown) => void): Response {
+/**
+ * Reports a body read that fails mid-transfer, which is a transport error, not a bad package, and
+ * the end of the body, after which the download is over.
+ */
+function observeBody(
+  response: Response,
+  on: { error: (err: unknown) => void; done: () => void },
+): Response {
   if (response.body === null) return response
   const reader = response.body.getReader()
-  const body = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      try {
-        const chunk = await reader.read()
-        if (chunk.done) controller.close()
-        else controller.enqueue(chunk.value)
-      } catch (err) {
-        onError(err)
-        controller.error(err)
-      }
+  // A zero high-water mark reads only when the consumer asks, so a response nobody reads is never
+  // mistaken for a finished download.
+  const body = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        try {
+          const chunk = await reader.read()
+          if (chunk.done) {
+            on.done()
+            controller.close()
+          } else controller.enqueue(chunk.value)
+        } catch (err) {
+          on.error(err)
+          controller.error(err)
+        }
+      },
+      cancel: reason => reader.cancel(reason),
     },
-    cancel: reason => reader.cancel(reason),
-  })
+    { highWaterMark: 0 },
+  )
   return new Response(body, response)
 }
 
+/** The message plus undici's cause (ECONNRESET, ENOTFOUND, a TLS error), which `fetch failed` hides. */
 function describeError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
+  if (!(err instanceof Error)) return String(err)
+  const { cause } = err
+  if (!(cause instanceof Error)) return err.message
+  const code = (cause as { code?: unknown }).code
+  return `${err.message} (${typeof code === 'string' ? `${code}: ` : ''}${cause.message})`
 }
 
 /**
  * Runs `start` under a per-attempt deadline and starts it again only for a stall, a transport
  * error, or a 5xx, 408 or 429 answer. A digest mismatch, any other 4xx, or a failure that did not
- * touch the download is thrown at once, so a real fault is never retried into a slower failure. A
+ * touch the download, or that comes after its body ended, is thrown unchanged at once, so a real fault is never retried into a slower failure. A
  * failed download throws `AwsEmulatorDownloadError`. `cancel` aborts the running attempt and stops
  * the retries, so a closing test run is left with nothing pending.
  */
@@ -94,8 +112,14 @@ export async function startWithDownloadRetry<T>(
           try {
             const response = await fetchFn(url, init)
             trace = { url, status: response.status }
-            return observeBodyErrors(response, err => {
-              trace = { url, status: response.status, transportError: err }
+            return observeBody(response, {
+              error: err => {
+                trace = { url, status: response.status, transportError: err }
+              },
+              // A digest, extraction, spawn or health failure after this is not the download's.
+              done: () => {
+                trace = undefined
+              },
             })
           } catch (err) {
             trace = { url, transportError: err }
@@ -113,7 +137,7 @@ export async function startWithDownloadRetry<T>(
         (stalled ||
           trace.transportError !== undefined ||
           (status !== undefined && isRetryableDownloadStatus(status)))
-      let reason = describeError(err)
+      let reason = describeError(trace.transportError ?? err)
       if (stalled) reason = `stalled after ${deadlineMs}ms`
       else if (status !== undefined && status >= 400) reason = `HTTP ${status}`
       if (!retryable || attempt >= maxAttempts) {

@@ -1,6 +1,7 @@
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import undici from 'undici'
 import { startAwsEmulator, type RunningAwsEmulator } from '@vouchington/aws/testing'
+import { discardUnverifiedBinary, recordBinaryDigest } from './aws-emulator-cache.mts'
 import { startWithDownloadRetry } from './aws-emulator-download-attempts.mts'
 
 /**
@@ -23,13 +24,26 @@ const LINUX_RUNTIME_IMAGE =
   'ghcr.io/vouchington/dependency-node:26-trixie-slim@sha256:36793bcbb160a6a16cede1e62b93f84e26b78a972a8a4c0b879c1c12f22761ec'
 
 const cacheDir = resolve(import.meta.dirname, '..', '..', '.cache', 'aws-emulator')
+// The package extracts its binary to <cacheDir>/<version>/<amd64|arm64>.
+const packageDir = join(
+  cacheDir,
+  AWS_EMULATOR_PACKAGE_PIN.version,
+  process.arch === 'arm64' ? 'arm64' : 'amd64',
+)
 
 /**
  * Starts the pinned emulator; the package download honors HTTPS_PROXY where a sandbox needs one.
  * A download that stalls or hits a transient failure is cancelled and started again, see
  * `startWithDownloadRetry`; `cancel` stops it when the test run closes.
  */
-export function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
+export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
+  await discardUnverifiedBinary(packageDir)
+  const emulator = await startDownloadingAwsEmulator(cancel)
+  await recordBinaryDigest(packageDir)
+  return emulator
+}
+
+function startDownloadingAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
   return startWithDownloadRetry(
     async attempt => {
       const dispatcher = new undici.EnvHttpProxyAgent()
