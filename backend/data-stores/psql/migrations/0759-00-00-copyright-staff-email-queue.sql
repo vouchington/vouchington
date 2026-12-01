@@ -51,7 +51,6 @@ WHERE intake_ids IS NULL OR intake.id = ANY(intake_ids)
 $$;
 
 -- The fixed migration runs once for existing live intakes, before their writers use the projection.
--- ON CONFLICT DO NOTHING lets this backfill be re-run by hand if old code wrote in between.
 INSERT INTO copyright_notice_email_intake_queue_states (
   id, received_at, is_visible, is_awaiting_review, has_failed_rejection_reply, has_failed_information_reply
 )

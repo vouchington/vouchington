@@ -1,6 +1,6 @@
-import { beginTransaction } from '@data-stores/psql'
 import { createTestUser } from '@voucha/test-helpers'
 import { createCommittedCopyrightEmailRoot } from '@voucha/test-helpers/copyright-email-committed-intake'
+import { unlinkCopyrightCaseEmailEvidence } from '@voucha/test-helpers/copyright-case-evidence-unlink'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright-email-intake-link'
 import {
@@ -16,7 +16,6 @@ import { admitCopyrightEmailCorrespondence } from './email-correspondence-admiss
 import { rejectCopyrightEmailCorrespondence } from './email-correspondence-rejection.mts'
 import { promoteCopyrightEmailIntake } from './email-promotion.mts'
 import { searchCopyrightStaffEmailIntakes } from './read-models-staff-email-intakes.mts'
-import { eraseCopyrightCaseEvidencePage } from './retention-case-purge-evidence.mts'
 
 type Moderator = Awaited<ReturnType<typeof createTestUser>>
 
@@ -28,32 +27,6 @@ async function queuedAmong(moderator: Moderator, intakeIds: string[]): Promise<s
   })
   expect(hasNextPage).toBe(false)
   return intakes.map(intake => intake.id)
-}
-
-type EvidenceOwner = Parameters<typeof eraseCopyrightCaseEvidencePage>[4]
-
-/** Walk the production case-purge evidence pages over the case's email intakes. */
-async function unlinkCaseEmailEvidence(noticeId: string): Promise<void> {
-  let sourceIndex = 1
-  let afterId: string | null = null
-  let owner: EvidenceOwner
-  for (let tick = 0; tick < 60; tick += 1) {
-    await using transaction = await beginTransaction()
-    const page = await eraseCopyrightCaseEvidencePage(
-      transaction,
-      noticeId,
-      sourceIndex,
-      afterId,
-      owner,
-      20,
-    )
-    await transaction.commit()
-    if (page.nextSourceIndex > 1) return
-    sourceIndex = page.nextSourceIndex
-    afterId = page.nextId
-    owner = page.evidenceOwner
-  }
-  throw new Error(`Copyright case ${noticeId} evidence was not unlinked in 60 pages`)
 }
 
 describe('staff email queue membership follows each real writer', () => {
@@ -146,7 +119,7 @@ describe('staff email queue membership follows each real writer', () => {
     const ids = [first.decided.id, second.decided.id]
     await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids)
 
-    await unlinkCaseEmailEvidence(first.root.noticeId)
+    await unlinkCopyrightCaseEmailEvidence(first.root.noticeId)
 
     await expect(readCopyrightIntakeRetentionState(first.decided.id)).resolves.toMatchObject({
       intakeExists: true,
