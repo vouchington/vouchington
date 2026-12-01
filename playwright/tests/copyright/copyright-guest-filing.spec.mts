@@ -158,7 +158,6 @@ test.describe('Signed-out copyright notice filing', () => {
 
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
     await navigateTo(page, '/copyright/notices/new')
-    await expect(page.getByTestId('turnstile-widget')).toBeAttached()
     await page.getByLabel('Full legal name').pressSequentially(`Rights Holder ${suffix}`)
     await page.getByLabel('Mailing address').pressSequentially('1 Example Street, Springfield')
     await page.getByLabel('Email address').pressSequentially(`tests+${suffix}@voucha.ai`)
@@ -168,18 +167,18 @@ test.describe('Signed-out copyright notice filing', () => {
     await page.getByLabel('Electronic signature').pressSequentially(`Rights Holder ${suffix}`)
 
     const submit = page.getByTestId('copyright-notice-form-submit')
+    const missingHint = page.getByTestId('copyright-notice-form-missing-hint')
+    // Proves declarations and Turnstile are resolved so selecting an image is the sole remaining gate.
+    await expect(missingHint).toHaveText('To submit: find and select the hosted material.')
     await expect(submit).toBeDisabled()
-    await expect(page.getByTestId('copyright-notice-form-missing-hint')).toBeVisible()
 
     await lookUpHostedUse(page, `/discussion/${slug}`)
     const results = page.getByTestId('copyright-target-results')
     await expect(results).toBeVisible()
-    // Every other prerequisite (fields, declarations, Turnstile) is satisfied, so submit stays
-    // disabled until the claimant selects an image from the resolved lookup results.
     await expect(submit).toBeDisabled()
     await results.getByRole('checkbox').check()
     await expect(submit).toBeEnabled()
-    await expect(page.getByTestId('copyright-notice-form-missing-hint')).toHaveCount(0)
+    await expect(missingHint).toHaveCount(0)
     await submit.click()
 
     const receipt = page.getByTestId('copyright-guest-receipt')

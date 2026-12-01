@@ -2,6 +2,7 @@ import { expect, test } from '../../helpers/test.mts'
 import { loginAsMfaUser } from '../../helpers/auth.mts'
 import { createPendingCopyrightFormIntakeFixture } from '../../helpers/create-copyright-case-fixture.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
+import { listCopyrightStaffQueue } from '../../../backend/services/copyright-notices/read-models-staff.mts'
 import { navigateTo } from 'vouchington-tooling/playwright'
 
 const QUEUE_ENDPOINT = '/api/v1/copyright-notices/review-queue'
@@ -34,12 +35,19 @@ test.describe('Copyright staff review queue', () => {
         new URL(response.url()).pathname ===
           `/api/v1/copyright-form-intakes/${fixture.intakeId}/reviews`,
     )
+    const reloadPromise = page.waitForEvent('load')
     await approveButton.click()
     const reviewResponse = await reviewResponsePromise
     expect(reviewResponse.ok()).toBe(true)
+    await reloadPromise
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(item).toHaveCount(0)
+    const remaining = await listCopyrightStaffQueue(fixture.moderator, {
+      limit: 1,
+      noticeIds: [fixture.noticeId],
+    })
+    expect(remaining.cases).toHaveLength(0)
     await expect(page.locator('[data-sonner-toast][data-type="success"]')).toContainText(
       'Approve intake recorded.',
     )
