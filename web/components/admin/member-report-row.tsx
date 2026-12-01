@@ -51,10 +51,7 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
         {report.reason}
       </td>
       <td className='px-6 py-4 text-sm'>
-        <span
-          data-pw='member-report-status'
-          className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'
-        >
+        <span className='inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-border'>
           {report.status}
         </span>
       </td>

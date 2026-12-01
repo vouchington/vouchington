@@ -1,11 +1,7 @@
 import { expect, test } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { submitPostReportViaDialog } from '../../helpers/report-post-dialog.mts'
+import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { getCommunityBySlugOnly } from '../../../backend/services/communities/get.mts'
 import {
   createTestUser,
@@ -53,34 +49,9 @@ test.describe('Site-wide moderation report loop', () => {
 
       // 1. Member reports the Voucha Platform post through the UI dialog.
       await loginAsUser(page, reporter.id)
-      await navigateTo(page, `/discussion/${postSlug}`)
-      await waitForBelowFoldHydration(page)
-
-      const overflowTrigger = page.getByTestId('post-detail-overflow-trigger')
-      await expect(overflowTrigger).toBeVisible()
-      await expect(overflowTrigger).toBeEnabled()
-      await overflowTrigger.click()
-
-      const reportMenuItem = page.getByTestId('report-menu-item')
-      await expect(reportMenuItem).toBeVisible()
-      await reportMenuItem.click()
-
-      const dialog = page.getByTestId('report-dialog')
-      await expect(dialog).toBeVisible()
-
-      const harassmentRadio = dialog.getByTestId('report-reason-harassment')
-      await expect(harassmentRadio).toBeVisible()
-      await harassmentRadio.click()
-
-      const submitButton = dialog.getByTestId('report-submit')
-      await expect(submitButton).toBeEnabled()
-      const reportCreated = page.waitForResponse(
-        response =>
-          response.url().includes('/api/v1/reports') && response.request().method() === 'POST',
-      )
-      await submitButton.click()
-      expect((await reportCreated).status()).toBe(201)
-      await expect(dialog.getByTestId('report-success-message')).toBeVisible()
+      const submitted = await submitPostReportViaDialog(page, postSlug, 'harassment')
+      expect(submitted.status).toBe(201)
+      await expect(submitted.dialog.getByTestId('report-success-message')).toBeVisible()
 
       // 2. Site moderator sees the cluster and role-appropriate links (no dead-end admin-only link).
       await loginAsUser(page, moderator.id)
