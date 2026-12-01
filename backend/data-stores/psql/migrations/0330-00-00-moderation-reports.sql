@@ -163,10 +163,18 @@ CREATE INDEX IF NOT EXISTS idx_moderation_reports__created_via_oauth_client_id
   ON moderation_reports (created_via_oauth_client_id)
   WHERE created_via_oauth_client_id IS NOT NULL;
 
--- Current indexes for fresh schema bootstrap.
+-- Reporter-scoped keyset pagination (all, pending, and per-resolution-action).
+-- The leading reporter_user_id column also backs the foreign key to users(id).
 CREATE INDEX IF NOT EXISTS idx_moderation_reports__reporter_user_id
-  ON moderation_reports (reporter_user_id)
-  WHERE reporter_user_id IS NOT NULL;
+  ON moderation_reports (reporter_user_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_moderation_reports__reporter_pending_id
+  ON moderation_reports (reporter_user_id, id DESC)
+  WHERE reviewed_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_moderation_reports__reporter_resolution_id
+  ON moderation_reports (reporter_user_id, resolution_action, id DESC)
+  WHERE reviewed_at IS NOT NULL;
 
 -- Current, transactionally maintained cluster sort keys. A NULL resolution_action denotes pending.
 -- No report-id pointer survives a report's retention deletion.

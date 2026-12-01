@@ -47351,13 +47351,16 @@
             "minimum": 1,
             "type": "integer"
           },
+          "mine": {
+            "type": "boolean"
+          },
           "sort": {
             "enum": ["created_at_asc", "created_at_desc", "most_reported", "severity"],
             "type": "string"
           },
           "status": {
             "default": "pending",
-            "enum": ["pending", "reviewed", "actioned", "dismissed"],
+            "enum": ["all", "pending", "reviewed", "actioned", "dismissed"],
             "type": "string"
           }
         },

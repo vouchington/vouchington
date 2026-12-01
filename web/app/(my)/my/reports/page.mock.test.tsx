@@ -48,12 +48,41 @@ describe('MyReportsPage', () => {
     )
 
     expect(mockGetMemberPendingModerationReports).toHaveBeenCalledWith({
-      searchParams: { after: 'cursor-1', limit: 50, sort: 'created_at_asc' },
+      searchParams: {
+        after: 'cursor-1',
+        limit: 50,
+        mine: true,
+        sort: 'created_at_asc',
+        status: 'all',
+      },
     })
     expect(screen.getByText('My reports')).toBeVisible()
     expect(screen.getByText('Reports you submitted and their status.')).toBeVisible()
     expect(mockReportsClient).toHaveBeenLastCalledWith(
-      expect.objectContaining({ viewerTier: 'member' }),
+      expect.objectContaining({ viewerTier: 'member', statusFilter: 'all' }),
+    )
+  })
+
+  it('forwards explicit status filters to the reports API', async () => {
+    mockGetCurrentUser.mockResolvedValue({ roles: [] })
+    mockGetMemberPendingModerationReports.mockResolvedValueOnce(baseResponse)
+
+    render(
+      await MyReportsPage({
+        searchParams: Promise.resolve({ status: 'reviewed' }),
+      }),
+    )
+
+    expect(mockGetMemberPendingModerationReports).toHaveBeenCalledWith({
+      searchParams: {
+        limit: 50,
+        mine: true,
+        sort: 'created_at_desc',
+        status: 'reviewed',
+      },
+    })
+    expect(mockReportsClient).toHaveBeenLastCalledWith(
+      expect.objectContaining({ viewerTier: 'member', statusFilter: 'reviewed' }),
     )
   })
 })

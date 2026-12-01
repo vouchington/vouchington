@@ -1,6 +1,6 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
-import type { ModerationReportStatus } from './config.mts'
+import type { ModerationReportStatusFilter } from './config.mts'
 import { appendModerationReportStatusPredicate } from './sort-sql.mts'
 
 const REPORT_TARGET_FK_COLUMNS = [
@@ -18,7 +18,7 @@ const REPORT_TARGET_FK_COLUMNS = [
  */
 export function appendTargetReportCountLateral(
   query: SQLStatement,
-  status: ModerationReportStatus,
+  status: ModerationReportStatusFilter,
   excludeSystemGenerated: boolean,
 ): void {
   query.append(sql`
@@ -28,8 +28,11 @@ export function appendTargetReportCountLateral(
   for (const [index, targetColumn] of REPORT_TARGET_FK_COLUMNS.entries()) {
     if (index > 0) query.append(sql` UNION ALL `)
     query.append(sql`(SELECT 1 FROM moderation_reports rc WHERE `)
-    query.append(`r.${targetColumn} IS NOT NULL AND rc.${targetColumn} = r.${targetColumn} AND `)
-    appendModerationReportStatusPredicate(query, 'rc', status)
+    query.append(`r.${targetColumn} IS NOT NULL AND rc.${targetColumn} = r.${targetColumn}`)
+    if (status !== 'all') {
+      query.append(' AND ')
+      appendModerationReportStatusPredicate(query, 'rc', status)
+    }
     // The pending per-target partial indexes also require resolution_action IS NULL.
     if (status === 'pending') query.append(sql` AND rc.resolution_action IS NULL`)
     if (excludeSystemGenerated) {

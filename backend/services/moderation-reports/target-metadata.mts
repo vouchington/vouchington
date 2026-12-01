@@ -1,11 +1,19 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { reportTargetContentSql, reportTargetLabelSql } from './target-content.mts'
+import {
+  reportAdminActionPathSql,
+  reportTargetPathSql,
+  reportTargetUserIdSql,
+} from './target-paths.mts'
 
 export type { ModerationReportTargetContent } from './target-content.mts'
 
 export type ModerationReportStatusSqlAlias = 'mr' | 'r' | 'rc' | 'rr'
 
-export function appendReportTargetColumns(query: SQLStatement, { includeAvailable = false } = {}) {
+export function appendReportTargetColumns(
+  query: SQLStatement,
+  { includeAvailable = false, omitUnpublishedCommunityPath = false } = {},
+) {
   query.append(sql`
       `)
   query.append(reportTargetLabelSql())
@@ -14,7 +22,12 @@ export function appendReportTargetColumns(query: SQLStatement, { includeAvailabl
   query.append(reportTargetContentSql())
   query.append(sql` AS target_content,
       `)
-  query.append(reportTargetPathSql())
+  query.append(
+    reportTargetPathSql({
+      omitUnpublishedCommunityPath,
+      communityPostNotApproved: alias => communityPostNotApprovedSql(alias),
+    }),
+  )
   query.append(sql` AS target_path,
       `)
   query.append(reportAdminActionPathSql())
@@ -97,18 +110,23 @@ export function reportTargetAvailableSql() {
 
 type PostAlias = 'target_post' | 'root_post'
 
-export function communityPostApprovalPredicateSql(a: PostAlias) {
+export function communityPostApprovalPredicateSql(a: PostAlias, { allowUnpublished = false } = {}) {
+  const publishedClause = allowUnpublished ? '' : ' AND cpr_vis.unpublished_at IS NULL'
   return sql``.append(
-    `cpr_vis.community_id = ${a}.community_id AND cpr_vis.post_id = ${a}.id AND cpr_vis.approved_at IS NOT NULL AND cpr_vis.rejected_at IS NULL AND cpr_vis.unpublished_at IS NULL`,
+    `cpr_vis.community_id = ${a}.community_id AND cpr_vis.post_id = ${a}.id AND cpr_vis.approved_at IS NOT NULL AND cpr_vis.rejected_at IS NULL${publishedClause}`,
   )
 }
 
-export function communityPostNotApprovedSql(a: PostAlias, useKeyedProbe = false) {
+export function communityPostNotApprovedSql(
+  a: PostAlias,
+  useKeyedProbe = false,
+  allowUnpublished = false,
+) {
   const [open, close] = useKeyedProbe ? ['(', ' LIMIT 1) IS NULL'] : ['NOT EXISTS (', ')']
   const from = 'SELECT 1 FROM community_post_reviews cpr_vis WHERE '
   return sql``
     .append(`(${a}.community_id IS NOT NULL AND ${open}${from}`)
-    .append(communityPostApprovalPredicateSql(a))
+    .append(communityPostApprovalPredicateSql(a, { allowUnpublished }))
     .append(`${close})`)
 }
 
@@ -118,83 +136,31 @@ export function communityPostNotApprovedSql(a: PostAlias, useKeyedProbe = false)
  * target metadata, judgement, and moderation context from non-staff viewers on the GLOBAL
  * reports queue. (The per-community queue intentionally omits the private-community clause,
  * since members may see their own community's content.)
+ * When `allowUnpublished` is true (used for a reporter's own report history), a public-community
+ * post that was approved and later unpublished by a moderator keeps its title visible so the
+ * reporter can identify what they reported.
  * Requires the joins from `reportTargetJoinsSql()` (target_post, root_post).
  */
-export function reportTargetIsRestrictedSql({ useKeyedReviewProbe = false } = {}) {
+export function reportTargetIsRestrictedSql({
+  useKeyedReviewProbe = false,
+  allowUnpublished = false,
+} = {}) {
   const stmt = sql`CASE
     WHEN r.post_id IS NOT NULL AND target_post.post_type = 'comment' THEN (
       root_post.broadcast <> 'everyone' OR root_post.privacy <> 'public'
       OR EXISTS(SELECT 1 FROM communities c WHERE c.id = root_post.community_id AND c.visibility = 'private')
       OR `
-  stmt.append(communityPostNotApprovedSql('root_post', useKeyedReviewProbe))
+  stmt.append(communityPostNotApprovedSql('root_post', useKeyedReviewProbe, allowUnpublished))
   stmt.append(sql`
     )
     WHEN r.post_id IS NOT NULL THEN (
       target_post.broadcast <> 'everyone' OR target_post.privacy <> 'public'
       OR EXISTS(SELECT 1 FROM communities c WHERE c.id = target_post.community_id AND c.visibility = 'private')
       OR `)
-  stmt.append(communityPostNotApprovedSql('target_post', useKeyedReviewProbe))
+  stmt.append(communityPostNotApprovedSql('target_post', useKeyedReviewProbe, allowUnpublished))
   stmt.append(sql`
     )
     ELSE false
   END`)
   return stmt
-}
-
-function reportTargetPathSql() {
-  const statement = sql`CASE
-    WHEN r.reported_user_id IS NOT NULL THEN
-      '/user/' || target_user_profile.username
-    WHEN r.hostname_id IS NOT NULL THEN
-      '/domain/' || target_hostname.hostname
-    WHEN r.post_id IS NOT NULL AND target_post.post_type = 'comment' THEN
-      '/' ||
-      `
-  statement.append(postTypePathSegmentSql('root_post.post_type'))
-  statement.append(sql` ||
-      '/' || root_post_slug.slug ||
-      '/comment/' || target_post.id::text
-    WHEN r.post_id IS NOT NULL THEN
-      '/' ||
-      `)
-  statement.append(postTypePathSegmentSql('target_post.post_type'))
-  statement.append(sql` ||
-      '/' || target_post_slug.slug
-    ELSE NULL
-  END`)
-  return statement
-}
-
-function reportAdminActionPathSql() {
-  const statement = sql`CASE
-    WHEN r.reported_user_id IS NOT NULL THEN
-      '/user/' || target_user_profile.username || '/admin'
-    WHEN r.hostname_id IS NOT NULL THEN
-      '/domain/' || target_hostname.hostname
-    WHEN r.post_id IS NOT NULL THEN
-      `
-  statement.append(reportTargetPathSql())
-  statement.append(sql`
-    ELSE NULL
-  END`)
-  return statement
-}
-
-function reportTargetUserIdSql() {
-  return sql`CASE
-    WHEN r.reported_user_id IS NOT NULL THEN r.reported_user_id
-    WHEN r.post_id IS NOT NULL THEN target_post.created_by_id
-    ELSE NULL
-  END`
-}
-
-function postTypePathSegmentSql(expression: string) {
-  return sql`CASE `.append(expression).append(sql`
-      WHEN 'story' THEN 'story'
-      WHEN 'review' THEN 'review'
-      WHEN 'article' THEN 'article'
-      WHEN 'blog_post' THEN 'blog-post'
-      WHEN 'data_point' THEN 'data-point'
-      ELSE 'discussion'
-    END`)
 }

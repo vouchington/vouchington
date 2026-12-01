@@ -1,4 +1,4 @@
-import type { ModerationReportStatus } from './config.mts'
+import type { ModerationReportStatusFilter } from './config.mts'
 import type { ModerationReportSort } from './sort-sql.mts'
 
 function encodeReportCursor(
@@ -9,7 +9,7 @@ function encodeReportCursor(
   },
   options: {
     sort: ModerationReportSort
-    status: ModerationReportStatus
+    status: ModerationReportStatusFilter
     scope: string
   },
 ): string {
@@ -49,7 +49,7 @@ export function buildReportPageInfo(
   hasPreviousPage: boolean,
   options: {
     sort: ModerationReportSort
-    status: ModerationReportStatus
+    status: ModerationReportStatusFilter
     scope: string
   },
 ) {
