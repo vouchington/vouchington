@@ -58,6 +58,17 @@ export async function staleCopyrightStaffEmailQueueRowForTest(
   `)
 }
 
+/** Sets only the failed information reply bit, so a repair must notice that one fact alone. */
+export async function failCopyrightStaffEmailQueueInformationReplyForTest(
+  intakeId: string,
+  query: QueryExecutor = write,
+): Promise<void> {
+  await query(sql`/* failCopyrightStaffEmailQueueInformationReplyForTest */
+    UPDATE copyright_notice_email_intake_queue_states SET has_failed_information_reply = true
+    WHERE id = ${intakeId}
+  `)
+}
+
 export type CopyrightStaffEmailQueueRowForTest = {
   id: string
   is_visible: boolean

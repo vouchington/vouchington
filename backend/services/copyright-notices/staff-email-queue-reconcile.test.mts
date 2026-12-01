@@ -1,5 +1,6 @@
 import {
   deleteCopyrightStaffEmailQueueRowsForTest,
+  failCopyrightStaffEmailQueueInformationReplyForTest,
   readCopyrightStaffEmailQueueRowsForTest as readQueueRows,
   staleCopyrightStaffEmailQueueRowForTest,
 } from '@voucha/test-helpers/copyright-staff-email-queue-projection'
@@ -46,6 +47,18 @@ describe('copyright staff email queue reconcile', () => {
 
     await expect(reconcileCopyrightStaffEmailQueueStates(ids)).resolves.toBe(0)
     await expect(readQueueRows(ids)).resolves.toEqual(repaired)
+  })
+
+  it('repairs a row whose only stale fact is the failed information reply', async () => {
+    const intake = await createParsedCopyrightEmailIntake()
+    const [expected] = await readQueueRows([intake.id])
+    await failCopyrightStaffEmailQueueInformationReplyForTest(intake.id)
+
+    await expect(reconcileCopyrightStaffEmailQueueStates([intake.id])).resolves.toBe(1)
+
+    const [repaired] = await readQueueRows([intake.id])
+    expect(repaired?.has_failed_information_reply).toBe(false)
+    expect({ ...repaired, xmin: undefined }).toEqual({ ...expected, xmin: undefined })
   })
 
   it('does nothing for an empty page', async () => {
