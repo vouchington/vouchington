@@ -1,6 +1,7 @@
 import { test, expect } from '../../helpers/test.mts'
 import { navigateTo } from 'vouchington-tooling/playwright'
 import { TEST_USER_USERNAME } from '../../helpers/auth.mts'
+import { captureSignedOutNetworkAndConsole } from '../../helpers/route-sweep/index.mts'
 
 // Seed IDs from playwright-test-data.mts
 const DISCUSSION_ID = '019c64e6-f720-7001-a001-000000000001'
@@ -70,5 +71,24 @@ test.describe('Signed-out user action buttons', () => {
       await expect(voteLinks).not.toHaveCount(0)
       await expect(voteLinks.first()).toHaveAttribute('href', /^\/login\?next=.+&intent=vote$/)
     })
+  })
+
+  test.describe('signed-out pages network and console hygiene', () => {
+    for (const routePath of ['/', '/communities', '/discussions'] as const) {
+      test.describe(routePath, () => {
+        test('makes no /api/v1/my/* requests or 401 console errors', async ({ page }) => {
+          const capture = captureSignedOutNetworkAndConsole(page)
+          try {
+            await navigateTo(page, routePath)
+
+            expect(capture.myApiRequests).toStrictEqual([])
+            expect(capture.unauthorizedResponses).toStrictEqual([])
+            expect(capture.unauthorizedConsoleErrors).toStrictEqual([])
+          } finally {
+            capture.dispose()
+          }
+        })
+      })
+    }
   })
 })

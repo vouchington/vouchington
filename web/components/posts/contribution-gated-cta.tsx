@@ -134,7 +134,12 @@ export function ContributionGatedCta({
         </div>
       </CardHeader>
       <CardContent className='space-y-4'>
-        <p className='text-sm text-muted-foreground'>{config.description}</p>
+        <p
+          className='text-sm text-muted-foreground'
+          data-pw='contribution-gated-cta-description'
+        >
+          {config.description}
+        </p>
         <div className='flex flex-col gap-2'>
           {status.reason === 'email_verification_required' ? (
             <Button

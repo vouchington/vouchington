@@ -26,11 +26,21 @@ test.describe('communities/create — IDENTITY_REQUIRED gate', () => {
       .getByTestId('create-community-name-input')
       .pressSequentially(`Identity Test Community ${suffix}`)
 
-    // Submit — should trigger the IDENTITY_REQUIRED 403
-    await page.getByTestId('create-community-submit-button').click()
+    // Submit — should trigger the IDENTITY_REQUIRED 403 before creating a community
+    const submitButton = page.getByTestId('create-community-submit-button')
+    await expect(submitButton).toBeEnabled()
+    const identityResponsePromise = page.waitForResponse(
+      response =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/v1/communities',
+    )
+    await submitButton.click()
+    expect((await identityResponsePromise).status()).toBe(403)
 
-    // Dialog should appear instead of an error banner
+    // Dialog should appear instead of an error banner, and the button must not stay on "Creating..."
     await expect(page.getByTestId('username-required-dialog')).toBeVisible()
+    await expect(submitButton).toBeEnabled()
+    await expect(submitButton).not.toContainText(/creating/i)
 
     // Enter a username and confirm
     const username = `comm-identity-${suffix}`
@@ -44,7 +54,7 @@ test.describe('communities/create — IDENTITY_REQUIRED gate', () => {
     )
   })
 
-  test('dismissing the username dialog re-enables the Create Community button', async ({
+  test('dismissing the username dialog leaves the Create Community button enabled and not Creating', async ({
     page,
   }) => {
     await loginAsUser(page, userId)
@@ -55,13 +65,18 @@ test.describe('communities/create — IDENTITY_REQUIRED gate', () => {
       .getByTestId('create-community-name-input')
       .pressSequentially(`Cancel Dialog Test ${suffix}`)
 
-    await page.getByTestId('create-community-submit-button').click()
+    const submitButton = page.getByTestId('create-community-submit-button')
+    await expect(submitButton).toBeEnabled()
+    await submitButton.click()
     await expect(page.getByTestId('username-required-dialog')).toBeVisible()
+    await expect(submitButton).toBeEnabled()
+    await expect(submitButton).not.toContainText(/creating/i)
 
     // Dismiss the dialog
     await page.getByTestId('username-required-dialog-cancel').click()
 
-    // Create Community button must be re-enabled
-    await expect(page.getByTestId('create-community-submit-button')).toBeEnabled()
+    // Create Community button must stay enabled and not stuck on "Creating..."
+    await expect(submitButton).toBeEnabled()
+    await expect(submitButton).not.toContainText(/creating/i)
   })
 })
