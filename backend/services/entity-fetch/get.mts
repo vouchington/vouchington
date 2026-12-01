@@ -25,10 +25,17 @@ import { getUrlHostnamesByAnyBatch } from '@services/urls-hostnames/get-batch'
 import { caches } from '@services/entity-cache/caches'
 
 // deleteUser clears these entries after its commit, so a hit needs no live deletion recheck.
-export const getUserPrivateByAnyCached = caches.users_private.cacheGetByAny(getPrivateUserByAny)
-export const getUserPublicByAnyCached = caches.users_public.cacheGetByAny(getPublicUserByAny)
-export const getUserPublicByAnyCachedBatch =
-  caches.users_public.cacheGetByAnyBatch(getPublicUsersByAnyBatch)
+// A miss fills from the primary: a lagging replica would otherwise re-cache the deleted user
+// right after the invalidation and serve it until the TTL.
+export const getUserPrivateByAnyCached = caches.users_private.cacheGetByAny(identifier =>
+  getPrivateUserByAny(identifier, { readOnly: false }),
+)
+export const getUserPublicByAnyCached = caches.users_public.cacheGetByAny(identifier =>
+  getPublicUserByAny(identifier, { readOnly: false }),
+)
+export const getUserPublicByAnyCachedBatch = caches.users_public.cacheGetByAnyBatch(identifiers =>
+  getPublicUsersByAnyBatch(identifiers, { readOnly: false }),
+)
 
 export { getTopicByAnyCached, getTopicByAnyCachedBatch } from '@services/topics/get-cached'
 export const getTopicByAnyWithRedirectCached =

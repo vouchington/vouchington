@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import createError from 'http-errors'
 import { isUUID, isUsername } from '@modules/utils'
@@ -72,6 +72,7 @@ async function readPublicUserBatchRows(
 ): Promise<ReadonlyArray<PublicUser & { input_order: number }>> {
   const statement = `/* getPublicUsersByAnyBatch */
     WITH ${statementBody}`
-  const { rows } = await read<PublicUser & { input_order: number }>(statement, values, options)
+  const query = options.readOnly === false ? write : read
+  const { rows } = await query<PublicUser & { input_order: number }>(statement, values, options)
   return rows
 }
