@@ -238,8 +238,8 @@ test.describe('Post Images', () => {
     await thumbnail.scrollIntoViewIfNeeded()
     await thumbnail.click()
 
-    // The thumbnail link uses post.id (UUID), not the slug
-    await page.waitForURL(`**/discussion/${postId}`)
+    // The thumbnail link uses the post slug
+    await page.waitForURL(`**/discussion/${slug}`)
     await expect(page.getByTestId('post-detail-heading')).toContainText(
       `Compact Thumbnail Test ${suffix}`,
     )

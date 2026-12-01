@@ -174,7 +174,7 @@ describe('copyright pages', () => {
     mockEmailQueue.mockResolvedValue(makeCopyrightEmailQueuePage())
     render(await CopyrightNoticesPage({ searchParams: Promise.resolve({ after: 'cursor' }) }))
     expect(
-      screen.getByRole('link', { name: /us_dmca · .* · Claimant unavailable/ }),
+      screen.getByRole('link', { name: /US DMCA · .* · Claimant unavailable/ }),
     ).toBeInTheDocument()
     expect(screen.getByText('Load more accepted copyright notices')).toBeInTheDocument()
     render(await NewCopyrightNoticePage())
