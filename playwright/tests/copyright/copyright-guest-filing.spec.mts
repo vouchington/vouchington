@@ -44,6 +44,9 @@ test.describe('Signed-out copyright notice filing', () => {
     test.use({
       allowErrorToasts:
         'The test fails the post lookup with a 500 on purpose, which shows the lookup error toast',
+      expectedServerErrors: [
+        { pattern: /\/api\/v1\/posts\/outage-post/, reason: 'Mocked 500 asserts the outage copy' },
+      ],
     })
 
     test('an outage says the lookup is unavailable, not that the page is missing', async ({
