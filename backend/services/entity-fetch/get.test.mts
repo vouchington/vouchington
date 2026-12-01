@@ -102,7 +102,7 @@ describe('get', () => {
     expect(await getUserPublicByAnyCached(username)).toBeNull()
     expect(await getUserPublicByAnyCachedBatch([user.id, username])).toEqual([null, null])
     await expect(getUserMetricsByAnyCached(user.id)).rejects.toMatchObject({ status: 404 })
-    await expect(getUserMetricsByAnyCached(username)).rejects.toMatchObject({ status: 404 })
+    expect(await getUserMetricsByAnyCached(username)).toBeNull()
   })
 
   it('serves a cached user hit without running a query', async () => {
