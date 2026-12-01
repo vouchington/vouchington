@@ -19,18 +19,33 @@ function isWithinRetentionBounds(
   return value !== undefined && Number.isSafeInteger(value) && value >= minimum && value <= maximum
 }
 
+function withRetentionOverride(
+  table: string,
+  field: 'minimumRetentionMonths' | 'minimumRetentionDays',
+  value: number | undefined,
+  bounds: { minimum: number; maximum: number },
+): PartitionDropPolicy {
+  return isWithinRetentionBounds(value, bounds)
+    ? { ...PARTITION_DROP_POLICIES[table]!, [field]: value }
+    : PARTITION_DROP_POLICIES[table]!
+}
+
 export function reviewDisputeHistoryDropPolicy(months: number | undefined): PartitionDropPolicy {
-  const policy = PARTITION_DROP_POLICIES[REVIEW_DISPUTE_HISTORY]!
-  return isWithinRetentionBounds(months, REVIEW_DISPUTE_HISTORY_RETENTION)
-    ? { ...policy, minimumRetentionMonths: months }
-    : policy
+  return withRetentionOverride(
+    REVIEW_DISPUTE_HISTORY,
+    'minimumRetentionMonths',
+    months,
+    REVIEW_DISPUTE_HISTORY_RETENTION,
+  )
 }
 
 export function mcpCallAuditDropPolicy(days: number | undefined): PartitionDropPolicy {
-  const policy = PARTITION_DROP_POLICIES[MCP_CALL_AUDIT]!
-  return isWithinRetentionBounds(days, MCP_CALL_AUDIT_RETENTION)
-    ? { ...policy, minimumRetentionDays: days }
-    : policy
+  return withRetentionOverride(
+    MCP_CALL_AUDIT,
+    'minimumRetentionDays',
+    days,
+    MCP_CALL_AUDIT_RETENTION,
+  )
 }
 
 export function resolvePartitionDropPolicies(
