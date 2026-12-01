@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { cn } from '@/lib/utils'
 import { EntityActionIcons } from './entity-action-icons'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -41,6 +42,9 @@ export function FollowerShareActionButtons({
   dataPw = 'follower-share-more-actions-button',
 }: FollowerShareActionButtonsProps) {
   const t = useTranslations()
+  // The server renders the compact trigger before its menu handler attaches, so a click that
+  // lands before hydration opens nothing.
+  const isHydrated = useDidHydrate()
   const MoreActionsIcon = EntityActionIcons.more
   const SendIcon = EntityActionIcons.sendToFollowers
   const ShareIcon = EntityActionIcons.shareWithFollowers
@@ -55,6 +59,7 @@ export function FollowerShareActionButtons({
               variant='ghost'
               size='sm'
               className='min-h-11 min-w-11 p-0'
+              disabled={!isHydrated}
               aria-label={t('extracted.shared.followerShareActionButtons.moreActions_f8d46c25')}
               data-pw={dataPw}
             >

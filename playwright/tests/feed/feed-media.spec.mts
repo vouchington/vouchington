@@ -81,8 +81,10 @@ test.describe('Feed media rendering', () => {
     const card = page.getByTestId('news-item-card').first()
     await expect(card).toBeVisible()
 
-    // Open the card kebab (compact FollowerShareActions trigger)
-    await card.getByTestId('follower-share-more-actions-button').click()
+    // Open the card kebab (compact FollowerShareActions trigger), enabled once hydrated
+    const moreActions = card.getByTestId('follower-share-more-actions-button')
+    await expect(moreActions).toBeEnabled()
+    await moreActions.click()
 
     // The manage-categories menu item should appear in the dropdown
     await expect(page.getByTestId('manage-categories-menu-item')).toBeVisible()
@@ -94,7 +96,9 @@ test.describe('Feed media rendering', () => {
     const card = page.getByTestId('news-item-card').first()
     await expect(card).toBeVisible()
 
-    await card.getByTestId('follower-share-more-actions-button').click()
+    const moreActions = card.getByTestId('follower-share-more-actions-button')
+    await expect(moreActions).toBeEnabled()
+    await moreActions.click()
     await page.getByTestId('manage-categories-menu-item').click()
 
     const dialog = page.getByRole('dialog')
