@@ -21,6 +21,27 @@ vi.mock(import('@/lib/api/server/users'), async importOriginal => {
     getUserProfile: mockGetUserProfile,
   }
 })
+vi.mock(import('@/components/users/user-posts-page'), () => ({
+  UserPostsPage: async () => <div />,
+}))
+vi.mock(import('@/components/users/paginated-user-referral-link-list'), () => ({
+  PaginatedUserReferralLinkList: () => <div />,
+}))
+vi.mock(import('@/components/users/paginated-user-community-list'), () => ({
+  PaginatedUserCommunityList: () => <div />,
+}))
+vi.mock(import('@/components/users/paginated-user-topic-list'), () => ({
+  PaginatedUserTopicList: () => <div />,
+}))
+vi.mock(import('@/components/users/paginated-user-list'), () => ({
+  PaginatedUserList: () => <div />,
+}))
+vi.mock(import('@/components/users/paginated-user-rss-feed-list'), () => ({
+  PaginatedUserRssFeedList: () => <div />,
+}))
+vi.mock(import('@/components/users/user-relation-route-pages'), () => ({
+  UserViewedRssFeedRoute: async () => <div />,
+}))
 
 import { generateMetadata as generatePostsMetadata } from '../posts/page'
 import { generateMetadata as generateCommentsMetadata } from '../comments/page'
