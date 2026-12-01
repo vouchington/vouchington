@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo } from 'react'
 import { ChevronDown, ExternalLinkIcon } from 'lucide-react'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +11,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { ReportClusterActions } from './report-cluster-actions'
 import { ReportClusterStaffPostActions } from './report-cluster-staff-post-actions'
 import { ReportDetail } from './report-cluster-detail'
+import { useReportCountLabel } from './report-cluster-count-label'
 import { IndicatorBadges } from './report-cluster-indicators'
 import { formatReasonBreakdown } from './reports-clustered-format'
 import { ReportTargetContent } from '@/components/moderation/report-target-content'
@@ -39,27 +39,7 @@ export function ReportClusterCard({
   const t = useTranslations()
   const targetLabelFor = useModerationTargetLabel()
   const targetLabel = targetLabelFor(cluster.target_label)
-  const compactNumberFormat = useMemo(
-    () =>
-      new Intl.NumberFormat(uiLocale, {
-        notation: 'compact',
-        maximumFractionDigits: 1,
-        roundingMode: 'floor',
-      }),
-    [uiLocale],
-  )
-  const exactNumberFormat = useMemo(() => new Intl.NumberFormat(uiLocale), [uiLocale])
-  const displayedReportCount = compactNumberFormat.format(cluster.report_count)
-  const exactReportLabel = t('shared.countLabel.format', {
-    count: cluster.report_count,
-    unit: 'report',
-  })
-  const reportCountLabel = exactReportLabel.replace(
-    exactNumberFormat.format(cluster.report_count),
-    cluster.report_count_capped
-      ? `${displayedReportCount}+`
-      : exactNumberFormat.format(cluster.report_count),
-  )
+  const reportCountLabel = useReportCountLabel(cluster, uiLocale)
   const summaryLabel = cluster.summary_capped
     ? t('extracted.admin.reportClusterCard.summaryPartial', { count: cluster.report_count })
     : null
@@ -108,6 +88,14 @@ export function ReportClusterCard({
                   >
                     <span>{targetLabelFor(cluster.entity_type)}</span>
                   </Badge>
+                  {cluster.about_community_moderator ? (
+                    <Badge
+                      variant='secondary'
+                      data-pw='report-cluster-about-community-moderator'
+                    >
+                      {t('extracted.admin.reportClusterCard.aboutCommunityModerator')}
+                    </Badge>
+                  ) : null}
                   <span className='font-medium'>
                     <ReportTargetContent
                       fallback={targetLabel}

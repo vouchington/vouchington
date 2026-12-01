@@ -6,7 +6,10 @@ import {
   resolveModerationReport,
   type ModerationReportResolutionStatus,
 } from '@services/moderation-reports'
-import { redactCommunityReport } from '@services/moderation-reports/community-helpers'
+import {
+  communityModeratorRestrictedActorId,
+  redactCommunityReport,
+} from '@services/moderation-reports/community-helpers'
 import { isModerationStaff } from '@services/users'
 import type { CommunityModerationHandler } from './community-moderation-contract.mts'
 
@@ -24,6 +27,7 @@ export const resolveCommunityReport: CommunityModerationHandler = async (user, a
   const report = await resolveModerationReport(reportId, {
     trainingEvidence: 'agent',
     communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
     resolvedById: user.id,
     status,
   })

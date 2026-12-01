@@ -52,6 +52,8 @@ export type SearchCommunityModerationQueueOptions = {
   includeModeratorSources?: boolean
   /** Viewer tier for post_moderation_context: moderators get full context; members get coarse. */
   viewerTier?: 'moderator' | 'member'
+  /** Drops reports about this user's own content (the community owner viewing the queue). */
+  excludeReportAuthorUserId?: string | null
 }
 
 export type CommunityModerationQueueResult = {
@@ -74,6 +76,7 @@ export async function searchCommunityModerationQueue(
     source,
     includeModeratorSources = true,
     viewerTier = 'moderator',
+    excludeReportAuthorUserId = null,
   } = options
   const limit = Math.min(Math.max(Math.floor(rawLimit), 1), 100)
 
@@ -85,7 +88,8 @@ export async function searchCommunityModerationQueue(
   const wants = (candidate: CommunityModerationQueueSource) =>
     source === undefined || source === candidate
   const parts: SQLStatement[] = []
-  if (wants('report')) parts.push(buildCommunityReportQueueQuery(communityId, status, page))
+  if (wants('report'))
+    parts.push(buildCommunityReportQueueQuery(communityId, status, page, excludeReportAuthorUserId))
   // Reviews expose unpublished post titles/paths and flags are moderation signals; moderator only.
   if (includeModeratorSources && wants('community_review')) {
     parts.push(buildCommunityReviewQueueQuery(communityId, page))

@@ -5822,6 +5822,9 @@
                     "items": {
                       "additionalProperties": false,
                       "properties": {
+                        "about_community_moderator": {
+                          "type": "boolean"
+                        },
                         "admin_action_path": {
                           "anyOf": [
                             {
@@ -5951,6 +5954,7 @@
                         }
                       },
                       "required": [
+                        "about_community_moderator",
                         "admin_action_path",
                         "entity_id",
                         "entity_type",
@@ -6078,6 +6082,9 @@
               "items": {
                 "additionalProperties": false,
                 "properties": {
+                  "about_community_moderator": {
+                    "type": "boolean"
+                  },
                   "admin_action_path": {
                     "anyOf": [
                       {
@@ -6207,6 +6214,7 @@
                   }
                 },
                 "required": [
+                  "about_community_moderator",
                   "admin_action_path",
                   "entity_id",
                   "entity_type",
@@ -47324,6 +47332,9 @@
     "GET:/api/v1/reports": {
       "query": {
         "properties": {
+          "about_community_moderator": {
+            "type": "boolean"
+          },
           "after": {
             "type": "string"
           },

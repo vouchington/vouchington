@@ -281,6 +281,12 @@ reporter and reason summaries; native clients should apply the same meanings whe
 response contract. Judgement summaries expose precision flags for the report count at judgement
 time and the current bounded count; web also marks those lower-bound counts with a compact `+`.
 
+Staff report clusters also return `about_community_moderator`, true when the reported post or comment was
+written by a moderator (owner or moderator) of its community, and `GET /api/v1/reports?cluster=entity` accepts
+`about_community_moderator=true` to list only those clusters. Released native clients ignore the extra
+field and keep working; web shows an "About community moderator" badge and filter, and native adoption
+is dependent client work (`pending: true`).
+
 ## Saved list and community applicant labels
 
 List-item reads and add responses provide a nullable factual entity label alongside the ID, so web

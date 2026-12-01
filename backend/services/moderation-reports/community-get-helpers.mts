@@ -2,6 +2,7 @@ import { assertNever } from '@modules/utils/assert-never'
 import { read } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
+import { moderatorMembershipSql } from './moderator-content-sql.mts'
 import type { PendingModerationReport } from './pending-moderation-report.mts'
 import type { ModerationReportCursor, ModerationReportSort } from './sort-sql.mts'
 
@@ -31,6 +32,7 @@ export async function fetchBanEvasionReports(
   limit: number,
   sort?: ModerationReportSort,
   afterCursor?: ModerationReportCursor,
+  excludeUserId?: string | null,
 ): Promise<PendingModerationReport[]> {
   const query = sql`/* fetchBanEvasionReports */
     SELECT
@@ -80,7 +82,14 @@ export async function fetchBanEvasionReports(
     WHERE r.reviewed_at IS NULL
       AND r.reported_user_id IS NOT NULL
       AND r.community_id = ${communityId}
-  `
+      AND NOT EXISTS (
+        SELECT 1 FROM community_members moderator_member
+        WHERE moderator_member.user_id = ${excludeUserId ?? null}::uuid
+          AND `.append(
+    moderatorMembershipSql('moderator_member', sql`${communityId}`, sql`r.reported_user_id`),
+  ).append(sql`
+      )
+  `)
   if (afterCursor) query.append(banEvasionAfterCursor(sort, afterCursor))
   query.append(banEvasionOrderAndLimit(sort, limit))
   const { rows } = await read<PendingModerationReport>(query)

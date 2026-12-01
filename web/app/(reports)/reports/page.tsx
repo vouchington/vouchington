@@ -30,6 +30,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const statusParam = typeof params.status === 'string' ? params.status : undefined
   const sortParam = typeof params.sort === 'string' ? params.sort : undefined
   const clusterParam = typeof params.cluster === 'string' ? params.cluster : undefined
+  const aboutCommunityModeratorParam = params.about_community_moderator === 'true'
 
   const currentUser = await getCurrentUser()
   const isStaff =
@@ -45,6 +46,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
       ? sortParam
       : 'created_at_desc'
   const requestSort = useClusteredReports ? clusteredSort : sort
+  const aboutCommunityModerator = useClusteredReports && aboutCommunityModeratorParam
 
   let reportsClient: ReactNode
   if (isStaff) {
@@ -60,10 +62,11 @@ export default async function ReportsPage({ searchParams }: PageProps) {
           ...(statusParam ? { status: statusParam } : {}),
           sort: requestSort,
           ...(useClusteredReports ? { cluster: 'entity' as const } : {}),
+          ...(aboutCommunityModerator ? { about_community_moderator: true } : {}),
         },
       })
     } catch (err) {
-      if (!useClusteredReports) throw err
+      if (!useClusteredReports || aboutCommunityModerator) throw err
       Sentry.captureException(err)
       effectiveAfter = undefined
       effectiveClusterMode = 'none'
@@ -84,6 +87,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
         sortOrder={effectiveClusterMode === 'entity' ? requestSort : sort}
         currentAfter={effectiveAfter}
         clusterMode={effectiveClusterMode}
+        aboutCommunityModerator={aboutCommunityModerator}
       />
     )
   } else {

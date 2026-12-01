@@ -1,5 +1,5 @@
 import type { Context } from '@jongleberry/api-server'
-import { defineQueryContract, queryEnum, queryString } from '@vouchington/pagination'
+import { defineQueryContract, queryBoolean, queryEnum, queryString } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import {
   MODERATION_REPORT_STATUSES,
@@ -21,6 +21,10 @@ export const reportsPaginationParser = createPaginationParser({
 })
 
 export const reportsFilterQuery = defineQueryContract({
+  about_community_moderator: queryBoolean({
+    description:
+      "Staff-only with cluster=entity: only reports about a community moderator's (owner or moderator) own content.",
+  }),
   status: queryEnum(MODERATION_REPORT_STATUSES, {
     default: 'pending',
     description: 'Report status; unknown values use pending.',

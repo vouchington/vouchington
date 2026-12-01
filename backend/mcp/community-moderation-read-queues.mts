@@ -14,6 +14,7 @@ import { isAdminUser, isModerationStaff } from '@services/users'
 import { buildReportPageInfo } from '@services/moderation-reports'
 import { parseReportCursor } from '@services/moderation-reports/cursor'
 import {
+  communityModeratorRestrictedActorId,
   communityModeratorVisibleReportSort,
   parseCommunityReportSort,
   redactCommunityBanEvasionContext,
@@ -99,6 +100,7 @@ export const communityModerationReadQueues: Record<string, CommunityModerationHa
       communityId: community.id,
       limit,
       sort,
+      excludeAuthorUserId: communityModeratorRestrictedActorId(user),
       afterCursor: flatCursor
         ? {
             id: flatCursor.id,

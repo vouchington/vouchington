@@ -103,6 +103,8 @@ export interface StaffModerationReportCluster {
   target_user_id: string | null
   target_available: boolean | null
   target_is_restricted: boolean
+  /** The reported post or comment was written by the owner of its community. */
+  about_community_moderator: boolean
   indicators: ModerationReportClusterIndicators
   reports: StaffClusteredModerationReport[]
 }

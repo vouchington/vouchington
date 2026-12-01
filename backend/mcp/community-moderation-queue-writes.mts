@@ -6,6 +6,7 @@ import {
   openModInternalThread,
 } from '@services/moderation-threads'
 import { isModerationStaff } from '@services/users'
+import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 import { dismissCommunityAutomodFlag } from '@services/communities/publications/automod-flag'
 import {
   communityModerationNoContent,
@@ -25,6 +26,7 @@ async function claim(
   const { community } = await staffOrModeratorCommunity(user, args.community)
   const result = await claimModerationQueueItem(user.id, {
     communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
     ...target(args, item),
   })
   return { claim: result.claim, claimed_by_other: result.claimed_by_other }
@@ -44,7 +46,11 @@ async function escalate(
   item: Item,
 ) {
   const { community } = await staffOrModeratorCommunity(user, args.community)
-  await escalateModerationQueueItem(user.id, { communityId: community.id, ...target(args, item) })
+  await escalateModerationQueueItem(user.id, {
+    communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
+    ...target(args, item),
+  })
   return communityModerationNoContent()
 }
 async function deescalate(
@@ -53,7 +59,11 @@ async function deescalate(
   item: Item,
 ) {
   const { community } = await staffOrModeratorCommunity(user, args.community)
-  await deEscalateModerationQueueItem(user.id, { communityId: community.id, ...target(args, item) })
+  await deEscalateModerationQueueItem(user.id, {
+    communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
+    ...target(args, item),
+  })
   return communityModerationNoContent()
 }
 async function openThread(
@@ -65,6 +75,7 @@ async function openThread(
   if (!isModerationStaff(user)) await assertLiveModInternalReader(user.id, community.id)
   const conversation = await openModInternalThread(user.id, {
     communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
     ...target(args, item),
   })
   return { conversation }

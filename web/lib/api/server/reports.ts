@@ -34,6 +34,7 @@ interface ServerGetModerationReportsOptions {
     status?: string
     sort?: 'severity' | 'most_reported' | 'created_at_asc' | 'created_at_desc'
     cluster?: 'entity'
+    about_community_moderator?: boolean
   }
   headers?: Record<string, string>
 }

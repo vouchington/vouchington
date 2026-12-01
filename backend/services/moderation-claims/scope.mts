@@ -1,13 +1,18 @@
 import createError from 'http-errors'
-import { read } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getReportResolutionContext } from '@services/moderation-reports/resolve'
+import { assertNotModeratorsOwnContent } from '@services/moderation-reports/resolution-context'
 
 export async function assertItemInCommunity(
   communityId: string,
-  options: { reportId?: string | null; postId?: string | null },
+  options: {
+    reportId?: string | null
+    postId?: string | null
+    restrictedActorId?: string | null
+  },
 ): Promise<void> {
-  const { reportId, postId } = options
+  const { reportId, postId, restrictedActorId } = options
   if (postId) {
     const { rows } = await read(
       sql`/* assertItemInCommunity:post */
@@ -21,8 +26,9 @@ export async function assertItemInCommunity(
     return
   }
   if (reportId) {
-    const context = await getReportResolutionContext(reportId, communityId)
+    const context = await withPrimaryReads(() => getReportResolutionContext(reportId, communityId))
     if (!context) throw createError(404, 'Report not found')
     if (!context.is_in_community_scope) throw createError(403, 'Forbidden')
+    assertNotModeratorsOwnContent(context, restrictedActorId)
   }
 }

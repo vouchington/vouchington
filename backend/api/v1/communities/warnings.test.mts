@@ -22,7 +22,7 @@ describe('POST /api/v1/communities/:idOrSlug/warnings', () => {
       createTestUser(),
       createTestUser(),
     ])
-    community = await insertTestCommunity({ createdById: moderator.id })
+    community = await insertTestCommunity({ createdById: (await createTestUser()).id })
     await insertTestCommunityMember({
       communityId: community.id,
       userId: moderator.id,

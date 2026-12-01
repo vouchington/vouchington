@@ -1,3 +1,7 @@
+import {
+  candidateAboutCommunityModeratorSql,
+  reportAboutCommunityModeratorSql,
+} from './moderator-content-sql.mts'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getModerationReportsWorkLimit } from './work-limits.mts'
@@ -25,7 +29,14 @@ import {
   appendSelectedReportBranches,
 } from './clustered-page-report-sql.mts'
 export function selectEntityClusterRows(options: SelectClusterRowsOptions): Promise<ClusterRow[]> {
-  const { limit, status, sortAsc, beforeCursor, cursorDirection = 'after' } = options
+  const {
+    limit,
+    status,
+    sortAsc,
+    beforeCursor,
+    cursorDirection = 'after',
+    aboutCommunityModerator = false,
+  } = options
   const reportCountCap = getModerationReportsWorkLimit('cluster_report_count_cap')
   const querySortAsc = cursorDirection === 'after' ? sortAsc : !sortAsc
   const query = sql`/* listClusteredModerationReports:clusters */
@@ -41,6 +52,9 @@ export function selectEntityClusterRows(options: SelectClusterRowsOptions): Prom
       ? sql`c.resolution_action IS NULL`
       : sql`c.resolution_action = ${status}::moderation_report_resolution_actions`,
   )
+  if (aboutCommunityModerator) {
+    query.append(candidateAboutCommunityModeratorSql())
+  }
   if (beforeCursor) appendCandidateCursorClause(query, beforeCursor, sortAsc, cursorDirection)
   query.append(
     querySortAsc
@@ -64,7 +78,10 @@ export function selectEntityClusterRows(options: SelectClusterRowsOptions): Prom
   query.append(sql`,
       `)
   query.append(reportTargetIsRestrictedSql())
-  query.append(sql` AS target_is_restricted FROM paged_entities g
+  query.append(sql` AS target_is_restricted,
+      `)
+  query.append(reportAboutCommunityModeratorSql())
+  query.append(sql` AS about_community_moderator FROM paged_entities g
     JOIN LATERAL (
       SELECT COUNT(*)::integer AS report_count,
         jsonb_agg(jsonb_build_object('reporter_user_id', sample.reporter_user_id, 'reason', sample.reason)

@@ -3,12 +3,16 @@ import createError from 'http-errors'
 import {
   read,
   beginTransaction,
+  withPrimaryReads,
   withTransactionOptions,
   type TransactionQuery,
 } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ModInternalThread } from './types.mts'
-import { getReportResolutionContext } from '@services/moderation-reports/resolve'
+import {
+  assertNotModeratorsOwnContent,
+  getReportResolutionContext,
+} from '@services/moderation-reports/resolution-context'
 import { admitConversationParticipants } from '@services/messaging/participant-admission'
 
 export async function openModInternalThread(
@@ -19,6 +23,8 @@ export async function openModInternalThread(
     postId?: string | null
     /** The caller already asserted this report belongs to `communityId`; skip the repeat read. */
     reportScopeVerified?: boolean
+    /** The acting community moderator; they may not open a thread on a report about their own content. Never site staff. */
+    restrictedActorId?: string | null
   },
   queryOptions?: QueryOptions,
   dependencies: { clock?: () => Date } = {},
@@ -33,10 +39,12 @@ export async function openModInternalThread(
 
   observeModerationVacationTime(dependencies.clock)
 
-  if (reportId && !options.reportScopeVerified) {
-    const context = await getReportResolutionContext(reportId, communityId)
+  if (reportId && (!options.reportScopeVerified || options.restrictedActorId)) {
+    // Primary: a fresh moderator promotion must count toward the own-content guard.
+    const context = await withPrimaryReads(() => getReportResolutionContext(reportId, communityId))
     if (!context) throw createError(404, 'Report not found')
     if (!context.is_in_community_scope) throw createError(403, 'Forbidden')
+    assertNotModeratorsOwnContent(context, options.restrictedActorId)
   }
 
   if (postId) {

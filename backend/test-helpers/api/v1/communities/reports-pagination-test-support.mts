@@ -9,10 +9,11 @@ export async function expectPendingReportsPagination(
   community: Community,
 ): Promise<void> {
   const reporter = await createTestUser()
+  const author = await createTestUser()
   await Promise.all(
     ['one', 'two'].map(async suffix => {
       const postId = await insertTestPost({
-        createdById: moderator.id,
+        createdById: author.id,
         slug: `pending-report-page-${suffix}-${crypto.randomUUID().slice(0, 8)}`,
         title: `Pending report page ${suffix}`,
         markdown: 'Reported content',

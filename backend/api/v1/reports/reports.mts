@@ -47,12 +47,19 @@ app.route('/api/v1/reports').get(async (ctx: Context) => {
   const isStaff = isModerationStaff(currentUser)
   const { status, sort } = parseReportListFilters(ctx.query, isStaff)
   const clusterParam = ctx.query.cluster
+  const aboutCommunityModerator = String(ctx.query.about_community_moderator) === 'true'
+  ctx.assert(
+    !aboutCommunityModerator || (isStaff && clusterParam),
+    422,
+    'about_community_moderator requires staff and cluster=entity',
+  )
   validateRequestContract(ctx, 'GET:/api/v1/reports', {
     query: {
       limit,
       status,
       sort,
       ...(clusterParam !== undefined && { cluster: clusterParam }),
+      ...(aboutCommunityModerator && { about_community_moderator: true }),
       ...(after !== undefined && { after }),
       ...(before !== undefined && { before }),
     },
@@ -65,7 +72,11 @@ app.route('/api/v1/reports').get(async (ctx: Context) => {
       apiResponse(
         'GET:/api/v1/reports#clustered',
         await withPrimaryReads(() =>
-          listModerationReportPage('staff', null, { ...options, cluster: 'entity' }),
+          listModerationReportPage('staff', null, {
+            ...options,
+            cluster: 'entity',
+            aboutCommunityModerator,
+          }),
         ),
       ),
     )

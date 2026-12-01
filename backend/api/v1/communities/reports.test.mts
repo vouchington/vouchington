@@ -18,13 +18,15 @@ describe('community moderation reports routes', () => {
   let moderator: PrivateUser
   let siteModerator: PrivateUser
   let reporter: PrivateUser
+  let author: PrivateUser
   let community: Community
 
   beforeAll(async () => {
     moderator = await createTestUser()
     siteModerator = await createTestUser({ extraRoles: ['moderator'] })
     reporter = await createTestUser()
-    community = await insertTestCommunity({ createdById: moderator.id })
+    author = await createTestUser()
+    community = await insertTestCommunity({ createdById: (await createTestUser()).id })
     await insertTestCommunityMember({
       communityId: community.id,
       userId: moderator.id,
@@ -35,7 +37,7 @@ describe('community moderation reports routes', () => {
   it('lists pending post and comment reports for community moderators without reporter identity', async () => {
     const postId = await createCommunityPost(community.id)
     const commentId = await insertTestPost({
-      createdById: moderator.id,
+      createdById: author.id,
       slug: `community-report-comment-${crypto.randomUUID().slice(0, 8)}`,
       title: 'Reported comment',
       markdown: 'Comment body',
@@ -269,7 +271,7 @@ describe('community moderation reports routes', () => {
       .expect(403)
   })
 
-  function createCommunityPost(communityId: string, createdById = moderator.id) {
+  function createCommunityPost(communityId: string, createdById = author.id) {
     return insertTestPost({
       createdById,
       slug: `community-report-post-${crypto.randomUUID().slice(0, 8)}`,
