@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
+import { cookieOrigin } from '../../helpers/cookie-origin.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
@@ -11,25 +12,43 @@ const REACT_OR_SCRIPT_ISSUE_PATTERN = /same key|unique "key"|script tag/i
 const EXPECTED_404_RESOURCE_ERROR =
   /^Failed to load resource: the server responded with a status of 404\b/
 
-function matchesExpectedDocumentPath(locationUrl: string, expectedPaths: ReadonlySet<string>) {
-  if (!locationUrl) return false
+function isExpectedDocumentUrl(
+  url: string,
+  expectedOrigin: string,
+  expectedPaths: ReadonlySet<string>,
+): boolean {
   try {
-    return expectedPaths.has(new URL(locationUrl).pathname)
+    const parsed = new URL(url)
+    return parsed.origin === expectedOrigin && expectedPaths.has(parsed.pathname)
   } catch {
     return false
   }
 }
 
 function trackConsoleIssues(page: Page, expected404Paths: readonly string[]): string[] {
+  const expectedOrigin = cookieOrigin()
   const expectedPaths = new Set(expected404Paths)
+  const expectedDocument404Urls = new Set<string>()
   const issues: string[] = []
+
+  page.on('response', response => {
+    if (response.status() !== 404) return
+    const resourceType = response.request().resourceType()
+    const url = response.url()
+    if (resourceType === 'document' && isExpectedDocumentUrl(url, expectedOrigin, expectedPaths)) {
+      expectedDocument404Urls.add(url)
+      return
+    }
+    issues.push(`[404 ${resourceType}] ${url}`)
+  })
+
   page.on('console', message => {
     const type = message.type()
     const text = message.text()
     if (
       type === 'error' &&
       EXPECTED_404_RESOURCE_ERROR.test(text) &&
-      matchesExpectedDocumentPath(message.location().url, expectedPaths)
+      expectedDocument404Urls.has(message.location().url)
     ) {
       return
     }
@@ -37,6 +56,7 @@ function trackConsoleIssues(page: Page, expected404Paths: readonly string[]): st
       issues.push(`[${type}] ${text}`)
     }
   })
+
   return issues
 }
 
