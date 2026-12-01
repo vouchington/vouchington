@@ -1,6 +1,10 @@
-import sql from 'sql-template-strings'
 import { describe, expect, it, vi } from 'vitest'
 import { beginTransaction, createTestTopic } from '@voucha/test-helpers'
+import {
+  getTopicVotesScoreNet,
+  getTransactionBackendPid,
+  isBackendWaitingOnLock,
+} from '@voucha/test-helpers/entities/vote-stats-prior-score'
 import { TOPIC_ELECTION_CONFIG } from '../topic/config.mts'
 import { buildElectionStatsUpdateQuery } from './vote-stats-update-query.mts'
 
@@ -23,9 +27,7 @@ describe('vote stats prior score', () => {
     })
     await using first = await beginTransaction()
     await using second = await beginTransaction()
-    const {
-      rows: [backend],
-    } = await second<{ pid: number }>(sql`/* backendPid */ SELECT pg_backend_pid() AS pid`)
+    const secondPid = await getTransactionBackendPid(second)
     const firstWrite = await first<{ prior_votes_score_net: number }>(
       buildElectionStatsUpdateQuery(TOPIC_ELECTION_CONFIG, topic.id, statsForNetScore(1, '1')),
     )
@@ -36,19 +38,12 @@ describe('vote stats prior score', () => {
     )
     // Wait until the second writer is queued behind the first writer's uncommitted row version.
     await vi.waitFor(async () => {
-      const { rows } = await first<{ waiting: boolean }>(sql`/* isBackendWaiting */
-        SELECT EXISTS (
-          SELECT 1 FROM pg_stat_activity WHERE pid = ${backend!.pid} AND wait_event_type = 'Lock'
-        ) AS waiting`)
-      expect(rows[0]?.waiting).toBe(true)
+      expect(await isBackendWaitingOnLock(first, secondPid)).toBe(true)
     })
     await first.commit()
 
     expect((await secondWrite).rows[0]?.prior_votes_score_net).toBe(1)
-    const { rows } = await second<{ votes_score_net: number }>(
-      sql`/* readVotesScoreNet */ SELECT votes_score_net FROM topics WHERE id = ${topic.id}`,
-    )
-    expect(rows[0]?.votes_score_net).toBe(-1)
+    expect(await getTopicVotesScoreNet(second, topic.id)).toBe(-1)
     await second.commit()
   })
 })
