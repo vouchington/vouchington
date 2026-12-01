@@ -22,6 +22,7 @@ export function CommentNode({
   node,
   depth,
   rootPostId,
+  rootPostSlug,
   rootPostType,
   collapsedIds,
   replyToId,
@@ -49,7 +50,7 @@ export function CommentNode({
   const isUnmoderated = localPost.placeholder_state === 'unmoderated'
   const isPlaceholder = isDeleted || isUnmoderated
   const isReplyLocked = isThreadLocked || localPost.locked_at != null
-  const permalink = `/${rootPostType}/${rootPostId}/comment/${localPost.id}`
+  const permalink = `/${rootPostType}/${rootPostSlug || rootPostId}/comment/${localPost.id}`
   const reportEntityId =
     isAuthenticated &&
     !isPlaceholder &&
@@ -155,6 +156,7 @@ export function CommentNode({
                       node={child}
                       depth={depth + 1}
                       rootPostId={rootPostId}
+                      rootPostSlug={rootPostSlug}
                       rootPostType={rootPostType}
                       collapsedIds={collapsedIds}
                       replyToId={replyToId}

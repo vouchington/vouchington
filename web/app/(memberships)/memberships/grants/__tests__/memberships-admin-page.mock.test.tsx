@@ -124,16 +124,65 @@ describe('MembershipsAdminPage', () => {
     expect(userInput.value).toBe('user-123')
   })
 
-  it('selecting a plan fetches SKUs and shows them in the SKU select', async () => {
-    render(<MembershipsAdminPage />)
+  it('selecting a plan fetches SKUs and shows human-readable labels without raw UUIDs', async () => {
+    const monthlyUuid = '019f0000-0000-7000-8000-000000000123'
+    const yearlyUuid = '019f0000-0000-7000-8000-000000000124'
+    mockFetchPlans.mockResolvedValueOnce({
+      products: [
+        {
+          id: monthlyUuid,
+          plan: 'plus',
+          interval: 'monthly',
+          providers: [
+            {
+              provider: 'stripe',
+              environment: 'test',
+              application_id: 'voucha-web',
+              product_id: 'price_plus_monthly',
+              base_plan_id: null,
+              offer_id: null,
+              sku_id: null,
+              price: { amount: 999, currency: 'usd' },
+            },
+          ],
+        },
+        {
+          id: yearlyUuid,
+          plan: 'plus',
+          interval: 'yearly',
+          providers: [
+            {
+              provider: 'stripe',
+              environment: 'test',
+              application_id: 'voucha-web',
+              product_id: 'price_plus_yearly',
+              base_plan_id: null,
+              offer_id: null,
+              sku_id: null,
+              price: { amount: 9999, currency: 'usd' },
+            },
+          ],
+        },
+      ],
+      benefit_catalog: { version: 1, groups: [] },
+    })
+
+    const { container } = render(<MembershipsAdminPage />)
     const [planSelect] = screen.getAllByRole('combobox')
     fireEvent.change(planSelect!, { target: { value: 'plus' } })
     await waitFor(() => {
       expect(mockFetchPlans).toHaveBeenCalledOnce()
     })
-    await waitFor(() => {
-      expect(screen.getByRole('option', { name: /sku-plus-monthly/i })).toBeInTheDocument()
+    const monthlyOption = await screen.findByRole('option', {
+      name: 'Plus · Monthly · $9.99 USD',
     })
+    const yearlyOption = await screen.findByRole('option', {
+      name: 'Plus · Yearly · $99.99 USD',
+    })
+    expect(monthlyOption).toHaveValue(monthlyUuid)
+    expect(yearlyOption).toHaveValue(yearlyUuid)
+    expect(container).not.toHaveTextContent(monthlyUuid)
+    expect(container).not.toHaveTextContent(yearlyUuid)
   })
 
   it('formats SKU prices with the active UI locale', async () => {
@@ -171,7 +220,9 @@ describe('MembershipsAdminPage', () => {
     await waitFor(() => expect(mockFetchPlans).toHaveBeenCalled())
     // Wait for SKU option and select it
     await waitFor(() =>
-      expect(screen.queryByRole('option', { name: /sku-plus-monthly/i })).not.toBeNull(),
+      expect(
+        screen.queryByRole('option', { name: /Plus · Monthly · \$9\.99 USD/i }),
+      ).not.toBeNull(),
     )
     fireEvent.change(skuSelect!, { target: { value: 'sku-plus-monthly' } })
     fireEvent.change(screen.getByLabelText(/duration \(days\)/i), { target: { value: '30' } })
@@ -195,7 +246,7 @@ describe('MembershipsAdminPage', () => {
     fireEvent.change(screen.getByLabelText('Search users'), { target: { value: 'owned-user' } })
     const [planSelect, skuSelect] = screen.getAllByRole('combobox')
     fireEvent.change(planSelect!, { target: { value: 'plus' } })
-    await screen.findByRole('option', { name: /sku-plus-monthly/i })
+    await screen.findByRole('option', { name: /Plus · Monthly · \$9\.99 USD/i })
     fireEvent.change(skuSelect!, { target: { value: 'sku-plus-monthly' } })
     fireEvent.change(screen.getByLabelText(/duration \(days\)/i), { target: { value: '30' } })
     fireEvent.click(screen.getByRole('button', { name: /grant/i }))
@@ -219,7 +270,9 @@ describe('MembershipsAdminPage', () => {
     fireEvent.change(planSelect!, { target: { value: 'plus' } })
     await waitFor(() => expect(mockFetchPlans).toHaveBeenCalled())
     await waitFor(() =>
-      expect(screen.queryByRole('option', { name: /sku-plus-monthly/i })).not.toBeNull(),
+      expect(
+        screen.queryByRole('option', { name: /Plus · Monthly · \$9\.99 USD/i }),
+      ).not.toBeNull(),
     )
     fireEvent.change(skuSelect!, { target: { value: 'sku-plus-monthly' } })
     fireEvent.change(screen.getByLabelText(/duration \(days\)/i), { target: { value: '30' } })

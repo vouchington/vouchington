@@ -31,9 +31,21 @@ vi.mock(
 )
 
 vi.mock(import('../comment-node'), () => ({
-  CommentNode: ({ node, onQuote }: { node: CommentNodeData; onQuote: (comment: Post) => void }) => (
+  CommentNode: ({
+    node,
+    onQuote,
+    rootPostId,
+    rootPostSlug,
+  }: {
+    node: CommentNodeData
+    onQuote: (comment: Post) => void
+    rootPostId: string
+    rootPostSlug?: string | null
+  }) => (
     <button
       type='button'
+      data-root-post-id={rootPostId}
+      data-root-post-slug={rootPostSlug ?? ''}
       onClick={() => onQuote(node.post)}
     >
       Quote {node.post.id}
@@ -124,5 +136,34 @@ describe('CommentTree quote locking', () => {
 
     expect(mockTreeState.setQuoteMarkdown).not.toHaveBeenCalled()
     expect(mockTreeState.setReplyToId).not.toHaveBeenCalled()
+  })
+
+  it('threads rootPostSlug into quote markdown and CommentNode while keeping rootPostId UUID', () => {
+    const uuid = '11111111-1111-4111-8111-111111111111'
+    const comment = makeComment({ id: 'comment-42', markdown: 'Nice point' })
+    mockTreeState.commentNodes = [{ post: comment, children: [], html: '<p>Nice point</p>' }]
+
+    render(
+      <CommentTree
+        data={data}
+        rootPostId={uuid}
+        rootPostSlug='readable-post-slug'
+        rootPostType='discussion'
+        rootLockedAt={null}
+        isAdmin={false}
+        hideDownCount={false}
+      />,
+    )
+
+    const quoteBtn = screen.getByRole('button', { name: 'Quote comment-42' })
+    expect(quoteBtn).toHaveAttribute('data-root-post-id', uuid)
+    expect(quoteBtn).toHaveAttribute('data-root-post-slug', 'readable-post-slug')
+
+    fireEvent.click(quoteBtn)
+
+    expect(mockTreeState.setQuoteMarkdown).toHaveBeenCalledWith(
+      expect.stringContaining('/discussion/readable-post-slug/comment/comment-42'),
+    )
+    expect(mockTreeState.setQuoteMarkdown).not.toHaveBeenCalledWith(expect.stringContaining(uuid))
   })
 })

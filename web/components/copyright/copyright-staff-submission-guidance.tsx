@@ -1,16 +1,19 @@
+'use client'
+
+import { useTranslations } from '@/lib/i18n/use-translations'
 import type {
   CopyrightCounterNoticeGuidance,
   CopyrightLegalHoldGuidance,
 } from '@/types/copyright-notices'
 import { COPYRIGHT_AI_GUIDANCE_LABEL } from './copyright-staff-guidance-label'
+import { copyrightGuidanceStatusLabel } from './copyright-staff-labels'
 
 type Props =
   | { kind: 'counter_notice'; guidance: CopyrightCounterNoticeGuidance }
   | { kind: 'court_or_ccb_hold'; guidance: CopyrightLegalHoldGuidance }
 
-const COUNTER_ELEMENT_LABELS: Record<
-  CopyrightCounterNoticeGuidance['elements'][number]['element'],
-  string
+const COUNTER_ELEMENT_LABELS: Partial<
+  Record<CopyrightCounterNoticeGuidance['elements'][number]['element'], string>
 > = {
   signature: 'Signature',
   material_identification: 'Identification of the material',
@@ -18,9 +21,8 @@ const COUNTER_ELEMENT_LABELS: Record<
   contact_and_jurisdiction_consent: 'Contact details and jurisdiction consent',
 }
 
-const HOLD_CRITERION_LABELS: Record<
-  CopyrightLegalHoldGuidance['criteria'][number]['criterion'],
-  string
+const HOLD_CRITERION_LABELS: Partial<
+  Record<CopyrightLegalHoldGuidance['criteria'][number]['criterion'], string>
 > = {
   is_from_original_claimant: 'From the original claimant',
   proceeding_kind: 'Type of proceeding',
@@ -29,9 +31,8 @@ const HOLD_CRITERION_LABELS: Record<
   is_same_material: 'Same material',
 }
 
-const COUNTER_RISK_LABELS: Record<
-  CopyrightCounterNoticeGuidance['risk_notes'][number]['kind'],
-  string
+const COUNTER_RISK_LABELS: Partial<
+  Record<CopyrightCounterNoticeGuidance['risk_notes'][number]['kind'], string>
 > = {
   material_mismatch: 'Material mismatch',
   good_faith_concern: 'Good-faith concern',
@@ -40,7 +41,9 @@ const COUNTER_RISK_LABELS: Record<
   other: 'Other concern',
 }
 
-const HOLD_RISK_LABELS: Record<CopyrightLegalHoldGuidance['risk_notes'][number]['kind'], string> = {
+const HOLD_RISK_LABELS: Partial<
+  Record<CopyrightLegalHoldGuidance['risk_notes'][number]['kind'], string>
+> = {
   claimant_mismatch: 'Claimant mismatch',
   proceeding_gap: 'Proceeding gap',
   timing_gap: 'Timing gap',
@@ -50,30 +53,33 @@ const HOLD_RISK_LABELS: Record<CopyrightLegalHoldGuidance['risk_notes'][number][
 
 /** A staff aid for reviewing a submission. Staff record the decision separately. */
 export function CopyrightStaffSubmissionGuidance(props: Props) {
+  const t = useTranslations()
+  const fallbackItem = t('copyright.staff.guidanceFallback.item')
+  const fallbackRisk = t('copyright.staff.guidanceFallback.risk')
   const items =
     props.kind === 'counter_notice'
       ? props.guidance.elements.map(item => ({
           key: item.element,
-          label: COUNTER_ELEMENT_LABELS[item.element],
-          status: item.status,
+          label: COUNTER_ELEMENT_LABELS[item.element] ?? fallbackItem,
+          status: copyrightGuidanceStatusLabel(item.status, t),
           gap: item.gap,
         }))
       : props.guidance.criteria.map(item => ({
           key: item.criterion,
-          label: HOLD_CRITERION_LABELS[item.criterion],
-          status: item.status,
+          label: HOLD_CRITERION_LABELS[item.criterion] ?? fallbackItem,
+          status: copyrightGuidanceStatusLabel(item.status, t),
           gap: item.gap,
         }))
   const risks =
     props.kind === 'counter_notice'
       ? props.guidance.risk_notes.map(risk => ({
           key: `${risk.kind}:${risk.note}`,
-          label: COUNTER_RISK_LABELS[risk.kind],
+          label: COUNTER_RISK_LABELS[risk.kind] ?? fallbackRisk,
           note: risk.note,
         }))
       : props.guidance.risk_notes.map(risk => ({
           key: `${risk.kind}:${risk.note}`,
-          label: HOLD_RISK_LABELS[risk.kind],
+          label: HOLD_RISK_LABELS[risk.kind] ?? fallbackRisk,
           note: risk.note,
         }))
   return (

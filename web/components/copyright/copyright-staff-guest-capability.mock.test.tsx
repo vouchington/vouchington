@@ -260,4 +260,13 @@ describe('CopyrightStaffGuestCapability', () => {
     expect(mockList).toHaveBeenCalledTimes(1)
     expect(onError).not.toHaveBeenCalled()
   })
+
+  it('links to the guest filing page in prose without printing the raw notice UUID', async () => {
+    const { container } = render(<CopyrightStaffGuestCapability noticeId={noticeId} />)
+    await screen.findByText('No guest access issued.')
+
+    const link = screen.getByRole('link', { name: 'guest filing page' })
+    expect(link).toHaveAttribute('href', `/copyright/notices/${noticeId}/guest`)
+    expect(container).not.toHaveTextContent(noticeId)
+  })
 })

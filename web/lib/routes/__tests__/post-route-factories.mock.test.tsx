@@ -70,15 +70,44 @@ vi.mock(
     }) as unknown as typeof import('@/components/posts/post-detail'),
 )
 vi.mock(import('@/components/posts/post-detail-tabs'), () => ({
-  PostDetailTabs: ({ commentCount }: { commentCount: number }) => (
-    <div data-testid='post-detail-tabs'>{commentCount}</div>
+  PostDetailTabs: ({
+    commentCount,
+    postId,
+    postType,
+  }: {
+    commentCount: number
+    postId: string
+    postType: string
+  }) => (
+    <div
+      data-testid='post-detail-tabs'
+      data-post-id={postId}
+      data-post-type={postType}
+    >
+      {commentCount}
+    </div>
   ),
 }))
 vi.mock(
   import('@/components/posts/post-comments'),
   () =>
     ({
-      PostComments: () => null,
+      PostComments: ({
+        rootPostId,
+        rootPostSlug,
+        rootPostType,
+      }: {
+        rootPostId: string
+        rootPostSlug?: string | null
+        rootPostType: string
+      }) => (
+        <div
+          data-testid='post-comments'
+          data-root-post-id={rootPostId}
+          data-root-post-slug={rootPostSlug ?? ''}
+          data-root-post-type={rootPostType}
+        />
+      ),
     }) as unknown as typeof import('@/components/posts/post-comments'),
 )
 vi.mock(
@@ -208,6 +237,37 @@ describe('post factory functions', () => {
       await expect(ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })).rejects.toThrow(
         'notFound',
       )
+    })
+    it('passes post slug to PostDetailTabs and threads rootPostSlug to PostComments while keeping rootPostId as UUID', async () => {
+      const uuid = '11111111-1111-4111-8111-111111111111'
+      vi.mocked(getPost).mockResolvedValue({
+        ...basePostResponse,
+        post: { ...basePost, id: uuid, slug: 'test-review-slug', post_type: 'discussion' },
+      } as never)
+      const { default: DiscussionDetailPage } = createPostDetailPage('discussion', 'discussion')
+      const result = await DiscussionDetailPage({ params: Promise.resolve({ id: uuid }) })
+      render(result)
+
+      const tabs = screen.getByTestId('post-detail-tabs')
+      expect(tabs).toHaveAttribute('data-post-id', 'test-review-slug')
+      expect(tabs).toHaveAttribute('data-post-type', 'discussion')
+
+      const comments = screen.getByTestId('post-comments')
+      expect(comments).toHaveAttribute('data-root-post-id', uuid)
+      expect(comments).toHaveAttribute('data-root-post-slug', 'test-review-slug')
+      expect(comments).toHaveAttribute('data-root-post-type', 'discussion')
+    })
+    it('falls back to post.id for PostDetailTabs when slug is missing', async () => {
+      const uuid = '22222222-2222-4222-8222-222222222222'
+      vi.mocked(getPost).mockResolvedValue({
+        ...basePostResponse,
+        post: { ...basePost, id: uuid, slug: undefined },
+      } as never)
+      const result = await ReviewDetailPage({ params: Promise.resolve({ id: uuid }) })
+      render(result)
+
+      expect(screen.getByTestId('post-detail-tabs')).toHaveAttribute('data-post-id', uuid)
+      expect(screen.getByTestId('post-comments')).toHaveAttribute('data-root-post-id', uuid)
     })
   })
 

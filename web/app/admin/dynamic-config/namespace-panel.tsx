@@ -41,13 +41,13 @@ export function DynamicConfigNamespacePanel({
 
   if (loading && !details)
     return (
-      <p className='text-muted-foreground'>
+      <p className='min-w-0 text-muted-foreground'>
         {t('extracted.dynamicConfig.namespacePanel.loadingDynamicConfig_1317bc9a')}
       </p>
     )
   if (!details)
     return (
-      <p className='text-muted-foreground'>
+      <p className='min-w-0 text-muted-foreground'>
         {t('extracted.dynamicConfig.namespacePanel.selectANamespace_fd82d27b')}
       </p>
     )
@@ -58,22 +58,30 @@ export function DynamicConfigNamespacePanel({
   }
 
   return (
-    <div className='space-y-6'>
-      <Card data-pw='dynamic-config-namespace-panel'>
+    <div className='min-w-0 space-y-6'>
+      <Card
+        className='min-w-0'
+        data-pw='dynamic-config-namespace-panel'
+      >
         <CardHeader>
-          <div className='flex items-center gap-3'>
-            <CardTitle data-pw='dynamic-config-namespace-title'>{details.label}</CardTitle>
+          <div className='flex flex-wrap items-center gap-3'>
+            <CardTitle
+              className='break-words'
+              data-pw='dynamic-config-namespace-title'
+            >
+              {details.label}
+            </CardTitle>
             {!canUpdate && (
               <span className='rounded border px-2 py-0.5 text-xs text-muted-foreground'>
                 {t('extracted.dynamicConfig.namespacePanel.readOnly_8ac76735')}
               </span>
             )}
           </div>
-          <p className='font-mono text-sm text-muted-foreground'>{details.namespace}</p>
-          <p className='text-sm text-muted-foreground'>{details.description}</p>
+          <p className='break-all font-mono text-sm text-muted-foreground'>{details.namespace}</p>
+          <p className='break-words text-sm text-muted-foreground'>{details.description}</p>
         </CardHeader>
         <CardContent>
-          <div className='overflow-x-auto'>
+          <div className='w-full max-w-full overflow-x-auto'>
             <table
               className='w-full'
               data-pw='dynamic-config-fields-table'

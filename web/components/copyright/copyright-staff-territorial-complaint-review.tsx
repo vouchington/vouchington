@@ -1,6 +1,7 @@
 'use client'
 
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { decideCopyrightTerritorialRedress } from '@/lib/api/client/copyright-territorial-redress'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
 import type { CopyrightTerritorialComplaint } from '@/types/copyright-territorial'
+import {
+  copyrightTerritorialDispositionLabel,
+  copyrightTerritorialPartyRoleLabel,
+} from './copyright-staff-labels'
 import type { SubmitReview } from './copyright-staff-review-buttons'
 
 export function CopyrightStaffTerritorialComplaintReview({
@@ -24,6 +29,7 @@ export function CopyrightStaffTerritorialComplaintReview({
   onReview: SubmitReview
   pending: boolean
 }) {
+  const t = useTranslations()
   const uiLocale = useUiLocale()
   const [disposition, setDisposition] = useState<'maintain' | 'revoke'>('maintain')
   const [rationale, setRationale] = useState('')
@@ -33,7 +39,9 @@ export function CopyrightStaffTerritorialComplaintReview({
   return (
     <article className='space-y-3 rounded border p-3'>
       <div className='space-y-1'>
-        <h4 className='font-medium'>Complaint from {complaint.filed_by}</h4>
+        <h4 className='font-medium'>
+          Complaint from {copyrightTerritorialPartyRoleLabel(complaint.filed_by, t)}
+        </h4>
         <p className='whitespace-pre-wrap text-sm'>{complaint.explanation}</p>
         <p className='text-sm text-muted-foreground'>
           Informed: {formatDate(complaint.informed_at, uiLocale)} · Complaint deadline:{' '}
@@ -42,7 +50,10 @@ export function CopyrightStaffTerritorialComplaintReview({
       </div>
       {complaint.decision ? (
         <div className='space-y-1 text-sm'>
-          <p>Decision: {complaint.decision.staff_disposition}</p>
+          <p>
+            Decision:{' '}
+            {copyrightTerritorialDispositionLabel(complaint.decision.staff_disposition, t)}
+          </p>
           <p>Decision recorded {formatDate(complaint.decision.decided_at, uiLocale)}</p>
           <p className='whitespace-pre-wrap'>Rationale: {complaint.decision.rationale}</p>
         </div>

@@ -143,4 +143,24 @@ describe('CopyrightStaffTerritorialComplaintList', () => {
     expect(mockList).toHaveBeenNthCalledWith(1, 'notice-1', { after: 'complaint-cursor' })
     expect(screen.getAllByText('I have permission to use this image.')).toHaveLength(1)
   })
+
+  it('renders localized labels for complaint party role and recorded disposition', () => {
+    renderReview(undefined, {
+      copyright_territorial_complaints: [
+        {
+          ...firstComplaint,
+          decision: {
+            id: 'dec-1',
+            decided_at: '2026-09-03T10:00:00Z',
+            staff_disposition: 'revoke',
+            rationale: 'Valid license provided.',
+          },
+        },
+      ],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
+
+    expect(screen.getByRole('heading', { name: 'Complaint from Poster' })).toBeVisible()
+    expect(screen.getByText('Decision: Revoke')).toBeVisible()
+  })
 })

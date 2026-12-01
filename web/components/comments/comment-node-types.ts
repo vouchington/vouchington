@@ -5,6 +5,7 @@ export interface CommentNodeProps {
   node: CommentNodeData
   depth: number
   rootPostId: string
+  rootPostSlug?: string | null
   rootPostType: string
   collapsedIds: Set<string>
   replyToId: string | null

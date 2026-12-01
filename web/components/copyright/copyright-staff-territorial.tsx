@@ -1,12 +1,14 @@
 'use client'
 
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { recordCopyrightTerritorialAcknowledgmentFailure } from '@/lib/api/client/copyright-territorial-decisions'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
+import { copyrightTerritorialOutcomeLabel } from './copyright-staff-labels'
 import { CopyrightStaffTerritorialDecision } from './copyright-staff-territorial-decision'
 import { CopyrightStaffTerritorialCollections } from './copyright-staff-territorial-collections'
 import type { SubmitReview } from './copyright-staff-review-buttons'
@@ -20,6 +22,7 @@ export function CopyrightStaffTerritorial({
   pending: boolean
   onReview: SubmitReview
 }) {
+  const t = useTranslations()
   const uiLocale = useUiLocale()
   const territorial = item.territorial
   const [showDetails, setShowDetails] = useState(false)
@@ -111,7 +114,11 @@ export function CopyrightStaffTerritorial({
           aria-label='Current decision'
           className='space-y-2'
         >
-          <h4 className='font-medium'>Current decision: {territorial.decision.outcome}</h4>
+          <h4 className='font-medium'>
+            {t('copyright.staff.territorial.currentDecision', {
+              outcome: copyrightTerritorialOutcomeLabel(territorial.decision.outcome, t),
+            })}
+          </h4>
           <p className='text-sm'>Decided {formatDate(territorial.decision.decided_at, uiLocale)}</p>
           <p className='whitespace-pre-wrap text-sm'>
             Internal rationale: {territorial.decision.rationale}

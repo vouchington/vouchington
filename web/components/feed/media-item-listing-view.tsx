@@ -44,7 +44,7 @@ export function MediaItemListingView({
       {breadcrumbSchema !== null && <AnonymousStructuredDataScript data={breadcrumbSchema} />}
       <AnonymousStructuredDataScript data={itemListSchema} />
       <Breadcrumbs items={breadcrumbItems} />
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:pr-12 lg:pr-0'>
         <BrowsePageHeader
           routeKey={routeKey}
           titleClassName='text-2xl tracking-tight'

@@ -51,8 +51,8 @@ export function CopyrightEmailReviewDetailPane({
           <AlertDescription>{detailState.success}</AlertDescription>
         </Alert>
       )}
-      <div className='grid gap-4 md:grid-cols-2'>
-        <div>
+      <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+        <div className='min-w-0'>
           {children({
             loading: detailState.loading,
             setError: detailState.setError,
@@ -61,7 +61,7 @@ export function CopyrightEmailReviewDetailPane({
           })}
         </div>
         {detailState.detail && (
-          <div className='space-y-4'>
+          <div className='min-w-0 space-y-4'>
             <CopyrightEmailReviewDetail
               key={detailState.detail.id}
               detail={detailState.detail}

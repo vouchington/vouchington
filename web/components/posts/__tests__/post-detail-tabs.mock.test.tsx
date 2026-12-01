@@ -159,4 +159,30 @@ describe('PostDetailTabs', () => {
       'Comments (1.000)',
     )
   })
+
+  it('builds Comments and Manage Tags dropdown links from the provided slug', () => {
+    const { container } = render(
+      <PostDetailTabs
+        activeTab='comments'
+        commentCount={3}
+        postType='discussion'
+        postId='readable-discussion-slug'
+        isAuthenticated
+      />,
+    )
+
+    const commentsTab = container.querySelector('[data-pw="post-detail-tab-comments"]')
+    expect(commentsTab).toHaveAttribute('href', '/discussion/readable-discussion-slug')
+
+    const manageTagsTrigger = container.querySelector('[data-pw="post-detail-tab-manage-tags"]')
+    expect(manageTagsTrigger).not.toBeNull()
+    fireEvent.pointerDown(manageTagsTrigger!)
+    fireEvent.click(manageTagsTrigger!)
+
+    const tagLinks = Array.from(document.querySelectorAll('a[data-pw^="manage-tags-tab-"]'))
+    expect(tagLinks.length).toBeGreaterThan(0)
+    for (const link of tagLinks) {
+      expect(link.getAttribute('href')).toMatch(/^\/discussion\/readable-discussion-slug\/tags\//)
+    }
+  })
 })

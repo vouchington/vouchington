@@ -19,6 +19,7 @@ import type {
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
 import { ModlogFilters } from '@/components/admin/modlog-filters'
+import { moderatorActionLabel } from '@/components/moderation/moderation-transparency-labels'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -155,7 +156,9 @@ export default async function AdminModlogPage({
                       ? getUserLabel(actionActor, t('shared.user.deletedUser'))
                       : t('extracted.modlog.page.system_7a4d2e63')}
                   </td>
-                  <td className='px-4 py-3 text-sm font-mono text-xs'>{action.action_type}</td>
+                  <td className='px-4 py-3 text-sm'>
+                    {moderatorActionLabel(action.action_type, t)}
+                  </td>
                   <td className='px-4 py-3 text-sm text-muted-foreground'>
                     {action.reason ?? t('extracted.modlog.page.emDash_9b3f6c14')}
                   </td>

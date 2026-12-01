@@ -21,8 +21,9 @@ describe('CopyrightStaffSubmissionGuidance', () => {
     )
     const region = screen.getByRole('region', { name: 'AI guidance, not a decision' })
     expect(within(region).getByText('The filing identifies the restricted image.')).toBeVisible()
+    expect(within(region).getByText('Signature: Present')).toBeVisible()
     expect(
-      within(region).getByText('Identification of the material: unclear. Compare the image ID.'),
+      within(region).getByText('Identification of the material: Unclear. Compare the image ID.'),
     ).toBeVisible()
     expect(within(region).getByText('Material mismatch: The image IDs may differ.')).toBeVisible()
     expect(within(region).queryByText(/suggested action/i)).not.toBeInTheDocument()
@@ -52,12 +53,33 @@ describe('CopyrightStaffSubmissionGuidance', () => {
     const region = screen.getByRole('region', { name: 'AI guidance, not a decision' })
     expect(
       within(region).getByText(
-        'Designated agent received proof: missing. No receipt date is given.',
+        'Designated agent received proof: Missing. No receipt date is given.',
       ),
     ).toBeVisible()
     expect(
       within(region).getByText('Timing gap: Check when the agent received proof.'),
     ).toBeVisible()
     expect(within(region).queryByText(/suggested action/i)).not.toBeInTheDocument()
+  })
+
+  it('falls back cleanly for an unexpected guidance item status', () => {
+    const { container } = render(
+      <CopyrightStaffSubmissionGuidance
+        kind='counter_notice'
+        guidance={{
+          summary: 'Summary.',
+          elements: [
+            {
+              element: 'signature',
+              status: 'unexpected_status' as 'present',
+              gap: null,
+            },
+          ],
+          risk_notes: [],
+        }}
+      />,
+    )
+    expect(screen.getByText('Signature: Unknown')).toBeVisible()
+    expect(container).not.toHaveTextContent('unexpected_status')
   })
 })

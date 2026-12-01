@@ -6,6 +6,7 @@ export interface ClientAuthUser {
   id: string
   roles: string[]
   account_type: AccountType
+  username?: string | null
 }
 
 export interface ProfileMenuUser {
@@ -25,6 +26,7 @@ export function toClientAuthUser(user: User): ClientAuthUser {
     id: user.id,
     roles: user.roles,
     account_type: user.account_type,
+    username: user.username?.trim() || null,
   }
 }
 

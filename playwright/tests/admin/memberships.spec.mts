@@ -205,7 +205,10 @@ test.describe('Admin Memberships — grant flow', () => {
     const skuTrigger = page.getByTestId('memberships-grant-sku-trigger')
     await expect(skuTrigger).toBeEnabled()
     await openRadixDropdown(skuTrigger)
-    await expect(page.getByTestId(`memberships-grant-sku-option-${proSkuId}`)).toBeAttached()
+    const proOption = page.getByTestId(`memberships-grant-sku-option-${proSkuId}`)
+    await expect(proOption).toBeAttached()
+    await expect(proOption).toContainText('Pro')
+    await expect(proOption).not.toContainText(proSkuId)
     await expect(page.getByTestId(`memberships-grant-sku-option-${plusSkuId}`)).not.toBeAttached()
   })
 

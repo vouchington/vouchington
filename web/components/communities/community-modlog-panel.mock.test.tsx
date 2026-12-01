@@ -115,8 +115,83 @@ describe('CommunityModlogPanel', () => {
       />,
     )
     expect(container.querySelector('[data-pw="community-modlog-row"]')).toBeTruthy()
-    expect(screen.getByText('ban')).toBeInTheDocument()
+    expect(screen.getByText('Ban')).toBeInTheDocument()
     expect(screen.getByText('Spam')).toBeInTheDocument()
+  })
+
+  it('renders human-readable action labels and never leaks raw action codes or actor UUIDs', () => {
+    const missingActorUuid = '019f0000-0000-7000-8000-000000000099'
+    const nullUsernameActorUuid = '019f0000-0000-7000-8000-000000000098'
+    const namedActorUuid = '019f0000-0000-7000-8000-000000000097'
+    const { container } = render(
+      <CommunityModlogPanel
+        community={community}
+        initialData={{
+          results: [
+            { __entity_type: 'moderator_action', id: 'a-dismiss' },
+            { __entity_type: 'moderator_action', id: 'a-resolve' },
+            { __entity_type: 'moderator_action', id: 'a-escalate' },
+            { __entity_type: 'moderator_action', id: 'a-system' },
+          ],
+          page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+          moderator_actions: {
+            'a-dismiss': {
+              ...action1,
+              id: 'a-dismiss',
+              actor_user_id: missingActorUuid,
+              action_type: 'dismiss_report',
+              reason: null,
+            },
+            'a-resolve': {
+              ...action1,
+              id: 'a-resolve',
+              actor_user_id: nullUsernameActorUuid,
+              action_type: 'resolve_report',
+              reason: null,
+            },
+            'a-escalate': {
+              ...action1,
+              id: 'a-escalate',
+              actor_user_id: namedActorUuid,
+              action_type: 'report_escalate',
+              reason: null,
+            },
+            'a-system': {
+              ...action1,
+              id: 'a-system',
+              actor_user_id: null,
+              action_type: 'story_rename',
+              reason: null,
+            },
+          },
+          users: {
+            [nullUsernameActorUuid]: {
+              id: nullUsernameActorUuid,
+              username: null,
+            } as unknown as ModlogResponseBody['users'][string],
+            [namedActorUuid]: {
+              id: namedActorUuid,
+              username: 'mod_alice',
+            } as unknown as ModlogResponseBody['users'][string],
+          },
+        }}
+      />,
+    )
+
+    for (const label of ['Dismiss report', 'Resolve report', 'Escalate report', 'Rename story']) {
+      const el = screen.getByText(label)
+      expect(el).toBeInTheDocument()
+      expect(el).not.toHaveClass('font-mono')
+    }
+    expect(screen.getAllByText('Unknown moderator')).toHaveLength(2)
+    expect(screen.getByText('@mod_alice')).toBeInTheDocument()
+    expect(screen.getByText('System')).toBeInTheDocument()
+    expect(container).not.toHaveTextContent('dismiss_report')
+    expect(container).not.toHaveTextContent('resolve_report')
+    expect(container).not.toHaveTextContent('report_escalate')
+    expect(container).not.toHaveTextContent('story_rename')
+    expect(container).not.toHaveTextContent(missingActorUuid)
+    expect(container).not.toHaveTextContent(nullUsernameActorUuid)
   })
 
   it('loads more actions when Load more button is clicked', async () => {

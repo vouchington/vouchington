@@ -24,9 +24,31 @@ describe('CopyrightStaffFormGuidance', () => {
     expect(screen.getByRole('region', { name: 'AI guidance, not a decision' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'AI guidance, not a decision' })).toBeVisible()
     expect(screen.getByText('Claims a copied product photo.')).toBeVisible()
-    expect(screen.getByText('Identification of the work: unclear. No original URL.')).toBeVisible()
-    expect(screen.getByText('Accuracy and authority statement: missing. Unchecked.')).toBeVisible()
+    expect(screen.getByText('Signature: Present')).toBeVisible()
+    expect(screen.getByText('Identification of the work: Unclear. No original URL.')).toBeVisible()
+    expect(screen.getByText('Accuracy and authority statement: Missing. Unchecked.')).toBeVisible()
     expect(screen.getByText('Possible fair use: Used in a product review.')).toBeVisible()
     expect(screen.getByText('Advisory suggestion: Request information')).toBeVisible()
+  })
+
+  it('falls back cleanly when an unexpected status code is received', () => {
+    const { container } = render(
+      <CopyrightStaffFormGuidance
+        guidance={{
+          summary: 'Summary.',
+          elements: [
+            {
+              element: 'signature',
+              status: 'unexpected_status' as 'present',
+              gap: null,
+            },
+          ],
+          risk_notes: [],
+          suggested_action: 'approve_intake',
+        }}
+      />,
+    )
+    expect(screen.getByText('Signature: Unknown')).toBeVisible()
+    expect(container).not.toHaveTextContent('unexpected_status')
   })
 })

@@ -74,4 +74,28 @@ describe('DynamicConfigPage', () => {
     expect(stateMocks.loadData).toHaveBeenCalled()
     expect(stateMocks.selectNamespace).toHaveBeenCalledWith('recaptcha-config')
   })
+
+  it('constrains the mobile layout grid and namespace list to prevent 390px horizontal overflow', () => {
+    const { container } = render(<DynamicConfigPage />)
+
+    const aside = container.querySelector('aside')
+    expect(aside).not.toBeNull()
+    expect(aside).toHaveClass('min-w-0')
+
+    const layoutGrid = aside?.parentElement
+    expect(layoutGrid).toHaveClass('grid', 'grid-cols-1', 'lg:grid-cols-[280px_minmax(0,1fr)]')
+
+    const namespaceButtons = container.querySelectorAll(
+      '[data-pw="dynamic-config-namespace-button"]',
+    )
+    expect(namespaceButtons.length).toBeGreaterThan(0)
+    for (const button of namespaceButtons) {
+      expect(button).toHaveClass('min-w-0', 'flex-col', 'items-start', 'whitespace-normal')
+      const spans = button.querySelectorAll('span')
+      expect(spans).toHaveLength(2)
+      for (const span of spans) {
+        expect(span).toHaveClass('w-full', 'truncate')
+      }
+    }
+  })
 })

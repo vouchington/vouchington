@@ -1,7 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   issueCopyrightGuestCapability,
   requestCopyrightGuestInformation,
@@ -22,6 +24,7 @@ function latestExpiry() {
 }
 
 export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }) {
+  const t = useTranslations()
   const capabilities = useCopyrightGuestCapabilities(noticeId)
   const [maxExpiry, setMaxExpiry] = useState(() => latestExpiry())
   const [expiresAt, setExpiresAt] = useState('')
@@ -82,8 +85,14 @@ export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }
     <section className='space-y-3'>
       <h3 className='font-semibold'>Guest access</h3>
       <p className='text-sm text-muted-foreground'>
-        The claimant opens /copyright/notices/{noticeId}/guest and enters a token. Access lasts at
-        most 30 days and ends when the notice is withdrawn.
+        {t('copyright.staff.guestAccess.instructionsBefore')}{' '}
+        <Link
+          className='underline'
+          href={`/copyright/notices/${noticeId}/guest`}
+        >
+          {t('copyright.staff.guestAccess.guestFilingLink')}
+        </Link>{' '}
+        {t('copyright.staff.guestAccess.instructionsAfter')}
       </p>
       <LabeledInput
         id={`guest-expires-${noticeId}`}

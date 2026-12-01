@@ -27,7 +27,7 @@ test.describe('admin modlog', () => {
     await expect(row).toHaveCount(1)
     await expect(row).toBeVisible()
     await expect(row).toContainText(actorUsername)
-    await expect(row).toContainText('ban')
+    await expect(row).toContainText('Ban')
     await expect(row).toContainText(reason)
   })
 })

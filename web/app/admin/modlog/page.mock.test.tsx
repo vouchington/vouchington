@@ -121,7 +121,7 @@ describe('AdminModlogPage', () => {
     const page = await AdminModlogPage({ searchParams: Promise.resolve({}) })
     render(page)
     expect(screen.getByText(label)).toBeInTheDocument()
-    expect(screen.getByText('ban')).toBeInTheDocument()
+    expect(screen.getByText('Ban')).toBeInTheDocument()
     expect(screen.getByText('Spam')).toBeInTheDocument()
   })
   it('renders System for actions with no actor', async () => {

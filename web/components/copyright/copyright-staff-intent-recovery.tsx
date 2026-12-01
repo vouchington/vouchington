@@ -1,11 +1,17 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import {
   replayCopyrightActionIntent,
   replayCopyrightDeliveryIntent,
 } from '@/lib/api/client/copyright-notices'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
+import {
+  copyrightActionIntentLabel,
+  copyrightDeliveryChannelLabel,
+  copyrightDeliveryKindLabel,
+} from './copyright-staff-labels'
 import type { SubmitRecovery } from './copyright-staff-review-buttons'
 
 export function CopyrightStaffIntentRecovery({
@@ -17,6 +23,7 @@ export function CopyrightStaffIntentRecovery({
   pending: boolean
   submitRecovery: SubmitRecovery
 }) {
+  const t = useTranslations()
   const failedActions = notice.action_intents.filter(intent => intent.state === 'failed')
   const failedDeliveries = notice.delivery_intents.filter(intent => intent.state === 'failed')
   const bouncedDeliveries = notice.delivery_intents.filter(intent => intent.state === 'bounced')
@@ -26,6 +33,13 @@ export function CopyrightStaffIntentRecovery({
       <h3 className='font-medium'>Delivery failures</h3>
       {failedActions.map(intent => {
         const target = notice.targets.find(candidate => candidate.id === intent.target_id)
+        const actionLabel = copyrightActionIntentLabel(intent.action, t)
+        const actionFailureSummary = intent.failure_message
+          ? t('copyright.staff.intentRecovery.actionFailedWithReason', {
+              action: actionLabel,
+              reason: intent.failure_message,
+            })
+          : t('copyright.staff.intentRecovery.actionFailed', { action: actionLabel })
         return (
           <RecoveryRow
             key={intent.id}
@@ -34,8 +48,7 @@ export function CopyrightStaffIntentRecovery({
             success='Media action queued again.'
             submitRecovery={submitRecovery}
           >
-            Media {intent.action} failed
-            {intent.failure_message ? `: ${intent.failure_message}` : ''}.{' '}
+            {actionFailureSummary}{' '}
             {target ? (
               <a
                 href={target.hosted_use_url}
@@ -59,8 +72,11 @@ export function CopyrightStaffIntentRecovery({
           success='Notice delivery queued again.'
           submitRecovery={submitRecovery}
         >
-          {intent.channel} {intent.delivery_kind} failed after {intent.delivery_attempt_count}{' '}
-          attempts
+          {t('copyright.staff.intentRecovery.deliveryFailed', {
+            channel: copyrightDeliveryChannelLabel(intent.channel, t),
+            kind: copyrightDeliveryKindLabel(intent.delivery_kind, t),
+            count: intent.delivery_attempt_count,
+          })}
         </RecoveryRow>
       ))}
       {bouncedDeliveries.map(intent => (
@@ -68,8 +84,10 @@ export function CopyrightStaffIntentRecovery({
           className='text-sm text-destructive'
           key={intent.id}
         >
-          {intent.channel} {intent.delivery_kind} bounced. Verify the recipient before another
-          contact.
+          {t('copyright.staff.intentRecovery.deliveryBounced', {
+            channel: copyrightDeliveryChannelLabel(intent.channel, t),
+            kind: copyrightDeliveryKindLabel(intent.delivery_kind, t),
+          })}
         </p>
       ))}
     </section>

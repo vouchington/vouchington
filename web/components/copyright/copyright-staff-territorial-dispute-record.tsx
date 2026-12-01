@@ -1,6 +1,8 @@
 'use client'
 
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import type { Translator } from '@ts-shared/ui-messages'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -21,6 +23,7 @@ import {
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
 import type { CopyrightStaffEuDisputeSettlement } from '@/types/copyright-territorial'
 import type { SubmitReview } from './copyright-staff-review-buttons'
+import { copyrightTerritorialPartyRoleLabel } from './copyright-staff-labels'
 import { dateForInput } from './copyright-staff-territorial-dispute-date'
 import { CopyrightStaffTerritorialImplementationFields } from './copyright-staff-territorial-dispute-implementation'
 
@@ -42,6 +45,7 @@ export function CopyrightStaffTerritorialSettlementRecord({
   onReview: SubmitReview
   pending: boolean
 }) {
+  const t = useTranslations()
   const uiLocale = useUiLocale()
   const [result, setResult] = useState<CopyrightEuDisputeSettlementResult>('no_decision')
   const [decidedAt, setDecidedAt] = useState(() => dateForInput())
@@ -52,7 +56,7 @@ export function CopyrightStaffTerritorialSettlementRecord({
         <h4 className='font-medium'>{referral.body_name}</h4>
         <p>
           Referred {formatUtcDateTime(referral.referred_at, uiLocale)} by{' '}
-          {referral.referred_by_party}
+          {copyrightTerritorialPartyRoleLabel(referral.referred_by_party, t)}
         </p>
       </div>
       {!referral.outcome ? (
@@ -68,7 +72,7 @@ export function CopyrightStaffTerritorialSettlementRecord({
         />
       ) : (
         <div className='space-y-2 text-sm'>
-          <p>Outcome: {labelForResult(referral.outcome.result)}</p>
+          <p>Outcome: {labelForResult(referral.outcome.result, t)}</p>
           <p>Recorded {formatUtcDateTime(referral.outcome.decided_at, uiLocale)}</p>
           {referral.outcome.implemented_at ? (
             <p>
@@ -90,8 +94,10 @@ export function CopyrightStaffTerritorialSettlementRecord({
   )
 }
 
-function labelForResult(value: string): string {
-  return value in resultLabels ? resultLabels[value as CopyrightEuDisputeSettlementResult] : value
+function labelForResult(value: string, t: Translator): string {
+  return value in resultLabels
+    ? resultLabels[value as CopyrightEuDisputeSettlementResult]
+    : t('copyright.staff.territorialOutcome.unknown')
 }
 
 function OutcomeFields({

@@ -1,6 +1,7 @@
 'use client'
 
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
 import { reviewCopyrightRestriction } from '@/lib/api/client/copyright-notices'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
@@ -41,6 +42,7 @@ export function CopyrightStaffCase({
   submit: SubmitReview
   submitRecovery: SubmitRecovery
 }) {
+  const t = useTranslations()
   const uiLocale = useUiLocale()
   const canSubmit = rationale.length > 0
   const isUsNotice = notice.jurisdiction === 'us_dmca'
@@ -51,9 +53,9 @@ export function CopyrightStaffCase({
       data-notice-id={notice.id}
     >
       <header>
-        <h2 className='font-semibold'>{copyrightCaseLabel(notice)}</h2>
+        <h2 className='font-semibold'>{copyrightCaseLabel(notice, t)}</h2>
         <p className='text-sm text-muted-foreground'>
-          {copyrightJurisdictionLabel(notice.jurisdiction)} · received{' '}
+          {copyrightJurisdictionLabel(notice.jurisdiction, t)} · received{' '}
           {formatUtcDateTime(notice.received_at, uiLocale)}
         </p>
         <CopyrightStaffQueueStatus notice={notice} />
