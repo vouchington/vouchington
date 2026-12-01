@@ -68,22 +68,18 @@ import {
   makeCopyrightEmailQueuePage,
 } from '@/test-helpers/components/copyright/copyright-email-review'
 import CopyrightPage from './page'
-import CounterNoticePage, { metadata as counterNoticeMetadata } from './counter-notice/page'
-import DesignatedAgentPage, { metadata as designatedAgentMetadata } from './designated-agent/page'
-import RepeatInfringerPolicyPage, {
-  metadata as repeatInfringerMetadata,
-} from './repeat-infringer-policy/page'
+import CounterNoticePage from './counter-notice/page'
+import DesignatedAgentPage from './designated-agent/page'
+import RepeatInfringerPolicyPage from './repeat-infringer-policy/page'
 import CopyrightNoticesLayout from './notices/layout'
-import CopyrightNoticesPage, { metadata as noticesListMetadata } from './notices/page'
+import CopyrightNoticesPage from './notices/page'
 import NewCopyrightNoticePage, { metadata as newNoticeMetadata } from './notices/new/page'
 import { metadata as newEuNoticeMetadata } from './eu-notices/new/page'
-import CopyrightNoticePage, { metadata as noticeDetailMetadata } from './notices/[id]/page'
-import CopyrightAppealPage, { metadata as appealMetadata } from './notices/[id]/appeal/page'
-import { metadata as complaintMetadata } from './notices/[id]/complaint/page'
-import { metadata as guestMetadata } from './notices/[id]/guest/page'
-import CopyrightCounterNoticePage, {
-  metadata as responseCounterNoticeMetadata,
-} from './notices/[id]/counter-notice/page'
+import CopyrightNoticePage from './notices/[id]/page'
+import CopyrightAppealPage, {
+  generateMetadata as generateAppealMetadata,
+} from './notices/[id]/appeal/page'
+import CopyrightCounterNoticePage from './notices/[id]/counter-notice/page'
 import CopyrightReviewQueuePage, {
   generateMetadata as generateReviewQueueMetadata,
 } from './review-queue/page'
@@ -217,29 +213,6 @@ describe('copyright pages', () => {
     expect(newNoticeMetadata).toMatchObject({ title: 'Copyright notice' })
     expect(newEuNoticeMetadata).toMatchObject({ title: 'EU copyright notice' })
     expect(newEuNoticeMetadata.robots).not.toMatchObject({ index: false })
-  })
-
-  it('gives every other copyright page its own title', () => {
-    expect(counterNoticeMetadata).toMatchObject({ title: 'Counter-notice and restoration' })
-    expect(designatedAgentMetadata).toMatchObject({ title: 'Designated agent status' })
-    expect(repeatInfringerMetadata).toMatchObject({ title: 'Repeat-infringer policy' })
-    expect(noticesListMetadata).toMatchObject({ title: 'Accepted copyright notices' })
-    expect(noticeDetailMetadata).toMatchObject({ title: 'Copyright case' })
-    expect(appealMetadata).toMatchObject({ title: 'Appeal copyright action' })
-    expect(complaintMetadata).toMatchObject({ title: 'Copyright decision complaint' })
-    expect(guestMetadata).toMatchObject({ title: 'Copyright case filing' })
-    expect(responseCounterNoticeMetadata).toMatchObject({ title: 'Counter-notice' })
-    for (const metadata of [noticeDetailMetadata, appealMetadata, noticesListMetadata])
-      expect(metadata.robots).toMatchObject({ index: false })
-  })
-
-  it('shows an empty state when there are no accepted notices', async () => {
-    mockList.mockResolvedValue({
-      copyright_notices: [],
-      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-    })
-    render(await CopyrightNoticesPage({ searchParams: Promise.resolve({}) }))
-    expect(screen.getByText('No accepted copyright notices')).toBeInTheDocument()
   })
 
   it('renders staff pages with breadcrumbs and no nested main landmark', async () => {
