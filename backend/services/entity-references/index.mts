@@ -93,7 +93,6 @@ export async function canonicalEntityIdsByType(
   const ids = references.map((): string | null => null)
   await Promise.all(
     [...ordersByType].map(async ([entityType, orders]) => {
-      // no-mistakes-disable-next-line query-reached-per-item: one lookup statement per entity type
       const resolved = await canonicalEntityIds(
         entityType,
         orders.map(order => references[order]!.reference),
@@ -169,7 +168,6 @@ export async function resolveReferenceFields(
   }
   await Promise.all(
     [...keysByType].map(async ([entityType, keys]) => {
-      // no-mistakes-disable-next-line query-reached-per-item: one lookup statement per entity type
       const ids = await canonicalEntityIds(
         entityType,
         keys.map(key => args[key] as string),
