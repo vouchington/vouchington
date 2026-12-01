@@ -94,13 +94,10 @@ const stageWalks: Record<CopyrightActionReconcileStage, StageWalk> = {
   email_queue: (_evaluatedAt, ids, options) =>
     walkCopyrightSweep(
       page => searchCopyrightStaffEmailQueueIntakeIds({ ...page, ids }),
+      // A failed page write fails the job; its retry resumes from the job's own cursor.
       async pageIds => {
-        try {
-          await reconcileCopyrightStaffEmailQueueStates(pageIds)
-          return { errors: [], enqueued: 0 }
-        } catch (err) {
-          return { errors: [err], enqueued: 0 }
-        }
+        await reconcileCopyrightStaffEmailQueueStates(pageIds)
+        return { errors: [], enqueued: 0 }
       },
       options,
     ),
