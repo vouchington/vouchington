@@ -30,7 +30,7 @@
     "@services/post-publication": "workspace:^",
     "@vouchington/uuid-v7": "^0.0.0",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^0.15.0"
+    "valkyries": "^0.16.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"

@@ -24,6 +24,6 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey": "workspace:^",
-    "valkyries": "^0.15.0"
+    "valkyries": "^0.16.0"
   }
 }

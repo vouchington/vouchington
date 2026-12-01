@@ -21,6 +21,7 @@ function createRefreshableConfig(): RawDynamicConfig {
     isRefreshing: false,
     lastRefresh: 0,
     refreshUpdatedFields: null,
+    heldFieldCounts: new Map<string, number>(),
     getFieldsMap: () => Promise.resolve({ limit: { value: String(VALKEY_LIMIT) } }),
   })
   return config
@@ -46,12 +47,12 @@ describe('DynamicConfig test overrides across refresh()', () => {
     expect(config.fields.get('limit')).toBe(VALKEY_LIMIT)
   })
 
-  it('fails with a clear cause when refresh() has no applyFieldsFromMap to hook', () => {
+  it('fails with a clear cause when the config has no holdFields', () => {
     const config = createRefreshableConfig()
     Object.setPrototypeOf(config, { refresh: () => Promise.resolve() })
 
     expect(() => overrideDynamicConfigFieldsForTest(config, { limit: OVERRIDE_LIMIT })).toThrow(
-      'applyFieldsFromMap',
+      'holdFields',
     )
   })
 })

@@ -38,7 +38,7 @@
     "@ts-shared/utils": "workspace:^",
     "@vouchington/pagination": "^0.0.5",
     "http-errors": "^2.0.1",
-    "valkyries": "^0.15.0"
+    "valkyries": "^0.16.0"
   },
   "devDependencies": {
     "@types/http-errors": "^2.0.5",
