@@ -100,6 +100,10 @@
     "**/backend/workers/bedrock-embeddings-batch/processors/creation.mts",
     "**/backend/services/bedrock-embeddings-batch/entities/crawl-chunks.mts",
     "**/backend/services/bedrock-embeddings-batch/entities/posts.mts",
-    "**/backend/services/bedrock-embeddings-batch/orchestrator/lock-rows.mts"
+    "**/backend/services/bedrock-embeddings-batch/orchestrator/lock-rows.mts",
+    "**/backend/queues/bedrock-embeddings-batch/payload/job-payload.mts",
+    "**/backend/services/bedrock-embeddings/batch/orchestrator/__tests__/poll-queries.test.mts",
+    "**/backend/workers/bedrock-embeddings-batch/processors.mts",
+    "**/backend/services/bedrock-embeddings-batch/orchestrator/save-images.mts"
   ]
 }
