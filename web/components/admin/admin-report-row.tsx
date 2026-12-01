@@ -18,6 +18,8 @@ import type { AdminModerationReport } from './reports-client-types'
 interface AdminReportRowProps {
   active: boolean
   disabled: boolean
+  /** The admin action page is administrator-only; moderators would land on a 404. */
+  canOpenAdmin: boolean
   onActiveChange: (reportId: string) => void
   onResolve: (reportId: string, status: 'reviewed' | 'dismissed') => void
   onRerun: (reportId: string) => void
@@ -33,6 +35,7 @@ interface AdminReportRowProps {
 export function AdminReportRow({
   active,
   disabled,
+  canOpenAdmin,
   onActiveChange,
   onResolve,
   onRerun,
@@ -105,6 +108,7 @@ export function AdminReportRow({
         )}
       </td>
       <AdminReportTargetCell
+        canOpenAdmin={canOpenAdmin}
         report={report}
         targetLabel={targetLabel}
         targetLabelFor={targetLabelFor}

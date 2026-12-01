@@ -42,10 +42,9 @@ import {
 
 export async function generateMetadata(): Promise<Metadata> {
   // A cache-fill render's HTML is frozen into the shared anon edge cache and replayed to every
-  // later visitor (the Worker replaces the cached placeholder nonce per response) — trace meta
-  // baked in here would misattribute every one of those replays to this one origin request, so
-  // this is the only render that must omit it. Every other render (bypass, authenticated, RSC) is
-  // per-request and keeps emitting trace meta.
+  // later visitor (the Worker replaces the cached placeholder nonce per response), so trace meta
+  // baked in here would misattribute every replay to this one origin request: only this render
+  // omits it. Every other render (bypass, authenticated, RSC) is per-request and keeps it.
   const requestKind = (await headers()).get('x-voucha-request-kind')
   return {
     ...createRootMetadata(),
@@ -117,11 +116,7 @@ export default async function RootLayout({
       suppressHydrationWarning
       {...ssrLocalizationRevisionHtmlProps(uiMessages)}
     >
-      <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
-        <ResourceHints
-          assetPrefix={assetPrefix}
-          imageOrigin={imageOrigin}
-        />
+      <head>
         {/* oxlint-disable react/no-danger -- theme script is static; runtime bootstrap values are HTML/script-context escaped */}
         <script
           id='theme-init'
@@ -152,6 +147,12 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: uiMessagesScript }}
         />
         {/* oxlint-enable react/no-danger */}
+      </head>
+      <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
+        <ResourceHints
+          assetPrefix={assetPrefix}
+          imageOrigin={imageOrigin}
+        />
         <a
           href='#main-content'
           data-pw='skip-to-main-link'

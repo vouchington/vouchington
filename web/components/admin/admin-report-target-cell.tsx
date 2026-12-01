@@ -12,10 +12,12 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import type { AdminModerationReport } from './reports-client-types'
 
 export function AdminReportTargetCell({
+  canOpenAdmin,
   report,
   targetLabel,
   targetLabelFor,
 }: {
+  canOpenAdmin: boolean
   report: AdminModerationReport
   targetLabel: string
   targetLabelFor: (label: string) => string
@@ -57,7 +59,9 @@ export function AdminReportTargetCell({
             />
           </span>
         )}
-        {report.admin_action_path && report.admin_action_path !== report.target_path ? (
+        {canOpenAdmin &&
+        report.admin_action_path &&
+        report.admin_action_path !== report.target_path ? (
           <Link
             href={report.admin_action_path}
             className='inline-flex items-center gap-1 text-xs underline'

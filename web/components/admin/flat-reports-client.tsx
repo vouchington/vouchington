@@ -141,6 +141,7 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
                       bulkLoading ||
                       pendingRerunEntities.has(`${report.entity_type}:${report.entity_id}`)
                     }
+                    canOpenAdmin={canBulkRemove}
                     onActiveChange={setActiveKey}
                     onResolve={handleResolve}
                     onRerun={handleRerun}

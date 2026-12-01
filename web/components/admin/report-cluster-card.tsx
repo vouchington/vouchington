@@ -50,14 +50,13 @@ export function ReportClusterCard({
   const entityRerunPending =
     pendingRerunEntities?.has(`${cluster.entity_type}:${cluster.entity_id}`) ?? false
   const adminHref = cluster.admin_action_path ?? cluster.target_path
-  const showTargetLink =
-    cluster.target_path !== null &&
-    cluster.admin_action_path !== null &&
-    cluster.target_path !== cluster.admin_action_path
-  // Without removal rights, the admin path that is just the public target page offers no actions.
-  const adminPageIsPublicTarget =
-    !canRemove && adminHref !== null && adminHref === cluster.target_path
-  const targetHref = showTargetLink || adminPageIsPublicTarget ? cluster.target_path : null
+  // The admin action page is administrator-only; a moderator who followed it would land on a 404,
+  // so moderators get the public target page instead.
+  const showAdminLink = canRemove && adminHref !== null
+  const targetHref =
+    !canRemove || (cluster.admin_action_path !== null && cluster.target_path !== adminHref)
+      ? cluster.target_path
+      : null
 
   return (
     <Collapsible defaultOpen={cluster.report_count > 1}>
@@ -128,7 +127,7 @@ export function ReportClusterCard({
               </span>
             </Button>
           </CollapsibleTrigger>
-          {adminHref && !adminPageIsPublicTarget ? (
+          {showAdminLink ? (
             <Link
               href={adminHref}
               className='inline-flex min-h-11 items-center gap-1 text-xs underline'
