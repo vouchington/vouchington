@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@vouchington/api-client'
+import { CopyrightTargetLookupError } from './copyright-target-lookup-error'
 import {
   makeCopyrightHostedCommunityResponse,
   makeCopyrightHostedTopicResponse,
@@ -23,7 +25,32 @@ const image = (image_id: string) => ({
 })
 
 describe('resolveCopyrightNoticeTargets', () => {
-  beforeEach(() => mockGet.mockReset())
+  beforeEach(() => {
+    mockGet.mockReset()
+  })
+
+  it.each([404, 422])('reports an API %i as a page that was not found', async status => {
+    mockGet.mockImplementation(async () => {
+      throw new ApiError('Post not found', status)
+    })
+    const failure = await resolveCopyrightNoticeTargets(
+      'https://voucha.ai/discussion/missing',
+    ).catch((err: unknown) => err)
+    expect(failure).toBeInstanceOf(CopyrightTargetLookupError)
+    expect(failure).toMatchObject({ reason: 'not-found' })
+  })
+
+  it('lets an outage through unchanged', async () => {
+    const outage = new ApiError('Server error', 500)
+    mockGet.mockImplementation(async () => {
+      throw outage
+    })
+    const failure = await resolveCopyrightNoticeTargets('https://voucha.ai/discussion/any').catch(
+      (err: unknown) => err,
+    )
+    expect(failure).toBe(outage)
+  })
+
   it('lists a profile image and a linked image under their distinct owner IDs', async () => {
     mockGet.mockResolvedValue({
       user: { id: 'user-1', profile_image_placement: image('same-image') },

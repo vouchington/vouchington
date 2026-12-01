@@ -73,10 +73,10 @@ export function CopyrightNoticeTargetPicker({
         setLookupFailure(err.reason)
       } else {
         onError(err, {
-          fallback: t('copyright.targetLookup.notFound'),
+          fallback: t('copyright.targetLookup.unavailable'),
           tags: { form: 'copyright-notice-target' },
         })
-        setLookupFailure('not-found')
+        setLookupFailure('unavailable')
       }
       setResolvedTargets([])
       onChange([])
@@ -138,12 +138,7 @@ export function CopyrightNoticeTargetPicker({
           {resolving ? 'Finding material…' : 'Find hosted material'}
         </Button>
       </div>
-      {lookupFailure &&
-        (postImagesOnly ? (
-          <p role='alert'>No hosted post images were found at that URL.</p>
-        ) : (
-          <CopyrightTargetLookupFailure reason={lookupFailure} />
-        ))}
+      {lookupFailure && <CopyrightTargetLookupFailure reason={lookupFailure} />}
       {hint === undefined ? <CopyrightDesignatedAgentHint /> : hint}
       {resolvedTargets.length > 0 && (
         <div className='space-y-2'>

@@ -2,7 +2,7 @@
 
 import { clientApi } from './instance'
 import { parseCopyrightHostedUseUrl } from './copyright-notice-hosted-use-url'
-import { CopyrightTargetLookupError } from './copyright-target-lookup-error'
+import { CopyrightTargetLookupError, lookupErrorFor } from './copyright-target-lookup-error'
 import type {
   HostedCommunityResponse,
   HostedImagesResponse,
@@ -19,6 +19,16 @@ export type CopyrightNoticeResolvedTarget = CopyrightNoticeTargetInput & {
 
 /** Lists live image choices from the public page's API response. The notice service rechecks them. */
 export async function resolveCopyrightNoticeTargets(
+  targetUrl: string,
+): Promise<CopyrightNoticeResolvedTarget[]> {
+  try {
+    return await lookUpCopyrightNoticeTargets(targetUrl)
+  } catch (err) {
+    throw lookupErrorFor(err)
+  }
+}
+
+async function lookUpCopyrightNoticeTargets(
   targetUrl: string,
 ): Promise<CopyrightNoticeResolvedTarget[]> {
   let hostedUse: ReturnType<typeof parseCopyrightHostedUseUrl>

@@ -30,6 +30,7 @@
 {"id":"copy.copyright.targetLookup.invalidUrl","value":"Enter the full URL of a supported Voucha page, without a query or fragment."},
 {"id":"copy.copyright.targetLookup.noImages","value":"We found that page, but it has no hosted images to select. Check that you pasted the right link."},
 {"id":"copy.copyright.targetLookup.notFound","value":"We could not find a Voucha page at that URL. Check the link and try again."},
+{"id":"copy.copyright.targetLookup.unavailable","value":"We could not look up that page right now. Try again in a moment."},
 {"id":"copy.email.api-key-expiry.action","value":"Rotate it and update your apps to keep them connected."},
 {"id":"copy.email.api-key-expiry.body","value":"Your API key “{label}” expires on {date}."},
 {"id":"copy.email.api-key-expiry.button","value":"Manage API keys"},

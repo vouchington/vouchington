@@ -23,11 +23,18 @@ const POST_PAGE_PATH: Readonly<Record<string, string>> = {
 }
 
 // The posts the dev seed created (global setup lists them). A seeded post that reads as not found,
-// or whose page 404s, never reached the read path.
-const posts = (JSON.parse(devSeedPosts) as { slug: string; post_type: string }[]).flatMap(post => {
-  const pagePath = POST_PAGE_PATH[post.post_type]
-  return pagePath === undefined ? [] : [{ slug: post.slug, page: `/${pagePath}/${post.slug}` }]
-})
+// or whose page 404s, never reached the read path. A post type with no page mapping fails the
+// suite instead of being skipped, so a new seeded type has to be mapped here.
+const seededPosts = JSON.parse(devSeedPosts) as { slug: string; post_type: string }[]
+const unmappedTypes = [
+  ...new Set(
+    seededPosts.map(post => post.post_type).filter(type => !Object.hasOwn(POST_PAGE_PATH, type)),
+  ),
+]
+const posts = seededPosts.map(post => ({
+  slug: post.slug,
+  page: `/${POST_PAGE_PATH[post.post_type]}/${post.slug}`,
+}))
 
 let client: WebIntegrationClient
 
@@ -42,6 +49,10 @@ describe('dev seed entities are readable', () => {
 
   it('seeds posts to check', () => {
     expect(posts.length).toBeGreaterThan(0)
+  })
+
+  it('maps every seeded post type to a page', () => {
+    expect(unmappedTypes).toEqual([])
   })
 
   it.each(posts)('$slug loads through the API and its page for an anonymous reader', async post => {

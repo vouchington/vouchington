@@ -1,5 +1,5 @@
 import { configure, fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
 import { CopyrightTargetLookupError } from '@/lib/api/client/copyright-target-lookup-error'
 import {
@@ -38,6 +38,7 @@ describe('CopyrightTargetLookupFailure', () => {
     ['invalid-url', /supported voucha page/i],
     ['not-found', /could not find a voucha page/i],
     ['no-images', /found that page, but it has no hosted images/i],
+    ['unavailable', /could not look up that page right now/i],
   ] as const)('says why a %s lookup failed, without the designated agent', (reason, copy) => {
     render(<CopyrightTargetLookupFailure reason={reason} />)
 
@@ -49,11 +50,14 @@ describe('CopyrightTargetLookupFailure', () => {
 })
 
 describe('CopyrightNoticeTargetPicker lookup failures', () => {
+  beforeEach(() => {
+    mockOnError.mockClear()
+  })
+
   it.each([
-    ['an API 404', new ApiError('Post not found', 404), 'copyright-target-not-found'],
     [
-      'an API 422',
-      new ApiError('Hosted image placement was not found', 422),
+      'a page that was not found',
+      new CopyrightTargetLookupError('not-found', 'Post not found'),
       'copyright-target-not-found',
     ],
     [
@@ -74,7 +78,22 @@ describe('CopyrightNoticeTargetPicker lookup failures', () => {
     lookUp('https://voucha.ai/discussion/missing')
     expect(await screen.findByTestId(testId)).toBeInTheDocument()
     expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(mockOnError).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ['a 500', new ApiError('Server error', 500)],
+    ['a network failure', new TypeError('Failed to fetch')],
+  ])(
+    'reports %s and says the lookup is unavailable, not that the page is missing',
+    async (_label, failure) => {
+      mockResolveTargets.mockRejectedValueOnce(failure)
+      lookUp('https://voucha.ai/discussion/anything')
+      expect(await screen.findByTestId('copyright-target-unavailable')).toBeInTheDocument()
+      expect(screen.queryByTestId('copyright-target-not-found')).not.toBeInTheDocument()
+      expect(mockOnError).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it('does not report or toast a lookup the claimant can fix', async () => {
     mockResolveTargets.mockRejectedValueOnce(

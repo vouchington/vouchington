@@ -30,6 +30,7 @@
 {"id":"copy.copyright.targetLookup.invalidUrl","value":"Saisissez l’URL complète d’une page Voucha prise en charge, sans requête ni fragment."},
 {"id":"copy.copyright.targetLookup.noImages","value":"Nous avons trouvé cette page, mais elle n’a aucune image hébergée à sélectionner. Vérifiez que vous avez collé le bon lien."},
 {"id":"copy.copyright.targetLookup.notFound","value":"Nous n’avons trouvé aucune page Voucha à cette URL. Vérifiez le lien et réessayez."},
+{"id":"copy.copyright.targetLookup.unavailable","value":"Nous ne pouvons pas consulter cette page pour le moment. Réessayez dans un instant."},
 {"id":"copy.email.api-key-expiry.action","value":"Renouvelez-la et mettez à jour vos applications pour maintenir leur connexion."},
 {"id":"copy.email.api-key-expiry.body","value":"Votre clé API « {label} » expire le {date}."},
 {"id":"copy.email.api-key-expiry.button","value":"Gérer les clés API"},

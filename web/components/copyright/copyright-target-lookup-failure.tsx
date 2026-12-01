@@ -36,5 +36,14 @@ export function CopyrightTargetLookupFailure({ reason }: { reason: CopyrightTarg
           <AlertDescription>{t('copyright.targetLookup.noImages')}</AlertDescription>
         </Alert>
       )
+    case 'unavailable':
+      return (
+        <Alert
+          variant='destructive'
+          data-pw='copyright-target-unavailable'
+        >
+          <AlertDescription>{t('copyright.targetLookup.unavailable')}</AlertDescription>
+        </Alert>
+      )
   }
 }

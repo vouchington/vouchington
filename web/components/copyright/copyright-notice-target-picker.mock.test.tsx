@@ -1,5 +1,6 @@
 import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { CopyrightTargetLookupError } from '@/lib/api/client/copyright-target-lookup-error'
 import {
   resolveCopyrightNoticeTargets,
   type CopyrightNoticeResolvedTarget,
@@ -84,7 +85,7 @@ describe('CopyrightNoticeTargetPicker', () => {
   })
 
   it('clears resolved images when lookup fails', async () => {
-    mockResolveTargets.mockRejectedValue(new Error('not found'))
+    mockResolveTargets.mockRejectedValue(new CopyrightTargetLookupError('not-found', 'not found'))
     const onChange = vi.fn<(targets: CopyrightNoticeResolvedTarget[]) => void>()
     render(
       <CopyrightNoticeTargetPicker
@@ -100,7 +101,7 @@ describe('CopyrightNoticeTargetPicker', () => {
   })
 
   it('points to the form, not to email, before and after a lookup', async () => {
-    mockResolveTargets.mockRejectedValue(new Error('not found'))
+    mockResolveTargets.mockRejectedValue(new CopyrightTargetLookupError('not-found', 'not found'))
     render(
       <CopyrightNoticeTargetPicker
         targets={[]}
