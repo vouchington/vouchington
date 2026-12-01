@@ -6,6 +6,7 @@ import {
   type ModerationBulkOperation,
 } from '@/components/moderation/bulk-operations'
 import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
+import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
 import type { CommunityModerationReport } from '@/types/api-responses'
@@ -21,6 +22,7 @@ export async function confirmModQueueBulk({
   communitySlug: string
   queue: {
     dispatch: Dispatch<ModQueueAction>
+    isStaff: boolean
     refresh: () => void
     reportsById: ReadonlyMap<string, CommunityModerationReport>
     startTransition: TransitionStartFunction
@@ -34,7 +36,7 @@ export async function confirmModQueueBulk({
     setSelectedKeys: Dispatch<SetStateAction<ReadonlySet<ModQueueSelectionKey>>>
   }
 }) {
-  const { dispatch, refresh, reportsById, startTransition } = queue
+  const { dispatch, isStaff, refresh, reportsById, startTransition } = queue
   const {
     bulkReason,
     selectedKeys,
@@ -54,7 +56,12 @@ export async function confirmModQueueBulk({
   const rejectPostOnce = (postId: string) => {
     const existing = rejectPromises.get(postId)
     if (existing) return existing
-    const promise = rejectPost(communitySlug, postId, normalizedBulkReason)
+    const promise = rejectPost(
+      communitySlug,
+      postId,
+      normalizedBulkReason,
+      isStaff ? STAFF_REJECTED_REASON_CODE : undefined,
+    )
     rejectPromises.set(postId, promise)
     return promise
   }

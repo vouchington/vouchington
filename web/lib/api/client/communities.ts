@@ -92,14 +92,18 @@ export function rejectApplication(
 export function approvePost(idOrSlug: string, postId: string): Promise<void> {
   return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, { status: 'approved' })
 }
+// Platform staff rejects need a stable reason code; community moderators send none.
+export const STAFF_REJECTED_REASON_CODE = 'staff_rejected'
 export function rejectPost(
   idOrSlug: string,
   postId: string,
   rejectionReason: string,
+  reasonCode?: string,
 ): Promise<void> {
   return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
     status: 'rejected',
     reason: rejectionReason,
+    ...(reasonCode ? { reason_code: reasonCode } : {}),
   })
 }
 export function unpublishCommunityPost(idOrSlug: string, postId: string): Promise<void> {

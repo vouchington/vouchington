@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import { ModQueueBanEvasionActions } from './mod-queue-ban-evasion'
+import { ModQueueRemoveReportedContentButton } from './mod-queue-remove-reported-content-button'
 import { ModQueueWarnButton } from './mod-queue-warn-button'
 import type { ModQueueReportActions } from './use-mod-queue-report-actions'
 
@@ -15,6 +16,7 @@ export function ModQueueReportCardActions({
   isStaff,
   loading,
   onBanEvasionAction,
+  onRemove,
   onResolve,
   onWarn,
   report,
@@ -26,6 +28,7 @@ export function ModQueueReportCardActions({
   isStaff: boolean
   loading: string | null
   onBanEvasionAction?: (reportId: string) => void
+  onRemove?: (report: CommunityModerationReport) => void
   onResolve: (report: CommunityModerationReport, status: 'reviewed' | 'dismissed') => void
   onWarn?: (reportId: string) => void
   report: CommunityModerationReport
@@ -49,6 +52,7 @@ export function ModQueueReportCardActions({
   const claim = report.claim ?? null
   const isClaimedByMe = claim !== null && claim.claimed_by_id === currentUserId
   const isEscalated = Boolean(report.escalated_at)
+  const canRemove = report.entity_type === 'post' || report.entity_type === 'comment'
 
   return (
     <div className='mt-4 flex flex-wrap gap-2'>
@@ -81,6 +85,12 @@ export function ModQueueReportCardActions({
             <X className='size-4' />
             {t('extracted.communities.modQueueReports.dismiss_48845bff')}
           </Button>
+          {onRemove && canRemove ? (
+            <ModQueueRemoveReportedContentButton
+              disabled={bulkDisabled || loading === report.id}
+              onConfirm={() => onRemove(report)}
+            />
+          ) : null}
           {targetUserId ? (
             <ModQueueWarnButton
               userId={targetUserId}

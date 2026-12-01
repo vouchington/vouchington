@@ -1,10 +1,8 @@
+import { CommunityModerationAutomodSections } from './community-moderation-automod-sections'
+import { CommunityModerationSectionsNav } from './community-moderation-sections-nav'
 import { ModQueue } from '@/components/communities/mod-queue'
-import { CommunityAgentPromptHistory } from '@/components/communities/community-agent-prompt-history'
 import { CommunityAgentPromptsPanel } from '@/components/communities/community-agent-prompts-panel'
 import { CommunityAiAgentsPanel } from '@/components/communities/community-ai-agents-panel'
-import { CommunityAutomodActionForm } from '@/components/communities/community-automod-action-form'
-import { CommunityAutomodFlagsPanel } from '@/components/communities/community-automod-flags-panel'
-import { CommunityAutomodReviewPanel } from '@/components/communities/community-automod-review-panel'
 import { CommunityBansPanel } from '@/components/communities/community-bans-panel'
 import { CommunityRaidModePanel } from '@/components/communities/community-raid-mode-panel'
 import { CommunityPostTypeSettingsForm } from '@/components/communities/community-post-type-settings-form'
@@ -40,12 +38,9 @@ export function CommunityModerationPanels({
 }) {
   const {
     aiAgents,
-    automodActions,
-    automodFlags,
     pendingPosts,
     pendingReports,
     agentPrompts,
-    agentPromptHistory,
     bans,
     restrictions,
     moderatorStats,
@@ -62,8 +57,39 @@ export function CommunityModerationPanels({
 
   return (
     <div className='space-y-6'>
+      <div>
+        <h2
+          className='text-2xl font-bold'
+          data-pw='community-moderation-heading'
+        >
+          {t('extracted.moderation.page.moderationQueue_f04c9f4d')}
+        </h2>
+        <p className='text-sm text-muted-foreground'>
+          {t('extracted.moderation.page.reviewPendingPostsAndCommunityScoped_e24e1836')}
+        </p>
+      </div>
+      <CommunityModerationSectionsNav t={t} />
+      <section
+        id='moderation-queue'
+        className='scroll-mt-4'
+      >
+        {pendingPosts && pendingReports ? (
+          <ModQueue
+            data={pendingPosts}
+            reportsData={pendingReports}
+            communitySlug={community.slug}
+            currentUserId={currentUserId}
+            isStaff={isStaff}
+            reportSort={reportSort}
+            activeTab={activeTab}
+            activeTabIsExplicit={activeTabIsExplicit}
+          />
+        ) : (
+          panelError(t('extracted.moderation.page.moderationQueue_50d92231'))
+        )}
+      </section>
       <CommunityOnboardingChecklist
-        key={community.slug}
+        key={`onboarding:${community.slug}`}
         communitySlug={community.slug}
         hasRules={hasRules}
         automodConfigured={automodConfigured}
@@ -77,109 +103,79 @@ export function CommunityModerationPanels({
           }
         />
       )}
-      <div>
-        <h2
-          className='text-2xl font-bold'
-          data-pw='community-moderation-heading'
-        >
-          {t('extracted.moderation.page.moderationQueue_f04c9f4d')}
-        </h2>
-        <p className='text-sm text-muted-foreground'>
-          {t('extracted.moderation.page.reviewPendingPostsAndCommunityScoped_e24e1836')}
-        </p>
+      <div
+        id='ai-agents'
+        className='scroll-mt-4 space-y-6'
+      >
+        {aiAgents ? (
+          <CommunityAiAgentsPanel
+            agents={aiAgents.community_ai_agents}
+            communitySlug={community.slug}
+          />
+        ) : (
+          panelError(t('extracted.moderation.page.aiAgents_3d9e4348'))
+        )}
+        {agentPrompts ? (
+          <CommunityAgentPromptsPanel
+            key={`prompts:${community.slug}:${JSON.stringify(agentPrompts)}`}
+            pageInfo={agentPrompts.page_info}
+            prompts={agentPrompts.community_agent_prompts}
+            communitySlug={community.slug}
+          />
+        ) : (
+          panelError(t('extracted.moderation.page.agentPrompts_b17006d4'))
+        )}
       </div>
-      {aiAgents ? (
-        <CommunityAiAgentsPanel
-          agents={aiAgents.community_ai_agents}
-          communitySlug={community.slug}
-        />
-      ) : (
-        panelError(t('extracted.moderation.page.aiAgents_3d9e4348'))
-      )}
-      {agentPrompts ? (
-        <CommunityAgentPromptsPanel
-          key={`${community.slug}:${JSON.stringify(agentPrompts)}`}
-          pageInfo={agentPrompts.page_info}
-          prompts={agentPrompts.community_agent_prompts}
-          communitySlug={community.slug}
-        />
-      ) : (
-        panelError(t('extracted.moderation.page.agentPrompts_b17006d4'))
-      )}
-      <CommunityAutomodActionForm
-        key={`${community.slug}-${community.automod_action}`}
+      <CommunityModerationAutomodSections
         community={community}
+        panels={panels}
+        panelError={panelError}
+        t={t}
       />
-      {agentPromptHistory ? (
-        <CommunityAgentPromptHistory
-          key={agentPromptHistory.entries[0]?.id ?? community.slug}
-          initialEntries={agentPromptHistory.entries}
-          initialNextCursor={agentPromptHistory.next_cursor}
-          communitySlug={community.slug}
-        />
-      ) : (
-        panelError(t('extracted.moderation.page.agentPromptHistory_2eaa44fa'))
-      )}
-      {automodActions ? (
-        <CommunityAutomodReviewPanel
-          actions={automodActions.automod_actions}
-          communitySlug={community.slug}
-          stats={automodActions.stats}
-        />
-      ) : (
-        panelError(t('extracted.moderation.page.automodReview_207675c0'))
-      )}
-      {automodFlags ? (
-        <CommunityAutomodFlagsPanel
-          entries={automodFlags.entries}
-          communitySlug={community.slug}
-        />
-      ) : (
-        panelError(t('extracted.communities.communityAutomodFlagsPanel.automodFlags_b5fc56db'))
-      )}
-      {pendingPosts && pendingReports ? (
-        <ModQueue
-          data={pendingPosts}
-          reportsData={pendingReports}
-          communitySlug={community.slug}
-          currentUserId={currentUserId}
-          isStaff={isStaff}
-          reportSort={reportSort}
-          activeTab={activeTab}
-          activeTabIsExplicit={activeTabIsExplicit}
-        />
-      ) : (
-        panelError(t('extracted.moderation.page.moderationQueue_50d92231'))
-      )}
-      <CommunityPostTypeSettingsForm
-        key={`${community.slug}-${community.should_allow_review_posts}-${community.should_allow_data_point_posts}`}
-        community={community}
-      />
-      {restrictions ? (
-        <CommunityRaidModePanel
-          key={`${community.slug}-${restrictions.results.map(result => result.id).join('-')}`}
+      <div
+        id='community-settings'
+        className='scroll-mt-4 space-y-6'
+      >
+        <CommunityPostTypeSettingsForm
+          key={`post-types:${community.slug}:${community.should_allow_review_posts}:${community.should_allow_data_point_posts}`}
           community={community}
-          initialData={restrictions}
         />
-      ) : (
-        panelError(t('extracted.moderation.page.raidMode_d21c8747'))
-      )}
-      {bans ? (
-        <CommunityBansPanel
-          community={community}
-          initialData={bans}
+        {restrictions ? (
+          <CommunityRaidModePanel
+            key={`raid-mode:${community.slug}:${restrictions.results.map(result => result.id).join('-')}`}
+            community={community}
+            initialData={restrictions}
+          />
+        ) : (
+          panelError(t('extracted.moderation.page.raidMode_d21c8747'))
+        )}
+      </div>
+      <div
+        id='bans'
+        className='scroll-mt-4'
+      >
+        {bans ? (
+          <CommunityBansPanel
+            community={community}
+            initialData={bans}
+          />
+        ) : (
+          panelError(t('extracted.moderation.page.bans_4d5469c7'))
+        )}
+      </div>
+      <div
+        id='modmail'
+        className='scroll-mt-4'
+      >
+        <ModmailInbox
+          key={`modmail:${community.slug}`}
+          communitySlug={community.slug}
+          initialData={modmailInbox}
         />
-      ) : (
-        panelError(t('extracted.moderation.page.bans_4d5469c7'))
-      )}
-      <ModmailInbox
-        key={community.slug}
-        communitySlug={community.slug}
-        initialData={modmailInbox}
-      />
+      </div>
       {moderatorStats && (
         <CommunityModeratorStatsPanel
-          key={community.slug}
+          key={`stats:${community.slug}`}
           communitySlug={community.slug}
           initialData={moderatorStats}
         />

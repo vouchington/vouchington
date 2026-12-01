@@ -55,7 +55,7 @@ export function CommunityAutomodFlagsPanel({
 
   return (
     <section
-      className='space-y-3'
+      className='space-y-3 rounded-md border bg-card text-card-foreground shadow-sm dark:shadow-none p-4'
       aria-label={t('extracted.communities.communityAutomodFlagsPanel.automodFlags_b5fc56db')}
       data-pw='community-automod-flags-panel'
     >

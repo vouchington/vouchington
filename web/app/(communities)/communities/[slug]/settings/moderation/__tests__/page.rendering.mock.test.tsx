@@ -70,6 +70,33 @@ describe('CommunityModerationPage rendering', () => {
     expect(screen.getByTestId('modmail-inbox')).toHaveTextContent('modmail-inbox:1')
   })
 
+  it('puts the report queue first and links to every other section', async () => {
+    mockGetCurrentUser.mockResolvedValue(makeUser())
+    mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
+    mockIsAdmin.mockReturnValue(false)
+    mockIsModerationStaff.mockReturnValue(false)
+
+    const jsx = await CommunityModerationPage({
+      params: Promise.resolve({ slug: 'test-community' }),
+    })
+    render(jsx)
+
+    const queue = screen.getByTestId('mod-queue')
+    const modmail = screen.getByTestId('modmail-inbox')
+    expect(queue.compareDocumentPosition(modmail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    const hrefs = Array.from(nav.querySelectorAll('a')).map(link => link.getAttribute('href'))
+    expect(hrefs).toEqual([
+      '#moderation-queue',
+      '#ai-agents',
+      '#automod',
+      '#community-settings',
+      '#bans',
+      '#modmail',
+    ])
+    for (const href of hrefs) expect(document.getElementById(href!.slice(1))).not.toBeNull()
+  })
+
   it('loads the open automod flags and renders them in their own panel', async () => {
     mockGetCurrentUser.mockResolvedValue(makeUser())
     mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))

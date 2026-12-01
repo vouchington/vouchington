@@ -27,6 +27,7 @@ export function ModQueueReportCard({
   loading,
   onActiveChange,
   onBanEvasionAction,
+  onRemove,
   onResolve,
   onSelectionToggle,
   onWarn,
@@ -42,6 +43,7 @@ export function ModQueueReportCard({
   loading: string | null
   onActiveChange: (key: string) => void
   onBanEvasionAction?: (reportId: string) => void
+  onRemove?: (report: CommunityModerationReport) => void
   onResolve: (report: CommunityModerationReport, status: 'reviewed' | 'dismissed') => void
   onSelectionToggle: (reportId: string) => void
   onWarn?: (reportId: string) => void
@@ -150,6 +152,7 @@ export function ModQueueReportCard({
         isStaff={isStaff}
         loading={loading}
         onBanEvasionAction={onBanEvasionAction}
+        onRemove={onRemove}
         onResolve={onResolve}
         onWarn={onWarn}
         report={report}

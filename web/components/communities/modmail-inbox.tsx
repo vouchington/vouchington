@@ -84,10 +84,10 @@ export function ModmailInbox({ communitySlug, initialData }: Props) {
 
   return (
     <section
-      className='space-y-3'
+      className='space-y-3 rounded-md border bg-card text-card-foreground shadow-sm dark:shadow-none p-4'
       data-pw='modmail-inbox'
     >
-      <h3 className='text-sm font-semibold uppercase text-muted-foreground'>
+      <h3 className='text-lg font-semibold'>
         {t('extracted.communities.modmailInbox.modmailInbox_f8406a58')}
       </h3>
       <InfiniteScroll

@@ -1,8 +1,11 @@
 'use client'
 
 import type { Dispatch, TransitionStartFunction } from 'react'
-import { approvePost, rejectPost } from '@/lib/api/client'
+import { approvePost, rejectPost, unpublishCommunityPost } from '@/lib/api/client'
+import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
+import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
+import { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
@@ -11,6 +14,7 @@ export function useModQueueItemActions({
   clearSelected,
   communitySlug,
   dispatch,
+  isStaff,
   refresh,
   rejectionReason,
   startTransition,
@@ -18,11 +22,13 @@ export function useModQueueItemActions({
   clearSelected: (key: ModQueueSelectionKey) => void
   communitySlug: string
   dispatch: Dispatch<ModQueueAction>
+  isStaff: boolean
   refresh: () => void
   rejectionReason: string
   startTransition: TransitionStartFunction
 }) {
   const t = useTranslations()
+  const staffReasonCode = isStaff ? STAFF_REJECTED_REASON_CODE : undefined
 
   async function handleApprove(postId: string) {
     dispatch({ type: 'start', id: postId })
@@ -49,7 +55,7 @@ export function useModQueueItemActions({
   async function handleRejectSubmit(postId: string) {
     dispatch({ type: 'start', id: postId })
     try {
-      await rejectPost(communitySlug, postId, rejectionReason)
+      await rejectPost(communitySlug, postId, rejectionReason, staffReasonCode)
       dispatch({ type: 'post-resolved', postId })
       dispatch({ type: 'reject-cancelled' })
       clearSelected(`post:${postId}`)
@@ -72,7 +78,7 @@ export function useModQueueItemActions({
   async function handleRejectImmediate(postId: string) {
     dispatch({ type: 'start', id: postId })
     try {
-      await rejectPost(communitySlug, postId, '')
+      await rejectPost(communitySlug, postId, '', staffReasonCode)
       dispatch({ type: 'post-resolved', postId })
       dispatch({ type: 'reject-cancelled' })
       clearSelected(`post:${postId}`)
@@ -101,6 +107,11 @@ export function useModQueueItemActions({
       await resolveCommunityModerationReport(communitySlug, report.id, status)
       dispatch({ type: 'report-resolved', reportId: report.id })
       clearSelected(`report:${report.id}`)
+      onSuccess(
+        status === 'dismissed'
+          ? t('extracted.communities.modQueueReports.reportDismissed_a1f3c9d2')
+          : t('extracted.communities.modQueueReports.reportReviewed_b27e41a8'),
+      )
     } catch (err) {
       dispatch({
         type: 'fail',
@@ -109,6 +120,50 @@ export function useModQueueItemActions({
             ? err.message
             : t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
       })
+    } finally {
+      dispatch({ type: 'stop' })
+    }
+  }
+
+  async function handleRemoveReportedContent(report: CommunityModerationReport) {
+    dispatch({ type: 'start', id: report.id })
+    // Set once the content is gone, so a failed resolve is not reported as a failed removal.
+    let contentRemoved = false
+    try {
+      if (report.entity_type === 'comment') {
+        // Deleting the comment closes its pending reports.
+        await deletePost(report.entity_id)
+      } else if (report.target_pending_community_review === true) {
+        await rejectPost(communitySlug, report.entity_id, '', staffReasonCode)
+        contentRemoved = true
+        dispatch({ type: 'post-resolved', postId: report.entity_id })
+        await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
+      } else {
+        await unpublishCommunityPost(communitySlug, report.entity_id)
+        contentRemoved = true
+        await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')
+      }
+      dispatch({ type: 'report-resolved', reportId: report.id })
+      clearSelected(`report:${report.id}`)
+      onSuccess(t('extracted.communities.modQueueReports.contentRemoved_c6d085f3'))
+      startTransition(() => {
+        refresh()
+      })
+    } catch (err) {
+      if (contentRemoved) {
+        onSuccess(t('extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91'))
+        startTransition(() => {
+          refresh()
+        })
+      } else {
+        dispatch({
+          type: 'fail',
+          message:
+            err instanceof Error
+              ? err.message
+              : t('extracted.communities.modQueue.failedToUpdateReport_61bf19b3'),
+        })
+      }
     } finally {
       dispatch({ type: 'stop' })
     }
@@ -130,6 +185,7 @@ export function useModQueueItemActions({
     handleBanEvasionAction,
     handleRejectImmediate,
     handleRejectSubmit,
+    handleRemoveReportedContent,
     handleResolveReport,
     handleWarnReport,
   }
