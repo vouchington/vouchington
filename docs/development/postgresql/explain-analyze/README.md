@@ -250,11 +250,10 @@ disposable database must be recreated. Use measured wall times to keep each grou
 runtime budget in [CI](../../ci.md). A scenario missing from all jobs or duplicated
 across shards fails the merge manifest checks. The
 `analyze-explain-results` job merges the capture artifacts, requires every manifest scenario once, and
-enforces the plan gates, baselines and native coverage over the merged results. It reports failure
-if the seed or any capture job failed. It uploads them as
-`explain-analyze-results`; a failed shard leaves only its own `explain-analyze-results-<shard>`
-artifact. The `explain-analyze-gates` job reports the combined result, including success for an
-intentional skip.
+enforces the plan gates, baselines and native coverage over the merged results. It uploads them as
+`explain-analyze-results`; a failed capture leaves only its own `explain-analyze-results-<shard>`
+artifact. The `explain-analyze-gates` job reports the combined result. It fails when the seed or any
+capture job did not succeed, and it reports success for an intentional skip.
 
 The seed job restores the prepared bootstrap database for the crawl-tier check alongside Node setup.
 Each shard unpacks the seeded snapshot and starts PostgreSQL alongside Node setup too. A later step

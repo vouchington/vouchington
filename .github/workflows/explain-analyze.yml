@@ -378,23 +378,15 @@ jobs:
         timeout-minutes: 1
         run: docker logs explain-postgres 2>&1 | tail -n 200
 
-  # Analyze the merged domain results once, including native coverage.
-  # The seed result is checked here, where this job can see it. The slim gate below reports
-  # success, failure, or an intentional skip to backend.yml.
+  # Analyze the merged capture results once, including native coverage.
+  # This job runs only after every capture succeeded, so it does not judge the seed or the
+  # captures. explain-analyze-gates reports success, failure, or an intentional skip.
   analyze-explain-results:
-    needs: [seed-explain, explain-analyze]
+    needs: [explain-analyze]
     if: ${{ !cancelled() && !inputs.skip_explain && needs.explain-analyze.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Require the seed and every capture job
-        timeout-minutes: 1
-        env:
-          SEED_RESULT: ${{ needs.seed-explain.result }}
-          CAPTURE_RESULT: ${{ needs.explain-analyze.result }}
-        run: |
-          [[ "$SEED_RESULT" == success && "$CAPTURE_RESULT" == success ]] ||
-            { echo "::error::EXPLAIN seed: $SEED_RESULT, captures: $CAPTURE_RESULT"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout-3
         with:

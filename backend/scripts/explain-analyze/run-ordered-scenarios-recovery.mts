@@ -39,6 +39,6 @@ export const RECOVERY_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runPostCommunityHydrationCapacityScenario,
   // The staff-case fixture analyzes deadlines. Keep the recovery plans ahead of it.
   runCopyrightStaffCaseQueueScenarios,
-  // The immutable submission ledger stays in the last fixture of main-2.
+  // The immutable submission ledger stays the last fixture of the copyright-recovery group.
   runCopyrightDsaRecoveryCapacityScenarios,
 ]

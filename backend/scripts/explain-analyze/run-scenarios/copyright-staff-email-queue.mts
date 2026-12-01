@@ -41,7 +41,7 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
       },
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
-        // The full main-2 corpus shows broad intake and notice-link work. Tighten after #6554.
+        // The full seeded corpus shows broad intake and notice-link work. Tighten after #6554.
         { kind: 'maxProcessedRows', relation: intakeRelation, max: 16_409 },
         {
           kind: 'maxProcessedRows',
