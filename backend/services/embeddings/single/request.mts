@@ -101,7 +101,7 @@ function truncateWithAffixes(
     else high = middle - 1
   }
 
-  let end = safeCodePointEnd(text, low)
+  const end = safeCodePointEnd(text, low)
   let sample = text.slice(0, end)
   const lastPartialWord = sample.search(/\s\S*$/u)
   if (lastPartialWord > 0) sample = sample.slice(0, lastPartialWord)

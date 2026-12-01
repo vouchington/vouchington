@@ -39,9 +39,7 @@ describe('buildSemanticNearestCte', () => {
       maxCandidateLimit: 1000,
     })
 
-    expect(cte.text).toContain(
-      'WHERE rss_feed_items.gemini_embedding_2_embedding IS NOT NULL',
-    )
+    expect(cte.text).toContain('WHERE rss_feed_items.gemini_embedding_2_embedding IS NOT NULL')
     expect(cte.text).toContain('LIMIT LEAST(200, 1000)')
     expect(cte.values).toEqual([])
   })

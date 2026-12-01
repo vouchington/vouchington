@@ -34,10 +34,7 @@ describe('ai', () => {
       })
       await flush()
 
-      const rows = await queryTestAnalyticsAiCallsByKindAndModel(
-        'embedding',
-        'gemini-embedding-2',
-      )
+      const rows = await queryTestAnalyticsAiCallsByKindAndModel('embedding', 'gemini-embedding-2')
       expect(rows.length).toBeGreaterThanOrEqual(1)
       const row = rows[0]!
       expect(row.kind).toBe('embedding')

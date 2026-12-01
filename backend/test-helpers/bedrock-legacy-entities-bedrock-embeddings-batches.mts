@@ -9,7 +9,7 @@ import {
   deriveBedrockBatchStatus,
   lifecycleColumnForBedrockStatus,
   type BedrockBatchStatus,
-} from './bedrock-legacy-entities-_bedrock-batch-status-support.mts'
+} from './bedrock-legacy-entities-bedrock-batch-status-support.mts'
 
 /**
  * Insert a test embeddings batch with flexible parameters

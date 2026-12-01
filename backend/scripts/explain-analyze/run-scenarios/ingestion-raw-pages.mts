@@ -60,7 +60,6 @@ export async function runIngestionRawPageScenarios(): Promise<void> {
         },
       ],
     })
-    // no-mistakes-disable-next-line query-reached-per-item: two fixed Gemini lifecycle cases need separate serialized plan captures.
     await runAndCapture(scenarioId, async () => {
       const page = await getStaleBatches(24, {
         afterId,

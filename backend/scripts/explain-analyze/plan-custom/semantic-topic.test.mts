@@ -73,8 +73,7 @@ function makeBoundedSimilarTopicNearestCte(
             'Node Type': 'Index Scan',
             'Relation Name': 'topics',
             'Index Name': 'idx_topics__gemini_embedding_2_embedding',
-            'Order By':
-              '(gemini_embedding_2_embedding <=> topics.gemini_embedding_2_embedding)',
+            'Order By': '(gemini_embedding_2_embedding <=> topics.gemini_embedding_2_embedding)',
             'Actual Rows': actualRows,
             'Rows Removed by Filter': removedByFilter,
             'Actual Loops': 1,

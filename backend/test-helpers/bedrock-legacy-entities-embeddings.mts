@@ -3,7 +3,7 @@ import { read, write, writePool } from '@data-stores/psql'
 import {
   EMBEDDINGS_TABLE,
   embeddingBloomFilter,
-} from './bedrock-legacy-entities-_bedrock-embeddings-support.mts'
+} from './bedrock-legacy-entities-bedrock-embeddings-support.mts'
 
 export {
   makeRandomEmbedding,

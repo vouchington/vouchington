@@ -41,9 +41,7 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
 
   await seedRows()
   try {
-    await write(
-      '/* analyzeTextEmbeddingRetentionCapacity */ ANALYZE gemini_embedding_2_embeddings',
-    )
+    await write('/* analyzeTextEmbeddingRetentionCapacity */ ANALYZE gemini_embedding_2_embeddings')
     registerScenarioContract(scenario, {
       expectations: [
         // The custom plan visits the 501-row eligible range twice and returns 500 deletes.

@@ -2,7 +2,7 @@ import { hashBedrockEmbeddingContent } from '@voucha/test-helpers/bedrock-legacy
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { makeRandomEmbedding } from '@voucha/test-helpers/bedrock-legacy'
-import { insertTestCentralizedEmbeddingsBulk } from '@voucha/test-helpers/bedrock-legacy-entities-_bedrock-embeddings-support'
+import { insertTestCentralizedEmbeddingsBulk } from '@voucha/test-helpers/bedrock-legacy-entities-bedrock-embeddings-support'
 import { createRssFeedItemEmbeddingContent } from '@services/rss-feed-items/content'
 import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
 import { upsertRssFeedItemEmbedding } from './rss-feed-items.mts'

@@ -1,5 +1,5 @@
 import { read, beginTransaction, write } from '@data-stores/psql'
-import { insertTestCentralizedEmbeddingsBulk } from './bedrock-legacy-entities-_bedrock-embeddings-support.mts'
+import { insertTestCentralizedEmbeddingsBulk } from './bedrock-legacy-entities-bedrock-embeddings-support.mts'
 import sql from 'sql-template-strings'
 import pgvector from 'pgvector/pg'
 import { v7 as uuidv7 } from 'uuid'

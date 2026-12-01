@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { TimeUnit } from '@valkey/valkey-glide'
 import { cacheValkeyClient } from '@data-stores/valkey/clients'
-import { EMBEDDINGS_TABLE } from './bedrock-legacy-entities-_bedrock-embeddings-support.mts'
+import { EMBEDDINGS_TABLE } from './bedrock-legacy-entities-bedrock-embeddings-support.mts'
 
 const SEARCH_EMBEDDING_CACHE_PREFIX = `${EMBEDDINGS_TABLE}_search_embeddings`
 const ONE_DAY_SECONDS = 60 * 60 * 24

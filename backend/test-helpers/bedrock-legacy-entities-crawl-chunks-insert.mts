@@ -1,5 +1,5 @@
 import { write } from '@data-stores/psql'
-import { insertTestCentralizedEmbeddingsBulk } from './bedrock-legacy-entities-_bedrock-embeddings-support.mts'
+import { insertTestCentralizedEmbeddingsBulk } from './bedrock-legacy-entities-bedrock-embeddings-support.mts'
 import pgvector from 'pgvector/pg'
 import sql from 'sql-template-strings'
 

@@ -36,7 +36,9 @@ export async function failBatchIngestions(
   )
   if (failed.rowCount) {
     await query(
-      '/* failBatchIngestion membership */ DELETE FROM gemini_embedding_batch_entities WHERE batch_id = ANY($1::uuid[])',
+      `/* failBatchIngestion membership */
+      -- no-mistakes-bound postgres-bounded-statements rows<=1000000: A batch holds at most max_requests_per_file entity rows (hard max 1000000); the delete targets only that batch.
+      DELETE FROM gemini_embedding_batch_entities WHERE batch_id = ANY($1::uuid[])`,
       [failed.rows.map(row => row.id)],
     )
   }
