@@ -48,6 +48,7 @@ export async function followImportedTopics(
         entityType: 'topic',
         entityId: topicId,
         predicate: 'follow',
+        resolved: true,
       })),
     )
   } catch (err) {

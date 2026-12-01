@@ -20,6 +20,8 @@ export type BookmarkActionInput = {
   readonly entityType: string
   readonly entityId: string
   readonly predicate: string
+  /** The caller read this live, visible entity by name through its cache; skip the guard's read by id. */
+  readonly resolved?: boolean
 }
 
 /** Resolve and authorize each input independently for callers reporting per-target errors. */
@@ -43,11 +45,14 @@ export async function prepareBookmarkActions(
       assert(relation, 422, 'Invalid bookmark type.')
       const type = entityType as EntityRelationEntityType
       const targetId =
-        type === 'topic' ? (await getTopicByAnyWithRedirectCached(entityId))?.topic.id : entityId
+        type === 'topic' && !input.resolved
+          ? (await getTopicByAnyWithRedirectCached(entityId))?.topic.id
+          : entityId
       assert(targetId, 404, 'Entity not found')
       assert(
         // no-mistakes-disable-next-line query-reached-per-item: KEEP, work differs per entity type (topic redirect resolution above, then this type-specific currentUserCanBookmarkTarget check); read-only, no lock held across items (runs before relation-limit admission and the batched writes); capped at 500 (SET_BOOKMARK_LIMIT mcp/set-bookmark-batch.mts:26, MAX_IMPORT_ITEMS user-import-export/import-topics.mts:21)
-        await currentUserCanBookmarkTarget(currentUser, type, targetId, predicate),
+        input.resolved ||
+          (await currentUserCanBookmarkTarget(currentUser, type, targetId, predicate)),
         404,
         'Entity not found',
       )
@@ -146,8 +151,7 @@ async function upsertBookmarkActions(
   authority: EntityRelationActionAuthority,
   inputs: readonly BookmarkActionInput[],
 ) {
-  const settled = await prepareBookmarkActions(currentUser, authority, inputs)
-  const prepared = settled.map(result => {
+  const prepared = (await prepareBookmarkActions(currentUser, authority, inputs)).map(result => {
     if (result.status === 'rejected') throw result.reason
     return result.value
   })
@@ -161,7 +165,11 @@ export async function upsertBookmarkAction(
   input: BookmarkActionInput,
 ) {
   const entityId = await requireEntityId(input.entityType, input.entityId)
-  const [relation] = await upsertBookmarkActions(currentUser, authority, [{ ...input, entityId }])
+  // A user or hostname read by name already passed the guard's visibility rule.
+  const resolved =
+    ['user', 'url_hostname'].includes(input.entityType) && !isUUID(input.entityId.trim())
+  const target = { ...input, entityId, resolved }
+  const [relation] = await upsertBookmarkActions(currentUser, authority, [target])
   return relation
 }
 
