@@ -88,7 +88,6 @@ export async function guardAndRetireMonthlyPartition(
       candidate,
       policy,
       referenceDate,
-      feedbackBatchSize,
       maxHeldRows,
     )
     if (rebuilt) return rebuilt

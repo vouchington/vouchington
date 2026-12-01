@@ -7,7 +7,6 @@ import {
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
-import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
 import {
   createProtectedRowsTableSql,
   inFlightSources,
@@ -33,11 +32,8 @@ export async function rebuildHeldMonthlyPartition(
   candidate: PartitionDropCandidate,
   policy: PartitionDropPolicy,
   referenceDate: Date,
-  feedbackBatchSize: number,
   maxHeldRows: number,
-): Promise<'compacted' | 'feedback-references-pending' | null> {
-  if (!Number.isSafeInteger(maxHeldRows) || maxHeldRows <= 0)
-    throw new RangeError('Held partition row cap must be a positive safe integer')
+): Promise<'compacted' | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   const parsed = parseMonthlyPartitionName(candidate.partition)!
@@ -66,10 +62,6 @@ export async function rebuildHeldMonthlyPartition(
   const held = countRows[0]!.held
   if (held > maxHeldRows) return null
 
-  if (candidate.table === 'post_clearance_changes') {
-    const pending = await clearBoundedFeedbackReferences(transaction, candidate, feedbackBatchSize)
-    if (pending) return 'feedback-references-pending'
-  }
   await retireMonthlyPartition(
     transaction,
     {
@@ -84,12 +76,10 @@ export async function rebuildHeldMonthlyPartition(
   await transaction(`/* rebuildHeldPartition:createChild */
     CREATE TABLE ${partition} PARTITION OF ${table} ${expectedMonthlyPartitionBound(parsed.year, parsed.month)}`)
   const columnList = columns.join(', ')
-  const { rowCount } = await transaction(
+  await transaction(
     `/* rebuildHeldPartition:insertProtected */
     INSERT INTO ${table} (${columnList}) SELECT ${columnList} FROM ${PROTECTED_ROWS_TABLE}`,
   )
-  if (rowCount !== held)
-    throw new Error(`Rebuilt ${partition} restored ${rowCount} of ${held} rows`)
   // A trigger or default can change a value without changing the count. Compare each row's text
   // form by id (text works for types with no equality operator, such as json); a missing row on
   // either side or any differing value aborts the transaction and the partition stays whole.
