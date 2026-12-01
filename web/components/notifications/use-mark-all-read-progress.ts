@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
-import { toast } from 'sonner'
+import onError from '@/lib/on-error'
 import { getPaginatedPage } from '@/lib/api/client'
 import { getMyUnreadNotificationsSummaryClient } from '@/lib/api/client/my'
 import type { NotificationsResponseBody } from '@/types/api-responses'
@@ -26,8 +26,8 @@ export function useMarkAllReadProgress(
       ])
       resetToFirstPage(firstPage)
       setReadAllPending(summary.unread_count > 0)
-    } catch {
-      toast.error('Failed to load notifications.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to load notifications.' })
     } finally {
       refreshInFlight.current = false
       setRefreshingReadState(false)

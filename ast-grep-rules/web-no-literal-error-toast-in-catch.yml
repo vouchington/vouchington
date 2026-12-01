@@ -1,0 +1,44 @@
+id: web-no-literal-error-toast-in-catch
+language: Tsx
+severity: error
+message: 'A catch clause must not toast a fixed string; it throws the server error away. Use `onError(err, { fallback })` from `@/lib/on-error`, which shows the API error message and keeps the string as the fallback.'
+files:
+  - 'web/**/*.ts'
+  - 'web/**/*.tsx'
+ignores:
+  - 'web/storybook/**'
+rule:
+  pattern: toast.error($MSG)
+  inside:
+    kind: catch_clause
+    stopBy:
+      any:
+        - kind: arrow_function
+        - kind: function_declaration
+        - kind: function_expression
+constraints:
+  MSG:
+    any:
+      - kind: string
+      - kind: template_string
+examples:
+  - code: |
+      try { await leave() } catch { toast.error('Failed to leave community. Please try again.') }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      try { await leave() } catch (err) { onError(err, { fallback: 'Failed to leave.' }) }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      if (!valid) { toast.error('Content is required.') }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      try { await leave() } catch (err) { toast.error(getApiErrorMessage(err, 'Failed')) }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      try { await leave() } catch { toast.error('Failed to leave community.') }
+    isValid: true
+    file: 'web/storybook/a.tsx'

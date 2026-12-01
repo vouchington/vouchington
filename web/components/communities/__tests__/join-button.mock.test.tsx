@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { ApiError } from '@vouchington/api-client'
 import JoinButton from '../join-button'
 import type { CommunityMember } from '@/types/api-responses'
 import type { User } from '@/types/user'
@@ -37,6 +38,12 @@ vi.mock(
         </a>
       ),
     }) as unknown as typeof import('next/link'),
+)
+
+const mockToastError = vi.hoisted(() => vi.fn<VitestLooseMock>())
+vi.mock(
+  import('sonner'),
+  () => ({ toast: { error: mockToastError } }) as unknown as typeof import('sonner'),
 )
 
 const mockJoinCommunity = vi.hoisted(() => vi.fn<VitestLooseMock>().mockResolvedValue({}))
@@ -183,5 +190,38 @@ describe('JoinButton — signed in', () => {
     expect(btn).toBeInTheDocument()
     expect(btn).toBeDisabled()
     expect(btn).toHaveAttribute('data-pw', 'join-button-application-pending')
+  })
+
+  it('shows the join fallback when the request fails without an API error', async () => {
+    mockJoinCommunity.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    render(
+      <JoinButton
+        communitySlug='test-slug'
+        visibility='public'
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^join$/i }))
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith('Failed to join community. Please try again.')
+    })
+  })
+
+  it('shows the server message when an owner cannot leave', async () => {
+    mockLeaveCommunity.mockRejectedValueOnce(
+      new ApiError('Owners cannot leave a community. Transfer ownership first.', 422),
+    )
+    render(
+      <JoinButton
+        communitySlug='test-slug'
+        visibility='public'
+        membership={activeMembership}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /leave/i }))
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith(
+        'Owners cannot leave a community. Transfer ownership first.',
+      )
+    })
   })
 })

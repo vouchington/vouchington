@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { navigateToTarget, resolveNotificationTarget } from './utils'
 import type { NotificationListNotification } from './notification-list-notification'
-import { toast } from 'sonner'
+import onError from '@/lib/on-error'
 import { PushNotificationsPanel } from './push-notifications-panel'
 import { mergeNotificationPages } from './merged-notifications'
 import { NotificationsHeader } from './notifications-header'
@@ -73,8 +73,8 @@ export function NotificationsPage({
     try {
       await deleteMyNotification(notificationId)
       setDeletedIds(prev => new Set([...prev, notificationId]))
-    } catch {
-      toast.error('Failed to delete notification.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to delete notification.' })
     }
   }
 
@@ -93,8 +93,8 @@ export function NotificationsPage({
           notifications.results.map(notification => [notification.id, notification.read_at ?? now]),
         )
       })
-    } catch {
-      toast.error('Failed to mark notifications as read.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to mark notifications as read.' })
     }
   }
 

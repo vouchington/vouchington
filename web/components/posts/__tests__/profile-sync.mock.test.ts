@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateMyFinancialProfile } from '@/lib/api/client/financial-profile'
 import { updateProfileFromStructuredData } from '../post-form/profile-sync'
@@ -5,6 +6,10 @@ import { changeStructuredDataCurrency, prepareDataForVertical } from '../data-po
 import { getPostStructuredData } from '../post-form/structured-data'
 import type { FinancialProfile } from '@/types/my'
 
+vi.mock(
+  import('sonner'),
+  () => ({ toast: { error: vi.fn<VitestLooseMock>() } }) as unknown as typeof import('sonner'),
+)
 vi.mock(import('@/lib/api/client/financial-profile'), () => ({
   updateMyFinancialProfile: vi.fn<VitestLooseMock>(),
 }))
@@ -47,6 +52,16 @@ describe('updateProfileFromStructuredData', () => {
       },
       total_credit_limit: { amount: 2_000_000, currency: 'jpy' },
     })
+  })
+
+  it('tells the user to update the profile manually when the sync fails', async () => {
+    vi.mocked(updateMyFinancialProfile).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    await updateProfileFromStructuredData({ currency: 'jpy' })
+
+    expect(toast.error).toHaveBeenCalledWith(
+      'Post saved, but profile could not be updated. Please update your profile manually.',
+    )
   })
 
   it('forwards explicit nulls so a currency change clears profile money', async () => {

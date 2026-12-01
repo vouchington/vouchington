@@ -70,6 +70,33 @@ describe('onError', () => {
     expect(mockedCapture).not.toHaveBeenCalled()
   })
 
+  it('shows the server message for an unknown code instead of the fallback', () => {
+    const err = new ApiError('Owners cannot leave a community.', 422, {
+      code: 'OWNER_CANNOT_LEAVE',
+    })
+    expect(onError(err, { fallback: 'Failed to leave community. Please try again.' })).toBe(
+      'Owners cannot leave a community.',
+    )
+    expect(mockedToast.error).toHaveBeenCalledWith('Owners cannot leave a community.')
+  })
+
+  it('keeps the coded 429 message and adds the wait when the server sends one', () => {
+    const quota = new ApiError('Contribution limit exceeded. Please try again later.', 429, {
+      code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+      retry_after_seconds: 60,
+    })
+    expect(onError(quota, { fallback: 'Failed' })).toBe(
+      'Contribution limit exceeded. Please try again later. Please wait 60 seconds and try again.',
+    )
+  })
+
+  it('shows the fallback for a network error', () => {
+    expect(onError(new TypeError('Failed to fetch'), { fallback: 'Unable to connect.' })).toBe(
+      'Unable to connect.',
+    )
+    expect(mockedToast.error).toHaveBeenCalledWith('Unable to connect.')
+  })
+
   it('uses fallback for non-ApiError and captures to Sentry', () => {
     const err = new Error('network down')
     onError(err, { fallback: 'Failed to load' })

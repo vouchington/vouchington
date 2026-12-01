@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import onError from '@/lib/on-error'
 import { deleteMyWebPushSubscription, getMyWebPushSubscriptionsClient } from '@/lib/api/client/my'
 import { ApiError } from '@vouchington/api-client'
 import type { NotificationPushSubscription } from './notification-push-subscription'
@@ -141,8 +142,8 @@ export function useNotificationPushActions(
         next.delete(saved.id)
         return next
       })
-    } catch {
-      toast.error('Failed to enable push notifications.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to enable push notifications.' })
     } finally {
       setPushStatus('idle')
     }
@@ -164,8 +165,8 @@ export function useNotificationPushActions(
         setCurrentBinding(null)
         setDeletedIds(prev => new Set(prev).add(disabledSubscriptionId))
       })
-    } catch {
-      toast.error('Failed to disable push notifications.')
+    } catch (err) {
+      onError(err, { fallback: 'Failed to disable push notifications.' })
     } finally {
       setPushStatus('idle')
     }

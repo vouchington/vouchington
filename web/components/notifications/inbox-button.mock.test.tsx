@@ -20,15 +20,17 @@ const {
   mockGetMyUnreadNotificationsSummaryClient,
   mockMarkMyNotificationRead,
   mockDeleteMyNotification,
+  mockMarkAllMyNotificationsRead,
 } = vi.hoisted(() => ({
   mockGetMyUnreadNotificationsSummaryClient: vi.fn<VitestLooseMock>(),
   mockMarkMyNotificationRead: vi.fn<VitestLooseMock>().mockResolvedValue(undefined),
   mockDeleteMyNotification: vi.fn<VitestLooseMock>().mockResolvedValue(undefined),
+  mockMarkAllMyNotificationsRead: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/lib/api/client/my'), () => ({
   getMyUnreadNotificationsSummaryClient: mockGetMyUnreadNotificationsSummaryClient,
-  markAllMyNotificationsRead: vi.fn<VitestLooseMock>(),
+  markAllMyNotificationsRead: mockMarkAllMyNotificationsRead,
   markMyNotificationRead: mockMarkMyNotificationRead,
   deleteMyNotification: mockDeleteMyNotification,
 }))
@@ -229,6 +231,50 @@ describe('inbox-button', () => {
       fireEvent.click(deleteButton)
       await waitFor(() => {
         expect(mockDeleteMyNotification).toHaveBeenCalledWith(notificationId)
+      })
+    })
+
+    it('reports a failed delete', async () => {
+      mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
+      mockDeleteMyNotification.mockRejectedValue(new TypeError('Failed to fetch'))
+      vi.mocked(toast.error).mockClear()
+      render(<InboxButton />)
+      fireEvent.click(screen.getByRole('button', { name: 'Open inbox' }))
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Delete notification' })).toBeInTheDocument()
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Delete notification' }))
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith('Failed to delete notification.')
+      })
+    })
+
+    it('reports a failed mark all as read', async () => {
+      mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
+      mockMarkAllMyNotificationsRead.mockRejectedValue(new TypeError('Failed to fetch'))
+      vi.mocked(toast.error).mockClear()
+      render(<InboxButton />)
+      await waitFor(() => {
+        expect(screen.getByText('Mark all as read')).toBeInTheDocument()
+      })
+      fireEvent.click(screen.getByText('Mark all as read'))
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith('Failed to mark notifications as read.')
+      })
+    })
+
+    it('reports a failed inbox refresh after marking all as read', async () => {
+      mockGetMyUnreadNotificationsSummaryClient.mockResolvedValueOnce(summaryWithNotification)
+      mockMarkAllMyNotificationsRead.mockResolvedValue(undefined)
+      vi.mocked(toast.error).mockClear()
+      render(<InboxButton />)
+      await waitFor(() => {
+        expect(screen.getByText('Mark all as read')).toBeInTheDocument()
+      })
+      mockGetMyUnreadNotificationsSummaryClient.mockRejectedValue(new TypeError('Failed to fetch'))
+      fireEvent.click(screen.getByText('Mark all as read'))
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith('Failed to load notifications.')
       })
     })
 

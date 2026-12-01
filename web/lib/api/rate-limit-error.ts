@@ -1,13 +1,33 @@
 import { type ApiError, isRateLimitError } from '@vouchington/api-client'
 
-export function getRateLimitMessage(error: ApiError): string {
+function readWaitSeconds(error: ApiError): number | null {
   const data = error.data as Record<string, unknown> | null | undefined
-  const retryAfter = data?.retry_after
-  if (typeof retryAfter === 'number' && retryAfter > 0) {
-    const unit = retryAfter === 1 ? 'second' : 'seconds'
-    return `Too many requests. Please wait ${retryAfter} ${unit} and try again.`
+  for (const field of ['retry_after', 'retry_after_seconds']) {
+    const value = data?.[field]
+    if (typeof value === 'number' && value > 0) return value
   }
-  return 'Too many requests. Please try again later.'
+  return null
+}
+
+function formatWait(seconds: number): string {
+  return `Please wait ${seconds} ${seconds === 1 ? 'second' : 'seconds'} and try again.`
+}
+
+export function getRateLimitMessage(error: ApiError): string {
+  const wait = readWaitSeconds(error)
+  return wait === null
+    ? 'Too many requests. Please try again later.'
+    : `Too many requests. ${formatWait(wait)}`
+}
+
+/**
+ * Message for a 429 that carries its own code (such as a contribution quota). The server text
+ * says which limit was hit, so it replaces the generic copy, with the wait added when sent.
+ */
+export function getCodedRateLimitMessage(error: ApiError): string | null {
+  if (error.code === undefined || error.message.length === 0) return null
+  const wait = readWaitSeconds(error)
+  return wait === null ? error.message : `${error.message} ${formatWait(wait)}`
 }
 
 /** The server already sent a code inside the minimum interval, so one is waiting in the inbox. */
