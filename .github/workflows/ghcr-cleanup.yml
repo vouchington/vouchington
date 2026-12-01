@@ -42,9 +42,15 @@ jobs:
         timeout-minutes: 2
         with:
           # The policy classifies each image by whether main reaches its commit, so it needs main's
-          # full history even when an operator dispatches from another branch.
+          # full history even when an operator dispatches from another branch. Its only git commands
+          # are `git rev-parse --is-shallow-repository` (must be false) and `git rev-list HEAD`,
+          # which read commit objects alone. A treeless clone (tree:0) fetches every commit but no
+          # trees or blobs beyond the main tip this checkout materializes, so the fetch stays small
+          # and the 2-minute step cap holds. Credentials are not persisted, so nothing after this
+          # step may lazily fetch a missing tree or blob; the script does not.
           ref: main
           fetch-depth: 0
+          filter: tree:0
           persist-credentials: false
 
       - uses: actions/setup-node@363be39a57dfa5801e05c6e0c549d622a376cf15 # v7

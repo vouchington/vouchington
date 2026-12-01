@@ -37,6 +37,13 @@ describe('checkout depth', () => {
     const full = checkouts(path).filter(step => step.with?.['fetch-depth'] === 0)
     expect(full.length > 0).toBe(fullHistory.has(path))
   })
+
+  it.each([...fullHistory])('%s fetches commits only, since it never reads old trees', path => {
+    for (const step of checkouts(path).filter(step => step.with?.['fetch-depth'] === 0)) {
+      expect(step.with?.filter).toBe('tree:0')
+      expect(step.with?.['persist-credentials']).toBe(false)
+    }
+  })
 })
 
 type Retryable = Step & { run?: string } & {
