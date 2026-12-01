@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ReportClusterActions } from './report-cluster-actions'
+import { ReportClusterStaffPostActions } from './report-cluster-staff-post-actions'
 import { ReportDetail } from './report-cluster-detail'
 import { IndicatorBadges } from './report-cluster-indicators'
 import { formatReasonBreakdown } from './reports-clustered-format'
@@ -168,6 +169,10 @@ export function ReportClusterCard({
             onDismiss={onDismiss}
             onRemoveTarget={onRemoveTarget}
             onReview={onReview}
+          />
+          <ReportClusterStaffPostActions
+            disabled={disabled || entityRerunPending}
+            cluster={cluster}
           />
         </div>
         <CollapsibleContent>

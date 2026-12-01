@@ -35530,6 +35530,10 @@
         "reason_code": {
           "type": "string"
         },
+        "report_id": {
+          "format": "uuid",
+          "type": "string"
+        },
         "status": {
           "$ref": "#/components/schemas/ClearanceStatus"
         }

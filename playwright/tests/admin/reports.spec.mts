@@ -177,6 +177,28 @@ test.describe('Admin moderation reports', () => {
     await expect(page.getByTestId('report-cluster-actions-dismiss-confirm')).toBeHidden()
   })
 
+  test('staff can remove and restore the reported post from the cluster', async ({ page }) => {
+    await loginAsAdmin(page)
+    await navigateTo(page, seededReportsUrl)
+
+    const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
+    const clearance = () =>
+      page.waitForResponse(
+        response =>
+          response.url().includes('/clearances') && response.request().method() === 'POST',
+      )
+
+    await reportCluster.getByTestId('report-cluster-staff-remove-post').click()
+    const removed = clearance()
+    await page.getByTestId('report-cluster-staff-remove-post-confirm').click()
+    expect((await removed).status()).toBe(200)
+
+    await reportCluster.getByTestId('report-cluster-staff-restore-post').click()
+    const restored = clearance()
+    await page.getByTestId('report-cluster-staff-restore-post-confirm').click()
+    expect((await restored).status()).toBe(200)
+  })
+
   test('admin can see flat report sort controls and badges', async ({ page }) => {
     await loginAsAdmin(page)
     await navigateTo(page, seededFlatReportsUrl)

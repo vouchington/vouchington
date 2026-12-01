@@ -35,6 +35,7 @@ app.route('/api/v1/posts/:idOrSlug/clearances').post(async (ctx: Context) => {
     reasonCode: decision.reason_code,
     privateNote: decision.private_note,
     platformOverride: true,
+    reportId: decision.report_id,
   })
 
   ctx.json({ clearance_status: decision.status })

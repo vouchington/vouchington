@@ -62,6 +62,18 @@ export async function updateAdminReviewQueuePost(
   }
 }
 
+export function setReportedPostClearance(
+  postId: string,
+  status: 'approved' | 'rejected',
+  reportId: string,
+): Promise<{ clearance_status: string }> {
+  return clientApi.post<{ clearance_status: string }>(`/api/v1/posts/${postId}/clearances`, {
+    status,
+    reason_code: status === 'approved' ? 'staff_approved' : 'staff_rejected',
+    report_id: reportId,
+  })
+}
+
 export function markPostForReview(idOrSlug: string): Promise<{ clearance_status: string }> {
   return clientApi.post<{ clearance_status: string }>(`/api/v1/posts/${idOrSlug}/clearances`, {
     status: 'in_review',

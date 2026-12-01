@@ -9880,6 +9880,9 @@ importers:
       '@services/entity-cache':
         specifier: workspace:^
         version: link:../entity-cache
+      '@services/moderation-reports':
+        specifier: workspace:^
+        version: link:../moderation-reports
       '@services/moderation-training':
         specifier: workspace:^
         version: link:../moderation-training

@@ -1,8 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { navMockModule } from 'vouchington-tooling/next-navigation-mock'
 import { makeCluster } from '@/test-helpers/components/reports-client-clustered-fixtures'
 import { ReportClusterCard } from '../report-cluster-card'
+
+vi.mock(
+  import('next/navigation'),
+  () => navMockModule as unknown as typeof import('next/navigation'),
+)
 
 function renderCard(canRemove: boolean) {
   render(

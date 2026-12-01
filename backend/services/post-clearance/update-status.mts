@@ -1,3 +1,4 @@
+import assert from 'http-assert'
 import { beginTransaction, read } from '@data-stores/psql'
 import onError from '@modules/on-error'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
@@ -6,6 +7,7 @@ import {
   recordModerationTrainingFeedback,
   type ModerationTrainingEvidence,
 } from '@services/moderation-training'
+import { moderationReportBelongsToPost } from '@services/moderation-reports/get-by-id'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { setPostClearanceStatus, type ClearanceDecisionContext } from './set-status.mts'
 import { CLEARANCE_MODLOG_ACTIONS } from './status-constants.mts'
@@ -53,6 +55,13 @@ export async function updateClearanceStatus(
     [postId],
   )
   const previousState = beforeRows[0]
+  if (decision.reportId) {
+    assert(
+      await moderationReportBelongsToPost(transaction, decision.reportId, postId),
+      422,
+      'report_id does not belong to this post',
+    )
+  }
   const change = await setPostClearanceStatus(
     postId,
     status,
@@ -90,7 +99,12 @@ export async function updateClearanceStatus(
     )
     const communityId = rows[0]?.community_id ?? null
     const authorUserId = rows[0]?.created_by_id ?? null
-    await recordModeratorAction(updatedById, { actionType, postId, communityId })
+    await recordModeratorAction(updatedById, {
+      actionType,
+      postId,
+      communityId,
+      reportId: decision.reportId ?? null,
+    })
     if (status === 'rejected' && authorUserId) {
       import('@services/notifications/create-post-removed-notification')
         .then(module => module.createPostRemovedNotification(authorUserId, postId))
