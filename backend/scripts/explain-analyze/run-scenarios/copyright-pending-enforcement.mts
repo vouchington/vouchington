@@ -7,9 +7,10 @@ import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
+import { PENDING_ENFORCEMENT_TABLES } from '../seed-data/copyright-pending-enforcement-assessments.mts'
 import {
   PENDING_ENFORCEMENT_DECOYS,
-  seedCopyrightPendingEnforcement,
+  planCopyrightPendingEnforcement,
 } from '../seed-data/copyright-pending-enforcement.mts'
 
 const operation = 'searchPendingCopyrightEnforcementAssessmentIds'
@@ -20,13 +21,8 @@ const operation = 'searchPendingCopyrightEnforcementAssessmentIds'
 // within 15% of the index walk, and a statistics shift between runs flipped the plan.
 const PENDING_BACKLOG_PAGES = 100
 
-const BACKLOG_TABLES = `copyright_notices, copyright_notice_submissions, copyright_notice_targets,
-  copyright_notice_target_images, copyright_notice_form_intakes, copyright_notice_form_screenings,
-  copyright_notice_form_screening_attempts, copyright_notice_delivery_work_items,
-  copyright_notice_delivery_recipients`
-
 async function analyzeCopyrightPendingEnforcementTables() {
-  await write(`/* analyzeCopyrightPendingEnforcement */ ANALYZE ${BACKLOG_TABLES}`)
+  await write(`/* analyzeCopyrightPendingEnforcement */ ANALYZE ${PENDING_ENFORCEMENT_TABLES}`)
   // The query also reads these tables, which the fixture leaves empty. Until something analyzes
   // them the planner uses defaults that autovacuum timing replaces mid-run, and the estimated
   // row count the LIMIT is weighed against swings with it.
@@ -39,7 +35,7 @@ export async function runCopyrightPendingEnforcementScenarios() {
   const { batchSize: limit } = getCopyrightSweepLimits('enforcement')
   assert.equal(limit, 100)
   await copyrightConfig.waitForInitialization()
-  const fixture = await seedCopyrightPendingEnforcement(PENDING_BACKLOG_PAGES * limit + 1)
+  const fixture = planCopyrightPendingEnforcement(PENDING_BACKLOG_PAGES * limit + 1)
   const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, {
     automaticProvisionalWithholding: true,
     automaticProvisionalWithholdingSince: fixture.since.toISOString(),
@@ -49,6 +45,7 @@ export async function runCopyrightPendingEnforcementScenarios() {
     automaticWithholdingPosterDailyCap: 3,
   })
   try {
+    await fixture.seed()
     await analyzeCopyrightPendingEnforcementTables()
     const cursor: { after?: string } = {}
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
@@ -110,6 +107,8 @@ export async function runCopyrightPendingEnforcementScenarios() {
     // Cleanup deletes the backlog but leaves its dead tuples and the statistics that describe it,
     // and the scenarios that follow in this shard read the same tables through
     // fn_current_copyright_form_screening. Vacuum so they plan and scan the emptied tables.
-    await write(`/* vacuumCopyrightPendingEnforcement */ VACUUM (ANALYZE) ${BACKLOG_TABLES}`)
+    await write(
+      `/* vacuumCopyrightPendingEnforcement */ VACUUM (ANALYZE) ${PENDING_ENFORCEMENT_TABLES}`,
+    )
   }
 }
