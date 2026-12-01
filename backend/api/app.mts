@@ -17,6 +17,10 @@ import {
   buildApiErrorEnvelope,
   normalizeErrorForLogging,
 } from '@vouchington/server-utils/api-errors'
+import {
+  STRUCTURED_DATA_FIELD_REQUIRED,
+  STRUCTURED_DATA_INVALID,
+} from '@modules/on-error/error-codes'
 import { isBotChallengeRequiredError } from './bot-challenge.mts'
 
 type HttpListener = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
@@ -138,6 +142,14 @@ app.errorHandler((ctx, error: unknown) => {
     typeof error.cap === 'number'
   ) {
     ctx.json({ ...body, cap: error.cap })
+  } else if (
+    status === 422 &&
+    (body.code === STRUCTURED_DATA_FIELD_REQUIRED || body.code === STRUCTURED_DATA_INVALID) &&
+    error instanceof Error &&
+    'field' in error &&
+    typeof error.field === 'string'
+  ) {
+    ctx.json({ ...body, field: error.field })
   } else {
     ctx.json(body)
   }

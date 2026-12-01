@@ -3,6 +3,8 @@ import type { Post } from '@/types/posts'
 import type { DataPointVertical, StructuredDataState } from '../data-point-fields'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import type { Topic } from '@/types/topics'
+import type { FinancialProfile } from '@/types/my'
+import { prepareDataForVertical } from '../data-point-fields-state'
 
 export function getAudienceDefaults({
   post,
@@ -50,9 +52,11 @@ export function toDataPointTopic(
 export function getInitialStructuredData({
   post,
   initialDataPointTopic,
+  userFinancialProfile,
 }: {
   post?: Post
   initialDataPointTopic?: { id: string; name: string; vertical: DataPointVertical }
+  userFinancialProfile?: FinancialProfile | null
 }): StructuredDataState {
   if (post?.structured_data) {
     const base = post.structured_data as StructuredDataState
@@ -62,7 +66,13 @@ export function getInitialStructuredData({
     return base
   }
   if (initialDataPointTopic) {
-    return { topic_ids: [initialDataPointTopic.id], topic_name: initialDataPointTopic.name }
+    // Seed the profile defaults the fields already display, so the request carries what the
+    // member sees instead of failing on a field that looks filled.
+    return prepareDataForVertical(
+      initialDataPointTopic.vertical,
+      { topic_ids: [initialDataPointTopic.id], topic_name: initialDataPointTopic.name },
+      userFinancialProfile,
+    )
   }
   return {}
 }

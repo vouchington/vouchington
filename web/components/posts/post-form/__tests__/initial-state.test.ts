@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { toDataPointTopic, getInitialStructuredData } from '../initial-state'
 import type { Topic } from '@/types/topics'
 import type { Post } from '@/types/posts'
+import type { FinancialProfile } from '@/types/my'
 
 function makeTopic(topic_type: string): Topic {
   return { id: 't1', name: 'Test Topic', topic_type, slug: 't1' } as Topic
@@ -34,12 +35,24 @@ describe('getInitialStructuredData', () => {
     expect(getInitialStructuredData({})).toEqual({})
   })
 
-  it('returns structured data with topic_ids and topic_name when only initialDataPointTopic provided', () => {
+  it('returns structured data with topic_ids, topic_name and the default currency when only initialDataPointTopic provided', () => {
     expect(
       getInitialStructuredData({
         initialDataPointTopic: { id: 't1', name: 'Chase Sapphire', vertical: 'credit_card' },
       }),
-    ).toEqual({ topic_ids: ['t1'], topic_name: 'Chase Sapphire' })
+    ).toEqual({ topic_ids: ['t1'], topic_name: 'Chase Sapphire', currency: 'usd' })
+  })
+
+  it('seeds the profile credit score the form already displays', () => {
+    expect(
+      getInitialStructuredData({
+        initialDataPointTopic: { id: 't1', name: 'Chase Sapphire', vertical: 'credit_card' },
+        userFinancialProfile: {
+          currency: 'usd',
+          credit_score_range: '740-799',
+        } as FinancialProfile,
+      }),
+    ).toMatchObject({ topic_ids: ['t1'], currency: 'usd', credit_score_range: '740-799' })
   })
 
   it('merges topic_name into post structured_data when both post and initialDataPointTopic are provided', () => {

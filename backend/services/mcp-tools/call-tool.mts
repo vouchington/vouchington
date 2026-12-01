@@ -119,6 +119,7 @@ export async function callMcpTool(
           : null
       const retryAfterSeconds = err['retryAfterSeconds']
       const cap = err['cap']
+      const field = err['field']
       const error = {
         status: err.status,
         code: domainCode ?? code,
@@ -133,6 +134,7 @@ export async function callMcpTool(
         cap > 0
           ? { cap }
           : {}),
+        ...(domainCode && typeof field === 'string' ? { field } : {}),
       }
       return { isError: true, content: [{ type: 'text', text: JSON.stringify({ error }) }] }
     }

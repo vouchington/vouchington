@@ -1,5 +1,10 @@
-import { useRef, type RefObject, type SubmitEvent } from 'react'
+import { useRef, type Dispatch, type RefObject, type SetStateAction, type SubmitEvent } from 'react'
 import type { DataPointVertical, StructuredDataState } from '../data-point-fields'
+import {
+  focusFirstDataPointFieldError,
+  getDataPointFieldErrors,
+  type DataPointFieldErrors,
+} from '../data-point-validation'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useRecaptchaToken } from '@/hooks/use-recaptcha-token'
 import { getReviewMetrics } from './review-metrics'
@@ -36,6 +41,7 @@ export function usePostFormProtectedSubmit({
   push,
   reviews,
   saveToProfile,
+  setDataPointFieldErrors,
   slugRef,
   structuredData,
   title,
@@ -65,6 +71,7 @@ export function usePostFormProtectedSubmit({
   push: (href: string) => void
   reviews: ReturnType<typeof useReviewTopicState>
   saveToProfile: boolean
+  setDataPointFieldErrors: Dispatch<SetStateAction<DataPointFieldErrors>>
   slugRef: RefObject<string>
   structuredData: StructuredDataState
   title: string
@@ -82,6 +89,7 @@ export function usePostFormProtectedSubmit({
     isEdit,
     router: { push },
     onCaptchaConsumed: turnstile.reset,
+    onDataPointFieldErrors: setDataPointFieldErrors,
     onSubmitted,
     submitInput: () => ({
       broadcast,
@@ -115,6 +123,11 @@ export function usePostFormProtectedSubmit({
   const reviewMetrics = getReviewMetrics({ contentLocked, isAdmin, markdown, postType })
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const dataPointErrors =
+      postType === 'data_point' && !contentLocked
+        ? getDataPointFieldErrors(dataPointVertical, structuredData)
+        : {}
+    setDataPointFieldErrors(dataPointErrors)
     const valid = validatePostForm({
       dataPointVertical,
       isEdit,
@@ -125,6 +138,10 @@ export function usePostFormProtectedSubmit({
       reviewContentValid: reviewMetrics.valid,
       reviewTopics: reviews.reviewTopics,
     })
+    if (Object.keys(dataPointErrors).length > 0) {
+      focusFirstDataPointFieldError(dataPointVertical, dataPointErrors)
+      return
+    }
     if (!valid || isSubmittingRef.current) return
     isSubmittingRef.current = true
     try {
