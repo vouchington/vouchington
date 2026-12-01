@@ -1,23 +1,14 @@
 import { join, resolve } from 'node:path'
 import undici from 'undici'
-import { startAwsEmulator, type RunningAwsEmulator } from '@vouchington/aws/testing'
-import { discardUnverifiedBinary, recordBinaryDigest } from './aws-emulator-cache.mts'
+import {
+  debArch,
+  ensureAwsEmulatorBinary,
+  startAwsEmulator,
+  type RunningAwsEmulator,
+} from '@vouchington/aws/testing'
+import { assertPinnedBinary, discardMismatchedBinary } from './aws-emulator-cache.mts'
+import { AWS_EMULATOR_PACKAGE_PIN, pinnedBinarySha256 } from './aws-emulator-pin.mts'
 import { startWithDownloadRetry } from './aws-emulator-download-attempts.mts'
-
-/**
- * The AWS Emulator package every test run uses. AWS publishes versioned packages under
- * `LTS/` (listed in `LTS/versions.json`) and signs each with the SSM Publishing key
- * (fingerprint 98BC F336 A3BE 53B7 34E9 67C5 2E5B F49B D940 F624). A version bump verifies the
- * new `.deb.sig` files with that key, then records each package's SHA-256 here; the test harness
- * only checks the recorded digest.
- */
-const AWS_EMULATOR_PACKAGE_PIN = {
-  version: '1.0.322',
-  sha256: {
-    amd64: 'ef3c75e5d4196bf2c0170b55b75b01e340e0ef497e636b700a1efe68d68a60d7',
-    arm64: '8cfabb461ccfbfa75468393e8dfbf5216b07ef54fcf20584c11d02a9fc854b03',
-  },
-} as const
 
 // macOS cannot run the Linux binary, so it runs inside the mirrored Debian Node image.
 const LINUX_RUNTIME_IMAGE =
@@ -33,33 +24,34 @@ const packageDir = join(
 
 /**
  * Starts the pinned emulator; the package download honors HTTPS_PROXY where a sandbox needs one.
- * A download that stalls, hits a transient failure or fails its digest is cancelled and started again, see
- * `startWithDownloadRetry`; `cancel` stops it when the test run closes.
+ * A download that stalls or hits a transient failure is cancelled and started again, see
+ * `startWithDownloadRetry`; `cancel` stops it when the test run closes. The extracted binary, cached
+ * or fresh, must match the digest pinned in source before it is started: a cached mismatch is
+ * deleted and downloaded again, a fresh one fails the start.
  */
 export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
-  await discardUnverifiedBinary(packageDir)
-  const emulator = await startDownloadingAwsEmulator(cancel)
-  await recordBinaryDigest(packageDir)
-  return emulator
-}
-
-function startDownloadingAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
+  const binarySha256 = pinnedBinarySha256(AWS_EMULATOR_PACKAGE_PIN, debArch())
+  await discardMismatchedBinary(packageDir, binarySha256)
   return startWithDownloadRetry(
     async attempt => {
       const dispatcher = new undici.EnvHttpProxyAgent()
       try {
+        const options = {
+          pin: AWS_EMULATOR_PACKAGE_PIN,
+          cacheDir,
+          fetch: attempt.track(
+            (url: string, init: { signal: AbortSignal }) =>
+              undici.fetch(url, {
+                dispatcher,
+                signal: AbortSignal.any([init.signal, attempt.signal]),
+              }) as unknown as Promise<Response>,
+          ),
+        }
+        // Extract first so the binary is checked before the package starts it.
+        await ensureAwsEmulatorBinary(options)
+        await assertPinnedBinary(packageDir, binarySha256)
         return await startAwsEmulator({
-          package: {
-            pin: AWS_EMULATOR_PACKAGE_PIN,
-            cacheDir,
-            fetch: attempt.track(
-              (url, init) =>
-                undici.fetch(url, {
-                  dispatcher,
-                  signal: AbortSignal.any([init.signal, attempt.signal]),
-                }) as unknown as Promise<Response>,
-            ),
-          },
+          package: options,
           dockerImage: LINUX_RUNTIME_IMAGE,
           namePrefix: 'voucha-aws-emulator',
         })
