@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { partitionCleanupConfig } from '@queues/psql/config'
+import { partitionCleanupConfig } from '@queues/psql/partition-cleanup-config'
 import { dataRetentionConfig } from '@services/data-retention/config'
 import { reviewDisputeHistoryRetentionConfig } from '@services/data-retention/review-dispute-history-config'
 import { psql } from '@queues/psql/queues'
@@ -128,6 +128,7 @@ describe('monthly partition cleanup continuation', () => {
     )
     expect(cleanup).toHaveBeenCalledExactlyOnceWith(new Date(continuation.referenceDate), {
       feedbackBatchSize: expect.any(Number),
+      maxHeldRows: expect.any(Number),
       limit: 1,
       after,
       reviewDisputeRetentionMonths: 42,

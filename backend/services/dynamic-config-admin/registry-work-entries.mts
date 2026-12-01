@@ -1,8 +1,9 @@
+import { moderationRetentionQueueConfig } from '@queues/psql/config'
 import {
-  moderationRetentionQueueConfig,
   partitionCleanupConfig,
+  PARTITION_CLEANUP_MAX_HELD_ROWS,
   PARTITION_CLEANUP_MAX_PARTITIONS,
-} from '@queues/psql/config'
+} from '@queues/psql/partition-cleanup-config'
 import {
   copyrightNoticesAdditionalMaxValues,
   copyrightSweepConfig,
@@ -25,7 +26,8 @@ export const workDynamicConfigRegistryEntries = [
   defineDynamicConfigNamespace({
     namespace: 'psql-partition-cleanup-config',
     label: 'Partition cleanup',
-    description: 'Caps each monthly partition retirement pass and its cross-worker concurrency.',
+    description:
+      'Caps each monthly partition retirement pass, the held rows a rebuilt partition keeps, and cross-worker concurrency.',
     config: partitionCleanupConfig,
     access: { update_roles: ['developer'] },
     fields: {
@@ -39,6 +41,13 @@ export const workDynamicConfigRegistryEntries = [
         description: 'Maximum concurrent monthly partition cleanup jobs across workers.',
         minValue: 1,
         maxValue: 1,
+        integer: true,
+      },
+      max_held_rows: {
+        description:
+          'Most rows a past-retention partition kept by a legal hold may carry into its rebuild; a partition with more stays whole.',
+        minValue: 1,
+        maxValue: PARTITION_CLEANUP_MAX_HELD_ROWS,
         integer: true,
       },
     },
