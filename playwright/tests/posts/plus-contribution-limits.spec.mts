@@ -48,7 +48,9 @@ test.describe('Plus member contribution limits', () => {
     await loginAsUser(page, plusUser.id)
     await navigateTo(page, '/discussions/create')
 
-    await page.getByTestId('post-form-title-input').pressSequentially(`Plus limit post ${suffix}`)
+    const titleInput = page.getByTestId('post-form-title-input')
+    await expect(titleInput).toBeEnabled()
+    await titleInput.pressSequentially(`Plus limit post ${suffix}`)
     await page
       .getByTestId('post-form-content-textarea')
       .pressSequentially('Testing Plus member posting limit messaging after a single discussion.')
@@ -116,6 +118,7 @@ test.describe('Plus member contribution limits', () => {
 
       // First comment succeeds and uses the Plus 1-per-10-min comment window.
       const firstComment = `First Plus comment ${suffix}`
+      await expect(textarea).toBeEnabled()
       await textarea.click()
       await textarea.pressSequentially(firstComment)
       await expect(submitButton).toBeEnabled()

@@ -2,10 +2,7 @@ import { test, expect, type Locator } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { DESKTOP_VIEWPORT, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
-import {
-  insertTestCommunity,
-  insertTestCommunityMember,
-} from '../../../backend/test-helpers/index.mts'
+import { insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 
 /**
  * Communities sidebar navigation tests.
@@ -112,11 +109,12 @@ test.describe('Communities Sidebar Navigation', () => {
       const freshUser = await withCleanUser(page)
       const suffix = randomSuffix()
       const joinedCommunityName = `Joined Community ${suffix}`
+      const joinedSlug = `pw-joined-${suffix}`
       const unjoinedCommunityName = `Unjoined Community ${suffix}`
 
-      const joinedCommunity = await insertTestCommunity({
+      await insertTestCommunity({
         name: joinedCommunityName,
-        slug: `pw-joined-${suffix}`,
+        slug: joinedSlug,
         createdById: freshUser.id,
       })
       await insertTestCommunity({
@@ -130,12 +128,17 @@ test.describe('Communities Sidebar Navigation', () => {
       await expect(sidebar.getByTestId('sidebar-explore-communities-link')).toBeVisible()
       await expect(sidebar.getByTestId('sidebar-group-my-communities')).toHaveCount(0)
 
-      // After joining one community, only the joined community appears.
-      await insertTestCommunityMember({
-        communityId: joinedCommunity.id,
-        userId: freshUser.id,
-        role: 'member',
-      })
+      // Join through the application flow so the membership cache invalidates cleanly.
+      await navigateTo(page, `/communities/${joinedSlug}`)
+      const joinResponsePromise = page.waitForResponse(
+        res =>
+          res.request().method() === 'POST' &&
+          new URL(res.url()).pathname === `/api/v1/communities/${joinedSlug}/members` &&
+          res.status() === 201,
+      )
+      await page.getByTestId('community-join-button').click()
+      await joinResponsePromise
+      await expect(page.getByTestId('join-button-leave')).toBeVisible()
 
       await navigateTo(page, '/communities')
       const myCommunities = sidebar.getByTestId('sidebar-group-my-communities')

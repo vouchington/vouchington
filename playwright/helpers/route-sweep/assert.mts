@@ -16,15 +16,15 @@ import { ROUTE_SWEEP_MOBILE_VIEWPORT, type RouteSweepPersona } from './catalog.m
 
 /**
  * Narrow allowlist for known local-only browser noise.
+ * Suppresses ONLY local-image ERR_BLOCKED_BY_ORB noise (requiring both conditions).
  * Never allow 401 errors or application console.error messages.
  */
-const ALLOWED_LOCAL_CONSOLE_NOISE_PATTERNS: readonly RegExp[] = [
-  /localhost:\d+\/images\//i,
-  /ERR_BLOCKED_BY_ORB/i,
-]
+const LOCAL_IMAGE_URL_PATTERN = /localhost:\d+\/images\//i
+const ORB_ERROR_PATTERN = /ERR_BLOCKED_BY_ORB/i
 
-export function isAllowedLocalNoiseConsoleError(messageText: string): boolean {
-  return ALLOWED_LOCAL_CONSOLE_NOISE_PATTERNS.some(pattern => pattern.test(messageText))
+export function isAllowedLocalNoiseConsoleError(messageText: string, locationUrl = ''): boolean {
+  const combined = locationUrl ? `${messageText} ${locationUrl}` : messageText
+  return LOCAL_IMAGE_URL_PATTERN.test(combined) && ORB_ERROR_PATTERN.test(combined)
 }
 
 export function isPageSpecificTitle(title: string): boolean {
@@ -148,7 +148,8 @@ export async function assertRouteSweepBatch(
   const onConsole = (message: ConsoleMessage) => {
     if (message.type() !== 'error') return
     const text = message.text()
-    if (!isAllowedLocalNoiseConsoleError(text)) {
+    const locationUrl = message.location().url
+    if (!isAllowedLocalNoiseConsoleError(text, locationUrl)) {
       buffers.appConsoleErrors.push(text)
     }
   }

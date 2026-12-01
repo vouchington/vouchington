@@ -81,6 +81,11 @@ test.describe('Signed-out user action buttons', () => {
           try {
             await navigateTo(page, routePath)
 
+            // Wait for signed-out client hydration and primary page content before inspecting capture buffers.
+            await expect(page.locator('main')).toBeVisible()
+            await expect(page.locator('main').getByRole('heading', { level: 1 })).toBeVisible()
+            await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
+
             expect(capture.myApiRequests).toStrictEqual([])
             expect(capture.unauthorizedResponses).toStrictEqual([])
             expect(capture.unauthorizedConsoleErrors).toStrictEqual([])

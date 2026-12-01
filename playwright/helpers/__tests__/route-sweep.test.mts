@@ -88,6 +88,23 @@ describe('route-sweep helper', () => {
     ).toBe(true)
     expect(
       isAllowedLocalNoiseConsoleError(
+        'Failed to load resource: net::ERR_BLOCKED_BY_ORB',
+        'http://localhost:3100/images/abc',
+      ),
+    ).toBe(true)
+    expect(
+      isAllowedLocalNoiseConsoleError(
+        'TypeError: failed to decode http://localhost:3100/images/abc',
+      ),
+    ).toBe(false)
+    expect(
+      isAllowedLocalNoiseConsoleError(
+        'Failed to load resource: net::ERR_BLOCKED_BY_ORB',
+        'https://cdn.example.com/script.js',
+      ),
+    ).toBe(false)
+    expect(
+      isAllowedLocalNoiseConsoleError(
         'Failed to load resource: the server responded with a status of 401 (Unauthorized)',
       ),
     ).toBe(false)
