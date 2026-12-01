@@ -24010,7 +24010,7 @@
           "ordinalPosition": 8
         }
       },
-      "comment": "Append-only audit history for community publication decisions and platform overrides.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a legal preservation hold covers the post author account.\nRetention owner: cleanupPartitions (monthly partition retirement), community publication review",
+      "comment": "Append-only audit history for community publication decisions and platform overrides.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers the post author account.\nRetention owner: cleanupPartitions (monthly partition retirement), community publication review",
       "foreignKeys": {
         "community_post_review_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -29157,7 +29157,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Append-only outcome ledger; the rows after the latest replay determine retry budget and dead-letter state.\nRetention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold blocks the purge.\nRetention owner: Copyright case purge (runCopyrightCasePurgePage)",
+      "comment": "Append-only outcome ledger; the rows after the latest replay determine retry budget and dead-letter state.\nRetention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold, or an open legal preservation hold on a case party, blocks the purge.\nRetention owner: Copyright case purge (runCopyrightCasePurgePage)",
       "foreignKeys": {
         "copyright_dsa_statement_submi_copyright_dsa_statement_subm_fkey": {
           "columns": ["copyright_dsa_statement_submission_id"],
@@ -38383,7 +38383,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a copyright case preservation hold covers the case parties.\nRetention owner: cleanupPartitions (monthly partition retirement), copyright history",
+      "comment": "Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).\nRetention owner: cleanupPartitions (monthly partition retirement), copyright history",
       "foreignKeys": {
         "copyright_notice_email_intake_reviews_reviewed_by_id_fkey": {
           "columns": ["reviewed_by_id"],
@@ -42679,7 +42679,7 @@
           "ordinalPosition": 19
         }
       },
-      "comment": "Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a copyright case preservation hold covers the case parties.\nRetention owner: cleanupPartitions (monthly partition retirement), copyright history",
+      "comment": "Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).\nRetention owner: cleanupPartitions (monthly partition retirement), copyright history",
       "foreignKeys": {
         "copyright_lifecycle_event_action_intent_fk": {
           "columns": ["copyright_notice_id", "copyright_notice_action_intent_id"],
@@ -65296,7 +65296,7 @@
           "ordinalPosition": 9
         }
       },
-      "comment": "Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.\nRetention window: 90 days after completion. Completed withheld transitions never expire here, and a transition whose placement party has an open legal preservation hold, or a hold released within 90 days, is kept.\nRetention owner: runDataRetentionCleanup, media delivery change cleanup (cleanupOldMediaDeliveryChanges)",
+      "comment": "Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.\nRetention window: Transitions older than 90 days by id, and a completed one only once it completed more than 90 days ago. Completed withheld transitions never expire here, and a transition is kept while its placement party has an open legal preservation hold or one released within 90 days.\nRetention owner: runDataRetentionCleanup, media delivery change cleanup (cleanupOldMediaDeliveryChanges)",
       "foreignKeys": {
         "media_delivery_registry_chang_media_delivery_registry_reco_fkey": {
           "columns": ["media_delivery_registry_record_id"],
@@ -96171,7 +96171,7 @@
           "ordinalPosition": 6
         }
       },
-      "comment": "Append-only audit log of post clearance transitions.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a legal preservation hold covers the post author account.\nRetention owner: cleanupPartitions (monthly partition retirement), moderation clearance",
+      "comment": "Append-only audit log of post clearance transitions.\nRetention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers the post author account.\nRetention owner: cleanupPartitions (monthly partition retirement), moderation clearance",
       "foreignKeys": {
         "post_clearance_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
