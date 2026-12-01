@@ -10,6 +10,14 @@ import {
 } from './get-mapping.mts'
 
 /**
+ * True when the caller needs the primary or its own transaction, where a cached snapshot would
+ * hide the caller's uncommitted or just-committed writes.
+ */
+export function needsLiveRead(options?: QueryOptions): boolean {
+  return Boolean(options?.query || options?.client || options?.readOnly === false)
+}
+
+/**
  * The one community read by UUID id or lower-cased slug: one statement for any number of
  * identifiers, results aligned to the input order, null for a missing or deleted community.
  */
@@ -23,7 +31,7 @@ export async function getCommunitiesByAnyBatch(
   const slugs = [...new Set(keys.filter(key => !isUUID(key)))]
   // Cache fills, caller-owned reads and the two key kinds are different statements, so a request
   // that resolves one community by slug and again by id is not reported as one repeated query.
-  const live = options?.query || options?.client || options?.readOnly === false
+  const live = needsLiveRead(options)
   const kind = live ? 'Live' : slugs.length === 0 ? 'Ids' : ids.length === 0 ? 'Slugs' : 'Batch'
   const statement = selectCommunityWithOwner(
     sql``.append(`/* getCommunitiesByAny${kind} */ SELECT `),

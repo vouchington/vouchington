@@ -1,6 +1,6 @@
 import type { QueryOptions } from '@data-stores/psql/types'
 import { caches } from '@services/entity-cache/caches'
-import { getCommunitiesByAnyBatch } from './get-by-any-batch.mts'
+import { getCommunitiesByAnyBatch, needsLiveRead } from './get-by-any-batch.mts'
 import type { CommunityWithOwner } from './get-mapping.mts'
 
 const getCommunitiesFromCache = caches.communities.cacheGetByAnyBatch(getCommunitiesByAnyBatch)
@@ -46,8 +46,7 @@ export function getCommunitiesByAnyMaybeCached(
   identifiers: string[],
   options?: QueryOptions,
 ): Promise<Array<CommunityWithOwner | null>> {
-  const needsLiveRead = options?.query || options?.client || options?.readOnly === false
-  return needsLiveRead
+  return needsLiveRead(options)
     ? getCommunitiesByAnyBatch(identifiers, options)
     : getCommunityByAnyCachedBatch(identifiers)
 }

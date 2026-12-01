@@ -10,6 +10,7 @@ import {
   type CommunityWithOwner,
 } from './get-mapping.mts'
 import { selectCommunityWithOwner } from './select-community.mts'
+import { needsLiveRead } from './get-by-any-batch.mts'
 import { getCommunityByAnyCached } from './get-cached.mts'
 
 export type LoadedCommunity = {
@@ -67,8 +68,7 @@ async function queryCommunityWithViewer(
   options: QueryOptions | undefined,
   includePendingApplication: boolean,
 ): Promise<LoadedCommunity | null> {
-  const needsLiveRead = options?.query || options?.client || options?.readOnly === false
-  if (!needsLiveRead)
+  if (!needsLiveRead(options))
     return queryCachedCommunityWithViewer(idOrSlug, viewerId, includePendingApplication)
   const extra = viewerExtra(viewerId, includePendingApplication)
   if (isUUID(idOrSlug)) {
