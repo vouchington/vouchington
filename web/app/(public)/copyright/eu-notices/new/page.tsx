@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { createPageMetadata } from '@/lib/seo/metadata'
 import { notFound } from 'next/navigation'
 import { CopyrightEuNoticeForm } from '@/components/copyright/copyright-eu-notice-form'
 import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('EU copyright notice')
+export const metadata: Metadata = createPageMetadata({
+  title: 'EU copyright notice',
+  path: '/copyright/eu-notices/new',
+})
 
 export default async function NewCopyrightEuNoticePage() {
   let available = false

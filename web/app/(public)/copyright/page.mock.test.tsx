@@ -210,6 +210,7 @@ describe('copyright pages', () => {
   it('titles the notice filing pages', () => {
     expect(newNoticeMetadata).toMatchObject({ title: 'Copyright notice' })
     expect(newEuNoticeMetadata).toMatchObject({ title: 'EU copyright notice' })
+    expect(newEuNoticeMetadata.robots).not.toMatchObject({ index: false })
   })
 
   it('renders staff pages with breadcrumbs and no nested main landmark', async () => {
