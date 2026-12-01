@@ -7,7 +7,7 @@ import {
   recordModerationTrainingFeedback,
   type ModerationTrainingEvidence,
 } from '@services/moderation-training'
-import { moderationReportBelongsToPost } from '@services/moderation-reports'
+import { moderationReportBelongsToPost } from '@services/moderation-reports/get-by-id'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { setPostClearanceStatus, type ClearanceDecisionContext } from './set-status.mts'
 import { CLEARANCE_MODLOG_ACTIONS } from './status-constants.mts'
