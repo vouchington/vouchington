@@ -1,8 +1,15 @@
+import type { Metadata } from 'next'
+import { createPageMetadata } from '@/lib/seo/metadata'
 import { notFound } from 'next/navigation'
 import { CopyrightEuNoticeForm } from '@/components/copyright/copyright-eu-notice-form'
 import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
+export const metadata: Metadata = createPageMetadata({
+  title: 'EU copyright notice',
+  path: '/copyright/eu-notices/new',
+})
 
 export default async function NewCopyrightEuNoticePage() {
   let available = false
@@ -14,12 +21,12 @@ export default async function NewCopyrightEuNoticePage() {
   }
   if (!available) notFound()
   return (
-    <main className='mx-auto max-w-2xl space-y-5 py-8'>
-      <h1 className='text-3xl font-bold'>EU copyright notice</h1>
+    <div className='max-w-2xl space-y-5'>
+      <AdminPageHeader title='EU copyright notice' />
       <p className='text-muted-foreground'>
         Report an image hosted on Voucha when you believe it infringes your copyright in the EU.
       </p>
       <CopyrightEuNoticeForm />
-    </main>
+    </div>
   )
 }

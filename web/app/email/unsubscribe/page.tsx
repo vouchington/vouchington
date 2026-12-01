@@ -13,12 +13,12 @@ export default async function UnsubscribePage({
 }) {
   const { token = '' } = await searchParams
   return (
-    <main className='mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 px-6 py-12'>
+    <div className='flex max-w-xl flex-col gap-6'>
       <div className='space-y-2'>
         <h1 className='text-2xl font-semibold'>Unsubscribe</h1>
         <p className='text-muted-foreground'>Stop receiving this email category.</p>
       </div>
       <UnsubscribeForm token={token} />
-    </main>
+    </div>
   )
 }

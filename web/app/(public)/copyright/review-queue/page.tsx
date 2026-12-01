@@ -5,6 +5,9 @@ import { isModerationStaff } from '@/lib/auth/account-type'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { CopyrightStaffQueue } from '@/components/copyright/copyright-staff-queue'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
+import { Breadcrumbs } from '@/components/ui/breadcrumb'
+import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 
 export const dynamic = 'force-dynamic'
@@ -21,19 +24,24 @@ export default async function CopyrightReviewQueuePage() {
     notFound()
   }
   const data = await getCopyrightReviewQueue()
+  const breadcrumbItems = buildBreadcrumbsForPath('/copyright/review-queue', {
+    isAuthenticated: true,
+    userRoles: currentUser.roles,
+    tail: [{ name: 'Copyright review queue', path: '/copyright/review-queue' }],
+  })
   return (
-    <main className='mx-auto max-w-3xl space-y-5 py-8'>
-      <div>
-        <h1 className='text-3xl font-bold'>Copyright review queue</h1>
-        <p className='text-muted-foreground'>
-          Review copyright intake, provisional actions, EU and UK notices, and complaints with the
-          private staff tools.
-        </p>
+    <>
+      <Breadcrumbs items={breadcrumbItems} />
+      <div className='mt-4 space-y-4'>
+        <AdminPageHeader
+          title='Copyright review queue'
+          description='Review copyright intake, provisional actions, EU and UK notices, and complaints with the private staff tools.'
+        />
+        <CopyrightStaffQueue
+          canAdminister={currentUser.roles.includes('administrator')}
+          data={data}
+        />
       </div>
-      <CopyrightStaffQueue
-        canAdminister={currentUser.roles.includes('administrator')}
-        data={data}
-      />
-    </main>
+    </>
   )
 }

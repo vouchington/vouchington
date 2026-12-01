@@ -3,6 +3,7 @@ import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getCopyrightParticipantNoticeServer } from '@/lib/api/server/copyright-notices'
 import { CopyrightEuComplaintForm } from '@/components/copyright/copyright-eu-complaint-form'
 import { PageWithAside } from '@/components/page-with-aside'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,10 +18,10 @@ export default async function CopyrightComplaintPage({
   if (!notice || notice.jurisdiction !== 'eu_dsa' || !notice.eu.complaint.can_submit) notFound()
   return (
     <PageWithAside>
-      <main className='mx-auto w-full max-w-2xl space-y-4 py-8'>
-        <h1 className='text-3xl font-bold'>Copyright decision complaint</h1>
+      <div className='max-w-2xl space-y-4'>
+        <AdminPageHeader title='Copyright decision complaint' />
         <CopyrightEuComplaintForm noticeId={id} />
-      </main>
+      </div>
     </PageWithAside>
   )
 }

@@ -1,4 +1,5 @@
 import { CopyrightGuestFilingForm } from '@/components/copyright/copyright-guest-filing-form'
+import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,13 +10,13 @@ export default async function CopyrightGuestFilingPage({
 }) {
   const { id } = await params
   return (
-    <main className='mx-auto max-w-2xl space-y-4 py-8'>
-      <h1 className='text-3xl font-bold'>Copyright case filing</h1>
+    <div className='max-w-2xl space-y-4'>
+      <AdminPageHeader title='Copyright case filing' />
       <p className='text-muted-foreground'>
         Use the access token from Voucha for this case. A correction does not change the original
         receipt time.
       </p>
       <CopyrightGuestFilingForm noticeId={id} />
-    </main>
+    </div>
   )
 }
