@@ -135,10 +135,11 @@ describe('entity reference resolvers', () => {
     // A repeat resolves from the entity caches. Communities have no cache and users recheck that
     // the account is active, so only those two still query.
     const warm = await captureScopedTestQueries(resolveAll)
-    expect(warm.map(query => query.text.match(/\/\* (\w+) \*\//)?.[1]).toSorted()).toEqual([
-      'getActiveUserIdsForEntityCache',
-      'getCommunitiesByReferenceBatch',
-    ])
+    expect(
+      warm
+        .map(query => query.text.match(/\/\* (\w+) \*\//)?.[1])
+        .toSorted((a, b) => String(a).localeCompare(String(b))),
+    ).toEqual(['getActiveUserIdsForEntityCache', 'getCommunitiesByReferenceBatch'])
   })
 
   it('follows a merged topic UUID to its destination in one statement', async () => {
