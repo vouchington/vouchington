@@ -98,6 +98,12 @@ export const ADMIN_INTENTS: readonly NavIntent[] = [
             dataPw: 'sidebar-nav-my-disputes',
             requiresAuth: true,
           },
+          {
+            label: 'extracted.intents.admin.myReports_cc6e3f45',
+            href: '/my/reports',
+            dataPw: 'sidebar-nav-my-reports',
+            requiresAuth: true,
+          },
         ],
       },
     ],

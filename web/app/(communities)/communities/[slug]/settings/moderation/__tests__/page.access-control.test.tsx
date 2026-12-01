@@ -12,7 +12,7 @@ import {
 } from '@/test-helpers/components/community-moderation-page-fixtures'
 import { resetCommunityModerationModmailMocks } from '@/test-helpers/components/community-moderation-modmail-test-helper'
 
-import CommunityModerationPage from '../page'
+import CommunityModerationPage, { generateMetadata } from '../page'
 
 describe('CommunityModerationPage access control', () => {
   beforeEach(() => {
@@ -68,5 +68,25 @@ describe('CommunityModerationPage access control', () => {
       }),
     ).rejects.toThrow('NOT_FOUND')
     expect(mockNotFound).toHaveBeenCalled()
+  })
+
+  describe('tab title', () => {
+    const params = { params: Promise.resolve({ slug: 'test-community' }) }
+
+    it('names the moderation page for a community moderator', async () => {
+      mockGetCurrentUser.mockResolvedValue(makeUser())
+      mockGetCommunity.mockResolvedValueOnce(makeCommunityData('moderator'))
+      mockIsAdmin.mockReturnValue(false)
+
+      expect(await generateMetadata(params)).toMatchObject({ title: 'Moderation — Test Community' })
+    })
+
+    it('keeps the generic title for users the page answers with a 404', async () => {
+      mockGetCurrentUser.mockResolvedValue(makeUser())
+      mockGetCommunity.mockResolvedValueOnce(makeCommunityData('member'))
+      mockIsAdmin.mockReturnValue(false)
+
+      expect(await generateMetadata(params)).toEqual({})
+    })
   })
 })

@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+import { ExternalLinkIcon } from 'lucide-react'
 import type { MessageKey } from '@ts-shared/ui-messages'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -72,6 +74,23 @@ export function ReportReasonFieldset({ entityType, reason, onSelect }: Props) {
           )
         })}
       </RadioGroup>
+      {/* Copyright is not a report reason: infringement goes through the notice form. */}
+      <div className='px-2 text-sm'>
+        <Link
+          href='/copyright/notices/new'
+          className='inline-flex min-h-11 items-center gap-1 underline sm:min-h-0'
+          data-pw='report-reason-copyright'
+          prefetch={false}
+        >
+          {t('extracted.shared.reportReasonFieldset.copyright_8dfc77ab')}
+          <ExternalLinkIcon className='size-3' />
+        </Link>
+        <p className='text-xs text-muted-foreground'>
+          {t(
+            'extracted.shared.reportReasonFieldset.copyrightInfringementNeedsACopyrightNotice_65b1ce8a',
+          )}
+        </p>
+      </div>
     </div>
   )
 }

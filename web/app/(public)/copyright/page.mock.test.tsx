@@ -16,6 +16,10 @@ vi.mock(import('@/lib/auth/require-current-user'), () => ({
   requireCurrentUser: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('@/lib/auth/get-current-user'), () => ({
+  getCurrentUser: vi.fn<VitestLooseMock>(),
+}))
+
 vi.mock(import('@/lib/api/server/copyright-notices'), () => ({
   getCopyrightNotices: vi.fn<VitestLooseMock>(),
   getCopyrightJurisdictionAvailabilityServer: vi.fn<VitestLooseMock>(),
@@ -49,6 +53,7 @@ vi.mock(import('@/components/copyright/copyright-email-review'), () => ({
 }))
 
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
 import {
   getCopyrightJurisdictionAvailabilityServer,
   getCopyrightEmailIntakeReviewQueue,
@@ -72,10 +77,15 @@ import NewCopyrightNoticePage from './notices/new/page'
 import CopyrightNoticePage from './notices/[id]/page'
 import CopyrightAppealPage from './notices/[id]/appeal/page'
 import CopyrightCounterNoticePage from './notices/[id]/counter-notice/page'
-import CopyrightReviewQueuePage, { metadata as reviewQueueMetadata } from './review-queue/page'
-import CopyrightEmailReviewPage, { metadata as emailReviewMetadata } from './email-review/page'
+import CopyrightReviewQueuePage, {
+  generateMetadata as generateReviewQueueMetadata,
+} from './review-queue/page'
+import CopyrightEmailReviewPage, {
+  generateMetadata as generateEmailReviewMetadata,
+} from './email-review/page'
 
 const mockUser = vi.mocked(requireCurrentUser)
+const mockViewer = vi.mocked(getCurrentUser)
 const mockList = vi.mocked(getCopyrightNotices)
 const mockAvailability = vi.mocked(getCopyrightJurisdictionAvailabilityServer)
 const mockNotice = vi.mocked(getCopyrightNoticeServer)
@@ -174,15 +184,26 @@ describe('copyright pages', () => {
     expect(screen.getByText(`email review ${copyrightEmailIntakeId}`)).toBeInTheDocument()
   })
 
-  it('titles the staff pages and keeps them out of search indexes', () => {
-    expect(reviewQueueMetadata).toMatchObject({
+  it('titles the staff pages for staff and keeps them out of search indexes', async () => {
+    mockViewer.mockResolvedValue({ roles: ['moderator'] } as never)
+
+    expect(await generateReviewQueueMetadata()).toMatchObject({
       title: 'Copyright Review Queue | Staff',
       robots: { index: false, follow: false },
     })
-    expect(emailReviewMetadata).toMatchObject({
+    expect(await generateEmailReviewMetadata()).toMatchObject({
       title: 'Copyright Email Review | Staff',
       robots: { index: false, follow: false },
     })
+  })
+
+  it('does not give the staff title to members who get a 404', async () => {
+    for (const viewer of [{ roles: [] }, null]) {
+      mockViewer.mockResolvedValue(viewer as never)
+
+      expect(await generateReviewQueueMetadata()).toEqual({})
+      expect(await generateEmailReviewMetadata()).toEqual({})
+    }
   })
 
   it('loads a public notice and poster response routes', async () => {

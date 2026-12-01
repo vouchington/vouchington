@@ -4,10 +4,6 @@ import Link from 'next/link'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { ReportTargetContent } from '@/components/moderation/report-target-content'
 import { useModerationTargetLabel } from '@/components/moderation/use-moderation-target-label'
-import {
-  ModerationSlaBadge,
-  ReportCountBadge,
-} from '@/components/moderation/moderation-queue-badges'
 import type { MemberModerationReport } from '@/lib/api/client/reports'
 
 interface MemberReportRowProps {
@@ -20,10 +16,7 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
   return (
     <tr data-pw='member-report-row'>
       <td className='whitespace-nowrap px-6 py-4 text-sm tabular-nums'>
-        <div className='flex flex-col items-start gap-2'>
-          <TimeAgo date={report.created_at} />
-          <ModerationSlaBadge createdAt={report.created_at} />
-        </div>
+        <TimeAgo date={report.created_at} />
       </td>
       <td className='px-6 py-4 text-sm'>
         <div className='flex flex-col gap-1'>
@@ -49,7 +42,6 @@ export function MemberReportRow({ report }: MemberReportRowProps) {
               />
             </span>
           )}
-          <ReportCountBadge count={report.report_count} />
         </div>
       </td>
       <td

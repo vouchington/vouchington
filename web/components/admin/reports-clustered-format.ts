@@ -10,6 +10,7 @@ export function formatReasonBreakdown(
 }
 
 export function buildReportsPageHref(options: {
+  basePath?: string
   after?: string
   before?: string
   cluster?: 'entity' | 'none'
@@ -23,5 +24,6 @@ export function buildReportsPageHref(options: {
   if (options.after) params.set('after', options.after)
   if (options.before) params.set('before', options.before)
   const query = params.toString()
-  return query ? `/reports?${query}` : '/reports'
+  const basePath = options.basePath ?? '/reports'
+  return query ? `${basePath}?${query}` : basePath
 }

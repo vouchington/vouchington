@@ -119,11 +119,15 @@ export default async function ReportsPage({ searchParams }: PageProps) {
       <div className='mt-4 space-y-4'>
         <div data-pw='reports-heading'>
           <AdminPageHeader
-            title={t('extracted.reports.page.moderationReports_7824479e')}
+            title={
+              isStaff
+                ? t('extracted.reports.page.moderationReports_7824479e')
+                : t('extracted.reports.page.myReports_cc6e3f45')
+            }
             description={
               isStaff
                 ? t('extracted.reports.page.reviewUserSubmittedReportsAndJump_9a1c4e83')
-                : t('extracted.reports.page.reportsSubmittedAboutContentOnThis_5d6b3f27')
+                : t('extracted.reports.page.reportsYouSubmittedAndTheirStatus_f4653f40')
             }
           />
         </div>

@@ -73,7 +73,10 @@ export function ReportClusterCard({
     cluster.target_path !== null &&
     cluster.admin_action_path !== null &&
     cluster.target_path !== cluster.admin_action_path
-  const targetHref = showTargetLink ? cluster.target_path : null
+  // Without removal rights, the admin path that is just the public target page offers no actions.
+  const adminPageIsPublicTarget =
+    !canRemove && adminHref !== null && adminHref === cluster.target_path
+  const targetHref = showTargetLink || adminPageIsPublicTarget ? cluster.target_path : null
 
   return (
     <Collapsible defaultOpen={cluster.report_count > 1}>
@@ -136,7 +139,7 @@ export function ReportClusterCard({
               </span>
             </Button>
           </CollapsibleTrigger>
-          {adminHref ? (
+          {adminHref && !adminPageIsPublicTarget ? (
             <Link
               href={adminHref}
               className='inline-flex min-h-11 items-center gap-1 text-xs underline'

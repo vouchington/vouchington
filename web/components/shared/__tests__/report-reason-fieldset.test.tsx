@@ -28,6 +28,25 @@ describe('ReportReasonFieldset', () => {
     }
   })
 
+  it('sends copyright reports to the notice form instead of selecting a reason', () => {
+    const onSelect = vi.fn<VitestLooseMock>()
+
+    render(
+      <ReportReasonFieldset
+        entityType='post'
+        reason={null}
+        onSelect={onSelect}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'Copyright' })).toHaveAttribute(
+      'href',
+      '/copyright/notices/new',
+    )
+    expect(screen.queryByRole('radio', { name: 'Copyright' })).toBeNull()
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
   it('hides vote manipulation for non-post reports', () => {
     render(
       <ReportReasonFieldset

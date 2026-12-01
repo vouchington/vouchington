@@ -161,6 +161,22 @@ test.describe('Admin moderation reports', () => {
     ).toBeVisible()
   })
 
+  test('admin must confirm before resolving or dismissing a whole cluster', async ({ page }) => {
+    await loginAsAdmin(page)
+    await navigateTo(page, seededReportsUrl)
+
+    const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
+    await reportCluster.getByTestId('report-cluster-actions-review-loaded').click()
+    await expect(page.getByTestId('report-cluster-actions-review-confirm')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('report-cluster-actions-review-confirm')).toBeHidden()
+
+    await reportCluster.getByTestId('report-cluster-actions-dismiss-loaded').click()
+    await expect(page.getByTestId('report-cluster-actions-dismiss-confirm')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('report-cluster-actions-dismiss-confirm')).toBeHidden()
+  })
+
   test('admin can see flat report sort controls and badges', async ({ page }) => {
     await loginAsAdmin(page)
     await navigateTo(page, seededFlatReportsUrl)
@@ -205,6 +221,14 @@ test.describe('Admin moderation reports', () => {
     const memberRows = page.getByTestId('member-report-row')
     await expect(memberRows.first()).toBeVisible()
     await expect(memberRows.first().getByTestId('report-reason')).toBeVisible()
+  })
+
+  test('signed-in user sees their submitted reports at /my/reports', async ({ page }) => {
+    await loginAsUser(page, reporterUserId)
+    await navigateTo(page, '/my/reports')
+
+    await expect(page.getByTestId('reports-list')).toBeVisible()
+    await expect(page.getByTestId('member-report-row').first()).toBeVisible()
   })
 
   test('admin sees judgement chip on a report that has been judged and can open detail popover', async ({
