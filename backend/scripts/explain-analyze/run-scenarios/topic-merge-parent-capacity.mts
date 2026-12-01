@@ -6,6 +6,7 @@ import { getTopicMergeWorkLimit } from '@services/topics/merge-work-limits'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
+import { vacuumFixtureAllVisible } from '../seed-data/vacuum-all-visible.mts'
 
 export async function runTopicMergeParentCapacityScenario(): Promise<void> {
   const limit = getTopicMergeWorkLimit('page_size')
@@ -43,10 +44,9 @@ export async function runTopicMergeParentCapacityScenario(): Promise<void> {
     operationId = operation.id
     // Plain ANALYZE leaves relallvisible at 0 on newly inserted fixture pages, which makes the
     // ordered index-only PK walk lose to a bitmap heap scan plus Sort. VACUUM marks those pages
-    // all-visible to match steady-state autovacuumed visibility before the captures.
-    await write(
-      '/* vacuumExplainTopicMergeParents */ VACUUM (ANALYZE) relation__topic__parent__topic',
-    )
+    // all-visible to match steady-state autovacuumed visibility before the captures; the helper
+    // retries and fails loudly when a concurrent backend's xmin keeps them not all-visible.
+    await vacuumFixtureAllVisible('topic-merge-parent', ['relation__topic__parent__topic'])
     const scenario = 'topic-merge-parent-preflight-at-cap'
     registerScenarioContract(scenario, {
       expectations: [
