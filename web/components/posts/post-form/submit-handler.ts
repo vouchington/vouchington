@@ -11,6 +11,7 @@ import {
   isEmailVerificationRequired,
   useEmailVerificationRecovery,
 } from '@/lib/email-verification-recovery-context'
+import { getDataPointApiFieldErrors, type DataPointFieldErrors } from '../data-point-validation'
 import {
   IMAGE_PLACEMENT_LIMIT_MESSAGE,
   IMAGE_PLACEMENT_LIMIT_REACHED,
@@ -23,6 +24,7 @@ export function usePostFormSubmit({
   router,
   submitInput,
   onCaptchaConsumed,
+  onDataPointFieldErrors,
   onSubmitted,
 }: {
   communityPendingRedirectPath?: string
@@ -36,6 +38,8 @@ export function usePostFormSubmit({
    * username-required retry path, where the backend rejects before verifying.
    */
   onCaptchaConsumed?: () => void
+  /** Called when the API rejects structured data and names a field the form marks inline. */
+  onDataPointFieldErrors?: (errors: DataPointFieldErrors) => void
   onSubmitted?: (href: string) => void
 }) {
   const t = useTranslations()
@@ -101,9 +105,17 @@ export function usePostFormSubmit({
       setUsernameDialogOpen(true)
       return true
     }
+    const dataPointErrors = getDataPointApiFieldErrors(err)
+    if (dataPointErrors && Object.keys(dataPointErrors).length > 0) {
+      onDataPointFieldErrors?.(dataPointErrors)
+      onCaptchaConsumed?.()
+      return true
+    }
     onError(err, {
       fallback: 'An unexpected error occurred.',
       displayMessageByCode: {
+        STRUCTURED_DATA_FIELD_REQUIRED: t('shared.dataPointForm.submitInvalid'),
+        STRUCTURED_DATA_INVALID: t('shared.dataPointForm.submitInvalid'),
         [IMAGE_PLACEMENT_LIMIT_REACHED]: IMAGE_PLACEMENT_LIMIT_MESSAGE,
         POST_IMAGE_LIMIT_REACHED: t('shared.postImageLimit'),
         POST_CATEGORY_LIMIT_REACHED: t('shared.postCategoryLimit'),

@@ -26,6 +26,7 @@ interface EntityAutocompleteProps<T> {
   onQueryChange?: (query: string) => void
   placeholder: string
   ariaLabel: string
+  inputAria?: { 'aria-invalid'?: 'true'; 'aria-describedby'?: string }
   emptyText: ReactNode | ((query: string) => ReactNode)
   id?: string
   disabled?: boolean
@@ -37,10 +38,7 @@ interface EntityAutocompleteProps<T> {
   clearResultsOnSelect?: boolean
   /** Keep the popover open after a selection (e.g. multi-select pickers). Defaults to `true`. */
   closeOnSelect?: boolean
-  dataPw?: {
-    input?: string
-    item?: string
-  }
+  dataPw?: { input?: string; item?: string }
 }
 function isAbortError(error: unknown): boolean {
   return (
@@ -60,6 +58,7 @@ export function EntityAutocomplete<T>({
   onQueryChange,
   placeholder,
   ariaLabel,
+  inputAria,
   emptyText,
   id,
   disabled,
@@ -157,6 +156,7 @@ export function EntityAutocomplete<T>({
             value={query}
             id={id}
             aria-label={ariaLabel}
+            {...inputAria}
             autoComplete='off'
             disabled={disabled}
             {...(dataPw?.input && { 'data-pw': dataPw.input })}

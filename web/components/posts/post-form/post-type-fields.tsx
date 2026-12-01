@@ -10,14 +10,17 @@ import { DiscussionFields, type DiscussionCategoryEntry } from '../discussion-fi
 import { ReviewTopicsFieldset, type ReviewTopicEntry } from '../post-form-sections'
 import type { FinancialProfile } from '@/types/my'
 import type { PostType } from '@/types/posts'
+import type { DataPointFieldErrors } from '../data-point-validation'
 
 export function PostTypeFields({
   contentLocked,
+  dataPointFieldErrors,
   dataPointVertical,
   discussions,
   postType,
   reviews,
   saveToProfile,
+  setDataPointFieldErrors,
   setDataPointVertical,
   setSaveToProfile,
   setStructuredData,
@@ -25,11 +28,13 @@ export function PostTypeFields({
   userFinancialProfile,
 }: {
   contentLocked: boolean
+  dataPointFieldErrors: DataPointFieldErrors
   dataPointVertical: DataPointVertical | null
   discussions: DiscussionFieldsState
   postType: PostType
   reviews: ReviewFieldsState
   saveToProfile: boolean
+  setDataPointFieldErrors: Dispatch<SetStateAction<DataPointFieldErrors>>
   setDataPointVertical: (vertical: DataPointVertical | null) => void
   setSaveToProfile: (save: boolean) => void
   setStructuredData: Dispatch<SetStateAction<StructuredDataState>>
@@ -48,6 +53,8 @@ export function PostTypeFields({
           saveToProfile={saveToProfile}
           onSaveToProfileChange={setSaveToProfile}
           disabled={contentLocked}
+          errors={dataPointFieldErrors}
+          onErrorsChange={setDataPointFieldErrors}
         />
       )}
       {postType === 'review' && (

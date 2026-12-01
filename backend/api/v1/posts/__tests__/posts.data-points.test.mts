@@ -213,19 +213,24 @@ describe('posts.data-points', () => {
       const request = createRequest()
       await request.authenticateAs(user)
 
-      await request
+      const response = await request
         .post('/api/v1/posts')
         .send({
           ...makeCreditCardPayload(cardTopicId),
           structured_data: {
             vertical: 'credit_card',
             schema_version: 1,
+            currency: 'usd',
             topic_ids: [cardTopicId],
             result: 'approved',
             // credit_score_range omitted
           },
         })
         .expect(422)
+      expect(response.body).toMatchObject({
+        code: 'STRUCTURED_DATA_FIELD_REQUIRED',
+        field: 'credit_score_range',
+      })
     })
   })
 

@@ -82,14 +82,20 @@ vi.mock(import('../../../components/posts/topic-autocomplete'), () => ({
   TopicAutocomplete: ({
     onChange,
     inputRef,
+    id,
+    inputAria,
   }: {
     onChange: (id: string, name: string) => void
     inputRef?: Ref<HTMLInputElement>
+    id?: string
+    inputAria?: { 'aria-invalid'?: 'true'; 'aria-describedby'?: string }
   }) => (
     <div>
       <Input
         type='text'
         ref={inputRef}
+        id={id}
+        {...inputAria}
         aria-label='Search topics'
         data-pw='topic-search-input'
         readOnly

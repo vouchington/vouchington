@@ -4,7 +4,11 @@ import { verifyDeviceJwt, type DeviceTokenPayload } from '@ts-shared/session-jwt
 import { v7 } from 'uuid'
 import onError from '@modules/on-error'
 import { createRequestClientInfoListener } from '@modules/request-client-info/listener'
-import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
+import {
+  CONTRIBUTION_QUOTA_EXCEEDED,
+  STRUCTURED_DATA_FIELD_REQUIRED,
+  STRUCTURED_DATA_INVALID,
+} from '@modules/on-error/error-codes'
 import { isRequestClientInfoEnforced } from '@services/request-client-info'
 import { verifyDeviceAndSessionTokens } from '@services/jwt-session'
 import { createOriginGuardedListener as createListenerWithOriginGuard } from './app-origin-guard.mts'
@@ -138,6 +142,14 @@ app.errorHandler((ctx, error: unknown) => {
     typeof error.cap === 'number'
   ) {
     ctx.json({ ...body, cap: error.cap })
+  } else if (
+    status === 422 &&
+    (body.code === STRUCTURED_DATA_FIELD_REQUIRED || body.code === STRUCTURED_DATA_INVALID) &&
+    error instanceof Error &&
+    'field' in error &&
+    typeof error.field === 'string'
+  ) {
+    ctx.json({ ...body, field: error.field })
   } else {
     ctx.json(body)
   }

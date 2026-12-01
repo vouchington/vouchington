@@ -15,14 +15,17 @@ import { BankAccountMoneyInput } from './bank-account-money-input'
 import { BANK_ACCOUNT_RESULTS, BANK_ACCOUNT_TYPES } from '@ts-shared/data-points'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CurrencyCode, Money } from '@ts-shared/money'
+import { DataPointFieldError } from './data-point-field-error'
+import { dataPointFieldAria, type DataPointFieldErrors } from './data-point-validation'
 
 interface FieldsProps {
   data: Record<string, unknown>
   onUpdate: (key: string, value: unknown) => void
   disabled?: boolean
+  errors?: DataPointFieldErrors
 }
 
-export function BankAccountFields({ data, onUpdate, disabled }: FieldsProps) {
+export function BankAccountFields({ data, onUpdate, disabled, errors }: FieldsProps) {
   const t = useTranslations()
   const currency = (data.currency as CurrencyCode | undefined) ?? 'usd'
   return (
@@ -45,6 +48,12 @@ export function BankAccountFields({ data, onUpdate, disabled }: FieldsProps) {
           }}
           placeholder={t('extracted.posts.bankAccountFields.searchForABankAccount_d740e1f7')}
           disabled={disabled}
+          inputAria={dataPointFieldAria(errors, 'topic_ids')}
+        />
+        <DataPointFieldError
+          errors={errors}
+          field='topic_ids'
+          vertical='bank_account'
         />
       </div>
       <div className='space-y-1'>
@@ -59,7 +68,10 @@ export function BankAccountFields({ data, onUpdate, disabled }: FieldsProps) {
           value={(data.result as string) ?? ''}
           onValueChange={v => onUpdate('result', v)}
         >
-          <SelectTrigger id='dp-ba-result'>
+          <SelectTrigger
+            id='dp-ba-result'
+            {...dataPointFieldAria(errors, 'result')}
+          >
             <SelectValue
               placeholder={t('extracted.posts.bankAccountFields.selectResult_bf0e064c')}
             />
@@ -75,6 +87,10 @@ export function BankAccountFields({ data, onUpdate, disabled }: FieldsProps) {
             ))}
           </SelectContent>
         </Select>
+        <DataPointFieldError
+          errors={errors}
+          field='result'
+        />
       </div>
       <div className='space-y-1'>
         <Label
@@ -110,7 +126,6 @@ export function BankAccountFields({ data, onUpdate, disabled }: FieldsProps) {
           </SelectContent>
         </Select>
       </div>
-
       <div className='flex items-center gap-2'>
         <Checkbox
           id='dp-ba-existing-rel'

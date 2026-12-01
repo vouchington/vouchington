@@ -42,11 +42,13 @@ export function PostForm(props: PostFormProps) {
         )}
         <PostTypeFields
           contentLocked={form.contentLocked}
+          dataPointFieldErrors={form.dataPointFieldErrors}
           dataPointVertical={form.dataPointVertical}
           discussions={form.discussions}
           postType={form.postType}
           reviews={form.reviews}
           saveToProfile={form.saveToProfile}
+          setDataPointFieldErrors={form.setDataPointFieldErrors}
           setDataPointVertical={form.setDataPointVertical}
           setSaveToProfile={form.setSaveToProfile}
           setStructuredData={form.setStructuredData}

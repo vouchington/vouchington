@@ -6217,6 +6217,9 @@ importers:
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../../modules/feed-query-builders
+      '@modules/on-error':
+        specifier: workspace:^
+        version: link:../../modules/on-error
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
@@ -6229,6 +6232,9 @@ importers:
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
+      '@vouchington/sentry':
+        specifier: ^0.8.0
+        version: 0.8.0(@sentry/browser@11.17.0)(@sentry/core@11.17.0)(@sentry/node@11.17.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.14.0
         version: 0.14.0

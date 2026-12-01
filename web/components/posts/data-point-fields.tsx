@@ -22,6 +22,7 @@ import {
   type StructuredDataState,
 } from './data-point-fields-state'
 import type { DataPointVertical } from '@voucha/types/entities/data-point'
+import type { DataPointFieldErrors } from './data-point-validation'
 export type { DataPointVertical } from '@voucha/types/entities/data-point'
 export type { StructuredDataState } from './data-point-fields-state'
 
@@ -34,6 +35,8 @@ interface Props {
   saveToProfile: boolean
   onSaveToProfileChange: (v: boolean) => void
   disabled?: boolean
+  errors?: DataPointFieldErrors
+  onErrorsChange?: Dispatch<SetStateAction<DataPointFieldErrors>>
 }
 
 export function DataPointFields({
@@ -45,14 +48,20 @@ export function DataPointFields({
   saveToProfile,
   onSaveToProfileChange,
   disabled,
+  errors,
+  onErrorsChange,
 }: Props) {
   const t = useTranslations()
   function update(key: string, value: unknown) {
     onStructuredDataChange(prev => ({ ...prev, [key]: value ?? null }))
+    if (key in (errors ?? {})) {
+      onErrorsChange?.(({ [key as keyof DataPointFieldErrors]: _cleared, ...rest }) => rest)
+    }
   }
 
   function handleVerticalChange(v: DataPointVertical) {
     onVerticalChange(v)
+    onErrorsChange?.({})
     onStructuredDataChange(prepareDataForVertical(v, structuredData, userFinancialProfile))
   }
 
@@ -116,6 +125,7 @@ export function DataPointFields({
           saveToProfile={saveToProfile}
           onSaveToProfileChange={onSaveToProfileChange}
           disabled={disabled}
+          errors={errors}
         />
       )}
 
@@ -125,6 +135,7 @@ export function DataPointFields({
           data={structuredData}
           onUpdate={update}
           disabled={disabled}
+          errors={errors}
         />
       )}
 
@@ -133,6 +144,7 @@ export function DataPointFields({
           data={structuredData}
           onUpdate={update}
           disabled={disabled}
+          errors={errors}
         />
       )}
     </div>

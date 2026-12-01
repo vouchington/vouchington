@@ -8,6 +8,11 @@ import {
   createCreditCardSchema,
   createBankAccountSchema,
 } from '@ts-shared/data-points'
+import { createCodedError } from '@vouchington/sentry'
+import {
+  STRUCTURED_DATA_FIELD_REQUIRED,
+  STRUCTURED_DATA_INVALID,
+} from '@modules/on-error/error-codes'
 import type { StructuredDataPoint } from './types.mts'
 import { isValidVertical } from './verticals.mts'
 import { isMoney, isMoneyRange, type CurrencyCode } from '@ts-shared/money'
@@ -36,13 +41,28 @@ export type StructuredDataValidationOptions = {
   topicIdsMaxItems?: number
 }
 
-function firstAjvError(errors: typeof ajv.errors): string {
+type StructuredDataFieldError = Error & { code: string; field?: string; status: number }
+
+/**
+ * Turns the first schema failure into a coded 422 that names the field (`result`,
+ * `stated_income_range.minimum`), so clients show their own copy instead of the validator text.
+ */
+function structuredDataSchemaError(errors: typeof ajv.errors): StructuredDataFieldError {
   const err = errors?.[0]
-  if (!err) return 'structured_data is invalid'
-  const field = err.instancePath
-    ? `structured_data${err.instancePath.replace(/\//g, '.')}`
-    : 'structured_data'
-  return `${field} ${err.message ?? 'is invalid'}`
+  if (!err) return createCodedError(422, 'structured_data is invalid', STRUCTURED_DATA_INVALID)
+  const segments = err.instancePath.split('/').filter(Boolean)
+  const params = err.params as { missingProperty?: string; additionalProperty?: string }
+  const extra = params.missingProperty ?? params.additionalProperty
+  const parent = segments.join('.')
+  const field = extra ? [...segments, extra].join('.') : parent
+  const message = `${parent ? `structured_data.${parent}` : 'structured_data'} ${err.message ?? 'is invalid'}`
+  const error = createCodedError(
+    422,
+    message,
+    err.keyword === 'required' ? STRUCTURED_DATA_FIELD_REQUIRED : STRUCTURED_DATA_INVALID,
+  ) as StructuredDataFieldError
+  if (field) error.field = field
+  return error
 }
 
 export function assertValidStructuredData(
@@ -61,7 +81,7 @@ export function assertValidStructuredData(
   const validate =
     vertical === 'credit_card' ? validators.validateCreditCard : validators.validateBankAccount
   const valid = validate(data)
-  assert(valid, 422, firstAjvError(validate.errors))
+  if (!valid) throw structuredDataSchemaError(validate.errors)
   assertOneStructuredDataCurrency(data as StructuredDataPoint)
 
   return data as StructuredDataPoint

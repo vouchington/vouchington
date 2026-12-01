@@ -25,6 +25,7 @@ interface Props {
   inputRef?: Ref<HTMLInputElement>
   /** Clear the stored id when the user edits the search text without re-selecting a result. */
   clearOnTextEdit?: boolean
+  inputAria?: { 'aria-invalid'?: 'true'; 'aria-describedby'?: string }
 }
 
 export function TopicAutocomplete({
@@ -40,6 +41,7 @@ export function TopicAutocomplete({
   excludeIds,
   inputRef,
   clearOnTextEdit,
+  inputAria,
 }: Props) {
   const t = useTranslations()
   const resolvedPlaceholder =
@@ -72,6 +74,7 @@ export function TopicAutocomplete({
       id={id}
       disabled={disabled}
       inputRef={inputRef}
+      inputAria={inputAria}
       dataPw={{
         input: 'topic-autocomplete-input',
         item: 'topic-autocomplete-item',

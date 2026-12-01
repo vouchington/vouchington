@@ -15,14 +15,17 @@ import { CREDIT_CARD_RESULTS, APPLICATION_METHODS } from '@ts-shared/data-points
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { BankAccountMoneyInput } from './bank-account-money-input'
 import type { CurrencyCode, Money } from '@ts-shared/money'
+import { DataPointFieldError } from './data-point-field-error'
+import { dataPointFieldAria, type DataPointFieldErrors } from './data-point-validation'
 
 interface FieldsProps {
   data: Record<string, unknown>
   onUpdate: (key: string, value: unknown) => void
   disabled?: boolean
+  errors?: DataPointFieldErrors
 }
 
-export function CreditCardFields({ data, onUpdate, disabled }: FieldsProps) {
+export function CreditCardFields({ data, onUpdate, disabled, errors }: FieldsProps) {
   const t = useTranslations()
   const currency = (data.currency as CurrencyCode | undefined) ?? 'usd'
   return (
@@ -46,6 +49,12 @@ export function CreditCardFields({ data, onUpdate, disabled }: FieldsProps) {
           }}
           placeholder={t('extracted.posts.creditCardFields.searchForACreditCard_8e903841')}
           disabled={disabled}
+          inputAria={dataPointFieldAria(errors, 'topic_ids')}
+        />
+        <DataPointFieldError
+          errors={errors}
+          field='topic_ids'
+          vertical='credit_card'
         />
       </div>
 
@@ -65,6 +74,7 @@ export function CreditCardFields({ data, onUpdate, disabled }: FieldsProps) {
           <SelectTrigger
             id='dp-cc-result'
             data-pw='credit-card-result-trigger'
+            {...dataPointFieldAria(errors, 'result')}
           >
             <SelectValue
               placeholder={t('extracted.posts.creditCardFields.selectResult_bf0e064c')}
@@ -81,6 +91,10 @@ export function CreditCardFields({ data, onUpdate, disabled }: FieldsProps) {
             ))}
           </SelectContent>
         </Select>
+        <DataPointFieldError
+          errors={errors}
+          field='result'
+        />
       </div>
 
       {/* Existing relationship */}

@@ -16,6 +16,8 @@ import { DataPointCreditCardProfileFields } from './data-point-credit-card-profi
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { BankAccountMoneyInput } from './bank-account-money-input'
 import type { CurrencyCode, MoneyRange } from '@ts-shared/money'
+import { DataPointFieldError } from './data-point-field-error'
+import { dataPointFieldAria, type DataPointFieldErrors } from './data-point-validation'
 
 interface Props {
   vertical: DataPointVertical
@@ -25,6 +27,7 @@ interface Props {
   saveToProfile: boolean
   onSaveToProfileChange: (v: boolean) => void
   disabled?: boolean
+  errors?: DataPointFieldErrors
 }
 
 export function DataPointProfileFields({
@@ -35,6 +38,7 @@ export function DataPointProfileFields({
   saveToProfile,
   onSaveToProfileChange,
   disabled,
+  errors,
 }: Props) {
   // '__none__' is only meaningful when there is a matching "Not specified" SelectItem
   // (bank_account). For credit_card (required field, no such item), use '' so Radix
@@ -83,6 +87,7 @@ export function DataPointProfileFields({
           <SelectTrigger
             id='dp-profile-credit-score'
             data-pw='data-point-credit-score-trigger'
+            {...dataPointFieldAria(errors, 'credit_score_range')}
           >
             <SelectValue
               placeholder={t('extracted.posts.dataPointProfileFields.selectRange_7ee47c02')}
@@ -104,6 +109,10 @@ export function DataPointProfileFields({
             ))}
           </SelectContent>
         </Select>
+        <DataPointFieldError
+          errors={errors}
+          field='credit_score_range'
+        />
       </div>
 
       {/* Stated income range — both verticals */}
