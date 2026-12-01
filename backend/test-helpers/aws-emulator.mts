@@ -8,7 +8,6 @@ import {
 } from '@vouchington/aws/testing'
 import { assertPinnedBinary, discardMismatchedBinary } from './aws-emulator-cache.mts'
 import { AWS_EMULATOR_PACKAGE_PIN, pinnedBinarySha256 } from './aws-emulator-pin.mts'
-import { startWithDownloadRetry } from './aws-emulator-download-attempts.mts'
 
 // macOS cannot run the Linux binary, so it runs inside the mirrored Debian Node image.
 const LINUX_RUNTIME_IMAGE =
@@ -22,44 +21,46 @@ const packageDir = join(
   process.arch === 'arm64' ? 'arm64' : 'amd64',
 )
 
+// A healthy download and start finishes in 18-20s on a CI runner. A stalled download fails fast
+// instead of sitting until the package's own deadline and failing the shard's global setup with no
+// test file started (run 45776409861, shard 7): two attempts of at most 30s without bytes each,
+// inside a 90s budget that also covers extraction.
+const DOWNLOAD_ATTEMPTS = 2
+const DOWNLOAD_STALL_TIMEOUT_MS = 30_000
+const DOWNLOAD_DEADLINE_MS = 90_000
+
 /**
  * Starts the pinned emulator; the package download honors HTTPS_PROXY where a sandbox needs one.
- * A download that stalls or hits a transient failure is cancelled and started again, see
- * `startWithDownloadRetry`; `cancel` stops it when the test run closes. The extracted binary, cached
- * or fresh, must match the digest pinned in source before it is started: a cached mismatch is
- * deleted and downloaded again, a fresh one fails the start.
+ * The package retries and bounds the download, see `ensureAwsEmulatorBinary`; `cancel` stops it
+ * when the test run closes. The extracted binary, cached or fresh, must match the digest pinned in
+ * source before it is started: a cached mismatch is deleted and downloaded again, a fresh one
+ * fails the start.
  */
 export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
   const binarySha256 = pinnedBinarySha256(AWS_EMULATOR_PACKAGE_PIN, debArch())
   await discardMismatchedBinary(packageDir, binarySha256)
-  return startWithDownloadRetry(
-    async attempt => {
-      const dispatcher = new undici.EnvHttpProxyAgent()
-      try {
-        const options = {
-          pin: AWS_EMULATOR_PACKAGE_PIN,
-          cacheDir,
-          fetch: attempt.track(
-            (url: string, init: { signal: AbortSignal }) =>
-              undici.fetch(url, {
-                dispatcher,
-                signal: AbortSignal.any([init.signal, attempt.signal]),
-              }) as unknown as Promise<Response>,
-          ),
-        }
-        // Extract first so the binary is checked before the package starts it.
-        await ensureAwsEmulatorBinary(options)
-        await assertPinnedBinary(packageDir, binarySha256)
-        return await startAwsEmulator({
-          package: options,
-          dockerImage: LINUX_RUNTIME_IMAGE,
-          namePrefix: 'voucha-aws-emulator',
-        })
-      } finally {
-        // close() waits for a stalled request to finish; destroy() ends it now.
-        await dispatcher.destroy()
-      }
-    },
-    { cancel },
-  )
+  const dispatcher = new undici.EnvHttpProxyAgent()
+  const packageOptions = {
+    pin: AWS_EMULATOR_PACKAGE_PIN,
+    cacheDir,
+    fetch: (url: string, init: { signal: AbortSignal }) =>
+      undici.fetch(url, { dispatcher, signal: init.signal }) as unknown as Promise<Response>,
+    signal: cancel,
+    attempts: DOWNLOAD_ATTEMPTS,
+    stallTimeoutMs: DOWNLOAD_STALL_TIMEOUT_MS,
+    deadlineMs: DOWNLOAD_DEADLINE_MS,
+  }
+  try {
+    await ensureAwsEmulatorBinary(packageOptions)
+  } finally {
+    // close() waits for a stalled request to finish; destroy() ends it now.
+    await dispatcher.destroy()
+  }
+  // The package returns the cached binary from here on, so it is checked before it is started.
+  await assertPinnedBinary(packageDir, binarySha256)
+  return startAwsEmulator({
+    package: packageOptions,
+    dockerImage: LINUX_RUNTIME_IMAGE,
+    namePrefix: 'voucha-aws-emulator',
+  })
 }

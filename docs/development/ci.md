@@ -65,8 +65,9 @@ changed files.
   fails the step naming the expected digest and both actuals (#6992). `ci/curl-to.sh` implements
   this (`CI_DOWNLOAD_EXPECTED_SHA256`) for the artifact download action, the Trivy installers and the
   regctl installer; `ci/mise-install-with-retry.sh` applies it to `mise install`, and
-  `backend/test-helpers/aws-emulator-download-attempts.mts` applies it to the backend tests'
-  AWS Emulator package, counting stalls, transport errors and mismatches in the same two attempts. Verification itself
+  `ensureAwsEmulatorBinary` in `@vouchington/aws` applies the attempt limit and stall timeout to the
+  backend tests' AWS Emulator package (`backend/test-helpers/aws-emulator.mts` sets two attempts);
+  there a digest mismatch fails at once instead of refetching. Verification itself
   is never weakened to make a retry pass: an empty or malformed expected digest refuses the download.
   In GitHub Actions `ci/mise-install-with-retry.sh` fails at once when neither `MISE_GITHUB_TOKEN`
   nor `GITHUB_TOKEN` is set, so a step must set `MISE_GITHUB_TOKEN: ${{ github.token }}` (#7004).
