@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { decodeScopedUuidCursor } from '@modules/pagination'
 import { getTopicChildrenPage, topicChildrenPaginationParser } from '@services/topics/children-page'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -13,16 +13,17 @@ const hiddenChildId = seedUuid(1299, '04')
 
 export async function runTopicChildCapacityScenario(): Promise<void> {
   const ids = [hiddenChildId, ...children]
-  await write(
-    `/* seedTopicChildrenCapacity */ INSERT INTO relation__topic__parent__topic
-      (subject_id, object_id, created_by_id, deleted_at, deleted_by_id)
-    SELECT id, $2, $3,
-      CASE WHEN id = $4 THEN CURRENT_TIMESTAMP END, CASE WHEN id = $4 THEN $3::uuid END
-    FROM unnest($1::uuid[]) AS fixture(id)`,
-    [ids, parentId, seedUser.id, hiddenChildId],
-  )
   try {
-    await write('/* analyzeTopicChildrenCapacity */ ANALYZE relation__topic__parent__topic')
+    await using transaction = await beginTransaction()
+    await transaction(
+      `/* seedTopicChildrenCapacity */ INSERT INTO relation__topic__parent__topic
+        (subject_id, object_id, created_by_id, deleted_at, deleted_by_id)
+      SELECT id, $2, $3,
+        CASE WHEN id = $4 THEN CURRENT_TIMESTAMP END, CASE WHEN id = $4 THEN $3::uuid END
+      FROM unnest($1::uuid[]) AS fixture(id)`,
+      [ids, parentId, seedUser.id, hiddenChildId],
+    )
+    await transaction('/* analyzeTopicChildrenCapacity */ ANALYZE relation__topic__parent__topic')
     registerScenarioContract(scenario, {
       expectations: [
         {
@@ -45,6 +46,7 @@ export async function runTopicChildCapacityScenario(): Promise<void> {
         const page = await getTopicChildrenPage(
           parentId,
           topicChildrenPaginationParser.parse({ limit: '100' }),
+          { query: transaction },
         )
         assert.deepEqual(
           page.results.map(topic => topic.id),
@@ -57,6 +59,7 @@ export async function runTopicChildCapacityScenario(): Promise<void> {
         const next = await getTopicChildrenPage(
           parentId,
           topicChildrenPaginationParser.parse({ limit: '100', after: cursor }),
+          { query: transaction },
         )
         assert.deepEqual(
           next.results.map(topic => topic.id),
@@ -74,13 +77,13 @@ export async function runTopicChildCapacityScenario(): Promise<void> {
           'getTopicChildIdPage',
           'getTopicsByAnyBatch',
         ],
+        transaction,
       },
     )
   } finally {
+    // The rollback restores the statistics rows but not the in-place relation tuple counts.
     await write(
-      `/* deleteTopicChildrenCapacity */ DELETE FROM relation__topic__parent__topic
-       WHERE object_id = $1 AND subject_id = ANY($2::uuid[])`,
-      [parentId, ids],
+      '/* analyzeTopicChildrenCapacityRestoreStats */ ANALYZE relation__topic__parent__topic',
     )
   }
 }

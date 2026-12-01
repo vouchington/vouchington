@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { searchPendingPosts } from '@services/communities/publications/get'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -24,35 +24,36 @@ export async function runPendingReviewDensityScenario(): Promise<void> {
     pendingDensityPostId(index),
   )
   const hash = contentHash('pending-review-density')
-  await write(
-    `/* seedExplainPendingDensityCommunity */ INSERT INTO communities
-       (id, name, slug, created_by_id, created_via)
-     VALUES ($1, 'Explain pending density', 'explain-pending-density', $2, 'system')
-     ON CONFLICT DO NOTHING`,
-    [communityId, authorId],
-  )
-  await write(
-    `/* seedExplainPendingDensityPosts */ INSERT INTO posts
-       (id, created_via, post_type, title, markdown, created_by_id, community_id,
-        bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
-     SELECT input.id, 'system', 'discussion', 'Pending density ' || input.ordinal,
-       'Approved reviews must not sit in the pending keyset', $2, $3, $4, $4
-     FROM unnest($1::uuid[]) WITH ORDINALITY AS input(id, ordinal)
-     ON CONFLICT DO NOTHING`,
-    [postIds, authorId, communityId, hash],
-  )
-  await write(
-    `/* seedExplainPendingDensityReviews */ INSERT INTO community_post_reviews
-       (community_id, post_id, submitted_by_id, reviewed_at, approved_at)
-     SELECT $1, input.id, $2,
-       CASE WHEN input.ordinal <= $4 THEN CURRENT_TIMESTAMP END,
-       CASE WHEN input.ordinal <= $4 THEN CURRENT_TIMESTAMP END
-     FROM unnest($3::uuid[]) WITH ORDINALITY AS input(id, ordinal)
-     ON CONFLICT (post_id) DO NOTHING`,
-    [communityId, authorId, postIds, APPROVED_COUNT],
-  )
-  await write(`/* analyzeExplainPendingDensity */ ANALYZE community_post_reviews, posts`)
   try {
+    await using transaction = await beginTransaction()
+    await transaction(
+      `/* seedExplainPendingDensityCommunity */ INSERT INTO communities
+         (id, name, slug, created_by_id, created_via)
+       VALUES ($1, 'Explain pending density', 'explain-pending-density', $2, 'system')
+       ON CONFLICT DO NOTHING`,
+      [communityId, authorId],
+    )
+    await transaction(
+      `/* seedExplainPendingDensityPosts */ INSERT INTO posts
+         (id, created_via, post_type, title, markdown, created_by_id, community_id,
+          bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+       SELECT input.id, 'system', 'discussion', 'Pending density ' || input.ordinal,
+         'Approved reviews must not sit in the pending keyset', $2, $3, $4, $4
+       FROM unnest($1::uuid[]) WITH ORDINALITY AS input(id, ordinal)
+       ON CONFLICT DO NOTHING`,
+      [postIds, authorId, communityId, hash],
+    )
+    await transaction(
+      `/* seedExplainPendingDensityReviews */ INSERT INTO community_post_reviews
+         (community_id, post_id, submitted_by_id, reviewed_at, approved_at)
+       SELECT $1, input.id, $2,
+         CASE WHEN input.ordinal <= $4 THEN CURRENT_TIMESTAMP END,
+         CASE WHEN input.ordinal <= $4 THEN CURRENT_TIMESTAMP END
+       FROM unnest($3::uuid[]) WITH ORDINALITY AS input(id, ordinal)
+       ON CONFLICT (post_id) DO NOTHING`,
+      [communityId, authorId, postIds, APPROVED_COUNT],
+    )
+    await transaction(`/* analyzeExplainPendingDensity */ ANALYZE community_post_reviews, posts`)
     registerScenarioContract('search-pending-posts-dense-approved', {
       expectations: [
         { kind: 'usesIndexes', indexes: ['idx_comm_post_reviews__pending'] },
@@ -63,16 +64,17 @@ export async function runPendingReviewDensityScenario(): Promise<void> {
         posts: 'Pending review hydration looks up each inspected post id across post partitions.',
       },
     })
-    await runAndCapture('search-pending-posts-dense-approved', () =>
-      searchPendingPosts(communityId, { limit: 25 }),
+    await runAndCapture(
+      'search-pending-posts-dense-approved',
+      () => searchPendingPosts(communityId, { limit: 25, query: transaction }),
+      undefined,
+      undefined,
+      { transaction },
     )
   } finally {
-    await write(`/* deleteExplainPendingDensity */ DELETE FROM posts WHERE id = ANY($1::uuid[])`, [
-      postIds,
-    ])
+    // The rollback restores the statistics rows but not the in-place relation tuple counts.
     await write(
-      `/* deleteExplainPendingDensityCommunity */ DELETE FROM communities WHERE id = $1`,
-      [communityId],
+      '/* analyzeExplainPendingDensityRestoreStats */ ANALYZE community_post_reviews, posts',
     )
   }
 }

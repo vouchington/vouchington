@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { countUserMemberCommunities } from '@services/communities/members/member-communities'
 import { PROFILE_COUNT_CAP_DEFAULT } from '@services/users/profile-count-cap'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -13,9 +13,9 @@ const LIVE_MEMBERSHIPS = PROFILE_COUNT_CAP_DEFAULT + 100
 const DELETED_COMMUNITIES = 20
 const MEMBERSHIP_FIXTURE_ROWS = LIVE_MEMBERSHIPS + DELETED_COMMUNITIES + 40
 
-async function seedProfileMemberships() {
+async function seedProfileMemberships(transaction: TransactionQuery) {
   const username = `explain-profile-member-${randomUUID().slice(0, 12)}`
-  const { rows } = await write<{ user_id: string; community_ids: string[] }>(
+  const { rows } = await transaction<{ user_id: string; community_ids: string[] }>(
     `/* seedProfileCommunityMembershipCount */
     WITH target_user AS (
       INSERT INTO users (username, community_memberships_visibility)
@@ -50,8 +50,9 @@ async function seedProfileMemberships() {
 }
 
 export async function runProfileCommunityMembershipCounts(): Promise<void> {
-  const { user_id, community_ids, username } = await seedProfileMemberships()
   try {
+    await using transaction = await beginTransaction()
+    const { user_id, community_ids, username } = await seedProfileMemberships(transaction)
     assert.equal(community_ids.length, MEMBERSHIP_FIXTURE_ROWS)
     registerScenarioContract(SCENARIO, {
       expectations: [
@@ -75,23 +76,26 @@ export async function runProfileCommunityMembershipCounts(): Promise<void> {
       SCENARIO,
       async () => {
         assert.deepEqual(
-          await countUserMemberCommunities(user_id, { ...seedUser, id: user_id, username }),
+          await countUserMemberCommunities(
+            user_id,
+            { ...seedUser, id: user_id, username },
+            { query: transaction },
+          ),
           { count: PROFILE_COUNT_CAP_DEFAULT, capped: true },
         )
-        assert.deepEqual(await countUserMemberCommunities(user_id, null), {
+        assert.deepEqual(await countUserMemberCommunities(user_id, null, { query: transaction }), {
           count: PUBLIC_MEMBERSHIPS,
           capped: false,
         })
       },
       undefined,
       QUERY,
-      { exactCapturedNames: [QUERY, QUERY] },
+      { exactCapturedNames: [QUERY, QUERY], transaction },
     )
   } finally {
+    // The rollback restores the statistics rows but not the in-place relation tuple counts.
     await write(
-      '/* cleanupProfileCountCommunities */ DELETE FROM communities WHERE id = ANY($1::uuid[])',
-      [community_ids],
+      '/* analyzeProfileCountRestoreStats */ ANALYZE users, communities, community_members',
     )
-    await write('/* cleanupProfileCountUser */ DELETE FROM users WHERE id = $1', [user_id])
   }
 }

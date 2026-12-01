@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import { listUserActiveCommunityBans } from '@services/communities/bans/search'
 import sql from 'sql-template-strings'
@@ -36,7 +36,8 @@ export async function runUserActiveCommunityBanCapacityScenarios(): Promise<void
     .toReversed()
 
   try {
-    await write(sql`/* seedUserActiveCommunityBanCapacity */
+    await using transaction = await beginTransaction()
+    await transaction(sql`/* seedUserActiveCommunityBanCapacity */
       WITH cases AS (
         INSERT INTO moderation_cases (id, reported_user_id)
         VALUES (${cases[0]}::uuid, ${userId}::uuid), (${cases[1]}::uuid, ${otherUserId}::uuid)
@@ -53,8 +54,8 @@ export async function runUserActiveCommunityBanCapacityScenarios(): Promise<void
       JOIN cases ON cases.reported_user_id =
         CASE WHEN ban.kind = 'other-user' THEN ${otherUserId}::uuid ELSE ${userId}::uuid END
     `)
-    await write('/* analyzeUserActiveCommunityBanCapacity */ ANALYZE community_bans')
-    const { rows } = await write<{ count: number }>(
+    await transaction('/* analyzeUserActiveCommunityBanCapacity */ ANALYZE community_bans')
+    const { rows } = await transaction<{ count: number }>(
       '/* countUserActiveCommunityBanCapacity */ SELECT COUNT(*)::int AS count FROM community_bans',
     )
 
@@ -82,7 +83,11 @@ export async function runUserActiveCommunityBanCapacityScenarios(): Promise<void
       await runAndCapture(
         scenario,
         async () => {
-          const page = await listUserActiveCommunityBans(userId, { limit, after })
+          const page = await listUserActiveCommunityBans(userId, {
+            limit,
+            after,
+            query: transaction,
+          })
           assert.deepEqual(
             page.results.map(row => [row.id, row.user_id, row.community_slug]),
             expected.map(ban => [ban.id, userId, `seed-community-${ban.community}`]),
@@ -95,7 +100,7 @@ export async function runUserActiveCommunityBanCapacityScenarios(): Promise<void
         },
         suffix,
         'listUserActiveCommunityBans',
-        { exactCapturedNames: ['listUserActiveCommunityBans'] },
+        { exactCapturedNames: ['listUserActiveCommunityBans'], transaction },
       )
     }
 
@@ -103,6 +108,7 @@ export async function runUserActiveCommunityBanCapacityScenarios(): Promise<void
     const finalPage = await listUserActiveCommunityBans(userId, {
       limit,
       after: cursor(active[limit * 2 - 1]!.id),
+      query: transaction,
     })
     assert.deepEqual(
       finalPage.results.map(row => [row.id, row.user_id, row.community_slug]),
@@ -114,8 +120,7 @@ export async function runUserActiveCommunityBanCapacityScenarios(): Promise<void
       end_cursor: null,
     })
   } finally {
-    await write(sql`/* deleteUserActiveCommunityBanCapacity */
-      DELETE FROM moderation_cases WHERE id = ANY(${cases}::uuid[])`)
+    // The rollback restores the statistics rows but not the in-place relation tuple counts.
     await write('/* analyzeAfterUserActiveCommunityBanCapacity */ ANALYZE community_bans')
   }
 }
