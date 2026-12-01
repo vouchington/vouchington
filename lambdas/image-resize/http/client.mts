@@ -51,7 +51,10 @@ export async function fetchImageFromUrl(
         throw new HttpOperationError('URL not allowed: first-party media origin', 403)
       }
       // oxlint-disable-next-line no-await-in-loop -- each redirect hop is pinned and authorized before the next fetch.
-      response = await fetchWithPinnedDns(currentUrl, controller.signal, { maxRedirects: 0 })
+      response = await fetchWithPinnedDns(currentUrl, controller.signal, {
+        maxRedirects: 0,
+        maxResponseBytes: maxSizeBytes,
+      })
       if (!REDIRECT_STATUSES.has(response.status)) break
       if (hop === MAX_SOURCE_REDIRECTS) {
         response.body?.cancel().catch(() => {})
@@ -109,9 +112,23 @@ export async function fetchImageFromUrl(
       throw err
     }
 
+    if (isResponseSizeExceeded(err)) {
+      throw new HttpOperationError(`Image too large: exceeds maximum of ${maxSizeBytes} bytes`, 413)
+    }
+
     const message = err instanceof Error ? err.message : 'Unknown error'
     throw new HttpOperationError(`Failed to fetch image from URL: ${message}`, 500)
   }
+}
+
+// safeFetch's maxResponseBytes fails the body stream with this undici code.
+function isResponseSizeExceeded(err: unknown): boolean {
+  return (
+    err instanceof Error &&
+    err.cause instanceof Error &&
+    'code' in err.cause &&
+    err.cause.code === 'UND_ERR_RES_EXCEEDED_MAX_SIZE'
+  )
 }
 
 async function readBodyWithLimit(

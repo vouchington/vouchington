@@ -31,11 +31,11 @@
     "@services/users": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/domain-verification": "^0.0.0",
-    "@vouchington/http-transport": "^0.1.2",
+    "@vouchington/http-transport": "^0.2.1",
     "@vouchington/pagination": "^0.0.5",
     "http-assert": "^1.5.0",
     "sql-template-strings": "^2.2.2",
-    "ssrf-guard": "^1.0.0"
+    "ssrf-guard": "^2.0.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"

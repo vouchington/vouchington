@@ -30,10 +30,10 @@
     "@queues/crawl-embeds": "workspace:^",
     "@voucha/config": "workspace:^",
     "@vouchington/crawler-html": "^0.0.1",
-    "@vouchington/embeds": "^0.1.0",
+    "@vouchington/embeds": "^0.2.0",
     "http-errors": "^2.0.1",
     "sql-template-strings": "^2.2.2",
-    "ssrf-guard": "^1.0.0",
+    "ssrf-guard": "^2.0.0",
     "valkyries": "^0.15.0"
   },
   "devDependencies": {

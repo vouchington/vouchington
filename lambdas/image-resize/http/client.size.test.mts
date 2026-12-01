@@ -37,6 +37,34 @@ describe('fetchImageFromUrl size limits', () => {
     expect(response.cancel).toHaveBeenCalled()
   })
 
+  it("maps safeFetch's response size limit to 413", async () => {
+    const sizeError = new TypeError('terminated', {
+      cause: Object.assign(new Error('Response content exceeded max size'), {
+        code: 'UND_ERR_RES_EXCEEDED_MAX_SIZE',
+      }),
+    })
+    const response = {
+      ...chunkedImageResponse([]),
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.error(sizeError)
+        },
+      }),
+    }
+    mockFetchWithPinnedDns.mockResolvedValue(response as never)
+
+    const error = await fetchImageFromUrl('https://example.com/image.jpg', 30000, 10, {
+      fetchWithPinnedDns: mockFetchWithPinnedDns,
+    }).catch((err: unknown) => err)
+
+    expect(error).toBeInstanceOf(HttpOperationError)
+    expect((error as HttpOperationError).statusCode).toBe(413)
+    expect(mockFetchWithPinnedDns).toHaveBeenCalledWith(expect.any(URL), expect.any(AbortSignal), {
+      maxRedirects: 0,
+      maxResponseBytes: 10,
+    })
+  })
+
   it('rejects a response with no body', async () => {
     mockFetchWithPinnedDns.mockResolvedValue({
       ok: true,

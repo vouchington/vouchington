@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { readFile } from 'node:fs/promises'
 import { fetchImageFromUrl } from './client.mts'
 import { HttpOperationError } from '../errors.mts'
+import { MAX_INPUT_IMAGE_BYTES } from '../config.mts'
 
 const mockFetchWithPinnedDns = vi.fn<VitestLooseMock>()
 
@@ -69,7 +70,7 @@ describe('fetchImageFromUrl', () => {
     expect(mockFetchWithPinnedDns).toHaveBeenCalledWith(
       new URL('https://example.com/image.jpg'),
       expect.any(AbortSignal),
-      { maxRedirects: 0 },
+      { maxRedirects: 0, maxResponseBytes: MAX_INPUT_IMAGE_BYTES },
     )
   })
 
@@ -158,7 +159,7 @@ describe('fetchImageFromUrl', () => {
     expect(mockFetchWithPinnedDns).toHaveBeenCalledWith(
       new URL('https://example.com/image.jpg'),
       expect.any(AbortSignal),
-      { maxRedirects: 0 },
+      { maxRedirects: 0, maxResponseBytes: MAX_INPUT_IMAGE_BYTES },
     )
   })
 
