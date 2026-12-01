@@ -3,7 +3,7 @@
  * queued behind the other.
  */
 
-import type { TransactionQuery } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export async function getTransactionBackendPid(query: TransactionQuery): Promise<number> {
@@ -12,11 +12,15 @@ export async function getTransactionBackendPid(query: TransactionQuery): Promise
   return rows[0]!.pid
 }
 
-/** Resolves once the backend is queued on a lock, or rejects at the deadline. */
-export async function waitForBackendOnLock(query: TransactionQuery, pid: number): Promise<void> {
+/**
+ * Resolves once the backend is queued on a lock, or rejects at the deadline. Each poll runs on a
+ * pooled connection outside the open transactions: pg_stat_activity is snapshotted per
+ * transaction, so polling from inside one would keep returning the first read.
+ */
+export async function waitForBackendOnLock(pid: number): Promise<void> {
   const deadline = performance.now() + 2_000
   while (performance.now() < deadline) {
-    const { rows } = await query<{ waiting: boolean }>(sql`/* isBackendWaitingOnLock */
+    const { rows } = await write<{ waiting: boolean }>(sql`/* isBackendWaitingOnLock */
       SELECT EXISTS (
         SELECT 1 FROM pg_stat_activity WHERE pid = ${pid} AND wait_event_type = 'Lock'
       ) AS waiting`)

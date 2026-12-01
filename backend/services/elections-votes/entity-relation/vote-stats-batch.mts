@@ -160,7 +160,7 @@ async function refreshChunk(
   query.append(sql` relation JOIN stats ON stats.id = relation.id
       ORDER BY relation.id
       -- no-mistakes: deadlock-safe -- rows lock in ascending relation.id order; the statement text is assembled from an allowlisted table name and a shared RETURNING constant, so the checker cannot parse it.
-      FOR UPDATE
+      FOR UPDATE OF relation
     ), updated AS (UPDATE `)
   query.append(table)
   query.append(sql` relation SET

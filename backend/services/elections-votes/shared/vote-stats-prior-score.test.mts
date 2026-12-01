@@ -38,7 +38,7 @@ describe('vote stats prior score', () => {
     )
     // Wait until the second writer is queued behind the first writer's uncommitted row version.
     try {
-      await waitForBackendOnLock(first, secondPid)
+      await waitForBackendOnLock(secondPid)
     } catch (err) {
       // Release the row so the queued write finishes before the scope disposes `second`.
       await first.rollback()
