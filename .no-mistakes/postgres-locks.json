@@ -62,11 +62,6 @@
       "category": "for-update"
     },
     {
-      "key": "0f516e86b8963ed820c64952af8cb3f8#1",
-      "file": "backend/services/media-delivery-safety/delivery-lock.mts",
-      "category": "for-update"
-    },
-    {
       "key": "123b252169cc03a2c37fd21cbebf8e81#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-reconciliation.mts",
       "category": "for-update"
@@ -352,11 +347,6 @@
       "category": "for-update"
     },
     {
-      "key": "78d036639f853eb0e096ed7cf72b3456#1",
-      "file": "backend/services/media-delivery-safety/delivery-lock.mts",
-      "category": "advisory-lock"
-    },
-    {
       "key": "7cfffb99ba168f02f0193774b6027a06#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
@@ -570,6 +560,11 @@
       "key": "d26d50aa248f303e9a2a0c220a27736d#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "d2e5a1ff9e51920d11d8331eaeb10584#1",
+      "file": "backend/services/media-delivery-safety/delivery-lock.mts",
+      "category": "for-update"
     },
     {
       "key": "d3ab05cf990cb3078b0d4e6409afec54#1",

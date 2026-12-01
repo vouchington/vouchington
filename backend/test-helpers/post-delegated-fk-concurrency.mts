@@ -1,8 +1,4 @@
 import { onTestFinished } from 'vitest'
-import { lockImageDeliveryMutation } from '../services/media-delivery-safety/delivery-lock.mts'
-import sql from 'sql-template-strings'
-import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
-import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { lockDelegatedPostThread } from '../services/posts/delegated-write-locks.mts'
 
@@ -28,36 +24,4 @@ export async function withHeldDelegatedThreadFenceForTest<Result>(
   } finally {
     await releaseAndDrain()
   }
-}
-
-/** Reproduce delete's media→publication order while a delegated reply waits on shared media. */
-export async function withConcurrentMediaThenPublicationFenceForTest<Result>(
-  postId: string,
-  imageId: string,
-  operation: () => Promise<Result>,
-): Promise<Result> {
-  await using query = await beginTransaction()
-  await lockImageDeliveryMutation(query, { postIds: [postId], imageIds: [imageId] })
-  const { rows: placements } = await query<{ placement_id: string }>(sql`
-    /* withConcurrentMediaThenPublicationFenceForTest:placement */
-    SELECT placement_id FROM image_placements WHERE post_id = ${postId} AND image_id = ${imageId}
-  `)
-  if (placements.length !== 1 || !placements[0])
-    throw new Error('Media-delivery fixture did not resolve one held placement')
-  const processId = await getTestPostgresBackendProcessId(query)
-  return await withTestOwnedPostgresWait(
-    {
-      holderProcessId: processId,
-      pool: 'write',
-      lock: { kind: 'advisory', key: `image-placement:${placements[0].placement_id}` },
-      queryMarker: 'lockImageDeliveryMutation:advisory',
-      releaseHolder: () => query[Symbol.asyncDispose](),
-    },
-    async waitForLock => {
-      const pending = operation()
-      await waitForLock(pending)
-      await query.rollback()
-      return pending
-    },
-  )
 }

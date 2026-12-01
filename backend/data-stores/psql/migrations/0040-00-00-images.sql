@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS images (
   -- upload lifecycle tracking
   s3_key TEXT NOT NULL,
   upload_started_at TIMESTAMPTZ,
+  upload_promoted_at TIMESTAMPTZ,
   upload_completed_at TIMESTAMPTZ,
   upload_failed_at TIMESTAMPTZ,
   upload_error TEXT,
@@ -121,8 +122,9 @@ COMMENT ON COLUMN images.data IS 'Raw sharp (image processing library) metadata 
 COMMENT ON COLUMN images.sha_256 IS 'SHA-256 hash of the original image file bytes. NULL until completion freezes and hashes the staged upload.';
 COMMENT ON COLUMN images.upload_staged_at IS 'When the private browser upload staging source was created.';
 COMMENT ON COLUMN images.upload_source_deleted_at IS 'Durable evidence that the browser-writable source object was deleted. NULL keeps the source eligible for bounded reconciliation.';
-COMMENT ON COLUMN images.s3_key IS 'S3 object key where the image is stored.';
+COMMENT ON COLUMN images.s3_key IS 'Immutable S3 object key in the images bucket (images.id for staged uploads; never reused across rows).';
 COMMENT ON COLUMN images.upload_started_at IS 'When upload processing began (S3 object received and hash calculation started). NULL = pending.';
+COMMENT ON COLUMN images.upload_promoted_at IS 'When the verified frozen upload was promoted to its immutable final S3 key (images.id). NULL until promoted.';
 COMMENT ON COLUMN images.upload_completed_at IS 'When upload processing finished successfully. NULL until complete.';
 COMMENT ON COLUMN images.upload_failed_at IS 'When upload processing failed terminally. NULL until failed.';
 COMMENT ON COLUMN images.upload_error IS 'Error message if upload processing failed.';
@@ -149,21 +151,21 @@ CREATE INDEX IF NOT EXISTS idx_images__staged_source_cleanup
     AND (deleted_at IS NOT NULL OR upload_failed_at IS NOT NULL
       OR upload_completed_at IS NOT NULL
       OR (upload_started_at IS NOT NULL AND sha_256 IS NOT NULL
-        AND s3_key = encode(sha_256, 'hex')));
+        AND upload_promoted_at IS NOT NULL));
 
 CREATE INDEX IF NOT EXISTS idx_images__recoverable_uploads
   ON images (upload_staged_at, id)
   WHERE upload_staged_at IS NOT NULL AND deleted_at IS NULL
     AND upload_started_at IS NOT NULL AND upload_completed_at IS NULL
     AND upload_failed_at IS NULL AND sha_256 IS NOT NULL
-    AND s3_key = encode(sha_256, 'hex');
+    AND upload_promoted_at IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_images__abandoned_uploads
   ON images (upload_staged_at, id)
   WHERE upload_staged_at IS NOT NULL AND deleted_at IS NULL
     AND upload_completed_at IS NULL AND upload_failed_at IS NULL
     AND NOT (upload_started_at IS NOT NULL AND sha_256 IS NOT NULL
-      AND s3_key = encode(sha_256, 'hex'));
+      AND upload_promoted_at IS NOT NULL);
 COMMENT ON COLUMN images.deletion_post_cursor IS 'Opaque post-id keyset position committed atomically with image deletion post resets; never joined.';
 COMMENT ON COLUMN images.deletion_posts_completed_at IS 'All image deletion post pages and their post-updated admissions completed; storage may now be deleted.';
 CREATE INDEX IF NOT EXISTS idx_images__unfinished_deletion ON images (id)

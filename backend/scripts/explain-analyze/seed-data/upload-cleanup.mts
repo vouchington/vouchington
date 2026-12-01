@@ -57,11 +57,12 @@ export async function seedUploadCleanup(): Promise<void> {
     await transaction(
       `/* seedUploadCleanup:images */
       INSERT INTO images (id, created_by_id, data, s3_key, sha_256,
-        upload_staged_at, upload_started_at, upload_completed_at)
+        upload_staged_at, upload_started_at, upload_promoted_at, upload_completed_at)
       SELECT id, $4::uuid, '{}'::jsonb,
-        CASE WHEN state = 'pending' THEN id::text ELSE repeat(replace(id::text, '-', ''), 2) END,
+        id::text,
         CASE WHEN state = 'pending' THEN NULL ELSE decode(repeat(replace(id::text, '-', ''), 2), 'hex') END,
         staged_at,
+        CASE WHEN state = 'pending' THEN NULL ELSE staged_at END,
         CASE WHEN state = 'pending' THEN NULL ELSE staged_at END,
         CASE WHEN state = 'completed' THEN staged_at ELSE NULL END
       FROM unnest($1::uuid[], $2::timestamptz[], $3::text[]) seed(id, staged_at, state)

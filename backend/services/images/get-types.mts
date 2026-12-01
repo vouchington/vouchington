@@ -20,6 +20,7 @@ export type ImageLookupRow = {
 
 export type ImageUploadState = {
   upload_started_at: Date | null
+  upload_promoted_at: Date | null
   upload_completed_at: Date | null
   upload_failed_at: Date | null
   upload_error: string | null

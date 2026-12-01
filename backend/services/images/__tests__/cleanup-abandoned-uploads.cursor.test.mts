@@ -45,7 +45,8 @@ describe('abandoned upload cursor windows', () => {
     expect(recoveryBefore.deleted_at).toBeNull()
     expect(recoveryBefore.upload_completed_at).toBeNull()
     expect(recoveryBefore.upload_failed_at).toBeNull()
-    expect(recoveryBefore.sha_256?.toString('hex')).toBe(recoveryBefore.s3_key)
+    expect(recoveryBefore.s3_key).toBe(recovery)
+    expect(recoveryBefore.upload_promoted_at).toBeInstanceOf(Date)
     expect(recoveryBefore.upload_started_at).toBeInstanceOf(Date)
     expect(pendingBefore.deleted_at).toBeNull()
     expect(pendingBefore.upload_completed_at).toBeNull()
@@ -180,7 +181,8 @@ describe('abandoned upload cursor windows', () => {
       await expect(getImageById(imageId, true)).resolves.toMatchObject({
         deleted_at: null,
         sha_256: sha256,
-        s3_key: sha256.toString('hex'),
+        s3_key: imageId,
+        upload_promoted_at: expect.any(Date),
       })
       await expect(storage.deleted()).resolves.toEqual([])
     } finally {

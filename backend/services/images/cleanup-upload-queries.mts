@@ -18,16 +18,16 @@ export function uploadCleanupPredicate(phase: UploadCleanupPhase) {
       AND (deleted_at IS NOT NULL OR upload_failed_at IS NOT NULL
         OR upload_completed_at IS NOT NULL
         OR (upload_started_at IS NOT NULL AND sha_256 IS NOT NULL
-          AND s3_key = encode(sha_256, 'hex')))`
+          AND upload_promoted_at IS NOT NULL))`
   if (phase === 'recovery')
     return sql`upload_staged_at IS NOT NULL AND deleted_at IS NULL
       AND upload_started_at IS NOT NULL AND upload_completed_at IS NULL
       AND upload_failed_at IS NULL AND sha_256 IS NOT NULL
-      AND s3_key = encode(sha_256, 'hex')`
+      AND upload_promoted_at IS NOT NULL`
   return sql`upload_staged_at IS NOT NULL AND deleted_at IS NULL
     AND upload_completed_at IS NULL AND upload_failed_at IS NULL
     AND NOT (upload_started_at IS NOT NULL AND sha_256 IS NOT NULL
-      AND s3_key = encode(sha_256, 'hex'))`
+      AND upload_promoted_at IS NOT NULL)`
 }
 
 export async function captureUploadCleanupUpper(

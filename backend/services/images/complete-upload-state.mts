@@ -14,12 +14,19 @@ export type ImageUploadRecord = Pick<
   | 'sha_256'
   | 'upload_staged_at'
   | 'upload_started_at'
+  | 'upload_promoted_at'
   | 'upload_completed_at'
   | 'upload_failed_at'
 >
 type ImageCompletionRecord = Pick<
   ImageRow,
-  'id' | 's3_key' | 'sha_256' | 'upload_started_at' | 'upload_completed_at' | 'upload_failed_at'
+  | 'id'
+  | 's3_key'
+  | 'sha_256'
+  | 'upload_started_at'
+  | 'upload_promoted_at'
+  | 'upload_completed_at'
+  | 'upload_failed_at'
 >
 export async function claimImageUpload(
   userId: string,
@@ -30,7 +37,7 @@ export async function claimImageUpload(
   const { rows } = await transaction<ImageUploadRecord>(
     `/* claimImageUpload:read */
     SELECT id, created_by_id, deleted_at, s3_key, sha_256, upload_staged_at,
-      upload_started_at, upload_completed_at, upload_failed_at
+      upload_started_at, upload_promoted_at, upload_completed_at, upload_failed_at
     FROM images
     WHERE id = $1
   `,
@@ -63,7 +70,7 @@ export async function claimImageUpload(
       AND upload_failed_at IS NULL
       AND EXISTS (SELECT 1 FROM users WHERE users.id = $2 AND users.deleted_at IS NULL)
     RETURNING id, created_by_id, deleted_at, s3_key, sha_256, upload_staged_at,
-      upload_started_at, upload_completed_at, upload_failed_at
+      upload_started_at, upload_promoted_at, upload_completed_at, upload_failed_at
   `,
     [imageId, userId],
   )
@@ -89,12 +96,13 @@ export async function persistPromotedImageKey(
   const { rows: updatedRows } = await transaction<ImageCompletionRecord>(
     `/* persistPromotedImageKey:update */
     UPDATE images
-    SET s3_key = $1
+    SET s3_key = $1,
+        upload_promoted_at = CURRENT_TIMESTAMP
     WHERE id = $2 AND created_by_id = $3
       AND deleted_at IS NULL AND upload_started_at IS NOT NULL
       AND upload_completed_at IS NULL AND upload_failed_at IS NULL AND sha_256 = $4
       AND EXISTS (SELECT 1 FROM users WHERE users.id = $3 AND users.deleted_at IS NULL)
-    RETURNING id, s3_key, sha_256, upload_started_at, upload_completed_at, upload_failed_at
+    RETURNING id, s3_key, sha_256, upload_started_at, upload_promoted_at, upload_completed_at, upload_failed_at
   `,
     [s3Key, imageId, creatorId, sha256],
   )

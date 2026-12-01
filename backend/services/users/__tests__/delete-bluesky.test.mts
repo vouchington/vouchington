@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createTestExpiryWindow,
   createTestUser,
+  getTestPostgresBackendProcessId,
   softDeleteUser,
   suspendTestUser,
 } from '@voucha/test-helpers'
@@ -9,7 +10,6 @@ import {
   countTestBlueskyFollowReceiptsForUser,
   getTestBlueskyCompletionProofVerifier,
   getTestBlueskyLinkAuthorizationRow,
-  acquireTestUserAdvisoryLock,
   getTestBlueskyLinkedAccountRow,
   insertTestBlueskyFollowReceipt,
   insertTestBlueskyLinkedAccount,
@@ -17,6 +17,11 @@ import {
   testBlueskyLinkCompletionExists,
   setTestBlueskyLinkCompletionExpiresAt,
 } from '@voucha/test-helpers/entities/bluesky-linked-accounts'
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import {
+  createTestPostgresMultiWait,
+  type TestPostgresMultiWaitAction,
+} from '@voucha/test-helpers/postgres-multi-client-lock-observer'
 import { createNativeBlueskyLinkCompletion } from '@voucha/test-helpers/bluesky-native-completion-fixtures'
 import { createTestAccountChangeActor } from '@voucha/test-helpers/account-change'
 import { finalizeNativeBlueskyAccountLink } from '@services/bluesky-accounts'
@@ -250,17 +255,39 @@ describe('deleteUser Bluesky cleanup', () => {
       did: pending.bluesky_did,
     })
     await setTestBlueskyLinkCompletionExpiresAt(flowId, window.firstEligibleDate)
-    const heldLock = await acquireTestUserAdvisoryLock(user.id)
-    const cleanup = cleanupExpiredBlueskyLinkCompletions({
-      batchSize: 1,
-      maxBatches: window.maxBatches,
-      lowerBoundDate: window.lowerBoundDate,
-      now: window.now,
-    })
-    const deletion = deleteUser(user, user)
-
-    heldLock.release()
-    const [, , attempt] = await Promise.all([heldLock.completed, cleanup, deletion])
+    await using waits = await createTestPostgresMultiWait()
+    let deletionWait:
+      | TestPostgresMultiWaitAction<Awaited<ReturnType<typeof deleteUser>>>
+      | undefined
+    const restore = afterPostgresTransactionQueryForTest(
+      '/* lockUsersForShare */',
+      values => values.some(value => Array.isArray(value) && value.includes(user.id)),
+      async transaction => {
+        deletionWait = await waits.start(
+          {
+            pool: 'write',
+            holderProcessId: await getTestPostgresBackendProcessId(transaction),
+            lock: { kind: 'transaction' },
+            queryMarker: 'deleteUser:lockUserRow',
+            releaseHolder: async () => {},
+          },
+          () => deleteUser(user, user),
+        )
+        await deletionWait.waitForLock()
+      },
+    )
+    try {
+      await cleanupExpiredBlueskyLinkCompletions({
+        batchSize: 1,
+        maxBatches: window.maxBatches,
+        lowerBoundDate: window.lowerBoundDate,
+        now: window.now,
+      })
+    } finally {
+      restore()
+    }
+    if (!deletionWait) throw new Error('Expired completion cleanup did not acquire the user lock')
+    const attempt = await deletionWait.operation
     await drainUserDeletionForTest(attempt)
 
     expect(await getPrivateUserByAny(user.id)).toBeNull()

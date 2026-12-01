@@ -55,7 +55,7 @@ describe('completeImageUpload - success path', () => {
   })
 
   it('keeps deletion evidence null when staging-source deletion fails after promotion', async () => {
-    const { imageId, bytes, digest } = await stageUpload(user, 'source deletion retry')
+    const { imageId, bytes } = await stageUpload(user, 'source deletion retry')
     // Promotion has finished when its key persists; the staging source delete then meets a
     // missing bucket.
     onTestFinished(
@@ -67,39 +67,35 @@ describe('completeImageUpload - success path', () => {
     await expect(completeImageUpload(user, imageId)).resolves.toMatchObject({ id: imageId })
 
     const image = await getImageById(imageId)
-    expect(image?.s3_key).toBe(digest.toString('hex'))
+    expect(image?.s3_key).toBe(imageId)
+    expect(image?.upload_promoted_at).toBeInstanceOf(Date)
     expect(image?.upload_source_deleted_at).toBeNull()
-    await expect(readS3ObjectBytes(S3Buckets.images, digest.toString('hex'))).resolves.toEqual(
-      bytes,
-    )
+    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
   })
 
   it('returns the promoted image when metadata enqueueing fails', async () => {
-    const { imageId, digest } = await stageUpload(user, 'metadata enqueue')
+    const { imageId } = await stageUpload(user, 'metadata enqueue')
     vi.spyOn(imageUploadsQueue, 'addBulk').mockRejectedValueOnce(new Error('queue unavailable'))
 
     const result = await completeImageUpload(user, imageId)
 
-    expect(result.s3_key).toBe(digest.toString('hex'))
-    expect((await getImageById(imageId))?.s3_key).toBe(result.s3_key)
+    expect(result.s3_key).toBe(imageId)
+    expect((await getImageById(imageId))?.s3_key).toBe(imageId)
   })
 
   it('promotes the frozen body rather than a later staging mutation', async () => {
-    const { imageId, bytes, digest } = await stageUpload(user, 'original', 'image/png')
+    const { imageId, bytes } = await stageUpload(user, 'original', 'image/png')
     afterDigestClaim(imageId, async () => {
       await putS3Object({ Bucket: S3Buckets.imageUploads, Key: imageId, Body: 'mutated staging' })
     })
 
     await completeImageUpload(user, imageId)
 
-    await expect(readS3ObjectBytes(S3Buckets.images, digest.toString('hex'))).resolves.toEqual(
-      bytes,
-    )
     await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
   })
 
   it('does not resurrect an image deleted while immutable promotion is in flight', async () => {
-    const { imageId, digest } = await stageUpload(user, 'delete race')
+    const { imageId } = await stageUpload(user, 'delete race')
     afterDigestClaim(imageId, async () => {
       await deleteImageById(imageId)
     })
@@ -107,9 +103,7 @@ describe('completeImageUpload - success path', () => {
     await expect(completeImageUpload(user, imageId)).rejects.toMatchObject({ status: 409 })
 
     expect(await getImageById(imageId)).toBeNull()
-    // The promotion created both final objects after the deletion; the rejected promotion removed
-    // them again.
-    await expect(s3ObjectExists(S3Buckets.images, digest.toString('hex'))).resolves.toBe(false)
+    // The promotion created the final object after the deletion; the rejected promotion removed it.
     await expect(s3ObjectExists(S3Buckets.images, imageId)).resolves.toBe(false)
   })
 
@@ -123,13 +117,11 @@ describe('completeImageUpload - success path', () => {
     expect(result.id).toBe(imageId)
     expect(deriveUploadStatus(result)).toBe('processing')
     expect(result.sha_256).toEqual(digest)
-    expect(result.s3_key).toBe(digest.toString('hex'))
+    expect(result.s3_key).toBe(imageId)
 
-    // The staged bytes moved to the digest object and the image-ID delivery alias.
-    await expect(readS3ObjectBytes(S3Buckets.images, digest.toString('hex'))).resolves.toEqual(
-      bytes,
-    )
+    // The staged bytes moved to the immutable per-image final object and never wrote a shared digest key.
     await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
+    await expect(s3ObjectExists(S3Buckets.images, digest.toString('hex'))).resolves.toBe(false)
     await expect(s3ObjectExists(S3Buckets.imageUploads, imageId)).resolves.toBe(false)
 
     // Verify metadata extraction was enqueued for the worker using the production options. There

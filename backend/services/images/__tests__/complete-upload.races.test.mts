@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { S3Buckets } from '@modules/aws'
 import {
   createTestUser,
@@ -20,7 +20,6 @@ import { claimImageUpload } from '../complete-upload-state.mts'
 import * as imageReads from '../get.mts'
 import { getImageById } from '../get.mts'
 import { deriveUploadStatus } from '../get-upload-state.mts'
-import * as storageLifecycleLock from '../storage-lifecycle-lock.mts'
 import * as uploadStorage from '../s3-upload-lifecycle.mts'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { imageUploadsQueue } from '@queues/image-uploads/queues'
@@ -112,71 +111,6 @@ describe('completeImageUpload - duplicate recovery and races', () => {
     await expect(s3ObjectExists(S3Buckets.imageUploads, failedImageId)).resolves.toBe(true)
     const retry = await getImageById(retryImageId)
     expect(retry && deriveUploadStatus(retry)).toBe('failed')
-  })
-
-  it('waits for failed-image storage cleanup before replacing its digest owner', async () => {
-    const bytes = Buffer.from(`failed lifecycle race ${randomBytes(16).toString('hex')}`)
-    const failedImageId = await insertFailedOwner(
-      user.id,
-      createHash('sha256').update(bytes).digest(),
-    )
-    const { image_id: retryImageId } = await createImageUploadUrl(user, {
-      contentType: 'image/jpeg',
-      contentLength: 1024,
-    })
-    await stageSource(retryImageId, bytes)
-
-    let releaseLock!: () => void
-    let lockAcquired!: () => void
-    const lockReleased = new Promise<void>(resolve => {
-      releaseLock = resolve
-    })
-    const acquired = new Promise<void>(resolve => {
-      lockAcquired = resolve
-    })
-    const lockHolder = storageLifecycleLock.withImageStorageLifecycleLock(
-      failedImageId,
-      async () => {
-        lockAcquired()
-        await lockReleased
-      },
-    )
-    await acquired
-    // A failed assertion below must not leave the advisory lock held for later tests.
-    onTestFinished(async () => {
-      releaseLock()
-      await lockHolder
-    })
-
-    const replacementEnteredLock = Promise.withResolvers<void>()
-    const lock = storageLifecycleLock.withImageStorageLifecycleLock
-    vi.spyOn(storageLifecycleLock, 'withImageStorageLifecycleLock').mockImplementation(
-      (...args) => {
-        replacementEnteredLock.resolve()
-        return lock(...args)
-      },
-    )
-    let hashLookupCompleted!: () => void
-    const hashLookup = new Promise<void>(resolve => {
-      hashLookupCompleted = resolve
-    })
-    const realGetImageByHash = imageReads.getImageByHash
-    vi.spyOn(imageReads, 'getImageByHash').mockImplementation(async (...args) => {
-      const image = await realGetImageByHash(...args)
-      hashLookupCompleted()
-      return image
-    })
-    const completion = completeImageUpload(user, retryImageId)
-    void completion.catch(() => {})
-    await hashLookup
-    await replacementEnteredLock.promise
-
-    await expect(s3ObjectExists(S3Buckets.imageUploads, failedImageId)).resolves.toBe(true)
-
-    releaseLock()
-    await lockHolder
-    await expect(completion).resolves.toMatchObject({ id: retryImageId })
-    await expect(s3ObjectExists(S3Buckets.imageUploads, failedImageId)).resolves.toBe(false)
   })
 
   it('marks a claimed upload as failed when its staged source is missing', async () => {
@@ -275,7 +209,6 @@ describe('completeImageUpload - duplicate recovery and races', () => {
     }
     await expect(getImageById(firstLoserId)).resolves.toBeNull()
     await expect(s3ObjectExists(S3Buckets.imageUploads, firstLoserId)).resolves.toBe(false)
-    await expect(readS3ObjectBytes(S3Buckets.images, hash.toString('hex'))).resolves.toEqual(bytes)
     await expect(readS3ObjectBytes(S3Buckets.images, winnerId)).resolves.toEqual(bytes)
   })
 

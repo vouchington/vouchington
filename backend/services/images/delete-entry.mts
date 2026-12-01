@@ -1,8 +1,8 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
+import onError from '@modules/on-error'
 import { isUUID } from '@modules/utils'
-import { withImageStorageLifecycleLock } from './storage-lifecycle-lock.mts'
-import { deleteImageByIdWhileStorageLocked } from './delete-while-storage-locked.mts'
-import type { ImageDeletionOptions } from './delete-page.mts'
+import { repairFailedImageDeliveryMutation } from '@services/media-delivery-safety'
+import { processImageDeletionPage, type ImageDeletionOptions } from './delete-page.mts'
 
 export async function deleteImageById(
   imageId: string | Buffer,
@@ -23,7 +23,42 @@ export async function deleteImageById(
   )
   const image = rows[0]
   if (!image) return
-  return withImageStorageLifecycleLock(image.id, () =>
-    deleteImageByIdWhileStorageLocked(image.id, options),
+  const fenced = await fenceDeletedImage(image.id, options).catch(async (err: unknown) => {
+    await repairFailedImageDeliveryMutation({ imageIds: [image.id] }).catch(onError)
+    throw err
+  })
+  if (fenced) await processImageDeletionPage(image.id, options)
+}
+
+async function fenceDeletedImage(imageId: string, options: ImageDeletionOptions): Promise<boolean> {
+  await using transaction = await (options.beginTransaction ?? beginTransaction)()
+  const result = await transaction(
+    `/* deleteImageById:fence */
+    UPDATE images
+    SET deleted_at = CURRENT_TIMESTAMP
+    WHERE id = $1
+      AND deleted_at IS NULL
+      AND (quarantine_pending_at IS NULL OR quarantined_at IS NOT NULL)`,
+    [imageId],
   )
+  if (result.rowCount === 1) {
+    await transaction.commit()
+    return true
+  }
+  const { rows } = await transaction<{
+    deleted_at: Date | null
+    quarantine_pending_at: Date | null
+    quarantined_at: Date | null
+  }>(
+    `/* deleteImageById:fenceCheck */
+    SELECT deleted_at, quarantine_pending_at, quarantined_at
+    FROM images WHERE id = $1`,
+    [imageId],
+  )
+  await transaction.commit()
+  const current = rows[0]
+  if (!current) return false
+  // Keep the row eligible for quarantine-copy reconciliation if admission won the lookup race.
+  if (current.quarantine_pending_at && !current.quarantined_at) return false
+  return current.deleted_at !== null
 }

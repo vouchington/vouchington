@@ -3,15 +3,16 @@ import { deleteImageRenders } from './s3.mts'
 import { markImageUploadSourceDeleted } from './complete-upload-state.mts'
 import { deleteKnownImageStorageFromS3 } from './s3-upload-lifecycle.mts'
 
-type LockedStorageImage = {
+type DeletedStorageImage = {
   id: string
   s3_key: string
   sha_256: Buffer | null
   upload_staged_at: Date | null
+  upload_promoted_at?: Date | null
   quarantined_at?: Date | null
 }
 
-export async function cleanupDeletedImageStorage(image: LockedStorageImage): Promise<void> {
+export async function cleanupDeletedImageStorage(image: DeletedStorageImage): Promise<void> {
   try {
     await deleteKnownImageStorageFromS3(image)
     await markImageUploadSourceDeleted(image.id)

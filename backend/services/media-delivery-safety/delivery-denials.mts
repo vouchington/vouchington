@@ -6,7 +6,7 @@ import { prepublishImagePlacementDenialBatch } from './delivery-registry-publish
 
 export async function prepublishImagePlacementDenials(
   input: { postId?: string; imageId?: string; retainImageIds?: string[] },
-  options: { query?: TransactionQuery; imageOnly?: true } = {},
+  options: { query?: TransactionQuery } = {},
 ): Promise<void> {
   if (!options.query) {
     await using transaction = await beginTransaction()
@@ -18,7 +18,6 @@ export async function prepublishImagePlacementDenials(
   await lockImageDeliveryMutation(query, {
     postIds: input.postId ? [input.postId] : [],
     imageIds: input.imageId ? [input.imageId] : [],
-    placementOnly: options.imageOnly,
   })
   // lock-reason: prevents: publishing a denial for a stale placement revision; writer: placement mutation and edge publication.
   const { rows } = await query<{ placement_id: string; revision: number; image_id: string }>(sql`
@@ -48,7 +47,7 @@ export async function prepublishImagePlacementDenials(
 /** Denies every externally routable form before the owner's safety mutation. */
 export async function prepublishImageDeliveryDenials(
   imageId: string,
-  options: { query?: TransactionQuery; imageOnly?: true } = {},
+  options: { query?: TransactionQuery } = {},
 ): Promise<void> {
   if (!options.query) {
     await using transaction = await beginTransaction()

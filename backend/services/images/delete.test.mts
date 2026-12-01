@@ -201,7 +201,6 @@ describe('paged image deletion', () => {
         })
       }
       expect(transactions.statements[0]!.join('\n')).not.toMatch(/FROM posts\b|UPDATE posts\b/i)
-      expect(transactions.postScopeKeys[0]).toEqual([])
       await expect(getImageByAny(paged.imageId)).resolves.toBeNull()
       await expect(Promise.all(paged.postIds.map(countPostImageRevisions))).resolves.toEqual([
         1, 0, 0,

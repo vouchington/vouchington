@@ -14,7 +14,6 @@ export async function stageCurrentDeliveryRecords(
   // ast-grep-ignore: no-three-sequential-awaits -- Placement fences must be held before the authority read, which must precede staging, so the steps are dependent.
   await lockImageDeliveryMutation(transaction, {
     placementIds: records.map(record => record.placement_id),
-    placementOnly: true,
   })
   const allowed = await imageDeliveryAuthorizations(transaction, records)
   await stageImagePlacementDeliveryRecords(

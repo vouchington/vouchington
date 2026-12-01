@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest'
-import { randomBytes, createHash } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { S3Buckets } from '@modules/aws'
 import { putS3Object, readS3ObjectBytes } from '@voucha/test-helpers/aws-emulator-s3'
 import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgres-pool-query-failure'
@@ -78,7 +78,6 @@ describe('completeImageUpload', () => {
   it('preserves the promotion rejection when reading terminal state for cleanup fails', async () => {
     const imageId = await insertPendingTestImage(user.id)
     const bytes = randomBytes(64)
-    const digest = createHash('sha256').update(bytes).digest('hex')
     await putS3Object({
       Bucket: S3Buckets.imageUploads,
       Key: imageId,
@@ -114,10 +113,7 @@ describe('completeImageUpload', () => {
       upload_failed_at: expect.any(Date),
       upload_error: 'Owned terminal failure during promotion',
     })
-    // Cleanup could not read the terminal state, so both promoted objects stay as written.
-    const promoted = await Promise.all(
-      [digest, imageId].map(key => readS3ObjectBytes(S3Buckets.images, key)),
-    )
-    expect(promoted.every(body => body?.equals(bytes))).toBe(true)
+    // Cleanup could not read the terminal state, so the promoted object stays as written.
+    await expect(readS3ObjectBytes(S3Buckets.images, imageId)).resolves.toEqual(bytes)
   })
 })

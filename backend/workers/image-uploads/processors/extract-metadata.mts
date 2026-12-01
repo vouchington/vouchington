@@ -44,8 +44,7 @@ export async function processExtractImageMetadata(imageId: string): Promise<void
       new Error(`Cannot extract metadata for image ${imageId} in upload_status=${uploadStatus}`),
     )
   }
-  const canonicalS3Key = image.sha_256?.toString('hex')
-  if (!canonicalS3Key || image.s3_key !== canonicalS3Key) {
+  if (!image.sha_256 || !image.upload_promoted_at || image.s3_key !== image.id) {
     const error = new Error(`Image ${imageId} does not have an immutable final S3 key`)
     await failImageMetadata(imageId, error.message)
     unrecoverable(error)
@@ -53,7 +52,7 @@ export async function processExtractImageMetadata(imageId: string): Promise<void
 
   try {
     // ast-grep-ignore: no-three-sequential-awaits -- the S3 body supplies the temporary file; its extracted metadata supplies the finalized image transition
-    const body = await readS3Body(canonicalS3Key)
+    const body = await readS3Body(image.s3_key)
     const metadata = await withTemporaryMediaFile(
       body,
       async filename => {

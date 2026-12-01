@@ -25,7 +25,6 @@ export async function reconcileUnauthorizedMediaDeliveryRecord(recordId: string)
   // the actual registry write proves current authority, and later allows get a newer generation.
   await lockImageDeliveryMutation(query, {
     placementIds: [record.placement_id],
-    placementOnly: true,
   })
   const statement = sql`/* reconcileUnauthorizedMediaDeliveryRecord:deny */
     UPDATE media_delivery_registry_records authority

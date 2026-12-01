@@ -12,7 +12,6 @@ export async function testImageSurfaceDeliveryIsAuthorized(input: {
   await using transaction = await beginTransaction()
   await lockImageDeliveryMutation(transaction, {
     placementIds: [input.placement_id],
-    placementOnly: true,
   })
   const allowed = await imageDeliveryIsAuthorized(transaction, input)
   return allowed

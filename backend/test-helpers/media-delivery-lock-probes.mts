@@ -13,9 +13,3 @@ export async function isTestMediaPlacementRowLocked(placementId: string): Promis
     throw err
   }
 }
-
-export async function isTestMediaDeliveryKeyLocked(key: string): Promise<boolean> {
-  const { rows } = await write<{ acquired: boolean }>(sql`/* isTestMediaDeliveryKeyLocked */
-    SELECT pg_try_advisory_xact_lock(hashtextextended(${key}, 0)) AS acquired`)
-  return !rows[0]?.acquired
-}

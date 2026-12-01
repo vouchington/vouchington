@@ -108,9 +108,10 @@ export async function markImageComplete(imageId: string) {
     `/* markImageComplete */
     UPDATE images
     SET upload_started_at = NOW(),
+        upload_promoted_at = NOW(),
         upload_completed_at = NOW(),
         sha_256 = decode(replace($1::text, '-', '') || replace($1::text, '-', ''), 'hex'),
-        s3_key = replace($1::text, '-', '') || replace($1::text, '-', '')
+        s3_key = $1::text
     WHERE id = $1
   `,
     [imageId],
@@ -126,13 +127,14 @@ export async function backdateImageUploadStagedAt(
   const timestamps =
     uploadStatus === 'complete'
       ? sql`upload_started_at = NOW(),
+          upload_promoted_at = NOW(),
           upload_completed_at = NOW(),
           upload_failed_at = NULL,
           sha_256 = decode(replace(${imageId}::text, '-', '') || replace(${imageId}::text, '-', ''), 'hex'),
-          s3_key = replace(${imageId}::text, '-', '') || replace(${imageId}::text, '-', '')`
+          s3_key = ${imageId}::text`
       : uploadStatus === 'processing'
-        ? sql`upload_started_at = NOW(), upload_completed_at = NULL, upload_failed_at = NULL`
-        : sql`upload_started_at = NULL, upload_completed_at = NULL, upload_failed_at = NULL`
+        ? sql`upload_started_at = NOW(), upload_promoted_at = NULL, upload_completed_at = NULL, upload_failed_at = NULL`
+        : sql`upload_started_at = NULL, upload_promoted_at = NULL, upload_completed_at = NULL, upload_failed_at = NULL`
   await using query = await beginTransaction()
   await query(
     allowUnannotatedQuery(
@@ -149,8 +151,8 @@ export async function backdateImageUploadStagedAt(
 
 export async function setImageHashAndProcessing(imageId: string, sha256: Buffer): Promise<void> {
   await write(
-    `/* setImageHashAndProcessing */ UPDATE images SET sha_256 = $1, s3_key = $2, upload_started_at = NOW() WHERE id = $3`,
-    [sha256, sha256.toString('hex'), imageId],
+    `/* setImageHashAndProcessing */ UPDATE images SET sha_256 = $1, s3_key = $2, upload_started_at = NOW(), upload_promoted_at = NOW() WHERE id = $2`,
+    [sha256, imageId],
   )
 }
 
@@ -162,10 +164,10 @@ export async function setImageCompleteWithData(
   await using query = await beginTransaction()
   await query(
     `/* setImageCompleteWithData */ UPDATE images
-       SET sha_256 = $1, s3_key = $2, upload_started_at = NOW(), upload_completed_at = NOW(),
+       SET sha_256 = $1, s3_key = $2, upload_started_at = NOW(), upload_promoted_at = NOW(), upload_completed_at = NOW(),
            data = $3::jsonb
-       WHERE id = $4`,
-    [sha256, sha256.toString('hex'), JSON.stringify(data), imageId],
+       WHERE id = $2`,
+    [sha256, imageId, JSON.stringify(data)],
   )
   await query.commit()
 }

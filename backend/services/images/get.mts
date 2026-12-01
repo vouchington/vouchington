@@ -18,6 +18,7 @@ const IMAGE_UPLOAD_STATE_COLUMNS = `
       sha_256,
       s3_key,
       upload_started_at,
+      upload_promoted_at,
       upload_completed_at,
       upload_failed_at,
       upload_error,
