@@ -34,7 +34,6 @@ export function DataPointFieldError({
       id={dataPointFieldErrorId(field)}
       role='alert'
       className='text-xs text-destructive'
-      data-pw='data-point-field-error'
     >
       {message}
     </p>
