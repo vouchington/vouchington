@@ -98,8 +98,8 @@ importers:
         specifier: ^2.12.2
         version: 2.12.2(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-react-you-might-not-need-an-effect:
-        specifier: ^1.3.1
-        version: 1.3.1(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
+        specifier: ^1.3.2
+        version: 1.3.2(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-vouchington:
         specifier: ^0.2.0
         version: 0.2.0(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -22062,8 +22062,8 @@ packages:
     peerDependencies:
       eslint: '>=8.40.0'
 
-  eslint-plugin-react-you-might-not-need-an-effect@1.3.1:
-    resolution: {integrity: sha512-7I613cY21vPLFUB7vTgEBgc0p94YLoIQW9KcYyLHOzZaLtLPlHCz+y0SbBdYOUoKJuUTz0/w6w0zKxhF0D/+kA==}
+  eslint-plugin-react-you-might-not-need-an-effect@1.3.2:
+    resolution: {integrity: sha512-V1qKXWxXFotUby34dbykGaTdrQcHDgqEQEruREMilGZeESN5YQhtIDbLyKRmOwl0XZ1w43PB3sTiF12MUD5c6Q==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
       eslint: '>=8.40.0'
@@ -30763,7 +30763,7 @@ snapshots:
       eslint: 10.5.0(jiti@2.7.0)(supports-color@10.2.2)
       globals: 17.12.0
 
-  eslint-plugin-react-you-might-not-need-an-effect@1.3.1(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2)):
+  eslint-plugin-react-you-might-not-need-an-effect@1.3.2(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
       eslint: 10.5.0(jiti@2.7.0)(supports-color@10.2.2)
 
