@@ -19,9 +19,15 @@ import { workflowScriptOwnershipViolations } from './workflow-script-ownership-p
 const workflowPathPattern = /^\.github\/workflows\/[^/]+\.ya?ml$/u
 const smokePostgresScriptPath = '.github/workflows/initialize-smoke-test/prepare-postgres.sh'
 
-/** Read tracked workflow sources once for the required static CI policy check. */
-export function checkWorkflowOpsPolicy(root: string): string[] {
-  const trackedWorkflowPaths = trackedFiles(root, ['.github/workflows']).toSorted()
+/**
+ * Read tracked workflow sources once for the required static CI policy check. `trackedPaths` is
+ * the tracked list under `.github/workflows`; callers that already know it skip the `git ls-files`.
+ */
+export function checkWorkflowOpsPolicy(
+  root: string,
+  trackedPaths: readonly string[] = trackedFiles(root, ['.github/workflows']),
+): string[] {
+  const trackedWorkflowPaths = trackedPaths.toSorted()
   const paths = trackedWorkflowPaths.filter(path => workflowPathPattern.test(path))
   if (paths.length === 0) return ['No tracked workflows found for workflow ops policy']
 
