@@ -12,14 +12,13 @@ outer commit or rollback.
 
 Joining versus opening a transaction on a **borrowed** client needs the `SAVEPOINT` /
 `RELEASE SAVEPOINT` probe from `ratchet-backend:node-postgres-transactions`. Owned transactions
-acquire their own idle connection and need no probe. Only `25P01` means idle; any other error,
-including `25P02`, is rethrown. Use raw `client.query` for the probe so the expected `25P01` is not recorded as a query
+acquire their own idle connection and need no probe. The skill also defines how each probe error is
+handled. Use raw `client.query` for the probe so the expected `25P01` is not recorded as a query
 error in `pg_query_timing`.
 
 ## Why `getTransactionStatus()` is not a replacement
 
-`ratchet-backend:node-postgres-transactions` explains why a `catch` cannot trust the getter. Here:
-a callback reading it immediately sees stale `T`, and a promise `catch` is packet-boundary racy: it
-sees `E` only if both packets parsed in the same turn. Upstream's own
-tests run a follow-up `SELECT 1` before asserting `E`. Do not replace the SAVEPOINT probes with the
-getter until upstream documents and tests a safe immediate `E`, and do not patch `pg`.
+`ratchet-backend:node-postgres-transactions` explains why the getter cannot replace the probe.
+Upstream `pg`'s own tests run a follow-up `SELECT 1` before asserting `E`. Do not swap the
+SAVEPOINT probes for the getter until upstream documents and tests a safe immediate `E`, and do not
+patch `pg`.
