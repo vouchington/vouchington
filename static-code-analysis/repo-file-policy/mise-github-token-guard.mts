@@ -1,6 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { LineCounter, isMap, isScalar, isSeq, parseDocument, type Node } from 'yaml'
+import {
+  LineCounter,
+  isAlias,
+  isMap,
+  isScalar,
+  isSeq,
+  parseDocument,
+  type Document,
+  type Node,
+} from 'yaml'
 
 import { isGhApiWorkflowFile } from './gh-api-shell-quoting.mts'
 
@@ -14,16 +23,23 @@ const MISE_INSTALL_RE = /mise-install-with-retry\.sh|\bmise\s+install\b/
 export type MiseTokenViolation = { line: number }
 
 function runInstallsMise(run: string): boolean {
+  // Bash joins a backslash-newline continuation into one logical command line.
   return run
+    .replace(/\\\r?\n/g, ' ')
     .split('\n')
     .some(line => !line.trimStart().startsWith('#') && MISE_INSTALL_RE.test(line))
 }
 
-function stepViolation(step: unknown, lineCounter: LineCounter): MiseTokenViolation | null {
+function stepViolation(
+  step: unknown,
+  doc: Document.Parsed,
+  lineCounter: LineCounter,
+): MiseTokenViolation | null {
   if (!isMap(step)) return null
   const run = step.get('run')
   if (typeof run !== 'string' || !runInstallsMise(run)) return null
-  const env = step.get('env', true)
+  const stepEnv = step.get('env', true)
+  const env = isAlias(stepEnv) ? stepEnv.resolve(doc) : stepEnv
   const token = isMap(env) ? env.get('MISE_GITHUB_TOKEN') : undefined
   if (typeof token === 'string' ? token.trim() !== '' : token != null) return null
   const range = (step as Node).range ?? [0]
@@ -45,7 +61,7 @@ export function miseTokenViolations(content: string): MiseTokenViolation[] {
   for (const steps of stepLists) {
     if (!isSeq(steps)) continue
     for (const step of steps.items) {
-      const violation = stepViolation(isScalar(step) ? null : step, lineCounter)
+      const violation = stepViolation(isScalar(step) ? null : step, doc, lineCounter)
       if (violation) violations.push(violation)
     }
   }
