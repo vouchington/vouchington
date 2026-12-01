@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
 import { afterAll, describe, expect, it } from 'vitest'
-import { onGracefulShutdown } from '../index.mts'
+import { beginTransaction, onGracefulShutdown } from '../index.mts'
 import {
   getHistoryTablesWithoutMutationGuards,
   getHistoryTablesWithoutRetentionComments,
   getHistoryActorContracts,
   getForeignKeysIntoRetiringHistory,
-  matchesHistoryAuditComment,
 } from '../../../test-helpers/data-stores/psql/schema-history-contracts.mts'
 import { historyTablesWithoutRetentionComments } from '../../../test-helpers/data-stores/psql/schema-history-retention-exceptions.mts'
 
@@ -27,11 +26,24 @@ describe('history storage contracts', () => {
   })
 
   it.each(['logs', 'trails', 'histories', 'ledgers', 'records'])(
-    'recognizes comments describing audit %s',
+    'reports a table identified only by a plural audit %s comment',
     async noun => {
-      expect(await matchesHistoryAuditComment(`Append-only audit ${noun} for decisions.`)).toBe(
-        true,
+      // A temp table lives in this transaction's private schema, so shared schema is untouched.
+      await using transaction = await beginTransaction()
+      await transaction(`CREATE TEMP TABLE plural_comment_fixture (id integer)`)
+      await transaction(
+        `COMMENT ON TABLE plural_comment_fixture IS 'Append-only audit ${noun} for decisions.'`,
       )
+      const { rows } = await transaction<{ schema: string }>(
+        `SELECT pg_my_temp_schema()::regnamespace::text AS schema`,
+      )
+
+      expect(
+        await getHistoryTablesWithoutRetentionComments({
+          query: transaction,
+          schema: rows[0]!.schema,
+        }),
+      ).toEqual(['plural_comment_fixture'])
     },
   )
 
