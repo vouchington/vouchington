@@ -951,8 +951,8 @@
       },
       "set_post_clearance": {
         "measured": {
-          "list": 870,
-          "core": 464
+          "list": 916,
+          "core": 510
         },
         "max": {
           "list": 1000,
@@ -961,8 +961,8 @@
       },
       "approve_post_clearance": {
         "measured": {
-          "list": 879,
-          "core": 466
+          "list": 925,
+          "core": 512
         },
         "max": {
           "list": 1000,

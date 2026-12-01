@@ -50,3 +50,16 @@ export async function getModerationReportById(
   `)
   return rows[0] ?? null
 }
+
+export async function moderationReportBelongsToPost(
+  query: (text: string, values: unknown[]) => Promise<{ rows: unknown[] }>,
+  reportId: string,
+  postId: string,
+): Promise<boolean> {
+  const { rows } = await query(
+    `/* moderationReportBelongsToPost */
+      SELECT 1 FROM moderation_reports WHERE id = $1 AND post_id = $2 LIMIT 1`,
+    [reportId, postId],
+  )
+  return rows.length > 0
+}

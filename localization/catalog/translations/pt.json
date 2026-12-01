@@ -302,7 +302,7 @@
 {"id":"copy.extracted.admin.reportClusterStaffPostActions.postRestored_65b670b6","value":"Publicação restaurada"},
 {"id":"copy.extracted.admin.reportClusterStaffPostActions.removePost_ba7fe415","value":"Remover publicação"},
 {"id":"copy.extracted.admin.reportClusterStaffPostActions.restorePost_9ace48e6","value":"Restaurar publicação"},
-{"id":"copy.extracted.admin.reportClusterStaffPostActions.thisMakesThePostPublicAgain_70e5ca0a","value":"Isso torna a publicação pública novamente."},
+{"id":"copy.extracted.admin.reportClusterStaffPostActions.thisApprovesThePostAgainArchived_4fa1e7a4","value":"Isso aprova a publicação novamente. Publicações arquivadas continuam arquivadas."},
 {"id":"copy.extracted.admin.reportClusterStaffPostActions.thisRemovesThePostFromPublic_ad2557f6","value":"Isso remove a publicação da visualização pública. Você pode restaurá-la depois."},
 {"id":"copy.extracted.admin.reportDuplicateClusterCard.reasons_39086c62","value":"Motivos:"},
 {"id":"copy.extracted.admin.reportDuplicateClusterCard.removeAll_ef7b7e6a","value":"Remover tudo"},

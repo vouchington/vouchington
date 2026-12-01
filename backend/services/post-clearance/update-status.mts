@@ -7,6 +7,7 @@ import {
   recordModerationTrainingFeedback,
   type ModerationTrainingEvidence,
 } from '@services/moderation-training'
+import { moderationReportBelongsToPost } from '@services/moderation-reports'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { setPostClearanceStatus, type ClearanceDecisionContext } from './set-status.mts'
 import { CLEARANCE_MODLOG_ACTIONS } from './status-constants.mts'
@@ -55,12 +56,11 @@ export async function updateClearanceStatus(
   )
   const previousState = beforeRows[0]
   if (decision.reportId) {
-    const { rows: reportRows } = await transaction(
-      `/* updateClearanceStatus:reportForPost */
-        SELECT 1 FROM moderation_reports WHERE id = $1 AND post_id = $2 LIMIT 1`,
-      [decision.reportId, postId],
+    assert(
+      await moderationReportBelongsToPost(transaction, decision.reportId, postId),
+      422,
+      'report_id does not belong to this post',
     )
-    assert(reportRows.length > 0, 422, 'report_id does not belong to this post')
   }
   const change = await setPostClearanceStatus(
     postId,

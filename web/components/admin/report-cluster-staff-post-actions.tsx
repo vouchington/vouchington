@@ -136,7 +136,7 @@ export function ReportClusterStaffPostActions({
             <AlertDialogTitle>{restoreLabel}</AlertDialogTitle>
             <AlertDialogDescription>
               {t(
-                'extracted.admin.reportClusterStaffPostActions.thisMakesThePostPublicAgain_70e5ca0a',
+                'extracted.admin.reportClusterStaffPostActions.thisApprovesThePostAgainArchived_4fa1e7a4',
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
