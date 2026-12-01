@@ -1,13 +1,11 @@
 import onError from '@modules/on-error'
 import { createMonthlyPartitions as createPlatformMonthlyPartitions } from '@vouchington/postgres/partitions'
 import { ALL_MONTHLY_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
+import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-policies.mts'
 import {
-  MCP_CALL_AUDIT,
-  PARTITION_DROP_POLICIES,
-  REVIEW_DISPUTE_HISTORY,
-  mcpCallAuditDropPolicy,
-  reviewDisputeHistoryDropPolicy,
-} from '../config-driven/utils/partition-drop-policies.mts'
+  resolvePartitionDropPolicy,
+  type MonthlyPartitionRetentionOverrides,
+} from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
 import {
@@ -59,11 +57,9 @@ export async function cleanupPartitions(
     limit?: number
     after?: PartitionCleanupCursor
     query?: QueryExecutor
-    reviewDisputeRetentionMonths?: number
-    mcpCallAuditRetentionDays?: number
     /** A fold knows its completed month, so its continuation checks only that attached child. */
     target?: { table: string; monthStart: Date }
-  },
+  } & MonthlyPartitionRetentionOverrides,
 ): Promise<PartitionCleanupPage> {
   const retireOne = (candidate: PartitionDropCandidate) =>
     retireMonthlyPartitionCandidate(
@@ -71,8 +67,7 @@ export async function cleanupPartitions(
       referenceDate,
       options.feedbackBatchSize,
       beginTransaction,
-      options.reviewDisputeRetentionMonths,
-      options.mcpCallAuditRetentionDays,
+      options,
     )
   if (options.target) {
     const candidates = await listAttachedMonthlyDropCandidate(
@@ -161,16 +156,10 @@ export async function retireMonthlyPartitionCandidate(
   referenceDate: Date,
   feedbackBatchSize: number,
   begin: typeof beginTransaction = beginTransaction,
-  reviewDisputeRetentionMonths?: number,
-  mcpCallAuditRetentionDays?: number,
+  retention?: MonthlyPartitionRetentionOverrides,
 ): Promise<PartitionDropOutcome> {
   const base = { table: candidate.table, partition: candidate.partition }
-  const policy =
-    candidate.table === REVIEW_DISPUTE_HISTORY
-      ? reviewDisputeHistoryDropPolicy(reviewDisputeRetentionMonths)
-      : candidate.table === MCP_CALL_AUDIT
-        ? mcpCallAuditDropPolicy(mcpCallAuditRetentionDays)
-        : PARTITION_DROP_POLICIES[candidate.table]
+  const policy = resolvePartitionDropPolicy(candidate.table, retention)
   const preflightReason = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {

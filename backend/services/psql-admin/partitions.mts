@@ -6,26 +6,18 @@ import {
 } from '@vouchington/postgres/partitions'
 import onError from '@modules/on-error'
 import {
-  dataRetentionConfig,
   getClassifierRetentionDays,
-  getMcpCallAuditRetentionDays,
   getPartitionStatusProbeLimit,
 } from '@services/data-retention/config'
-import {
-  getReviewDisputeHistoryRetentionMonths,
-  reviewDisputeHistoryRetentionConfig,
-} from '@services/data-retention/review-dispute-history-config'
+import { loadMonthlyPartitionRetentionOverrides } from '@services/data-retention/monthly-partition-retention'
 import {
   CLASSIFIER_RESULT_PARTITION_TABLES,
   USER_DATA_REQUEST_PARTITION_TABLES,
 } from '@data-stores/psql/config-driven/utils/partition-config'
 import {
-  MCP_CALL_AUDIT,
-  PARTITION_DROP_POLICIES,
-  REVIEW_DISPUTE_HISTORY,
-  mcpCallAuditDropPolicy,
-  reviewDisputeHistoryDropPolicy,
-} from '@data-stores/psql/config-driven/utils/partition-drop-policies'
+  resolvePartitionDropPolicies,
+  type MonthlyPartitionRetentionOverrides,
+} from '@data-stores/psql/config-driven/utils/resolve-partition-drop-policies'
 import { classifierRangeFromChild } from '@data-stores/psql/migration-runner/classifier-partition-range'
 import {
   getMonthlyPartitionUpperBound,
@@ -36,15 +28,12 @@ import {
 export type PartitionStatus = PlatformPartitionStatus<PartitionDropStatusReason>
 
 export async function getPartitionStatus(): Promise<PartitionStatus> {
-  await Promise.all([
-    dataRetentionConfig.waitForInitialization(),
-    reviewDisputeHistoryRetentionConfig.waitForInitialization(),
-  ])
+  const retention = await loadMonthlyPartitionRetentionOverrides()
   const referenceDate = new Date()
   try {
     return await getPlatformPartitionStatus<PartitionDropStatusReason>({
       query: read,
-      resolveRefusals: rows => resolveDropRefusals(rows, referenceDate),
+      resolveRefusals: rows => resolveDropRefusals(rows, referenceDate, retention),
     })
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))
@@ -52,7 +41,11 @@ export async function getPartitionStatus(): Promise<PartitionStatus> {
   }
 }
 
-async function resolveDropRefusals(rows: readonly PartitionStatusRow[], referenceDate: Date) {
+async function resolveDropRefusals(
+  rows: readonly PartitionStatusRow[],
+  referenceDate: Date,
+  retention: MonthlyPartitionRetentionOverrides,
+) {
   const classifierTables = new Set(CLASSIFIER_RESULT_PARTITION_TABLES)
   const requestTables = new Set<string>(USER_DATA_REQUEST_PARTITION_TABLES)
   const candidates = rows.map(row => {
@@ -68,11 +61,7 @@ async function resolveDropRefusals(rows: readonly PartitionStatusRow[], referenc
       upperBound: operatorRange?.toDate ?? getMonthlyPartitionUpperBound(table, partition),
     }
   })
-  const policies = { ...PARTITION_DROP_POLICIES }
-  policies[REVIEW_DISPUTE_HISTORY] = reviewDisputeHistoryDropPolicy(
-    getReviewDisputeHistoryRetentionMonths(),
-  )
-  policies[MCP_CALL_AUDIT] = mcpCallAuditDropPolicy(getMcpCallAuditRetentionDays())
+  const policies = resolvePartitionDropPolicies(retention)
   for (const table of CLASSIFIER_RESULT_PARTITION_TABLES) {
     policies[table] = { minimumRetentionDays: getClassifierRetentionDays() }
   }

@@ -218,10 +218,10 @@ function releasedCount(occurredAt: Date): Promise<number | undefined> {
 }
 
 describe('mcp_call_audit_events partition retirement', () => {
-  it('retires a month at the 365-day ceiling while keeping newer months and legally held accounts', async () => {
+  it('retires a 31-day month within 365 days even after a 1-day daily cleanup delay while keeping newer and held months', async () => {
     const reservation = await acquireTestModerationTransparencyDateReservation()
     const year = reservation.now.getUTCFullYear()
-    const retire = (monthStart: Date, referenceDate: Date, days = 334) =>
+    const retire = (monthStart: Date, referenceDate: Date, days = 333) =>
       cleanupPartitions(referenceDate, {
         feedbackBatchSize: 1,
         mcpCallAuditRetentionDays: days,
@@ -244,7 +244,10 @@ describe('mcp_call_audit_events partition retirement', () => {
       await retire(febStart, cleanupAt)
       await reservation.release()
     })
-    const at365Days = new Date(janStart.getTime() + 365 * 86_400_000)
+    // 31-day Jan month + 333-day window = day 364 eligibility; +1 day daily cleanup cadence <= 365 days.
+    const eligibleAt = new Date(janStart.getTime() + (31 + 333) * 86_400_000)
+    const afterDailyCadence = new Date(eligibleAt.getTime() + 86_400_000)
+    expect(afterDailyCadence.getTime() - janStart.getTime()).toBeLessThanOrEqual(365 * 86_400_000)
     const janPartition = buildMonthlyPartitionName(MCP_CALL_AUDIT, year, 1)
     const febPartition = buildMonthlyPartitionName(MCP_CALL_AUDIT, year, 2)
     const statusAt = (referenceDate: Date) =>
@@ -255,39 +258,39 @@ describe('mcp_call_audit_events partition retirement', () => {
           partition,
           upperBound: getMonthlyPartitionUpperBound(MCP_CALL_AUDIT, partition),
         })),
-        { [MCP_CALL_AUDIT]: mcpCallAuditDropPolicy(334) },
+        { [MCP_CALL_AUDIT]: mcpCallAuditDropPolicy(333) },
         referenceDate,
         2,
       )
 
-    await expect(retire(janStart, new Date(at365Days.getTime() - 1))).resolves.toMatchObject({
+    await expect(retire(janStart, new Date(eligibleAt.getTime() - 1))).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'inside-retention' }],
     })
-    for (const invalidDays of [89, 335]) {
-      await expect(retire(janStart, at365Days, invalidDays)).resolves.toMatchObject({
+    for (const invalidDays of [89, 334]) {
+      await expect(retire(janStart, eligibleAt, invalidDays)).resolves.toMatchObject({
         outcomes: [{ outcome: 'refused', reason: 'no-declared-retention' }],
       })
     }
 
     const holdId = await insertPreservationHoldForTest(actor.id, placer.id)
     activeHold = { holdId, placerId: placer.id }
-    const heldStatuses = await statusAt(at365Days)
+    const heldStatuses = await statusAt(afterDailyCadence)
     expect(heldStatuses.get(janPartition)).toBe('legal-hold')
     expect(heldStatuses.get(febPartition)).toBe('inside-retention')
-    await expect(retire(janStart, at365Days)).resolves.toMatchObject({
+    await expect(retire(janStart, afterDailyCadence)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
     })
     await expect(readTestMcpCallAuditEventIds(actor.id)).resolves.toEqual([janId, febId])
 
     await releasePreservationHoldForTest(holdId, placer.id)
     activeHold = undefined
-    const releasedStatuses = await statusAt(at365Days)
+    const releasedStatuses = await statusAt(afterDailyCadence)
     expect(releasedStatuses.get(janPartition)).toBeNull()
     expect(releasedStatuses.get(febPartition)).toBe('inside-retention')
-    await expect(retire(janStart, at365Days)).resolves.toMatchObject({
+    await expect(retire(janStart, afterDailyCadence)).resolves.toMatchObject({
       outcomes: [{ outcome: 'dropped' }],
     })
-    await expect(retire(febStart, at365Days)).resolves.toMatchObject({
+    await expect(retire(febStart, afterDailyCadence)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'inside-retention' }],
     })
     await expect(readTestMcpCallAuditEventIds(actor.id)).resolves.toEqual([febId])

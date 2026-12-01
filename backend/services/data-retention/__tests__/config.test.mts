@@ -35,18 +35,18 @@ describe('getDataRetentionLimits', () => {
     expect(getClassifierRetentionDays()).toBe(90)
   })
 
-  it('clamps MCP call audit retention to the 90-334 day policy range', () => {
-    expect(getMcpCallAuditRetentionDays()).toBe(334)
+  it('clamps MCP call audit retention to the 90-333 day policy range', () => {
+    expect(getMcpCallAuditRetentionDays()).toBe(333)
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 180 })
     expect(getMcpCallAuditRetentionDays()).toBe(180)
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 89 })
     expect(getMcpCallAuditRetentionDays()).toBe(90)
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 1 })
     expect(getMcpCallAuditRetentionDays()).toBe(90)
-    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 335 })
-    expect(getMcpCallAuditRetentionDays()).toBe(334)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 334 })
+    expect(getMcpCallAuditRetentionDays()).toBe(333)
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 400 })
-    expect(getMcpCallAuditRetentionDays()).toBe(334)
+    expect(getMcpCallAuditRetentionDays()).toBe(333)
   })
 
   it('never shortens raw AI usage retention below the approved window', () => {

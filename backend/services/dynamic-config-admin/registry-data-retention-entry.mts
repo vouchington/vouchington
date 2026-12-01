@@ -126,7 +126,7 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
     ...dataRetentionCopyrightFields,
     mcp_call_audit_retention_days: {
       description:
-        'Minimum age in days of a monthly MCP call audit partition before retirement; capped at 334 days so no row outlives 12 months.',
+        'Minimum age in days of a monthly MCP call audit partition before retirement; capped at 333 days (365 - 31-day month - 1-day daily cleanup cadence) so no row outlives 12 months.',
       minValue: MCP_CALL_AUDIT_RETENTION.minimum,
       maxValue: MCP_CALL_AUDIT_RETENTION.maximum,
       integer: true,

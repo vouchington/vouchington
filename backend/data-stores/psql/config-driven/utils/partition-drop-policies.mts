@@ -41,7 +41,8 @@ type PolicyEntry = [string, PartitionDropPolicy]
 export const REVIEW_DISPUTE_HISTORY = 'review_dispute_lifecycle_changes'
 export const REVIEW_DISPUTE_HISTORY_RETENTION = { minimum: 6, default: 36, maximum: 120 } as const
 export const MCP_CALL_AUDIT = 'mcp_call_audit_events'
-export const MCP_CALL_AUDIT_RETENTION = { minimum: 90, default: 334, maximum: 334 } as const
+// 365-day ("up to 12 months") ceiling - 31-day max month - 1-day daily cleanup cadence = 333.
+export const MCP_CALL_AUDIT_RETENTION = { minimum: 90, default: 333, maximum: 333 } as const
 
 const NULL_MINIMUM_POLICIES: PolicyEntry[] = [
   ...POST_PARTITION_TABLES,
@@ -161,7 +162,7 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
       retirementReferenceTables: ['posts', 'users'],
     },
   ],
-  // Retires under the clamped privacy-policy window (<= 334 days); legal rationale lives separately.
+  // Retires under the clamped privacy-policy window (<= 333 days); legal rationale lives separately.
   [
     MCP_CALL_AUDIT,
     {
