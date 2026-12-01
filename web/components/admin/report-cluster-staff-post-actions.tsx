@@ -19,6 +19,8 @@ import { setReportedPostClearance } from '@/lib/api/client/admin'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError, { onSuccess } from '@/lib/on-error'
 
+import type { AdminModerationReportCluster } from './reports-client-types'
+
 type PostAction = 'remove' | 'restore'
 
 /**
@@ -27,19 +29,21 @@ type PostAction = 'remove' | 'restore'
  */
 export function ReportClusterStaffPostActions({
   disabled,
-  postId,
-  reportId,
+  cluster,
 }: {
   disabled: boolean
-  postId: string
-  reportId: string
+  cluster: AdminModerationReportCluster
 }) {
   const t = useTranslations()
   const router = useRouter()
   const [loading, setLoading] = useState<PostAction | null>(null)
   const [isRefreshing, startRefreshTransition] = useTransition()
 
+  const reportId = cluster.reports[0]?.id
+  const postId = cluster.entity_id
+
   function run(action: PostAction) {
+    if (!reportId) return
     setLoading(action)
     startRefreshTransition(async () => {
       try {
@@ -67,6 +71,7 @@ export function ReportClusterStaffPostActions({
     })
   }
 
+  if (cluster.entity_type !== 'post' || !reportId) return null
   const busy = disabled || isRefreshing
   const removeLabel = t('extracted.admin.reportClusterStaffPostActions.removePost_ba7fe415')
   const restoreLabel = t('extracted.admin.reportClusterStaffPostActions.restorePost_9ace48e6')

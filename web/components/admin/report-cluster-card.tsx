@@ -170,13 +170,10 @@ export function ReportClusterCard({
             onRemoveTarget={onRemoveTarget}
             onReview={onReview}
           />
-          {cluster.entity_type === 'post' && cluster.reports[0] ? (
-            <ReportClusterStaffPostActions
-              disabled={disabled || entityRerunPending}
-              postId={cluster.entity_id}
-              reportId={cluster.reports[0].id}
-            />
-          ) : null}
+          <ReportClusterStaffPostActions
+            disabled={disabled || entityRerunPending}
+            cluster={cluster}
+          />
         </div>
         <CollapsibleContent>
           <div className='border-t px-4 py-3'>
