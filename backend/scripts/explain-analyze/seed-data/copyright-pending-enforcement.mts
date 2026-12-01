@@ -4,6 +4,7 @@ import { beginTransaction } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
 import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cleanup.mts'
+import { seedCopyrightPendingEnforcementAssessments } from './copyright-pending-enforcement-assessments.mts'
 import { seedCopyrightPendingEnforcementReceipts } from './copyright-pending-enforcement-receipts.mts'
 
 export const PENDING_ENFORCEMENT_DECOYS = 500
@@ -123,39 +124,12 @@ export async function seedCopyrightPendingEnforcement(pendingCount: number) {
   )
   assert.equal(screened.rowCount, automaticCount)
 
-  const projected = await query(
-    `/* seedCopyrightPendingEnforcementAssessments */
-     WITH cohort AS (
-       SELECT assessment_id, submission_id, screening_id, ordinality
-       FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) WITH ORDINALITY
-         AS input(assessment_id, submission_id, screening_id, ordinality)
-     ), identities AS (
-       INSERT INTO copyright_notice_submission_assessment_identities
-         (id, copyright_notice_id, copyright_notice_submission_id)
-       SELECT assessment_id, submission.copyright_notice_id, submission.id
-       FROM cohort JOIN copyright_notice_submissions submission ON submission.id = submission_id
-       RETURNING id, copyright_notice_id, copyright_notice_submission_id
-     ), assessments AS (
-       INSERT INTO copyright_notice_submission_assessments
-         (id, copyright_notice_id, copyright_notice_submission_id, assessed_at, assessed_by_id,
-          is_substantially_compliant, copyright_notice_form_screening_id)
-       SELECT id, copyright_notice_id, copyright_notice_submission_id, CURRENT_TIMESTAMP,
-         CASE WHEN screening_id IS NULL THEN $4::uuid END,
-         screening_id IS NOT NULL, screening_id
-       FROM identities JOIN cohort ON assessment_id = id
-       RETURNING id, copyright_notice_submission_id, assessed_at, assessed_by_id,
-         is_substantially_compliant, copyright_notice_form_screening_id
-     )
-     UPDATE copyright_notice_submissions submission
-     SET current_assessment_identity_id = assessment.id,
-         current_assessment_is_substantially_compliant = assessment.is_substantially_compliant,
-         current_assessed_at = assessment.assessed_at,
-         current_assessed_by_id = assessment.assessed_by_id,
-         current_assessment_form_screening_id = assessment.copyright_notice_form_screening_id
-     FROM assessments assessment WHERE submission.id = assessment.copyright_notice_submission_id`,
-    [assessments, submissions, automaticScreenings, seedUser.id],
-  )
-  assert.equal(projected.rowCount, count)
+  await seedCopyrightPendingEnforcementAssessments(query, {
+    assessments,
+    submissions,
+    screenings: automaticScreenings,
+    count,
+  })
 
   const superseded = await query(
     `/* seedCopyrightPendingEnforcementSupersededScreenings */
