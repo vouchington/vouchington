@@ -1,4 +1,4 @@
-import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
   navigateTo,
@@ -126,105 +126,108 @@ function trackReactAndScriptConsoleIssues(page: Page): string[] {
   return issues
 }
 
-test.afterAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
-  await reviewPendingTestModerationReportsByPostSlugPrefixes([POST_SLUG_PREFIX])
-})
-
 test.describe('Community moderation report loop', () => {
   test('member reports a post, owner dismisses with feedback and clean console, and reporter sees dismissed outcome', async ({
     page,
   }) => {
     const fixture = await createCommunityReportFixture()
+    try {
+      await loginAsUser(page, fixture.reporterId)
+      await reportPostViaDialog(page, fixture.postSlug, 'report-reason-spam')
 
-    await loginAsUser(page, fixture.reporterId)
-    await reportPostViaDialog(page, fixture.postSlug, 'report-reason-spam')
+      const consoleIssues = trackReactAndScriptConsoleIssues(page)
+      await loginAsUser(page, fixture.ownerId)
+      await navigateTo(page, `/communities/${fixture.communitySlug}/settings/moderation`)
 
-    const consoleIssues = trackReactAndScriptConsoleIssues(page)
-    await loginAsUser(page, fixture.ownerId)
-    await navigateTo(page, `/communities/${fixture.communitySlug}/settings/moderation`)
+      await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
+      await expect(page.getByTestId('mod-queue-reports')).toBeVisible()
 
-    await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
-    await expect(page.getByTestId('mod-queue-reports')).toBeVisible()
+      const reportCard = page
+        .getByTestId('mod-queue-report-card')
+        .filter({ hasText: fixture.postTitle })
+      await expect(reportCard).toBeVisible()
 
-    const reportCard = page
-      .getByTestId('mod-queue-report-card')
-      .filter({ hasText: fixture.postTitle })
-    await expect(reportCard).toBeVisible()
+      const dismissButton = reportCard.getByTestId('mod-queue-reports-dismiss')
+      await expect(dismissButton).toBeEnabled()
+      const dismissed = page.waitForResponse(
+        response =>
+          response.url().includes(`/api/v1/communities/${fixture.communitySlug}/reports/`) &&
+          response.request().method() === 'PATCH',
+      )
+      await dismissButton.click()
+      expect((await dismissed).status()).toBe(200)
 
-    const dismissButton = reportCard.getByTestId('mod-queue-reports-dismiss')
-    await expect(dismissButton).toBeEnabled()
-    const dismissed = page.waitForResponse(
-      response =>
-        response.url().includes(`/api/v1/communities/${fixture.communitySlug}/reports/`) &&
-        response.request().method() === 'PATCH',
-    )
-    await dismissButton.click()
-    expect((await dismissed).status()).toBe(200)
+      await expect(reportCard).toBeHidden()
+      await expect(
+        page.locator('[data-sonner-toast]').filter({ hasText: 'Report dismissed' }),
+      ).toBeVisible()
+      expect(consoleIssues).toStrictEqual([])
 
-    await expect(reportCard).toBeHidden()
-    await expect(
-      page.locator('[data-sonner-toast]').filter({ hasText: 'Report dismissed' }),
-    ).toBeVisible()
-    expect(consoleIssues).toStrictEqual([])
+      // Default /my/reports currently only queries status=pending with no status filter UI
+      // (tracked in #7101); verify the resolved outcome via the status query parameter.
+      await loginAsUser(page, fixture.reporterId)
+      await navigateTo(page, '/my/reports?status=dismissed&sort=created_at_desc')
 
-    // Default /my/reports currently only queries status=pending with no status filter UI
-    // (tracked in #7101); verify the resolved outcome via the status query parameter.
-    await loginAsUser(page, fixture.reporterId)
-    await navigateTo(page, '/my/reports?status=dismissed&sort=created_at_desc')
-
-    const outcomeRow = page.getByTestId('member-report-row').filter({ hasText: fixture.postTitle })
-    await expect(outcomeRow).toBeVisible()
-    await expect(outcomeRow.getByTestId('member-report-status')).toHaveText('dismissed')
+      const outcomeRow = page
+        .getByTestId('member-report-row')
+        .filter({ hasText: fixture.postTitle })
+      await expect(outcomeRow).toBeVisible()
+      await expect(outcomeRow.getByTestId('member-report-status')).toHaveText('dismissed')
+    } finally {
+      await reviewPendingTestModerationReportsByPostSlugPrefixes([fixture.postSlug])
+    }
   })
 
   test('member reports a post and owner removes it with confirmation and feedback', async ({
     page,
   }) => {
     const fixture = await createCommunityReportFixture()
+    try {
+      await loginAsUser(page, fixture.reporterId)
+      await reportPostViaDialog(page, fixture.postSlug, 'report-reason-harassment')
 
-    await loginAsUser(page, fixture.reporterId)
-    await reportPostViaDialog(page, fixture.postSlug, 'report-reason-harassment')
+      await loginAsUser(page, fixture.ownerId)
+      await navigateTo(page, `/communities/${fixture.communitySlug}/settings/moderation`)
 
-    await loginAsUser(page, fixture.ownerId)
-    await navigateTo(page, `/communities/${fixture.communitySlug}/settings/moderation`)
+      const reportCard = page
+        .getByTestId('mod-queue-report-card')
+        .filter({ hasText: fixture.postTitle })
+      await expect(reportCard).toBeVisible()
 
-    const reportCard = page
-      .getByTestId('mod-queue-report-card')
-      .filter({ hasText: fixture.postTitle })
-    await expect(reportCard).toBeVisible()
+      const removeButton = reportCard.getByTestId('mod-queue-reports-remove')
+      await expect(removeButton).toBeEnabled()
+      await removeButton.click()
 
-    const removeButton = reportCard.getByTestId('mod-queue-reports-remove')
-    await expect(removeButton).toBeEnabled()
-    await removeButton.click()
+      const confirmButton = page.getByTestId('mod-queue-reports-remove-confirm')
+      await expect(confirmButton).toBeVisible()
+      await expect(confirmButton).toBeEnabled()
 
-    const confirmButton = page.getByTestId('mod-queue-reports-remove-confirm')
-    await expect(confirmButton).toBeVisible()
-    await expect(confirmButton).toBeEnabled()
+      const unpublishResponse = page.waitForResponse(
+        response =>
+          response
+            .url()
+            .includes(`/api/v1/communities/${fixture.communitySlug}/posts/${fixture.postId}`) &&
+          response.request().method() === 'PATCH',
+      )
+      const resolveResponse = page.waitForResponse(
+        response =>
+          response.url().includes(`/api/v1/communities/${fixture.communitySlug}/reports/`) &&
+          response.request().method() === 'PATCH',
+      )
+      await confirmButton.click()
+      expect((await unpublishResponse).ok()).toBe(true)
+      expect((await resolveResponse).ok()).toBe(true)
 
-    const unpublishResponse = page.waitForResponse(
-      response =>
-        response
-          .url()
-          .includes(`/api/v1/communities/${fixture.communitySlug}/posts/${fixture.postId}`) &&
-        response.request().method() === 'PATCH',
-    )
-    const resolveResponse = page.waitForResponse(
-      response =>
-        response.url().includes(`/api/v1/communities/${fixture.communitySlug}/reports/`) &&
-        response.request().method() === 'PATCH',
-    )
-    await confirmButton.click()
-    expect((await unpublishResponse).ok()).toBe(true)
-    expect((await resolveResponse).ok()).toBe(true)
+      await expect(reportCard).toBeHidden()
+      await expect(
+        page.locator('[data-sonner-toast]').filter({ hasText: 'Content removed' }),
+      ).toBeVisible()
 
-    await expect(reportCard).toBeHidden()
-    await expect(
-      page.locator('[data-sonner-toast]').filter({ hasText: 'Content removed' }),
-    ).toBeVisible()
-
-    await loginAsUser(page, fixture.reporterId)
-    await navigateTo(page, `/discussion/${fixture.postSlug}`)
-    await expect(page.getByTestId('status-page-title')).toBeVisible()
+      await loginAsUser(page, fixture.reporterId)
+      await navigateTo(page, `/discussion/${fixture.postSlug}`)
+      await expect(page.getByTestId('status-page-title')).toBeVisible()
+    } finally {
+      await reviewPendingTestModerationReportsByPostSlugPrefixes([fixture.postSlug])
+    }
   })
 })

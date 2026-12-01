@@ -8,12 +8,15 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 
 const REACT_OR_SCRIPT_ISSUE_PATTERN = /same key|unique "key"|script tag/i
+const EXPECTED_404_RESOURCE_ERROR =
+  /^Failed to load resource: the server responded with a status of 404\b/
 
 function trackConsoleIssues(page: Page): string[] {
   const issues: string[] = []
   page.on('console', message => {
     const type = message.type()
     const text = message.text()
+    if (type === 'error' && EXPECTED_404_RESOURCE_ERROR.test(text)) return
     if (type === 'error' || (type === 'warning' && REACT_OR_SCRIPT_ISSUE_PATTERN.test(text))) {
       issues.push(`[${type}] ${text}`)
     }
