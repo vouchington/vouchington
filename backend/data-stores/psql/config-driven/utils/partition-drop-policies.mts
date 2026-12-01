@@ -10,6 +10,10 @@ import {
   USER_KEY_PARTITION_TABLES,
   USER_SESSION_PARTITION_TABLES,
 } from './partition-config.mts'
+import {
+  PRE_DETACH_REFERENCE_CLEANUPS,
+  type PreDetachReferenceCleanup,
+} from './partition-pre-detach-cleanups.mts'
 
 export type PartitionDropPolicy = {
   /** Null refuses every drop until the table owner specifies a minimum. */
@@ -25,6 +29,8 @@ export type PartitionDropPolicy = {
   copyrightHistory?: true
   /** Referenced tables whose FK teardown locks precede the history parent lock. */
   retirementReferenceTables?: readonly string[]
+  /** Inbound FKs cleared before the detach, without a lock; the schema test requires coverage. */
+  preDetachReferenceCleanups?: readonly PreDetachReferenceCleanup[]
   /** The child is raw evidence whose rows are removed only after an atomic fold. */
   mustBeEmpty?: boolean
   /** Each predicate must have a matching partial index on the partition parent. */
@@ -50,6 +56,7 @@ const MONTHLY_POLICIES: PolicyEntry[] = ALL_MONTHLY_PARTITION_TABLES.map(config 
   {
     minimumRetentionDays: config.retentionDays ?? null,
     legalBasis: 'docs/overview/architecture/partitioning-strategy.md',
+    preDetachReferenceCleanups: PRE_DETACH_REFERENCE_CLEANUPS[config.table],
     ...(config.table === 'crawls' && {
       inFlightPredicates: ['completed_at IS NULL', 'has_pending_embeddings = TRUE'],
     }),

@@ -30,11 +30,8 @@ describe('beforeRetireMonthlyPartition', () => {
       recordStatements(statements),
       partition('crawl_chunks', 'crawl_chunks__p_2019_01'),
     )
-    expect(statements.map(statement => statement.trim())).toEqual([
-      `/* retireMonthlyPartition:deleteChunkBatchEntities */
-      DELETE FROM bedrock_embedding_batch_entities AS entity
-      USING crawl_chunks__p_2019_01 AS chunk
-      WHERE entity.crawl_id = chunk.crawl_id AND entity.crawl_order_index = chunk.order_index`,
+    expect(statements.map(statement => statement.replaceAll(/\s+/gu, ' ').trim())).toEqual([
+      '/* retireMonthlyPartition:deleteChunkBatchEntities */ DELETE FROM bedrock_embedding_batch_entities AS entity USING crawl_chunks__p_2019_01 AS chunk WHERE entity.crawl_id = chunk.crawl_id AND entity.crawl_order_index = chunk.order_index',
     ])
   })
 
