@@ -12,6 +12,12 @@ const ANALYTICS_ENV_NAMES = ['ANALYTICS_BACKEND', 'ANALYTICS_LOCAL_DIR'] as cons
  *
  * The query connection pins each table's view to the directory it first saw, and `isolate: false`
  * shares that connection between test files in one fork, so it is closed on the way in and out.
+ *
+ * `emit` resolves the directory from the environment on every call, so the stop function restores
+ * the environment first: nothing can buffer a record for this directory after that, and the flush
+ * that follows drains every record already buffered and drops this directory's writer. Flushing
+ * first and restoring later left a window where a late emit buffered a record whose background
+ * `mkdir` and `appendFile` ran against the directory while `rm` was removing it (ENOTEMPTY).
  */
 export async function startLocalAnalyticsForTest(prefix: string): Promise<() => Promise<void>> {
   const originals = ANALYTICS_ENV_NAMES.map(name => process.env[name])
@@ -20,13 +26,13 @@ export async function startLocalAnalyticsForTest(prefix: string): Promise<() => 
   process.env.ANALYTICS_LOCAL_DIR = directory
   await closeConnection()
   return async () => {
-    await flush()
-    await closeConnection()
     ANALYTICS_ENV_NAMES.forEach((name, index) => {
       const original = originals[index]
       if (original === undefined) Reflect.deleteProperty(process.env, name)
       else process.env[name] = original
     })
+    await flush()
+    await closeConnection()
     await fs.promises.rm(directory, { recursive: true, force: true })
   }
 }
