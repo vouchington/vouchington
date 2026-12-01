@@ -1,6 +1,6 @@
 // Similarity thresholds await Gemini recalibration in #5635.
 import type { ToolsTopicSearchResult } from './types.mts'
-import { getCachedSearchEmbedding } from '@services/bedrock-embeddings/search'
+import { getCachedSearchEmbedding } from '@services/embeddings/search/get-cached'
 import { HNSW_SEARCH_DEFAULT_SETTINGS, readWithHnswSettings } from '@data-stores/psql'
 import {
   buildEmbeddingCtes,
