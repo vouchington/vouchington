@@ -177,14 +177,13 @@ describe('CommunityAgentPromptsPanel', () => {
     })
   })
 
-  it('resets loaded pages when the server response key changes', async () => {
+  it('resets loaded pages when the server response changes', async () => {
     mocks.fetchCommunityAgentPrompts.mockResolvedValueOnce({
       community_agent_prompts: [prompt({ id: 'older', prompt: 'Loaded older prompt' })],
       page_info: { has_next_page: false, start_cursor: 'older', end_cursor: 'older' },
     })
     const { rerender } = render(
       <CommunityAgentPromptsPanel
-        key='initial-response'
         prompts={[prompt({ prompt: 'Initial prompt' })]}
         pageInfo={{ has_next_page: true, start_cursor: 'first', end_cursor: 'first' }}
         communitySlug={COMMUNITY_SLUG}
@@ -194,7 +193,6 @@ describe('CommunityAgentPromptsPanel', () => {
     expect(await screen.findByText('Loaded older prompt')).toBeVisible()
     rerender(
       <CommunityAgentPromptsPanel
-        key='refreshed-response'
         prompts={[prompt({ prompt: 'Refreshed prompt' })]}
         pageInfo={{ has_next_page: false, start_cursor: 'new', end_cursor: 'new' }}
         communitySlug={COMMUNITY_SLUG}
@@ -202,5 +200,31 @@ describe('CommunityAgentPromptsPanel', () => {
     )
     expect(screen.getByText('Refreshed prompt')).toBeVisible()
     expect(screen.queryByText('Loaded older prompt')).toBeNull()
+  })
+
+  it('keeps existing items mounted when a refresh adds a prompt', () => {
+    const pageInfo = { has_next_page: false, start_cursor: null, end_cursor: null }
+    const { rerender } = render(
+      <CommunityAgentPromptsPanel
+        prompts={[prompt({ id: 'p-1', prompt: 'First prompt' })]}
+        pageInfo={pageInfo}
+        communitySlug={COMMUNITY_SLUG}
+      />,
+    )
+    const firstItem = screen.getByText('First prompt').closest('article')
+
+    rerender(
+      <CommunityAgentPromptsPanel
+        prompts={[
+          prompt({ id: 'p-2', prompt: 'Created prompt' }),
+          prompt({ id: 'p-1', prompt: 'First prompt' }),
+        ]}
+        pageInfo={pageInfo}
+        communitySlug={COMMUNITY_SLUG}
+      />,
+    )
+
+    expect(screen.getByText('Created prompt')).toBeVisible()
+    expect(screen.getByText('First prompt').closest('article')).toBe(firstItem)
   })
 })

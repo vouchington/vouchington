@@ -117,7 +117,7 @@ export function CommunityModerationPanels({
         )}
         {agentPrompts ? (
           <CommunityAgentPromptsPanel
-            key={`prompts:${community.slug}:${JSON.stringify(agentPrompts)}`}
+            key={`prompts:${community.slug}`}
             pageInfo={agentPrompts.page_info}
             prompts={agentPrompts.community_agent_prompts}
             communitySlug={community.slug}
