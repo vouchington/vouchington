@@ -21,33 +21,77 @@ async function lookUpHostedUse(page: Page, path: string) {
 }
 
 test.describe('Signed-out copyright notice filing', () => {
-  test.describe('Missing post lookup', () => {
+  test('a missing post gets the not-found copy, with no error toast, and points to the form, not to email', async ({
+    page,
+  }) => {
+    await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
+    await navigateTo(page, '/copyright/notices/new')
+    await expect(page.getByTestId('copyright-notice-form-submit')).toBeAttached()
+    await expect(page.getByTestId('copyright-notice-target-picker-resolve')).toBeAttached()
+
+    await lookUpHostedUse(page, `/discussion/no-such-post-${randomSuffix()}`)
+    const notFound = page.getByTestId('copyright-target-not-found')
+    await expect(notFound).toBeVisible()
+    await expect(page.locator('[data-sonner-toast][data-type="error"]')).toHaveCount(0)
+    await expect(notFound).not.toContainText(/e-?mail/i)
+    await expect(notFound).not.toContainText(/designated agent/i)
+    await expect(
+      page.getByTestId('copyright-designated-agent-hint').getByRole('link'),
+    ).toHaveAttribute('href', '/copyright/designated-agent')
+  })
+
+  test.describe('Lookup outage', () => {
     test.use({
       allowErrorToasts:
-        'The test looks up a hosted use URL for a post that does not exist on purpose, which shows the "Post not found" error toast',
+        'The test fails the post lookup with a 500 on purpose, which shows the lookup error toast',
+      expectedServerErrors: [
+        { pattern: /\/api\/v1\/posts\/outage-post/, reason: 'Mocked 500 asserts the outage copy' },
+      ],
     })
 
-    test('a missing post gets the same not-found copy and points to the form, not to email', async ({
+    test('an outage says the lookup is unavailable, not that the page is missing', async ({
       page,
     }) => {
+      await page.route('**/api/v1/posts/outage-post*', route =>
+        route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Internal Server Error' }),
+        }),
+      )
       await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
       await navigateTo(page, '/copyright/notices/new')
-      await expect(page.getByTestId('copyright-notice-form-submit')).toBeAttached()
       await expect(page.getByTestId('copyright-notice-target-picker-resolve')).toBeAttached()
 
-      await lookUpHostedUse(page, `/discussion/no-such-post-${randomSuffix()}`)
-      await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText(
-        'Post not found',
-      )
-
-      const notFound = page.getByTestId('copyright-target-not-found')
-      await expect(notFound).toBeVisible()
-      await expect(notFound).not.toContainText(/e-?mail/i)
-      await expect(notFound.getByRole('link')).toHaveAttribute(
-        'href',
-        '/copyright/designated-agent',
-      )
+      await lookUpHostedUse(page, '/discussion/outage-post')
+      await expect(page.getByTestId('copyright-target-unavailable')).toBeVisible()
+      await expect(page.getByTestId('copyright-target-not-found')).toHaveCount(0)
     })
+  })
+
+  test('a page without hosted images and a link that is not a Voucha page each get their own message', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+    const slug = `copyright-no-images-${suffix}`
+    await insertTestPost({
+      title: `Copyright no images ${suffix}`,
+      slug,
+      createdById: TEST_USER_ID,
+      markdown: 'Post without a hosted image.',
+    })
+    await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
+    await navigateTo(page, '/copyright/notices/new')
+    await expect(page.getByTestId('copyright-notice-target-picker-resolve')).toBeAttached()
+
+    await lookUpHostedUse(page, `/discussion/${slug}`)
+    await expect(page.getByTestId('copyright-target-no-images')).toBeVisible()
+    await expect(page.getByTestId('copyright-target-not-found')).toHaveCount(0)
+
+    await page.getByLabel('Hosted use URL').clear()
+    await lookUpHostedUse(page, `/not-a-supported-page-${suffix}`)
+    await expect(page.getByTestId('copyright-target-invalid-url')).toBeVisible()
+    await expect(page.getByTestId('copyright-target-no-images')).toHaveCount(0)
   })
 
   test('a signed-out rights holder files a notice and sees how the case is tracked', async ({

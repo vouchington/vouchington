@@ -5,6 +5,7 @@ import {
   setup as setupDataStores,
   teardown as teardownDataStores,
 } from '../../../test-helpers/vitest.setup.data-stores.mts'
+import { seedDevSeedPosts } from '../../../backend/test-helpers/dev-seed-posts.mts'
 import { seedPlaywrightTestData } from '../../../backend/test-helpers/playwright-seed-data.mts'
 import { invalidate } from '../../../backend/services/entity-cache/index.mts'
 import { prepareLocalizationCatalog } from './localization-catalog.mts'
@@ -65,6 +66,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     process.env.WEB_INTEGRATION_TEST_USER_EMAIL = testUserEmail
     await setupDataStores()
     await seedPlaywrightTestData()
+    process.env.WEB_INTEGRATION_DEV_SEED_POSTS = await seedDevSeedPosts()
     await invalidate.topic_metrics(...PLAYWRIGHT_TOPIC_IDS)
 
     const allocatedPorts = await allocateReservedPorts(5)

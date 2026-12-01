@@ -2,7 +2,9 @@ import { admitImagePlacements } from '@services/media-delivery-safety/placement-
 import type { CopyrightSeedContext } from './copyright-context.mts'
 import { createHash } from 'node:crypto'
 import { beginTransaction } from '@data-stores/psql'
+import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { ensureImagePlacementBinding } from '@services/media-delivery-safety'
+import { normalizeKey } from '@ts-shared/utils/strings'
 import sql from 'sql-template-strings'
 
 export type CopyrightSeedMedia = { postId: string; imageId: string; hostedUseUrl: string }
@@ -91,6 +93,9 @@ export async function seedCopyrightMedia(
     active.map(row => ({ imageId, placementId: row.placement_id, alreadyActive: true })),
   )
   await transaction.commit()
+  // The raw inserts never reach the post-created listener that adds these keys, and a post whose
+  // keys are missing from the entity bloom filter reads as not found (404) on every route.
+  await addEntityBloomKeys('posts', [normalizeKey(postId), normalizeKey(postSlug)])
   return {
     postId: postId,
     imageId: imageId,

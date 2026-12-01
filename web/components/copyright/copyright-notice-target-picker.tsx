@@ -5,15 +5,18 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { LabeledInput } from './copyright-form-fields'
-import {
-  CopyrightDesignatedAgentHint,
-  CopyrightTargetNotFound,
-} from './copyright-designated-agent-hint'
+import { CopyrightDesignatedAgentHint } from './copyright-designated-agent-hint'
+import { CopyrightTargetLookupFailure } from './copyright-target-lookup-failure'
 import {
   resolveCopyrightNoticeTargets,
   copyrightNoticeTargetKey,
   type CopyrightNoticeResolvedTarget,
 } from '@/lib/api/client/copyright-notice-targets'
+import {
+  CopyrightTargetLookupError,
+  type CopyrightTargetLookupReason,
+} from '@/lib/api/client/copyright-target-lookup-error'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 import { copyrightStaffPostImageChoices } from './copyright-notice-target-picker-staff'
 
@@ -44,7 +47,8 @@ export function CopyrightNoticeTargetPicker({
   const [targetUrl, setTargetUrl] = useState(initialUrl)
   const [resolvedTargets, setResolvedTargets] = useState<CopyrightNoticeResolvedTarget[]>([])
   const [resolving, setResolving] = useState(false)
-  const [lookupFailed, setLookupFailed] = useState(false)
+  const t = useTranslations()
+  const [lookupFailure, setLookupFailure] = useState<CopyrightTargetLookupReason | null>(null)
   const resolutionRequest = useRef(0)
 
   async function resolve() {
@@ -52,23 +56,35 @@ export function CopyrightNoticeTargetPicker({
     const request = ++resolutionRequest.current
     const requestedUrl = targetUrl.trim()
     setResolving(true)
-    setLookupFailed(false)
+    setLookupFailure(null)
     try {
       const resolved = await resolveCopyrightNoticeTargets(requestedUrl)
       if (request !== resolutionRequest.current) return
-      const choices = (postImagesOnly ? copyrightStaffPostImageChoices(resolved) : resolved).filter(
-        item => !surface || item.surface === surface,
-      )
+      const postChoices = postImagesOnly ? copyrightStaffPostImageChoices(resolved) : resolved
+      const choices = postChoices.filter(item => !surface || item.surface === surface)
       setResolvedTargets(choices)
-      setLookupFailed(choices.length === 0)
+      // The reason names the filter that emptied the list, so each message gives an instruction
+      // that fits the picker: only the post-only picker can be told to paste a post link.
+      const emptyReason =
+        resolved.length === 0
+          ? 'no-images'
+          : postChoices.length === 0
+            ? 'wrong-surface'
+            : 'wrong-kind'
+      setLookupFailure(choices.length === 0 ? emptyReason : null)
       onChange([])
     } catch (err) {
       if (request !== resolutionRequest.current) return
-      onError(err, {
-        fallback: 'We could not find hosted material at that URL. Check the link and try again.',
-        tags: { form: 'copyright-notice-target' },
-      })
-      setLookupFailed(true)
+      if (err instanceof CopyrightTargetLookupError) {
+        // The claimant can fix these themselves, so they get the inline message and no error report.
+        setLookupFailure(err.reason)
+      } else {
+        onError(err, {
+          fallback: t('copyright.targetLookup.unavailable'),
+          tags: { form: 'copyright-notice-target' },
+        })
+        setLookupFailure('unavailable')
+      }
       setResolvedTargets([])
       onChange([])
     } finally {
@@ -80,7 +96,7 @@ export function CopyrightNoticeTargetPicker({
     resolutionRequest.current++
     setTargetUrl(value)
     setResolvedTargets([])
-    setLookupFailed(false)
+    setLookupFailure(null)
     setResolving(false)
     onChange([])
   }
@@ -129,17 +145,8 @@ export function CopyrightNoticeTargetPicker({
           {resolving ? 'Finding material…' : 'Find hosted material'}
         </Button>
       </div>
-      {lookupFailed ? (
-        postImagesOnly ? (
-          <p role='alert'>No hosted post images were found at that URL.</p>
-        ) : (
-          <CopyrightTargetNotFound />
-        )
-      ) : hint === undefined ? (
-        <CopyrightDesignatedAgentHint />
-      ) : (
-        hint
-      )}
+      {lookupFailure && <CopyrightTargetLookupFailure reason={lookupFailure} />}
+      {hint === undefined ? <CopyrightDesignatedAgentHint /> : hint}
       {resolvedTargets.length > 0 && (
         <div className='space-y-2'>
           {resolvedTargets.map((target, index) => {

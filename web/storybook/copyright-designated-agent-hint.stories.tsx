@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import {
-  CopyrightDesignatedAgentHint,
-  CopyrightTargetNotFound,
-} from '@/components/copyright/copyright-designated-agent-hint'
+import { CopyrightDesignatedAgentHint } from '@/components/copyright/copyright-designated-agent-hint'
+import { CopyrightTargetLookupFailure } from '@/components/copyright/copyright-target-lookup-failure'
 
 const meta = {
   title: 'Copyright/Designated Agent Hint',
@@ -16,8 +14,14 @@ export const Hint: Story = {}
 
 export const AgentPublished: Story = { args: { agentPublished: true } }
 
-export const TargetNotFound: Story = { render: () => <CopyrightTargetNotFound /> }
+export const TargetNotFound: Story = {
+  render: () => <CopyrightTargetLookupFailure reason='not-found' />,
+}
 
-export const TargetNotFoundAgentPublished: Story = {
-  render: () => <CopyrightTargetNotFound agentPublished />,
+export const TargetNoImages: Story = {
+  render: () => <CopyrightTargetLookupFailure reason='no-images' />,
+}
+
+export const TargetInvalidUrl: Story = {
+  render: () => <CopyrightTargetLookupFailure reason='invalid-url' />,
 }

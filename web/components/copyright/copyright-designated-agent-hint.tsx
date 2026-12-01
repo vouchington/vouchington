@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { useTranslations } from '@/lib/i18n/use-translations'
 
 const AGENT_PAGE = '/copyright/designated-agent'
 
@@ -31,6 +31,7 @@ function DesignatedAgentLink({ children }: { children: ReactNode }) {
 export function CopyrightDesignatedAgentHint({
   agentPublished = DESIGNATED_AGENT_PUBLISHED,
 }: AgentPublishedProps) {
+  const t = useTranslations()
   return (
     <p
       data-pw='copyright-designated-agent-hint'
@@ -38,43 +39,21 @@ export function CopyrightDesignatedAgentHint({
     >
       {agentPublished ? (
         <>
-          If you cannot open the image yourself, email your notice to our{' '}
-          <DesignatedAgentLink>designated agent</DesignatedAgentLink> instead.
+          {t('copyright.designatedAgentHint.publishedBefore')}{' '}
+          <DesignatedAgentLink>
+            {t('copyright.designatedAgentHint.publishedLink')}
+          </DesignatedAgentLink>{' '}
+          {t('copyright.designatedAgentHint.publishedAfter')}
         </>
       ) : (
         <>
-          Use this form to file your notice. We have not published a designated agent yet. See the{' '}
-          <DesignatedAgentLink>designated agent status</DesignatedAgentLink> page for updates.
+          {t('copyright.designatedAgentHint.unpublishedBefore')}{' '}
+          <DesignatedAgentLink>
+            {t('copyright.designatedAgentHint.unpublishedLink')}
+          </DesignatedAgentLink>{' '}
+          {t('copyright.designatedAgentHint.unpublishedAfter')}
         </>
       )}
     </p>
-  )
-}
-
-/** Shown after every failed hosted-material lookup, whatever the reason. */
-export function CopyrightTargetNotFound({
-  agentPublished = DESIGNATED_AGENT_PUBLISHED,
-}: AgentPublishedProps) {
-  return (
-    <Alert
-      variant='destructive'
-      data-pw='copyright-target-not-found'
-    >
-      <AlertDescription>
-        {agentPublished ? (
-          <>
-            We could not find hosted material at that URL. Check the link and try again. If the link
-            is right but you cannot open the image yourself, email your notice to our{' '}
-            <DesignatedAgentLink>designated agent</DesignatedAgentLink> instead.
-          </>
-        ) : (
-          <>
-            We could not find hosted material at that URL. Check the link and try again. We have not
-            published a designated agent yet. See the{' '}
-            <DesignatedAgentLink>designated agent status</DesignatedAgentLink> page for updates.
-          </>
-        )}
-      </AlertDescription>
-    </Alert>
   )
 }

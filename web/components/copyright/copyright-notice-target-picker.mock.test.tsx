@@ -1,6 +1,6 @@
 import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '@vouchington/api-client'
+import { CopyrightTargetLookupError } from '@/lib/api/client/copyright-target-lookup-error'
 import {
   resolveCopyrightNoticeTargets,
   type CopyrightNoticeResolvedTarget,
@@ -84,8 +84,38 @@ describe('CopyrightNoticeTargetPicker', () => {
     expect(firstChange).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['a page with no images', [], { postImagesOnly: true }, /has no hosted images/i],
+    [
+      'a page whose images are all filtered out of the post-only picker',
+      [{ ...makeTarget('profile'), surface: 'user-profile-image' as const }],
+      { postImagesOnly: true },
+      /has images, but none can be selected here/i,
+    ],
+    [
+      'a page without an image of the required surface',
+      [{ ...makeTarget('profile'), surface: 'community-profile-image' as const }],
+      { surface: 'community-banner-image' as const },
+      /no image of the selected kind/i,
+    ],
+  ])('explains an empty selection for %s', async (_name, resolved, props, copy) => {
+    mockResolveTargets.mockResolvedValue(resolved as CopyrightNoticeResolvedTarget[])
+    render(
+      <CopyrightNoticeTargetPicker
+        targets={[]}
+        onChange={vi.fn<(targets: CopyrightNoticeResolvedTarget[]) => void>()}
+        {...props}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('Hosted use URL'), {
+      target: { value: 'https://voucha.ai/discussion/example' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(copy)
+  })
+
   it('clears resolved images when lookup fails', async () => {
-    mockResolveTargets.mockRejectedValue(new Error('not found'))
+    mockResolveTargets.mockRejectedValue(new CopyrightTargetLookupError('not-found', 'not found'))
     const onChange = vi.fn<(targets: CopyrightNoticeResolvedTarget[]) => void>()
     render(
       <CopyrightNoticeTargetPicker
@@ -101,7 +131,7 @@ describe('CopyrightNoticeTargetPicker', () => {
   })
 
   it('points to the form, not to email, before and after a lookup', async () => {
-    mockResolveTargets.mockRejectedValue(new Error('not found'))
+    mockResolveTargets.mockRejectedValue(new CopyrightTargetLookupError('not-found', 'not found'))
     render(
       <CopyrightNoticeTargetPicker
         targets={[]}
@@ -118,9 +148,12 @@ describe('CopyrightNoticeTargetPicker', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(/could not find hosted material/i)
-    expect(alert).not.toHaveTextContent(/e-?mail/i)
-    expect(within(alert).getByRole('link', { name: 'designated agent status' })).toHaveAttribute(
+    expect(alert).toHaveTextContent(/could not find a voucha page/i)
+    expect(alert).not.toHaveTextContent(/designated agent|e-?mail/i)
+    expect(screen.getByTestId('copyright-designated-agent-hint')).toHaveTextContent(
+      /use this form to file your notice/i,
+    )
+    expect(screen.getByRole('link', { name: 'designated agent status' })).toHaveAttribute(
       'href',
       '/copyright/designated-agent',
     )
@@ -130,30 +163,6 @@ describe('CopyrightNoticeTargetPicker', () => {
     })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByTestId('copyright-designated-agent-hint')).toBeInTheDocument()
-  })
-
-  it('shows the same not-found copy whatever the lookup failure was', async () => {
-    const copies = new Set<string>()
-    for (const failure of [
-      new ApiError('Post not found', 404),
-      new ApiError('Hosted image placement was not found', 422),
-      new Error('This hosted use does not have any available images.'),
-    ]) {
-      mockResolveTargets.mockRejectedValueOnce(failure)
-      const { unmount } = render(
-        <CopyrightNoticeTargetPicker
-          targets={[]}
-          onChange={vi.fn<(targets: CopyrightNoticeResolvedTarget[]) => void>()}
-        />,
-      )
-      fireEvent.change(screen.getByLabelText('Hosted use URL'), {
-        target: { value: 'https://voucha.ai/discussion/missing' },
-      })
-      fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
-      copies.add((await screen.findByRole('alert')).textContent ?? '')
-      unmount()
-    }
-    expect([...copies]).toHaveLength(1)
   })
 
   it('does not select more than the configured number of hosted images', async () => {

@@ -15,6 +15,8 @@ import { expectNoServerErrors, expectSecurityHeaders } from '../../helpers/asser
 
 import { createTestAuthCookies } from '../../helpers/auth.mts'
 
+import '../seed-smoke.mts'
+
 describe('web', () => {
   const workerOrigin = process.env.WEB_INTEGRATION_WORKER_ORIGIN
 

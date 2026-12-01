@@ -75,7 +75,9 @@ describe('staff post-image target selection', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hosted post images')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /that page has images, but none can be selected here/i,
+    )
     expect(screen.queryByRole('link', { name: 'designated agent' })).not.toBeInTheDocument()
   })
 })
