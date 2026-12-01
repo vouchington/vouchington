@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { access, constants, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { access, constants, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
@@ -14,6 +14,7 @@ describe('dependency mirror installer', () => {
       await writeFile(
         join(directory, 'curl'),
         `#!/bin/sh
+echo call >> "$CURL_LOG"
 if [ "$CURL_EXIT" != 0 ]; then exit "$CURL_EXIT"; fi
 while [ "$#" -gt 0 ]; do
   if [ "$1" = --output ]; then
@@ -27,6 +28,7 @@ exit 2
         { mode: 0o755 },
       )
       const target = join(directory, 'regctl')
+      const curlLog = join(directory, 'curl.log')
       const result = await exec(
         'bash',
         ['-e', resolve('.github/workflows/dependency-mirror-install-regctl.sh')],
@@ -36,6 +38,7 @@ exit 2
             PATH: `${directory}:${process.env.PATH}`,
             REGCTL_PATH: target,
             CURL_EXIT: String(curlExit),
+            CURL_LOG: curlLog,
           },
         },
       )
@@ -43,8 +46,12 @@ exit 2
         .catch((err: unknown) => (err as Error & { code: number }).code)
 
       expect(result).toBe(curlExit || 1)
+      // A checksum mismatch downloads once more (#6992); a curl failure fails at once.
+      expect((await readFile(curlLog, 'utf8')).split('\n').filter(Boolean)).toHaveLength(
+        curlExit ? 1 : 2,
+      )
       await expect(access(target, constants.X_OK)).rejects.toMatchObject({
-        code: curlExit ? 'ENOENT' : 'EACCES',
+        code: 'ENOENT',
       })
     } finally {
       await rm(directory, { recursive: true, force: true })

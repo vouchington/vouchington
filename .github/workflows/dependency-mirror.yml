@@ -37,7 +37,7 @@ jobs:
         timeout-minutes: 1
 
       - name: Install checksum-verified regctl
-        timeout-minutes: 2
+        timeout-minutes: 4
         env:
           REGCTL_PATH: ${{ runner.temp }}/regctl-v0.11.7-linux-amd64
         run: source "$GITHUB_WORKSPACE/.github/workflows/dependency-mirror-install-regctl.sh"

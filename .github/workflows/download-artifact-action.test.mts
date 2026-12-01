@@ -45,7 +45,10 @@ case "$url" in
   *"/artifacts?"*)
     n=$(( $(cat "${root}/list.count" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/list.count"
     if [ $n -le ${hiddenListCalls} ]; then cp "${root}/lagging.json" "$out"; else cp "${root}/list.json" "$out"; fi;;
-  *"/zip") id="\${url%/zip}"; cp "${root}/\${id##*/}.zip" "$out";;
+  *"/zip")
+    id="\${url%/zip}"; cp "${root}/\${id##*/}.zip" "$out"
+    n=$(( $(cat "${root}/zip.count" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/zip.count"
+    if [ -e "${root}/corrupt-first" ] && [ $n -eq 1 ]; then echo corrupt >> "$out"; fi;;
 esac
 `
   writeFileSync(join(bin, 'curl'), curl, { mode: 0o755 })
@@ -109,7 +112,10 @@ describe('download-artifact composite action', () => {
     const mismatch = setup([{ id: 41, name: 'db', content: 'x', digest: 'sha256:00' }])
     const bad = run(mismatch.root, mismatch.bin, { ARTIFACT_NAME: 'db' })
     expect(bad.status).toBe(1)
-    expect(bad.stderr).toContain('does not match')
+    expect(bad.stderr).toContain(
+      'digest mismatch on both attempts: expected sha256:00, got sha256:',
+    )
+    expect(readFileSync(join(mismatch.root, 'zip.count'), 'utf8').trim()).toBe('2')
     expect(existsSync(join(mismatch.root, 'out'))).toBe(false)
 
     const missing = setup([{ id: 42, name: 'db', content: 'x', digest: null }])
@@ -119,6 +125,16 @@ describe('download-artifact composite action', () => {
     expect(run(absent.root, absent.bin, { ARTIFACT_NAME: 'nope' }).stderr).toContain(
       'No artifact named nope',
     )
+  })
+
+  it('downloads an archive again after one corrupt download', () => {
+    const { root, bin } = setup([{ id: 61, name: 'db', content: 'dump' }])
+    writeFileSync(join(root, 'corrupt-first'), '')
+    const result = run(root, bin, { ARTIFACT_NAME: 'db' })
+    expect(result.status).toBe(0)
+    expect(result.stderr).toContain('(attempt 1/2)')
+    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
+    expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('dump')
   })
 
   it('warns instead of failing when a pattern matches nothing, and rejects both selectors', () => {

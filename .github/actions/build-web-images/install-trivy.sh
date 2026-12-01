@@ -16,14 +16,31 @@ BASE_URL="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSI
 ARCHIVE="trivy_${TRIVY_VERSION}_${os}-${arch}.tar.gz"
 TRIVY_ARCHIVE="${RUNNER_TEMP:-/tmp}/${ARCHIVE}"
 source "$GITHUB_WORKSPACE/ci/curl-to.sh"
-ci_download_to "${BASE_URL}/${ARCHIVE}" "$TRIVY_ARCHIVE"
 CHECKSUMS="${RUNNER_TEMP:-/tmp}/trivy_${TRIVY_VERSION}_checksums.txt"
-ci_download_to "${BASE_URL}/trivy_${TRIVY_VERSION}_checksums.txt" "$CHECKSUMS"
-EXPECTED=$(grep "${ARCHIVE}" "$CHECKSUMS" | awk '{print $1}')
-if command -v sha256sum >/dev/null 2>&1; then
-  echo "${EXPECTED}  $TRIVY_ARCHIVE" | sha256sum -c -
-else
-  echo "${EXPECTED}  $TRIVY_ARCHIVE" | shasum -a 256 -c -
+# A checksum mismatch downloads the archive and checksum file once more (two attempts in total,
+# #6992); a second mismatch fails naming the expected checksum and each attempt's actual.
+mismatches=()
+for attempt in 1 2; do
+  rm -f "$TRIVY_ARCHIVE" "$CHECKSUMS"
+  ci_download_to "${BASE_URL}/${ARCHIVE}" "$TRIVY_ARCHIVE"
+  ci_download_to "${BASE_URL}/trivy_${TRIVY_VERSION}_checksums.txt" "$CHECKSUMS"
+  EXPECTED=$(grep "${ARCHIVE}" "$CHECKSUMS" | awk '{print $1}' || true)
+  if command -v sha256sum >/dev/null 2>&1; then
+    ACTUAL=$(sha256sum "$TRIVY_ARCHIVE" | awk '{print $1}')
+  else
+    ACTUAL=$(shasum -a 256 "$TRIVY_ARCHIVE" | awk '{print $1}')
+  fi
+  if [ -n "$EXPECTED" ] && [ "$ACTUAL" = "$EXPECTED" ]; then
+    mismatches=()
+    break
+  fi
+  mismatches+=("attempt ${attempt}: expected '${EXPECTED}', got '${ACTUAL}'")
+  echo "::warning::Trivy archive checksum mismatch (attempt ${attempt}/2): expected '${EXPECTED}', got '${ACTUAL}'" >&2
+done
+if [ "${#mismatches[@]}" -gt 0 ]; then
+  rm -f "$TRIVY_ARCHIVE" "$CHECKSUMS"
+  echo "::error::Trivy archive checksum mismatch on both attempts: ${mismatches[*]}" >&2
+  exit 1
 fi
 tar -xzf "$TRIVY_ARCHIVE" -C "${RUNNER_TEMP:-/tmp}" trivy
 mv "${RUNNER_TEMP:-/tmp}/trivy" "$HOME/.local/bin/trivy"

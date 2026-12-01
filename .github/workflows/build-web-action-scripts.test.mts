@@ -80,6 +80,39 @@ describe('web image composite action shell programs', () => {
     expect(result.stderr).toBe('Unsupported platform: OtherOS-OtherOS\n')
   })
 
+  it('downloads the Trivy archive once more on a checksum mismatch, then names every digest', () => {
+    const { root, bin } = createFixture()
+    executable(bin, 'trivy', 'exit 1')
+    executable(bin, 'uname', 'case "$1" in -s) echo Linux;; *) echo x86_64;; esac')
+    executable(
+      bin,
+      'curl',
+      `echo call >> "${root}/curl.log"
+out=''; url=''
+while [ $# -gt 0 ]; do
+  case "$1" in --output) out="$2"; shift 2;; http*) url="$1"; shift;; *) shift;; esac
+done
+case "$url" in
+  *checksums.txt) echo "deadbeef  trivy_${trivyVersion}_Linux-64bit.tar.gz" > "$out";;
+  *) echo "corrupt" > "$out";;
+esac
+printf 200`,
+    )
+
+    const result = run('install-trivy.sh', root, bin, {
+      TRIVY_VERSION: trivyVersion,
+      GITHUB_WORKSPACE: resolve('.'),
+      RUNNER_TEMP: root,
+      HOME: root,
+    })
+
+    expect(result.status).toBe(1)
+    expect(readFileSync(join(root, 'curl.log'), 'utf8').split('\n').filter(Boolean)).toHaveLength(4)
+    expect(result.stderr).toContain('checksum mismatch on both attempts')
+    expect(result.stderr).toContain("attempt 1: expected 'deadbeef', got '")
+    expect(result.stderr).toContain("attempt 2: expected 'deadbeef', got '")
+  })
+
   it('fails the Trivy guard and records the missing scanner', () => {
     const { root, bin } = createFixture()
     const summary = join(root, 'summary')

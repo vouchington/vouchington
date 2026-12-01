@@ -59,6 +59,14 @@ changed files.
   mise tools) fail whole jobs when Releases is slow, and a merge-group failure ejects an unrelated
   entry. A job that runs only dependency-free scripts on `ubuntu-slim` uses the image's built-in Node
   (above `engines`) and has no `setup-node` step; keep it that way.
+- A CI download is attempted at most twice, with a short timeout on each attempt. A timeout or
+  connection failure is retried; an HTTP 4xx other than 408 or 429 is not. A checksum or digest
+  mismatch deletes the downloaded (or tool-cached) bytes and fetches once more; a second mismatch
+  fails the step naming the expected digest and both actuals (#6992). The helpers that follow this
+  are `ci/mise-install-with-retry.sh`, `.github/actions/download-artifact`, the Trivy installers in
+  `.github/actions/build-*-images` and `.github/workflows/dependency-mirror-install-regctl.sh`.
+  Verification itself is never weakened to make a retry pass. The AWS emulator download helper
+  (`backend/test-helpers/aws-emulator-download-attempts.mts`) does not follow the rule yet (#6992).
 - `lingua-rs` downloads a native binary from GitHub releases in its postinstall, which made installs
   slow and flaky. Jobs that never load language detection skip that download; every job that runs
   backend code keeps the binary, cached by [setup-backend](../../.github/actions/setup-backend/action.yml)

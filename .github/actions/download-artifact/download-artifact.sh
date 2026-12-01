@@ -82,10 +82,20 @@ while IFS= read -r artifact; do
     exit 1
   fi
   archive="$scratch/${id}.zip"
-  call 120 -o "$archive" "${api}/actions/artifacts/${id}/zip"
-  actual="sha256:$(sha256sum "$archive" | cut -d' ' -f1)"
+  # A digest mismatch is fetched once more (two attempts in total, #6992); a second mismatch fails
+  # naming the expected digest and both actuals. An HTTP 4xx fails inside `call` without a refetch
+  # here, and curl's own retry above covers transport errors.
+  actuals=()
+  for attempt in 1 2; do
+    rm -f "$archive"
+    call 120 -o "$archive" "${api}/actions/artifacts/${id}/zip"
+    actual="sha256:$(sha256sum "$archive" | cut -d' ' -f1)"
+    if [[ "$actual" == "$expected" ]]; then break; fi
+    actuals+=("$actual")
+    echo "::warning::Artifact ${artifact_name} digest ${actual} does not match ${expected} (attempt ${attempt}/2)." >&2
+  done
   if [[ "$actual" != "$expected" ]]; then
-    echo "::error::Artifact ${artifact_name} digest ${actual} does not match ${expected}." >&2
+    echo "::error::Artifact ${artifact_name} digest mismatch on both attempts: expected ${expected}, got ${actuals[0]} and ${actuals[1]}." >&2
     exit 1
   fi
   destination="$ARTIFACT_PATH"

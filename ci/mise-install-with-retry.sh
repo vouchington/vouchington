@@ -1,31 +1,56 @@
 #!/usr/bin/env bash
-# Runs `mise install` with one retry (2 attempts in total). GitHub release downloads fail
-# intermittently on hosted runners and mise reports that as an install error ("no checksum entry
-# found for ... in checksum file", "lockfile entry for ... locks https://github.com/...") rather than
-# retrying it. Those messages are exactly the transient failure, so the retry does not filter on the
-# message. A retry cannot accept bad content: mise downloads and verifies the artifact against its
-# checksum or lockfile again on every attempt. Every attempt's output stays in the log and a failure
-# that repeats still fails the step. Worst case added time: one extra install attempt (the 3-minute
-# step budget) plus the backoff below.
+# Runs `mise install` with one retry (2 attempts in total, #6992). GitHub release downloads fail
+# intermittently on hosted runners and mise reports that as an install error rather than retrying
+# it, so the retry does not filter on the message. The one exception is an HTTP 4xx other than
+# 408/429, which a second attempt would only repeat, so it fails at once.
+# mise caches every download under its data directory and re-verifies that cached file on the next
+# attempt, so a corrupt cached download fails the same way again ("Checksum mismatch for file
+# ..."). Before the second attempt this script therefore deletes the downloads cache and mise
+# fetches fresh bytes. The lockfile and mise's checksum verification are untouched: if the second
+# download also mismatches the step fails, naming the expected checksum and each attempt's actual.
+# Each attempt is capped at MISE_INSTALL_ATTEMPT_TIMEOUT_SECONDS (default 60). Healthy installs in
+# recent actionlint runs took 2 to 5 s, so 60 s is a generous multiple. Worst case, when both
+# attempts hang, is 60 s + 10 s backoff + 60 s = 130 s; the workflow step's timeout-minutes still
+# bounds the step.
 set -uo pipefail
 
 attempts="${MISE_INSTALL_ATTEMPTS:-2}"
 backoff_seconds="${MISE_INSTALL_BACKOFF_SECONDS:-10}"
+attempt_timeout="${MISE_INSTALL_ATTEMPT_TIMEOUT_SECONDS:-60}"
+downloads_dir="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/downloads"
+log_dir="$(mktemp -d)"
+trap 'rm -rf "$log_dir"' EXIT
 
 attempt=1
 while true; do
+  log="$log_dir/attempt-${attempt}.log"
   echo "::group::mise install (attempt ${attempt}/${attempts})"
-  mise install "$@"
+  # Output goes to a file, not a pipe, so an orphaned child of a timed-out mise cannot hold the step open.
+  timeout "$attempt_timeout" mise install "$@" >"$log" 2>&1
   status=$?
+  cat "$log"
   echo "::endgroup::"
   if [ "$status" -eq 0 ]; then
     break
   fi
+  if [ "$status" -eq 124 ]; then
+    echo "mise install attempt ${attempt} timed out after ${attempt_timeout}s" >&2
+  fi
   echo "::warning::mise install attempt ${attempt}/${attempts} failed with exit ${status}"
-  if [ "$attempt" -ge "$attempts" ]; then
-    echo "mise install failed on all ${attempts} attempts" >&2
+  if grep -qE 'client error \(4[0-9][0-9]' "$log" && ! grep -qE 'client error \((408|429)' "$log"; then
+    echo "mise install got an HTTP 4xx response; a second attempt would repeat it" >&2
     exit "$status"
   fi
+  if [ "$attempt" -ge "$attempts" ]; then
+    echo "mise install failed on all ${attempts} attempts" >&2
+    if grep -qi 'checksum mismatch' "$log_dir"/attempt-*.log; then
+      echo "::error::mise install checksum mismatch on every attempt; expected and actual checksums:" >&2
+      grep -iHE 'checksum mismatch|expected|actual' "$log_dir"/attempt-*.log >&2
+    fi
+    exit "$status"
+  fi
+  echo "Deleting ${downloads_dir} so the next attempt downloads fresh bytes" >&2
+  rm -rf "$downloads_dir"
   sleep "$backoff_seconds"
   attempt=$((attempt + 1))
 done
