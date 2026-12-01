@@ -16,7 +16,9 @@ CREATE INDEX IF NOT EXISTS idx_dynamic_configuration_revisions__revised_by_id
 CREATE INDEX IF NOT EXISTS idx_dynamic_configuration_revisions__configuration_key
   ON dynamic_configuration_revisions (configuration_key, id DESC);
 
-COMMENT ON TABLE dynamic_configuration_revisions IS 'Append-only audit log of dynamic configuration changes made by administrators.';
+COMMENT ON TABLE dynamic_configuration_revisions IS 'Append-only audit log of dynamic configuration changes made by administrators.
+Retention window: 12 calendar months, and only revisions beyond the newest 50 per configuration key (config_history_retained_revisions_per_key, never below 50, at most 500). Younger revisions and the newest 50 per key stay.
+Retention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), dynamic_configuration_revisions pass';
 COMMENT ON COLUMN dynamic_configuration_revisions.configuration_key IS 'Valkey DynamicConfig key identifying which configuration was changed.';
 COMMENT ON COLUMN dynamic_configuration_revisions.revised_by_id IS 'Administrator who made the change; SET NULL on user deletion.';
 COMMENT ON COLUMN dynamic_configuration_revisions.revision_type IS 'Configuration edit operation.';

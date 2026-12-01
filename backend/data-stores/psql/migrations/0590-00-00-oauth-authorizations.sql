@@ -248,7 +248,9 @@ CREATE TABLE oauth_authorization_exchange_attempts (
 CREATE TRIGGER trigger_oauth_authorization_exchange_attempts_immutable
 BEFORE UPDATE OR DELETE ON oauth_authorization_exchange_attempts
 FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
-COMMENT ON TABLE oauth_authorization_exchange_attempts IS 'Immutable numbered provider exchanges, retained with their authorization; deletion follows authorization retention.';
+COMMENT ON TABLE oauth_authorization_exchange_attempts IS 'Immutable numbered provider exchanges, retained with their authorization; deletion follows authorization retention.
+Retention window: Deleted with its oauth_authorizations row once that authorization expires: 10 minutes after creation for authentication, 5 minutes (REAUTH_TTL_SECONDS) for other purposes.
+Retention owner: runDataRetentionCleanup, expired OAuth authorization cleanup (cleanupExpiredOAuthAuthorizations)';
 COMMENT ON COLUMN oauth_authorization_exchange_attempts.id IS 'UUIDv7 identity of this exchange attempt.';
 COMMENT ON COLUMN oauth_authorization_exchange_attempts.oauth_authorization_id IS 'Authorization whose row lock serializes attempt numbering.';
 COMMENT ON COLUMN oauth_authorization_exchange_attempts.attempt_number IS 'Monotone bounded provider exchange ordinal, never reset after a failed attempt.';

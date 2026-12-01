@@ -11,7 +11,9 @@ CREATE TABLE user_data_request_attempts__default
 PARTITION OF user_data_request_attempts DEFAULT;
 
 COMMENT ON TABLE user_data_request_attempts IS
-  'Durable ledger of deterministic S3 object keys that an export worker may still upload.';
+  'Durable ledger of deterministic S3 object keys that an export worker may still upload.
+Retention window: 30 days after the owning request completed or failed, once the request has no export artifact and 7 days after the attempt last held an upload lease (the export bucket lifecycle). Range partitions retire only after the same 30-day minimum, when every request in the range is terminal.
+Retention owner: runDataRetentionCleanup, account data request retention (cleanupExpiredUserDataRequestAttempts); operator partition retirement (operatorPartitionDrop)';
 COMMENT ON COLUMN user_data_request_attempts.processing_attempt_id IS
   'Claimed export attempt token retained across stale recovery so deletion can purge every possible object key.';
 COMMENT ON COLUMN user_data_request_attempts.request_id IS

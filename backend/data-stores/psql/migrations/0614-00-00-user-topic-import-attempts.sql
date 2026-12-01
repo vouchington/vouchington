@@ -30,7 +30,9 @@ FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 CREATE INDEX IF NOT EXISTS idx_user_topic_import_attempts__retention
 ON user_topic_import_attempts (retention_expires_at, id);
 
-COMMENT ON TABLE user_topic_import_attempts IS 'Bounded actor-owned exact response replays for topic-import batches; completed and abandoned attempts expire after 48 hours.';
+COMMENT ON TABLE user_topic_import_attempts IS 'Bounded actor-owned exact response replays for topic-import batches; completed and abandoned attempts expire after 48 hours.
+Retention window: Completed replays and abandoned pending attempts expire 48 hours after the attempt was last written (retention_expires_at).
+Retention owner: runDataRetentionCleanup, topic import attempt cleanup (cleanupExpiredTopicImportAttempts)';
 COMMENT ON COLUMN user_topic_import_attempts.user_id IS 'Authenticated user who owns this idempotency key and exact import replay.';
 COMMENT ON COLUMN user_topic_import_attempts.idempotency_key IS 'Client-supplied UUID that identifies one exact ordered topic-import intent for this user.';
 COMMENT ON COLUMN user_topic_import_attempts.intent_sha256 IS 'SHA-256 of the canonical ordered import batch; reuse with different input is rejected.';

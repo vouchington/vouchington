@@ -1283,7 +1283,9 @@ COMMENT ON COLUMN membership_administrator_refund_operation_requests.is_cancel_r
 COMMENT ON COLUMN membership_administrator_refund_operation_requests.request_fingerprint IS 'SHA-256 fingerprint of the exact immutable administrator request payload.';
 COMMENT ON COLUMN membership_administrator_refund_operation_requests.note IS 'Optional administrator note captured with the request.';
 
-COMMENT ON TABLE membership_refund_operation_attempts IS 'Append-only provider refund attempts; only a missing provider refund ID may be enriched after insertion.';
+COMMENT ON TABLE membership_refund_operation_attempts IS 'Append-only provider refund attempts; only a missing provider refund ID may be enriched after insertion.
+Retention window: Deleted with its membership operation ledger once the operation is fiscally due: completed before the start of the UTC year seven years ago, with the fiscal and reversal checks of fn_membership_operation_fiscal_retention_due passing.
+Retention owner: runDataRetentionCleanup, payment ledger cleanup (cleanupPaymentLedgers, membership_operation_ledger)';
 COMMENT ON COLUMN membership_refund_operation_attempts.membership_operation_id IS 'Refund operation whose provider attempt this records.';
 COMMENT ON COLUMN membership_refund_operation_attempts.membership_provider_context_id IS 'Provider context constrained to match the refund operation.';
 COMMENT ON COLUMN membership_refund_operation_attempts.attempt_ordinal IS 'Operation-local reconciliation lease ordinal that created this provider attempt.';

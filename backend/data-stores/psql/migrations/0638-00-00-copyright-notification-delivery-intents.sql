@@ -92,7 +92,9 @@ CREATE TRIGGER trigger_copyright_delivery_attempts_immutable BEFORE UPDATE OR DE
 FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention();
 CREATE TRIGGER trigger_copyright_delivery_attempt_results_immutable BEFORE UPDATE OR DELETE ON copyright_notice_delivery_attempt_results
 FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention();
-COMMENT ON TABLE copyright_notice_delivery_attempts IS 'Numbered transport executions across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.';
+COMMENT ON TABLE copyright_notice_delivery_attempts IS 'Numbered transport executions across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.
+Retention window: 180 days by default (copyright_delivery_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.
+Retention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention delivery_attempts)';
 COMMENT ON COLUMN copyright_notice_delivery_attempts.work_item_id IS 'Concrete copyright delivery work whose execution this records.';
 COMMENT ON COLUMN copyright_notice_delivery_attempts.generation IS 'Replay generation captured before external execution.';
 COMMENT ON COLUMN copyright_notice_delivery_attempts.attempt_number IS 'Monotonically increasing ordinal across retries and replay generations.';

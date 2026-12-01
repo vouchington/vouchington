@@ -264,7 +264,9 @@ CREATE TRIGGER trigger_rss_feed_setting_changes_guard_hard_delete
 BEFORE INSERT OR UPDATE OF rss_feed_id ON rss_feed_setting_changes
 FOR EACH ROW EXECUTE FUNCTION fn_reject_rss_feed_child_reference('rss_feed_id');
 
-COMMENT ON TABLE rss_feed_setting_changes IS 'Append-only feed setting decisions; current values are the latest row per feed and change type.';
+COMMENT ON TABLE rss_feed_setting_changes IS 'Append-only feed setting decisions; current values are the latest row per feed and change type.
+Retention window: A change is deleted once a newer change for the same feed and change type is 90 days old. The latest change per feed and change type never expires.
+Retention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), rss_feed_setting_changes pass';
 COMMENT ON COLUMN rss_feed_setting_changes.rss_feed_id IS 'RSS feed whose setting changed.';
 COMMENT ON COLUMN rss_feed_setting_changes.change_type IS 'Setting whose value this decision changes.';
 COMMENT ON COLUMN rss_feed_setting_changes.is_enabled IS 'Value after this setting decision.';

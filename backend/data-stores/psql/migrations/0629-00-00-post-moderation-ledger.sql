@@ -257,7 +257,9 @@ COMMENT ON COLUMN post_moderation_retention_post_work_items.changed_at IS 'Time 
 COMMENT ON COLUMN post_moderation_retention_post_work_items.updated_at IS 'Time this work item last changed.';
 
 COMMENT ON TABLE post_moderation_versions IS 'Immutable moderation generations keyed by canonical post content and policy revision.';
-COMMENT ON TABLE post_moderation_attempts IS 'One open automated attempt per version and source. GlideMQ owns retries, leases, and provider backoff.';
+COMMENT ON TABLE post_moderation_attempts IS 'One open automated attempt per version and source. GlideMQ owns retries, leases, and provider backoff.
+Retention window: Deleted by cascade with its post_moderation_versions row. A superseded version is deleted 90 days by default (post_moderation_retention_days, never below 90) after it is superseded. The current version stays while its post exists.
+Retention owner: runDataRetentionCleanup, post moderation ledger cleanup (cleanupModerationEmbeddingFamilies)';
 COMMENT ON TABLE post_moderation_dispositions IS 'Typed moderation outcomes whose pass evidence is cleared after retention; decision columns remain immutable.';
 COMMENT ON COLUMN post_moderation_versions.post_id IS 'Post whose canonical content version this moderation generation evaluates.';
 COMMENT ON COLUMN post_moderation_versions.content_sha256 IS 'SHA-256 digest of the exact post content evaluated by this version.';

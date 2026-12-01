@@ -86,7 +86,9 @@ CREATE TABLE IF NOT EXISTS post_admission_attempts (
   UNIQUE (reservation_id, attempt_number),
   UNIQUE (reservation_id, lease_token)
 );
-COMMENT ON TABLE post_admission_attempts IS 'Immutable claim history: one numbered row per acquired admission execution, retained with its replay reservation.';
+COMMENT ON TABLE post_admission_attempts IS 'Immutable claim history: one numbered row per acquired admission execution, retained with its replay reservation.
+Retention window: Deleted by cascade with its post_admission_reservations row once retention_expires_at passes and no live claim remains: 48 hours from the reservation, or 48 hours 5 minutes after commit for a committed replay.
+Retention owner: runDataRetentionCleanup, contribution admission cleanup (cleanupExpiredContributionAdmissions)';
 COMMENT ON COLUMN post_admission_attempts.reservation_id IS 'Actor-bound replay reservation owning this execution attempt.';
 COMMENT ON COLUMN post_admission_attempts.attempt_number IS 'Monotonic ordinal allocated while the reservation is locked.';
 COMMENT ON COLUMN post_admission_attempts.lease_token IS 'Exact fencing token of this execution attempt.';

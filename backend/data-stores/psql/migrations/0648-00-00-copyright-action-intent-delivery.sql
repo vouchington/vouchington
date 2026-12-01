@@ -191,7 +191,9 @@ SELECT record.id AS media_delivery_registry_record_id,
   record.invalidated_at, COALESCE(record.completed_at, record.failed_at) AS completed_at,
   record.failure_message, record.next_attempt_at
 FROM media_delivery_registry_records record;
-COMMENT ON TABLE media_delivery_registry_changes IS 'Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.';
+COMMENT ON TABLE media_delivery_registry_changes IS 'Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.
+Retention window: Transitions older than 90 days by id, and a completed one only once it completed more than 90 days ago. Completed withheld transitions never expire here, and a transition is kept while its placement party has an open legal preservation hold or one released within 90 days.
+Retention owner: runDataRetentionCleanup, media delivery change cleanup (cleanupOldMediaDeliveryChanges)';
 COMMENT ON VIEW view_media_delivery_registry_current_records IS 'Current edge authority and delivery progress for each exact placement revision.';
 COMMENT ON COLUMN media_delivery_registry_changes.media_delivery_registry_record_id IS 'Retained delivery authority whose transition this records.';
 COMMENT ON COLUMN media_delivery_registry_changes.generation IS 'Nontransactional authority generation fencing stale acknowledgements.';
