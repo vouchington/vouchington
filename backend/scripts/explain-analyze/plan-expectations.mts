@@ -18,7 +18,12 @@ export type PlanExpectation =
       max: number
       captureIndex?: number
     } & (
-      | { nodeType: 'Sort'; sortKey?: { column: string; mode: 'include' | 'exclude' } }
+      | {
+          nodeType: 'Sort'
+          sortKey?: { column: string; mode: 'include' | 'exclude' }
+          /** Count only Sorts on the walk, not those inside a SubPlan or InitPlan child. */
+          ignoreSubplanSorts?: boolean
+        }
       | { nodeType: 'Function Scan' }
     ))
   | {
@@ -28,6 +33,13 @@ export type PlanExpectation =
       anyOf?: boolean
       queryContains?: string
       noSort?: boolean
+      /**
+       * With noSort, reject a Sort on any node reachable from the plan root without entering a
+       * SubPlan or InitPlan child. A Sort inside such a child, such as a merge-joined filter over a
+       * small table, does not change the walk; maxProcessedRows still bounds the work, and a
+       * Sort row cap can use the same option.
+       */
+      ignoreSubplanSorts?: boolean
     }
   | { kind: 'queryBinds'; token: string; queryContains?: string }
   | { kind: 'noSeqScan'; relation: string; queryContains?: string }

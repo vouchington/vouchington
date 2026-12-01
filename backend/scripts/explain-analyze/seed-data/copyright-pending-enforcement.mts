@@ -5,6 +5,13 @@ import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
 import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cleanup.mts'
 import { seedCopyrightPendingEnforcementAssessments } from './copyright-pending-enforcement-assessments.mts'
+import {
+  cleanupPendingEnforcementClaimants,
+  pendingEnforcementBacklog,
+  pendingEnforcementClaimants,
+  seedPendingEnforcementClaimants,
+} from './copyright-pending-enforcement-claimants.mts'
+import { seedPendingEnforcementTargets } from './copyright-pending-enforcement-targets.mts'
 import { seedCopyrightPendingEnforcementReceipts } from './copyright-pending-enforcement-receipts.mts'
 
 export const PENDING_ENFORCEMENT_DECOYS = 500
@@ -40,25 +47,35 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
   const placement = seedUuidAtTimestamp(timestamp, 5 * count + 1)
   const since = new Date(timestamp)
   const automaticCount = count - PENDING_ENFORCEMENT_DECOYS
+  const claimants = pendingEnforcementClaimants(timestamp, 5 * count + 2)
+  const { backlog, claimantByNotice } = pendingEnforcementBacklog(
+    notices,
+    assessments,
+    2 * PENDING_ENFORCEMENT_DECOYS,
+    automaticCount,
+    claimants,
+  )
   const automaticIntakes = intakes.slice(0, automaticCount)
   const automaticScreenings = screenings.slice(0, automaticCount)
 
   async function seed() {
     await using query = await beginTransaction()
 
+    await seedPendingEnforcementClaimants(query, claimants)
+
     const admitted = await query(
       `/* seedCopyrightPendingEnforcementAdmissions */
      WITH cohort AS (
-       SELECT notice_id, submission_id, intake_id, ordinality,
+       SELECT notice_id, submission_id, intake_id, claimant_id, ordinality,
          CASE WHEN ordinality <= $6::integer THEN $4::timestamptz - interval '1 day'
            ELSE $4::timestamptz END AS received_at
-       FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) WITH ORDINALITY
-         AS input(notice_id, submission_id, intake_id, ordinality)
+       FROM unnest($1::uuid[], $2::uuid[], $3::uuid[], $7::uuid[]) WITH ORDINALITY
+         AS input(notice_id, submission_id, intake_id, claimant_id, ordinality)
      ), notices AS (
        INSERT INTO copyright_notices
          (id, jurisdiction, legal_basis, received_at, claimant_user_id,
           claimant_contact_ciphertext, work_description, policy_version)
-       SELECT notice_id, 'us_dmca', 'copyright', received_at, $5::uuid,
+       SELECT notice_id, 'us_dmca', 'copyright', received_at, claimant_id,
          'v1:synthetic-contact', 'EXPLAIN pending enforcement', 'explain-v1'
        FROM cohort RETURNING id
      ), submissions AS (
@@ -75,35 +92,19 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
      SELECT intake_id, notice_id, submission_id, $5::uuid, sha256(uuid_send($5::uuid)),
        intake_id, sha256(uuid_send(intake_id)), TRUE, TRUE, 'v1:synthetic-signature'
      FROM cohort JOIN submissions ON submissions.id = submission_id`,
-      [notices, submissions, intakes, since, seedUser.id, PENDING_ENFORCEMENT_DECOYS],
+      [
+        notices,
+        submissions,
+        intakes,
+        since,
+        seedUser.id,
+        PENDING_ENFORCEMENT_DECOYS,
+        claimantByNotice,
+      ],
     )
     assert.equal(admitted.rowCount, count)
 
-    const binding = await query(
-      `/* seedCopyrightPendingEnforcementBinding */
-     WITH image AS (
-       INSERT INTO retained_image_identities (id, created_by_id) VALUES ($1::uuid, $2::uuid)
-       RETURNING id
-     )
-     INSERT INTO retained_image_placement_bindings (placement_id, image_id, binding_family)
-     SELECT $3::uuid, id, 'post' FROM image`,
-      [image, seedUser.id, placement],
-    )
-    assert.equal(binding.rowCount, 1)
-    const targets = await query(
-      `/* seedCopyrightPendingEnforcementTargets */
-     WITH targets AS (
-       INSERT INTO copyright_notice_targets
-         (copyright_notice_id, placement_id, placement_revision, hosted_use_url)
-       SELECT notice_id, $2::uuid, 1, 'https://example.test/copyright-enforcement'
-       FROM unnest($1::uuid[]) AS input(notice_id) RETURNING id
-     )
-     INSERT INTO copyright_notice_target_images
-       (copyright_notice_target_id, placement_id, image_id, binding_family)
-     SELECT id, $2::uuid, $3::uuid, 'post' FROM targets`,
-      [notices, placement, image],
-    )
-    assert.equal(targets.rowCount, count)
+    await seedPendingEnforcementTargets(query, notices, image, placement)
 
     await seedCopyrightPendingEnforcementReceipts(
       query,
@@ -153,7 +154,8 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
   return {
     seed,
     since,
-    pendingIds: assessments.slice(2 * PENDING_ENFORCEMENT_DECOYS, automaticCount),
+    // Every assessment the sweep walks in order; a suspended claimant's is rejected by the filter.
+    backlog,
     seededRows: {
       copyright_notices: count,
       copyright_notice_submissions: count,
@@ -167,6 +169,7 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
       copyright_notice_delivery_work_items: automaticCount,
       copyright_notice_delivery_recipients: automaticCount,
       copyright_restrictions: 0,
+      user_suspensions: claimants.claimants.length,
     },
     async cleanup() {
       await using cleanup = await beginTransaction()
@@ -174,6 +177,7 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
         id: image,
         placements: [placement],
       })
+      await cleanupPendingEnforcementClaimants(cleanup, claimants.claimants)
       await cleanup.commit()
     },
   }

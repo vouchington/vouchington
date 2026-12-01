@@ -1,5 +1,6 @@
 import { type ExplainResult, type PlanNode, processedRows } from '@vouchington/explain-plan'
 import type { PlanExpectation } from './plan-expectations.mts'
+import { nodesOutsideSubplans } from './plan-nodes.mts'
 
 type MaxInputRows = Extract<PlanExpectation, { kind: 'maxInputRows' }>
 type SortKey = Extract<MaxInputRows, { nodeType: 'Sort' }>['sortKey']
@@ -13,7 +14,7 @@ export function assertMaxInputRows(
     return
   const total =
     expectation.nodeType === 'Sort'
-      ? nodes
+      ? (expectation.ignoreSubplanSorts ? nodesOutsideSubplans(result.plan) : nodes)
           .filter(node => matchesSort(node, expectation.sortKey))
           .reduce((sum, node) => sum + sortInputRows(result.name, node), 0)
       : nodes

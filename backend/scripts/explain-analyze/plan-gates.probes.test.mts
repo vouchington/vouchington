@@ -201,3 +201,68 @@ describe('EXPLAIN function call budgets', () => {
     expect(() => assertRequiredPlanShape(captured)).toThrow('called fn_fallback 1 times')
   })
 })
+
+const scenario = 'post-metrics-batch'
+const scan = {
+  'Node Type': 'Index Scan',
+  'Relation Name': 'posts__default',
+  'Index Name': 'posts_pkey',
+  'Actual Rows': 1,
+  'Actual Loops': 1,
+}
+const sort = { 'Node Type': 'Sort', 'Actual Rows': 15, 'Actual Loops': 1 }
+
+// A Sort inside a filter subplan of the indexed scan, as a merge-joined suspension check plans it.
+const sortInSubplan = {
+  'Node Type': 'Limit',
+  'Actual Rows': 1,
+  'Actual Loops': 1,
+  Plans: [
+    {
+      ...scan,
+      Plans: [
+        {
+          ...sort,
+          'Parent Relationship': 'SubPlan',
+          Plans: [{ ...scan, 'Parent Relationship': 'Outer' }],
+        },
+      ],
+    },
+    { 'Node Type': 'Result', 'Parent Relationship': 'InitPlan', Plans: [sort] },
+  ],
+}
+const sortOnWalk = {
+  ...sort,
+  'Actual Rows': 1,
+  Plans: [{ ...scan, 'Parent Relationship': 'Outer' }],
+}
+
+describe('usesIndexes noSort', () => {
+  afterEach(() => {
+    vi.resetModules()
+  })
+
+  it('rejects a Sort anywhere in the plan by default', async () => {
+    const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
+    registerScenarioContract(scenario, {
+      expectations: [{ kind: 'usesIndexes', indexes: ['posts_pkey'], noSort: true }],
+    })
+    expect(() => assertRequiredPlanShape(result(scenario, sortInSubplan))).toThrow(
+      'without an explicit Sort',
+    )
+  })
+
+  it('with ignoreSubplanSorts rejects a Sort on the walk but not in a SubPlan or InitPlan', async () => {
+    const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
+    registerScenarioContract(scenario, {
+      expectations: [
+        { kind: 'usesIndexes', indexes: ['posts_pkey'], noSort: true, ignoreSubplanSorts: true },
+        { kind: 'maxInputRows', nodeType: 'Sort', max: 0, ignoreSubplanSorts: true },
+      ],
+    })
+    expect(() => assertRequiredPlanShape(result(scenario, sortInSubplan))).not.toThrow()
+    expect(() => assertRequiredPlanShape(result(scenario, sortOnWalk))).toThrow(
+      'without an explicit Sort',
+    )
+  })
+})
