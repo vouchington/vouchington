@@ -111,6 +111,10 @@ export function CopyrightNoticeForm() {
         submit()
       }}
     >
+      <p className='text-sm text-muted-foreground'>
+        This US copyright process is not active until the designated agent is registered and
+        published.
+      </p>
       <CopyrightFilerDisclosure currentUser={currentUser} />
       <LabeledInput
         id='copyright-name'

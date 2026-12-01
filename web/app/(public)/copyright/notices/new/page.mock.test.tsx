@@ -102,7 +102,7 @@ describe('NewCopyrightNoticePage for a signed-out visitor', () => {
     expect(screen.getByTestId('copyright-designated-agent-hint')).not.toHaveTextContent(/e-?mail/i)
   })
 
-  it('explains what is missing while submit is disabled and does not claim the process is inactive', async () => {
+  it('explains what is missing while submit is disabled and keeps one consistent not-active caveat', async () => {
     render(await NewCopyrightNoticePage())
 
     expect(screen.getByRole('button', { name: 'Submit notice' })).toBeDisabled()
@@ -110,7 +110,8 @@ describe('NewCopyrightNoticePage for a signed-out visitor', () => {
       /hosted material.*good-faith belief.*authority/,
     )
     expect(screen.getByText('Enter a URL to find hosted material.')).toBeInTheDocument()
-    expect(screen.queryByText(/not active until/i)).not.toBeInTheDocument()
+    expect(screen.getAllByText(/not active until/i)).toHaveLength(1)
+    expect(screen.queryByText(/use this form for a us copyright claim/i)).not.toBeInTheDocument()
 
     await fillAndSubmit()
   })

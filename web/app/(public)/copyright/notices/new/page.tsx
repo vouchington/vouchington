@@ -9,7 +9,7 @@ export default async function NewCopyrightNoticePage() {
     <div className='max-w-2xl space-y-5'>
       <AdminPageHeader title='Copyright notice' />
       <p className='text-muted-foreground'>
-        Use this form for a US copyright claim about an image hosted on Voucha.
+        This form is for a US copyright claim about an image hosted on Voucha.
       </p>
       <CopyrightNoticeForm />
     </div>
