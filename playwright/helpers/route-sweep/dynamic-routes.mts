@@ -175,8 +175,8 @@ export const DYNAMIC_SWEEP_RESOLVERS: Readonly<Record<string, DynamicRouteSweepS
     resolve: f => `/user/${f.username}/rss-feeds/following`,
   },
   '/user/[idOrUsername]/rss-feeds/viewed': {
-    personas: PUBLIC_AND_MEMBER,
-    resolve: f => `/user/${f.username}/rss-feeds/viewed`,
+    personas: ['member'],
+    resolve: f => `/user/${f.memberUsername}/rss-feeds/viewed`,
   },
   '/user/[idOrUsername]/topics/following': {
     personas: PUBLIC_AND_MEMBER,

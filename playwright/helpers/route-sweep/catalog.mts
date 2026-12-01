@@ -28,6 +28,7 @@ export interface RouteSweepFixtures {
   editableDiscussionId: string
   landingSlug: string
   landingUsername: string
+  memberUsername: string
   popularCommunitySlug: string
   referralProgramId: string
   reviewId: string
@@ -49,6 +50,7 @@ export const SEEDED_ROUTE_SWEEP_DEFAULTS = {
   domainId: '019c64e6-1000-7000-b000-000000000001',
   landingSlug: 'bonus',
   landingUsername: 'tests',
+  memberUsername: 'tests',
   popularCommunitySlug: 'playwright-popular-community',
   referralProgramId: '019c64e6-b400-7000-b000-000000000001',
   reviewId: '019c64e6-f720-7002-a002-000000000001',

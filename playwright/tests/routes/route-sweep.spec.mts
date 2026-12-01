@@ -65,9 +65,10 @@ test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
   const suffix = randomSuffix()
 
+  const memberUsername = `pw-sweep-member-${suffix}`
   const member = requireTestValue(
     await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, {
-      username: `pw-sweep-member-${suffix}`,
+      username: memberUsername,
     }),
     'Failed to create sweep member user',
   )
@@ -128,6 +129,7 @@ test.beforeAll(async () => {
     ...SEEDED_ROUTE_SWEEP_DEFAULTS,
     communitySlug,
     editableDiscussionId,
+    memberUsername,
   }
 })
 
