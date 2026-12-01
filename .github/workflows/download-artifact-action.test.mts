@@ -114,14 +114,22 @@ describe('download-artifact composite action', () => {
   })
 
   it('fails closed on a digest mismatch, a missing digest, or a missing named artifact', () => {
-    const mismatch = setup([{ id: 41, name: 'db', content: 'x', digest: 'sha256:00' }])
+    const mismatch = setup([
+      { id: 41, name: 'db', content: 'x', digest: `sha256:${'0'.repeat(64)}` },
+    ])
     const bad = run(mismatch.root, mismatch.bin, { ARTIFACT_NAME: 'db' })
     expect(bad.status).toBe(1)
     expect(bad.stderr).toMatch(
-      /checksum mismatch on every attempt: expected 00, got [0-9a-f]+ [0-9a-f]+/,
+      /checksum mismatch on every attempt: expected 0{64}, got [0-9a-f]+ [0-9a-f]+/,
     )
     expect(readFileSync(join(mismatch.root, 'zip.count'), 'utf8').trim()).toBe('2')
     expect(existsSync(join(mismatch.root, 'out'))).toBe(false)
+
+    const bare = setup([{ id: 44, name: 'db', content: 'x', digest: 'sha256:' }])
+    const bareRun = run(bare.root, bare.bin, { ARTIFACT_NAME: 'db' })
+    expect(bareRun.status).toBe(1)
+    expect(bareRun.stderr).toContain('no SHA-256')
+    expect(existsSync(join(bare.root, 'zip.count'))).toBe(false)
 
     const missing = setup([{ id: 42, name: 'db', content: 'x', digest: null }])
     expect(run(missing.root, missing.bin, { ARTIFACT_NAME: 'db' }).stderr).toContain('no SHA-256')

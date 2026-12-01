@@ -80,8 +80,8 @@ while IFS= read -r artifact; do
   matched=$((matched + 1))
   id="$(jq -r .id <<<"$artifact")"
   expected="$(jq -r '.digest // ""' <<<"$artifact")"
-  if [[ "$expected" != sha256:* ]]; then
-    echo "::error::Artifact ${artifact_name} has no SHA-256 digest to verify." >&2
+  if ! [[ "$expected" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo "::error::Artifact ${artifact_name} has no SHA-256 digest to verify (want sha256:<64 hex>, got '${expected}')." >&2
     exit 1
   fi
   archive="$scratch/${id}.zip"

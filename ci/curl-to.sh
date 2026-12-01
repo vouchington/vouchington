@@ -17,6 +17,12 @@ ci_download_to() {
   local url="$1"
   local destination="$2"
   shift 2
+  # Unset means "no checksum wanted"; a set value must be a real digest, so an empty or malformed
+  # one (a missing manifest entry, a truncated field) can never skip verification.
+  if [ -n "${CI_DOWNLOAD_EXPECTED_SHA256+x}" ] && ! [[ "$CI_DOWNLOAD_EXPECTED_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "Error: CI_DOWNLOAD_EXPECTED_SHA256 must be 64 lowercase hex digits, got '${CI_DOWNLOAD_EXPECTED_SHA256}'; refusing to download ${url} unverified" >&2
+    return 1
+  fi
   local attempts="${CI_DOWNLOAD_ATTEMPTS:-2}"
   local backoff="${CI_DOWNLOAD_BACKOFF_SECONDS:-5}"
   local attempt=1 http_status curl_status actual
@@ -39,7 +45,7 @@ ci_download_to() {
       curl_status=$?
     fi
     if [ "$curl_status" -eq 0 ] && [[ "$http_status" =~ ^2[0-9][0-9]$ ]]; then
-      if [ -z "${CI_DOWNLOAD_EXPECTED_SHA256:-}" ]; then
+      if [ -z "${CI_DOWNLOAD_EXPECTED_SHA256+x}" ]; then
         return 0
       fi
       if command -v sha256sum >/dev/null 2>&1; then

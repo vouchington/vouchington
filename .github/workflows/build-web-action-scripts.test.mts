@@ -93,7 +93,7 @@ while [ $# -gt 0 ]; do
   case "$1" in --output) out="$2"; shift 2;; http*) url="$1"; shift;; *) shift;; esac
 done
 case "$url" in
-  *checksums.txt) echo "deadbeef  trivy_${trivyVersion}_Linux-64bit.tar.gz" > "$out";;
+  *checksums.txt) echo "${'d'.repeat(64)}  trivy_${trivyVersion}_Linux-64bit.tar.gz" > "$out";;
   *) echo "corrupt" > "$out";;
 esac
 printf 200`,
@@ -110,7 +110,7 @@ printf 200`,
     expect(result.status).toBe(1)
     expect(readFileSync(join(root, 'curl.log'), 'utf8').split('\n').filter(Boolean)).toHaveLength(3)
     expect(result.stderr).toMatch(
-      /checksum mismatch on every attempt: expected deadbeef, got [0-9a-f]{64} [0-9a-f]{64}/,
+      /checksum mismatch on every attempt: expected d{64}, got [0-9a-f]{64} [0-9a-f]{64}/,
     )
   })
 
