@@ -15,7 +15,7 @@ export async function seedCopyrightPendingEnforcementAssessments(
 ) {
   // The assessment insert fires fn_current_copyright_form_screening once per row, and that function
   // reads the tables above. Their statistics still describe the empty tables, so without this it
-  // plans scans that grow with the backlog: 11 s of the 13 s statement at 13,001 rows.
+  // plans scans that grow with the backlog.
   await query(`/* seedCopyrightPendingEnforcementAnalyze */ ANALYZE ${PENDING_ENFORCEMENT_TABLES}`)
   const projected = await query(
     `/* seedCopyrightPendingEnforcementAssessments */
