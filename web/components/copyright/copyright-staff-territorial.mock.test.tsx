@@ -202,4 +202,44 @@ describe('CopyrightStaffTerritorial', () => {
       expect(container).not.toHaveTextContent(`Current decision: ${outcome}`)
     },
   )
+
+  it('wraps long URLs, grounds, decision text, and details button for narrow viewports', () => {
+    const base = makeItem(openAcknowledgment, 'eu_dsa')
+    const item = {
+      ...base,
+      territorial: {
+        ...base.territorial!,
+        decision: {
+          id: 'decision-1',
+          outcome: 'restrict' as const,
+          decided_at: '2026-09-02T09:00:00Z',
+          rationale:
+            'Internal rationale with https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001',
+          public_explanation:
+            'Public explanation with https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001',
+        },
+      },
+    }
+    render(
+      <CopyrightStaffTerritorial
+        item={item}
+        onReview={action => {
+          void action()
+        }}
+        pending={false}
+      />,
+    )
+    expect(
+      screen.getByRole('link', { name: 'https://voucha.ai/discussion/park-photo' }),
+    ).toHaveClass('break-all')
+    expect(screen.getByText('The post uses the photograph without permission.')).toHaveClass(
+      'whitespace-pre-wrap',
+      '[overflow-wrap:anywhere]',
+    )
+    expect(screen.getByText(/Internal rationale with/)).toHaveClass('[overflow-wrap:anywhere]')
+    expect(screen.getByText(/Public explanation with/)).toHaveClass('[overflow-wrap:anywhere]')
+    expect(
+      screen.getByRole('button', { name: 'View deliveries, complaints and settlements' }),
+    ).toHaveClass('whitespace-normal')
+  })
 })

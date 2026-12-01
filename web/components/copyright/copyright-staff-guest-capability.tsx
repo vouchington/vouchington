@@ -84,7 +84,7 @@ export function CopyrightStaffGuestCapability({ noticeId }: { noticeId: string }
   return (
     <section className='space-y-3'>
       <h3 className='font-semibold'>Guest access</h3>
-      <p className='text-sm text-muted-foreground'>
+      <p className='text-sm text-muted-foreground [overflow-wrap:anywhere]'>
         {t('copyright.staff.guestAccess.instructionsBefore')}{' '}
         <Link
           className='underline'

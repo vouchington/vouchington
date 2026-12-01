@@ -54,7 +54,7 @@ export function CopyrightStaffIntentRecovery({
                 href={target.hosted_use_url}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='underline'
+                className='break-all underline'
               >
                 {target.hosted_use_url}
               </a>
@@ -108,8 +108,8 @@ function RecoveryRow({
   success: string
 }) {
   return (
-    <div className='flex items-center justify-between gap-2 text-sm'>
-      <span>{children}</span>
+    <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
+      <span className='min-w-0 [overflow-wrap:anywhere]'>{children}</span>
       <Button
         data-pw='copyright-staff-case-detail-retry'
         disabled={pending}

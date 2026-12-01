@@ -47,17 +47,17 @@ export function CopyrightStaffStaydownMatches({
         )
         return (
           <div
-            className='flex items-center justify-between gap-2 text-sm'
+            className='flex flex-wrap items-center justify-between gap-2 text-sm'
             key={match.id}
           >
-            <span>
+            <span className='min-w-0 [overflow-wrap:anywhere]'>
               {describeMatch(match)}{' '}
               {target ? (
                 <a
                   href={target.hosted_use_url}
                   target='_blank'
                   rel='noopener noreferrer'
-                  className='underline'
+                  className='break-all underline'
                 >
                   Original hosted use: {target.hosted_use_url}
                 </a>

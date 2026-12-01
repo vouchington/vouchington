@@ -58,7 +58,7 @@ export function CopyrightNoticeDetailView({
                 <TextLink
                   data-pw='copyright-notice-hosted-use-url'
                   href={target.hosted_use_url}
-                  className='underline'
+                  className='break-all underline'
                 >
                   {target.hosted_use_url}
                 </TextLink>
@@ -91,7 +91,7 @@ export function CopyrightNoticeDetailView({
       {notice.jurisdiction === 'us_dmca' &&
         responseEligibility?.viewer_role === 'poster' &&
         responseEligibility.respondable_target_ids.length > 0 && (
-          <div className='flex gap-3'>
+          <div className='flex flex-wrap gap-3'>
             <Link
               className='underline'
               href={`/copyright/notices/${notice.id}/appeal`}

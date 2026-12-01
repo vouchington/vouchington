@@ -29,8 +29,8 @@ export function ReviewButtons({
   return (
     <section className='space-y-2'>
       <h3 className='font-medium'>{heading}</h3>
-      <p className='text-sm'>{description}</p>
-      <div className='flex gap-2'>
+      <p className='text-sm [overflow-wrap:anywhere]'>{description}</p>
+      <div className='flex flex-wrap gap-2'>
         <Button
           data-pw='copyright-staff-review-buttons-approve'
           disabled={pending || !canSubmit}

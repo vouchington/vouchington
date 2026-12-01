@@ -142,6 +142,7 @@ export function CopyrightStaffLegalHoldTargetSelector({
               }
             />
             <Label
+              className='min-w-0 [overflow-wrap:anywhere]'
               htmlFor={id}
               id={`${id}-label`}
             >

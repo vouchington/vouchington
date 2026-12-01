@@ -48,7 +48,7 @@ export function CopyrightStaffCase({
   const isUsNotice = notice.jurisdiction === 'us_dmca'
   return (
     <article
-      className='space-y-4 rounded border p-4'
+      className='min-w-0 space-y-4 rounded border p-4'
       data-pw='copyright-staff-case'
       data-notice-id={notice.id}
     >
@@ -150,7 +150,7 @@ function CopyrightStaffRestrictionReviews({
         <p className='text-sm'>
           {target ? (
             <a
-              className='underline'
+              className='break-all underline'
               href={target.hosted_use_url}
             >
               {target.hosted_use_url}

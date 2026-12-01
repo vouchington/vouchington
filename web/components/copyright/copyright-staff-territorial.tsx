@@ -45,20 +45,23 @@ export function CopyrightStaffTerritorial({
         </div>
         <div>
           <dt className='font-medium'>Notifier email</dt>
-          <dd>{territorial.notifier.email ?? 'Email not recorded'}</dd>
+          <dd className='[overflow-wrap:anywhere]'>
+            {territorial.notifier.email ?? 'Email not recorded'}
+          </dd>
         </div>
         <div>
           <dt className='font-medium'>Contact</dt>
-          <dd>{item.claimant.contact}</dd>
+          <dd className='[overflow-wrap:anywhere]'>{item.claimant.contact}</dd>
         </div>
         <div>
           <dt className='font-medium'>Content description</dt>
-          <dd>{item.work_description}</dd>
+          <dd className='[overflow-wrap:anywhere]'>{item.work_description}</dd>
         </div>
         <div>
           <dt className='font-medium'>Hosted use</dt>
           <dd>
             <ExternalLink
+              className='break-all underline'
               data-pw='copyright-staff-territorial-hosted-use-url'
               href={territorial.hosted_use_url}
               rel='noreferrer'
@@ -69,7 +72,7 @@ export function CopyrightStaffTerritorial({
         </div>
         <div>
           <dt className='font-medium'>Grounds</dt>
-          <dd className='whitespace-pre-wrap'>{territorial.grounds}</dd>
+          <dd className='whitespace-pre-wrap [overflow-wrap:anywhere]'>{territorial.grounds}</dd>
         </div>
       </dl>
 
@@ -120,10 +123,10 @@ export function CopyrightStaffTerritorial({
             })}
           </h4>
           <p className='text-sm'>Decided {formatDate(territorial.decision.decided_at, uiLocale)}</p>
-          <p className='whitespace-pre-wrap text-sm'>
+          <p className='whitespace-pre-wrap text-sm [overflow-wrap:anywhere]'>
             Internal rationale: {territorial.decision.rationale}
           </p>
-          <p className='whitespace-pre-wrap text-sm'>
+          <p className='whitespace-pre-wrap text-sm [overflow-wrap:anywhere]'>
             Public explanation: {territorial.decision.public_explanation}
           </p>
         </section>
@@ -151,6 +154,7 @@ export function CopyrightStaffTerritorial({
           .
         </p>
         <Button
+          className='h-auto min-h-11 py-2 text-left whitespace-normal sm:min-h-7 sm:py-1'
           data-pw='copyright-staff-territorial-open-details'
           onClick={() => setShowDetails(true)}
           size='touchSm'
