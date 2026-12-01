@@ -19,14 +19,17 @@ import { searchCopyrightStaffEmailIntakes } from './read-models-staff-email-inta
 
 type Moderator = Awaited<ReturnType<typeof createTestUser>>
 
-/** The staff queue members among the given intakes, read through the real search. */
+/**
+ * The staff queue members among the given intakes, read through the real search, sorted by id.
+ * These tests check membership; fixtures created concurrently have no fixed queue order.
+ */
 async function queuedAmong(moderator: Moderator, intakeIds: string[]): Promise<string[]> {
   const { intakes, hasNextPage } = await searchCopyrightStaffEmailIntakes(moderator, {
     limit: intakeIds.length,
     intakeIds,
   })
   expect(hasNextPage).toBe(false)
-  return intakes.map(intake => intake.id)
+  return intakes.map(intake => intake.id).toSorted()
 }
 
 describe('staff email queue membership follows each real writer', () => {
@@ -55,7 +58,7 @@ describe('staff email queue membership follows each real writer', () => {
     const approved = await createParsedCopyrightEmailIntake()
     const waiting = await createParsedCopyrightEmailIntake()
     const ids = [approved.id, waiting.id]
-    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids)
+    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids.toSorted())
 
     await promoteCopyrightEmailIntake(await copyrightEmailPromotionInput(moderator, approved.id))
 
@@ -65,7 +68,7 @@ describe('staff email queue membership follows each real writer', () => {
   it('removes an admitted thread reply and keeps the undecided one', async () => {
     const { moderator, decided, untouched } = await createPendingThreadReplies()
     const ids = [decided.id, untouched.id]
-    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids)
+    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids.toSorted())
 
     await admitCopyrightEmailCorrespondence({
       currentUser: moderator,
@@ -84,7 +87,7 @@ describe('staff email queue membership follows each real writer', () => {
   it('removes a rejected thread reply and keeps the undecided one', async () => {
     const { moderator, decided, untouched } = await createPendingThreadReplies()
     const ids = [decided.id, untouched.id]
-    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids)
+    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids.toSorted())
 
     await rejectCopyrightEmailCorrespondence({
       currentUser: moderator,
@@ -103,7 +106,7 @@ describe('staff email queue membership follows each real writer', () => {
     const erased = await createRetentionParsedEmail('queue-erased')
     const live = await createRetentionParsedEmail('queue-live')
     const ids = [erased.id, live.id]
-    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids)
+    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids.toSorted())
 
     await commitCopyrightEmailReceiptErasureMarker(erased.id)
 
@@ -117,7 +120,7 @@ describe('staff email queue membership follows each real writer', () => {
     ])
     const moderator = first.moderator
     const ids = [first.decided.id, second.decided.id]
-    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids)
+    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids.toSorted())
 
     await unlinkCopyrightCaseEmailEvidence(first.root.noticeId)
 
@@ -134,7 +137,7 @@ describe('staff email queue membership follows each real writer', () => {
     const live = await createRetentionParsedEmail('queue-deleted-live')
     await bucket.put(deleted.raw_storage_key)
     const ids = [deleted.id, live.id]
-    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids)
+    await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids.toSorted())
 
     await eraseCopyrightEmailIntakeThroughRetention(deleted.id)
 
