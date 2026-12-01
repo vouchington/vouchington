@@ -50,8 +50,16 @@ async function seedSource(
   return { topicId, title }
 }
 
-const search = (page: Page) =>
-  navigateTo(page, `/sources?q=${encodeURIComponent(`PW Provenance ${suffix}`)}`)
+async function search(page: Page) {
+  const query = `PW Provenance ${suffix}`
+  await navigateTo(page, '/sources')
+  const searchInput = page.getByRole('combobox', { name: 'Search sources' })
+  await searchInput.fill(query)
+  await page.getByRole('main').getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page).toHaveURL(
+    url => url.pathname === '/sources' && url.searchParams.get('q') === query,
+  )
+}
 
 const card = (page: Page, { title }: SeededSource) =>
   page.getByTestId('source-list-item').filter({ hasText: title })
@@ -131,9 +139,7 @@ test.describe('Source provenance — staff viewers', () => {
     await expect(page.getByTestId('source-provenance-client')).toHaveCount(0)
   })
 
-  test('source detail names the feed OAuth client and whether staff verified it', async ({
-    page,
-  }) => {
+  test('source detail names a verified feed OAuth client', async ({ page }) => {
     await navigateTo(page, `/source/${mcpSource.topicId}/posts`)
 
     await expect(header(page).getByTestId('source-provenance-badge')).toHaveText(
@@ -147,7 +153,9 @@ test.describe('Source provenance — staff viewers', () => {
       'Verified',
     )
     await expect(header(page).getByTestId('topic-provenance-badge')).toHaveCount(0)
+  })
 
+  test('source detail marks an unverified feed OAuth client', async ({ page }) => {
     await navigateTo(page, `/source/${apiSource.topicId}/posts`)
 
     await expect(header(page).getByTestId('source-provenance-badge')).toHaveText('via API')

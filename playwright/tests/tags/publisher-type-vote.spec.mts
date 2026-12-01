@@ -61,7 +61,7 @@ test.describe('Publisher Type vote persistence', () => {
 
     // Reload the page — the fix ensures server-returned election_votes are wired into TagList
     // so Confirm initializes as selected on the fresh render
-    await navigateTo(page, `/source/${sourceTopicSlug}/latest`)
+    await page.reload()
 
     const confirmButtonAfterReload = voteBinaryChoice(
       page.getByTestId('publisher-type-aside'),

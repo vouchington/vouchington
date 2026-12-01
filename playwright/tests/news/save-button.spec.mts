@@ -1,5 +1,5 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { followRssFeed } from '../../../backend/test-helpers/index.mts'
@@ -60,8 +60,9 @@ test.describe('Save button on /news cards — toggle persistence', () => {
       page.getByTestId('save-button').and(page.locator('[aria-pressed="true"]')).first(),
     ).toHaveAttribute('aria-pressed', 'true')
 
-    // Persist: re-navigate and verify state is still saved
-    await navigateTo(page, '/news')
+    // Persist: reload and verify state is still saved
+    await page.reload()
+    await waitForBelowFoldHydration(page)
     const savedAfterReload = page
       .getByTestId('save-button')
       .and(page.locator('[aria-pressed="true"]'))

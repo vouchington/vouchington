@@ -18,12 +18,15 @@ test.describe('Hacker News references', () => {
   let rssItemId = ''
   let feedId = ''
   let topicId = ''
+  let feedTitle = ''
 
   test.beforeEach(async () => {
     rssItemId = ''
     feedId = ''
     topicId = ''
+    feedTitle = ''
     const suffix = `hn-refs-${randomSuffix()}`
+    feedTitle = `Test Feed ${suffix}`
     const topic = await insertTestTopic(`HN Refs Topic ${suffix}`, `hn-refs-${suffix}`)
     topicId = topic.id
     const feed = await insertTestRssFeed(topicId, suffix)
@@ -80,7 +83,14 @@ test.describe('Hacker News references', () => {
   })
 
   test('links the stored threads in the RSS item modal', async ({ page }) => {
-    await navigateTo(page, `/news?rss_item=${rssItemId}`)
+    await navigateTo(page, '/news')
+    await page.getByTestId('hacker-news-filter').click()
+    await expect(page).toHaveURL(/hacker_news=1/)
+
+    const card = page.getByTestId('news-item-card').filter({ hasText: feedTitle }).first()
+    await expect(card).toBeVisible()
+    await card.getByRole('link', { name: 'Show more' }).click()
+    await expect(page).toHaveURL(url => url.searchParams.get('rss_item') === rssItemId)
 
     const aside = page.getByTestId('hacker-news-references-aside')
     await expect(aside).toBeVisible()
@@ -91,7 +101,9 @@ test.describe('Hacker News references', () => {
   })
 
   test('labels list cards and keeps the filter on', async ({ page }) => {
-    await navigateTo(page, '/news?hacker_news=1')
+    await navigateTo(page, '/news')
+    await page.getByTestId('hacker-news-filter').click()
+    await expect(page).toHaveURL(/hacker_news=1/)
 
     await expect(page.getByTestId('hacker-news-filter')).toBeChecked()
     const label = page.getByTestId('hacker-news-reference-label').first()
@@ -102,6 +114,7 @@ test.describe('Hacker News references', () => {
 })
 
 test('bounds the post time range when filtering Hacker News references', async ({ page }) => {
+  // ast-grep-ignore: playwright-no-query-string-navigation -- verifies HackerNewsFilterToggle strips a pre-existing stale after cursor from a shared URL while capping time_range and preserving q; /posts uses infinite scroll so no UI control sets ?after=
   await navigateTo(page, '/posts?time_range=all&after=old&q=example')
   await page.getByTestId('hacker-news-filter').click()
   await expect(page).toHaveURL(/hacker_news=1/)

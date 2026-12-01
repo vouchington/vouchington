@@ -20,10 +20,17 @@ test.describe('bounded related story articles', () => {
   test('expands prefetched articles without a request and preserves cards on continuation', async ({
     page,
   }) => {
-    await navigateTo(page, `/news?q=${encodeURIComponent(searchTitle)}`)
-    const toggle = page.getByTestId('news-item-cluster-related-toggle')
+    await navigateTo(page, '/news')
+    const searchInput = page.getByRole('combobox', { name: 'Search news' })
+    await searchInput.fill(searchTitle)
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(
+      url => url.pathname === '/news' && url.searchParams.get('q') === searchTitle,
+    )
+    const cluster = page.getByTestId('news-item-cluster').filter({ hasText: searchTitle })
+    const toggle = cluster.getByTestId('news-item-cluster-related-toggle')
     await expect(toggle).toBeVisible()
-    const panel = page.getByTestId('news-item-cluster-related-panel')
+    const panel = cluster.getByTestId('news-item-cluster-related-panel')
     const panelId = await panel.getAttribute('id')
     expect(panelId).not.toBeNull()
     await expect(toggle).toHaveAttribute('aria-controls', panelId!)

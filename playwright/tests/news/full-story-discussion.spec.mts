@@ -46,11 +46,16 @@ test.describe('News full-story discussion CTA', () => {
       await setTestItemStoryId(itemId, story.id)
     }
 
-    await navigateTo(
-      page,
-      `/news?q=${encodeURIComponent(`Playwright Full Story Article ${suffix}`)}`,
-    )
+    const query = `Playwright Full Story Article ${suffix}`
+    await navigateTo(page, '/news')
+    await page.getByRole('combobox', { name: 'Search news' }).fill(query)
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === query)
 
-    await expect(page.getByTestId('news-item-cluster-discuss-story').first()).toBeVisible()
+    const cluster = page
+      .getByTestId('news-item-cluster')
+      .filter({ hasText: `Playwright Full Story ${suffix}` })
+      .first()
+    await expect(cluster.getByTestId('news-item-cluster-discuss-story')).toBeVisible()
   })
 })
