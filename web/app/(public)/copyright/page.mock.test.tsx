@@ -76,9 +76,7 @@ import CopyrightNoticesPage from './notices/page'
 import NewCopyrightNoticePage, { metadata as newNoticeMetadata } from './notices/new/page'
 import { metadata as newEuNoticeMetadata } from './eu-notices/new/page'
 import CopyrightNoticePage from './notices/[id]/page'
-import CopyrightAppealPage, {
-  generateMetadata as generateAppealMetadata,
-} from './notices/[id]/appeal/page'
+import CopyrightAppealPage from './notices/[id]/appeal/page'
 import CopyrightCounterNoticePage from './notices/[id]/counter-notice/page'
 import CopyrightReviewQueuePage, {
   generateMetadata as generateReviewQueueMetadata,
