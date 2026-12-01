@@ -28,7 +28,9 @@ function entityKeysQuery(entityType: EntityBloomFilterType, id: string) {
         SELECT source.id, NULL::text FROM topics source
         JOIN topics destination ON destination.id = source.merged_into_topic_id
         WHERE source.id = ${id} AND source.deleted_at IS NULL AND source.merged_into_topic_id IS NOT NULL
-          AND destination.deleted_at IS NULL AND destination.merged_into_topic_id IS NULL`
+          AND destination.deleted_at IS NULL AND destination.merged_into_topic_id IS NULL
+        UNION ALL
+        SELECT id, name FROM topics WHERE id = ${id} AND deleted_at IS NULL`
     case 'posts':
       return sql`
         SELECT post.id, slug.slug AS lookup_key FROM posts post

@@ -99,10 +99,23 @@ describe('get-batch', () => {
     expect(results[1]?.id).toBe(topic.id)
   })
 
-  it('getTopicsByAnyBatch throws error for invalid identifiers', async () => {
-    await expect(getTopicsByAnyBatch(['invalid-identifier!@#'])).rejects.toThrow(
-      'Invalid topic identifier',
-    )
+  it('getTopicsByAnyBatch throws error for a blank identifier', async () => {
+    await expect(getTopicsByAnyBatch(['   '])).rejects.toThrow('Invalid topic identifier')
+  })
+
+  it('getTopicsByAnyBatch resolves a case-insensitive name after the slug and alias forms', async () => {
+    const user = (await createTestUser({ administrator: true })) as PrivateUser
+    const name = createUniqueTopicName('Name Lookup Topic')
+    const topic = await createTopic(user, WEB_PROVENANCE, {
+      slug: `name-lookup-${Date.now()}-${Math.floor(Math.random() * 1000000)}`,
+      topic_type: 'card',
+      name,
+    })
+
+    const results = await getTopicsByAnyBatch([` ${name.toUpperCase()} `.trim(), 'no such name!'])
+
+    expect(results[0]?.id).toBe(topic.id)
+    expect(results[1]).toBeNull()
   })
 
   it('getTopicsBySlugBatch resolves only literal slugs', async () => {

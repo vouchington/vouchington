@@ -12424,9 +12424,9 @@ importers:
       '@services/elections-votes':
         specifier: workspace:^
         version: link:../elections-votes
-      '@services/entity-references':
+      '@services/entity-fetch':
         specifier: workspace:^
-        version: link:../entity-references
+        version: link:../entity-fetch
       '@services/entity-relation-actions':
         specifier: workspace:^
         version: link:../entity-relation-actions

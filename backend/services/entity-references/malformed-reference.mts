@@ -7,7 +7,9 @@ export function isMalformedReference(entityType: string, trimmed: string): boole
   if (isUUID(trimmed)) return false
   if (entityType === 'community') return false
   if (entityType === 'user') return !isUsername(trimmed)
-  if (entityType === 'topic' || entityType === 'post') return !isSlug(trimmed.toLowerCase())
+  // A topic also resolves by name, so any non-blank text may name one.
+  if (entityType === 'topic') return trimmed === ''
+  if (entityType === 'post') return !isSlug(trimmed.toLowerCase())
   if (entityType === 'rss_feed') return !validateRssFeedUrl(trimmed).valid
   if (entityType === 'url') {
     try {

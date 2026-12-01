@@ -1,6 +1,6 @@
 import { createSlugFromTitle } from '@modules/utils'
-import { read, write, type QueryExecutor } from '@data-stores/psql'
-import { resolveTopics } from '@services/entity-references/resolve-topic'
+import { write, type QueryExecutor } from '@data-stores/psql'
+import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import sql from 'sql-template-strings'
 
 export type PreparedTopicInput = {
@@ -32,51 +32,24 @@ export function prepareTopicInput(rawName: string, index: number): PreparedTopic
 }
 
 /**
- * Topic import keeps matching an existing topic by name. Each input resolves through the slug it
- * derives to (the shared resolver: slug, merged-source slug, alias), and the inputs that matched
- * nothing match an exact case-insensitive name in one more statement, following a merge to its
- * destination.
+ * Topic import matches an existing topic by the slug its name derives to, then by the name itself.
+ * One cached batch lookup resolves both keys per input; the slug wins when both match.
  */
 export async function findTopicsBySlugOrName(
   inputs: PreparedTopicInput[],
 ): Promise<Map<number, string>> {
-  if (inputs.length === 0) return new Map()
-  const topics = await resolveTopics(inputs.map(input => input.slug))
-  const found = new Map(
-    inputs.flatMap((input, index) => {
-      const topic = topics[index]
+  const valid = inputs.filter(input => !input.error)
+  if (valid.length === 0) return new Map()
+  const topics = await getTopicByAnyCachedBatch([
+    ...valid.map(input => input.slug),
+    ...valid.map(input => input.name),
+  ])
+  return new Map(
+    valid.flatMap((input, index) => {
+      const topic = topics[index] ?? topics[valid.length + index]
       return topic ? [[input.index, topic.id] as const] : []
     }),
   )
-  const unmatched = inputs.filter(input => !found.has(input.index) && !input.error)
-  if (unmatched.length === 0) return found
-  const byName = await findTopicIdsByName(unmatched.map(input => input.name))
-  for (const [position, input] of unmatched.entries()) {
-    const id = byName.get(position)
-    if (id) found.set(input.index, id)
-  }
-  return found
-}
-
-/** Live topic ids by exact case-insensitive name, keyed by position in `names`. */
-async function findTopicIdsByName(names: readonly string[]): Promise<Map<number, string>> {
-  const { rows } = await read<{ input_order: number; id: string }>(
-    `/* findTopicIdsByName */
-    SELECT input.input_order, hit.id
-    FROM unnest($1::text[], $2::int[]) AS input(name, input_order)
-    JOIN LATERAL (
-      SELECT COALESCE(t.merged_into_topic_id, t.id) AS id
-      FROM topics t
-      LEFT JOIN topics dest ON dest.id = t.merged_into_topic_id
-      WHERE LOWER(t.name) = input.name AND t.deleted_at IS NULL
-        AND (t.merged_into_topic_id IS NULL
-          OR (dest.deleted_at IS NULL AND dest.merged_into_topic_id IS NULL))
-      ORDER BY t.id
-      LIMIT 1
-    ) hit ON TRUE`,
-    [names.map(name => name.toLowerCase()), names.map((_name, index) => index)],
-  )
-  return new Map(rows.map(row => [row.input_order, row.id]))
 }
 
 export async function recordTopicImportRequests(

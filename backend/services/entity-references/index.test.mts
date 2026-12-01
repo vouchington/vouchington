@@ -17,18 +17,18 @@ import { resolveTopics } from './resolve-topic.mts'
 const TOPIC_LOOKUP = 'getTopicsByAnyBatch'
 
 describe('entity reference resolvers', () => {
-  it('does not resolve a topic by its name or a slug derived from its title', async () => {
+  it('resolves a topic by its case-insensitive name, after its id, slug and alias', async () => {
     const user = await createTestUser()
     const suffix = crypto.randomUUID().slice(0, 8)
-    await insertTestTopic({
+    const topicId = await insertTestTopic({
       createdById: user.id,
       name: `Chase Sapphire ${suffix}`,
       slug: `sapphire-${suffix}`,
     })
 
-    const resolved = await resolveTopics([`Chase Sapphire ${suffix}`, `chase-sapphire-${suffix}`])
+    const resolved = await resolveTopics([`CHASE sapphire ${suffix}`, `chase-sapphire-${suffix}`])
 
-    expect(resolved).toEqual([null, null])
+    expect(resolved.map(topic => topic?.id ?? null)).toEqual([topicId, null])
   })
 
   it('follows a merged source slug and an alias to the live topic', async () => {

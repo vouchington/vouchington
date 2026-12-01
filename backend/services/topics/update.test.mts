@@ -2,6 +2,7 @@ import { it, expect, describe, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { updateTopic } from './update.mts'
 import { getTopicByAny } from './get.mts'
+import { getTopicByAnyCached } from './get-cached.mts'
 import { createTestUser, insertTestTopic } from '@voucha/test-helpers'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
@@ -54,6 +55,25 @@ describe('updateTopic', () => {
     await expect(updateTopic(user!, source!, { logo_image_id: null })).rejects.toMatchObject({
       status: 409,
     })
+  })
+
+  it('invalidates the cached lookup by the old name when a topic is renamed', async () => {
+    const user = await createTestUser({ administrator: true })
+    const suffix = randomUUID()
+    const oldName = `Rename Old ${suffix}`
+    const newName = `Rename New ${suffix}`
+    const topicId = await insertTestTopic({
+      name: oldName,
+      slug: `rename-${suffix}`,
+      createdById: user!.id,
+    })
+    const topic = await getTopicByAny(topicId)
+    expect((await getTopicByAnyCached(oldName))?.id).toBe(topicId)
+
+    await updateTopic(user!, topic!, { name: newName })
+
+    expect(await getTopicByAnyCached(oldName)).toBeNull()
+    expect((await getTopicByAnyCached(newName))?.id).toBe(topicId)
   })
 
   it('updates topic name', async () => {

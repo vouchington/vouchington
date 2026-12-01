@@ -1,4 +1,3 @@
-import { isSlug, isUUID } from '@modules/utils'
 import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import type { Topic } from '@services/topics/types'
 
@@ -9,13 +8,14 @@ export async function resolveTopic(reference: string): Promise<Topic | null> {
 }
 
 /**
- * Topic references in input order: an id, slug, merged-source slug or alias, through the by-any
- * topic cache, which follows merges. A repeat resolves with no query. Any other value names nothing.
+ * Topic references in input order: an id, slug, merged-source slug, alias or name, through the
+ * by-any topic cache, which follows merges. A repeat resolves with no query. A blank value names
+ * nothing.
  */
 export async function resolveTopics(references: readonly string[]): Promise<Array<Topic | null>> {
   const lookups = references.flatMap((reference, order) => {
     const key = reference.trim().toLowerCase()
-    return isUUID(key) || isSlug(key) ? [{ key, order }] : []
+    return key ? [{ key, order }] : []
   })
   if (lookups.length === 0) return references.map(() => null)
   const topics = await getTopicByAnyCachedBatch(lookups.map(lookup => lookup.key))
