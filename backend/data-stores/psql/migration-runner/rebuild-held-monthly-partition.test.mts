@@ -218,9 +218,13 @@ describe('held partition rebuild: review dispute history', () => {
         releasedById: dispute.author.id,
       })),
     )
+    // Two protected rows against a cap of one is exactly cap + 1: refused, nothing truncated.
     await expect(fixture.run(1)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
     })
+    await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
+      fixture.kept,
+    )
     await expect(readTestReviewDisputeHistory(fixture.neighbour.disputeId)).resolves.toHaveLength(1)
     await expect(fixture.run()).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
