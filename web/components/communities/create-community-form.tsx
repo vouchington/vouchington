@@ -49,6 +49,7 @@ export function CreateCommunityForm() {
         // The username gate runs before captcha verification on the backend, so the
         // token is still unconsumed — keep it for the post-username retry.
         setUsernameDialogOpen(true)
+        setLoading(false)
       } else {
         // The token was consumed by the backend's verification; get a fresh one.
         turnstile.reset()
@@ -64,7 +65,8 @@ export function CreateCommunityForm() {
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (loading) return
+    // The dialog renders inside this form, so its submit bubbles here through the React tree.
+    if (loading || usernameDialogOpen) return
 
     setError(null)
     setLoading(true)
@@ -128,12 +130,10 @@ export function CreateCommunityForm() {
         )}
         onUsernameSet={() => {
           setUsernameDialogOpen(false)
+          setLoading(true)
           void submitCreate()
         }}
-        onClose={() => {
-          setUsernameDialogOpen(false)
-          setLoading(false)
-        }}
+        onClose={() => setUsernameDialogOpen(false)}
       />
     </form>
   )
