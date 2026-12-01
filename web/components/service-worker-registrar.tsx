@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { getMyWebPushSubscriptionsClient } from '@/lib/api/client/my'
 import { ApiError } from '@vouchington/api-client'
 import { bootstrapAuthenticatedPushBinding } from '@/lib/push-bootstrap'
-import { clearPushBinding } from '@/lib/push-service-worker'
+import { clearPushBinding, readOrInitializePushBinding } from '@/lib/push-service-worker'
 import { waitForActiveServiceWorker } from '@vouchington/utils/service-worker-activation'
 import { withWebPushOwnershipLock } from '@/lib/push-ownership-lock'
 
@@ -34,6 +34,10 @@ export function ServiceWorkerRegistrar({ currentUserId }: { currentUserId?: stri
         if (document.querySelector('meta[name="voucha-offline-fallback"]') && !navigator.onLine)
           return
         await withWebPushOwnershipLock(async () => {
+          if (cancelled) return
+          // Only a binding left by a previous session can need clearing; skip the probe otherwise.
+          const state = await readOrInitializePushBinding(activeRegistration)
+          if (state.status !== 'bound' && state.status !== 'reconciling') return
           if (cancelled) return
           try {
             await getMyWebPushSubscriptionsClient({ limit: 1 })

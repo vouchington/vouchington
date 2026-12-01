@@ -1,9 +1,10 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar'
+import { getMyWebPushSubscriptionsClient } from '@/lib/api/client/my'
 import { ApiError } from '@vouchington/api-client'
 import { bootstrapAuthenticatedPushBinding } from '@/lib/push-bootstrap'
-import { clearPushBinding } from '@/lib/push-service-worker'
+import { clearPushBinding, readOrInitializePushBinding } from '@/lib/push-service-worker'
 
 const clearBindingMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const ownershipLockMock = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -22,6 +23,7 @@ vi.mock(import('@/lib/push-ownership-lock'), () => ({
 
 vi.mock(import('@/lib/push-service-worker'), () => ({
   clearPushBinding: clearBindingMock,
+  readOrInitializePushBinding: vi.fn<VitestLooseMock>(),
 }))
 
 describe('ServiceWorkerRegistrar authenticated boundary', () => {
@@ -46,6 +48,23 @@ describe('ServiceWorkerRegistrar authenticated boundary', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
+
+  it.each([{ status: 'uninitialized' }, { status: 'disabled', revision: 'disabled-revision' }])(
+    'makes no authenticated request when the worker holds no binding ($status)',
+    async state => {
+      vi.useFakeTimers()
+      const registration = { active: {} } as ServiceWorkerRegistration
+      vi.mocked(navigator.serviceWorker.register).mockResolvedValue(registration)
+      vi.mocked(readOrInitializePushBinding).mockResolvedValue(state as never)
+
+      render(<ServiceWorkerRegistrar />)
+
+      await settleFakeTimers()
+      expect(readOrInitializePushBinding).toHaveBeenCalledWith(registration)
+      expect(getMyWebPushSubscriptionsClient).not.toHaveBeenCalled()
+      expect(clearPushBinding).not.toHaveBeenCalled()
+    },
+  )
 
   it('clears the binding after bootstrap confirms the session is unauthorized', async () => {
     vi.useFakeTimers()

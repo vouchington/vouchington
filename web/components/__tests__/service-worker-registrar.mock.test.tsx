@@ -15,6 +15,7 @@ vi.mock(import('@/lib/api/client/my'), () => ({
 
 vi.mock(import('@/lib/push-service-worker'), () => ({
   clearPushBinding: clearBindingMock,
+  readOrInitializePushBinding: vi.fn<VitestLooseMock>().mockResolvedValue({ status: 'bound' }),
 }))
 
 vi.mock(import('@/lib/push-ownership-lock'), () => ({
