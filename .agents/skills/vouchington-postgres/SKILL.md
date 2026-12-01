@@ -12,7 +12,7 @@ Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../
 ## Connections and transactions
 
 - Use `read()` (replica), `write()` (primary), and `beginTransaction()` from `@data-stores/psql`; services never own a pool. Read-after-write and locking reads use `write()` or the active transaction.
-- Newly owned transactions use `await using` from `@vouchington/postgres`; `withTransactionOptions` only joins a client already in a transaction. A **borrowed** client is probed with raw `client.query` `SAVEPOINT`, never `getTransactionStatus()` ([probe rules](../../../docs/development/postgresql/reference-transactions.md)).
+- Newly owned transactions use `await using` from `@vouchington/postgres`; `withTransactionOptions` only joins a client already in a transaction. A **borrowed** client is probed with raw `client.query` `SAVEPOINT`, never `getTransactionStatus()`; `ratchet-backend:node-postgres-transactions` has the probe, and the [repo rules](../../../docs/development/postgresql/reference-transactions.md) add what is local.
 - Locking follows `ratchet-backend:postgres-locking`. A membership-grant cap counts committed grants; return a conflict only when an activation or effective-membership uniqueness invariant rejects a write.
 - The aggregate root for privacy, legal, and irreversible-side-effect races is `users`.
 - After relaxing a single-row assumption, audit stale `LIMIT 1` sites.
@@ -22,7 +22,7 @@ Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../
 
 - Use `pgvector.toSql()` for vector parameters. Query partition parents except for operator maintenance and bounded DEFAULT retention, and constrain the partition key ([pruning](../../../docs/overview/architecture/partition-pruning-hints.md)).
 - Time windows compare the raw `id` against `getMinUUIDv7ForDate` bounds.
-- Explain-analyze gates catch slow or wasteful plans. When one fails, compare rows, buffers and time between the failing and passing plans. If the failing plan does more work, fix the query; never widen the gate. If it costs the same and only its shape changed (for example, a Sort of zero rows inside a filter subplan), narrow the gate to the part it protects, keep its row, buffer and call caps, and seed fixture data that exercises the path.
+- Judge a failing explain-analyze gate by work, not plan shape, per `ratchet-backend:postgres-node-performance-tuning` (reading plans).
 - List reads follow `ratchet-backend:list-reads`. Vector search is the exception: it may bound its candidates with an HNSW k-nearest prefix (`ORDER BY embedding <=> query LIMIT k`), with `k` a `DynamicConfig` field that has a hard maximum, gated by an explain-analyze scenario (this is how vector search is bounded, not a filtered pool of the listed entity). No new write caps.
 - Cap filter terms (for example `#slug` terms per query, ANDed, same validation error in REST and MCP). Do not cap product data (aliases per topic) to make a query cheap. Each cap is a `DynamicConfig` field.
 - An enforced best-effort admission cap qualifies for `columnBounds` when it applies to each value of the named column. Record its DynamicConfig field and hard maximum. See [statement bounds](../../../docs/development/postgresql/README.md#statement-bounds).
