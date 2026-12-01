@@ -11,12 +11,14 @@ import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyri
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
 import { CopyrightStaffQueue } from '../copyright-staff-queue'
 
-vi.mock(import('@/lib/api/client/copyright-notices'), () => ({
+vi.mock(import('@/lib/api/client/copyright-notices'), async importOriginal => ({
+  ...(await importOriginal()),
   listCopyrightReviewQueue: vi.fn<VitestLooseMock>(),
   replayCopyrightActionIntent: vi.fn<VitestLooseMock>(),
   reviewCopyrightFormIntake: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(import('@/lib/on-error'), () => ({
+vi.mock(import('@/lib/on-error'), async importOriginal => ({
+  ...(await importOriginal()),
   default: vi.fn<typeof onError>(),
   onSuccess: vi.fn<typeof onSuccess>(),
 }))
