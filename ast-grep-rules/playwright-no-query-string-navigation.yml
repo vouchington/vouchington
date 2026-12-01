@@ -76,11 +76,15 @@ rule:
     - pattern: 'navigateTo($PAGE, $URL, $$$)'
     - pattern: '$OBJ.goto($URL)'
     - pattern: '$OBJ.goto($URL, $$$)'
+# Known gaps: the URL must be written at the call site, as a string, a template literal, or a `+`
+# concatenation with a literal `?`. A URL held in a variable, returned by a helper, or built with
+# URLSearchParams or `.concat` is not seen.
 constraints:
   URL:
     any:
       - kind: string
       - kind: template_string
+      - kind: binary_expression
     has:
       stopBy: end
       kind: string_fragment
@@ -94,6 +98,12 @@ examples:
     file: 'playwright/tests/reports.spec.mts'
   - code: "await page.goto('/my/reports?status=dismissed')"
     isValid: false
+    file: 'playwright/tests/reports.spec.mts'
+  - code: "await navigateTo(page, '/my/reports?status=' + status)"
+    isValid: false
+    file: 'playwright/tests/reports.spec.mts'
+  - code: "await navigateTo(page, '/my/reports/' + id)"
+    isValid: true
     file: 'playwright/tests/reports.spec.mts'
   - code: "await navigateTo(page, '/my/reports')"
     isValid: true
