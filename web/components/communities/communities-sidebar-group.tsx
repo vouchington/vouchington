@@ -1,7 +1,7 @@
 /* oxlint-disable no-mistakes/playwright-literals -- Bookmarks items derived from COMMUNITIES_INTENT config; data-pw values are literal strings in the config. */
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -17,25 +17,32 @@ import {
 import { isActivePath } from '@/lib/utils/path'
 import { searchMyCommunities } from '@/lib/api/client/communities'
 import { communityHref } from '@/lib/links/entity-href'
+import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership-event'
 import type { Community } from '@/types/api-responses'
 import { COMMUNITIES_INTENT } from '@/lib/navigation/intents/product-social'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const bookmarksGroup = COMMUNITIES_INTENT.groups.find(g => g.dataPw === 'sidebar-group-bookmarks')
 
+async function fetchMyCommunities(): Promise<Community[]> {
+  const result = await searchMyCommunities(10)
+  return result.results.flatMap(r =>
+    result.communities[r.id] != null ? [result.communities[r.id] as Community] : [],
+  )
+}
+
 export function CommunitiesSidebarGroup() {
   const t = useTranslations()
   const pathname = usePathname()
   const [myCommunities, setMyCommunities] = useState<Community[]>([])
+  const latestRequest = useRef(0)
 
   useEffect(() => {
     let cancelled = false
-    searchMyCommunities(10)
-      .then(result => {
-        if (!cancelled) {
-          const communities = result.results.flatMap(r =>
-            result.communities[r.id] != null ? [result.communities[r.id] as Community] : [],
-          )
+    const request = ++latestRequest.current
+    fetchMyCommunities()
+      .then(communities => {
+        if (!cancelled && request === latestRequest.current) {
           const fetchedIds = new Set(communities.map(c => c.id))
           setMyCommunities(prev => {
             const prepended = prev.filter(c => !fetchedIds.has(c.id))
@@ -46,6 +53,23 @@ export function CommunitiesSidebarGroup() {
       .catch(Sentry.captureException)
     return () => {
       cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    function handleMembershipChanged() {
+      const request = ++latestRequest.current
+      fetchMyCommunities()
+        .then(communities => {
+          if (!cancelled && request === latestRequest.current) setMyCommunities(communities)
+        })
+        .catch(Sentry.captureException)
+    }
+    window.addEventListener(COMMUNITY_MEMBERSHIP_CHANGED_EVENT, handleMembershipChanged)
+    return () => {
+      cancelled = true
+      window.removeEventListener(COMMUNITY_MEMBERSHIP_CHANGED_EVENT, handleMembershipChanged)
     }
   }, [])
 

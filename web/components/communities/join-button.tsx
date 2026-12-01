@@ -7,6 +7,7 @@ import onError from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
 import { joinCommunity, leaveCommunity } from '@/lib/api/client'
 import { useAuth } from '@/lib/auth/context'
+import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership-event'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import type { CommunityMember, CommunityVisibility } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -94,6 +95,7 @@ export default function JoinButton({
     try {
       await joinCommunity(communitySlug)
       setMemberOverride(true)
+      window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
       refresh()
     } catch (err) {
       onError(err, { fallback: 'Failed to join community. Please try again.' })
@@ -107,6 +109,7 @@ export default function JoinButton({
     try {
       await leaveCommunity(communitySlug)
       setMemberOverride(false)
+      window.dispatchEvent(new Event(COMMUNITY_MEMBERSHIP_CHANGED_EVENT))
       refresh()
     } catch (err) {
       onError(err, { fallback: 'Failed to leave community. Please try again.' })
