@@ -5,6 +5,7 @@ import {
   getCopyrightJurisdictionAvailability,
   getCopyrightParticipantNoticeDetail,
   getCopyrightPublicNoticeDetail,
+  isCopyrightIntakeEnabled,
   listAcceptedCopyrightNotices,
 } from '@services/copyright-notices'
 import {
@@ -122,7 +123,10 @@ app.route('/api/v1/copyright-jurisdiction-availability').get(async (ctx: Context
   await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/copyright-jurisdiction-availability')
   ctx.json(
     apiResponse('GET:/api/v1/copyright-jurisdiction-availability', {
-      copyright_jurisdiction_availability: await getCopyrightJurisdictionAvailability(),
+      copyright_jurisdiction_availability: {
+        ...(await getCopyrightJurisdictionAvailability()),
+        us_dmca: isCopyrightIntakeEnabled(),
+      },
     }),
   )
 })

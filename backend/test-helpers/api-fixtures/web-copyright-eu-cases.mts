@@ -38,7 +38,7 @@ export const webCopyrightEuApiFixtureCases: ApiFixtureCase[] = [
     route: { routeTemplate: '/api/v1/copyright-jurisdiction-availability' },
     auth: 'none',
     status: 200,
-    body: { copyright_jurisdiction_availability: { eu_dsa: false, uk: false } },
+    body: { copyright_jurisdiction_availability: { eu_dsa: false, uk: false, us_dmca: false } },
     consumers: ['web'],
     migratedFrom: [
       'backend/api/v1/copyright-notices/index.mts',
