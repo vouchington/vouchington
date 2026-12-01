@@ -14433,6 +14433,7 @@
 {"alias":"extracted.communities.modQueueReports.claim_4ca41db0","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.modQueueReports.claimedByYou_c0a65290","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.modQueueReports.claimed_ddcd2779","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
+{"alias":"extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.modQueueReports.contentRemoved_c6d085f3","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.modQueueReports.discuss_3df75fc7","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.modQueueReports.dismiss_48845bff","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},

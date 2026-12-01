@@ -1066,6 +1066,7 @@
 {"descriptor":null,"id":"copy.extracted.communities.modQueuePosts.removeEscalation_1ed2ef3d"},
 {"descriptor":null,"id":"copy.extracted.communities.modQueuePosts.selectPendingPostPosttitle_0d498548"},
 {"descriptor":null,"id":"copy.extracted.communities.modQueuePosts.submitted_64900440"},
+{"descriptor":null,"id":"copy.extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91"},
 {"descriptor":null,"id":"copy.extracted.communities.modQueueReports.contentRemoved_c6d085f3"},
 {"descriptor":null,"id":"copy.extracted.communities.modQueueReports.failedToClaimReport_0c3d37cb"},
 {"descriptor":null,"id":"copy.extracted.communities.modQueueReports.failedToEscalateReport_2c058a4e"},

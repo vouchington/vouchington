@@ -1060,6 +1060,7 @@
 {"id":"copy.extracted.communities.modQueuePosts.removeEscalation_1ed2ef3d","value":"Supprimer l'escalade"},
 {"id":"copy.extracted.communities.modQueuePosts.selectPendingPostPosttitle_0d498548","value":"Sélectionner la publication en attente {postTitle}"},
 {"id":"copy.extracted.communities.modQueuePosts.submitted_64900440","value":"Soumis"},
+{"id":"copy.extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91","value":"Contenu supprimé. Le signalement est toujours ouvert."},
 {"id":"copy.extracted.communities.modQueueReports.contentRemoved_c6d085f3","value":"Contenu supprimé"},
 {"id":"copy.extracted.communities.modQueueReports.failedToClaimReport_0c3d37cb","value":"Échec de la revendication du rapport"},
 {"id":"copy.extracted.communities.modQueueReports.failedToEscalateReport_2c058a4e","value":"Échec de l'escalade du rapport"},

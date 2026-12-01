@@ -1066,6 +1066,7 @@
 {"id":"copy.extracted.communities.modQueuePosts.removeEscalation_1ed2ef3d","value":"Remove escalation"},
 {"id":"copy.extracted.communities.modQueuePosts.selectPendingPostPosttitle_0d498548","value":"Select pending post {postTitle}"},
 {"id":"copy.extracted.communities.modQueuePosts.submitted_64900440","value":"Submitted"},
+{"id":"copy.extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91","value":"Content removed. The report is still open."},
 {"id":"copy.extracted.communities.modQueueReports.contentRemoved_c6d085f3","value":"Content removed"},
 {"id":"copy.extracted.communities.modQueueReports.failedToClaimReport_0c3d37cb","value":"Failed to claim report"},
 {"id":"copy.extracted.communities.modQueueReports.failedToEscalateReport_2c058a4e","value":"Failed to escalate report"},

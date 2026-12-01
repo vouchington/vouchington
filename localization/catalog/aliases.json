@@ -5771,6 +5771,7 @@
 {"alias":"extracted.communities.modQueueReports.claim_4ca41db0","consumer":"web","copyId":"copy.extracted.communities.modQueuePosts.claim_4ca41db0"},
 {"alias":"extracted.communities.modQueueReports.claimedByYou_c0a65290","consumer":"web","copyId":"copy.extracted.communities.modQueuePosts.claimedByYou_c0a65290"},
 {"alias":"extracted.communities.modQueueReports.claimed_ddcd2779","consumer":"web","copyId":"copy.extracted.communities.modQueuePosts.claimed_ddcd2779"},
+{"alias":"extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91","consumer":"web","copyId":"copy.extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91"},
 {"alias":"extracted.communities.modQueueReports.contentRemoved_c6d085f3","consumer":"web","copyId":"copy.extracted.communities.modQueueReports.contentRemoved_c6d085f3"},
 {"alias":"extracted.communities.modQueueReports.discuss_3df75fc7","consumer":"web","copyId":"copy.extracted.communities.modQueuePosts.discuss_3df75fc7"},
 {"alias":"extracted.communities.modQueueReports.dismiss_48845bff","consumer":"web","copyId":"copy.extracted.admin.adminReportRow.dismiss_48845bff"},

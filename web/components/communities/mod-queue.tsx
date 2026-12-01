@@ -50,6 +50,7 @@ export function ModQueue({
     clearSelected: selection.clearSelected,
     communitySlug,
     dispatch: queue.dispatch,
+    isStaff,
     refresh: queue.refresh,
     rejectionReason: queue.state.rejectionReason,
     startTransition: queue.startTransition,

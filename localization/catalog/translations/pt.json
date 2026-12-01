@@ -1060,6 +1060,7 @@
 {"id":"copy.extracted.communities.modQueuePosts.removeEscalation_1ed2ef3d","value":"Remover escalada"},
 {"id":"copy.extracted.communities.modQueuePosts.selectPendingPostPosttitle_0d498548","value":"Selecionar postagem pendente {postTitle}"},
 {"id":"copy.extracted.communities.modQueuePosts.submitted_64900440","value":"Enviado"},
+{"id":"copy.extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91","value":"Conteúdo removido. A denúncia continua aberta."},
 {"id":"copy.extracted.communities.modQueueReports.contentRemoved_c6d085f3","value":"Conteúdo removido"},
 {"id":"copy.extracted.communities.modQueueReports.failedToClaimReport_0c3d37cb","value":"Falha ao reivindicar a denúncia"},
 {"id":"copy.extracted.communities.modQueueReports.failedToEscalateReport_2c058a4e","value":"Falha ao escalar a denúncia"},

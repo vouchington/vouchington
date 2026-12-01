@@ -21,6 +21,7 @@ export async function confirmModQueueBulk({
   communitySlug: string
   queue: {
     dispatch: Dispatch<ModQueueAction>
+    isStaff: boolean
     refresh: () => void
     reportsById: ReadonlyMap<string, CommunityModerationReport>
     startTransition: TransitionStartFunction
@@ -34,7 +35,7 @@ export async function confirmModQueueBulk({
     setSelectedKeys: Dispatch<SetStateAction<ReadonlySet<ModQueueSelectionKey>>>
   }
 }) {
-  const { dispatch, refresh, reportsById, startTransition } = queue
+  const { dispatch, isStaff, refresh, reportsById, startTransition } = queue
   const {
     bulkReason,
     selectedKeys,
@@ -54,7 +55,12 @@ export async function confirmModQueueBulk({
   const rejectPostOnce = (postId: string) => {
     const existing = rejectPromises.get(postId)
     if (existing) return existing
-    const promise = rejectPost(communitySlug, postId, normalizedBulkReason)
+    const promise = rejectPost(
+      communitySlug,
+      postId,
+      normalizedBulkReason,
+      ...(isStaff ? ['staff_rejected'] : []),
+    )
     rejectPromises.set(postId, promise)
     return promise
   }

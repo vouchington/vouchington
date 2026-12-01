@@ -96,10 +96,12 @@ export function rejectPost(
   idOrSlug: string,
   postId: string,
   rejectionReason: string,
+  reasonCode?: string,
 ): Promise<void> {
   return clientApi.patch(`/api/v1/communities/${idOrSlug}/posts/${postId}`, {
     status: 'rejected',
     reason: rejectionReason,
+    ...(reasonCode ? { reason_code: reasonCode } : {}),
   })
 }
 export function unpublishCommunityPost(idOrSlug: string, postId: string): Promise<void> {

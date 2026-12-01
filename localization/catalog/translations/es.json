@@ -1060,6 +1060,7 @@
 {"id":"copy.extracted.communities.modQueuePosts.removeEscalation_1ed2ef3d","value":"Remover escalada"},
 {"id":"copy.extracted.communities.modQueuePosts.selectPendingPostPosttitle_0d498548","value":"Seleccionar publicación pendiente {postTitle}"},
 {"id":"copy.extracted.communities.modQueuePosts.submitted_64900440","value":"Enviado"},
+{"id":"copy.extracted.communities.modQueueReports.contentRemovedReportOpen_7d3e5a91","value":"Contenido eliminado. El reporte sigue abierto."},
 {"id":"copy.extracted.communities.modQueueReports.contentRemoved_c6d085f3","value":"Contenido eliminado"},
 {"id":"copy.extracted.communities.modQueueReports.failedToClaimReport_0c3d37cb","value":"Error al reclamar el reporte"},
 {"id":"copy.extracted.communities.modQueueReports.failedToEscalateReport_2c058a4e","value":"Error al escalar el reporte"},

@@ -11,6 +11,7 @@ import type {
 const mockNav = createNavMock()
 
 const {
+  mockRejectPost,
   mockResolveCommunityModerationReport,
   mockUnpublishCommunityPost,
   mockDeletePost,
@@ -18,6 +19,7 @@ const {
   mockUsePaginatedList,
   mockGetExposureState,
 } = vi.hoisted(() => ({
+  mockRejectPost: vi.fn<VitestLooseMock>(),
   mockResolveCommunityModerationReport: vi.fn<VitestLooseMock>(),
   mockUnpublishCommunityPost: vi.fn<VitestLooseMock>(),
   mockDeletePost: vi.fn<VitestLooseMock>(),
@@ -34,7 +36,7 @@ vi.mock(import('@/hooks/use-paginated-list'), () => ({
 }))
 vi.mock(import('@/lib/api/client'), () => ({
   approvePost: vi.fn<VitestLooseMock>(),
-  rejectPost: vi.fn<VitestLooseMock>(),
+  rejectPost: mockRejectPost,
   unpublishCommunityPost: mockUnpublishCommunityPost,
 }))
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({
@@ -117,6 +119,73 @@ describe('ModQueue report actions', () => {
       'report-1',
       'reviewed',
     )
+  })
+
+  it('sends a staff reason code when staff remove a pending-review post', async () => {
+    mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
+    mockRejectPost.mockResolvedValueOnce(undefined)
+    mockResolveCommunityModerationReport.mockResolvedValueOnce(undefined)
+
+    render(
+      <ModQueue
+        data={makePostsResponse()}
+        reportsData={makeReportsResponse({
+          reports: [makeReport({ target_pending_community_review: true })],
+        })}
+        communitySlug='credit-cards'
+        isStaff
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Content removed'))
+    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '', 'staff_rejected')
+  })
+
+  it('sends no reason code when a moderator removes a pending-review post', async () => {
+    mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
+    mockRejectPost.mockResolvedValueOnce(undefined)
+    mockResolveCommunityModerationReport.mockResolvedValueOnce(undefined)
+
+    render(
+      <ModQueue
+        data={makePostsResponse()}
+        reportsData={makeReportsResponse({
+          reports: [makeReport({ target_pending_community_review: true })],
+        })}
+        communitySlug='credit-cards'
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Content removed'))
+    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '')
+  })
+
+  it('says the report is still open when removal works but closing the report fails', async () => {
+    mockUsePaginatedList.mockReturnValue(makePaginatedListState(makePostsResponse()))
+    mockUnpublishCommunityPost.mockResolvedValueOnce(undefined)
+    mockResolveCommunityModerationReport.mockRejectedValueOnce(new Error('resolve failed'))
+
+    render(
+      <ModQueue
+        data={makePostsResponse()}
+        reportsData={makeReportsResponse()}
+        communitySlug='credit-cards'
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
+
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenCalledWith('Content removed. The report is still open.'),
+    )
+    expect(screen.queryByText('resolve failed')).toBeNull()
   })
 
   it('deletes a reported comment and offers no remove for user reports', async () => {
