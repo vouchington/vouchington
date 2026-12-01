@@ -60732,7 +60732,7 @@
           "type": "text"
         }
       },
-      "comment": "Append-only security audit of MCP calls made with a verified OAuth access token or user API key; one row per JSON-RPC message, plus a tool_error follow-up row for an admitted tool call that failed. Arguments, results, tokens, keys, headers, and legal rationale are never stored here.\nRetention window: monthly partitions retire once their exclusive upper bound is older than mcp_call_audit_retention_days (333 days default, 90 minimum, 333 maximum; derived as 365 - 31-day max month - 1-day daily cleanup cadence) so in partitions without an active legal hold no row outlives the articles/privacy-policy.md \"up to 12 months\" security-log ceiling even when daily cleanup runs up to a day after eligibility; a partition containing rows for an account under an active legal preservation hold remains attached as a whole until released, keeping other accounts' rows in that monthly partition until then (#7084).\nRetention owner: cleanupPartitions",
+      "comment": "Append-only security audit of MCP calls made with a verified OAuth access token or user API key; one row per JSON-RPC message, plus a tool_error follow-up row for an admitted tool call that failed. Arguments, results, tokens, keys, headers, and legal rationale are never stored here.\nRetention window: monthly partitions retire once their exclusive upper bound is older than mcp_call_audit_retention_days (333 days default, 90 minimum, 333 maximum; derived as 365 - 31-day max month - 1-day daily cleanup cadence) so in partitions without an active legal hold no row outlives the articles/privacy-policy.md \"up to 12 months\" security-log ceiling even when daily cleanup runs up to a day after eligibility; when an account under an active legal preservation hold keeps a past-window month, retirement rebuilds the month around that account's rows (up to max_held_rows) so other accounts' rows still leave on schedule, and the month drops once the hold ends.\nRetention owner: cleanupPartitions",
       "foreignKeys": {
         "mcp_call_audit_events_actor_user_id_fkey": {
           "columns": ["actor_user_id"],
@@ -126563,7 +126563,7 @@
           "type": "uuid"
         }
       },
-      "comment": "Append-only staff review dispute audit. Owner: Moderation. Scheduled monthly retirement uses review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes and held evidence are excluded from scheduled retirement.",
+      "comment": "Append-only staff review dispute audit. Owner: Moderation. Scheduled monthly retirement uses review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes are excluded from scheduled retirement. When a legal hold keeps a past-retention month, the retirement run rebuilds that month around the held and open rows (up to the max_held_rows cap), so rows no hold protects leave on schedule; the month is dropped once the hold ends.",
       "foreignKeys": {
         "review_dispute_lifecycle_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],

@@ -3,7 +3,7 @@ import {
   legalHoldSources,
   protectedRowsSelectSql,
 } from '@data-stores/psql/migration-runner/held-row-sources'
-import { reviewDisputeHistoryDropPolicy } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
+import { reviewDisputeHistoryDropPolicy } from '@data-stores/psql/config-driven/utils/resolve-partition-drop-policies'
 import assert from 'node:assert/strict'
 import { read, write } from '@data-stores/psql'
 import { registerScenarioContract } from '../plan-expectations.mts'
