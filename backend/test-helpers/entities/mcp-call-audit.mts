@@ -1,4 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { read, write } from '@data-stores/psql'
+import { createMonthlyPartitions } from '@vouchington/postgres/partitions'
+import { v7 as uuidv7 } from 'uuid'
 
 export type TestMcpCallAuditEvent = {
   audience: string
@@ -87,4 +90,58 @@ export async function deleteTestMcpCallAuditEvents(actorUserId: string): Promise
      WHERE actor_user_id = $1`,
     [actorUserId],
   )
+}
+
+export async function createTestMcpCallAuditMonth(monthStart: Date): Promise<void> {
+  await createMonthlyPartitions(write, {
+    tables: [{ table: 'mcp_call_audit_events', pastMonths: 0, futureMonths: 0 }],
+    baseDate: monthStart,
+  })
+}
+
+/** Inserts an audit row with a controlled UUIDv7 timestamp to place it in a reserved test month. */
+export async function insertTestMcpCallAuditEventAt({
+  actorUserId,
+  apiKeyId,
+  occurredAt,
+}: {
+  actorUserId: string
+  apiKeyId: string
+  occurredAt: Date
+}): Promise<string> {
+  const id = uuidv7({ msecs: occurredAt.getTime() })
+  await write(
+    `/* insertTestMcpCallAuditEventAt */
+     INSERT INTO mcp_call_audit_events
+       (id, audience, correlation_id, actor_user_id, api_key_id, resource, jsonrpc_method, outcome)
+     VALUES ($1::uuid, 'user', $2::uuid, $3::uuid, $4::uuid, 'https://example.test/mcp', 'tools/list', 'accepted')`,
+    [id, randomUUID(), actorUserId, apiKeyId],
+  )
+  return id
+}
+
+/** Creates two adjacent monthly partitions (Jan and Feb of `year`) with one audit row in each. */
+export async function seedTestMcpCallAuditMonths(
+  actorUserId: string,
+  apiKeyId: string,
+  year: number,
+) {
+  const janStart = new Date(Date.UTC(year, 0, 1))
+  const febStart = new Date(Date.UTC(year, 1, 1))
+  await Promise.all([createTestMcpCallAuditMonth(janStart), createTestMcpCallAuditMonth(febStart)])
+  const [janId, febId] = await Promise.all([
+    insertTestMcpCallAuditEventAt({ actorUserId, apiKeyId, occurredAt: janStart }),
+    insertTestMcpCallAuditEventAt({ actorUserId, apiKeyId, occurredAt: febStart }),
+  ])
+  return { janStart, febStart, janId, febId }
+}
+
+/** Primary read for asserting committed partition-retirement final state. */
+export async function readTestMcpCallAuditEventIds(actorUserId: string): Promise<string[]> {
+  const { rows } = await write<{ id: string }>(
+    `/* readTestMcpCallAuditEventIds */ SELECT id FROM mcp_call_audit_events
+     WHERE actor_user_id = $1 ORDER BY id`,
+    [actorUserId],
+  )
+  return rows.map(row => row.id)
 }

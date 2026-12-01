@@ -1,3 +1,4 @@
+import { MCP_CALL_AUDIT_RETENTION } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
 import { DATA_RETENTION_MAX_VALUES, dataRetentionConfig } from '@services/data-retention/config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 import { dataRetentionCopyrightFields } from './registry-data-retention-copyright-fields.mts'
@@ -123,6 +124,13 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
       integer: true,
     },
     ...dataRetentionCopyrightFields,
+    mcp_call_audit_retention_days: {
+      description:
+        'Minimum age in days of a monthly MCP call audit partition before retirement; capped at 333 days (365 - 31-day month - 1-day daily cleanup cadence) so no row outlives 12 months.',
+      minValue: MCP_CALL_AUDIT_RETENTION.minimum,
+      maxValue: MCP_CALL_AUDIT_RETENTION.maximum,
+      integer: true,
+    },
     config_history_retained_revisions_per_key: {
       description:
         'Newest dynamic configuration revisions kept per namespace before older ones past the age cutoff are deleted.',

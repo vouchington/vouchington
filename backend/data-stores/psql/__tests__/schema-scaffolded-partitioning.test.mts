@@ -2,8 +2,11 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { onGracefulShutdown } from '../index.mts'
 import { getPartitionRows } from '../../../test-helpers/data-stores/psql/election-schema.mts'
 
-const DEFERRED_RANGE_LEDGER_TABLES = ['mcp_call_audit_events']
-const MONTHLY_DECISION_HISTORY_TABLES = ['community_post_review_changes', 'post_clearance_changes']
+const MONTHLY_LEDGER_TABLES = [
+  'community_post_review_changes',
+  'post_clearance_changes',
+  'mcp_call_audit_events',
+]
 const USER_KEY_RANGE_TABLES = [
   ['conversation_messages', 'conversation_id'],
   ['notifications', 'user_id'],
@@ -19,26 +22,10 @@ describe('deferred-partition scaffolding', () => {
     await onGracefulShutdown()
   })
 
-  it('range-partitions each growth ledger on id with one DEFAULT child', async () => {
-    const rows = await getPartitionRows(DEFERRED_RANGE_LEDGER_TABLES)
+  it('range-partitions decision histories and MCP call audit on id with monthly children and no DEFAULT child', async () => {
+    const rows = await getPartitionRows(MONTHLY_LEDGER_TABLES)
 
-    for (const table of DEFERRED_RANGE_LEDGER_TABLES) {
-      expect(rows.filter(row => row.table_name === table)).toEqual([
-        {
-          table_name: table,
-          strategy: 'r',
-          partition_key: 'RANGE (id)',
-          child_name: `${table}__default`,
-          child_bound: 'DEFAULT',
-        },
-      ])
-    }
-  })
-
-  it('range-partitions decision histories on id with monthly children and no DEFAULT child', async () => {
-    const rows = await getPartitionRows(MONTHLY_DECISION_HISTORY_TABLES)
-
-    for (const table of MONTHLY_DECISION_HISTORY_TABLES) {
+    for (const table of MONTHLY_LEDGER_TABLES) {
       const children = rows.filter(row => row.table_name === table)
       expect(children.length).toBeGreaterThan(0)
       for (const child of children) {

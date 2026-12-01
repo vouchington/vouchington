@@ -7,6 +7,7 @@ import {
   COPYRIGHT_HISTORY_PARTITION_TABLES,
   CRAWL_PARTITION_TABLES,
   DECISION_HISTORY_PARTITION_TABLES,
+  MCP_CALL_AUDIT_PARTITION_TABLES,
   POST_REVISION_PARTITION_TABLES,
   RSS_PARTITION_TABLES,
   REVIEW_DISPUTE_HISTORY_PARTITION_TABLES,
@@ -19,6 +20,7 @@ export {
   COPYRIGHT_HISTORY_PARTITION_TABLES,
   CRAWL_PARTITION_TABLES,
   DECISION_HISTORY_PARTITION_TABLES,
+  MCP_CALL_AUDIT_PARTITION_TABLES,
   POST_REVISION_PARTITION_TABLES,
   RSS_PARTITION_TABLES,
   REVIEW_DISPUTE_HISTORY_PARTITION_TABLES,
@@ -73,12 +75,6 @@ export const USER_KEY_PARTITION_TABLES: string[] = [
   'post_read_states',
 ]
 
-/**
- * Growth ledger tables - partitioned by UUIDv7 id
- * Default partition, split by adding explicit range partitions when needed
- */
-export const DEFERRED_LEDGER_PARTITION_TABLES: string[] = ['mcp_call_audit_events']
-
 /** All tables that require monthly RANGE partitions with retention. */
 export const ALL_MONTHLY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   ...CRAWL_PARTITION_TABLES,
@@ -88,6 +84,7 @@ export const ALL_MONTHLY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   ...TOPIC_REVISION_PARTITION_TABLES,
   ...DECISION_HISTORY_PARTITION_TABLES,
   ...REVIEW_DISPUTE_HISTORY_PARTITION_TABLES,
+  ...MCP_CALL_AUDIT_PARTITION_TABLES,
   ...AI_USAGE_PARTITION_TABLES,
   ...REPORTING_SOURCE_PARTITION_TABLES,
   { table: 'session_referral_attributions', retentionDays: 30, futureMonths: 2 },

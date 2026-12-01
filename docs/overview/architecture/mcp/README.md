@@ -43,10 +43,21 @@ An agent's actions on an account must be answerable. Every server with `auditCal
 `mcp_call_audit_events` before the call runs and fails closed: if the rows cannot be stored, the
 request returns 503 and the call never runs.
 
-Owner-controlled partition drops retire the security audit after its 12-month window. Validated copyright decision rationale is encrypted in
-a separate legal record linked to its case, intake, or account review, so case evidence can follow its
-own retention and erasure window. An invalid case reference remains visible as a security attempt
-without creating a legal case.
+Scheduled monthly partition drops (`cleanupPartitions`) retire `mcp_call_audit_events` once a
+month's exclusive upper bound is older than the `mcp_call_audit_retention_days` setting in
+`data-retention-config` (bounded by `MCP_CALL_AUDIT_RETENTION` in
+[`partition-drop-policies.mts`](../../../../backend/data-stores/psql/config-driven/utils/partition-drop-policies.mts)).
+The ceiling is derived from the "up to 12 months" security-log limit in
+[`articles/privacy-policy.md`](../../../../articles/privacy-policy.md) after allowing for the
+longest calendar month and the daily cleanup cadence (`CLEANUP_PARTITIONS_CRON` in
+[`config.mts`](../../../../backend/queues/psql/config.mts)), so in partitions without an active
+legal hold no audit row outlives that limit. A partition containing rows for an account under an
+active legal preservation hold (`actor_user_id`) remains attached as a whole until the hold is
+released, so other accounts' rows in that monthly partition stay until then (tracked in
+[#7084](https://github.com/vouchington/vouchington/issues/7084)). Validated copyright decision
+rationale is encrypted in a separate legal record linked to its case, intake, or account review, so
+case evidence can follow its own retention and erasure window. An invalid case reference remains
+visible as a security attempt without creating a legal case.
 
 ## JSON-RPC batches
 

@@ -1,11 +1,8 @@
 import { createHash } from 'node:crypto'
 import { cleanupPartitions } from '@data-stores/psql/migrate'
 import { enqueueCleanupPartitionsContinuation } from '@queues/psql/enqueues'
-import { dataRetentionConfig, getDataRetentionLimits } from '@services/data-retention/config'
-import {
-  getReviewDisputeHistoryRetentionMonths,
-  reviewDisputeHistoryRetentionConfig,
-} from '@services/data-retention/review-dispute-history-config'
+import { getDataRetentionLimits } from '@services/data-retention/config'
+import { loadMonthlyPartitionRetentionOverrides } from '@services/data-retention/monthly-partition-retention'
 import { getPartitionCleanupLimit, partitionCleanupConfig } from '@queues/psql/config'
 import type { PsqlPartitionJobData } from '@queues/psql/types'
 
@@ -18,10 +15,9 @@ export async function processMonthlyPartitionCleanup(
   dependencies?: Partial<PartitionCleanupDependencies>,
   jobId?: string,
 ) {
-  await Promise.all([
+  const [retention] = await Promise.all([
+    loadMonthlyPartitionRetentionOverrides(),
     partitionCleanupConfig.waitForInitialization(),
-    dataRetentionConfig.waitForInitialization(),
-    reviewDisputeHistoryRetentionConfig.waitForInitialization(),
   ])
   const partitionReferenceDate = continuation ? new Date(continuation.referenceDate) : new Date()
   if (!Number.isFinite(partitionReferenceDate.getTime()))
@@ -32,7 +28,7 @@ export async function processMonthlyPartitionCleanup(
       feedbackBatchSize: getDataRetentionLimits().batchSize,
       limit: getPartitionCleanupLimit(),
       after: continuation?.after,
-      reviewDisputeRetentionMonths: getReviewDisputeHistoryRetentionMonths(),
+      ...retention,
     },
   )
   if (partitionResult.hasMore) {

@@ -23,6 +23,7 @@ const HISTORICAL_USER_REFERENCE_PARENTS = [
   'post_clearance_changes',
   'community_post_review_changes',
   'review_dispute_lifecycle_changes',
+  'mcp_call_audit_events',
 ] as const
 
 /** Captures the real root DELETE, including the new retained slot-count reference probe. */

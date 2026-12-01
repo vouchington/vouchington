@@ -10,6 +10,7 @@ import {
   getClassifierRetentionDays,
   getCopyrightTrustedFlaggerChangeRetentionDays,
   getDataRetentionLimits,
+  getMcpCallAuditRetentionDays,
   getPartitionStatusProbeLimit,
   getSesBounceRetentionDays,
   readDataRetentionField,
@@ -32,6 +33,20 @@ describe('getDataRetentionLimits', () => {
   it('never shortens classifier retention below the owner window', () => {
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { classifier_retention_days: 1 })
     expect(getClassifierRetentionDays()).toBe(90)
+  })
+
+  it('clamps MCP call audit retention to the 90-333 day policy range', () => {
+    expect(getMcpCallAuditRetentionDays()).toBe(333)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 180 })
+    expect(getMcpCallAuditRetentionDays()).toBe(180)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 89 })
+    expect(getMcpCallAuditRetentionDays()).toBe(90)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 1 })
+    expect(getMcpCallAuditRetentionDays()).toBe(90)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 334 })
+    expect(getMcpCallAuditRetentionDays()).toBe(333)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { mcp_call_audit_retention_days: 400 })
+    expect(getMcpCallAuditRetentionDays()).toBe(333)
   })
 
   it('never shortens raw AI usage retention below the approved window', () => {
@@ -111,6 +126,7 @@ describe('getDataRetentionLimits', () => {
       'ai_rerun_retention_days',
       'classifier_retention_days',
       'copyright_trusted_flagger_change_retention_days',
+      'mcp_call_audit_retention_days',
       'max_batches_per_run',
       'ses_bounce_retention_days',
       'ai_retention_page_size',
