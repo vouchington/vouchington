@@ -52347,8 +52347,6 @@
 {"alias":"extracted.moderation.userModNotesPanel.trustTier_d842f5cb","consumer":"web","pattern":"/reports"},
 {"alias":"extracted.moderationAnalytics.moderationTransparencyPanel.automatedModeration_0b1d4f1f","consumer":"web","pattern":"/reports"},
 {"alias":"extracted.reports.page.moderationReports_7824479e","consumer":"web","pattern":"/reports"},
-{"alias":"extracted.reports.page.myReports_cc6e3f45","consumer":"web","pattern":"/reports"},
-{"alias":"extracted.reports.page.reportsYouSubmittedAndTheirStatus_f4653f40","consumer":"web","pattern":"/reports"},
 {"alias":"extracted.reports.page.reviewUserSubmittedReportsAndJump_9a1c4e83","consumer":"web","pattern":"/reports"},
 {"alias":"extracted.reports.page.youHaveNotReportedAnythingYet_e631faff","consumer":"web","pattern":"/reports"},
 {"alias":"extracted.shared.issueWarningDialog.failedToIssueWarning_b967c829","consumer":"web","pattern":"/reports"},

@@ -293,7 +293,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/referral-programs", selectorId: "web.route.065ac5051f65d0bf.7249537b7ec97004", hasMembership: true },
   { pattern: "/report-integrity/flags", selectorId: "web.route.4d3e15fd814efa0e.0adbbbe29e9e30c7", hasMembership: true },
   { pattern: "/report-integrity/penalties", selectorId: "web.route.8bfc1269fe731164.2dc531ba718ea8ae", hasMembership: true },
-  { pattern: "/reports", selectorId: "web.route.884c69774049d7ad.d45e213e92f90c83", hasMembership: true },
+  { pattern: "/reports", selectorId: "web.route.884c69774049d7ad.a3f3a53cc031f5c5", hasMembership: true },
   { pattern: "/review/[id]", selectorId: "web.route.c1a11e6f39341f20.21a368ab3adca58d", hasMembership: true },
   { pattern: "/review/[id]/comment/[commentId]", selectorId: "web.route.b35497eed569b737.9d85c00dd1b02144", hasMembership: true },
   { pattern: "/review/[id]/edit", selectorId: "web.route.a4b5611e0fcecb19.220209bb6f29e109", hasMembership: true },
