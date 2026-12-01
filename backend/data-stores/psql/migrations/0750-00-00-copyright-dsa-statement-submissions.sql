@@ -29,9 +29,6 @@ CREATE TABLE copyright_dsa_statement_submissions (
   CHECK (failed_at IS NULL OR (submitted_at IS NULL AND lease_token IS NULL))
 );
 
-CREATE INDEX idx_copyright_dsa_statement_submissions__available
-  ON copyright_dsa_statement_submissions (available_at, id)
-  WHERE submitted_at IS NULL AND failed_at IS NULL;
 CREATE INDEX idx_copyright_dsa_statement_submissions__lease_expiry
   ON copyright_dsa_statement_submissions (lease_expires_at, id)
   WHERE lease_token IS NOT NULL;
