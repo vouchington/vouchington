@@ -135,6 +135,34 @@ describe('CommunityFeed', () => {
     )
   })
 
+  it('shows how long a new account waits next to the start button', () => {
+    render(
+      <CommunityFeed
+        data={data}
+        communitySlug='rewards'
+        canCreatePost
+        contributionWait={{ kind: 'account', seconds: 4 * 86_400 }}
+      />,
+    )
+
+    expect(screen.getByText('New accounts can post in 4 days.')).toBeInTheDocument()
+  })
+
+  it('names the limit and its reset time for a member who hit it', () => {
+    render(
+      <CommunityFeed
+        data={data}
+        communitySlug='rewards'
+        canCreatePost
+        contributionWait={{ kind: 'limit', seconds: 1563 }}
+      />,
+    )
+
+    expect(
+      screen.getByText('You have reached the posting limit. You can try again in 27 minutes.'),
+    ).toBeInTheDocument()
+  })
+
   it('omits review and data point links when the community has not enabled them', () => {
     render(
       <CommunityFeed

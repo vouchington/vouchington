@@ -16,6 +16,8 @@ import onError, { onSuccess as notifySuccess } from '@/lib/on-error'
 import { useAuth } from '@/lib/auth/context'
 import type { Post } from '@/types/posts'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
 
 interface CommentReplyFormProps {
   parentId: string
@@ -38,6 +40,7 @@ export function CommentReplyForm({
   dataPw = 'comment-reply-textarea',
 }: CommentReplyFormProps) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const resolvedPlaceholder =
     placeholder ?? t('extracted.comments.commentReplyForm.writeAComment_a89a1ed2')
   const { isAuthenticated } = useAuth()
@@ -94,6 +97,7 @@ export function CommentReplyForm({
     } catch (err) {
       onError(err, {
         fallback: t('extracted.comments.commentReplyForm.failedToPostComment_791ab06b'),
+        displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err, 'comment'),
         tags: { form: 'comment-reply' },
       })
     } finally {

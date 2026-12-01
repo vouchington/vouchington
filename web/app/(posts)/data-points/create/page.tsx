@@ -4,6 +4,7 @@ import { getMyFinancialProfile, getMyContributionStatus, getTopic } from '@/lib/
 import { PostForm } from '@/components/posts/post-form'
 import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
 import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { PageWithAside } from '@/components/page-with-aside'
@@ -64,6 +65,8 @@ export default async function CreateDataPointPage({ searchParams }: CreateDataPo
           <ContributionGatedCta
             status={contributionData.contribution_status}
             admission={contributionData.admission}
+            tier={contributionData.action_limit?.tier}
+            waitSeconds={getContributionWaitSeconds(contributionData, Date.now())}
             actionNoun={t('extracted.create.page.shareADataPoint_83c66a78')}
           />
         ) : (

@@ -1,5 +1,5 @@
 import { write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
+import sql, { type SQLStatement } from 'sql-template-strings'
 import type { ContributionPolicy } from './policy.mts'
 
 type ContributionCapacityStatusRow = {
@@ -8,12 +8,25 @@ type ContributionCapacityStatusRow = {
   retry_after_seconds: string | null
 }
 
+export type { ContributionCapacityStatusRow }
+
 export async function queryContributionAdmissionCapacityStatus(
   actorId: string,
   source: string,
   policy: ContributionPolicy,
 ) {
-  return write<ContributionCapacityStatusRow>(sql`/* queryContributionAdmissionCapacityStatus */
+  return write<ContributionCapacityStatusRow>(
+    contributionAdmissionCapacityStatusStatement(actorId, source, policy),
+  )
+}
+
+/** The capacity read as a statement, so a transaction can run it against its own snapshot. */
+export function contributionAdmissionCapacityStatusStatement(
+  actorId: string,
+  source: string,
+  policy: ContributionPolicy,
+): SQLStatement {
+  return sql`/* queryContributionAdmissionCapacityStatus */
     WITH observed_at AS (
       SELECT clock_timestamp() AS value
     ), windows (reason, scoped_source, consumption_mode, capacity_limit, window_seconds) AS (
@@ -51,5 +64,5 @@ export async function queryContributionAdmissionCapacityStatus(
           )
         )::integer::text
         FROM exhausted
-      ) AS retry_after_seconds`)
+      ) AS retry_after_seconds`
 }

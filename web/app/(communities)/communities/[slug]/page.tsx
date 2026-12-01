@@ -1,9 +1,11 @@
 export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
-import { getCommunity, getCommunityPosts } from '@/lib/api/server'
+import { getCommunity, getCommunityPosts, getMyContributionStatus } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { CommunityFeed } from '@/components/communities/community-feed'
+import type { ContributionWait } from '@/components/communities/community-contribute-actions'
+import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import { PostFilters } from '@/components/posts/post-filters'
 import { ListSearchError } from '@/components/shared/list-search-error'
 import { getListSearchErrorMessage, isListSearchErrorResult } from '@/lib/api/list-search-error'
@@ -88,6 +90,18 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
   const membership = communityData.membership
   const canCreatePost =
     community.archived_at == null && membership != null && membership.removed_at == null
+  const contributionStatus =
+    canCreatePost && currentUser
+      ? await getMyContributionStatus({ action: 'discussion' }).catch(() => null)
+      : null
+  const contributionWaitSeconds = getContributionWaitSeconds(contributionStatus, Date.now())
+  const contributionWait: ContributionWait | null =
+    contributionWaitSeconds === null
+      ? null
+      : {
+          kind: contributionStatus?.contribution_status.allowed ? 'limit' : 'account',
+          seconds: contributionWaitSeconds,
+        }
   const breadcrumbItems = buildBreadcrumbsForPath(communityHref(community), {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
@@ -120,6 +134,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
             data={postsData}
             communitySlug={community.slug}
             canCreatePost={canCreatePost}
+            contributionWait={contributionWait}
             allowReviewPosts={community.should_allow_review_posts}
             allowDataPointPosts={community.should_allow_data_point_posts}
             nextPageParams={nextPageParams}
