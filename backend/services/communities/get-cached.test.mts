@@ -6,6 +6,7 @@ import { getCommunityByAnyCached, getCommunityByAnyCachedBatch } from './get-cac
 import { loadCommunityForViewer } from './get.mts'
 import { updateCommunity } from './update.mts'
 import { deleteCommunity } from './delete.mts'
+import { updateUserFields } from '@services/users/update-fields'
 
 const FETCH_MARKER = '/* getCommunitiesByAny'
 
@@ -106,5 +107,20 @@ describe('community entity cache', () => {
 
     await expect(getCommunityByAnyCached(community.id)).resolves.toBeNull()
     await expect(getCommunityByAnyCached(community.slug)).resolves.toBeNull()
+  })
+
+  it('shows an owner rename immediately on every community the owner created', async () => {
+    const renamedOwner = await createTestUser()
+    const [first, second] = await Promise.all([
+      insertTestCommunity({ createdById: renamedOwner.id }),
+      insertTestCommunity({ createdById: renamedOwner.id }),
+    ])
+    await getCommunityByAnyCachedBatch([first.id, second.slug])
+    const newUsername = `renamed${crypto.randomUUID().slice(0, 8)}`
+
+    await updateUserFields(renamedOwner.id, { username: newUsername })
+
+    const result = await getCommunityByAnyCachedBatch([first.id, second.slug])
+    expect(result.map(found => found?.owner?.username)).toEqual([newUsername, newUsername])
   })
 })
