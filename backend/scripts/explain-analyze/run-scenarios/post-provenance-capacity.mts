@@ -63,10 +63,10 @@ async function seedPostProvenanceCapacity(
     /* seedPostProvenanceCapacityPosts */
     INSERT INTO posts (
       created_via, created_via_oauth_client_id, post_type, title, created_by_id,
-      approved_at, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
+      approved_at, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
     )
     SELECT channel, client_id, 'discussion', title, ${seedUser.id}, CURRENT_TIMESTAMP,
-      ${hash}, ${hash}
+      ${hash}, ${hash}, ${hash}
     FROM unnest(
       ${posts.map(post => post.facts.created_via)}::content_creation_channels[],
       ${posts.map(post => post.clientId)}::uuid[],

@@ -39,8 +39,8 @@ export async function seedRssWriteCapacity() {
   const urlId = urls[0]!.id
   const { rows: topics } = await query<{ id: string }>(
     `/* seedRssWriteCapacityTopic */
-     INSERT INTO topics (name, slug, bedrock_nova_multimodal_v1_content_sha256, created_via)
-     VALUES ($1, $1, $2, 'system') RETURNING id`,
+     INSERT INTO topics (name, slug, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, created_via)
+     VALUES ($1, $1, $2, $2, 'system') RETURNING id`,
     [prefix, contentHash(prefix)],
   )
   const feedTopicId = topics[0]!.id
@@ -59,9 +59,9 @@ export async function seedRssWriteCapacity() {
        FROM generate_series(1, $3::int) AS input(ordinal)
        RETURNING id
      )
-     INSERT INTO rss_feed_items (id, url_id, data, bedrock_nova_multimodal_v1_content_sha256)
+     INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
      SELECT id, $4::uuid, jsonb_build_object('title', 'Explain RSS write item'),
-       $5::bytea FROM identities
+       $5::bytea, $5::bytea FROM identities
      RETURNING id`,
     [hostnameId, prefix, rssWriteItemCapacity, urlId, contentHash(`${prefix} items`)],
   )

@@ -55,14 +55,14 @@ worker job. Only the worker refreshes those keys or calls Play. A missing or sta
 returns a retryable response without accepting the notification.
 
 Cron reconcilers such as `poll_dispatcher`
-(`backend/queues/bedrock-embeddings-batch/enqueues/schedules.mts`) are safety nets that a push
+(`backend/queues/gemini-embeddings-batch/enqueues/schedules.mts`) are safety nets that a push
 path converges on.
 
 ## See also
 
 - [API Egress Proxy](api-egress-proxy.md) — explicit synchronous provider transport for IPv4-only
   endpoints reached from the API tier.
-- [Bedrock Embeddings](bedrock-embeddings.md) — the batch pipeline `poll_dispatcher` reconciles
+- [Gemini Embeddings](gemini-embeddings.md) — the batch pipeline `poll_dispatcher` reconciles
   for.
 - [`lambdas/AGENTS.md`](../../../lambdas/AGENTS.md),
   [`backend/api/AGENTS.md`](../../../backend/api/AGENTS.md) — workspace rules linking here.

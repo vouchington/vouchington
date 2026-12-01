@@ -3,7 +3,7 @@ import { SEMANTIC_TOPIC_CANDIDATE_LIMIT, SEMANTIC_TOPIC_CANDIDATE_MAX } from '..
 import { buildTopicSearchQueryBody } from './query-builder.mts'
 
 describe('query-builder', () => {
-  const testEmbedding = Array.from({ length: 1024 }, (_, i) => ((i % 7) + 1) / 10)
+  const testEmbedding = Array.from({ length: 1536 }, (_, i) => ((i % 7) + 1) / 10)
 
   it('buildTopicSearchQueryBody includes relevance_tier in SELECT only for sort=relevance with text search', () => {
     const relevanceWithSearch = buildTopicSearchQueryBody(
@@ -31,9 +31,9 @@ describe('query-builder', () => {
     expect(query.sql).toContain('semantic_search_embedding AS')
     expect(query.sql).toContain('semantic_nearest AS MATERIALIZED (')
     expect(query.sql).toContain('CROSS JOIN semantic_search_embedding')
-    expect(query.sql).toContain('t.bedrock_nova_multimodal_v1_embedding IS NOT NULL')
+    expect(query.sql).toContain('t.gemini_embedding_2_embedding IS NOT NULL')
     expect(query.sql).toContain(
-      'ORDER BY t.bedrock_nova_multimodal_v1_embedding <=> semantic_search_embedding.embedding',
+      'ORDER BY t.gemini_embedding_2_embedding <=> semantic_search_embedding.embedding',
     )
     expect(query.sql).toContain(
       `LIMIT LEAST(${SEMANTIC_TOPIC_CANDIDATE_LIMIT}, ${SEMANTIC_TOPIC_CANDIDATE_MAX})`,
@@ -59,12 +59,12 @@ describe('query-builder', () => {
     expect(query.sql).toContain('FROM similar_topic_embedding anchor_embedding')
     expect(query.sql).toContain('CROSS JOIN LATERAL (')
     expect(query.sql).toContain(
-      'ORDER BY t.bedrock_nova_multimodal_v1_embedding <=> anchor_embedding.embedding',
+      'ORDER BY t.gemini_embedding_2_embedding <=> anchor_embedding.embedding',
     )
     expect(query.sql).toContain('CROSS JOIN similar_post_embedding')
     expect(query.sql).toContain('t.embedding_distance < ?')
     expect(query.sql).toContain(
-      '(t.bedrock_nova_multimodal_v1_embedding <=> similar_post_embedding.embedding) < ?',
+      '(t.gemini_embedding_2_embedding <=> similar_post_embedding.embedding) < ?',
     )
     expect(query.sql).toContain('t.id <> ?')
   })
@@ -102,18 +102,18 @@ describe('query-builder', () => {
       'relevance',
     )
     expect(combined.sql).toContain('CROSS JOIN semantic_search_embedding')
-    expect(combined.sql).toContain('t.bedrock_nova_multimodal_v1_embedding,')
+    expect(combined.sql).toContain('t.gemini_embedding_2_embedding,')
     expect(combined.sql).toContain('CROSS JOIN similar_topic_embedding')
     expect(combined.sql).toContain('CROSS JOIN similar_post_embedding')
     expect(combined.sql).toContain('CROSS JOIN similar_rss_feed_item_embedding')
     expect(combined.sql).toContain(
-      '(t.bedrock_nova_multimodal_v1_embedding <=> similar_topic_embedding.embedding) < ?',
+      '(t.gemini_embedding_2_embedding <=> similar_topic_embedding.embedding) < ?',
     )
     expect(combined.sql).toContain(
-      '(t.bedrock_nova_multimodal_v1_embedding <=> similar_post_embedding.embedding) < ?',
+      '(t.gemini_embedding_2_embedding <=> similar_post_embedding.embedding) < ?',
     )
     expect(combined.sql).toContain(
-      '(t.bedrock_nova_multimodal_v1_embedding <=> similar_rss_feed_item_embedding.embedding) < ?',
+      '(t.gemini_embedding_2_embedding <=> similar_rss_feed_item_embedding.embedding) < ?',
     )
   })
 

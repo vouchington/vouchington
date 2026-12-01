@@ -3,12 +3,10 @@ import { buildSemanticDistanceScore } from '@modules/search-utils'
 import type { TopicSearchState, TopicSimilarityAnchorCte } from './query-builder-state.mts'
 
 const SECONDARY_DISTANCE_EXPRESSION: Readonly<Record<TopicSimilarityAnchorCte, string>> = {
-  similar_topic_embedding:
-    't.bedrock_nova_multimodal_v1_embedding <=> similar_topic_embedding.embedding',
-  similar_post_embedding:
-    't.bedrock_nova_multimodal_v1_embedding <=> similar_post_embedding.embedding',
+  similar_topic_embedding: 't.gemini_embedding_2_embedding <=> similar_topic_embedding.embedding',
+  similar_post_embedding: 't.gemini_embedding_2_embedding <=> similar_post_embedding.embedding',
   similar_rss_feed_item_embedding:
-    't.bedrock_nova_multimodal_v1_embedding <=> similar_rss_feed_item_embedding.embedding',
+    't.gemini_embedding_2_embedding <=> similar_rss_feed_item_embedding.embedding',
 }
 
 export function buildTopicSemanticRankingScoreSql(

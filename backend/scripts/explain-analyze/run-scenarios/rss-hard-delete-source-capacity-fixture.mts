@@ -23,8 +23,8 @@ export async function seedRssHardDeleteSourceCapacity(limit: number) {
        FROM unnest($2::text[]) AS input(name)
        RETURNING id, pathname
      ), feed_topics AS (
-       INSERT INTO topics (name, slug, bedrock_nova_multimodal_v1_content_sha256, created_via)
-       SELECT name, name, $3, 'system' FROM unnest($2::text[]) AS input(name)
+       INSERT INTO topics (name, slug, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, created_via)
+       SELECT name, name, $3, $3, 'system' FROM unnest($2::text[]) AS input(name)
        RETURNING id, slug
      )
      INSERT INTO rss_feeds (rss_feed_url_id, topic_id, title, created_via)
@@ -47,8 +47,8 @@ export async function seedRssHardDeleteSourceCapacity(limit: number) {
        SELECT $1::uuid, $2::text || '-' || n FROM generate_series(1, $3::int) AS input(n)
        RETURNING id
      )
-     INSERT INTO rss_feed_items (id, url_id, data, bedrock_nova_multimodal_v1_content_sha256)
-     SELECT id, $4::uuid, jsonb_build_object('title', 'Explain RSS hard-delete item ' || id), $5
+     INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
+     SELECT id, $4::uuid, jsonb_build_object('title', 'Explain RSS hard-delete item ' || id), $5, $5
      FROM identities RETURNING id`,
     [hostId, prefix, limit + 2, target.url_id, hash],
   )
@@ -62,10 +62,10 @@ export async function seedRssHardDeleteSourceCapacity(limit: number) {
        INSERT INTO stories (title) VALUES ('Explain RSS hard-delete story') RETURNING id
      ), post AS (
        INSERT INTO posts (
-         post_type, title, markdown, created_by_id, bedrock_nova_multimodal_v1_content_sha256,
+         post_type, title, markdown, created_by_id, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,
          llm_moderation_content_sha256, created_via
        )
-       VALUES ('story', 'Explain RSS hard-delete post', '', $1, $2, $2, 'system') RETURNING id
+       VALUES ('story', 'Explain RSS hard-delete post', '', $1, $2, $2, $2, 'system') RETURNING id
      ), items AS (
        UPDATE rss_feed_items SET story_id = story.id
        FROM story WHERE rss_feed_items.id = ANY($3::uuid[])

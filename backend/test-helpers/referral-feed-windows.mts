@@ -72,10 +72,10 @@ export async function createReferralFeedWindowFixture(
   await using query = await beginTransaction()
   await query(
     `/* createReferralFeedWindowTopics */ INSERT INTO topics
-      (id, topic_type, name, slug, created_via, bedrock_nova_multimodal_v1_content_sha256)
+      (id, topic_type, name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
       SELECT topic_id, 'referral_program', 'Window program ' || topic_id,
         'window-program-' || topic_id, 'system', decode(repeat('c4', 32), 'hex')
-      FROM unnest($1::uuid[]) AS input(topic_id)`,
+      , decode(repeat('c4', 32), 'hex') FROM unnest($1::uuid[]) AS input(topic_id)`,
     [topicIds],
   )
   await query(

@@ -189,4 +189,5 @@ export const RELATIONAL_STORAGE_CATALOG: RelationalStorageCatalog = {
   generatedFkAliases: GENERATED_FK_ALIASES,
   generatedSelfRootAliases: GENERATED_SELF_ROOT_ALIASES,
   extraEncodedReferenceColumns: EXTRA_ENCODED_REFERENCE_COLUMNS,
+  extraKnownTypes: new Set(['halfvec']),
 }

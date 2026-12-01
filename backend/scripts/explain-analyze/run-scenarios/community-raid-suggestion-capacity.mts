@@ -23,11 +23,11 @@ async function seedRaidFlags(communityIds: string[]) {
       FROM generate_series(1, $3::int + 4 + $4::int) AS fixture(n)
     ), posts_fixture AS (
       INSERT INTO posts (id, community_id, created_by_id, post_type, title, markdown, created_via,
-        approved_at, deleted_at, broadcast, privacy, bedrock_nova_multimodal_v1_content_sha256,
+        approved_at, deleted_at, broadcast, privacy, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,
         llm_moderation_content_sha256)
       SELECT inputs.post_id, scopes.id, $2, 'discussion', 'Raid mode capacity', 'Fixture post',
         'system', CURRENT_TIMESTAMP, CASE WHEN n = $3 + 1 THEN CURRENT_TIMESTAMP END, 'everyone',
-        'public', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+        'public', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
       FROM inputs JOIN communities_fixture scopes ON scopes.id = inputs.community_id
       RETURNING id
     ), flags AS (

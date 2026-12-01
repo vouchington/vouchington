@@ -64,7 +64,7 @@ import {
   seedUsers,
   seedUserRoleLookups,
 } from './seed-data/core.mts'
-import { checkpointSeed, printRowCounts, runAnalyze } from './seed-data/maintenance.mts'
+import { checkpointSeed, printRowCounts, runSeedAnalyze } from './seed-data/maintenance.mts'
 import { seedOAuthClientVerification } from './seed-data/oauth-client-verification.mts'
 import { seedClassifierHumanVoteComparison } from './seed-data/classifier-human-vote-comparison.mts'
 import { seedPostFeedShares } from './seed-data/post-feed-shares.mts'
@@ -189,7 +189,7 @@ await withLocalExplainLock(async () => {
   await seedClassifierHumanVoteComparison()
   await seedRelationVoteReads()
   await seedFinalExplainFixtures()
-  await runAnalyze()
+  await runSeedAnalyze()
   await refreshExplainMaterializedViews(refreshMaterializedView, statement => write(statement))
   await printRowCounts()
   console.log('\nSeed complete.')

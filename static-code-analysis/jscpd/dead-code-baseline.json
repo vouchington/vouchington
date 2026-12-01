@@ -1,4 +1,53 @@
 {
   "version": 1,
-  "findings": []
+  "findings": [
+    {
+      "category": "unused-file",
+      "path": "backend/queues/bedrock-embeddings/enqueues.mts",
+      "parent": "",
+      "name": "",
+      "symbolKind": "",
+      "count": 1
+    },
+    {
+      "category": "unused-file",
+      "path": "backend/queues/bedrock-embeddings/types.mts",
+      "parent": "",
+      "name": "",
+      "symbolKind": "",
+      "count": 1
+    },
+    {
+      "category": "unused-file",
+      "path": "backend/services/bedrock-embeddings-batch/entities/scan-options.mts",
+      "parent": "",
+      "name": "",
+      "symbolKind": "",
+      "count": 1
+    },
+    {
+      "category": "unused-file",
+      "path": "backend/workers/bedrock-embeddings-batch/processors/reconciliation.mts",
+      "parent": "",
+      "name": "",
+      "symbolKind": "",
+      "count": 1
+    },
+    {
+      "category": "unused-symbol",
+      "path": "backend/queues/bedrock-embeddings-batch/enqueues.mts",
+      "parent": "",
+      "name": "createCreationBatchEnqueue",
+      "symbolKind": "function",
+      "count": 1
+    },
+    {
+      "category": "unused-symbol",
+      "path": "backend/queues/bedrock-embeddings-batch/enqueues.mts",
+      "parent": "",
+      "name": "CreationJobName",
+      "symbolKind": "typeAlias",
+      "count": 1
+    }
+  ]
 }

@@ -1,6 +1,7 @@
 import { write } from '@data-stores/psql'
 import { crawlUuidv7Prefix, SEED_PREFIX } from './common.mts'
 import { printPlanDiagnostics } from './plan-diagnostics.mts'
+import { buildSemanticPostIndex } from './semantic-posts.mts'
 
 interface TableInfo {
   table: string
@@ -72,7 +73,7 @@ export const SEEDED_ROW_COUNT_TARGETS: readonly TableInfo[] = [
   },
   { table: 'x_accounts', column: 'x_user_id', pattern: 'explain-ingestion-x-%' },
   { table: 'github_accounts', column: 'github_user_id', pattern: 'explain-ingestion-github-%' },
-  { table: 'bedrock_embedding_batches', column: 'id' },
+  { table: 'gemini_embedding_batches', column: 'id' },
   { table: 'facebook_friends', column: 'facebook_friend_id', pattern: 'seed-fb-user-%' },
 ]
 
@@ -95,7 +96,7 @@ export const ANALYZE_TARGETS = [
     'user_roles',
     'user_role_types',
     'blocklisted_domains',
-    'bedrock_nova_multimodal_v1_embeddings',
+    'gemini_embedding_2_embeddings',
     'domain_blocklist_sources',
     'user_agent_strings',
     'post_topic_alias_sources',
@@ -147,9 +148,15 @@ export async function printRowCounts(): Promise<void> {
 }
 export async function runAnalyze(): Promise<void> {
   console.log('\nRunning VACUUM (ANALYZE) on seeded tables...')
-  // Settle first-capture statistics and visibility before autovacuum can choose the plan.
-  // PostgreSQL includes default children when vacuuming partitioned parents.
-  for (const table of ANALYZE_TARGETS)
+  // Each fixed target retains the ordinary statement budget and visibility maintenance.
+  for (const table of ANALYZE_TARGETS) {
     await write(`/* seedExplainData */ VACUUM (ANALYZE) "${table}"`)
+  }
   await printPlanDiagnostics(ANALYZE_TARGETS)
+}
+
+/** Seed-only: scenarios rerun runAnalyze, so the one HNSW build follows the initial heap cleanup. */
+export async function runSeedAnalyze(): Promise<void> {
+  await runAnalyze()
+  await buildSemanticPostIndex()
 }

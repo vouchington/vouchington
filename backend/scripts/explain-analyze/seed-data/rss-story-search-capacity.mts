@@ -7,8 +7,8 @@ import { seedUuid } from './common.mts'
 
 export const RSS_STORY_SEARCH_PAGE_SIZE = 100
 export const STORY_MEMBER_COUNT = 5
-export const SEMANTIC_QUERY_VECTOR = [1, ...Array<number>(1023).fill(0)]
-const unrelatedVector = [0, 1, ...Array<number>(1022).fill(0)]
+export const SEMANTIC_QUERY_VECTOR = [1, ...Array<number>(1535).fill(0)]
+const unrelatedVector = [0, 1, ...Array<number>(1534).fill(0)]
 const unrelatedItems = 2_000
 
 type Item = { id: string; story_id: string | null }
@@ -25,8 +25,8 @@ export async function seedRssStorySearchCapacity() {
     topic_id: string
   }>(sql`/* seedExplainStoryCapacityFeed */
     WITH owner AS (
-      INSERT INTO topics (name, slug, created_via, bedrock_nova_multimodal_v1_content_sha256)
-      VALUES (${cohort}, ${cohort}, 'system', decode(repeat('00', 32), 'hex')) RETURNING id
+      INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
+      VALUES (${cohort}, ${cohort}, 'system', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')) RETURNING id
     ), feed_url AS (
       INSERT INTO urls (url, hostname_id, search_params)
       VALUES (${`https://seed-host-0.example.com/${cohort}.xml`}, ${hostnameId}, '{}'::jsonb)
@@ -56,13 +56,13 @@ export async function seedRssStorySearchCapacity() {
       RETURNING id, (split_part(guid, ':', 2))::int AS ordinal
     )
     INSERT INTO rss_feed_items (
-      id, url_id, story_id, data, bedrock_nova_multimodal_v1_content_sha256,
-      bedrock_nova_multimodal_v1_embedding
+      id, url_id, story_id, data, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,
+      gemini_embedding_2_embedding
     )
     SELECT guid.id, ${feed.url_id}, story.id, jsonb_build_object('title', ${cohort}::text),
-      decode(repeat('ab', 32), 'hex'),
-      CASE WHEN story.id IS NULL THEN ${pgvector.toSql(unrelatedVector)}::vector
-        ELSE ${pgvector.toSql(SEMANTIC_QUERY_VECTOR)}::vector END
+      decode(repeat('ab', 32), 'hex'), decode(repeat('ab', 32), 'hex'),
+      CASE WHEN story.id IS NULL THEN ${pgvector.toSql(unrelatedVector)}::halfvec(1536)
+        ELSE ${pgvector.toSql(SEMANTIC_QUERY_VECTOR)}::halfvec(1536) END
     FROM guids guid
     LEFT JOIN unnest(${itemStoryIds}::uuid[]) WITH ORDINALITY AS story(id, ordinal)
       ON story.ordinal = guid.ordinal

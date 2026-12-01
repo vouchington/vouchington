@@ -31,10 +31,10 @@ export async function runRssHackerNewsFlagPagesCapacity(): Promise<void> {
       SELECT id, ${seedUuid(0, '02')}, ${cohort} || ':' || ordinal FROM fixture
       RETURNING id
     )
-    INSERT INTO rss_feed_items (id, url_id, data, bedrock_nova_multimodal_v1_content_sha256)
+    INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
     SELECT fixture.id,
       CASE WHEN (fixture.ordinal - 1) % ${matchingInterval} = 0 THEN ${urlId}::uuid ELSE ${otherUrlId}::uuid END,
-      jsonb_build_object('title', ${cohort}::text), decode(repeat('00', 32), 'hex')
+      jsonb_build_object('title', ${cohort}::text), decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
     FROM fixture JOIN guids USING (id)`)
   try {
     await write('/* analyzeExplainRssHackerNewsFlagItems */ ANALYZE rss_feed_items')

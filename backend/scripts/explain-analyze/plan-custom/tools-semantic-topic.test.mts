@@ -19,8 +19,8 @@ function buildPlanResult(
   const scanNode: Record<string, unknown> = {
     'Node Type': 'Index Scan',
     'Relation Name': 'topics',
-    'Index Name': 'idx_topics__bedrock_nova_multimodal_v1_embedding',
-    'Order By': '(bedrock_nova_multimodal_v1_embedding <=> ($1)::vector)',
+    'Index Name': 'idx_topics__gemini_embedding_2_embedding',
+    'Order By': '(gemini_embedding_2_embedding <=> ($1)::halfvec)',
     'Actual Rows': TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT,
     'Actual Loops': 1,
     ...overrides.scanNode,
@@ -107,8 +107,8 @@ describe('tools semantic topic search plan gate', () => {
               {
                 'Node Type': 'Index Scan',
                 'Relation Name': 'topics',
-                'Index Name': 'idx_topics__bedrock_nova_multimodal_v1_embedding',
-                'Order By': '(bedrock_nova_multimodal_v1_embedding <=> anchor_embedding.embedding)',
+                'Index Name': 'idx_topics__gemini_embedding_2_embedding',
+                'Order By': '(gemini_embedding_2_embedding <=> anchor_embedding.embedding)',
                 'Actual Rows': actualRows,
                 'Rows Removed by Filter': removed,
                 'Actual Loops': 1,
@@ -169,8 +169,8 @@ describe('tools semantic topic search plan gate', () => {
                   {
                     'Node Type': 'Index Scan',
                     'Relation Name': 'topics',
-                    'Index Name': 'idx_topics__bedrock_nova_multimodal_v1_embedding',
-                    'Order By': '(bedrock_nova_multimodal_v1_embedding <=> ($1)::vector)',
+                    'Index Name': 'idx_topics__gemini_embedding_2_embedding',
+                    'Order By': '(gemini_embedding_2_embedding <=> ($1)::halfvec)',
                     'Actual Rows': TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT,
                     'Actual Loops': 1,
                   },
@@ -255,7 +255,7 @@ describe('tools semantic topic search plan gate', () => {
       candidateNode: { 'Actual Rows': SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT },
       scanNode: {
         'Relation Name': 'rss_feed_items',
-        'Index Name': 'idx_rss_feed_items__bedrock_nova_multimodal_v1_embedding',
+        'Index Name': 'idx_rss_feed_items__gemini_embedding_2_embedding',
         'Actual Rows': SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT,
       },
     })
@@ -267,7 +267,7 @@ describe('tools semantic topic search plan gate', () => {
           candidateNode: { 'Actual Rows': SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT },
           scanNode: {
             'Relation Name': 'rss_feed_items',
-            'Index Name': 'idx_rss_feed_items__bedrock_nova_multimodal_v1_embedding',
+            'Index Name': 'idx_rss_feed_items__gemini_embedding_2_embedding',
             'Actual Rows': SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT + 1,
           },
         }),

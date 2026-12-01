@@ -37,8 +37,8 @@ function makeBoundedNearestCte(actualRows = SEMANTIC_TOPIC_CANDIDATE_LIMIT, remo
       {
         'Node Type': 'Index Scan',
         'Relation Name': 'topics',
-        'Index Name': 'idx_topics__bedrock_nova_multimodal_v1_embedding',
-        'Order By': '(bedrock_nova_multimodal_v1_embedding <=> $1)',
+        'Index Name': 'idx_topics__gemini_embedding_2_embedding',
+        'Order By': '(gemini_embedding_2_embedding <=> $1)',
         'Actual Rows': actualRows,
         'Rows Removed by Filter': removedByFilter,
         'Actual Loops': 1,
@@ -72,9 +72,8 @@ function makeBoundedSimilarTopicNearestCte(
           {
             'Node Type': 'Index Scan',
             'Relation Name': 'topics',
-            'Index Name': 'idx_topics__bedrock_nova_multimodal_v1_embedding',
-            'Order By':
-              '(bedrock_nova_multimodal_v1_embedding <=> topics.bedrock_nova_multimodal_v1_embedding)',
+            'Index Name': 'idx_topics__gemini_embedding_2_embedding',
+            'Order By': '(gemini_embedding_2_embedding <=> topics.gemini_embedding_2_embedding)',
             'Actual Rows': actualRows,
             'Rows Removed by Filter': removedByFilter,
             'Actual Loops': 1,

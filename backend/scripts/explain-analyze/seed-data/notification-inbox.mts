@@ -58,10 +58,10 @@ async function seedInbox(
   const { rows: posts } = await query<{ id: string }>(sql`/* seedExplainInboxPosts */
     INSERT INTO posts (
       post_type, created_by_id, title, markdown, created_via, approved_at,
-      bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
+      gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
     )
     SELECT 'discussion', ${recipientId}, 'Inbox fixture', 'Inbox fixture', 'system', CURRENT_TIMESTAMP,
-      decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+      decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
     FROM generate_series(1, ${Math.max(unreadCount + readCount, backgroundNotifications) + 1}::int)
     RETURNING id`)
   const postIds = posts.map(post => post.id)

@@ -1,7 +1,7 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { RSS_FEED_ITEM_SEED_COUNT, seedUuid } from './common.mts'
 
-const HNSW_INDEX = 'idx_rss_feed_items__bedrock_nova_multimodal_v1_embedding'
+const HNSW_INDEX = 'idx_rss_feed_items__gemini_embedding_2_embedding'
 const SEMANTIC_STORY_START_INDEX = 192
 const SEMANTIC_COHORT_COUNT = 256
 const SEMANTIC_STORY_PAIR_COUNT = 32
@@ -62,23 +62,23 @@ async function attachSemanticVectorsAndStories(query: TransactionQuery): Promise
        WHERE id >= $2::uuid AND id < $3::uuid
      )
      UPDATE rss_feed_items items
-     SET bedrock_nova_multimodal_v1_embedding = (
+     SET gemini_embedding_2_embedding = (
        CASE
          WHEN semantic_items.row_index < $4 THEN
            ARRAY[1::real, semantic_items.row_index::real / 10000]
-           || array_fill(0::real, ARRAY[1022])
+           || array_fill(0::real, ARRAY[1534])
          WHEN semantic_items.row_index % 20 = 0 THEN
            ARRAY[1::real, semantic_items.row_index::real / 100000]
-           || array_fill(0::real, ARRAY[1022])
+           || array_fill(0::real, ARRAY[1534])
          ELSE
            ARRAY[0.15::real, 0.25::real]
            || ARRAY(
              SELECT sin(semantic_items.row_index * coordinate::double precision)::real
              FROM generate_series(1, 30) AS coordinate
            )
-           || array_fill(0::real, ARRAY[992])
+           || array_fill(0::real, ARRAY[1504])
        END
-     )::vector(1024),
+     )::halfvec(1536),
      story_id = semantic_stories.id
      FROM semantic_items
      LEFT JOIN semantic_stories
@@ -98,7 +98,7 @@ async function attachSemanticVectorsAndStories(query: TransactionQuery): Promise
   await query(`/* seedExplainData */ SET LOCAL max_parallel_maintenance_workers = 0`)
   await query(
     `/* seedExplainData */ CREATE INDEX ${HNSW_INDEX}
-     ON rss_feed_items USING hnsw (bedrock_nova_multimodal_v1_embedding vector_cosine_ops)
-     WHERE bedrock_nova_multimodal_v1_embedding IS NOT NULL`,
+     ON rss_feed_items USING hnsw (gemini_embedding_2_embedding halfvec_cosine_ops)
+     WHERE gemini_embedding_2_embedding IS NOT NULL`,
   )
 }

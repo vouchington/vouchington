@@ -99,8 +99,8 @@ async function seedFeedDedupRows(cohort: string, origin: string, hostnameId: str
       SELECT role, ${cohort} || '-' || role AS slug, uuidv7() AS topic_id, uuidv7() AS url_id
       FROM unnest(ARRAY['source', 'canonical', 'retained']) input(role)
     ), owners AS (
-      INSERT INTO topics (id, name, slug, created_via, bedrock_nova_multimodal_v1_content_sha256)
-      SELECT topic_id, slug, slug, 'system', decode(repeat('00', 32), 'hex') FROM inputs RETURNING id
+      INSERT INTO topics (id, name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
+      SELECT topic_id, slug, slug, 'system', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex') FROM inputs RETURNING id
     ), feed_urls AS (
       INSERT INTO urls (id, url, hostname_id, search_params)
       SELECT url_id, ${origin} || '/' || slug || '.xml', ${hostnameId}, '{}'::jsonb

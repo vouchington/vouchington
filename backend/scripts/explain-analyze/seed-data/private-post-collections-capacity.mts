@@ -28,11 +28,11 @@ export async function seedPrivatePostCollectionsCapacity() {
     `/* seedPrivatePostCollectionsPosts */
      INSERT INTO posts (
        id, created_via, post_type, title, markdown, created_by_id, approved_at, deleted_at,
-       privacy, broadcast, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
+       privacy, broadcast, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
      )
      SELECT uuidv7(INTERVAL '-1 day'), 'system', 'discussion', n::text, 'Collection fixture', $1, CURRENT_TIMESTAMP,
        CASE WHEN n > $2 AND n <= $2::int + $3::int THEN CURRENT_TIMESTAMP END,
-       'public', 'everyone', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+       'public', 'everyone', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
      FROM generate_series(1, $4) n
      RETURNING id, title`,
     [viewer.id, ELIGIBLE_POSTS, DELETED_POSTS, TOTAL_POSTS],
@@ -43,10 +43,10 @@ export async function seedPrivatePostCollectionsCapacity() {
      INSERT INTO posts (
        id, created_via, post_type, markdown, created_by_id, parent_post_id, root_post_id,
        approved_at, privacy, broadcast,
-       bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
+       gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
      )
      VALUES (uuidv7(INTERVAL '-23 hours'), 'system', 'comment', 'Hidden comment on visible root', $1, $2, $2,
-       CURRENT_TIMESTAMP, 'public', 'everyone', decode(repeat('00', 32), 'hex'),
+       CURRENT_TIMESTAMP, 'public', 'everyone', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex'),
        decode(repeat('00', 32), 'hex'))
      RETURNING id`,
     [viewer.id, postIds[0]],

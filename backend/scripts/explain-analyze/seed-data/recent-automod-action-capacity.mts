@@ -28,14 +28,14 @@ export async function seedRecentAutomodActionCapacity() {
     `/* seedRecentAutomodPosts */
      INSERT INTO posts (
        created_via, post_type, title, created_by_id, community_id, rejected_at,
-       bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
+       gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256
      )
      SELECT 'system', 'discussion', n::text, $1,
        ($2::uuid[])[CASE WHEN n <= $3 THEN 1 ELSE 2 + n % 4 END],
        date_trunc('milliseconds', CURRENT_TIMESTAMP) -
          CASE WHEN n > $4 AND n <= $4 + 30 THEN INTERVAL '72 hours'
            ELSE INTERVAL '1 hour' + (n % 3) * INTERVAL '1 minute' END,
-       decode($5, 'hex'), decode($5, 'hex')
+       decode($5, 'hex'), decode($5, 'hex'), decode($5, 'hex')
      FROM generate_series(1, $6) n
      RETURNING id, title`,
     [seedUser.id, communityIds, TARGET_ROWS, RECENT_ACTIONS, HASH, CORPUS_ROWS],

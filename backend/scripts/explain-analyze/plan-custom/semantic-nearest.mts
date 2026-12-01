@@ -33,9 +33,9 @@ export function assertBoundedSemanticNearestPlan(
     node =>
       node['Node Type'] === 'Index Scan' &&
       typeof node['Index Name'] === 'string' &&
-      node['Index Name'].includes('bedrock_nova_multimodal_v1_embedding') &&
+      node['Index Name'].includes('gemini_embedding_2_embedding') &&
       typeof node['Order By'] === 'string' &&
-      node['Order By'].includes('bedrock_nova_multimodal_v1_embedding') &&
+      node['Order By'].includes('gemini_embedding_2_embedding') &&
       node['Order By'].includes('<=>'),
   )
   if (!orderedVectorScan) {

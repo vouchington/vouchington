@@ -12,7 +12,7 @@ import {
 import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/merge-topics'
 import { getTopicByAny } from '@services/topics/get'
 import { topicsWorkConfig } from '../../work-limits.mts'
-import * as bedrockRequest from '../../../bedrock-embeddings/single/request.mts'
+import * as geminiRequest from '../../../embeddings/single/request.mts'
 
 let queryEmbedding: number[]
 
@@ -83,7 +83,7 @@ async function seedRankedTopics(
 describe('toolsSearchTopicsSemantic', () => {
   beforeEach(() => {
     queryEmbedding = makeRandomEmbedding()
-    vi.spyOn(bedrockRequest, 'createBedrockEmbedding').mockResolvedValue({
+    vi.spyOn(geminiRequest, 'createEmbedding').mockResolvedValue({
       embedding: queryEmbedding,
       tokens: 5,
     })
