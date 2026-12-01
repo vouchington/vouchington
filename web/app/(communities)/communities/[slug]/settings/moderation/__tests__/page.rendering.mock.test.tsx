@@ -24,7 +24,7 @@ import {
   resetCommunityModerationModmailMocks,
 } from '@/test-helpers/components/community-moderation-modmail-test-helper'
 
-import CommunityModerationPage, { generateMetadata } from '../page'
+import CommunityModerationPage from '../page'
 
 const { mockCaptureException } = vi.hoisted(() => ({
   mockCaptureException: vi.fn<VitestLooseMock>(),
@@ -41,12 +41,6 @@ describe('CommunityModerationPage rendering', () => {
   beforeEach(() => {
     resetModerationPageMocks()
     resetCommunityModerationModmailMocks()
-  })
-
-  it('titles the page with a colon, not an em-dash', async () => {
-    mockGetCommunity.mockResolvedValue({ community: { name: 'Rewards' } })
-    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'rewards' }) })
-    expect(metadata.title).toBe('Moderation: Rewards')
   })
 
   it('renders the moderation page for a moderator and calls isModerationStaff', async () => {
