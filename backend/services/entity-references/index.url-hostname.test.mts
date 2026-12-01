@@ -41,13 +41,16 @@ describe('urls and hostnames', () => {
       ])
     })
     expect(result).toEqual([first.id, first.hostnameId, second.id, second.hostnameId])
-    // One URL statement, and one hostname statement each for the URL type and the hostname type.
+    // One URL statement. The URL type and the hostname type each read hostnames, and concurrent
+    // reads may share one statement, so there are one or two and never one per reference.
     expect(queries.filter(query => query.text.includes('getCanonicalUrlsByAnyBatch'))).toHaveLength(
       1,
     )
-    expect(queries.filter(query => query.text.includes('getUrlHostnamesByAnyBatch'))).toHaveLength(
-      2,
+    const hostnameStatements = queries.filter(query =>
+      query.text.includes('getUrlHostnamesByAnyBatch'),
     )
+    expect(hostnameStatements.length).toBeGreaterThanOrEqual(1)
+    expect(hostnameStatements.length).toBeLessThanOrEqual(2)
   })
 
   it('passes a url or hostname id through with no query', async () => {

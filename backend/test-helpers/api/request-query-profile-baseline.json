@@ -348,6 +348,14 @@
     ]
   },
   {
+    "annotation": "getPublicUsersByAnyBatch",
+    "maxCount": null,
+    "reason": "A bookmark names its user by username, which fills the public user cache under that name; the bookmark write then reads the same user by id, a different cache key, to check it is visible",
+    "permanent": true,
+    "code": "backend/services/entity-relation-actions/bookmark.mts:163",
+    "routes": ["PUT /api/v1/bookmarks/:entityType/:entityId/:predicate"]
+  },
+  {
     "annotation": "getUrlHostnamesByAnyBatch",
     "maxCount": null,
     "reason": "A bookmark names its hostname or URL by name, which fills the hostname cache under that name; the bookmark write then reads the same hostname by id, a different cache key, to check it is visible",
