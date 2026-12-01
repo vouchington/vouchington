@@ -236,6 +236,12 @@ describe('unmapped-categories', () => {
         limit: 100,
       })
       expect(afterUnreject.results.map(c => c.category_text)).not.toContain(categoryText)
+
+      const afterPending = await getUnmappedRssFeedItemCategories({ status: 'pending', limit: 100 })
+      expect(afterPending.results.find(c => c.category_text === categoryText)).toMatchObject({
+        category_text: categoryText,
+        item_count: 1,
+      })
     })
 
     it('throws 403 for non-admin users', async () => {

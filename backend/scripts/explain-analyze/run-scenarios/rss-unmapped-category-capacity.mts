@@ -6,6 +6,7 @@ import { getUnmappedRssFeedItemCategories } from '@services/rss-feed-items/unmap
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
+import { captureAllCategories } from './rss-unmapped-category-all-capacity.mts'
 
 const COUNT_ONE_ROWS = 5_000
 const COUNT_TWO_ROWS = 750
@@ -25,6 +26,7 @@ export async function runRssUnmappedCategoryCapacityScenario(): Promise<void> {
   const categories = [...ranked, ...background]
   try {
     await capturePendingCategories(limit, ranked, background, categories)
+    await captureAllCategories(limit, ranked, background)
   } finally {
     const { rows } = await write<{ id: string }>(sql`/* readExplainUnmappedCategoryIdentities */
       SELECT id FROM rss_category_identities WHERE category_text = ANY(${categories}::text[])`)

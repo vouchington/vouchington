@@ -43,29 +43,32 @@ export async function getUnmappedRssFeedItemCategories(
     cursorId = cursor.id
   }
 
-  const query = sql`/* getUnmappedRssFeedItemCategories */
-    SELECT c.category_text, c.item_count::int AS item_count, c.rejected_at IS NOT NULL AS rejected
-    FROM rss_feed_item_unmapped_category_counts c
-    WHERE `
-  switch (status) {
-    case 'pending':
-      query.append('c.rejected_at IS NULL')
-      break
-    case 'rejected':
-      query.append('c.rejected_at IS NOT NULL')
-      break
-    case 'all':
-      query.append('TRUE')
-      break
-  }
-  if (cursorScore !== null && cursorId !== null) {
-    // Keep the tied count in the planner's estimate and exclude the exact cursor pair.
-    query.append(
-      sql` AND ROW(-c.item_count, c.category_text) >= ROW(-${cursorScore}::bigint, ${cursorId})
-        AND ROW(c.item_count, c.category_text) <> ROW(${cursorScore}::bigint, ${cursorId})`,
-    )
-  }
-  query.append(sql` ORDER BY (-c.item_count) ASC, c.category_text ASC LIMIT ${limit + 1}`)
+  const cursorFilter =
+    cursorScore !== null && cursorId !== null
+      ? // Keep the tied count in the planner's estimate and exclude the exact cursor pair.
+        sql` AND ROW(-c.item_count, c.category_text) >= ROW(-${cursorScore}::bigint, ${cursorId})
+        AND ROW(c.item_count, c.category_text) <> ROW(${cursorScore}::bigint, ${cursorId})`
+      : sql``
+  const bucket = (rejected: boolean) =>
+    sql`SELECT c.category_text, c.item_count::int AS item_count, c.rejected_at IS NOT NULL AS rejected
+      FROM rss_feed_item_unmapped_category_counts c
+      WHERE `
+      .append(rejected ? 'c.rejected_at IS NOT NULL' : 'c.rejected_at IS NULL')
+      .append(cursorFilter)
+      .append(sql` ORDER BY (-c.item_count) ASC, c.category_text ASC LIMIT ${limit + 1}`)
+
+  // Each status owns a partial rank index. The staff "all" list merges the two bounded index
+  // walks instead of sorting every triage row.
+  const query =
+    status === 'all'
+      ? sql`/* getUnmappedRssFeedItemCategories */
+        SELECT category_text, item_count, rejected
+        FROM ((`
+          .append(bucket(false))
+          .append(sql`) UNION ALL (`)
+          .append(bucket(true)).append(sql`)) merged
+        ORDER BY (-item_count) ASC, category_text ASC LIMIT ${limit + 1}`)
+      : sql`/* getUnmappedRssFeedItemCategories */ `.append(bucket(status === 'rejected'))
 
   const { rows } = await read(query)
   const hasNextPage = rows.length > limit
