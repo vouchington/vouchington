@@ -17,11 +17,19 @@ import {
 import { isActivePath } from '@/lib/utils/path'
 import { searchMyCommunities } from '@/lib/api/client/communities'
 import { communityHref } from '@/lib/links/entity-href'
+import { COMMUNITY_MEMBERSHIP_CHANGED_EVENT } from '@/lib/communities/membership-event'
 import type { Community } from '@/types/api-responses'
 import { COMMUNITIES_INTENT } from '@/lib/navigation/intents/product-social'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 const bookmarksGroup = COMMUNITIES_INTENT.groups.find(g => g.dataPw === 'sidebar-group-bookmarks')
+
+async function fetchMyCommunities(): Promise<Community[]> {
+  const result = await searchMyCommunities(10)
+  return result.results.flatMap(r =>
+    result.communities[r.id] != null ? [result.communities[r.id] as Community] : [],
+  )
+}
 
 export function CommunitiesSidebarGroup() {
   const t = useTranslations()
@@ -30,12 +38,9 @@ export function CommunitiesSidebarGroup() {
 
   useEffect(() => {
     let cancelled = false
-    searchMyCommunities(10)
-      .then(result => {
+    fetchMyCommunities()
+      .then(communities => {
         if (!cancelled) {
-          const communities = result.results.flatMap(r =>
-            result.communities[r.id] != null ? [result.communities[r.id] as Community] : [],
-          )
           const fetchedIds = new Set(communities.map(c => c.id))
           setMyCommunities(prev => {
             const prepended = prev.filter(c => !fetchedIds.has(c.id))
@@ -46,6 +51,24 @@ export function CommunitiesSidebarGroup() {
       .catch(Sentry.captureException)
     return () => {
       cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    let latestRequest = 0
+    function handleMembershipChanged() {
+      const request = ++latestRequest
+      fetchMyCommunities()
+        .then(communities => {
+          if (!cancelled && request === latestRequest) setMyCommunities(communities)
+        })
+        .catch(Sentry.captureException)
+    }
+    window.addEventListener(COMMUNITY_MEMBERSHIP_CHANGED_EVENT, handleMembershipChanged)
+    return () => {
+      cancelled = true
+      window.removeEventListener(COMMUNITY_MEMBERSHIP_CHANGED_EVENT, handleMembershipChanged)
     }
   }, [])
 
