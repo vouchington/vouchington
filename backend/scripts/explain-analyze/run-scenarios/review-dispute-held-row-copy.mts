@@ -48,6 +48,7 @@ export async function captureHeldRowCopy(disputeId: string): Promise<void> {
     )}`
     const scenario = 'review-dispute-held-row-copy'
     registerScenarioContract(scenario, {
+      seededRows: { [LIFECYCLE_HISTORY]: COHORT_SIZE },
       crossPartition: {
         [LIFECYCLE_HISTORY]: 'The held-row copy reads one child; the planner names the parent.',
       },
