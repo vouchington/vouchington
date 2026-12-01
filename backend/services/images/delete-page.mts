@@ -4,6 +4,7 @@ import { runSequentially } from '@modules/utils/run-sequentially'
 import { enqueueBulkOnPostUpdated } from '@queues/entity-listeners/enqueues'
 import type { ImageDeletionRetirementCursor } from '@queues/background/enqueues/image-deletion-jobs'
 import { enqueueImageDeletionPage } from '@queues/background/enqueues/image-deletion'
+import { invalidate } from '@services/entity-cache/invalidate'
 import { resetPostClearance } from '@services/post-clearance'
 import { recordPostPublicationChange } from '@services/post-publication'
 import { createPostModerationContent } from '@services/posts/content'
@@ -136,10 +137,10 @@ export async function processImageDeletionPageWhileLocked(
     )
   }
   await transaction.commit()
+  // The reset committed with the page, so no listener resets it again; evict the cached posts here.
+  if (postIds.length > 0) await invalidate.posts(...postIds)
   const admitted = await admitDeletionEffect(async () => {
-    await enqueueBulkOnPostUpdated(
-      postIds.map(id => ({ id, contentChanged: true, clearanceAlreadyReset: true })),
-    )
+    await enqueueBulkOnPostUpdated(postIds.map(id => ({ id, contentChanged: true })))
   }, options.reportAdmissionFailure)
   if (!admitted) return
   await using admission = await startTransaction()

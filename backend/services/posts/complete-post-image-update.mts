@@ -1,4 +1,5 @@
 import { enqueueOnPostUpdated } from '@queues/entity-listeners/enqueues'
+import { invalidate } from '@services/entity-cache/invalidate'
 import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enqueues'
 import { repairFailedImageDeliveryMutation } from '@services/media-delivery-safety'
 import { rollbackPostImages, type PostImageRollback } from './images-rollback.mts'
@@ -16,6 +17,8 @@ export async function completePostImageUpdate(input: {
     imageIds: [...new Set([...imageIds, ...rollback.images.map(image => image.image_id)])],
   })
   void enqueueReconcileMediaDeliveryRegistry()
+  // The caller committed the clearance reset with the image write; no listener resets it again.
+  await invalidate.posts(postId)
   try {
     await enqueueOnPostUpdated(postId, { contentChanged: true })
   } catch (err) {

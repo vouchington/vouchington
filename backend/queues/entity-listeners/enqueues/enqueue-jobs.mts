@@ -58,7 +58,7 @@ export const enqueueProcessPostCreated = createEntityEnqueue(ENTITY_LISTENERS_PO
 export const enqueueProcessPostUpdated = createEntityEnqueue(ENTITY_LISTENERS_POST_UPDATED_JOB)
 export const enqueueBulkProcessPostUpdated = createBackgroundBulkEnqueue(
   ENTITY_LISTENERS_POST_UPDATED_JOB,
-  (post: { id: string; contentChanged?: boolean; clearanceAlreadyReset?: boolean }) => ({
+  (post: { id: string; contentChanged?: boolean }) => ({
     data: post,
   }),
 )

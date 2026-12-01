@@ -2517,7 +2517,6 @@
     - backend/services/moderation-appeals/create-appeal-draft.mts
     - backend/services/notifications-push/**/*.{ts,mts,js,sql}
     - backend/services/oauth/authorization-completion-persistence.mts
-    - backend/services/post-clearance/reset-if-content-current.mts
     - backend/services/post-publication/capture-author-deletion-batch.mts
     - backend/services/post-publication/identity-bridges.mts
     - backend/services/posts/delegated-write-locks.mts

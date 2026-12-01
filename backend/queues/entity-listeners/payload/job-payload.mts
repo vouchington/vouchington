@@ -58,9 +58,8 @@ function idPayload(data: unknown): Record<string, unknown> {
 
 function postUpdatedPayload(data: unknown): Record<string, unknown> {
   const record = asRecord(data, 'payload')
-  assertExactKeys(record, ['id', 'contentChanged', 'clearanceAlreadyReset'])
+  assertExactKeys(record, ['id', 'contentChanged'])
   requiredString(record, 'id')
   optionalBoolean(record, 'contentChanged')
-  optionalBoolean(record, 'clearanceAlreadyReset')
   return record
 }

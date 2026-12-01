@@ -7755,6 +7755,9 @@ importers:
       '@queues/image-uploads':
         specifier: workspace:^
         version: link:../../queues/image-uploads
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/media-delivery-safety':
         specifier: workspace:^
         version: link:../media-delivery-safety
