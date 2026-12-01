@@ -5,7 +5,8 @@ import { getRssFeedItemEmbedsByItems } from '@services/rss-feed-items/get-rss-fe
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { ITEM_URL_POOL } from '../seed-data/common.mts'
+import { ITEM_URL_POOL, seedUuidAtTimestamp } from '../seed-data/common.mts'
+import { resolveSeedAnchor } from '../seed-data/seed-anchor.mts'
 
 type SeedEmbedItem = { id: string; url_id: string; source_url: string; title: string }
 
@@ -36,14 +37,19 @@ export async function runRssItemEmbedCapacityScenario(): Promise<void> {
   assert.notEqual(first.title, second.title)
 
   const description = 'Shared URL crawl metadata'
-  const { rows: crawls } = await write<{ id: string }>(sql`
+  // An id in the seed anchor's partition, not the run's own month: right after a month rolls over
+  // that partition holds one row, so the planner seq scans it.
+  // Two minutes past the anchor so it sorts after every seeded crawl, as the default id did.
+  const crawlId = seedUuidAtTimestamp(
+    resolveSeedAnchor(process.env.EXPLAIN_SEED_ANCHOR_DATE).dayAnchorMs + 120_000,
+    0xfff_fffe,
+  )
+  await write(sql`
     /* seedRssItemEmbedFixtureCrawl */
-    INSERT INTO crawls (url_id, response_status_code, completed_at, markdown, meta_tags)
-    VALUES (${first.url_id}, 200, CURRENT_TIMESTAMP, 'Administrator crawl text',
+    INSERT INTO crawls (id, url_id, response_status_code, completed_at, markdown, meta_tags)
+    VALUES (${crawlId}::uuid, ${first.url_id}, 200, CURRENT_TIMESTAMP, 'Administrator crawl text',
       ${JSON.stringify({ 'og:description': description })}::jsonb)
-    RETURNING id
   `)
-  const crawlId = crawls[0]!.id
   try {
     const expected = Object.fromEntries(items.map(item => [item.id, item.source_url]))
     registerScenarioContract('rss-item-embeds-at-feed-cap', {
