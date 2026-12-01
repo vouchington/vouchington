@@ -8,7 +8,6 @@ import {
   getRssFeedItemCacheKeys,
   getRssFeedCacheKeys,
   getUrlCacheKeys,
-  getUrlLookupKeys,
   getUrlHostnameCacheKeys,
   getCacheKeys,
 } from './keys.mts'
@@ -96,18 +95,9 @@ export const invalidate = {
     const invalidation = caches.rss_feeds.invalidateCacheGetByAny(...rssFeedKeys)
     await invalidation
   }),
-  // Current callers (e.g. upsert.mts) pass URL strings, so urls_lookup is correctly invalidated.
-  // New UUIDs have no cache entry; URL strings intentionally map to no UUID cache keys.
-  // UUID-only keys won't clear urls_lookup, so pass URL strings.
   urls: wrap(async (...keys: unknown[]): Promise<void> => {
-    const [urlKeys, urlLookupKeys] = await Promise.all([
-      getUrlCacheKeys(...keys),
-      getUrlLookupKeys(...keys),
-    ])
-    await deleteFromCachesInChunks([
-      { cache: caches.urls, keys: urlKeys },
-      { cache: caches.urls_lookup, keys: urlLookupKeys },
-    ])
+    const urlKeys = await getUrlCacheKeys(...keys)
+    await deleteFromCachesInChunks([{ cache: caches.urls, keys: urlKeys }])
   }),
   url_hostnames: wrap(async (...keys: unknown[]): Promise<void> => {
     const urlHostnameKeys = await getUrlHostnameCacheKeys(...keys)
@@ -125,8 +115,6 @@ async function invalidateUserCaches(keys: unknown[], includeMetrics: boolean): P
   const invalidation = deleteFromCachesInChunks([
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
-    // UUIDs do not key the username lookup cache; retain old input usernames after deletion.
-    { cache: caches.users_lookup, keys: [...getCacheKeys(userKeys).slugs] },
     ...(includeMetrics ? [{ cache: caches.user_metrics, keys: userKeys }] : []),
   ])
   await invalidation
@@ -138,7 +126,6 @@ async function invalidateTopicCaches(keys: unknown[], includeMetrics: boolean): 
   const invalidation = deleteFromCachesInChunks([
     { cache: caches.topics, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
-    { cache: caches.topics_lookup, keys: topicKeys },
     ...(includeMetrics
       ? [
           { cache: caches.topic_metrics, keys: topicKeys },

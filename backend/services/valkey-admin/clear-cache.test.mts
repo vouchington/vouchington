@@ -25,12 +25,7 @@ describe('getCacheGroups', () => {
     const groups = getCacheGroups()
     const usersGroup = groups.find(g => g.name === 'users')
     expect(usersGroup).toBeDefined()
-    expect(usersGroup!.prefixes).toEqual([
-      'users_private',
-      'users_public',
-      'users_lookup',
-      'user_metrics',
-    ])
+    expect(usersGroup!.prefixes).toEqual(['users_private', 'users_public', 'user_metrics'])
   })
 
   it('returns correct prefixes for posts group', () => {
@@ -40,7 +35,6 @@ describe('getCacheGroups', () => {
     expect(postsGroup!.prefixes).toEqual([
       'posts',
       'anonymous_post_snapshots',
-      'posts_lookup',
       'post_metrics',
       'post_elections',
     ])
@@ -68,7 +62,7 @@ describe('cache clearing', () => {
 
     expect(invalidateManyMock).toHaveBeenCalledTimes(1)
     expect(invalidateManyMock).toHaveBeenCalledWith(
-      ['users_private', 'users_public', 'users_lookup', 'user_metrics'],
+      ['users_private', 'users_public', 'user_metrics'],
       cacheValkeyClient,
     )
   })
@@ -79,7 +73,7 @@ describe('cache clearing', () => {
     await clearCacheGroup('posts')
 
     expect(invalidateManyMock).toHaveBeenCalledExactlyOnceWith(
-      ['posts', 'anonymous_post_snapshots', 'posts_lookup', 'post_metrics', 'post_elections'],
+      ['posts', 'anonymous_post_snapshots', 'post_metrics', 'post_elections'],
       cacheValkeyClient,
     )
   })

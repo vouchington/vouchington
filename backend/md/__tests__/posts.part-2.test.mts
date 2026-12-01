@@ -1,13 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 
 import type { PrivateUser } from '@services/users/types'
-import { caches } from '@services/entity-cache/caches'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
 // Register this package routes on the shared app singleton for route tests.
 import '../index.mts'
 import {
-  deletePostSlugForTest,
   insertTestPost,
   insertTestPostStory,
   insertTestRssFeedDirect,
@@ -80,27 +78,6 @@ describe('posts', () => {
       expect(response.headers['content-type']).toContain('text/markdown')
       expect(response.text).toContain(`url: "https://voucha.ai/discussion/${slug}"`)
       expect(response.text).toContain('This is the slug-addressed post body.')
-    })
-
-    it('uses cached slug resolution before fetching the canonical post for markdown details', async () => {
-      const random = Math.random().toString(36).slice(2, 8)
-      const slug = `cached-resolution-md-post-${random}`
-      const postId = await insertTestPost({
-        title: `Cached Resolution MD Post ${random}`,
-        slug,
-        createdById: user.id,
-        markdown: 'This post resolves through the cached canonical id.',
-        broadcast: 'everyone',
-        privacy: 'public',
-      })
-      await setMarkdownPostVotesForTest({ postId, countUp: 1 })
-      await caches.posts_lookup.set(slug, postId)
-      await deletePostSlugForTest(postId, slug)
-
-      const request = createRequest()
-      const response = await request.get(`/md/posts/${slug}`).expect(200)
-      expect(response.text).toContain(`Cached Resolution MD Post ${random}`)
-      expect(response.text).toContain('This post resolves through the cached canonical id.')
     })
 
     it('uses canonical data point route slugs in detail frontmatter', async () => {

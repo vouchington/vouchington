@@ -6,7 +6,7 @@ import { apiQuery } from '../../api-query-contract.mts'
 import { createPaginationParser } from '@modules/pagination'
 import { getReferralClickLog } from '@services/attribution/click-log'
 import { currentUserCanViewReferralClickLog } from '@services/attribution/authorization'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const referralClicksParser = createPaginationParser({
   cursor: { type: 'simple' },

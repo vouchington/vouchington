@@ -6,7 +6,7 @@ import {
   insertTopicAliasForTest,
   insertUnlinkedTopicAliasForTest,
 } from '@voucha/test-helpers'
-import { resolveCommunityHashtagQuery } from './hashtag-query.mts'
+import { resolveCommunityHashtagQuery } from '../community-hashtag-query.mts'
 
 describe('resolveCommunityHashtagQuery', () => {
   it('passes plain text through with no topics and no missing hashtag', async () => {

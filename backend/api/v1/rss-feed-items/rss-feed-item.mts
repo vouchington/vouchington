@@ -33,7 +33,7 @@ import {
   requireAuth,
   validateRequestContract,
 } from '../../response-helpers.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/rss-feed-items/:id')

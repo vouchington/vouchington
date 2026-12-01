@@ -2,7 +2,7 @@ import { getRequestContentProvenance } from '@modules/request-client-info/conten
 import app from '../../app.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { defineQueryContract, queryInteger, queryString } from '@vouchington/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { createOwnedList, searchUserLists, type ListVisibility } from '@services/lists'

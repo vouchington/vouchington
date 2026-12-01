@@ -1,4 +1,3 @@
-import { getTopicIdByAnyCached } from '@services/entity-cache/lookups'
 import { randomUUID } from 'node:crypto'
 import { getTopicCacheKeys } from '@services/entity-cache/keys'
 import { createTestTopic, createTestUser, getTopicRevisionsForTest } from '@voucha/test-helpers'
@@ -95,7 +94,7 @@ describe('mergeTopicAliases', () => {
     })
     const sourceAlias = `redirect-source-alias-${Math.random().toString(36).slice(2, 8)}`
     await createTopicAliases(source.id, sourceAlias)
-    await expect(getTopicIdByAnyCached(source.id)).resolves.toBe(source.id)
+    await expect(topicIdForReference(source.id)).resolves.toBe(source.id)
 
     await mergeTopicAliases(admin, source, destination)
 
@@ -103,8 +102,8 @@ describe('mergeTopicAliases', () => {
     await expect(getTopicByAny(source.slug)).resolves.toMatchObject({ id: destination.id })
     await expect(getTopicBySlug(source.slug)).resolves.toMatchObject({ id: destination.id })
     await expect(getTopicByAny(sourceAlias)).resolves.toMatchObject({ id: destination.id })
-    await expect(getTopicIdByAnyCached(source.id)).resolves.toBe(destination.id)
-    await expect(getTopicIdByAnyCached(source.slug)).resolves.toBe(destination.id)
+    await expect(topicIdForReference(source.id)).resolves.toBe(destination.id)
+    await expect(topicIdForReference(source.slug)).resolves.toBe(destination.id)
 
     const redirected = await getTopicByAnyWithRedirect(source.slug)
     expect(redirected?.topic.id).toBe(destination.id)
@@ -209,3 +208,8 @@ describe('mergeTopicAliases', () => {
     })
   })
 })
+
+async function topicIdForReference(reference: string): Promise<string | null> {
+  const topic = await getTopicByAny(reference)
+  return topic?.id ?? null
+}

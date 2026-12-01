@@ -77,16 +77,42 @@ describe('topic import follow audits', () => {
   })
 })
 
+describe('topic import name matching', () => {
+  it('follows an existing topic whose name matches although its slug differs from the derived slug', async () => {
+    const caller = await createTestUser()
+    const suffix = randomUUID().slice(0, 8)
+    const existingId = await insertTestTopic({
+      createdById: caller.id,
+      name: `Sapphire Reserve ${suffix}`,
+      slug: `csr-${suffix}`,
+    })
+    let recommendationGateCalls = 0
+
+    const [result] = await importTopics(caller, WEB_PROVENANCE, [`SAPPHIRE reserve ${suffix}`], {
+      assertCanCreateTopicRecommendations: async () => {
+        recommendationGateCalls += 1
+      },
+      importAttemptId: randomUUID(),
+    })
+
+    expect(result).toMatchObject({ status: 'followed', entity_id: existingId })
+    expect(recommendationGateCalls).toBe(0)
+    await expect(getTopicFollowExistsForTest(caller.id, existingId)).resolves.toBe(true)
+  })
+})
+
 describe('topic import follow errors', () => {
   it('follows valid topics when another target cannot be bookmarked', async () => {
     await relationLimitsConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(relationLimitsConfig, { follow_topic: 1 }))
+    // Room for both: the topic deleted mid-import still counts for admission, which ran before it.
+    onTestFinished(overrideDynamicConfigFieldsForTest(relationLimitsConfig, { follow_topic: 2 }))
     const caller = await createTestUser()
     const [invalid, valid] = await Promise.all([createTestTopic(), createTestTopic()])
     const unknown = `Missing topic ${randomUUID()}`
     const names = [invalid.name, valid.name, unknown]
     const options = {
       assertCanCreateTopicRecommendations: async () => {
+        // Deleted after the import looked the topic up, before the follow is written.
         await softDeleteTopic(invalid.id, caller.id)
         throw new Error('Recommendation disabled for this test')
       },
@@ -94,8 +120,9 @@ describe('topic import follow errors', () => {
     }
     const results = await importTopics(caller, WEB_PROVENANCE, names, options)
     expect(await importTopics(caller, WEB_PROVENANCE, names, options)).toEqual(results)
-    expect(results[0]).toMatchObject({ status: 'error' })
+    expect(results[0]).toMatchObject({ status: 'error', error: 'Topic not found' })
     expect(results[1]).toMatchObject({ status: 'followed', entity_id: valid.id })
+    expect(await getTopicFollowExistsForTest(caller.id, invalid.id)).toBe(false)
     expect(await getTopicFollowExistsForTest(caller.id, valid.id)).toBe(true)
   })
   it('returns a per-item error when the follow is rejected', async () => {

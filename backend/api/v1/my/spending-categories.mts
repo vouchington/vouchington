@@ -12,7 +12,7 @@ import {
   deleteHouseholdSpendingCategoryById,
 } from '@services/individuals-households'
 import { assertNotSuspended } from '@services/users'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import type { Money } from '@ts-shared/money'
 
 type SpendingFrequency = 'monthly' | 'annually'

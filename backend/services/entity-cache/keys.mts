@@ -1,12 +1,13 @@
 import { read, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { normalizeKey } from '@ts-shared/utils/strings'
+import { isUUID, isUsernameOrSlug } from '@modules/utils'
 import { getCacheKeys } from './classify-cache-keys.mts'
 
 // URL/hostname key resolvers live in url-keys.mts (kept out of this file to stay under the
 // scc-complexity budget); re-exported here so `@services/entity-cache/keys` consumers resolve
 // unchanged.
-export { getUrlCacheKeys, getUrlLookupKeys, getUrlHostnameCacheKeys } from './url-keys.mts'
+export { getUrlCacheKeys, getUrlHostnameCacheKeys } from './url-keys.mts'
 export { getCacheKeys } from './classify-cache-keys.mts'
 
 export const getUserCacheKeys = async (...keys: unknown[]): Promise<string[]> => {
@@ -54,7 +55,7 @@ export const getCommunityCacheKeys = async (...keys: unknown[]): Promise<string[
 }
 export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> => {
   const { ids, slugs } = getCacheKeys(keys)
-  if (!(ids.size > 0 || slugs.size > 0)) return []
+  if (!(ids.size > 0 || slugs.size > 0)) return namedKeys(keys)
   const lookups: string[] = []
   const values: unknown[] = []
   if (ids.size > 0)
@@ -67,7 +68,7 @@ export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> =
       `SELECT topic_id AS id FROM topic_aliases WHERE alias = ANY($${slugPosition}::text[])`,
     )
   }
-  const { rows } = await read<{ id: string; slug: string; alias: string | null }>(
+  const { rows } = await read<{ id: string; slug: string; name: string; alias: string | null }>(
     `/* getTopicCacheKeys */
     WITH matched_topics AS (
       ${lookups.join(' UNION ')}
@@ -79,7 +80,7 @@ export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> =
       FROM topics source_topic
       JOIN matched_topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
     )
-    SELECT topic.id, topic.slug, ta.alias
+    SELECT topic.id, topic.slug, topic.name, ta.alias
     FROM related_topics
     JOIN topics topic ON topic.id = related_topics.id
     LEFT JOIN topic_aliases ta ON ta.topic_id = topic.id
@@ -89,10 +90,23 @@ export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> =
   for (const row of rows) {
     ids.add(normalizeKey(row.id))
     slugs.add(normalizeKey(row.slug))
+    slugs.add(normalizeKey(row.name))
     if (row.alias) slugs.add(normalizeKey(row.alias))
   }
 
+  // Callers pass a replaced name, which the database no longer holds, as a lowercased name key.
+  for (const key of namedKeys(keys)) slugs.add(key)
   return [...ids, ...slugs]
+}
+
+function namedKeys(keys: unknown[]): string[] {
+  const named: string[] = []
+  for (const key of keys.flat(Infinity)) {
+    if (typeof key !== 'string' || key.trim() === '') continue
+    const normalized = normalizeKey(key)
+    if (!isUUID(normalized) && !isUsernameOrSlug(normalized)) named.push(normalized)
+  }
+  return named
 }
 
 export const getPostCacheKeysWithOptions = async (

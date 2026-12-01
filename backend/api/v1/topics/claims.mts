@@ -25,7 +25,7 @@ import type { TopicClaim } from '@services/topic-claims/config'
 import { topicClaimFilters, topicClaimPageParser } from '@services/topic-claims/page-query'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 type CreateTopicClaimBody = {
   claimed_role: string

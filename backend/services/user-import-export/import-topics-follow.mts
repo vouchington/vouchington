@@ -48,6 +48,7 @@ export async function followImportedTopics(
         entityType: 'topic',
         entityId: topicId,
         predicate: 'follow',
+        resolved: true,
       })),
     )
   } catch (err) {
@@ -119,13 +120,24 @@ export async function followImportedTopics(
       await recordImportRequests(currentUser.id, audits, query)
 
       try {
-        await upsertPreparedBookmarkActions(
+        const relations = await upsertPreparedBookmarkActions(
           currentUser,
           topicIdsToFollow.map(topicId => authorized.get(topicId)!),
         )
+        // The write skips a topic soft-deleted since the lookup, so it has no relation row.
+        const writtenTopicIds = new Set(
+          topicIdsToFollow.filter((_topicId, index) => relations[index]),
+        )
         for (const input of existingInputs) {
           const topicId = existingTopics.get(input.index)!
-          if (finalResults[input.index]?.status === 'followed') {
+          if (finalResults[input.index]?.status !== 'followed') continue
+          if (!writtenTopicIds.has(topicId)) {
+            finalResults[input.index] = {
+              input: input.rawName,
+              status: 'error',
+              error: 'Topic not found',
+            }
+          } else {
             followAudits.push({ index: input.index, inputValue: input.name, topicId })
           }
         }

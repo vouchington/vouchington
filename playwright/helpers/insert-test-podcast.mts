@@ -104,10 +104,7 @@ export async function insertTestPodcastShow(suffix: string): Promise<TestPodcast
   )
 
   // Create a unique-per-run 'business-<suffix>' category topic so the /podcasts/<categorySlug>
-  // filter can resolve it. Using a unique slug (not bare 'business') avoids Valkey null-cache
-  // poisoning: getTopicIdByAnyCached caches null for 24 minutes, so a previous run that visited
-  // /podcasts/business before this topic existed would leave a stale null in the cache.
-  // With a per-run suffix the slug has never been seen before, so the lookup always hits the DB.
+  // filter can resolve it without colliding with a topic left by a previous run.
   const categorySlug = `business-${suffix}`
   const bizTopicResult = await write(
     allowUnannotatedQuery(`INSERT INTO topics (created_via, name, slug, topic_type, created_by_id, bedrock_nova_multimodal_v1_content_sha256)

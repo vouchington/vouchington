@@ -7,21 +7,16 @@ import { withQueryContract } from '@vouchington/pagination'
 import { validatePostTypes, type PaginationRuntimeLimitBounds } from '@modules/pagination'
 import { VALID_SEARCH_POST_TYPES } from '@ts-shared/feed-capabilities'
 import {
-  getUserIdByAnyCached,
-  getPostIdByAnyCached,
-  getTopicIdByAnyCached,
-  getTopicIdsByAnyCachedBatch,
-  getUrlIdByAnyCached,
-} from '@services/entity-cache'
-import {
   extractIdentifier,
   extractIdentifiers,
   extractRssFeedItemId,
   checkShouldReturnEmpty,
+  optionalIdentifier,
+  resolveFilterIds,
 } from './resolve.mts'
 import { resolveHashtagTopicSearch, validateTopicSearchTerms } from './hashtag-topic-search.mts'
 import { postsParser, postsQueryContract } from './parse-posts-contract.mts'
-import { prepareQueryForValidation } from './prepare-query.mts'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { withInternalOmitLimit } from './types.mts'
 export function preparePostsSearchParams(
   query: Record<string, unknown>,
@@ -94,31 +89,23 @@ export async function resolvePostsSearchParams(
     { maxMentions: searchParamsMaxValues.max_topic_search_terms, limitStatus: 400 },
   )
   const [
-    creatorId,
-    urlId,
-    similarPostId,
-    similarTopicId,
-    reviewTopicId,
-    dataPointTopicId,
+    [creatorId],
+    [urlId],
+    [similarPostId],
+    [similarTopicId],
+    [reviewTopicId],
+    [dataPointTopicId],
     resolvedTopicIds,
     resolvedCategoryIds,
-  ] = await Promise.all([
-    creatorIdentifier ? getUserIdByAnyCached(creatorIdentifier) : Promise.resolve(undefined),
-    urlIdentifier ? getUrlIdByAnyCached(urlIdentifier) : Promise.resolve(undefined),
-    similarPostIdentifier
-      ? getPostIdByAnyCached(similarPostIdentifier)
-      : Promise.resolve(undefined),
-    similarTopicIdentifier
-      ? getTopicIdByAnyCached(similarTopicIdentifier)
-      : Promise.resolve(undefined),
-    reviewTopicIdentifier
-      ? getTopicIdByAnyCached(reviewTopicIdentifier)
-      : Promise.resolve(undefined),
-    dataPointTopicIdentifier
-      ? getTopicIdByAnyCached(dataPointTopicIdentifier)
-      : Promise.resolve(undefined),
-    getTopicIdsByAnyCachedBatch(uniqueTopicIdentifiers),
-    getTopicIdsByAnyCachedBatch(uniqueCategoryIdentifiers),
+  ] = await resolveFilterIds([
+    { entityType: 'user', identifiers: optionalIdentifier(creatorIdentifier) },
+    { entityType: 'url', identifiers: optionalIdentifier(urlIdentifier) },
+    { entityType: 'post', identifiers: optionalIdentifier(similarPostIdentifier) },
+    { entityType: 'topic', identifiers: optionalIdentifier(similarTopicIdentifier) },
+    { entityType: 'topic', identifiers: optionalIdentifier(reviewTopicIdentifier) },
+    { entityType: 'topic', identifiers: optionalIdentifier(dataPointTopicIdentifier) },
+    { entityType: 'topic', identifiers: uniqueTopicIdentifiers },
+    { entityType: 'topic', identifiers: uniqueCategoryIdentifiers },
   ])
   const storyId = storyIdRaw !== undefined && isUUID(storyIdRaw) ? storyIdRaw : undefined
   const shouldReturnEmpty =

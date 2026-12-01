@@ -9,6 +9,9 @@ import {
 import { EntityBloomCache } from './entity-bloom-cache.mts'
 import { SEARCH_CACHE_TTL_SECONDS } from './search-cache-ttl.mts'
 
+const CANONICAL_REFERENCE_NULL_TTL_SECONDS = 5
+const hashCaseSensitiveKey = (key: string) => createHash('sha256').update(key.trim()).digest('hex')
+
 const PUBLIC_USER_SHAPE_CACHE_VERSION = 'v2'
 const TOPIC_PLACEMENT_SHAPE_CACHE_VERSION = 'v3'
 
@@ -21,10 +24,6 @@ export const caches = {
     prefix: `users_public:${PUBLIC_USER_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.users_public,
   }),
-  users_lookup: new ValkeyCache({
-    prefix: 'users_lookup',
-    ttlSeconds: CACHE_TTLS_SECONDS.users_lookup,
-  }),
   user_metrics: new ValkeyCache({
     prefix: 'user_metrics',
     ttlSeconds: CACHE_TTLS_SECONDS.user_metrics,
@@ -36,10 +35,6 @@ export const caches = {
   topics_with_redirect: new EntityBloomCache('topics', {
     prefix: `topics_with_redirect:${TOPIC_PLACEMENT_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.topics_with_redirect,
-  }),
-  topics_lookup: new ValkeyCache({
-    prefix: 'topics_lookup',
-    ttlSeconds: CACHE_TTLS_SECONDS.topics_lookup,
   }),
   topic_metrics: new ValkeyCache({
     prefix: 'topic_metrics',
@@ -70,10 +65,6 @@ export const caches = {
     prefix: 'communities:v1',
     ttlSeconds: CACHE_TTLS_SECONDS.communities,
   }),
-  posts_lookup: new ValkeyCache({
-    prefix: 'posts_lookup',
-    ttlSeconds: CACHE_TTLS_SECONDS.posts_lookup,
-  }),
   post_metrics: new ValkeyCache({
     prefix: 'post_metrics',
     ttlSeconds: CACHE_TTLS_SECONDS.post_metrics,
@@ -101,12 +92,21 @@ export const caches = {
     // default toLowerCase() normalization (e.g. /Path and /path must be distinct cache keys).
     keySerializer: (key: string) => createHash('sha256').update(key.trim()).digest('hex'),
   }),
-  urls_lookup: new ValkeyCache({
-    prefix: 'urls_lookup',
-    ttlSeconds: CACHE_TTLS_SECONDS.urls_lookup,
-    // URL paths are case-sensitive. normalizeUrlForCache preserves path case, and SHA-256
-    // hashing the key ensures case-distinct paths (e.g. /Path vs /path) don't collide in cache.
-    keySerializer: (key: string) => createHash('sha256').update(key.trim()).digest('hex'),
+  // Resolve a URL or feed URL reference to the stored URL's or canonical feed's id. A reference is
+  // a URL, whose path is case-sensitive, so keys are hashed. Short TTLs bound how long a new URL or
+  // feed stays unfound or a deleted feed stays found, since the reference text has no entity key to
+  // invalidate. Visibility is checked after the read, against the url_hostnames cache.
+  canonical_urls: new ValkeyCache({
+    prefix: 'canonical_urls',
+    ttlSeconds: CACHE_TTLS_SECONDS.canonical_urls,
+    nullTtlSeconds: CANONICAL_REFERENCE_NULL_TTL_SECONDS,
+    keySerializer: hashCaseSensitiveKey,
+  }),
+  canonical_rss_feeds: new ValkeyCache({
+    prefix: 'canonical_rss_feeds',
+    ttlSeconds: CACHE_TTLS_SECONDS.canonical_rss_feeds,
+    nullTtlSeconds: CANONICAL_REFERENCE_NULL_TTL_SECONDS,
+    keySerializer: hashCaseSensitiveKey,
   }),
   url_hostnames: new ValkeyCache({
     // Config-driven source-type changes can replay before runtime invalidation is available.

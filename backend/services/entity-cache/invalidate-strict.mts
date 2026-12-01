@@ -3,7 +3,6 @@ import {
   getTopicCacheKeys,
   getCommunityCacheKeys,
   getUserCacheKeys,
-  getCacheKeys,
 } from './keys.mts'
 import { caches } from './caches.mts'
 import type { EntityRelationElectionCacheKey } from './entity-relation-election-key.mts'
@@ -19,7 +18,6 @@ export async function invalidatePostStrict(...keys: unknown[]): Promise<void> {
 export async function invalidateResolvedPostKeysStrict(postKeys: string[]): Promise<void> {
   await deleteFromCachesInChunks([
     { cache: caches.posts, keys: postKeys },
-    { cache: caches.posts_lookup, keys: [...getCacheKeys(postKeys).slugs] },
     { cache: caches.post_metrics, keys: postKeys },
   ])
 }
@@ -29,7 +27,6 @@ export async function invalidateUserStrict(...keys: unknown[]): Promise<void> {
   await deleteFromCachesInChunks([
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
-    { cache: caches.users_lookup, keys: [...getCacheKeys(userKeys).slugs] },
     { cache: caches.user_metrics, keys: userKeys },
   ])
 }
@@ -44,7 +41,6 @@ export async function invalidateTopicStrict(...keys: unknown[]): Promise<void> {
   await deleteFromCachesInChunks([
     { cache: caches.topics, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
-    { cache: caches.topics_lookup, keys: topicKeys },
   ])
 }
 
@@ -53,7 +49,6 @@ export async function invalidateResolvedTopicKeysStrict(topicKeys: string[]): Pr
   await deleteFromCachesInChunks([
     { cache: caches.topics, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
-    { cache: caches.topics_lookup, keys: topicKeys },
     { cache: caches.topic_metrics, keys: topicKeys },
     { cache: caches.topic_elections, keys: topicKeys },
   ])

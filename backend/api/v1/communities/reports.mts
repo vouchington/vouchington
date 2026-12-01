@@ -23,7 +23,7 @@ import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { parseReportCursor } from '@services/moderation-reports/cursor'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import {
   communityModeratorRestrictedActorId,
   communityModeratorVisibleReportSort,

@@ -20,6 +20,18 @@ describe('resolve', () => {
     expect(result).toEqual(['foo', 'bar'])
   })
 
+  it('extractIdentifiers keeps the case of a reference when asked', () => {
+    const result = extractIdentifiers(
+      { rss_feed: 'https://Example.com/Feed.xml' },
+      ['rss_feed'],
+      10,
+      {
+        preserveCase: true,
+      },
+    )
+    expect(result).toEqual(['https://Example.com/Feed.xml'])
+  })
+
   it('extractIdentifiers throws 422 when over max', () => {
     const query = { topic: 'a,b,c,d,e,f,g,h,i,j,k' }
     expect(() => extractIdentifiers(query, ['topic'], 10)).toThrow(Error)

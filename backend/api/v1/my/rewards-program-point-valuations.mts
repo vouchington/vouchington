@@ -11,7 +11,7 @@ import {
   deleteIndividualRewardsProgramPointValuationById,
 } from '@services/individuals-households'
 import { assertNotSuspended } from '@services/users'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import type { ScaledMoney } from '@ts-shared/money'
 
 type CreatePointValuationRequest = {

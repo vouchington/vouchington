@@ -1,13 +1,13 @@
 import createHttpError from 'http-errors'
 import { isUUID } from '@modules/utils'
-import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
-import { getUrlsByReferenceBatch } from '@services/urls/resolve-references'
-import { getUrlHostnamesByReferenceBatch } from '@services/urls-hostnames/resolve-references'
-import { getUsersByReferenceBatch } from '@services/users/resolve-references'
+import { resolveCommunities } from './resolve-community.mts'
 import { isMalformedReference } from './malformed-reference.mts'
 import { resolvePosts } from './resolve-post.mts'
 import { resolveRssFeeds } from './resolve-rss-feed.mts'
 import { resolveTopics } from './resolve-topic.mts'
+import { resolveUsers } from './resolve-user.mts'
+import { resolveUrlHostnames } from './resolve-url-hostname.mts'
+import { resolveUrls } from './resolve-url.mts'
 
 type ResolvedReference = { id: string; slug: string | null }
 
@@ -30,22 +30,16 @@ async function resolveTypedReferences(
     )
   }
   if (entityType === 'rss_feed') return resolveRssFeeds(references)
-  if (entityType === 'community') return getCommunitiesByReferenceBatch(references)
+  if (entityType === 'community') return resolveCommunities(references)
   if (entityType === 'url') {
-    return (await getUrlsByReferenceBatch(references)).map(url =>
-      url ? { id: url.id, slug: null } : null,
-    )
+    return (await resolveUrls(references)).map(url => (url ? { id: url.id, slug: null } : null))
   }
   if (entityType === 'url_hostname') {
-    return (await getUrlHostnamesByReferenceBatch(references)).map(hostname =>
+    return (await resolveUrlHostnames(references)).map(hostname =>
       hostname ? { id: hostname.id, slug: null } : null,
     )
   }
-  if (entityType === 'user') {
-    return (await getUsersByReferenceBatch(references)).map(user =>
-      user ? { id: user.id, slug: null } : null,
-    )
-  }
+  if (entityType === 'user') return resolveUsers(references)
   return references.map(reference => {
     const trimmed = reference.trim()
     return isUUID(trimmed) ? { id: trimmed, slug: null } : null
@@ -99,7 +93,6 @@ export async function canonicalEntityIdsByType(
   const ids = references.map((): string | null => null)
   await Promise.all(
     [...ordersByType].map(async ([entityType, orders]) => {
-      // no-mistakes-disable-next-line query-reached-per-item: one lookup statement per entity type
       const resolved = await canonicalEntityIds(
         entityType,
         orders.map(order => references[order]!.reference),
@@ -111,18 +104,29 @@ export async function canonicalEntityIdsByType(
 }
 
 /**
- * Ids for an API request. A UUID passes through and another identifier form resolves. A value no
- * identifier form of the type accepts answers 422, and a well-formed value that names nothing
- * answers 404, so a request never reaches the database with a value its column cannot hold.
+ * Ids for references that may name nothing, such as a search filter that answers an empty page.
+ * A value no identifier form of the type accepts answers 422 before any lookup, and a well-formed
+ * value that names nothing is null. One lookup statement per entity type.
  */
-export async function requireEntityIds(references: readonly EntityReference[]): Promise<string[]> {
+export async function lookupEntityIds(
+  references: readonly EntityReference[],
+): Promise<Array<string | null>> {
   for (const { entityType, reference } of references) {
     if (isMalformedReference(entityType, reference.trim())) {
       const label = entityType.replaceAll('_', ' ')
       throw createHttpError(422, `Invalid ${label} identifier`)
     }
   }
-  const ids = await canonicalEntityIdsByType(references)
+  return canonicalEntityIdsByType(references)
+}
+
+/**
+ * Ids for an API request. A UUID passes through and another identifier form resolves. A value no
+ * identifier form of the type accepts answers 422, and a well-formed value that names nothing
+ * answers 404, so a request never reaches the database with a value its column cannot hold.
+ */
+export async function requireEntityIds(references: readonly EntityReference[]): Promise<string[]> {
+  const ids = await lookupEntityIds(references)
   return ids.map((id, index) => {
     if (id) return id
     const label = references[index]!.entityType.replaceAll('_', ' ')
@@ -164,7 +168,6 @@ export async function resolveReferenceFields(
   }
   await Promise.all(
     [...keysByType].map(async ([entityType, keys]) => {
-      // no-mistakes-disable-next-line query-reached-per-item: one lookup statement per entity type
       const ids = await canonicalEntityIds(
         entityType,
         keys.map(key => args[key] as string),

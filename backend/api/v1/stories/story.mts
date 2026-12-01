@@ -15,7 +15,7 @@ import {
 } from '@services/feeds/rss-feed-items/story-member-pages'
 import { hydrateStoryMemberPage } from '@services/stories/story-page-hydration'
 import type { Story } from '@services/stories/types'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const storyMembersParser = createPaginationParser({
   cursor: { type: 'simple' },

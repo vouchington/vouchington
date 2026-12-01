@@ -9,7 +9,7 @@ import {
 import { assertNotSuspended } from '@services/users/suspension'
 import type { Context } from '@jongleberry/api-server'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import {
   createPaginationParser,
   decodeScopedPreciseTimestampCursor,

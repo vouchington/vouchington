@@ -4,7 +4,7 @@ import type { Context } from '@jongleberry/api-server'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { listReceivedUserWarnings, userWarningsPagination } from '@services/user-warnings'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 // GET /api/v1/my/warnings — list current user's received warnings
 app.route('/api/v1/my/warnings').get(async (ctx: Context) => {

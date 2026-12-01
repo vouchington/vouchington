@@ -5,7 +5,7 @@ import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/query-capture'
 import type { PrivateUser } from '@services/users/types'
 
-const REFERENCE_LOOKUPS = ['getTopicsByReferenceBatch', 'getUsersByReferenceBatch']
+const REFERENCE_LOOKUPS = ['getTopicsByAnyBatch', 'getPublicUsersByAnyBatch']
 
 /**
  * Reference lookups a route request ran. A request runs outside the test's async scope, so this
@@ -80,7 +80,7 @@ describe('bookmark routes - entity identifiers', () => {
     expect(byId).toHaveLength(1)
   })
 
-  it('follows a user by username, and looks nothing up for the user id', async () => {
+  it('follows a user by username, and checks the user id with one active-user lookup', async () => {
     const target = await createTestUserDirect()
     const username = target.username!
     const request = await authenticatedRequest()
@@ -88,7 +88,7 @@ describe('bookmark routes - entity identifiers', () => {
     const byId = await referenceLookupsFor(async () => {
       await request.put(`/api/v1/bookmarks/user/${target.id}/follow`).expect(200)
     }, target.id)
-    expect(byId).toHaveLength(0)
+    expect(byId).toHaveLength(1)
 
     await request.delete(`/api/v1/bookmarks/user/${target.id}/follow`).expect(204)
     const byUsername = await referenceLookupsFor(async () => {

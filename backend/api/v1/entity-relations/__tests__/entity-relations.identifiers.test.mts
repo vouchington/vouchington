@@ -13,7 +13,7 @@ import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/q
 
 import type { PrivateUser } from '@services/users/types'
 
-const TOPIC_LOOKUP = 'getTopicsByReferenceBatch'
+const TOPIC_LOOKUP = 'getTopicsByAnyBatch'
 const POST_LOOKUP = 'getPostsByAnyBatch'
 
 /**
@@ -90,7 +90,7 @@ describe('entity relation identifiers', () => {
       expect(response.body.message).toBe('Topic not found')
     })
 
-    it('answers 404 for text that is neither a slug nor an id', async () => {
+    it('answers 404 for text that is neither a slug nor an id, which could still be a name', async () => {
       await createRequest()
         .get(`/api/v1/entity-relations/topic/${encodeURIComponent('not a slug!')}/related/topic`)
         .expect(404)

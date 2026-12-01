@@ -2,11 +2,11 @@
   "groups": [
     {
       "name": "posts",
-      "prefixes": ["posts", "posts_lookup", "post_metrics", "post_elections"]
+      "prefixes": ["posts", "post_metrics", "post_elections"]
     },
     {
       "name": "urls",
-      "prefixes": ["urls", "urls_lookup", "url_hostnames", "hostname_elections"]
+      "prefixes": ["urls", "url_hostnames", "hostname_elections"]
     },
     {
       "name": "elections",

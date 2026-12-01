@@ -58,7 +58,7 @@ export async function backfillTopicsBloomFilter(): Promise<void> {
       [],
     ),
   ])
-  const count = (r1[0]?.count ?? 0) * 2 + (r2[0]?.count ?? 0) + (r3[0]?.count ?? 0)
+  const count = (r1[0]?.count ?? 0) * 3 + (r2[0]?.count ?? 0) + (r3[0]?.count ?? 0) * 2
   const capacity = Math.max(topics.getConfig().capacity, 2 * count)
   await topics.rebuildFromStream(inBatches(topicsKeysFromDb()), capacity)
   await bloomValkeyClient.set(entityBloomReadyKey('topics'), '1')
@@ -66,16 +66,21 @@ export async function backfillTopicsBloomFilter(): Promise<void> {
 
 async function* topicsKeysFromDb(): AsyncGenerator<string> {
   const BATCH_SIZE = getEntityCacheWorkLimit('bloom_backfill_batch_size')
-  for await (const { id, slug } of createAsyncGeneratorFromCursor<{ id: string; slug: string }>(
-    '/* topicsKeysFromDb */ SELECT id, slug FROM topics WHERE deleted_at IS NULL AND merged_into_topic_id IS NULL',
+  for await (const { id, slug, name } of createAsyncGeneratorFromCursor<{
+    id: string
+    slug: string
+    name: string
+  }>(
+    '/* topicsKeysFromDb */ SELECT id, slug, name FROM topics WHERE deleted_at IS NULL AND merged_into_topic_id IS NULL',
     { batchSize: BATCH_SIZE },
   )) {
     yield normalizeKey(id)
     yield normalizeKey(slug)
+    yield normalizeKey(name)
   }
-  for await (const { id } of createAsyncGeneratorFromCursor<{ id: string }>(
+  for await (const { id, name } of createAsyncGeneratorFromCursor<{ id: string; name: string }>(
     `/* topicsKeysFromDb */
-    SELECT source_topic.id
+    SELECT source_topic.id, source_topic.name
     FROM topics source_topic
     JOIN topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
     WHERE source_topic.deleted_at IS NULL
@@ -83,8 +88,10 @@ async function* topicsKeysFromDb(): AsyncGenerator<string> {
       AND destination_topic.deleted_at IS NULL
       AND destination_topic.merged_into_topic_id IS NULL`,
     { batchSize: BATCH_SIZE },
-  ))
+  )) {
     yield normalizeKey(id)
+    yield normalizeKey(name)
+  }
   for await (const { alias } of createAsyncGeneratorFromCursor<{ alias: string }>(
     '/* topicsKeysFromDb */ SELECT alias FROM topic_aliases',
     { batchSize: BATCH_SIZE },

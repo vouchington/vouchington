@@ -16,6 +16,7 @@ describe('resolveTopic and resolveTopics', () => {
   it.each([
     ['its id', () => topicId],
     ['its slug', () => slug],
+    ['its name with capitals', () => `RESOLVE topic ${suffix}`],
     ['its slug with surrounding space and capitals', () => ` ${slug.toUpperCase()} `],
   ])('resolves a topic by %s', async (_, identifier) => {
     const topic = await resolveTopic(identifier())

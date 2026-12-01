@@ -13,7 +13,7 @@ import {
   currentUserCanRefreshRssFeed,
   currentUserCanViewLatestRssFeedCrawl,
 } from '@services/rss-feeds/authorization'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { createPaginationParser } from '@modules/pagination'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'

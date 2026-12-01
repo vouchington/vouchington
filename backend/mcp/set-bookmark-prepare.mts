@@ -21,7 +21,6 @@ export async function prepareBookmarkTargets(
   const allIds: Array<string | null> = args.targets.map(() => null)
   await Promise.all(
     [...indexesByType].map(async ([entityType, indexes]) => {
-      // no-mistakes-disable-next-line query-reached-per-item: each entity type uses its own batch reference resolver
       const ids = await canonicalEntityIds(
         entityType,
         indexes.map(index => args.targets[index]!.entity),

@@ -11,7 +11,7 @@ import { indexById } from '@modules/utils'
 import { createPaginationParser } from '@modules/pagination'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const parser = createPaginationParser({
   cursor: { type: 'simple' },

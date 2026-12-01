@@ -19,7 +19,7 @@ import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../resp
 import { entityRelationViewerFor } from '@services/users'
 import { defineQueryContract, queryCsvArray, queryString } from '@vouchington/pagination'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const compareTopicsQueryContract = defineQueryContract({ slugs: queryCsvArray(queryString()) })
 

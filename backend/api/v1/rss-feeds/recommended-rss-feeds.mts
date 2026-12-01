@@ -11,7 +11,7 @@ import { defineQueryContract, queryString } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { indexById } from '@modules/utils'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const VALID_SOURCES = new Set<RecommendationSource>(['friends', 'topic', 'collaborative', 'all'])
 

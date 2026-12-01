@@ -15,7 +15,7 @@ import {
 } from '@services/user-import-export/config'
 import { isUUID } from '@modules/utils'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { apiResponse } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'

@@ -138,7 +138,6 @@ export async function approveCopyrightEmailIntakeFromToolArgs(
   }
   await Promise.all(
     [...groups].map(async ([entityType, rows]) => {
-      // no-mistakes-disable-next-line query-reached-per-item: one lookup statement per entity type
       const ids = await canonicalEntityIds(
         entityType,
         rows.map(row => targets[row.index]![row.field]!),

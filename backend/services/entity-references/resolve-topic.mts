@@ -1,4 +1,4 @@
-import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
+import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import type { Topic } from '@services/topics/types'
 
 /** One topic reference. A single reference is a list of one. */
@@ -7,10 +7,20 @@ export async function resolveTopic(reference: string): Promise<Topic | null> {
   return topic ?? null
 }
 
-/** Topic references in input order. One statement for the whole list. */
+/**
+ * Topic references in input order: an id, slug, merged-source slug, alias or name, through the
+ * by-any topic cache, which follows merges. A repeat resolves with no query. A blank value names
+ * nothing.
+ */
 export async function resolveTopics(references: readonly string[]): Promise<Array<Topic | null>> {
-  if (references.length === 0) return []
-  return getTopicsByReferenceBatch(references)
+  const lookups = references.flatMap((reference, order) => {
+    const key = reference.trim().toLowerCase()
+    return key ? [{ key, order }] : []
+  })
+  if (lookups.length === 0) return references.map(() => null)
+  const topics = await getTopicByAnyCachedBatch(lookups.map(lookup => lookup.key))
+  const topicsByOrder = new Map(lookups.map(({ order }, index) => [order, topics[index] ?? null]))
+  return references.map((_reference, order) => topicsByOrder.get(order) ?? null)
 }
 
 /**

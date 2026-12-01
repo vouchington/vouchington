@@ -44,7 +44,10 @@ export async function finalizeCreatedTopic(
   updates: CreateTopicUpdates,
 ): Promise<void> {
   const effects = [
-    addEntityBloomKeys('topics', [topic.id, topic.slug, ...topic.aliases].map(normalizeKey)),
+    addEntityBloomKeys(
+      'topics',
+      [topic.id, topic.slug, topic.name, ...topic.aliases].map(normalizeKey),
+    ),
     awaitReportedEnqueueAdmission(() => enqueueOnTopicCreated(topic.id, updates)),
   ]
   if (updates.source_topic_alias_id)

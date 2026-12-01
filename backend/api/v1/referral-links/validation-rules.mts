@@ -16,7 +16,7 @@ import {
 import { createPaginationParser } from '@modules/pagination'
 import { currentUserCanUpdateTopic } from '@services/topics/authorization'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 type CreateReferralLinkValidationRuleBody = {
   hostname: string

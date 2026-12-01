@@ -1,6 +1,6 @@
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit } from '@services/pagination'
-import { validateTopicSearchTerms } from '@services/search-params'
+import { validateTopicSearchTerms, resolveCommunityHashtagQuery } from '@services/search-params'
 import { getRequestContentProvenance } from '@modules/request-client-info/content-provenance'
 import app from '../../app.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
@@ -16,7 +16,6 @@ import {
   validateCreateCommunityInput,
   getPendingApplicationCommunityIds,
   getCommunityMemberBatch,
-  resolveCommunityHashtagQuery,
   type CreateCommunityInput,
 } from '@services/communities'
 import { assertCanCreateCommunity } from '@services/communities/authorization'
@@ -37,7 +36,7 @@ import {
   communitiesQuery,
 } from './list-query.mts'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { parseStringArray } from '@ts-shared/utils/query'
 
 app

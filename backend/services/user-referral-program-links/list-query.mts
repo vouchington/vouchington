@@ -1,5 +1,5 @@
 import { createPaginationParser } from '@modules/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { defineQueryContract, queryUuid } from '@vouchington/pagination'
 
 /**

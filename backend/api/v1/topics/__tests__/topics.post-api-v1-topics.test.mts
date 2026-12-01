@@ -4,7 +4,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import { createUnlinkedTopicAlias } from '@services/topics/aliases'
-import { getTopicIdByAnyCached } from '@services/entity-cache/lookups'
+import { canonicalEntityId } from '@services/entity-references'
 
 describe('topics', () => {
   describe('Topics Collection Routes', () => {
@@ -67,7 +67,7 @@ describe('topics', () => {
             .expect(403)
 
           expect(response.body.code).toBe(ACCOUNT_SUSPENDED)
-          await expect(getTopicIdByAnyCached(alias.alias)).resolves.toBeNull()
+          await expect(canonicalEntityId('topic', alias.alias)).resolves.toBeNull()
         } finally {
           await unsuspendTestUser(suspendedAdmin.id)
         }

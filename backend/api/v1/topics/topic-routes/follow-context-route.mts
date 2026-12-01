@@ -1,6 +1,6 @@
 import type { Context } from '@jongleberry/api-server'
 import { defineQueryContract, queryString } from '@vouchington/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { getTopicByAnyCached } from '@services/entity-fetch'
 import { getTopicFollowContextBatch } from '@services/users/follow-context'
 import app from '../../../app.mts'

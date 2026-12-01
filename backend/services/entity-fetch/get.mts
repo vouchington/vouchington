@@ -20,6 +20,8 @@ import { getPostElectionById } from '@services/elections-votes/post/get-election
 import { getPostElectionsByIdBatch } from '@services/elections-votes/post/get-election-batch'
 import { getRssFeedItemElectionsByIdBatch } from '@services/elections-votes/rss-feed-item/get-election-batch'
 import { getUrlByAnyCached } from '@services/urls/get'
+import { getCanonicalUrlsByAnyBatch } from '@services/urls/get-canonical-batch'
+import { getCanonicalRssFeedsByAnyBatch } from '@services/rss-feeds/get-canonical-batch'
 import { getUrlHostnameByAny } from '@services/urls-hostnames/get'
 import { getUrlHostnamesByAnyBatch } from '@services/urls-hostnames/get-batch'
 import { caches } from '@services/entity-cache/caches'
@@ -55,6 +57,14 @@ export const getEntityRelationElectionByTargetCachedBatch =
 export const getRssFeedItemByIdCachedBatch =
   caches.rss_feed_items.cacheGetByAnyBatch(getRssFeedItemsByIdBatch)
 export { getUrlByAnyCached }
+/** The stored URL's id and hostname id for a URL id or URL text. Hostname visibility is the caller's check. */
+export const getCanonicalUrlByAnyCachedBatch = caches.canonical_urls.cacheGetByAnyBatch(
+  getCanonicalUrlsByAnyBatch,
+)
+/** The canonical RSS feed's id for a feed id or feed URL. */
+export const getCanonicalRssFeedByAnyCachedBatch = caches.canonical_rss_feeds.cacheGetByAnyBatch(
+  getCanonicalRssFeedsByAnyBatch,
+)
 export const getUrlHostnameByAnyCached = caches.url_hostnames.cacheGetByAny(getUrlHostnameByAny)
 export const getUrlHostnameByAnyCachedBatch =
   caches.url_hostnames.cacheGetByAnyBatch(getUrlHostnamesByAnyBatch)

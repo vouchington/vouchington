@@ -25,7 +25,7 @@ import {
   type ApiArrayContract,
 } from '@vouchington/utils/api-response-contract'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 type CreateOAuthAppRequest = {
   client_name: string

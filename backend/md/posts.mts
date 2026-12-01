@@ -1,7 +1,6 @@
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import app from '@voucha/api/app'
 import type { Context } from '@jongleberry/api-server'
-import { getPostIdByAnyCached } from '@services/entity-cache'
 import {
   getPostElectionByIdCached,
   getPostElectionByIdCachedBatch,
@@ -119,9 +118,8 @@ app.route('/md/posts').get(async (ctx: Context) => {
 })
 
 app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
-  const postId = await getPostIdByAnyCached(ctx.params.idOrSlug!)
-  ctx.assert(postId, 404, 'Post not found')
-  const { post } = await getAnonymousPostSnapshotByAnyCached(postId, 'discovery')
+  // The snapshot cache is keyed by the id or slug, so a repeat request costs no resolution query.
+  const { post } = await getAnonymousPostSnapshotByAnyCached(ctx.params.idOrSlug!, 'discovery')
   ctx.assert(post, 404, 'Post not found')
   const postTypes = parseTypeConstraint(ctx.query.post_types)
   ctx.assert(

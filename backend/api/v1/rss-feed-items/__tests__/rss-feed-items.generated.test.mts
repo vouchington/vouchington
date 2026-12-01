@@ -85,6 +85,27 @@ describe('rss-feed-items.generated', () => {
     expect(item?.data?.title).toContain(uniqueWord)
   })
 
+  it('GET /api/v1/rss-feed-items filters by a feed URL and answers 422 for a malformed one', async () => {
+    const rssFeedUrl = `https://feed-url-${crypto.randomUUID()}.example.com/feed.xml`
+    const feed = await createTestRssFeed({ rssFeedUrl })
+    const item = await createTestRssFeedItemWithUrl(feed.id)
+    const request = createRequest()
+
+    const byUrl = await request
+      .get('/api/v1/rss-feed-items')
+      .query({ rss_feed: rssFeedUrl })
+      .expect(200)
+    expect(byUrl.body.results.map((result: { id: string }) => result.id)).toEqual([item.id])
+
+    const unknown = await request
+      .get('/api/v1/rss-feed-items')
+      .query({ rss_feed: `https://missing-${feed.id}.example.com/feed.xml` })
+      .expect(200)
+    expect(unknown.body.results).toEqual([])
+
+    await request.get('/api/v1/rss-feed-items').query({ rss_feed: 'not a feed' }).expect(422)
+  })
+
   describe('GET /api/v1/rss-feed-items — elections', () => {
     it('should return rss_feed_item_elections as an object', async () => {
       const topic = await createTestTopic()

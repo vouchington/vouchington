@@ -9,15 +9,16 @@ import {
   withQueryContract,
 } from '@vouchington/pagination'
 import { type PaginationRuntimeLimitBounds, createPaginationParser } from '@modules/pagination'
-import { getPostIdByAnyCached, getTopicIdByAnyCached } from '@services/entity-cache'
 import {
   extractIdentifier,
   extractIdentifiers,
   extractRssFeedItemId,
   checkShouldReturnEmpty,
+  optionalIdentifier,
+  resolveFilterIds,
 } from './resolve.mts'
 import { resolveHashtagTopicSearch } from './hashtag-topic-search.mts'
-import { prepareQueryForValidation } from './prepare-query.mts'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { withInternalOmitLimit } from './types.mts'
 
 const topicsParser = createPaginationParser({
@@ -90,15 +91,11 @@ export async function resolveTopicsSearchParams(
     q,
   } = prepared
 
-  const [hashtagSearch, [similarPostId, similarTopicId]] = await Promise.all([
+  const [hashtagSearch, [[similarPostId], [similarTopicId]]] = await Promise.all([
     resolveHashtagTopicSearch(q),
-    Promise.all([
-      similarPostIdentifier
-        ? getPostIdByAnyCached(similarPostIdentifier)
-        : Promise.resolve(undefined),
-      similarTopicIdentifier
-        ? getTopicIdByAnyCached(similarTopicIdentifier)
-        : Promise.resolve(undefined),
+    resolveFilterIds([
+      { entityType: 'post', identifiers: optionalIdentifier(similarPostIdentifier) },
+      { entityType: 'topic', identifiers: optionalIdentifier(similarTopicIdentifier) },
     ]),
   ])
 

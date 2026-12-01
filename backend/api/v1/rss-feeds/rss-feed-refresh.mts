@@ -3,7 +3,7 @@ import { getRssFeedByIdCached } from '@services/entity-fetch'
 import { refreshRssFeedAsCurrentUser } from '@services/rss-feeds'
 import { currentUserCanRefreshRssFeed } from '@services/rss-feeds/authorization'
 import { defineQueryContract, queryBoolean } from '@vouchington/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { parseBooleanish } from '@ts-shared/utils/query'
 import app from '../../app.mts'
 import {

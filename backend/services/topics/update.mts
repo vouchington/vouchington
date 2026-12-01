@@ -6,6 +6,8 @@ import { getTopicByAny } from './get.mts'
 import assert from 'http-assert'
 import { currentUserCanUpdateTopic } from './authorization.mts'
 import { invalidate } from '@services/entity-cache'
+import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
+import { normalizeKey } from '@ts-shared/utils/strings'
 import { enqueueOnTopicUpdated } from '@queues/entity-listeners/enqueues'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { setTopicHostnameLink } from './hostname-link.mts'
@@ -126,10 +128,12 @@ export const updateTopic = async (
     return topic2
   }
 
+  if (changes.name !== undefined) await addEntityBloomKeys('topics', [normalizeKey(changes.name)])
   if (changes.slug !== undefined) {
     await finalizeClaimedTopicAliases(topic.id, claimedAliases)
+    if (changes.name !== undefined) await invalidate.topics(topic.id, topic.name)
   } else {
-    await invalidate.topics(topic.id, topic.slug)
+    await invalidate.topics(topic.id, topic.slug, topic.name)
   }
   if (topic.hostname_id || topic2?.hostname_id) {
     await invalidate.url_hostnames(topic.hostname_id, topic2?.hostname_id)

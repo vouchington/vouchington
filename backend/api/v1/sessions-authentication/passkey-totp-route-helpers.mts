@@ -9,7 +9,7 @@ import {
   type PaginationRuntimeLimitBounds,
 } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import type { PrivateUser } from '@services/users/types'
 import { assertNotSuspended } from '@services/users/suspension'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'

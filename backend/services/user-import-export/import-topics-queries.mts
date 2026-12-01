@@ -1,6 +1,6 @@
 import { createSlugFromTitle } from '@modules/utils'
 import { write, type QueryExecutor } from '@data-stores/psql'
-import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
+import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import sql from 'sql-template-strings'
 
 export type PreparedTopicInput = {
@@ -31,15 +31,22 @@ export function prepareTopicInput(rawName: string, index: number): PreparedTopic
   return { index, rawName, name, slug }
 }
 
-/** Topic import uses the shared reference resolver, including merges and aliases. */
+/**
+ * Topic import matches an existing topic by the slug its name derives to, then by the name itself.
+ * One cached batch lookup resolves both keys per input; the slug wins when both match.
+ */
 export async function findTopicsBySlugOrName(
   inputs: PreparedTopicInput[],
 ): Promise<Map<number, string>> {
-  if (inputs.length === 0) return new Map()
-  const topics = await getTopicsByReferenceBatch(inputs.map(input => input.name))
+  const valid = inputs.filter(input => !input.error)
+  if (valid.length === 0) return new Map()
+  const topics = await getTopicByAnyCachedBatch([
+    ...valid.map(input => input.slug),
+    ...valid.map(input => input.name),
+  ])
   return new Map(
-    inputs.flatMap((input, index) => {
-      const topic = topics[index]
+    valid.flatMap((input, index) => {
+      const topic = topics[index] ?? topics[valid.length + index]
       return topic ? [[input.index, topic.id] as const] : []
     }),
   )

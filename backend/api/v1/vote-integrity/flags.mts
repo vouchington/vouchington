@@ -4,7 +4,7 @@ import type { Context } from '@jongleberry/api-server'
 import { defineQueryContract, queryEnum } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { isUUID } from '@modules/utils'
 import {
   currentUserCanApplyVoteRingPenalty,

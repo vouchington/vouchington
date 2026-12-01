@@ -11,10 +11,9 @@ import {
 import { type PaginationRuntimeLimitBounds, createPaginationParser } from '@modules/pagination'
 import { VALID_MEDIA_TYPES } from '@modules/pagination/filters'
 import { isUUID } from '@modules/utils'
-import { getTopicIdsByAnyCachedBatch, resolveRssFeedIds } from '@services/entity-cache'
-import { extractIdentifiers, checkShouldReturnEmpty } from './resolve.mts'
+import { extractIdentifiers, checkShouldReturnEmpty, resolveFilterIds } from './resolve.mts'
 import { resolveHashtagTopicSearch } from './hashtag-topic-search.mts'
-import { prepareQueryForValidation } from './prepare-query.mts'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 
 const rssFeedItemsParser = createPaginationParser({
   cursor: { type: 'precise_timestamp' as const },
@@ -27,8 +26,8 @@ const rssFeedItemsParser = createPaginationParser({
 
 const rssFeedItemsQueryContract = defineQueryContract({
   q: queryString(),
-  rss_feed: queryUuid(),
-  rss_feeds: queryCsvArray(queryUuid()),
+  rss_feed: queryString(),
+  rss_feeds: queryCsvArray(queryString()),
   topic: queryString(),
   topics: queryCsvArray(queryString()),
   category_topic: queryString(),
@@ -76,7 +75,9 @@ export function prepareRssFeedItemsSearchParams(
       ['category_topic', 'category_topics'],
       10,
     ),
-    rssFeedIds: resolveRssFeedIds(extractIdentifiers(query, ['rss_feed', 'rss_feeds'], 10)),
+    rssFeedIdentifiers: extractIdentifiers(query, ['rss_feed', 'rss_feeds'], 10, {
+      preserveCase: true,
+    }),
     storyIdRaw: typeof query.story_id === 'string' ? query.story_id : undefined,
     similarWindowDays: rawSimilarWindowDays,
     hasRelatedPosts: validationQuery.has_related_posts,
@@ -93,7 +94,7 @@ export async function resolveRssFeedItemsSearchParams(
     q,
     uniqueTopicIdentifiers,
     uniqueCategoryTopicIdentifiers,
-    rssFeedIds: rss_feed_ids,
+    rssFeedIdentifiers,
     storyIdRaw,
     similarWindowDays,
     hasRelatedPosts,
@@ -114,10 +115,12 @@ export async function resolveRssFeedItemsSearchParams(
       }
     : await resolveHashtagTopicSearch(q)
 
-  const [topicIdsByIdentifier, categoryTopicIdsByIdentifier] = await Promise.all([
-    getTopicIdsByAnyCachedBatch(uniqueTopicIdentifiers),
-    getTopicIdsByAnyCachedBatch(uniqueCategoryTopicIdentifiers),
-  ])
+  const [topicIdsByIdentifier, categoryTopicIdsByIdentifier, rssFeedIdsByIdentifier] =
+    await resolveFilterIds([
+      { entityType: 'topic', identifiers: uniqueTopicIdentifiers },
+      { entityType: 'topic', identifiers: uniqueCategoryTopicIdentifiers },
+      { entityType: 'rss_feed', identifiers: rssFeedIdentifiers },
+    ])
 
   const storyId = storyIdRaw !== undefined && isUUID(storyIdRaw) ? storyIdRaw : undefined
 
@@ -127,11 +130,15 @@ export async function resolveRssFeedItemsSearchParams(
       [
         { identifiers: uniqueTopicIdentifiers, resolved: topicIdsByIdentifier },
         { identifiers: uniqueCategoryTopicIdentifiers, resolved: categoryTopicIdsByIdentifier },
+        { identifiers: rssFeedIdentifiers, resolved: rssFeedIdsByIdentifier },
       ],
     ) ||
     (storyIdRaw !== undefined && storyId === undefined) ||
     hashtagSearch.hasUnknown
 
+  const rss_feed_ids = [
+    ...new Set(rssFeedIdsByIdentifier.filter((id): id is string => Boolean(id))),
+  ]
   const topic_ids = [...new Set(topicIdsByIdentifier.filter((id): id is string => Boolean(id)))]
   const hashtag_topic_ids = hashtagSearch.topicIds
   const category_topic_ids = [

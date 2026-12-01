@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { createTestPost, createTestUser, safeUsername } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { captureAddedPublicationEffectsForScope } from '@voucha/test-helpers/publication-effect-jobs'
-import { caches } from '@services/entity-cache/caches'
-import { getUserIdByAnyCached } from '@services/entity-cache/lookups'
-import { processApplyPostPublicationEffects } from '../../../workers/post-publication/processors/direct-effects.mts'
 import { updateUserFields } from '../update-fields.mts'
 
 describe('username publication', () => {
@@ -29,17 +26,6 @@ describe('username publication', () => {
         }),
       ]),
     )
-
-    await Promise.all([
-      caches.users_lookup.set(oldUsername, user.id),
-      caches.users_lookup.set(newUsername, user.id),
-    ])
-    expect(await getUserIdByAnyCached(oldUsername)).toBe(user.id)
-    for (const job of jobs) {
-      await processApplyPostPublicationEffects(job)
-    }
-    expect(await getUserIdByAnyCached(oldUsername)).toBeNull()
-    expect(await caches.users_lookup.get(newUsername)).toBeNull()
   })
 
   it('admits no author publication job when the username is unchanged', async () => {

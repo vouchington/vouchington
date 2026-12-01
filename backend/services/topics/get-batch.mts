@@ -1,6 +1,6 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
-import { isUUID, isSlug } from '@modules/utils'
+import { isUUID } from '@modules/utils'
 import {
   queryOrderedIdentifierBatch,
   scatterOrderedRows,
@@ -89,7 +89,8 @@ function normalizeTopicBatchIdentifier(
   if (isUUID(trimmed)) {
     return { value: trimmed, type: 'id' }
   }
-  if (isSlug(normalized)) {
+  // Topic names are unique case-insensitively, so any other non-empty text is a lowercased name key.
+  if (normalized) {
     return { value: normalized, type: 'slug' }
   }
   throw createError(422, `Invalid topic identifier: ${input}`)
@@ -111,14 +112,26 @@ function topicAnyBatchStatementBody(inputCtes: string): string {
           )
         )
     ),
-    slug_lookups AS (
-      SELECT DISTINCT ON (slug_input_data.input_order)
-        COALESCE(t.merged_into_topic_id, t.id) AS id,
-        slug_input_data.input_order
+    slug_candidates AS (
+      SELECT COALESCE(t.merged_into_topic_id, t.id) AS id, slug_input_data.input_order,
+        CASE WHEN t.merged_into_topic_id IS NULL THEN 0 ELSE 1 END AS priority, t.id AS source_id
       FROM topics t
-      LEFT JOIN topic_aliases ta ON ta.topic_id = t.id
+      JOIN slug_input_data ON t.slug = slug_input_data.input_value
+      UNION ALL
+      SELECT COALESCE(t.merged_into_topic_id, t.id), slug_input_data.input_order, 2, t.id
+      FROM topic_aliases ta
+      JOIN topics t ON t.id = ta.topic_id
+      JOIN slug_input_data ON ta.alias = slug_input_data.input_value
+      UNION ALL
+      SELECT COALESCE(t.merged_into_topic_id, t.id), slug_input_data.input_order, 3, t.id
+      FROM topics t
+      JOIN slug_input_data ON LOWER(t.name) = slug_input_data.input_value
+    ),
+    slug_lookups AS (
+      SELECT DISTINCT ON (candidate.input_order) candidate.id, candidate.input_order
+      FROM slug_candidates candidate
+      JOIN topics t ON t.id = candidate.source_id
       LEFT JOIN topics destination_topic ON destination_topic.id = t.merged_into_topic_id
-      JOIN slug_input_data ON (t.slug = slug_input_data.input_value OR ta.alias = slug_input_data.input_value)
       WHERE t.deleted_at IS NULL
         AND (
           t.merged_into_topic_id IS NULL
@@ -127,14 +140,7 @@ function topicAnyBatchStatementBody(inputCtes: string): string {
             AND destination_topic.merged_into_topic_id IS NULL
           )
         )
-      ORDER BY
-        slug_input_data.input_order,
-        CASE
-          WHEN t.slug = slug_input_data.input_value AND t.merged_into_topic_id IS NULL THEN 0
-          WHEN t.slug = slug_input_data.input_value THEN 1
-          ELSE 2
-        END,
-        t.id
+      ORDER BY candidate.input_order, candidate.priority, candidate.source_id
     ),
     combined_ids AS (
       SELECT id, input_order FROM id_lookups

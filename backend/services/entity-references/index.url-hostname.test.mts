@@ -3,9 +3,21 @@ import { insertTestUrlHostname } from '@voucha/test-helpers'
 import { upsertTestHostnameId } from '@voucha/test-helpers/entities/email-domain-hostname'
 import { insertTestUrl } from '@voucha/test-helpers/entities/urls'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
-import { getUrlsByReferenceBatch } from '@services/urls/resolve-references'
-import { getUrlHostnamesByReferenceBatch } from '@services/urls-hostnames/resolve-references'
 import { canonicalEntityIdsByType, requireEntityIds } from './index.mts'
+
+async function resolveUrls(references: string[]) {
+  const ids = await canonicalEntityIdsByType(
+    references.map(reference => ({ entityType: 'url', reference })),
+  )
+  return ids.map(id => (id ? { id } : null))
+}
+
+async function resolveHostnames(references: string[]) {
+  const ids = await canonicalEntityIdsByType(
+    references.map(reference => ({ entityType: 'url_hostname', reference })),
+  )
+  return ids.map(id => (id ? { id } : null))
+}
 
 describe('urls and hostnames', () => {
   async function insertUrl() {
@@ -29,10 +41,16 @@ describe('urls and hostnames', () => {
       ])
     })
     expect(result).toEqual([first.id, first.hostnameId, second.id, second.hostnameId])
-    expect(queries.filter(query => query.text.includes('getUrlsByReferenceBatch'))).toHaveLength(1)
-    expect(
-      queries.filter(query => query.text.includes('getUrlHostnamesByReferenceBatch')),
-    ).toHaveLength(1)
+    // One URL statement. The URL type and the hostname type each read hostnames, and concurrent
+    // reads may share one statement, so there are one or two and never one per reference.
+    expect(queries.filter(query => query.text.includes('getCanonicalUrlsByAnyBatch'))).toHaveLength(
+      1,
+    )
+    const hostnameStatements = queries.filter(query =>
+      query.text.includes('getUrlHostnamesByAnyBatch'),
+    )
+    expect(hostnameStatements.length).toBeGreaterThanOrEqual(1)
+    expect(hostnameStatements.length).toBeLessThanOrEqual(2)
   })
 
   it('passes a url or hostname id through with no query', async () => {
@@ -44,7 +62,7 @@ describe('urls and hostnames', () => {
       ])
     })
     expect(result.every(id => id !== null)).toBe(true)
-    expect(queries.filter(query => query.text.includes('ReferenceBatch'))).toHaveLength(0)
+    expect(queries).toHaveLength(0)
   })
 
   it('answers 404 for a well-formed unknown value and 422 for a malformed one', async () => {
@@ -70,22 +88,17 @@ describe('urls and hostnames', () => {
     const known = await insertUrl()
     const unknownId = crypto.randomUUID()
 
-    expect(await getUrlsByReferenceBatch([known.id, 'not a url', known.url, unknownId])).toEqual([
+    expect(await resolveUrls([known.id, 'not a url', known.url, unknownId])).toEqual([
       { id: known.id },
       null,
       { id: known.id },
-      null,
+      { id: unknownId },
     ])
     expect(
-      await getUrlHostnamesByReferenceBatch([
-        known.hostnameId,
-        'not a hostname!',
-        known.hostname,
-        unknownId,
-      ]),
-    ).toEqual([{ id: known.hostnameId }, null, { id: known.hostnameId }, null])
-    expect(await getUrlsByReferenceBatch(['not a url'])).toEqual([null])
-    expect(await getUrlHostnamesByReferenceBatch(['not a hostname!'])).toEqual([null])
+      await resolveHostnames([known.hostnameId, 'not a hostname!', known.hostname, unknownId]),
+    ).toEqual([{ id: known.hostnameId }, null, { id: known.hostnameId }, { id: unknownId }])
+    expect(await resolveUrls(['not a url'])).toEqual([null])
+    expect(await resolveHostnames(['not a hostname!'])).toEqual([null])
   })
 
   it('prefers the stored http row for an http reference and falls back to https', async () => {
@@ -100,7 +113,7 @@ describe('urls and hostnames', () => {
     })
 
     expect(
-      await getUrlsByReferenceBatch([
+      await resolveUrls([
         httpUrl,
         httpsOnly.url.replace('https://', 'http://'),
         both.url.replace('https://', 'http://'),
@@ -113,34 +126,25 @@ describe('urls and hostnames', () => {
     const privateHostname = `private-${crypto.randomUUID().slice(0, 8)}.example.test`
     const privateId = await upsertTestHostnameId(privateHostname, {}, 'private_email')
 
-    expect(await getUrlHostnamesByReferenceBatch([privateHostname, privateId])).toEqual([
-      null,
-      { id: privateId },
-    ])
+    expect(await resolveHostnames([privateHostname, privateId])).toEqual([null, { id: privateId }])
     await expect(
       requireEntityIds([{ entityType: 'url_hostname', reference: privateHostname }]),
     ).rejects.toMatchObject({ status: 404 })
   })
 
-  it('resolves an internationalized hostname and rejects ill-formed labels', async () => {
+  it('resolves an internationalized hostname, rejects ill-formed labels and names no IPv6 literal', async () => {
     const label = crypto.randomUUID().slice(0, 8)
     const unicodeHostname = `bücher-${label}.example.test`
     const hostnameId = await upsertTestHostnameId(unicodeHostname)
 
-    expect(await getUrlHostnamesByReferenceBatch([unicodeHostname.toUpperCase()])).toEqual([
+    expect(await resolveHostnames([unicodeHostname.toUpperCase()])).toEqual([{ id: hostnameId }])
+    expect(await resolveHostnames([new URL(`https://${unicodeHostname}`).hostname])).toEqual([
       { id: hostnameId },
     ])
-    expect(
-      await getUrlHostnamesByReferenceBatch([new URL(`https://${unicodeHostname}`).hostname]),
-    ).toEqual([{ id: hostnameId }])
     const trailingDotId = await upsertTestHostnameId(`dot-${label}.example.test`)
-    expect(await getUrlHostnamesByReferenceBatch([`dot-${label}.example.test.`])).toEqual([
-      { id: trailingDotId },
-    ])
-    const ipv6Id = await upsertTestHostnameId('[2606:4700:4700::1111]')
-    expect(await getUrlHostnamesByReferenceBatch(['[2606:4700:4700::1111]'])).toEqual([
-      { id: ipv6Id },
-    ])
+    expect(await resolveHostnames([`dot-${label}.example.test.`])).toEqual([{ id: trailingDotId }])
+    // An IPv6 literal is never a public hostname, so a name finds nothing for it.
+    expect(await resolveHostnames(['[2606:4700:4700::1111]'])).toEqual([null])
     for (const reference of ['example..test', '-bad.example.test', 'bad-.example.test']) {
       await expect(
         requireEntityIds([{ entityType: 'url_hostname', reference }]),
@@ -154,7 +158,7 @@ describe('urls and hostnames', () => {
     const url = `https://${hostname}/page`
     const id = await insertTestUrl({ url, hostnameId })
 
-    expect(await getUrlsByReferenceBatch([url, id])).toEqual([null, { id }])
+    expect(await resolveUrls([url, id])).toEqual([null, { id }])
   })
 
   it('answers 404, not 422, for a well-formed private IPv6 literal that names no row', async () => {
@@ -174,11 +178,7 @@ describe('urls and hostnames', () => {
     const url = `https://${child}/page`
     const urlId = await insertTestUrl({ url, hostnameId: childId })
 
-    expect(await getUrlHostnamesByReferenceBatch([parent, child, childId])).toEqual([
-      null,
-      null,
-      { id: childId },
-    ])
-    expect(await getUrlsByReferenceBatch([url, urlId])).toEqual([null, { id: urlId }])
+    expect(await resolveHostnames([parent, child, childId])).toEqual([null, null, { id: childId }])
+    expect(await resolveUrls([url, urlId])).toEqual([null, { id: urlId }])
   })
 })

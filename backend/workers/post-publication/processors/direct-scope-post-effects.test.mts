@@ -24,7 +24,6 @@ import {
   VOTE_AGGREGATION_REFRESH_POST_METRICS_JOB,
   VOTE_AGGREGATION_TOPIC_RATING_STATS_JOB,
 } from '@queues/background/enqueues/vote-aggregation-jobs'
-import { caches } from '@services/entity-cache/caches'
 import { suspendUser } from '../../../services/users/suspension.mts'
 import { updateCommunity } from '../../../services/communities/update.mts'
 import { postPublicationWorkConfig } from '@services/post-publication/work-limits'
@@ -45,7 +44,6 @@ describe('bounded live publication scope effects', () => {
       postType: 'story',
     })
     await insertTestPostStory(postId, story.id, author.id)
-    await caches.posts_lookup.set(slug, postId)
     const job: PostPublicationEffectsJobData = {
       changeId: randomUUID(),
       postId: null,
@@ -63,7 +61,6 @@ describe('bounded live publication scope effects', () => {
       name: NOTIFICATIONS_RECONCILE_POST_JOB.name,
       data: { postId, changeId: job.changeId },
     })
-    expect(await caches.posts_lookup.get(slug)).toBeNull()
   })
   it.each(['author', 'community'] as const)(
     'discovers every %s post beyond the page cap after the real producer commits',
@@ -90,7 +87,6 @@ describe('bounded live publication scope effects', () => {
           }),
         ),
       )
-      await Promise.all(posts.map((id, index) => caches.posts_lookup.set(slugs[index]!, id)))
       await insertTestPostDataTopics(posts[2]!, [topic.id])
       const jobs = await captureAddedPublicationEffectsForScope(
         kind === 'author' ? author.id : community.id,
@@ -120,11 +116,6 @@ describe('bounded live publication scope effects', () => {
         name: VOTE_AGGREGATION_TOPIC_RATING_STATS_JOB.name,
         data: { topicId: topic.id },
       })
-      expect(await Promise.all(slugs.map(slug => caches.posts_lookup.get(slug)))).toEqual([
-        null,
-        null,
-        null,
-      ])
     },
   )
 
@@ -202,7 +193,6 @@ describe('bounded live publication scope effects', () => {
       { type: 'author' as const, id: author.id },
       { type: 'topic_alias' as const, id: aliasId },
     ]) {
-      await Promise.all(ids.map((id, index) => caches.posts_lookup.set(slugs[index]!, id)))
       const job: PostPublicationEffectsJobData = {
         changeId: randomUUID(),
         postId: null,
@@ -225,11 +215,6 @@ describe('bounded live publication scope effects', () => {
       expect(notifications).not.toContainEqual({ postId: root, changeId: job.changeId })
       for (const postId of inactive)
         expect(notifications).not.toContainEqual({ postId, changeId: job.changeId })
-      expect(await Promise.all(slugs.map(slug => caches.posts_lookup.get(slug)))).toEqual([
-        null,
-        null,
-        null,
-      ])
     }
   })
 })

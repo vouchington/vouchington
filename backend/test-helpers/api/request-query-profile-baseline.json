@@ -330,17 +330,29 @@
     "routes": [
       "PATCH /api/v1/topics/:idOrSlug",
       "POST /api/v1/fediverse/instances",
-      "POST /api/v1/my/import/topics",
       "PUT /api/v1/bookmarks/:entityType/:entityId/:predicate"
     ]
   },
   {
     "annotation": "getTopicsByAnyBatch",
     "maxCount": null,
-    "reason": "Post creation rechecks active topics on the primary execution transaction after the replica preamble read, so an archive or merge that committed during CAPTCHA or admission is rejected",
+    "reason": "Post creation rechecks active topics on the primary execution transaction after the replica preamble read, so an archive or merge that committed during CAPTCHA or admission is rejected. Topic import rechecks for an existing topic inside the admission transaction, after its cached slug and name lookup, so a topic created concurrently is caught",
     "permanent": true,
     "code": "backend/services/posts/create/validation-categories.mts:50",
-    "routes": ["GET /rss/news", "POST /api/v1/communities/:idOrSlug/posts", "POST /api/v1/posts"]
+    "routes": [
+      "GET /rss/news",
+      "POST /api/v1/communities/:idOrSlug/posts",
+      "POST /api/v1/my/import/topics",
+      "POST /api/v1/posts"
+    ]
+  },
+  {
+    "annotation": "getPublicUsersByAnyBatch",
+    "maxCount": null,
+    "reason": "Following a user named by username reads the user through the public user cache, then casts the incidental vouch with a primary read (readOnly: false) after the follow write, so the vouch checks the target as the write left it",
+    "permanent": true,
+    "code": "backend/services/bookmarks/follow-user-vouches.mts:28",
+    "routes": ["PUT /api/v1/bookmarks/:entityType/:entityId/:predicate"]
   },
   {
     "annotation": "getUrlById",

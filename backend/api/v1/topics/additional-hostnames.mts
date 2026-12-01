@@ -15,7 +15,7 @@ import {
   validateRequestContract,
 } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import {
   createPaginationParser,
   decodeScopedUuidCursor,

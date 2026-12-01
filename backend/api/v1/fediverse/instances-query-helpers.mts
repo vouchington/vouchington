@@ -5,7 +5,7 @@ import {
   queryInteger,
   queryString,
 } from '@vouchington/pagination'
-import { prepareQueryForValidation } from '@services/search-params/prepare-query'
+import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import type { FediverseIntegrationStatus } from '@services/fediverse-instances/integration-status'
 import { parseBooleanish } from '@ts-shared/utils/query'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'

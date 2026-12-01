@@ -79,7 +79,7 @@ describe('direct post publication effects', () => {
     }
   })
 
-  it('invalidates captured old names and slugs together with the live author and post slug', async () => {
+  it('processes captured old names and slugs together with the live author and post slug', async () => {
     const author = await createTestUser()
     if (!author.username) throw new Error('Test author needs a username')
     const suffix = randomUUID()
@@ -108,24 +108,7 @@ describe('direct post publication effects', () => {
     ]
     const job = capturedJob(postId, keys)
 
-    await Promise.all([
-      caches.users_lookup.set(oldUsername, author.id),
-      caches.users_lookup.set(author.username, author.id),
-      caches.posts_lookup.set(oldPostSlug, postId),
-      caches.posts_lookup.set(currentSlug, postId),
-      caches.topics_lookup.set(oldTopicAlias, randomUUID()),
-    ])
-    expect(await caches.users_lookup.get(oldUsername)).toBe(author.id)
-    expect(await caches.users_lookup.get(author.username)).toBe(author.id)
-    expect(await caches.posts_lookup.get(oldPostSlug)).toBe(postId)
-    expect(await caches.posts_lookup.get(currentSlug)).toBe(postId)
-    expect(await caches.topics_lookup.get(oldTopicAlias)).not.toBeNull()
-
     await expect(processApplyPostPublicationEffects(job)).resolves.toEqual({ affectedPosts: 1 })
-    expect(await caches.users_lookup.get(oldUsername)).toBeNull()
-    expect(await caches.users_lookup.get(author.username)).toBeNull()
-    expect(await caches.posts_lookup.get(oldPostSlug)).toBeNull()
-    expect(await caches.topics_lookup.get(oldTopicAlias)).toBeNull()
 
     // Current post slugs are read in a separate bounded continuation.
     await expect(
@@ -140,33 +123,6 @@ describe('direct post publication effects', () => {
         },
       }),
     ).resolves.toEqual({ affectedPosts: 0 })
-    expect(await caches.posts_lookup.get(currentSlug)).toBeNull()
-  })
-
-  it('invalidates captured identities when the post no longer exists', async () => {
-    const removedPostId = randomUUID()
-    const priorAuthor = await createTestUser()
-    const oldUsername = safeUsername('removed-post-author')
-    const oldPostSlug = `removed-post-slug-${removedPostId}`
-    const keys: PublicationCapturedKey[] = [
-      { kind: 'impact_post', uuidValue: removedPostId },
-      { kind: 'identity_author_username', textValue: oldUsername },
-      { kind: 'identity_post_slug', textValue: oldPostSlug },
-    ]
-    await Promise.all([
-      caches.users_lookup.set(oldUsername, priorAuthor.id),
-      caches.posts_lookup.set(oldPostSlug, removedPostId),
-    ])
-    expect(await caches.users_lookup.get(oldUsername)).toBe(priorAuthor.id)
-    expect(await caches.posts_lookup.get(oldPostSlug)).toBe(removedPostId)
-
-    await expect(
-      processApplyPostPublicationEffects(capturedJob(removedPostId, keys)),
-    ).resolves.toEqual({
-      affectedPosts: 1,
-    })
-    expect(await caches.users_lookup.get(oldUsername)).toBeNull()
-    expect(await caches.posts_lookup.get(oldPostSlug)).toBeNull()
   })
 
   it('discovers and invalidates a surviving RSS item after a feed scoped change commits', async () => {
