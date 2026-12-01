@@ -56,7 +56,7 @@ describe('contribution capacity window filtering', () => {
 
   it.each([
     { limit: -1, expected: { allowed: true } },
-    { limit: 0, expected: { allowed: false, reason: 'type_limit', retryAfterSeconds: 1 } },
+    { limit: 0, expected: { allowed: false, reason: 'type_limit' } },
   ])('preserves empty-window capacity for limit $limit', async ({ limit, expected }) => {
     const actor = await createTestUser()
     await expect(
@@ -65,17 +65,5 @@ describe('contribution capacity window filtering', () => {
         type: { short: { limit, windowSeconds: 3_600 }, daily: unlimited },
       }),
     ).resolves.toEqual(expected)
-  })
-
-  it('gives no retry time when every exhausted window blocks outright', async () => {
-    const user = await createTestUser()
-    const blocked = { limit: 0, windowSeconds: 3_600 }
-
-    const status = await getContributionAdmissionCapacityStatus(user.id, 'discussion', {
-      global: { short: blocked, daily: blocked },
-      type: { short: blocked, daily: blocked },
-    })
-    expect(status).toMatchObject({ allowed: false })
-    expect(status).not.toHaveProperty('retryAfterSeconds')
   })
 })
