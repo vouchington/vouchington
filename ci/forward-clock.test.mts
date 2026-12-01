@@ -1,6 +1,10 @@
+import { mkdirSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
-import { failedTestNames, trackingIssueBody } from './forward-clock-report.mts'
+import { failedTestNames, missingReports, trackingIssueBody } from './forward-clock-report.mts'
 import { forwardClockMatrix, projectArgsForJob } from './forward-clock.mts'
 
 describe('forwardClockMatrix', () => {
@@ -57,5 +61,15 @@ describe('trackingIssueBody', () => {
     expect(body).toContain('### forward-clock-web-api-60')
     expect(body).toContain('- `a.test.mts > fails`')
     expect(body).toContain('Run: https://github.com/example/runs/1')
+  })
+})
+
+describe('missingReports', () => {
+  it('lists matrix entries that have no report directory', () => {
+    const root = mkdtempSync(join(tmpdir(), 'forward-clock-'))
+    mkdirSync(join(root, 'forward-clock-junit-web-api-60d-shard-1-of-1'))
+    expect(
+      missingReports(root, ['web-api-60d-shard-1-of-1', 'backend-unit-60d-shard-1-of-2']),
+    ).toEqual([{ label: 'forward-clock-junit-backend-unit-60d-shard-1-of-2', tests: [] }])
   })
 })

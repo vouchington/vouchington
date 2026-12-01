@@ -75,6 +75,17 @@ export function collectFailures(root: string): RunFailures[] {
   return failures
 }
 
+/** Matrix entries whose report directory is absent: the shard died early or its artifact was not listed. */
+export function missingReports(root: string, expected: readonly string[]): RunFailures[] {
+  const present = existsSync(root) ? new Set(readdirSync(root)) : new Set<string>()
+  const missing: RunFailures[] = []
+  for (const name of expected) {
+    const label = `forward-clock-junit-${name}`
+    if (!present.has(label)) missing.push({ label, tests: [] })
+  }
+  return missing
+}
+
 async function gh(args: string[]): Promise<string> {
   const { stdout } = await execFile('gh', args, { env: ghSpawnEnv(), maxBuffer: 16 * 1024 * 1024 })
   return stdout
@@ -106,13 +117,16 @@ export async function reportForwardClock({
   reportsRoot,
   jobFailed,
   runUrl,
+  expectedReports = [],
 }: {
   repository: string
   reportsRoot: string
   jobFailed: boolean
   runUrl: string
+  expectedReports?: readonly string[]
 }): Promise<void> {
   const failures = collectFailures(reportsRoot)
+  if (jobFailed) failures.push(...missingReports(reportsRoot, expectedReports))
   const existing = await openTrackingIssue(repository)
   const issues = `repos/${repository}/issues`
   if (failures.length === 0 && !jobFailed) {
@@ -172,5 +186,8 @@ if (import.meta.main) {
     reportsRoot,
     jobFailed: process.env['SUITES_RESULT'] !== 'success',
     runUrl,
+    expectedReports: (
+      JSON.parse(process.env['MATRIX'] ?? '{"include":[]}') as { include: { name: string }[] }
+    ).include.map(entry => entry.name),
   })
 }

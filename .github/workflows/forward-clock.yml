@@ -175,4 +175,5 @@ jobs:
           REPORTS_ROOT: ${{ runner.temp }}/forward-clock-reports
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SUITES_RESULT: ${{ needs.suites.result }}
+          MATRIX: ${{ needs.prep.outputs.matrix }}
         run: node ci/forward-clock-report.mts
