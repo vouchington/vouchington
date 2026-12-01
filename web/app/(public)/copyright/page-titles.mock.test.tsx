@@ -10,6 +10,7 @@ vi.mock(import('@/lib/api/server/copyright-notices'), () => ({
   getCopyrightParticipantNoticeServer: vi.fn<VitestLooseMock>(),
 }))
 
+import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import {
   getCopyrightNotices,
   getCopyrightParticipantNoticeServer,
@@ -29,6 +30,7 @@ const mockParticipant = vi.mocked(getCopyrightParticipantNoticeServer)
 describe('copyright page titles and empty state', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(requireCurrentUser).mockResolvedValue({} as never)
   })
 
   it('gives every other copyright page its own title', () => {
@@ -74,5 +76,24 @@ describe('copyright page titles and empty state', () => {
     })
     render(await CopyrightNoticesPage({ searchParams: Promise.resolve({}) }))
     expect(screen.getByText('No accepted copyright notices')).toBeInTheDocument()
+  })
+
+  it('keeps load more instead of the empty state when an empty page has a next page', async () => {
+    vi.mocked(getCopyrightNotices).mockResolvedValue({
+      copyright_notices: [],
+      page_info: { has_next_page: true, start_cursor: null, end_cursor: 'cursor-1' },
+    })
+    render(await CopyrightNoticesPage({ searchParams: Promise.resolve({}) }))
+    expect(screen.queryByText('No accepted copyright notices')).not.toBeInTheDocument()
+    expect(screen.getByText('Load more accepted copyright notices')).toBeInTheDocument()
+  })
+
+  it('redirects a signed-out viewer before fetching the notice for a title', async () => {
+    const params = { params: Promise.resolve({ id: 'notice-1' }) }
+    vi.mocked(requireCurrentUser).mockRejectedValue(new Error('NEXT_REDIRECT'))
+    await expect(generateAppealMetadata(params)).rejects.toThrow('NEXT_REDIRECT')
+    await expect(generateResponseCounterNoticeMetadata(params)).rejects.toThrow('NEXT_REDIRECT')
+    await expect(generateComplaintMetadata(params)).rejects.toThrow('NEXT_REDIRECT')
+    expect(mockParticipant).not.toHaveBeenCalled()
   })
 })

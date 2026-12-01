@@ -28,7 +28,7 @@ export default async function CopyrightNoticesPage({
         Case records show a claimant&apos;s current public profile. They exclude private legal
         identity, correspondence, evidence, and agent analysis.
       </p>
-      {notices.copyright_notices.length === 0 && (
+      {notices.copyright_notices.length === 0 && !notices.page_info.has_next_page && (
         <EmptyState
           title='No accepted copyright notices'
           description='Accepted notices appear here once the review is finished.'

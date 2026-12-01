@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
-import { requireCurrentUser } from '@/lib/auth/require-current-user'
-import { getCopyrightParticipantNoticeServer } from '@/lib/api/server/copyright-notices'
+import { getPosterResponseNotice } from '@/lib/copyright/participant-notice-access'
 import { CopyrightCounterNoticeForm } from '@/components/copyright/copyright-response-forms'
 import { notFound } from 'next/navigation'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
@@ -14,14 +13,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
-  const notice = await getCopyrightParticipantNoticeServer(id)
-  if (
-    !notice ||
-    notice.jurisdiction !== 'us_dmca' ||
-    notice.viewer_role !== 'poster' ||
-    notice.respondable_target_ids.length === 0
-  )
-    return {}
+  if (!(await getPosterResponseNotice(id))) return {}
   return createNoIndexMetadata('Counter-notice')
 }
 export default async function CopyrightCounterNoticePage({
@@ -29,16 +21,9 @@ export default async function CopyrightCounterNoticePage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireCurrentUser()
   const { id } = await params
-  const notice = await getCopyrightParticipantNoticeServer(id)
-  if (
-    !notice ||
-    notice.jurisdiction !== 'us_dmca' ||
-    notice.viewer_role !== 'poster' ||
-    notice.respondable_target_ids.length === 0
-  )
-    notFound()
+  const notice = await getPosterResponseNotice(id)
+  if (!notice) notFound()
   return (
     <div className='max-w-2xl space-y-4'>
       <AdminPageHeader title='Counter-notice' />
