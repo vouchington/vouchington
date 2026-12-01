@@ -11,8 +11,8 @@ import {
   getCopyrightDeliveryRecipient,
   markCopyrightDeliveryIntentFailed,
   markCopyrightDeliveryIntentSent,
-  recordCopyrightDeliveryRecipient,
 } from './delivery-intents.mts'
+import { recordCopyrightDeliveryRecipient } from './delivery-intent-batch.mts'
 import { getCopyrightEmailCorrespondence } from './correspondence.mts'
 import { decryptCopyrightEmailIntakeResponseBody } from './email-intake-reply.mts'
 

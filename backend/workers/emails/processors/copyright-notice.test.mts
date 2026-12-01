@@ -16,7 +16,7 @@ import { rejectCopyrightEmailIntake } from '@services/copyright-notices/email-re
 import { processSendCopyrightNoticeEmail } from './copyright-notice.mts'
 import { readTestCopyrightResponseFailure } from '@voucha/test-helpers/copyright-lease-fencing'
 import { readTestCopyrightDeliveryAttempts } from '@voucha/test-helpers/copyright-attempt-history'
-import { commitCopyrightEmailReceiptErasureMarker } from '@voucha/test-helpers/copyright-email-retention-state'
+import { makeTestCopyrightDeliverySourceUnavailable } from '@voucha/test-helpers/data-stores/psql/copyright-email-intake-reply-replays'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { readCopyrightEmailIntakeResponses } from '@voucha/test-helpers/data-stores/psql/copyright-email-intakes'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
@@ -219,10 +219,11 @@ describe('processSendCopyrightNoticeEmail', () => {
     } as never)
     const { intentId, intakeId } = await createEmailIntakeResponse()
     // The recipient write follows the claim. Await erasure before the worker reaches dispatch.
+    // Not the production erasure helper: production cannot erase an intake while a delivery is claimed; this covers the SES-time source recheck.
     const restore = afterPostgresTransactionQueryForTest(
       '/* insertCopyrightDeliveryRecipients */',
       values => values.some(value => Array.isArray(value) && value.includes(intentId)),
-      () => commitCopyrightEmailReceiptErasureMarker(intakeId),
+      () => makeTestCopyrightDeliverySourceUnavailable(intakeId, 'erased receipt'),
     )
     try {
       await expect(processSendCopyrightNoticeEmail({ intentId })).resolves.toBe(false)

@@ -3,6 +3,7 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { CopyrightEmailCorrespondenceKind } from './email-correspondence-guards.mts'
 import { retainReviewedCopyrightEmailRecommendation } from './email-reviewed-recommendations.mts'
+import { closeCopyrightStaffEmailQueueReviewSql } from './staff-email-queue-writes.mts'
 
 type CopyrightEmailCorrespondenceReviewInput = {
   intakeId: string
@@ -47,7 +48,9 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
     )
   `),
     () =>
-      transaction(sql`/* admitCopyrightEmailCorrespondence:currentDecision */
+      transaction(
+        sql`/* admitCopyrightEmailCorrespondence:currentDecision */
+    WITH changed_intakes AS (
     UPDATE copyright_notice_email_intake_notice_links SET
       correspondence_action = 'admitted', correspondence_kind = ${input.kind},
       correspondence_submission_id = ${submissionId},
@@ -56,7 +59,10 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
       correspondence_reviewed_by_id = ${input.currentUser.id},
       correspondence_rationale_ciphertext = ${rationaleCiphertext},
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}`),
+    WHERE copyright_notice_email_intake_id = ${input.intakeId}
+    RETURNING copyright_notice_email_intake_id AS id
+    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+      ),
   ])
 }
 
@@ -90,13 +96,18 @@ export async function recordRejectedCopyrightCorrespondenceReview(
       ${manualFallbackCiphertext})
   `),
     () =>
-      transaction(sql`/* rejectCopyrightEmailCorrespondence:currentDecision */
+      transaction(
+        sql`/* rejectCopyrightEmailCorrespondence:currentDecision */
+    WITH changed_intakes AS (
     UPDATE copyright_notice_email_intake_notice_links SET
       correspondence_action = 'rejected', correspondence_kind = ${input.kind},
       correspondence_reviewed_at = CURRENT_TIMESTAMP,
       correspondence_reviewed_by_id = ${input.currentUser.id},
       correspondence_rationale_ciphertext = ${rationaleCiphertext},
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}`),
+    WHERE copyright_notice_email_intake_id = ${input.intakeId}
+    RETURNING copyright_notice_email_intake_id AS id
+    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+      ),
   ])
 }

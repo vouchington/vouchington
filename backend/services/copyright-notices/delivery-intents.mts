@@ -3,12 +3,10 @@ import { beginTransaction, createAsyncGeneratorFromCursor, write } from '@data-s
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import assert from 'http-assert'
-import {
-  createCopyrightDeliveryIntents,
-  insertCopyrightDeliveryRecipients,
-} from './delivery-intent-batch.mts'
+import { createCopyrightDeliveryIntents } from './delivery-intent-batch.mts'
 import sql from 'sql-template-strings'
 import { COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE } from './delivery-live-source.mts'
+import { projectCopyrightStaffEmailQueueDeliverySql } from './staff-email-queue-writes.mts'
 import type {
   CopyrightDeliveryIntentInput,
   CopyrightDeliveryIntentRecord,
@@ -41,31 +39,35 @@ export async function claimCopyrightDeliveryIntent(
 ): Promise<ClaimedCopyrightDeliveryIntent | null> {
   const leaseMinutes = getCopyrightNoticesWorkLimit('delivery_lease_minutes')
   const { rows } = await write<ClaimedCopyrightDeliveryIntent>(
-    `/* claimCopyrightDeliveryIntent */
-    WITH exhausted AS (
+    sql`/* claimCopyrightDeliveryIntent */
+    WITH changed_deliveries AS (
       UPDATE copyright_notice_delivery_work_items
       SET leased_at = NULL, failed_at = CURRENT_TIMESTAMP, available_at = clock_timestamp()
-      WHERE id = $1
+      WHERE id = ${intentId}
         AND state = 'claimed'
         AND lease_expires_at <= clock_timestamp()
         AND attempt_count >= 5
-        AND ${COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE}
-    )
+        AND `
+      .append(COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE)
+      .append(projectCopyrightStaffEmailQueueDeliverySql())
+      .append(
+        sql`
     UPDATE copyright_notice_delivery_work_items
     SET lease_token = uuidv7(), leased_at = clock_timestamp(),
-      lease_expires_at = clock_timestamp() + $2 * INTERVAL '1 minute',
+      lease_expires_at = clock_timestamp() + ${leaseMinutes} * INTERVAL '1 minute',
       delivery_attempted_at = CURRENT_TIMESTAMP, available_at = clock_timestamp(),
       attempt_count = attempt_count + 1, failure_ciphertext = NULL
-    WHERE id = $1
+    WHERE id = ${intentId}
       AND attempt_count < 5
       AND ((state = 'pending' AND available_at <= CURRENT_TIMESTAMP)
         OR (state = 'claimed' AND lease_expires_at <= clock_timestamp()))
-      AND ${COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE}
+      AND `,
+      )
+      .append(COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE).append(sql`
     RETURNING id, lease_token, copyright_notice_id, copyright_notice_email_intake_receipt_id,
       copyright_notice_submission_id, copyright_notice_correspondence_message_id, recipient_user_id,
       recipient_role, delivery_kind, target_path, channel, state, amazon_ses_message_id, attempt_count, body_ciphertext
-    `,
-    [intentId, leaseMinutes],
+  `),
   )
   return rows[0] ?? null
 }
@@ -118,7 +120,9 @@ export async function markCopyrightDeliveryIntentFailed(input: {
   error: string
 }): Promise<boolean> {
   const boundedError = input.error.slice(0, 10_000)
-  const { rows } = await write(sql`/* markCopyrightDeliveryIntentFailed */
+  const { rows } = await write(
+    sql`/* markCopyrightDeliveryIntentFailed */
+    WITH changed_deliveries AS (
     UPDATE copyright_notice_delivery_work_items
     SET
       leased_at = NULL,
@@ -127,8 +131,10 @@ export async function markCopyrightDeliveryIntentFailed(input: {
         ELSE clock_timestamp() + make_interval(mins => (2 ^ (attempt_count - 1))::integer) END,
       failure_ciphertext = ${encryptSecret(boundedError, `copyright-delivery:${input.intentId}`)}
     WHERE id = ${input.intentId} AND state = 'claimed' AND lease_token = ${input.leaseToken} AND lease_expires_at > clock_timestamp()
-    RETURNING id
-  `)
+  `.append(projectCopyrightStaffEmailQueueDeliverySql()).append(sql`
+    SELECT id FROM changed_deliveries
+  `),
+  )
   return rows.length === 1
 }
 
@@ -157,21 +163,17 @@ export async function markCopyrightDeliveryIntentBouncedBySesMessageId(input: {
     if (bouncedRecipients.has(normalizeEmailAddress(recipient))) intentIds.push(row.intent_id)
   }
   if (intentIds.length === 0) return 0
-  const { rowCount } = await write(sql`/* markCopyrightDeliveryIntentBouncedBySesMessageId:update */
+  const { rowCount } = await write(
+    sql`/* markCopyrightDeliveryIntentBouncedBySesMessageId:update */
+    WITH changed_deliveries AS (
     UPDATE copyright_notice_delivery_work_items
     SET bounced_at = CURRENT_TIMESTAMP
     WHERE id = ANY(${intentIds}::uuid[]) AND state = 'sent'
-  `)
+  `.append(projectCopyrightStaffEmailQueueDeliverySql()).append(sql`
+    SELECT id FROM changed_deliveries
+  `),
+  )
   return rowCount ?? 0
-}
-
-export async function insertCopyrightDeliveryRecipient(
-  recipientEmail: string | undefined,
-  intentId: string,
-  transaction: TransactionQuery,
-): Promise<void> {
-  if (!recipientEmail) return
-  await insertCopyrightDeliveryRecipients([{ recipientEmail, intentId }], transaction)
 }
 
 export async function getCopyrightDeliveryRecipient(
@@ -184,15 +186,6 @@ export async function getCopyrightDeliveryRecipient(
     WHERE copyright_notice_delivery_work_item_id = ${intentId}
   `)
   return rows[0] ?? null
-}
-
-export async function recordCopyrightDeliveryRecipient(input: {
-  intentId: string
-  recipientEmail: string
-}): Promise<void> {
-  await using transaction = await beginTransaction()
-  await insertCopyrightDeliveryRecipient(input.recipientEmail, input.intentId, transaction)
-  await transaction.commit()
 }
 
 function normalizeEmailAddress(email: string): string {

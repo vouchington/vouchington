@@ -5,6 +5,10 @@ import sql from 'sql-template-strings'
 import { maintainCopyrightEmailThreadLinkActivity } from '../services/copyright-notices/email-thread-link-activity.mts'
 import { readBoundedCopyrightEmailAncestorSourceIds } from '../services/copyright-notices/email-thread-ancestor-graph.mts'
 import { getCopyrightEmailThreadGraphMaxRows } from '../services/copyright-notices/config.mts'
+import { admitCopyrightEmailIntake } from '../services/copyright-notices/email-promotion-admission.mts'
+import { recordEmailPromotion } from '../services/copyright-notices/email-promotion-record.mts'
+import { readCopyrightEmailThreadGraph } from '../services/copyright-notices/email-thread-graph.mts'
+import type { PrivateUser } from '../services/users/types.mts'
 import {
   copyrightEmailIntakePurpose,
   type CopyrightEmailIntake,
@@ -14,8 +18,7 @@ import {
   encryptCopyrightEmailReplyHeaders,
 } from '../services/copyright-notices/email-thread-references.mts'
 import { createUnparsedCopyrightEmailIntake } from './copyright-email-intake-fixtures.mts'
-import { createCopyrightNoticeForManualAssociation } from './copyright-email-manual-association.mts'
-import { insertTestBareCopyrightTarget } from './copyright-bare-target.mts'
+import { copyrightEmailPromotionInput } from './services/copyright-notices/email-thread-cases.mts'
 
 /** Commit owned parse and reference facts before exercising a later writer. */
 export async function createCommittedCopyrightEmailIntake({
@@ -73,38 +76,21 @@ export async function createCommittedCopyrightEmailRoot(
   rootMessageId = `<${randomUUID()}@example.test>`,
 ) {
   const root = await createCommittedCopyrightEmailIntake({ messageId: rootMessageId })
-  const noticeId = await approveCommittedCopyrightEmailRoot(root, reviewedById)
-  return { rootMessageId, rootIntakeId: root.id, noticeId }
+  const { noticeId, submissionId } = await approveCommittedCopyrightEmailRoot(root, reviewedById)
+  return { rootMessageId, rootIntakeId: root.id, noticeId, submissionId }
 }
 
-/** Attach the committed approval prerequisite to an existing owned parse fixture. */
+// The production writers read only the reviewer's id.
+const reviewer = (id: string) => ({ id }) as PrivateUser
+
+/** Approve an owned parse fixture through the production admission, without assessment or enforcement. */
 export async function approveCommittedCopyrightEmailRoot(
   root: CopyrightEmailIntake,
   reviewedById: string,
 ) {
-  const noticeId = await createCopyrightNoticeForManualAssociation()
-  const rationale = encryptSecret(
-    'The root email is a complete statutory notice.',
-    copyrightEmailIntakePurpose(root.amazon_ses_message_id),
-  )
-  await using transaction = await beginTransaction()
-  await insertTestBareCopyrightTarget(noticeId, reviewedById, transaction)
-  await transaction(sql`/* seedCommittedCopyrightEmailRootDecision */
-    UPDATE copyright_notice_email_intake_receipts
-    SET review_decision = 'approved', reviewed_at = CURRENT_TIMESTAMP,
-      reviewed_by_id = ${reviewedById}, review_rationale_ciphertext = ${rationale}
-    WHERE id = ${root.id}`)
-  await transaction(sql`/* seedCommittedCopyrightEmailRootReview */
-    INSERT INTO copyright_notice_email_intake_reviews (
-      copyright_notice_email_intake_receipt_id, reviewed_at, reviewed_by_id,
-      decision, rationale_ciphertext, promoted_copyright_notice_id
-    ) VALUES (${root.id}, CURRENT_TIMESTAMP, ${reviewedById}, 'approved', ${rationale}, ${noticeId})`)
-  await transaction(sql`/* seedCommittedCopyrightEmailRootLinks */
-    INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
-    ) VALUES (${root.id}, ${noticeId}, 'initial', NULL)`)
-  await transaction.commit()
-  return noticeId
+  const input = await copyrightEmailPromotionInput(reviewer(reviewedById), root.id)
+  const { noticeId, submissionId } = await admitCopyrightEmailIntake(input)
+  return { noticeId, submissionId }
 }
 
 /** Attach an approved initial email intake to an existing notice without creating an assessment. */
@@ -113,25 +99,22 @@ export async function attachApprovedCopyrightEmailRootToNotice(
   reviewedById: string,
 ): Promise<{ intakeId: string }> {
   const root = await createCommittedCopyrightEmailIntake()
-  const rationale = encryptSecret(
-    'The root email is a complete statutory notice.',
-    copyrightEmailIntakePurpose(root.amazon_ses_message_id),
-  )
+  const input = await copyrightEmailPromotionInput(reviewer(reviewedById), root.id)
   await using transaction = await beginTransaction()
-  await transaction(sql`/* seedAttachedCopyrightEmailRootDecision */
-    UPDATE copyright_notice_email_intake_receipts
-    SET review_decision = 'approved', reviewed_at = CURRENT_TIMESTAMP,
-      reviewed_by_id = ${reviewedById}, review_rationale_ciphertext = ${rationale}
-    WHERE id = ${root.id}`)
-  await transaction(sql`/* seedAttachedCopyrightEmailRootReview */
-    INSERT INTO copyright_notice_email_intake_reviews (
-      copyright_notice_email_intake_receipt_id, reviewed_at, reviewed_by_id,
-      decision, rationale_ciphertext, promoted_copyright_notice_id
-    ) VALUES (${root.id}, CURRENT_TIMESTAMP, ${reviewedById}, 'approved', ${rationale}, ${noticeId})`)
-  await transaction(sql`/* seedAttachedCopyrightEmailRootLink */
-    INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
-    ) VALUES (${root.id}, ${noticeId}, 'initial', NULL)`)
+  const graph = await readCopyrightEmailThreadGraph(
+    transaction,
+    root.id,
+    await getCopyrightEmailThreadGraphMaxRows(),
+  )
+  await recordEmailPromotion(
+    transaction,
+    root,
+    noticeId,
+    input,
+    copyrightEmailIntakePurpose(root.amazon_ses_message_id),
+    graph,
+    false,
+  )
   await transaction.commit()
   return { intakeId: root.id }
 }

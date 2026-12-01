@@ -1,16 +1,15 @@
 import { beginTransaction } from '@data-stores/psql'
-import sql from 'sql-template-strings'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import { sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 import type { PrivateUser } from '@services/users/types'
 import { assertNotSuspended } from '@services/users'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import { copyrightEmailIntakeAwaitingReviewSql } from './read-models-staff-email-intakes-sql.mts'
-import { getCopyrightEmailThreadGraphMaxRows } from './config.mts'
+import { buildCopyrightStaffEmailIntakeQueueQuery } from './read-models-staff-email-intakes-sql.mts'
 import {
-  copyrightEmailAncestorNoticeConflictSql,
-  copyrightEmailDuplicateMessageIdSql,
-  copyrightEmailReplyReferenceSql,
+  getCopyrightEmailThreadGraphMaxRows,
+  getCopyrightStaffEmailQueueInspectedRowCap,
+} from './config.mts'
+import {
   copyrightEmailReviewPath,
   type CopyrightEmailReviewPath,
 } from './email-thread-review-path.mts'
@@ -44,52 +43,20 @@ export async function searchCopyrightStaffEmailIntakes(
 ): Promise<{
   intakes: Array<CopyrightStaffEmailIntakeQueueItem & { cursor_received_at: string }>
   hasNextPage: boolean
+  endCursor: { timestamp: string; id: string } | null
 }> {
   assertNotSuspended(currentUser)
   if (!currentUserCanReviewCopyrightNotices(currentUser)) {
-    return { intakes: [], hasNextPage: false }
+    return { intakes: [], hasNextPage: false, endCursor: null }
   }
-  if (options.intakeIds?.length === 0) return { intakes: [], hasNextPage: false }
+  if (options.intakeIds?.length === 0) return { intakes: [], hasNextPage: false, endCursor: null }
   const maxGraphRows = await getCopyrightEmailThreadGraphMaxRows()
-  const intakeIds = options.intakeIds ? [...options.intakeIds] : null
-  const query = sql`
-    SELECT intake.id, intake.received_at, COALESCE(parse.status::text, 'unparsed') AS parse_status,
-      intake.current_recommendation_identity_id AS recommendation_id,
-      link.link_kind, link.copyright_notice_id AS linked_notice_id,
-      reply.state AS reply_state, COALESCE(reply.bounced_at, reply.failed_at, reply.updated_at) AS reply_since,
-      to_char(
-        intake.received_at AT TIME ZONE 'UTC',
-        'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
-      ) AS cursor_received_at, `
-  query.append(copyrightEmailDuplicateMessageIdSql())
-  query.append(sql` AS has_duplicate_message_id, `)
-  query.append(copyrightEmailAncestorNoticeConflictSql(maxGraphRows))
-  query.append(sql` AS has_ancestor_notice_conflict, `)
-  query.append(copyrightEmailReplyReferenceSql())
-  query.append(sql` AS has_reply_reference
-    FROM copyright_notice_email_intakes intake
-    JOIN copyright_notice_email_intake_receipts receipt
-      ON receipt.id = intake.id AND receipt.erased_at IS NULL
-    LEFT JOIN copyright_notice_email_intake_parses parse
-      ON parse.copyright_notice_email_intake_id = intake.id
-    LEFT JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = intake.id
-    LEFT JOIN copyright_notice_delivery_work_items reply
-      ON reply.copyright_notice_email_intake_receipt_id = intake.id
-      AND reply.delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information') AND reply.state IN ('failed', 'bounced')
-    WHERE intake.raw_storage_object_id IS NOT NULL AND (`)
-  query.append(copyrightEmailIntakeAwaitingReviewSql())
-  query.append(sql` OR reply.id IS NOT NULL)`)
-  if (intakeIds) query.append(sql` AND intake.id = ANY(${intakeIds}::uuid[])`)
-  const afterParameterOffset = query.values.length
-  if (options.after) {
-    query.append(sql`
-      AND (intake.received_at, intake.id) > (${options.after.timestamp}::timestamptz, ${options.after.id})`)
-  }
-  query.append(sql`
-    ORDER BY intake.received_at, intake.id
-    LIMIT ${options.limit + 1}
-  `)
+  const inspectedRowCap = getCopyrightStaffEmailQueueInspectedRowCap()
+  const { query, afterParameterOffset } = buildCopyrightStaffEmailIntakeQueueQuery({
+    ...options,
+    maxGraphRows,
+    inspectedRowCap,
+  })
   const identity = Symbol('searchCopyrightStaffEmailIntakes')
   const scope = sharedDbIdsScope(options.intakeIds)
   // Diagnose the values of the actual query before allocating a transaction. The same query is
@@ -121,7 +88,7 @@ export async function searchCopyrightStaffEmailIntakes(
     has_duplicate_message_id: boolean
     has_ancestor_notice_conflict: boolean
     has_reply_reference: boolean
-  }>(sql`/* searchCopyrightStaffEmailIntakes */`.append(query))
+  }>(query)
   await transaction.commit()
   observeSharedDbScope('searchCopyrightStaffEmailIntakes', scope, {
     phase: 'completed',
@@ -129,8 +96,12 @@ export async function searchCopyrightStaffEmailIntakes(
     rowCount: rows.length,
     first: rows[0] ? { id: rows[0].id, timestamp: rows[0].cursor_received_at } : undefined,
   })
+  const page = rows.slice(0, options.limit)
+  // A configured cap at or below the page size can stop the walk before its lookahead.
+  const continuation =
+    rows.length > options.limit || rows.length === inspectedRowCap ? page.at(-1) : undefined
   return {
-    intakes: rows.slice(0, options.limit).map(row => ({
+    intakes: page.map(row => ({
       id: row.id,
       received_at: row.received_at,
       parse_status: row.parse_status,
@@ -141,6 +112,9 @@ export async function searchCopyrightStaffEmailIntakes(
       waiting_since: row.reply_since ?? row.received_at,
       cursor_received_at: row.cursor_received_at,
     })),
-    hasNextPage: rows.length > options.limit,
+    hasNextPage: continuation !== undefined,
+    endCursor: continuation
+      ? { timestamp: continuation.cursor_received_at, id: continuation.id }
+      : null,
   }
 }

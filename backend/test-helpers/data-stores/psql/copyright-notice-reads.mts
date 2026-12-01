@@ -1,4 +1,5 @@
 import { read, write } from '@data-stores/psql'
+import { projectCopyrightStaffEmailQueueDeliverySql } from '../../../services/copyright-notices/staff-email-queue-writes.mts'
 import {
   encodeScopedPreciseTimestampCursor,
   encodeScopedTierPreciseUuidCursor,
@@ -128,7 +129,9 @@ export async function countCopyrightActiveRestrictionsForNotice(noticeId: string
 }
 
 export async function failTestCopyrightDeliveryIntent(intentId: string): Promise<void> {
-  const { rowCount } = await write(sql`/* failTestCopyrightDeliveryIntent */
+  const { rowCount } = await write(
+    sql`/* failTestCopyrightDeliveryIntent */
+    WITH changed_deliveries AS (
     UPDATE copyright_notice_delivery_work_items
     SET leased_at = NULL,
       delivery_attempted_at = COALESCE(delivery_attempted_at, CURRENT_TIMESTAMP),
@@ -136,7 +139,10 @@ export async function failTestCopyrightDeliveryIntent(intentId: string): Promise
       attempt_count = GREATEST(attempt_count, 5)
     WHERE id = ${intentId} AND sent_at IS NULL AND bounced_at IS NULL
       AND state IN ('pending', 'claimed')
-  `)
+  `.append(projectCopyrightStaffEmailQueueDeliverySql()).append(sql`
+    SELECT id FROM changed_deliveries
+  `),
+  )
   if (!rowCount) throw new Error(`Copyright delivery intent ${intentId} could not be marked failed`)
 }
 

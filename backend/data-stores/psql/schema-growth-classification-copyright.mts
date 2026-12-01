@@ -5,6 +5,10 @@ export const COPYRIGHT_RETENTION_UNBOUNDED_TABLES = [
     'Retained SES replay identities survive private intake erasure and grow with inbound email; indexed message-id reads remain selective.',
   ],
   [
+    'copyright_notice_email_intake_queue_states',
+    'One row per live email intake, removed by intake retention. The partial receipt-order index supports the bounded staff queue.',
+  ],
+  [
     'copyright_email_receipt_preservation_holds',
     'At most one open hold belongs to each retained receipt and its rows are deleted when that receipt review retires; the receipt index bounds reads.',
   ],

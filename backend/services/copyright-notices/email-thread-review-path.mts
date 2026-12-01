@@ -69,25 +69,20 @@ export function copyrightEmailAncestorNoticeConflictSql(maxRows: number): SQLSta
     SELECT CASE WHEN (
       SELECT count(DISTINCT ancestor_id) + count(*) - 1 FROM bounded
     ) > ${maxRows} THEN false ELSE (
-      EXISTS (
-        SELECT 1
-        FROM bounded
-        JOIN copyright_notice_email_intake_notice_links retired_link
-          ON retired_link.copyright_notice_email_intake_id = bounded.ancestor_id
-        JOIN copyright_notice_thread_retention_activities retirement
-          ON retirement.copyright_notice_id = retired_link.copyright_notice_id
-        WHERE retirement.retired_before_intake_bound > bounded.ancestor_id
-      ) OR (
-        SELECT count(DISTINCT link.copyright_notice_id) > 1
-        FROM bounded
-        JOIN copyright_notice_email_intake_notice_links link
-          ON link.copyright_notice_email_intake_id = bounded.ancestor_id
-        WHERE NOT EXISTS (
+      -- Any retired ancestor already means conflict, so count notice IDs without a second link walk.
+      SELECT count(DISTINCT link.copyright_notice_id) > 1
+        OR COALESCE(bool_or(EXISTS (
           SELECT 1 FROM copyright_notice_thread_retention_activities retirement
           WHERE retirement.copyright_notice_id = link.copyright_notice_id
             AND retirement.retired_before_intake_bound > bounded.ancestor_id
-        )
-      )
+        )), false)
+      FROM bounded
+      JOIN LATERAL (
+        SELECT copyright_notice_id
+        FROM copyright_notice_email_intake_notice_links
+        WHERE copyright_notice_email_intake_id = bounded.ancestor_id
+        LIMIT 1
+      ) link ON true
     ) END
   )`
 }

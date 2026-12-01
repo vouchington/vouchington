@@ -5,8 +5,10 @@ import {
   copyrightEmailIntakeQueueParser,
   listCopyrightStaffEmailIntakePage,
 } from '@services/copyright-notices/copyright-email-intake-page'
+import { COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX } from '@services/copyright-notices/config'
 import { copyrightStaffEmailIntakeQueueCursorScope } from '@services/copyright-notices/read-models-staff-email-intakes'
 import { getCapturedQueries } from '@voucha/test-helpers/explain-analyze'
+import { projectCopyrightStaffEmailQueueFixtures } from '@voucha/test-helpers/copyright-staff-email-queue-projection'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { PURGE_EVIDENCE_SEEDED_ROWS } from '../seed-data/copyright-case-purge-volume.mts'
@@ -25,13 +27,15 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
     2 * PAGE_SIZE + 1,
   )
   try {
+    await projectCopyrightStaffEmailQueueFixtures(null)
     await write(`/* analyzeCopyrightStaffEmailQueue */
-      ANALYZE copyright_notice_email_intakes, copyright_notice_email_intake_receipts,
+      ANALYZE copyright_notice_email_intake_queue_states, copyright_notice_email_intakes, copyright_notice_email_intake_receipts,
         copyright_notice_email_thread_references, copyright_notice_email_message_ancestors`)
     registerScenarioContract(scenario, {
       seededRows: {
-        [intakeRelation]: seededRows,
-        copyright_notice_email_intake_receipts: seededRows,
+        copyright_notice_email_intake_queue_states: seededRows + PURGE_EVIDENCE_SEEDED_ROWS,
+        [intakeRelation]: seededRows + PURGE_EVIDENCE_SEEDED_ROWS,
+        copyright_notice_email_intake_receipts: seededRows + PURGE_EVIDENCE_SEEDED_ROWS,
         copyright_notice_delivery_work_items: 0,
         copyright_notice_email_intake_notice_links: PURGE_EVIDENCE_SEEDED_ROWS,
         copyright_notice_email_intake_parses: 0,
@@ -41,14 +45,31 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
       },
       expectations: [
         { kind: 'queryBinds', token: 'LIMIT' },
-        // The copyright-recovery group sees the full seeded corpus, so intake and notice-link work stays broad. Tighten after #6554.
-        { kind: 'maxProcessedRows', relation: intakeRelation, max: 16_409 },
+        { kind: 'queryBinds', token: 'LEAST' },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'copyright_notice_email_intake_queue_states',
+          max: PAGE_SIZE + 1,
+        },
+        { kind: 'maxProcessedRows', relation: intakeRelation, max: PAGE_SIZE + 1 },
         {
           kind: 'maxProcessedRows',
           relation: 'copyright_notice_email_intake_notice_links',
-          max: 2_030_203,
+          max: 0,
         },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 10_516 },
+        {
+          kind: 'usesIndexes',
+          indexes: [
+            'idx_copyright_notice_email_intake_queue_states__received_id',
+            'uq_copyright_notice_email_intake_notice_links__intake_id',
+          ],
+        },
+        { kind: 'noSeqScan', relation: 'copyright_notice_email_intake_queue_states' },
+        { kind: 'noSeqScan', relation: intakeRelation },
+        { kind: 'noSeqScan', relation: 'copyright_notice_email_intake_notice_links' },
+        { kind: 'maxBitmapIndexRows', max: 0 },
+        { kind: 'maxInputRows', nodeType: 'Sort', captureIndex: 0, max: 103.03 },
+        { kind: 'maxInputRows', nodeType: 'Sort', captureIndex: 1, max: 101 },
       ],
     })
     const moderator = { ...seedUser, roles: ['moderator'] }
@@ -101,11 +122,16 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
         exactCapturedNames: [queryName, queryName],
         afterCapture: async () => {
           const [first, next] = getCapturedQueries()
-          assert.equal(first?.values.at(-1), PAGE_SIZE + 1)
-          assert.deepEqual(next?.values.slice(-3), [
+          const bound = [
+            COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX,
+            COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX,
+            PAGE_SIZE + 1,
+          ]
+          assert.deepEqual(first?.values.slice(-3), bound)
+          assert.deepEqual(next?.values.slice(-5), [
             STAFF_EMAIL_QUEUE_RECEIVED_AT,
             firstEndId,
-            PAGE_SIZE + 1,
+            ...bound,
           ])
         },
       },

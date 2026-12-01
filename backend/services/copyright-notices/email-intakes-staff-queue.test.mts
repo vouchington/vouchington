@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { copyrightConfig } from './config.mts'
 import { rejectCopyrightEmailIntake } from './email-rejection.mts'
 import { searchCopyrightStaffEmailIntakes } from './read-models-staff-email-intakes.mts'
 import {
@@ -36,7 +38,7 @@ describe('searchCopyrightStaffEmailIntakes', () => {
 
     await expect(
       searchCopyrightStaffEmailIntakes(viewer, { limit: 2, after, intakeIds }),
-    ).resolves.toEqual({ intakes: [], hasNextPage: false })
+    ).resolves.toEqual({ intakes: [], hasNextPage: false, endCursor: null })
     const { intakes, hasNextPage } = await searchCopyrightStaffEmailIntakes(moderator, {
       limit: 2,
       after,
@@ -65,5 +67,48 @@ describe('searchCopyrightStaffEmailIntakes', () => {
     expect(nextPage.intakes.map(intake => intake.id)).not.toContain(foreign.id)
     expect(nextPage.intakes[1]).toMatchObject({ parse_status: 'unparsed', review_path: 'initial' })
     expect(nextPage.hasNextPage).toBe(false)
+  })
+
+  it('skips reviewed history and continues after each capped page', async () => {
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
+    const anchor = Date.now()
+    const at = (offset: number) => new Date(anchor + offset)
+    const intakes = await Promise.all(
+      Array.from({ length: 5 }, (_, index) => createParsedCopyrightEmailIntake(at(index))),
+    )
+    await Promise.all(
+      [0, 1, 3].map(index =>
+        rejectCopyrightEmailIntake({
+          currentUser: moderator,
+          intakeId: intakes[index]!.id,
+          recommendationId: null,
+          manualFallbackReason: 'Manual review',
+          rationale: 'Not a copyright notice',
+        }),
+      ),
+    )
+    await copyrightConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(copyrightConfig, { staffEmailQueueInspectedRowCap: 1 }),
+    )
+    const options = { limit: 3, intakeIds: intakes.map(intake => intake.id) }
+    const cursorAt = (index: number) => ({
+      id: intakes[index]!.id,
+      timestamp: at(index).toISOString().replace(/Z$/, '000Z'),
+    })
+    const first = await searchCopyrightStaffEmailIntakes(moderator, options)
+    expect(first.intakes.map(intake => intake.id)).toEqual([intakes[2]!.id])
+    expect(first.hasNextPage).toBe(true)
+    expect(first.endCursor).toEqual(cursorAt(2))
+    const next = await searchCopyrightStaffEmailIntakes(moderator, {
+      ...options,
+      after: first.endCursor!,
+    })
+    expect(next.intakes.map(intake => intake.id)).toEqual([intakes[4]!.id])
+    expect(next.hasNextPage).toBe(true)
+    expect(next.endCursor).toEqual(cursorAt(4))
+    await expect(
+      searchCopyrightStaffEmailIntakes(moderator, { ...options, after: next.endCursor! }),
+    ).resolves.toEqual({ intakes: [], hasNextPage: false, endCursor: null })
   })
 })

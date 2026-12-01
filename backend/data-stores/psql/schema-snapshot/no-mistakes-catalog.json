@@ -1487,6 +1487,14 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_decision_rationale_retention_eligible(rationale copyright_decision_rationales, cutoff_at timestamp with time zone)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  WITH retention_bound AS (\n    SELECT LEAST(cutoff_at,\n      ((transaction_timestamp() AT TIME ZONE 'UTC') - INTERVAL '6 years') AT TIME ZONE 'UTC'\n    ) AS eligible_before_at\n  ), preserved_cases AS NOT MATERIALIZED (\n    \n      SELECT party.copyright_notice_id AS notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notice_party_identities party ON party.account_user_id = hold.account_user_id\n      JOIN copyright_notices notice ON notice.id = party.copyright_notice_id\n      UNION ALL\n      SELECT notice.id AS notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notices notice ON notice.claimant_user_id = hold.account_user_id\n      UNION ALL\n      SELECT submission.copyright_notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notice_submissions submission\n        ON submission.submitted_by_id = hold.account_user_id\n      UNION ALL\n      SELECT incident.copyright_notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_repeat_infringer_incidents incident\n        ON incident.account_user_id = hold.account_user_id\n      UNION ALL\n      SELECT target.copyright_notice_id, hold.released_at\n      FROM copyright_notice_targets target\n      CROSS JOIN LATERAL (\n    SELECT post.created_by_id AS user_id, 'post_author'::text AS basis\n    FROM image_placements post_binding\n    JOIN posts post ON post.id = post_binding.post_id\n    WHERE post_binding.placement_id = target.placement_id\n      AND TRUE\n    UNION ALL\n    SELECT CASE WHEN FALSE THEN surface.user_id\n      ELSE target.surface_owner_user_id END AS user_id,\n      'profile_owner'::text AS basis\n    FROM image_surface_placements surface\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind = 'user-profile-image'\n      AND TRUE\n    UNION ALL\n    SELECT CASE WHEN FALSE THEN link.user_id\n      ELSE target.surface_owner_user_id END AS user_id,\n      'profile_owner'::text AS basis\n    FROM image_surface_placements surface\n    LEFT JOIN user_profile_links link ON link.id = surface.user_profile_link_id\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind = 'user-profile-link-image'\n      AND TRUE\n    UNION ALL\n    SELECT activation.bound_by_id AS user_id, 'activation_binder'::text AS basis\n    FROM image_surface_placements surface\n    JOIN LATERAL (\n      SELECT recorded.bound_by_id, recorded.is_bound_by_administrator\n      FROM image_surface_placement_activations recorded\n      WHERE recorded.placement_id = surface.placement_id\n        AND recorded.placement_revision = target.surface_activation_revision\n    ) activation ON true\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind IN ('community-profile-image', 'community-banner-image')\n      AND TRUE AND (TRUE OR activation.is_bound_by_administrator = FALSE)\n    UNION ALL\n    SELECT member.user_id, 'community_owner'::text AS basis\n    FROM image_surface_placements surface\n    JOIN community_members member ON member.community_id = surface.community_id\n      AND member.role = 'owner' AND member.removed_at IS NULL\n    LEFT JOIN LATERAL (\n      SELECT recorded.bound_by_id\n      FROM image_surface_placement_activations recorded\n      WHERE recorded.placement_id = surface.placement_id\n        AND recorded.placement_revision = target.surface_activation_revision\n    ) activation ON true\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind IN ('community-profile-image', 'community-banner-image')\n      AND FALSE AND member.user_id IS DISTINCT FROM activation.bound_by_id\n  ) party\n      JOIN user_legal_preservation_holds hold ON hold.account_user_id = party.user_id\n    \n  )\n  SELECT uuid_extract_timestamp(rationale.id) < retention_bound.eligible_before_at AND (\n    (rationale.copyright_notice_id IS NOT NULL AND EXISTS (\n      SELECT 1 FROM copyright_notices notice WHERE notice.id = rationale.copyright_notice_id\n        AND notice.jurisdiction IN ('eu_dsa', 'uk') AND NOT EXISTS (\n          SELECT 1 FROM preserved_cases held\n          WHERE held.notice_id = notice.id AND held.released_at IS NULL)\n    ))\n    OR (rationale.copyright_notice_email_intake_receipt_id IS NOT NULL AND (\n      (EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link\n          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id\n            AND notice.jurisdiction IN ('eu_dsa', 'uk'))\n        AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link\n          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id\n            AND (notice.jurisdiction = 'us_dmca'\n              OR EXISTS (SELECT 1 FROM preserved_cases held\n              WHERE held.notice_id = notice.id AND held.released_at IS NULL))))\n      OR (NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link\n          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id)\n        AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt\n          WHERE receipt.id = rationale.copyright_notice_email_intake_receipt_id\n            AND receipt.review_decision = 'rejected'\n            AND receipt.reviewed_at < retention_bound.eligible_before_at)\n        AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery\n          WHERE delivery.copyright_notice_email_intake_receipt_id = rationale.copyright_notice_email_intake_receipt_id\n            AND (delivery.state IN ('pending', 'claimed') OR delivery.updated_at >= retention_bound.eligible_before_at)))\n    ))\n    OR (rationale.copyright_repeat_infringer_review_identity_id IS NOT NULL\n      AND EXISTS (SELECT 1 FROM copyright_repeat_infringer_review_identities review\n        WHERE review.id = rationale.copyright_repeat_infringer_review_identity_id\n          AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n            WHERE held.account_user_id = review.account_user_id AND held.released_at IS NULL)))\n    OR (rationale.account_user_id IS NOT NULL\n      AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n        WHERE held.account_user_id = rationale.account_user_id\n          AND (held.released_at IS NULL OR held.released_at >= retention_bound.eligible_before_at)))\n  ) FROM retention_bound\n$function$\n",
       "returnsSet": false
     },
+    "fn_copyright_email_intake_awaiting_review(decision copyright_notice_email_intake_review_decisions, link_kind copyright_notice_email_intake_link_kinds, action copyright_notice_email_correspondence_review_actions)": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_email_intake_awaiting_review(decision copyright_notice_email_intake_review_decisions, link_kind copyright_notice_email_intake_link_kinds, action copyright_notice_email_correspondence_review_actions)\n RETURNS boolean\n LANGUAGE sql\n IMMUTABLE PARALLEL SAFE\nRETURN ((decision IS NULL) AND (((link_kind <> 'thread'::copyright_notice_email_intake_link_kinds) OR (action = ANY (ARRAY['admitted'::copyright_notice_email_correspondence_review_actions, 'rejected'::copyright_notice_email_correspondence_review_actions]))) IS NOT TRUE))\n",
+      "returnsSet": false
+    },
+    "fn_copyright_email_intake_queue_facts(intake_ids uuid[])": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_email_intake_queue_facts(intake_ids uuid[])\n RETURNS SETOF copyright_notice_email_intake_queue_states\n LANGUAGE sql\n STABLE\nAS $function$\nSELECT intake.id, intake.received_at, intake.raw_storage_object_id IS NOT NULL AND receipt.erased_at IS NULL,\n  fn_copyright_email_intake_awaiting_review(receipt.review_decision, link.link_kind, link.correspondence_action),\n  EXISTS (\n    SELECT 1 FROM copyright_notice_delivery_work_items reply\n    WHERE reply.copyright_notice_email_intake_receipt_id = intake.id\n      AND reply.delivery_kind = 'email_intake_rejected' AND reply.state IN ('failed', 'bounced')\n  ),\n  EXISTS (\n    SELECT 1 FROM copyright_notice_delivery_work_items reply\n    WHERE reply.copyright_notice_email_intake_receipt_id = intake.id\n      AND reply.delivery_kind = 'email_intake_needs_information' AND reply.state IN ('failed', 'bounced')\n  )\nFROM copyright_notice_email_intakes intake\nJOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id\nLEFT JOIN copyright_notice_email_intake_notice_links link ON link.copyright_notice_email_intake_id = intake.id\nWHERE intake_ids IS NULL OR intake.id = ANY(intake_ids)\n$function$\n",
+      "returnsSet": true
+    },
     "fn_copyright_receipt_review_retirement_allowed(old_row copyright_notice_email_intake_receipts, new_row copyright_notice_email_intake_receipts)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_receipt_review_retirement_allowed(old_row copyright_notice_email_intake_receipts, new_row copyright_notice_email_intake_receipts)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE\nAS $function$\nBEGIN\n  IF current_setting('app.copyright_receipt_review_retirement', true) IS DISTINCT FROM 'on'\n    OR old_row.review_decision IS NULL OR old_row.reviewed_at IS NULL\n    OR NOT fn_copyright_receipt_review_retirement_eligible(old_row.id)\n    THEN RETURN false; END IF;\n  RETURN new_row.review_decision IS NULL AND new_row.reviewed_at IS NULL\n    AND new_row.reviewed_by_id IS NULL AND new_row.review_rationale_ciphertext IS NULL\n    AND new_row.review_retirement_check_at = '-infinity'::timestamptz\n    AND (to_jsonb(old_row) - ARRAY['review_decision', 'reviewed_at', 'reviewed_by_id',\n      'review_rationale_ciphertext', 'review_retirement_check_at']) =\n      (to_jsonb(new_row) - ARRAY['review_decision', 'reviewed_at', 'reviewed_by_id',\n      'review_rationale_ciphertext', 'review_retirement_check_at']);\nEND;\n$function$\n",
       "returnsSet": false
@@ -37312,6 +37320,148 @@
           "columns": ["copyright_notice_email_intake_id"]
         }
       }
+    },
+    "copyright_notice_email_intake_queue_states": {
+      "checkConstraints": {},
+      "columns": {
+        "has_failed_information_reply": {
+          "comment": "The request for more information currently failed or bounced.",
+          "dataType": "boolean",
+          "defaultExpression": "false",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 6
+        },
+        "has_failed_rejection_reply": {
+          "comment": "The rejection delivery work item currently failed or bounced.",
+          "dataType": "boolean",
+          "defaultExpression": "false",
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 5
+        },
+        "id": {
+          "comment": "Live email intake owning this queue projection.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "is_awaiting_review": {
+          "comment": "The receipt is unreviewed and no notice link has a final disposition.",
+          "dataType": "boolean",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4
+        },
+        "is_visible": {
+          "comment": "Evidence is available and the intake receipt is not erased.",
+          "dataType": "boolean",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "received_at": {
+          "comment": "Immutable receipt-order key copied from the live intake.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": "Staff email queue index projection. Source writers update their own facts in the same transaction. Intake retention removes the projection when it deletes the live intake.",
+      "foreignKeys": {
+        "fk_copyright_email_intake_queue_states__intake": {
+          "columns": ["id"],
+          "deferrable": false,
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION",
+          "referencedColumns": ["id"],
+          "referencedTable": "copyright_notice_email_intakes",
+          "validated": true
+        }
+      },
+      "hasDescendants": false,
+      "indexes": {
+        "idx_copyright_notice_email_intake_queue_states__received_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notice_email_intake_queue_states__received_id ON public.copyright_notice_email_intake_queue_states USING btree (received_at, id) WHERE (is_visible AND (is_awaiting_review OR has_failed_rejection_reply OR has_failed_information_reply))",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "received_at",
+              "descending": false,
+              "expression": "received_at",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(is_visible AND (is_awaiting_review OR has_failed_rejection_reply OR has_failed_information_reply))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "pk_copyright_email_intake_queue_states": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_copyright_email_intake_queue_states ON public.copyright_notice_email_intake_queue_states USING btree (id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["id"]
+      },
+      "relationKind": "table",
+      "triggers": {},
+      "uniqueConstraints": {}
     },
     "copyright_notice_email_intake_receipts": {
       "checkConstraints": {

@@ -1,5 +1,11 @@
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import {
+  eraseIntakePage,
+  type EdgeCursor,
+} from '../services/copyright-notices/operational-retention-email-intake-page.mts'
+
+const DAY_MS = 24 * 60 * 60 * 1_000
 
 export async function readCopyrightEmailReceiptErasedAt(intakeId: string): Promise<Date | null> {
   const { rows } = await read<{ erased_at: Date | null }>(sql`
@@ -53,15 +59,38 @@ export async function readCopyrightIntakeRetentionState(intakeId: string): Promi
   }
 }
 
-/** Seed a receipt already fenced by a committed erasure tick, before testing later writers. */
+/** Commit the receipt erasure tick through the production unlinked-intake retention page. */
 export async function commitCopyrightEmailReceiptErasureMarker(intakeId: string): Promise<void> {
+  if ((await readCopyrightEmailReceiptErasedAt(intakeId)) !== null) return
   await using transaction = await beginTransaction()
-  await transaction(sql`/* commitCopyrightEmailReceiptErasureMarker:context */
-    SELECT set_config('app.copyright_retention_erasure', 'on', true),
-      set_config('app.copyright_operational_retention', 'on', true)`)
-  const { rowCount } = await transaction(sql`/* commitCopyrightEmailReceiptErasureMarker */
-    UPDATE copyright_notice_email_intake_receipts
-    SET erased_at = COALESCE(erased_at, CURRENT_TIMESTAMP) WHERE id = ${intakeId}`)
-  if (rowCount !== 1) throw new Error('Expected exactly one owned copyright email receipt')
+  // The first page for an unerased receipt only commits the replay fence; later pages own storage.
+  const page = await eraseIntakePage(
+    transaction,
+    intakeId,
+    new Date(Date.now() + 365 * DAY_MS),
+    1,
+    {
+      phase: null,
+      edgeId: null,
+    },
+  )
+  if (!page.erased) throw new Error('Expected the owned copyright email receipt to be erasable')
   await transaction.commit()
+}
+
+/** Run the production unlinked-intake erasure pages until the live intake row is deleted. */
+export async function eraseCopyrightEmailIntakeThroughRetention(intakeId: string): Promise<void> {
+  const cutoff = new Date(Date.now() + 365 * DAY_MS)
+  const cursor: EdgeCursor = { phase: null, edgeId: null }
+  for (let tick = 0; tick < 30; tick += 1) {
+    await using transaction = await beginTransaction()
+    const page = await eraseIntakePage(transaction, intakeId, cutoff, 20, cursor)
+    if (page.failure)
+      throw new Error(`Copyright email intake ${intakeId} erasure page failed`, {
+        cause: page.failure,
+      })
+    await transaction.commit()
+    if (page.complete) return
+  }
+  throw new Error(`Copyright email intake ${intakeId} was not erased in 30 pages`)
 }

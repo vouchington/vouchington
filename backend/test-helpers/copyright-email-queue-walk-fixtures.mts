@@ -20,7 +20,7 @@ export async function createCopyrightEmailQueueWalkFixtures() {
       CROSS JOIN unnest(${ids.slice(1)}::uuid[], ${messageIds}::text[]) AS owned(id, message_id)
       WHERE seed.id = ${seed.id}
       RETURNING id, amazon_ses_message_id
-    )
+    ), admitted AS (
     INSERT INTO copyright_notice_email_intakes (
       id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256,
       raw_media_type_id, raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict,
@@ -32,7 +32,12 @@ export async function createCopyrightEmailQueueWalkFixtures() {
     FROM copyright_notice_email_intakes seed
     CROSS JOIN owned
     WHERE seed.id = ${seed.id}
-    RETURNING id, amazon_ses_message_id
+    RETURNING id, amazon_ses_message_id, received_at
+    ), queued AS (
+      INSERT INTO copyright_notice_email_intake_queue_states (id, received_at, is_visible, is_awaiting_review)
+      SELECT id, received_at, true, true FROM admitted
+    )
+    SELECT id, amazon_ses_message_id FROM admitted
   `)
   if (rows.length !== 2) throw new Error('Missing owned copyright intake seed')
   for (const row of rows) {

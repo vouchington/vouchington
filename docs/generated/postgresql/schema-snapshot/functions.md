@@ -37,6 +37,26 @@ CREATE OR REPLACE FUNCTION public.fn_copyright_decision_rationale_retention_elig
  STABLE
 ```
 
+## `fn_copyright_email_intake_awaiting_review(decision copyright_notice_email_intake_review_decisions, link_kind copyright_notice_email_intake_link_kinds, action copyright_notice_email_correspondence_review_actions)`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_copyright_email_intake_awaiting_review(decision copyright_notice_email_intake_review_decisions, link_kind copyright_notice_email_intake_link_kinds, action copyright_notice_email_correspondence_review_actions)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+RETURN ((decision IS NULL) AND (((link_kind <> 'thread'::copyright_notice_email_intake_link_kinds) OR (action = ANY (ARRAY['admitted'::copyright_notice_email_correspondence_review_actions, 'rejected'::copyright_notice_email_correspondence_review_actions]))) IS NOT TRUE))
+
+```
+
+## `fn_copyright_email_intake_queue_facts(intake_ids uuid[])`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_copyright_email_intake_queue_facts(intake_ids uuid[])
+ RETURNS SETOF copyright_notice_email_intake_queue_states
+ LANGUAGE sql
+ STABLE
+```
+
 ## `fn_copyright_receipt_review_retirement_allowed(old_row copyright_notice_email_intake_receipts, new_row copyright_notice_email_intake_receipts)`
 
 ```sql

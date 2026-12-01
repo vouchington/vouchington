@@ -7,7 +7,7 @@ import {
   copyrightNeedsInformationText,
   copyrightIntakeRejectionText,
 } from './statement-of-reasons-wording.mts'
-import { insertCopyrightDeliveryRecipient } from './delivery-intents.mts'
+import { insertCopyrightDeliveryRecipient } from './delivery-intent-batch.mts'
 import type { CopyrightEmailIntakeDeliveryKind } from './delivery-types.mts'
 
 export type CopyrightEmailIntakeResponseKind = 'rejected' | 'needs_information' | 'received'

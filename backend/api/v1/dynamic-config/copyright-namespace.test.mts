@@ -69,6 +69,7 @@ describe('copyright dynamic-config namespace', () => {
       automaticProvisionalWithholdingSince: '',
       mcpDecisionTools: false,
       emailThreadGraphMaxRows: 1000,
+      staffEmailQueueInspectedRowCap: 256,
       claimantMisuseWindowSize: 1000,
       claimantTargetsMax: 20,
       reviewTargetMinutes: 0,
