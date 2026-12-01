@@ -47,10 +47,6 @@ export const getAgentModerationElectionByIdCachedBatch =
   caches.agent_moderation_elections.cacheGetByAnyBatch(getAgentModerationElectionsByIdBatch)
 export { getPostByAnyCached } from '@services/posts/get-cached'
 export const getPostByAnyCachedBatch = caches.posts.cacheGetByAnyBatch(getPostsByAnyBatch)
-export {
-  getCommunityByAnyCached,
-  getCommunityByAnyCachedBatch,
-} from '@services/communities/get-cached'
 export const getPostMetricsByAnyCached = caches.post_metrics.cacheGetByAny(getPostMetricsByAny)
 export const getPostMetricsByAnyCachedBatch =
   caches.post_metrics.cacheGetByAnyBatch(getPostMetricsByAnyBatch)
