@@ -3,7 +3,20 @@ import { render, screen } from '@testing-library/react'
 import { PostCardTitle } from '../post-card/post-card-title'
 import type { Post } from '@/types/posts'
 
-vi.mock(import('next/dynamic'), () => ({ default: () => () => null }) as never)
+vi.mock(
+  import('next/dynamic'),
+  () =>
+    ({
+      default: (loader: () => Promise<unknown>) =>
+        loader.toString().includes('follower-share-actions')
+          ? () => <div data-testid='follower-share-actions' />
+          : () => null,
+    }) as unknown as typeof import('next/dynamic'),
+)
+
+vi.mock(import('@/components/shared/follower-share-actions'), () => ({
+  FollowerShareActions: () => <div data-testid='follower-share-actions' />,
+}))
 
 const post = {
   id: '0195a000-0000-7000-8000-000000000001',
