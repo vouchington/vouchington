@@ -6,6 +6,9 @@ import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cl
 import { seedCopyrightStatutoryRestorationSubmissions } from './copyright-statutory-restoration-submissions.mts'
 
 const caseCount = 1200
+// Resolved and cancelled deadlines are durable, so history grows. They sort ahead of every open
+// deadline by id, which a primary-key walk would have to read before reaching the first open one.
+const backlogCount = 4000
 const analyze = `/* analyzeCopyrightStatutoryRestoration */ ANALYZE
   copyright_notices, copyright_notice_submissions, copyright_notice_submission_assessment_identities,
   copyright_notice_counter_notice_assessment_targets, copyright_notice_targets, copyright_restrictions,
@@ -17,31 +20,34 @@ export async function seedCopyrightStatutoryRestoration() {
   const id = (offset: number, index = 0) => seedUuidAtTimestamp(stamp + offset, index)
   // Detailed assessment history is monthly partitioned by UUID timestamp.
   const assessmentTimestamp = Date.now()
-  const assessmentIndex = randomInt(1_000_000) * caseCount
+  const assessmentIndex = randomInt(1_000_000) * (backlogCount + caseCount)
   const image = id(0)
   const placements = [id(1, 0), id(1, 1)]
-  const cases = Array.from({ length: caseCount }, (_, index) => ({
+  const cases = Array.from({ length: backlogCount + caseCount }, (_, index) => ({
     notice: id(2, index),
     authority: id(3, index),
     submission: id(4, index),
     assessment: seedUuidAtTimestamp(assessmentTimestamp, assessmentIndex + index),
     deadline: id(6, index),
     // Interleave due, future, completed, noncompliant, and resolved cases by deadline ID.
-    kind: index % 5,
+    // Kind 5 is resolved and kind 6 is cancelled history without targets.
+    kind: index < backlogCount ? 5 + (index % 2) : (index - backlogCount) % 5,
   }))
-  const targets = cases.flatMap(({ notice, authority, assessment, deadline, kind }, index) =>
-    placements.map((placement, slot) => ({
-      notice,
-      authority,
-      assessment,
-      deadline,
-      kind,
-      placement,
-      target: id(7, index * placements.length + slot),
-      restriction: id(8, index * placements.length + slot),
-      work: id(9, index * placements.length + slot),
-    })),
-  )
+  const targets = cases
+    .filter(row => row.kind < 5)
+    .flatMap(({ notice, authority, assessment, deadline, kind }, index) =>
+      placements.map((placement, slot) => ({
+        notice,
+        authority,
+        assessment,
+        deadline,
+        kind,
+        placement,
+        target: id(7, index * placements.length + slot),
+        restriction: id(8, index * placements.length + slot),
+        work: id(9, index * placements.length + slot),
+      })),
+    )
   const completed = targets.filter(target => target.kind === 2)
   const deadlines = cases.map(row => row.deadline)
 
@@ -104,9 +110,9 @@ export async function seedCopyrightStatutoryRestoration() {
   await tx(
     `/* seedCopyrightStatutoryRestoration:deadlines */ INSERT INTO copyright_notice_deadlines
       (id, copyright_notice_id, qualifying_counter_notice_assessment_identity_id,
-       earliest_restoration_at, escalation_at, restoration_deadline_at, resolved_at)
+       earliest_restoration_at, escalation_at, restoration_deadline_at, resolved_at, cancelled_at)
       SELECT id, notice, assessment, earliest, earliest + INTERVAL '2 days',
-        earliest + INTERVAL '4 days', CASE WHEN kind = 4 THEN $5::timestamptz END
+        earliest + INTERVAL '4 days', CASE WHEN kind IN (4, 5) THEN $5::timestamptz END, CASE WHEN kind = 6 THEN $5::timestamptz END
       FROM (
         SELECT *, $5::timestamptz + CASE WHEN kind = 1 THEN INTERVAL '1 day' ELSE INTERVAL '-1 day' END AS earliest
         FROM unnest($1::uuid[], $2::uuid[], $3::uuid[], $4::integer[]) AS fixture(id, notice, assessment, kind)
