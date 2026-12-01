@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { assertCopyrightIntakeEnabled } from './activation.mts'
+import { assertCopyrightIntakeEnabled, isCopyrightIntakeAvailable } from './activation.mts'
 import { prepublishCopyrightImagePlacementDenial } from './action-delivery-edge.mts'
 
 const completeEnvironment: NodeJS.ProcessEnv = {
@@ -55,5 +55,15 @@ describe('copyright intake activation', () => {
     expect(() =>
       assertCopyrightIntakeEnabled({ ...completeEnvironment, [key]: undefined }),
     ).toThrow('Copyright media delivery enforcement is not configured')
+  })
+
+  it('reports availability the way the intake guard decides it', () => {
+    expect(isCopyrightIntakeAvailable(completeEnvironment)).toBe(true)
+    expect(
+      isCopyrightIntakeAvailable({ ...completeEnvironment, COPYRIGHT_INTAKE_ENABLED: '' }),
+    ).toBe(false)
+    expect(
+      isCopyrightIntakeAvailable({ ...completeEnvironment, S3_BUCKET_COPYRIGHT_EVIDENCE: '' }),
+    ).toBe(false)
   })
 })

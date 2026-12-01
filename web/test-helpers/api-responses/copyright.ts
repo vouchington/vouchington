@@ -90,6 +90,7 @@ export function makeCopyrightEuNoticeResponse(
 export function makeCopyrightJurisdictionAvailability(
   euDsa = false,
   uk = false,
+  usDmca = true,
 ): Awaited<ReturnType<typeof getCopyrightJurisdictionAvailabilityServer>> {
-  return { copyright_jurisdiction_availability: { eu_dsa: euDsa, uk } }
+  return { copyright_jurisdiction_availability: { eu_dsa: euDsa, uk, us_dmca: usDmca } }
 }

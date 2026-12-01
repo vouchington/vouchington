@@ -102,7 +102,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/copyright/notices/[id]/complaint", selectorId: "web.route.863bfcf21f1a6d0f.2f4cd6502c3ed76a", hasMembership: true },
   { pattern: "/copyright/notices/[id]/counter-notice", selectorId: "web.route.d3ec16e74db8658d.9ceb6bc713f2d748", hasMembership: true },
   { pattern: "/copyright/notices/[id]/guest", selectorId: "web.route.70f15876d7ee5fc2.3700b9fa30cafb71", hasMembership: true },
-  { pattern: "/copyright/notices/new", selectorId: "web.route.33bc31725bbf9188.8de287eac31f9a39", hasMembership: true },
+  { pattern: "/copyright/notices/new", selectorId: "web.route.33bc31725bbf9188.dabac0b87bcfaf75", hasMembership: true },
   { pattern: "/copyright/repeat-infringer-policy", selectorId: "web.route.3e1923115d812a61.10ec49aa9df92fd8", hasMembership: true },
   { pattern: "/copyright/review-queue", selectorId: "web.route.cfd5a705607388d2.8c0fdc3daaa7dec7", hasMembership: true },
   { pattern: "/crawler/[id]", selectorId: "web.route.20e3048ba7a9ea74.ddf651167978e781", hasMembership: true },

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
 import { createCopyrightNotice } from '@/lib/api/client/copyright-notices'
 import { resolveCopyrightNoticeTargets } from '@/lib/api/client/copyright-notice-targets'
+import { getCopyrightJurisdictionAvailabilityServer } from '@/lib/api/server/copyright-notices'
+import { makeCopyrightJurisdictionAvailability } from '@/test-helpers/api-responses/copyright'
 
 const { mockGetCurrentUser, mockRedirect } = vi.hoisted(() => ({
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
@@ -36,6 +38,11 @@ vi.mock(import('@/lib/api/client/copyright-notices'), () => ({
 vi.mock(import('@/lib/api/client/copyright-notice-targets'), async importOriginal => ({
   ...(await importOriginal()),
   resolveCopyrightNoticeTargets: vi.fn<typeof resolveCopyrightNoticeTargets>(),
+}))
+
+vi.mock(import('@/lib/api/server/copyright-notices'), () => ({
+  getCopyrightJurisdictionAvailabilityServer:
+    vi.fn<typeof getCopyrightJurisdictionAvailabilityServer>(),
 }))
 
 import NewCopyrightNoticePage from './page'
@@ -72,6 +79,9 @@ describe('NewCopyrightNoticePage for a signed-out visitor', () => {
     vi.clearAllMocks()
     mockNav.reset()
     mockGetCurrentUser.mockResolvedValue(null)
+    vi.mocked(getCopyrightJurisdictionAvailabilityServer).mockResolvedValue(
+      makeCopyrightJurisdictionAvailability(),
+    )
     mockRedirect.mockImplementation(() => {
       throw new Error('NEXT_REDIRECT')
     })
@@ -152,5 +162,29 @@ describe('NewCopyrightNoticePage for a signed-out visitor', () => {
     await waitFor(() => expect(createCopyrightNotice).toHaveBeenCalled())
     expect(screen.getByTestId('copyright-notice-form')).toBeInTheDocument()
     expect(screen.queryByTestId('copyright-guest-receipt')).not.toBeInTheDocument()
+  })
+})
+
+describe('NewCopyrightNoticePage while intake is off', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGetCurrentUser.mockResolvedValue(null)
+    vi.mocked(getCopyrightJurisdictionAvailabilityServer).mockResolvedValue(
+      makeCopyrightJurisdictionAvailability(false, false, false),
+    )
+  })
+
+  it('says intake is closed and offers no form or submit path', async () => {
+    render(await NewCopyrightNoticePage())
+
+    expect(screen.getByTestId('copyright-notice-closed')).toHaveTextContent(
+      /not open yet.*no form to fill in/i,
+    )
+    expect(screen.getByRole('link', { name: 'designated agent status' })).toHaveAttribute(
+      'href',
+      '/copyright/designated-agent',
+    )
+    expect(screen.queryByTestId('copyright-notice-form')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit notice' })).not.toBeInTheDocument()
   })
 })

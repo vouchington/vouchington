@@ -30,7 +30,7 @@ export type CopyrightEuNoticeResponse = {
 }
 
 export type CopyrightJurisdictionAvailabilityResponse = {
-  copyright_jurisdiction_availability: { eu_dsa: boolean; uk: boolean }
+  copyright_jurisdiction_availability: { eu_dsa: boolean; uk: boolean; us_dmca: boolean }
 }
 
 export type CopyrightEuRedressResponse = {

@@ -16145,6 +16145,12 @@
                     "schema": {
                       "type": "boolean"
                     }
+                  },
+                  "us_dmca": {
+                    "required": true,
+                    "schema": {
+                      "type": "boolean"
+                    }
                   }
                 },
                 "type": "object"
@@ -103655,7 +103661,7 @@
       ],
       "path": "/api/v1/copyright-jurisdiction-availability",
       "responseSchema": {
-        "hash": "20962f1872c97f9056f4c882a7bb4ee47277a7d8aa0fb9e168af4598ef728b99",
+        "hash": "bab16d19bc2e92d84202126fa43752d881197fd1efc967296cf0f00fc8d4da07",
         "key": "web.copyright.eu.jurisdiction-availability"
       },
       "route": {
