@@ -2,6 +2,11 @@ import type { CatalogLeaf } from '../ui-messages/index.mts'
 import type { NativeCatalogs } from '../ui-messages/native-resource-catalog.mts'
 import type { NativeConsumerManifestEntry } from '../ui-messages/native-consumer-manifest.mts'
 
+type NativeFixtureInputs = {
+  manifest: readonly NativeConsumerManifestEntry[]
+  catalogs: NativeCatalogs
+}
+
 type MutableFixtureCatalog = { [key: string]: CatalogLeaf | MutableFixtureCatalog }
 
 export function nativeCatalogsFromEntries(
@@ -26,12 +31,12 @@ export function nativeCatalogsFromEntries(
   return { en: tree(entries), es: tree(localized), fr: tree(entries), pt: tree(entries) }
 }
 
-export const SIMPLE_NATIVE_INPUTS = {
+export const SIMPLE_NATIVE_INPUTS: NativeFixtureInputs = {
   manifest: [{ key: 'common.save', consumers: ['swift', 'dotnet'] }],
   catalogs: nativeCatalogsFromEntries({ 'common.save': 'Save' }),
-} as const satisfies { manifest: readonly NativeConsumerManifestEntry[]; catalogs: NativeCatalogs }
+}
 
-export const MODERATION_NATIVE_INPUTS = {
+export const MODERATION_NATIVE_INPUTS: NativeFixtureInputs = {
   manifest: [
     'native.moderation.summary.disposition.incomplete',
     'native.moderation.summary.disposition.none',
@@ -71,7 +76,7 @@ export function catalogsWith(en: CatalogLeaf, es: CatalogLeaf = en): NativeCatal
   }
 }
 
-export const PLURAL_NATIVE_CATALOGS = nativeCatalogsFromEntries({
+export const PLURAL_NATIVE_CATALOGS: NativeCatalogs = nativeCatalogsFromEntries({
   'settings.language.supportedCount': {
     kind: 'plural',
     valueParameter: 'count',
