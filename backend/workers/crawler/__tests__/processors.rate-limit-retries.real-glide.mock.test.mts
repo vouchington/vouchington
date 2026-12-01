@@ -37,7 +37,12 @@ describe('crawler rate-limit handling with real GlideMQ', () => {
         connection: workerQueueConnection,
         prefix: workerQueuePrefix,
         concurrency: 1,
-        blockTimeout: 1000,
+        // The crawl job is ranked, so GlideMQ holds it in the scheduled set until the worker's
+        // next promotion tick (default 5s) and then reads it from the priority list only after
+        // the stream read's block expires. Keep both short on this isolated queue so the wait
+        // below measures completion, not the promotion cadence.
+        blockTimeout: 100,
+        promotionInterval: 100,
       },
     )
     const onCompleted = (job: Job, returnvalue: unknown) => {
