@@ -69,8 +69,10 @@ describe('TopicRecommendationForm', () => {
       ).toBeInTheDocument()
     })
 
-    // Submit button stays disabled while dialog is open (aria-hidden under the dialog overlay)
-    expect(screen.getByRole('button', { name: 'Saving...', hidden: true })).toBeDisabled()
+    // The button must not stay stuck on "Saving..." behind the dialog
+    expect(
+      screen.getByRole('button', { name: 'Submit Recommendation', hidden: true }),
+    ).toBeEnabled()
 
     // No error toast for IDENTITY_REQUIRED
     expect(mockOnError).not.toHaveBeenCalled()

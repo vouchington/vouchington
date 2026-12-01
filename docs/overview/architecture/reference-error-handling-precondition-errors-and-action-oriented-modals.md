@@ -19,7 +19,7 @@ Some `4xx` errors signal a missing precondition the user can fix _right now_ (e.
 type Props = {
   open: boolean
   on<Resolved>: () => void // precondition satisfied — parent retries the original action
-  onClose: () => void      // user dismissed — parent resets submitting state
+  onClose: () => void      // user dismissed — parent closes the dialog
 }
 ```
 
@@ -29,7 +29,7 @@ type Props = {
 } catch (err) {
   if (err instanceof ApiError && err.code === 'IDENTITY_REQUIRED') {
     setUsernameDialogOpen(true)
-    shouldResetSubmitting = false  // keep submit button disabled while dialog is open
+    shouldResetSubmitting = true  // the backend rejected before any write; the form is usable again
   } else if (err instanceof ApiError) {
     toast.error(err.message || 'An error occurred. Please try again.')
   }
@@ -64,14 +64,14 @@ For an auto-retried username precondition, extract the API call into a `submitPo
   open={usernameDialogOpen}
   onUsernameSet={() => {
     setUsernameDialogOpen(false)
+    setIsSubmitting(true)
     void submitPost()
   }}
-  onClose={() => {
-    setUsernameDialogOpen(false)
-    setIsSubmitting(false)
-  }}
+  onClose={() => setUsernameDialogOpen(false)}
 />
 ```
+
+When the dialog renders inside the `<form>`, its submit bubbles to the form through the React tree, so the form's submit handler must return early while the dialog is open.
 
 **Reference implementations**
 

@@ -72,7 +72,8 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
 
   async function onSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isSubmitting) return
+    // The dialog renders inside this form, so its submit bubbles here through the React tree.
+    if (isSubmitting || usernameDialogOpen) return
     setIsSubmitting(true)
 
     const formData = new FormData(event.currentTarget)
@@ -169,12 +170,13 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
         onUsernameSet={() => {
           setUsernameDialogOpen(false)
           const payload = pendingPayloadRef.current
-          if (payload) void handleSubmit(payload)
+          if (!payload) return
+          setIsSubmitting(true)
+          void handleSubmit(payload)
         }}
         onClose={() => {
           setUsernameDialogOpen(false)
           pendingPayloadRef.current = null
-          setIsSubmitting(false)
         }}
       />
     </form>
