@@ -62,6 +62,23 @@ export function getContributionRetryMessage(
     : t('shared.contributionRetryAfter', { wait: formatContributionWait(locale, seconds) })
 }
 
+/** Two sentences as one line of copy; the one place the pair is joined. */
+export function joinContributionSentences(first: string, second: string): string {
+  return `${first} ${second}`
+}
+
+/** "You have reached the posting limit. You can try again in 26 minutes." */
+export function getContributionLimitSentence(
+  t: Translate,
+  locale: string,
+  kind: 'post' | 'comment',
+  seconds: number | null,
+): string {
+  const limit =
+    kind === 'comment' ? t('shared.contributionLimitComment') : t('shared.contributionLimitPost')
+  return joinContributionSentences(limit, getContributionRetryMessage(t, locale, seconds))
+}
+
 /**
  * Names the limit that was hit and when it resets. Keyed by the server's error code, so the
  * server's English prose never reaches the screen. Spread into `displayMessageByCode`.
@@ -76,9 +93,5 @@ export function getContributionLimitDisplayMessages(
   const data = error.data as { retry_after_seconds?: unknown } | null | undefined
   const retryAfter = data?.retry_after_seconds
   const seconds = typeof retryAfter === 'number' && retryAfter > 0 ? retryAfter : null
-  const limit =
-    kind === 'comment' ? t('shared.contributionLimitComment') : t('shared.contributionLimitPost')
-  return {
-    [CONTRIBUTION_QUOTA_EXCEEDED]: `${limit} ${getContributionRetryMessage(t, locale, seconds)}`,
-  }
+  return { [CONTRIBUTION_QUOTA_EXCEEDED]: getContributionLimitSentence(t, locale, kind, seconds) }
 }

@@ -9,7 +9,11 @@ import type { ContributionStatusResponseBody } from '@/types/api-responses/urls-
 import { useRouter } from 'next/navigation'
 import { useEmailVerificationRecovery } from '@/lib/email-verification-recovery-context'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
-import { getContributionRetryMessage } from '@/lib/api/contribution-limit-message'
+import {
+  getContributionLimitSentence,
+  getContributionRetryMessage,
+  joinContributionSentences,
+} from '@/lib/api/contribution-limit-message'
 
 interface ContributionGatedCtaProps {
   status: ContributionStatusResponseBody['contribution_status']
@@ -42,12 +46,12 @@ function getCtaConfig(
   const canUpgrade =
     context.tier === undefined || context.tier === 'free' || context.tier === 'just_joined'
   if (status.reason === 'account_too_new') {
-    const waitNote = context.waitSeconds === null ? '' : ` ${retry}`
+    const intro = t('extracted.posts.contributionGatedCta.newAccountsHaveA7Day_36a2d008', {
+      actionNoun,
+    })
     return {
       title: t('extracted.posts.contributionGatedCta.almostThereJustAShortWait_3a01a0c2'),
-      description: `${t('extracted.posts.contributionGatedCta.newAccountsHaveA7Day_36a2d008', {
-        actionNoun,
-      })}${waitNote}`,
+      description: context.waitSeconds === null ? intro : joinContributionSentences(intro, retry),
       primaryLabel: t('extracted.posts.contributionGatedCta.viewPlans_a72e2bd3'),
       primaryHref: '/plans',
     }
@@ -76,7 +80,7 @@ function getCtaConfig(
       title: t('extracted.posts.contributionGatedCta.youCanTActionnounRightNow_736d6ea7', {
         actionNoun,
       }),
-      description: `${t('shared.contributionLimitPost')} ${retry}`,
+      description: getContributionLimitSentence(t, context.locale, 'post', context.waitSeconds),
       ...(canUpgrade
         ? {
             primaryLabel: t('extracted.posts.contributionGatedCta.viewPlans_a72e2bd3'),

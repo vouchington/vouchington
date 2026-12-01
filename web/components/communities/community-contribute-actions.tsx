@@ -8,7 +8,7 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import {
   type ContributionWait,
   formatContributionWait,
-  getContributionRetryMessage,
+  getContributionLimitSentence,
 } from '@/lib/api/contribution-limit-message'
 
 export function CommunityContributeActions({
@@ -86,7 +86,7 @@ export function CommunityContributeActions({
             ? t('shared.contributionAccountWaitPosting', {
                 wait: formatContributionWait(uiLocale, contributionWait.seconds),
               })
-            : `${t('shared.contributionLimitPost')} ${getContributionRetryMessage(t, uiLocale, contributionWait.seconds)}`}
+            : getContributionLimitSentence(t, uiLocale, 'post', contributionWait.seconds)}
         </p>
       )}
     </div>
