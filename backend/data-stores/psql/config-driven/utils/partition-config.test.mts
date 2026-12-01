@@ -52,6 +52,16 @@ describe('partition drop policy coverage', () => {
     expect(
       PARTITION_DROP_POLICIES.community_post_review_changes?.retirementReferenceTables,
     ).toEqual(['communities', 'community_post_reviews', 'retained_user_identities'])
+    expect(PARTITION_DROP_POLICIES.crawls?.retirementReferenceTables).toEqual([
+      'bedrock_embedding_batches',
+      'crawl_chunks',
+      'user_referral_program_links',
+      'user_rss_feed_import_row_discoveries',
+    ])
+    expect(PARTITION_DROP_POLICIES.crawl_chunks?.retirementReferenceTables).toEqual([
+      'bedrock_embedding_batch_entities',
+      'crawls',
+    ])
     expect(TOPIC_REVISION_PARTITION_TABLES).toContainEqual(
       expect.objectContaining({ table: 'topic_revisions', retentionDays: 0 }),
     )

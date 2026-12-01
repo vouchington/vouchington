@@ -1,21 +1,35 @@
 // AI-usage folding deletes raw records and cascades their response keys before retirement.
 // Clearance retirement clears feedback pointers through clearBoundedFeedbackReferences.
+// Crawl retirement deletes chunk batch entities and nulls crawl pointers in
+// beforeRetireMonthlyPartition before it detaches the child.
 export const registeredPartitionForeignKeys = [
   'ai_usage_provider_response_keys.ai_usage_provider_response_keys_ai_usage_record_id_fkey -> ai_usage_records',
+  'bedrock_embedding_batch_entities.fk_bedrock_embedding_batch_entities__crawl_chunk -> crawl_chunks',
+  'bedrock_embedding_batches.bedrock_embedding_batches_crawl_id_fkey -> crawls',
   'moderation_training_feedbacks.moderation_training_feedbacks_post_clearance_change_id_fkey -> post_clearance_changes',
+  'user_referral_program_links.user_referral_program_links_last_crawl_id_fkey -> crawls',
+  'user_rss_feed_import_row_discoveries.user_rss_feed_import_row_discoveries_crawl_id_fkey -> crawls',
 ]
+
+// A key kept without registration, with the reason it cannot block a supported retirement path.
+// The schema test treats these like unregistered keys and requires a non-empty reason.
+export const retainedPartitionForeignKeys: Readonly<Record<string, string>> = {
+  'active_user_data_request_claims.active_user_data_request_claims_request_id_fkey -> user_data_requests':
+    'A claim exists only while its request has neither completed_at nor failed_at: the ' +
+    'trigger_user_data_requests_sync_active_claim trigger deletes it on the terminal update. ' +
+    'retireUserDataRequestRange refuses a range holding any unfinished request, under ACCESS ' +
+    'EXCLUSIVE parent locks, so no claim can reference a retiring child. That path locks its ' +
+    'own parents and does not read retirementReferenceTables.',
+}
 
 // Remove entries when the live FK is removed or its source is registered for retirement.
 // https://github.com/vouchington/vouchington/issues/6906
 export const unregisteredPartitionForeignKeys = [
-  'active_user_data_request_claims.active_user_data_request_claims_request_id_fkey -> user_data_requests',
   'activitypub_post_like_activities.fk_ap_post_like_activities__post_identity -> retained_post_identities',
   'activitypub_post_likes.activitypub_post_likes_post_id_fkey -> posts',
   'agent_moderation_retention_post_work_items.agent_moderation_retention_post_work_items_post_id_fkey -> posts',
   'bedrock_embedding_batch_entities.bedrock_embedding_batch_entities_post_id_fkey -> posts',
   'bedrock_embedding_batch_entities.bedrock_embedding_batch_entities_rss_feed_item_id_fkey -> rss_feed_items',
-  'bedrock_embedding_batch_entities.fk_bedrock_embedding_batch_entities__crawl_chunk -> crawl_chunks',
-  'bedrock_embedding_batches.bedrock_embedding_batches_crawl_id_fkey -> crawls',
   'bluesky_link_authorizations.bluesky_link_authorizations_initiating_session_id_fkey -> user_sessions',
   'classifier_decision_batches.classifier_decision_batches_post_id_fkey -> posts',
   'classifier_decision_batches.classifier_decision_batches_rss_feed_item_id_fkey -> rss_feed_items',
@@ -115,8 +129,6 @@ export const unregisteredPartitionForeignKeys = [
   'user_landing_page_items.user_landing_page_items_review_post_id_fkey -> posts',
   'user_list_posts.user_list_posts_post_id_fkey -> posts',
   'user_list_rss_feed_items.user_list_rss_feed_items_rss_feed_item_id_fkey -> rss_feed_items',
-  'user_referral_program_links.user_referral_program_links_last_crawl_id_fkey -> crawls',
-  'user_rss_feed_import_row_discoveries.user_rss_feed_import_row_discoveries_crawl_id_fkey -> crawls',
   'vote_integrity_flags.fk_vote_integrit_flags__agent_moderation_post__agent_moderation -> agent_moderations',
   'vote_integrity_flags.vif_post__category__topic_alias_target_fkey -> relation__post__category__topic_alias',
   'vote_integrity_flags.vif_post__category__topic_target_fkey -> relation__post__category__topic',

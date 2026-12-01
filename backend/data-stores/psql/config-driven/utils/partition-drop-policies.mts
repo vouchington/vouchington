@@ -10,6 +10,7 @@ import {
   USER_KEY_PARTITION_TABLES,
   USER_SESSION_PARTITION_TABLES,
 } from './partition-config.mts'
+import { CRAWL_RETIREMENT_REFERENCES } from './crawl-retirement-references.mts'
 
 export type PartitionDropPolicy = {
   /** Null refuses every drop until the table owner specifies a minimum. */
@@ -52,9 +53,11 @@ const MONTHLY_POLICIES: PolicyEntry[] = ALL_MONTHLY_PARTITION_TABLES.map(config 
     legalBasis: 'docs/overview/architecture/partitioning-strategy.md',
     ...(config.table === 'crawls' && {
       inFlightPredicates: ['completed_at IS NULL', 'has_pending_embeddings = TRUE'],
+      retirementReferenceTables: CRAWL_RETIREMENT_REFERENCES.crawls,
     }),
     ...(config.table === 'crawl_chunks' && {
       inFlightPredicates: ['bedrock_nova_multimodal_v1_embedding_created_at IS NULL'],
+      retirementReferenceTables: CRAWL_RETIREMENT_REFERENCES.crawl_chunks,
     }),
   },
 ])

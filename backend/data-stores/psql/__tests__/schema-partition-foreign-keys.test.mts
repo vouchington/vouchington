@@ -4,6 +4,7 @@ import { onGracefulShutdown } from '../index.mts'
 import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-policies.mts'
 import {
   registeredPartitionForeignKeys,
+  retainedPartitionForeignKeys,
   unregisteredPartitionForeignKeys,
 } from '../../../test-helpers/data-stores/psql/schema-partition-foreign-key-exceptions.mts'
 import {
@@ -41,9 +42,19 @@ describe('partition foreign keys', () => {
 
     assert.deepEqual(
       unregistered.toSorted(),
-      unregisteredPartitionForeignKeys.toSorted(),
+      [
+        ...unregisteredPartitionForeignKeys,
+        ...Object.keys(retainedPartitionForeignKeys),
+      ].toSorted(),
       'Remove the foreign key or implement pointer cleanup and register the source table in the target’s retirementReferenceTables in partition-drop-policies.mts. Remove any resolved exception from schema-partition-foreign-key-exceptions.mts.',
     )
+    for (const [key, reason] of Object.entries(retainedPartitionForeignKeys)) {
+      assert.ok(reason.trim(), `Retained foreign key ${key} needs a reason.`)
+      assert.ok(
+        !unregisteredPartitionForeignKeys.includes(key),
+        `List ${key} in one exception list, not both.`,
+      )
+    }
     assert.deepEqual(
       registered.toSorted(),
       registeredPartitionForeignKeys.toSorted(),
