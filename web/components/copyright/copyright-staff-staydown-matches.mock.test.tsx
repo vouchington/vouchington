@@ -1,32 +1,31 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { listCopyrightReviewQueue } from '@/lib/api/client/copyright-notices'
 import { reviewCopyrightStaydownMatch } from '@/lib/api/client/copyright-staydown'
 import { makeBusyUsStaffCase } from '@/test-helpers/api-responses/copyright-staff-case'
 import type { CopyrightStaffQueueItem } from '@/types/copyright-notices'
 import { CopyrightStaffQueue } from './copyright-staff-queue'
 
+vi.mock(import('@/lib/api/client/copyright-notices'), async importOriginal => ({
+  ...(await importOriginal()),
+  listCopyrightReviewQueue: vi.fn<VitestLooseMock>(),
+}))
 vi.mock(import('@/lib/api/client/copyright-staydown'), () => ({
   reviewCopyrightStaydownMatch: vi.fn<VitestLooseMock>(),
 }))
 
+const mockList = vi.mocked(listCopyrightReviewQueue)
 const mockReview = vi.mocked(reviewCopyrightStaydownMatch)
-const originalWindowLocationDescriptor = Object.getOwnPropertyDescriptor(window, 'location')
 
 describe('CopyrightStaffQueue possible re-uploads', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockReview.mockResolvedValue({ reviewed: true })
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: { reload: vi.fn<VitestLooseMock>() },
+    mockList.mockResolvedValue({
+      copyright_notices: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     })
-  })
-
-  afterEach(() => {
-    if (originalWindowLocationDescriptor) {
-      Object.defineProperty(window, 'location', originalWindowLocationDescriptor)
-    }
   })
 
   it('shows each match with its reason and marks one reviewed without a rationale', async () => {

@@ -1,7 +1,7 @@
 'use client'
 
 import { pageHasContinuation } from '@vouchington/api-client'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -56,28 +56,40 @@ export function CopyrightStaffQueue({
         keys.push(`hold:${hold.submission_id}`)
     return keys
   })
+  const lastErrorFromRefresh = useRef(false)
+  async function refreshQueue() {
+    lastErrorFromRefresh.current = true
+    await refreshLoadedPages(() => listCopyrightReviewQueue())
+  }
   const refreshTimedOut = usePendingAiRefresh(
     pendingSubmissionKeys.length > 0,
-    () => refreshLoadedPages?.(() => listCopyrightReviewQueue()),
+    refreshQueue,
     pendingSubmissionKeys.join('|'),
   )
   const [rationale, setRationale] = useState('')
+  const [caseRevision, setCaseRevision] = useState(0)
   const [pending, startTransition] = useTransition()
   const trimmedRationale = rationale.trim()
   const submit: SubmitReview = (action, success) => {
     if (pending || !trimmedRationale) return
-    runAction(action, success)
+    runAction(action, success, { clearRationale: true })
   }
   const submitRecovery: SubmitRecovery = (action, success) => {
     if (pending) return
     runAction(action, success)
   }
-  function runAction(action: () => Promise<unknown>, success: string) {
+  function runAction(
+    action: () => Promise<unknown>,
+    success: string,
+    { clearRationale = false }: { clearRationale?: boolean } = {},
+  ) {
     startTransition(async () => {
       try {
         await action()
+        if (clearRationale) setRationale('')
+        await refreshQueue()
+        setCaseRevision(current => current + 1)
         onSuccess(success)
-        window.location.reload()
       } catch (err) {
         onError(err, {
           fallback: 'We could not record that copyright review action.',
@@ -85,6 +97,14 @@ export function CopyrightStaffQueue({
         })
       }
     })
+  }
+  async function handleLoadMore() {
+    if (fetchError && lastErrorFromRefresh.current) {
+      await refreshQueue()
+      return false
+    }
+    lastErrorFromRefresh.current = false
+    return loadMore()
   }
   const canContinue = pageHasContinuation({ has_next_page: hasNextPage, end_cursor: endCursor })
   const showReviewControls = notices.length > 0 || canContinue
@@ -111,7 +131,7 @@ export function CopyrightStaffQueue({
       <InfiniteScroll
         hasNextPage={hasNextPage}
         endCursor={endCursor}
-        onLoadMore={loadMore}
+        onLoadMore={handleLoadMore}
         loadingMore={loadingMore}
         fetchError={fetchError}
         clearError={clearError}
@@ -121,7 +141,7 @@ export function CopyrightStaffQueue({
       >
         {notices.map(notice => (
           <CopyrightStaffCase
-            key={notice.id}
+            key={`${notice.id}:${caseRevision}`}
             canAdminister={canAdminister}
             notice={notice}
             pending={pending}
