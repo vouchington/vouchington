@@ -13,7 +13,7 @@ import { updatePostEmbeddingData } from './bedrock-legacy-entities-posts-embeddi
 import { createTestUuidWindow } from '@voucha/test-helpers/uuid-window'
 import { processAuthorDeletionPublicationBatch } from '../services/post-publication/capture-author-deletion-batch.mts'
 import { rearmNextPostBanEvasionEmbedding } from '../services/posts/ban-evasion-embeddings.mts'
-import { observeTestTransactionLockNotice } from '@voucha/test-helpers/postgres-advisory-lock-notice'
+import { observeTestTransactionLockNotice } from 'vouchington-tooling/postgres-test-faults'
 
 export async function createTestBanEvasionEmbeddingChain() {
   const author = await createTestUser()

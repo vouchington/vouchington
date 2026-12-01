@@ -1,6 +1,6 @@
 import { getFederationCredentials } from '@modules/aws/federation-credentials'
 import { AwsClient } from 'google-auth-library'
-import { getProviderFetch } from '@modules/api-egress-proxy'
+import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 
 let cachedToken: { token: string; expiresAt: number } | undefined
 let tokenRefresh: Promise<{ token: string; expiresAt: number }> | undefined
@@ -82,7 +82,7 @@ async function exchangeAwsIdentity(): Promise<{ token: string; expiresAt: number
     createSubjectTokenSigner(audience).retrieveSubjectToken(),
     signal,
   )
-  const providerFetch = getProviderFetch('gemini_embeddings_enabled')
+  const providerFetch = apiEgressProxyTransport.getRoutedFetch('gemini_embeddings_enabled')
   // Keep both STS and IAM on the provider transport. AwsClient's built-in refresh builds its
   // own STS transporter outside it, so it only signs the subject token here.
   const sts = await providerFetch('https://sts.googleapis.com/v1/token', {
@@ -135,7 +135,7 @@ export async function vertexRequest(
 ): Promise<unknown> {
   const signal = abortSignal ?? AbortSignal.timeout(30_000)
   const token = await accessTokenUntilAborted(signal)
-  const response = await getProviderFetch('gemini_embeddings_enabled')(
+  const response = await apiEgressProxyTransport.getRoutedFetch('gemini_embeddings_enabled')(
     `https://aiplatform.us.rep.googleapis.com/v1/${path}`,
     {
       method: 'POST',

@@ -8,7 +8,7 @@ import {
   createProviderReplay,
   parseRecordedResponse,
   type ProviderReplay,
-} from '@voucha/test-helpers/provider-replay'
+} from 'vouchington-tooling/provider-replay'
 import { createOwnedSqlFixtureLifetime } from '@voucha/test-helpers/owned-sql-fixture-lifetime'
 import {
   cleanupTestEmbeddingsBatches,

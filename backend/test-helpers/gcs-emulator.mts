@@ -1,5 +1,4 @@
-import { fetch } from 'undici'
-import { createAwsEmulatorLoopbackDispatcher } from './aws-emulator-dispatchers.mts'
+import { Agent, fetch } from 'undici'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import net from 'node:net'
@@ -111,7 +110,7 @@ async function stopChild(child: ChildProcess): Promise<void> {
 
 /** Provision a test-owned bucket through the emulator's actual HTTP API. */
 export async function createGcsTestBucket(endpoint: string, bucket: string): Promise<void> {
-  const dispatcher = createAwsEmulatorLoopbackDispatcher()
+  const dispatcher = new Agent()
   try {
     const response = await fetch(`${endpoint}/storage/v1/b?project=synthetic-project`, {
       dispatcher,

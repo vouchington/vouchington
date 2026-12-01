@@ -7,8 +7,7 @@ import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
-import { fetch } from 'undici'
-import { createAwsEmulatorDownloadDispatcher } from './aws-emulator-dispatchers.mts'
+import { EnvHttpProxyAgent, fetch } from 'undici'
 
 const execFileAsync = promisify(execFile)
 
@@ -54,7 +53,7 @@ export async function ensureFakeGcsServerBinary(
 
   await mkdir(dir, { recursive: true })
   const staging = await mkdtemp(join(dir, 'staging-'))
-  const dispatcher = createAwsEmulatorDownloadDispatcher()
+  const dispatcher = new EnvHttpProxyAgent()
   try {
     const asset = `fake-gcs-server_${FAKE_GCS_SERVER_PACKAGE.version}_${os}_${cpu}.tar.gz`
     const archive = join(staging, asset)

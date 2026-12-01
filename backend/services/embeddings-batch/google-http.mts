@@ -1,4 +1,4 @@
-import { getProviderFetch } from '@modules/api-egress-proxy'
+import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 import { accessTokenUntilAborted } from '@services/embeddings/vertex'
 
 export class GoogleBatchApiError extends Error {
@@ -19,7 +19,7 @@ export async function googleRequest(
   signal.throwIfAborted()
   const headers = new Headers(init.headers)
   headers.set('authorization', `Bearer ${token}`)
-  const response = await getProviderFetch('gemini_embeddings_enabled', 'long-running')(url, {
+  const response = await apiEgressProxyTransport.getRoutedFetch('gemini_embeddings_enabled', 'long-running')(url, {
     ...init,
     signal,
     headers,

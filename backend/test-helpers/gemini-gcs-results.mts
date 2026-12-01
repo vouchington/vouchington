@@ -1,7 +1,6 @@
-import { fetch } from 'undici'
+import { Agent, fetch } from 'undici'
 import { inject, onTestFinished, vi } from 'vitest'
 import { createVertexHttpFixture, type VertexHttpFixture } from './vertex-http.mts'
-import { createAwsEmulatorLoopbackDispatcher } from './aws-emulator-dispatchers.mts'
 import { createGcsTestBucket } from './gcs-emulator.mts'
 import { mintUuidv7 } from '@modules/utils/ids'
 import { makeRandomEmbedding } from './index.mts'
@@ -86,7 +85,7 @@ async function prepareWorkerResultGcs(options: {
 }) {
   const { fixture, bucket, batchId, manifest, output } = options
   const { endpoint } = inject('gcsEmulator')
-  const dispatcher = createAwsEmulatorLoopbackDispatcher()
+  const dispatcher = new Agent()
   onTestFinished(() => dispatcher.close())
   await createGcsTestBucket(endpoint, bucket)
   const put = async (name: string, body: string) => {
