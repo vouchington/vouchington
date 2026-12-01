@@ -1,5 +1,6 @@
 import type { MouseEventHandler, ReactNode } from 'react'
 import { configure, fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EntityMenubarNav } from '../entity-menubar-nav'
 import { consumePreservedScrollPosition } from '@/lib/navigation/scroll-preservation'
@@ -120,5 +121,60 @@ describe('EntityMenubarNav scroll preservation', () => {
 
     expect(consumePreservedScrollPosition('/target')).not.toBeNull()
     expect(triggerFocus).not.toHaveBeenCalled()
+  })
+})
+
+describe('EntityMenubarNav hydration', () => {
+  const dropdownItems = [
+    {
+      key: 'about',
+      content: (
+        <LinkStub
+          href='/about'
+          data-pw='about-link'
+        >
+          About
+        </LinkStub>
+      ),
+    },
+  ]
+  const items = [
+    {
+      key: 'settings',
+      content: (
+        <button
+          type='button'
+          data-pw='settings-trigger'
+        >
+          Settings
+        </button>
+      ),
+      dropdownItems,
+    },
+  ]
+
+  it('renders dropdown triggers disabled before hydration so early clicks wait', () => {
+    const html = renderToString(
+      <EntityMenubarNav
+        ariaLabel='Example navigation'
+        items={items}
+      />,
+    )
+
+    const trigger = new DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('[data-pw="settings-trigger"]')
+    expect(trigger).toHaveProperty('disabled', true)
+  })
+
+  it('enables dropdown triggers once hydrated', () => {
+    render(
+      <EntityMenubarNav
+        ariaLabel='Example navigation'
+        items={items}
+      />,
+    )
+
+    expect(screen.getByTestId('settings-trigger')).toBeEnabled()
   })
 })
