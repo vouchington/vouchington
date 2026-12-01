@@ -86,8 +86,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
     test: {
       ...backendDataStoreTestDefaults,
       name: 'backend-data-stores',
-      // A literal array: the test planner cannot resolve a function call here and falls back to the full suite.
-      // The route snapshot comes last so earlier setup files' vi.mock registrations apply before the route modules load; projects sharing the data-store setup skip the cost of loading every API route.
+      // Keep this a literal array: the test planner falls back to the full suite on a function call. The route snapshot stays last so earlier vi.mock registrations apply first.
       setupFiles: [
         ...backendDataStoreTestDefaults.setupFiles,
         './backend/test-helpers/vitest.setup.production-routes.mts',
@@ -100,13 +99,10 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         'backend/test-helpers/psql-pool-metrics.test.mts',
         'backend/test-helpers/post-search-query-syntax.test.mts',
         'backend/test-helpers/dynamic-config.test.mts',
-        'backend/test-helpers/services/posts/test-support.test.mts',
-        'backend/test-helpers/services/users/test-support.test.mts',
+        'backend/test-helpers/services/{posts,users}/test-support.test.mts',
         'backend/test-helpers/workers/entity-listeners/test-support.test.mts',
-        'backend/test-helpers/entities/bluesky-link-authorizations.test.mts',
-        'backend/test-helpers/entities/login-tokens.test.mts',
-        'backend/test-helpers/playwright-seed-assertions.test.mts',
-        'backend/test-helpers/playwright-seed-rows.test.mts',
+        'backend/test-helpers/entities/{bluesky-link-authorizations,login-tokens}.test.mts',
+        'backend/test-helpers/playwright-seed-{assertions,rows}.test.mts',
       ],
       exclude: [
         '**/node_modules/**',
