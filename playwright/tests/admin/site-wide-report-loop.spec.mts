@@ -55,7 +55,7 @@ test.describe('Site-wide moderation report loop', () => {
 
       // 2. Site moderator sees the cluster and role-appropriate links (no dead-end admin-only link).
       await loginAsUser(page, moderator.id)
-      await navigateTo(page, '/reports?sort=created_at_desc')
+      await navigateTo(page, '/reports')
 
       await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
       const cluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
@@ -70,8 +70,9 @@ test.describe('Site-wide moderation report loop', () => {
       await expect(page).toHaveURL(new RegExp(`/discussion/${postSlug}$`))
       await expect(page.getByRole('heading', { level: 1 })).toContainText(postTitle)
 
-      // 3. Site moderator removes the reported post from the cluster; member sees it removed.
-      await navigateTo(page, '/reports?sort=created_at_desc')
+      // 3. Site moderator returns to the queue and removes the reported post; member sees it removed.
+      await page.goBack()
+      await expect(page).toHaveURL(/\/reports$/)
       const clusterForRemove = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
       await expect(clusterForRemove).toBeVisible()
 
@@ -92,12 +93,14 @@ test.describe('Site-wide moderation report loop', () => {
       ).toBeVisible()
 
       await loginAsUser(page, reporter.id)
+      // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from site moderator to member persona to verify the removed post returns 404
       await navigateTo(page, `/discussion/${postSlug}`)
       await expect(page.getByTestId('status-page-title')).toBeVisible()
 
       // 4. Site moderator restores the post from the cluster; member sees it live again.
       await loginAsUser(page, moderator.id)
-      await navigateTo(page, '/reports?sort=created_at_desc')
+      // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from member back to site moderator persona to restore the post from /reports
+      await navigateTo(page, '/reports')
       const clusterForRestore = page
         .getByTestId('report-cluster-row')
         .filter({ hasText: postTitle })
@@ -120,6 +123,7 @@ test.describe('Site-wide moderation report loop', () => {
       ).toBeVisible()
 
       await loginAsUser(page, reporter.id)
+      // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from site moderator to member persona to verify the restored post is live again
       await navigateTo(page, `/discussion/${postSlug}`)
       await expect(page.getByRole('heading', { level: 1 })).toContainText(postTitle)
     } finally {

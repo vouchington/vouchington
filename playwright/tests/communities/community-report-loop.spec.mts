@@ -181,6 +181,7 @@ test.describe('Community moderation report loop', () => {
       ).toBeVisible()
 
       await loginAsUser(page, fixture.reporterId)
+      // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from community owner to member persona to verify the removed post returns 404
       await navigateTo(page, `/discussion/${fixture.postSlug}`)
       await expect(page.getByTestId('status-page-title')).toBeVisible()
     } finally {
