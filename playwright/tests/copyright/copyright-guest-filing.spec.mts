@@ -16,8 +16,11 @@ import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts
 
 async function lookUpHostedUse(page: Page, path: string) {
   const targetUrl = page.getByLabel('Hosted use URL')
+  await targetUrl.clear()
   await targetUrl.pressSequentially(`${new URL(page.url()).origin}${path}`)
-  await page.getByRole('button', { name: 'Find hosted material' }).click()
+  const resolveButton = page.getByTestId('copyright-notice-target-picker-resolve')
+  await expect(resolveButton).toBeEnabled()
+  await resolveButton.click()
 }
 
 test.describe('Signed-out copyright notice filing', () => {
@@ -69,32 +72,65 @@ test.describe('Signed-out copyright notice filing', () => {
     })
   })
 
-  test('a page without hosted images and a link that is not a Voucha page each get their own message', async ({
+  test('not-found, no-images, invalid-url, and image-bearing lookups each render distinct feedback', async ({
     page,
   }) => {
     const suffix = randomSuffix()
-    const slug = `copyright-no-images-${suffix}`
+    const noImageSlug = `copyright-no-images-${suffix}`
     await insertTestPost({
       title: `Copyright no images ${suffix}`,
-      slug,
+      slug: noImageSlug,
       createdById: TEST_USER_ID,
       markdown: 'Post without a hosted image.',
     })
+    const withImageSlug = `copyright-with-image-${suffix}`
+    const postId = await insertTestPost({
+      title: `Copyright with image ${suffix}`,
+      slug: withImageSlug,
+      createdById: TEST_USER_ID,
+      markdown: 'Post with a hosted image.',
+    })
+    const imageId = await insertTestImage(TEST_USER_ID)
+    await insertTestPostImage({ postId, imageId })
+    await allowTestPostImageDelivery({ postId, imageId })
+
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
     await navigateTo(page, '/copyright/notices/new')
     await expect(page.getByTestId('copyright-notice-target-picker-resolve')).toBeAttached()
 
-    await lookUpHostedUse(page, `/discussion/${slug}`)
-    await expect(page.getByTestId('copyright-target-no-images')).toBeVisible()
-    await expect(page.getByTestId('copyright-target-not-found')).toHaveCount(0)
+    await lookUpHostedUse(page, `/discussion/no-such-post-${suffix}`)
+    const notFound = page.getByTestId('copyright-target-not-found')
+    await expect(notFound).toBeVisible()
+    const notFoundText = (await notFound.textContent())?.trim() ?? ''
+    expect(notFoundText.length).toBeGreaterThan(0)
 
-    await page.getByLabel('Hosted use URL').clear()
+    await lookUpHostedUse(page, `/discussion/${noImageSlug}`)
+    const noImages = page.getByTestId('copyright-target-no-images')
+    await expect(noImages).toBeVisible()
+    await expect(notFound).toHaveCount(0)
+    const noImagesText = (await noImages.textContent())?.trim() ?? ''
+    expect(noImagesText.length).toBeGreaterThan(0)
+    expect(noImagesText).not.toBe(notFoundText)
+
     await lookUpHostedUse(page, `/not-a-supported-page-${suffix}`)
-    await expect(page.getByTestId('copyright-target-invalid-url')).toBeVisible()
-    await expect(page.getByTestId('copyright-target-no-images')).toHaveCount(0)
+    const invalidUrl = page.getByTestId('copyright-target-invalid-url')
+    await expect(invalidUrl).toBeVisible()
+    await expect(noImages).toHaveCount(0)
+    const invalidUrlText = (await invalidUrl.textContent())?.trim() ?? ''
+    expect(invalidUrlText.length).toBeGreaterThan(0)
+    expect(invalidUrlText).not.toBe(noImagesText)
+    expect(invalidUrlText).not.toBe(notFoundText)
+
+    await lookUpHostedUse(page, `/discussion/${withImageSlug}`)
+    const results = page.getByTestId('copyright-target-results')
+    await expect(results).toBeVisible()
+    await expect(results.getByRole('checkbox')).toHaveCount(1)
+    await expect(notFound).toHaveCount(0)
+    await expect(noImages).toHaveCount(0)
+    await expect(invalidUrl).toHaveCount(0)
   })
 
-  test('a signed-out rights holder files a notice and sees how the case is tracked', async ({
+  test('selecting a looked-up image enables submit and files a guest notice with a tracking receipt', async ({
     page,
   }) => {
     const suffix = randomSuffix()
@@ -122,19 +158,28 @@ test.describe('Signed-out copyright notice filing', () => {
 
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
     await navigateTo(page, '/copyright/notices/new')
+    await expect(page.getByTestId('turnstile-widget')).toBeAttached()
     await page.getByLabel('Full legal name').pressSequentially(`Rights Holder ${suffix}`)
     await page.getByLabel('Mailing address').pressSequentially('1 Example Street, Springfield')
     await page.getByLabel('Email address').pressSequentially(`tests+${suffix}@voucha.ai`)
     await page.getByLabel('Copyrighted work').pressSequentially(`Photograph ${suffix}`)
-    await lookUpHostedUse(page, `/discussion/${slug}`)
-    // The image choice only exists once the lookup resolves, so wait on it by name instead of
-    // taking the first checkbox, which is a declaration while the lookup is still in flight.
-    await page.getByRole('checkbox', { name: /Image 1/ }).check()
     await page.getByLabel(/good-faith belief/).check()
     await page.getByLabel(/penalty of perjury/).check()
     await page.getByLabel('Electronic signature').pressSequentially(`Rights Holder ${suffix}`)
-    const submit = page.getByRole('button', { name: 'Submit notice' })
+
+    const submit = page.getByTestId('copyright-notice-form-submit')
+    await expect(submit).toBeDisabled()
+    await expect(page.getByTestId('copyright-notice-form-missing-hint')).toBeVisible()
+
+    await lookUpHostedUse(page, `/discussion/${slug}`)
+    const results = page.getByTestId('copyright-target-results')
+    await expect(results).toBeVisible()
+    // Every other prerequisite (fields, declarations, Turnstile) is satisfied, so submit stays
+    // disabled until the claimant selects an image from the resolved lookup results.
+    await expect(submit).toBeDisabled()
+    await results.getByRole('checkbox').check()
     await expect(submit).toBeEnabled()
+    await expect(page.getByTestId('copyright-notice-form-missing-hint')).toHaveCount(0)
     await submit.click()
 
     const receipt = page.getByTestId('copyright-guest-receipt')

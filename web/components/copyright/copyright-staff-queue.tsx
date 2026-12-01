@@ -98,6 +98,7 @@ export function CopyrightStaffQueue({
             </output>
           )}
           <Textarea
+            data-pw='copyright-staff-review-rationale'
             aria-label='Review rationale'
             placeholder='State the basis for this decision.'
             value={rationale}

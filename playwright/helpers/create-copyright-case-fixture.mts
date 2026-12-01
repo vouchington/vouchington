@@ -69,3 +69,44 @@ export async function createCopyrightCaseFixture() {
     hostedUseUrl,
   }
 }
+
+export async function createPendingCopyrightFormIntakeFixture() {
+  const suffix = randomSuffix()
+  const poster = requireTestValue(await createTestUser(), 'Copyright poster missing')
+  const moderator = requireTestValue(
+    await createTestUser({ administrator: true }),
+    'Copyright reviewer missing',
+  )
+  const postId = await insertTestPost({
+    title: `Copyright pending intake ${suffix}`,
+    slug: `copyright-pending-intake-${suffix}`,
+    createdById: poster.id,
+    markdown: 'Owned hosted image awaiting intake review.',
+  })
+  const imageId = await insertTestImage(poster.id)
+  await insertTestPostImage({ postId, imageId })
+  const hostedUseUrl = `https://voucha.ai/discussion/${postId}`
+  const { intake } = await createCopyrightFormIntake({
+    currentUser: null,
+    requesterIdentity: `guest:${crypto.randomUUID()}`,
+    idempotencyKey: crypto.randomUUID(),
+    request: {
+      jurisdiction: 'us_dmca',
+      claimantDisplayName: `Guest Claimant ${suffix}`,
+      claimantContact: 'guest-claimant@example.test',
+      claimantEmail: 'guest-claimant@example.test',
+      workDescription: `Guest photograph ${suffix}`,
+      goodFaithBelief: true,
+      accuracyAuthorityUnderPenaltyOfPerjury: true,
+      electronicSignature: `Guest Claimant ${suffix}`,
+      claimantTargets: [{ surfaceKind: 'post-image', postId, imageId, hostedUseUrl }],
+    },
+  })
+  return {
+    poster,
+    moderator,
+    intakeId: intake.id,
+    noticeId: intake.copyright_notice_id,
+    hostedUseUrl,
+  }
+}

@@ -151,7 +151,10 @@ export function CopyrightNoticeTargetPicker({
       {lookupFailure && <CopyrightTargetLookupFailure reason={lookupFailure} />}
       {hint === undefined ? <CopyrightDesignatedAgentHint /> : hint}
       {resolvedTargets.length > 0 && (
-        <div className='space-y-2'>
+        <div
+          data-pw='copyright-target-results'
+          className='space-y-2'
+        >
           {resolvedTargets.map((target, index) => {
             const key = copyrightNoticeTargetKey(target)
             const id = `${instanceId}-copyright-notice-target-${index}`
