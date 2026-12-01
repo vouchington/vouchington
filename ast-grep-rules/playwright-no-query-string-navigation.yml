@@ -1,0 +1,116 @@
+id: playwright-no-query-string-navigation
+language: Tsx
+severity: error
+message: >-
+  A Playwright test opens its starting page by URL once. After that it reaches every other
+  page through the UI, by clicking links, buttons and controls. Do not hand-build a query
+  string for a filter, sort, search or tab: set it through the control that owns it. A typed
+  URL passes even when nothing in the UI leads there. A test whose subject is the deep link
+  itself (an emailed token link, an OAuth callback) may carry an
+  `// ast-grep-ignore: playwright-no-query-string-navigation -- <reason>` comment.
+files:
+  - 'playwright/tests/**/*.ts'
+  - 'playwright/tests/**/*.mts'
+# Legacy violations. This list only shrinks: replace a file's query-string URLs with control clicks, then delete it here.
+ignores:
+  - 'playwright/tests/admin/admin-modlog.spec.mts'
+  - 'playwright/tests/admin/oauth-clients.spec.mts'
+  - 'playwright/tests/admin/report-integrity.spec.mts'
+  - 'playwright/tests/admin/reports-community-moderator.spec.mts'
+  - 'playwright/tests/admin/reports.spec.mts'
+  - 'playwright/tests/admin/rss-feed-categories.spec.mts'
+  - 'playwright/tests/admin/topic-recommendations.spec.mts'
+  - 'playwright/tests/admin/user-suspension.spec.mts'
+  - 'playwright/tests/admin/user-warnings.spec.mts'
+  - 'playwright/tests/admin/vote-integrity.spec.mts'
+  - 'playwright/tests/agents/account-label-displays.spec.mts'
+  - 'playwright/tests/auth/login.spec.mts'
+  - 'playwright/tests/auth/referral-attribution.spec.mts'
+  - 'playwright/tests/auth/session-persistence.spec.mts'
+  - 'playwright/tests/communities/application-pending.spec.mts'
+  - 'playwright/tests/communities/browse.spec.mts'
+  - 'playwright/tests/communities/communities-search.spec.mts'
+  - 'playwright/tests/communities/community-provenance.spec.mts'
+  - 'playwright/tests/communities/explore-communities.spec.mts'
+  - 'playwright/tests/email-unsubscribe.spec.mts'
+  - 'playwright/tests/feed/feed.spec.mts'
+  - 'playwright/tests/layout/foundation-test-ids.spec.mts'
+  - 'playwright/tests/login-next-redirect.spec.mts'
+  - 'playwright/tests/moderation/moderation-notices.spec.mts'
+  - 'playwright/tests/news/full-story-discussion.spec.mts'
+  - 'playwright/tests/news/hacker-news-references.spec.mts'
+  - 'playwright/tests/news/news-hashtag-search.spec.mts'
+  - 'playwright/tests/news/news.part-2.spec.mts'
+  - 'playwright/tests/news/news.spec.mts'
+  - 'playwright/tests/news/story-related-pages.spec.mts'
+  - 'playwright/tests/oauth/consent.spec.mts'
+  - 'playwright/tests/posts/discussions.spec.mts'
+  - 'playwright/tests/posts/link-post-card.spec.mts'
+  - 'playwright/tests/posts/post-images.spec.mts'
+  - 'playwright/tests/posts/reviews.spec.mts'
+  - 'playwright/tests/posts/search-pagination.spec.mts'
+  - 'playwright/tests/posts/sort-filters.spec.mts'
+  - 'playwright/tests/rate-limiting/rate-limit-error-page.spec.mts'
+  - 'playwright/tests/reporting/report-post-direct.spec.mts'
+  - 'playwright/tests/reporting/report-post.spec.mts'
+  - 'playwright/tests/routes/page-coverage-baseline.spec.mts'
+  - 'playwright/tests/sources/source-provenance.spec.mts'
+  - 'playwright/tests/storybook/design-system.spec.mts'
+  - 'playwright/tests/storybook/foundation-test-ids.spec.mts'
+  - 'playwright/tests/storybook/pure-components.spec.mts'
+  - 'playwright/tests/topic-recommendations-admin.spec.mts'
+  - 'playwright/tests/topic-recommendations.spec.mts'
+  - 'playwright/tests/topics/domains-compare.spec.mts'
+  - 'playwright/tests/topics/instances.spec.mts'
+  - 'playwright/tests/topics/referral-program-validations.spec.mts'
+  - 'playwright/tests/topics/referral-programs.spec.mts'
+  - 'playwright/tests/topics/sort-filters.spec.mts'
+  - 'playwright/tests/topics/topic-provenance.spec.mts'
+  - 'playwright/tests/topics/web-search.spec.mts'
+  - 'playwright/tests/users/user-mute.spec.mts'
+  - 'playwright/tests/ux-fixes.spec.mts'
+rule:
+  kind: call_expression
+  any:
+    - pattern: 'navigateTo($PAGE, $URL)'
+    - pattern: 'navigateTo($PAGE, $URL, $$$)'
+    - pattern: '$OBJ.goto($URL)'
+    - pattern: '$OBJ.goto($URL, $$$)'
+# Known gaps: the URL must be written at the call site, as a string, a template literal, or a `+`
+# concatenation with a literal `?`. A URL held in a variable, returned by a helper, or built with
+# URLSearchParams or `.concat` is not seen.
+constraints:
+  URL:
+    any:
+      - kind: string
+      - kind: template_string
+      - kind: binary_expression
+    has:
+      stopBy: end
+      kind: string_fragment
+      regex: '\?'
+examples:
+  - code: "await navigateTo(page, '/my/reports?status=dismissed')"
+    isValid: false
+    file: 'playwright/tests/reports.spec.mts'
+  - code: 'await navigateTo(page, `/search?q=${term}`)'
+    isValid: false
+    file: 'playwright/tests/reports.spec.mts'
+  - code: "await page.goto('/my/reports?status=dismissed')"
+    isValid: false
+    file: 'playwright/tests/reports.spec.mts'
+  - code: "await navigateTo(page, '/my/reports?status=' + status)"
+    isValid: false
+    file: 'playwright/tests/reports.spec.mts'
+  - code: "await navigateTo(page, '/my/reports/' + id)"
+    isValid: true
+    file: 'playwright/tests/reports.spec.mts'
+  - code: "await navigateTo(page, '/my/reports')"
+    isValid: true
+    file: 'playwright/tests/reports.spec.mts'
+  - code: 'await navigateTo(page, `/c/${flag ? "a" : "b"}`)'
+    isValid: true
+    file: 'playwright/tests/reports.spec.mts'
+  - code: "await navigateTo(page, '/my/reports?status=dismissed')"
+    isValid: true
+    file: 'playwright/helpers/auth.mts'

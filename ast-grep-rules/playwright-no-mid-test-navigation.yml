@@ -1,0 +1,129 @@
+id: playwright-no-mid-test-navigation
+language: Tsx
+severity: error
+message: >-
+  A Playwright test opens its starting page by URL once. After that it reaches every other
+  page through the UI, by clicking links, buttons and controls. Do not use `navigateTo` or
+  `page.goto` to open a later page: a typed URL passes even when nothing in the UI leads there.
+  Click through instead. A test whose subject is the deep link itself may carry an
+  `// ast-grep-ignore: playwright-no-mid-test-navigation -- <reason>` comment.
+files:
+  - 'playwright/tests/**/*.ts'
+  - 'playwright/tests/**/*.mts'
+# Legacy violations. This list only shrinks: fix a file's mid-test navigations, then delete it here.
+ignores:
+  - 'playwright/tests/admin/crawlers.spec.mts'
+  - 'playwright/tests/admin/domains.spec.mts'
+  - 'playwright/tests/admin/navigation-per-entity-aside.spec.mts'
+  - 'playwright/tests/admin/report-integrity.spec.mts'
+  - 'playwright/tests/admin/topics-types-consolidation.spec.mts'
+  - 'playwright/tests/admin/vote-integrity.spec.mts'
+  - 'playwright/tests/auth/login.spec.mts'
+  - 'playwright/tests/auth/referral-attribution.spec.mts'
+  - 'playwright/tests/auth/session-persistence.spec.mts'
+  - 'playwright/tests/caching/signed-out-caching.spec.mts'
+  - 'playwright/tests/comments/comment-save.spec.mts'
+  - 'playwright/tests/communities/community-agent-prompts.spec.mts'
+  - 'playwright/tests/communities/community-automod-action.spec.mts'
+  - 'playwright/tests/communities/community-automod-flags-panel.spec.mts'
+  - 'playwright/tests/communities/community-features.spec.mts'
+  - 'playwright/tests/communities/community-moderator-vacation.spec.mts'
+  - 'playwright/tests/communities/community-news-filter-routes.spec.mts'
+  - 'playwright/tests/communities/community-posts.spec.mts'
+  - 'playwright/tests/communities/community-provenance.spec.mts'
+  - 'playwright/tests/communities/community-test-ids.spec.mts'
+  - 'playwright/tests/copyright/copyright-eu-gates.spec.mts'
+  - 'playwright/tests/feed/feed.spec.mts'
+  - 'playwright/tests/feed/media-filter-route-families.spec.mts'
+  - 'playwright/tests/feed/no-eager-pagination-fetch.spec.mts'
+  - 'playwright/tests/forms/form-keyboard.spec.mts'
+  - 'playwright/tests/layout/aside-dismissible.spec.mts'
+  - 'playwright/tests/layout/frontend-design-audit.spec.mts'
+  - 'playwright/tests/layout/home-content-width.spec.mts'
+  - 'playwright/tests/layout/list-page-content-width.spec.mts'
+  - 'playwright/tests/lists/list-provenance.spec.mts'
+  - 'playwright/tests/memberships/memberships-test-ids.spec.mts'
+  - 'playwright/tests/messages/group-dm.spec.mts'
+  - 'playwright/tests/my/household-invitations.spec.mts'
+  - 'playwright/tests/my/landing-page-content.spec.mts'
+  - 'playwright/tests/my/source-collection-routes.spec.mts'
+  - 'playwright/tests/my/suspension-appeal.spec.mts'
+  - 'playwright/tests/my/warnings-appeal.spec.mts'
+  - 'playwright/tests/navigation/sidebar.spec.mts'
+  - 'playwright/tests/news/save-button.spec.mts'
+  - 'playwright/tests/oauth/consent.spec.mts'
+  - 'playwright/tests/posts/admin-create-bypass.spec.mts'
+  - 'playwright/tests/posts/broadcast-privacy.spec.mts'
+  - 'playwright/tests/posts/comments.spec.mts'
+  - 'playwright/tests/posts/owned-typed-edit-routes.spec.mts'
+  - 'playwright/tests/posts/post-archive.spec.mts'
+  - 'playwright/tests/posts/post-edit-window.spec.mts'
+  - 'playwright/tests/posts/post-hide.spec.mts'
+  - 'playwright/tests/posts/post-provenance.spec.mts'
+  - 'playwright/tests/posts/post-save.spec.mts'
+  - 'playwright/tests/posts/review-console-errors.spec.mts'
+  - 'playwright/tests/reporting/copyright-case-routes.spec.mts'
+  - 'playwright/tests/routes/user-owned-collections.spec.mts'
+  - 'playwright/tests/sources/source-provenance.spec.mts'
+  - 'playwright/tests/sources/sources-viewed.spec.mts'
+  - 'playwright/tests/tags/publisher-type-vote.spec.mts'
+  - 'playwright/tests/topic-recommendations-admin.spec.mts'
+  - 'playwright/tests/topic-recommendations-duplicate-check.spec.mts'
+  - 'playwright/tests/topic-recommendations.spec.mts'
+  - 'playwright/tests/topics/aliases.spec.mts'
+  - 'playwright/tests/topics/official-referral-links.spec.mts'
+  - 'playwright/tests/topics/topic-detail-tabs.spec.mts'
+  - 'playwright/tests/topics/topic-detail.spec.mts'
+  - 'playwright/tests/topics/topic-provenance.spec.mts'
+  - 'playwright/tests/voting/existing-vote-state.spec.mts'
+rule:
+  kind: expression_statement
+  has:
+    any:
+      - pattern: 'await navigateTo($$$)'
+      - pattern: 'await $OBJ.goto($$$)'
+  follows:
+    stopBy: end
+    kind: expression_statement
+    has:
+      any:
+        - pattern: 'await navigateTo($$$)'
+        - pattern: 'await $OBJ.goto($$$)'
+examples:
+  - code: |
+      test('x', async ({ page }) => {
+        await navigateTo(page, '/a')
+        await navigateTo(page, '/b')
+      })
+    isValid: false
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      test('x', async ({ page }) => {
+        await navigateTo(page, '/a')
+        await page.goto('/b')
+      })
+    isValid: false
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      test('x', async ({ page }) => {
+        await navigateTo(page, '/a')
+        await page.getByRole('link', { name: 'B' }).click()
+      })
+    isValid: true
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      test('x', async ({ page }) => {
+        await navigateTo(page, '/a')
+      })
+      test('y', async ({ page }) => {
+        await navigateTo(page, '/b')
+      })
+    isValid: true
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      test('x', async ({ page }) => {
+        await navigateTo(page, '/a')
+        await navigateTo(page, '/b')
+      })
+    isValid: true
+    file: 'playwright/helpers/auth.mts'
