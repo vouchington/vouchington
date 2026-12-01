@@ -1,7 +1,6 @@
 import { write } from '@data-stores/psql'
 import { crawlUuidv7Prefix, SEED_PREFIX } from './common.mts'
 import { printPlanDiagnostics } from './plan-diagnostics.mts'
-import { buildSemanticPostIndex } from './semantic-posts.mts'
 
 interface TableInfo {
   table: string
@@ -149,10 +148,8 @@ export async function printRowCounts(): Promise<void> {
 export async function runAnalyze(): Promise<void> {
   console.log('\nRunning VACUUM (ANALYZE) on seeded tables...')
   // Each fixed target retains the ordinary statement budget and visibility maintenance.
-  // The semantic-post seed builds its HNSW graph after this initial heap cleanup.
   for (const table of ANALYZE_TARGETS) {
     await write(`/* seedExplainData */ VACUUM (ANALYZE) "${table}"`)
   }
-  await buildSemanticPostIndex()
   await printPlanDiagnostics(ANALYZE_TARGETS)
 }
