@@ -97,6 +97,9 @@ backend-credentialed:
   - 'backend/services/stripe/**'
 web:
   - '.github/ci-path-filters.yml'
+  - 'backend/test-helpers/aws-emulator*.mts'
+  - 'backend/test-helpers/vitest.setup.aws-emulator*.mts'
+  - 'backend/test-helpers/s3-test-environment.mts'
   - 'ci/setup-web-integration.mts'
   - 'ci/run-pnpm-command.mts'
   - 'ci/stale-test-cache-cleanup.mts'
@@ -126,6 +129,8 @@ storybook:
   - 'pnpm-lock.yaml'
 playwright:
   - '.github/ci-path-filters.yml'
+  - 'backend/test-helpers/aws-emulator.mts'
+  - 'backend/test-helpers/s3-test-environment.mts'
   - 'playwright.config.mts'
   - 'playwright/config/**'
   - 'playwright/*.mts'
@@ -154,6 +159,8 @@ playwright-credentialed:
   - 'playwright/credentialed/**'
   - 'playwright.credentialed.config.mts'
   - '.github/ci-path-filters.yml'
+  - 'backend/test-helpers/aws-emulator.mts'
+  - 'backend/test-helpers/s3-test-environment.mts'
   - 'package.json'
   - 'pnpm-lock.yaml'
   - 'ts-shared/utils/**'
@@ -447,7 +454,7 @@ portability:
 
 # Runtime filters use the every quantifier; primary filters above use some.
 runtime-web:
-  - '{.github/ci-path-filters.yml,ci/setup-web-integration.mts,ci/run-pnpm-command.mts,ci/stale-test-cache-cleanup.mts,api-contracts/**,api-fixtures/**,vitest.config.mts,test-helpers/vitest-config/web-projects.mts,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,backend/types/**,ts-shared/**,web/**}'
+  - '{.github/ci-path-filters.yml,backend/test-helpers/aws-emulator*.mts,backend/test-helpers/vitest.setup.aws-emulator*.mts,backend/test-helpers/s3-test-environment.mts,ci/setup-web-integration.mts,ci/run-pnpm-command.mts,ci/stale-test-cache-cleanup.mts,api-contracts/**,api-fixtures/**,vitest.config.mts,test-helpers/vitest-config/web-projects.mts,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,backend/types/**,ts-shared/**,web/**}'
 runtime-storybook:
   - '{.github/ci-path-filters.yml,ci/storybook-pages*.mts,cloudflare-worker/package.json,cloudflare-worker/src/basic-auth-credentials.mts,cloudflare-worker/src/storybook-pages-auth.mts,cloudflare-worker/src/timing-safe-credential-match.mts,web/**,vitest.config.mts,test-helpers/vitest-config/environment.mts,test-helpers/vitest-config/storybook-browser-project.mts,test-helpers/vitest-config/storybook-browser-optimize-deps.mts,test-helpers/vitest-config/web-projects.mts,pnpm-lock.yaml}'
   - '!web/.dependency-cruiser.cjs'
@@ -467,7 +474,7 @@ runtime-storybook:
   - '!web/{__tests__,app,components,hooks,lib,types}/**/*.spec.ts'
   - '!web/{__tests__,app,components,hooks,lib,types}/**/*.spec.tsx'
 runtime-playwright:
-  - '{.github/ci-path-filters.yml,playwright.config.mts,playwright/config/**,playwright/*.mts,backend/scripts/seeds/playwright-seed-assertions.mts,playwright/global-setup.mts,playwright/helpers/**,playwright/fixtures/**,playwright/tests/**,ci/playwright/**,ci/wait-for-apt-locks.sh,ci/web-build-cache-manifest.mts,ci/setup-web-integration.mts,ci/run-pnpm-command.mts,ci/write-web-build-timings-summary.mts,dev/otel/**,wrangler.*,pnpm-lock.yaml,ts-shared/utils/**,web/**,playwright/package.json,cloudflare-worker/**,lambdas/image-resize/**,lambdas/shared/**}'
+  - '{.github/ci-path-filters.yml,backend/test-helpers/aws-emulator.mts,backend/test-helpers/s3-test-environment.mts,playwright.config.mts,playwright/config/**,playwright/*.mts,backend/scripts/seeds/playwright-seed-assertions.mts,playwright/global-setup.mts,playwright/helpers/**,playwright/fixtures/**,playwright/tests/**,ci/playwright/**,ci/wait-for-apt-locks.sh,ci/web-build-cache-manifest.mts,ci/setup-web-integration.mts,ci/run-pnpm-command.mts,ci/write-web-build-timings-summary.mts,dev/otel/**,wrangler.*,pnpm-lock.yaml,ts-shared/utils/**,web/**,playwright/package.json,cloudflare-worker/**,lambdas/image-resize/**,lambdas/shared/**}'
   - '!web/.dependency-cruiser.cjs'
   - '!**/*.md'
   - '!**/*.mdx'

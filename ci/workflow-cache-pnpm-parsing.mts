@@ -17,19 +17,19 @@ export const WORKFLOW = '.github/workflows/'
 export const ACTION = '.github/actions/'
 const LINGUA_RS_PATH =
   'node_modules/.pnpm/lingua-rs@${{ steps.lingua-rs.outputs.version }}/node_modules/lingua-rs/lingua_rs.*.node'
-const ACTION_CACHE_PATHS: Readonly<Record<string, readonly string[]>> = {
+// Each entry is the exact path list one cache step may use.
+const ACTION_CACHE_PATHS: Readonly<Record<string, readonly (readonly string[])[]>> = {
   [`${ACTION}build-web-targets/action.yml`]: [
-    'web/.next/standalone',
-    'web/.next/static',
-    'cloudflare-worker/dist',
+    ['web/.next/standalone', 'web/.next/static', 'cloudflare-worker/dist'],
   ],
-  [`${ACTION}setup-backend/action.yml`]: [LINGUA_RS_PATH],
-  [`${WORKFLOW}tests-playwright.yml`]: ['playwright-timings'],
+  // The AWS Emulator binary cache holds one verified, extracted file per pinned version.
+  [`${ACTION}setup-backend/action.yml`]: [[LINGUA_RS_PATH], ['.cache/aws-emulator']],
+  [`${WORKFLOW}tests-playwright.yml`]: [['playwright-timings']],
   // The CI seed publishes only the archive of its disposable, stopped database.
   [`${WORKFLOW}explain-analyze.yml`]: [
-    '${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst',
+    ['${{ runner.temp }}/explain-seeded/explain-seeded-pgdata.tar.zst'],
   ],
-  [`${WORKFLOW}tests-backend-unit.yml`]: ['backend-unit-timings'],
+  [`${WORKFLOW}tests-backend-unit.yml`]: [['backend-unit-timings']],
 }
 export const SCRIPT_FREE = ['plan-completion.yml#audit'].map(owner => `${WORKFLOW}${owner}`)
 
@@ -126,8 +126,11 @@ export function cachePathsAreAllowed(value: unknown, sourcePath = ''): boolean {
   const allowed = ACTION_CACHE_PATHS[sourcePath]
   return (
     allowed !== undefined &&
-    paths.length === allowed.length &&
-    paths.every((path, index) => path === allowed[index])
+    allowed.some(
+      candidate =>
+        paths.length === candidate.length &&
+        paths.every((path, index) => path === candidate[index]),
+    )
   )
 }
 export function isActionsCacheStep(step: Step): boolean {

@@ -1,7 +1,8 @@
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import undici from 'undici'
 import { startAwsEmulator, type RunningAwsEmulator } from '@vouchington/aws/testing'
-import { startWithStalledDownloadRetry } from './aws-emulator-download-attempts.mts'
+import { discardUnverifiedBinary, recordBinaryDigest } from './aws-emulator-cache.mts'
+import { startWithDownloadRetry } from './aws-emulator-download-attempts.mts'
 
 /**
  * The AWS Emulator package every test run uses. AWS publishes versioned packages under
@@ -23,30 +24,50 @@ const LINUX_RUNTIME_IMAGE =
   'ghcr.io/vouchington/dependency-node:26-trixie-slim@sha256:36793bcbb160a6a16cede1e62b93f84e26b78a972a8a4c0b879c1c12f22761ec'
 
 const cacheDir = resolve(import.meta.dirname, '..', '..', '.cache', 'aws-emulator')
+// The package extracts its binary to <cacheDir>/<version>/<amd64|arm64>.
+const packageDir = join(
+  cacheDir,
+  AWS_EMULATOR_PACKAGE_PIN.version,
+  process.arch === 'arm64' ? 'arm64' : 'amd64',
+)
 
 /**
  * Starts the pinned emulator; the package download honors HTTPS_PROXY where a sandbox needs one.
- * A download that stalls is cancelled and started again, see `startWithStalledDownloadRetry`.
+ * A download that stalls or hits a transient failure is cancelled and started again, see
+ * `startWithDownloadRetry`; `cancel` stops it when the test run closes.
  */
-export function startVouchaAwsEmulator(): Promise<RunningAwsEmulator> {
-  return startWithStalledDownloadRetry(async attemptSignal => {
-    const dispatcher = new undici.EnvHttpProxyAgent()
-    try {
-      return await startAwsEmulator({
-        package: {
-          pin: AWS_EMULATOR_PACKAGE_PIN,
-          cacheDir,
-          fetch: (url, init) =>
-            undici.fetch(url, {
-              dispatcher,
-              signal: AbortSignal.any([init.signal, attemptSignal]),
-            }) as unknown as Promise<Response>,
-        },
-        dockerImage: LINUX_RUNTIME_IMAGE,
-        namePrefix: 'voucha-aws-emulator',
-      })
-    } finally {
-      await dispatcher.close()
-    }
-  })
+export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
+  await discardUnverifiedBinary(packageDir)
+  const emulator = await startDownloadingAwsEmulator(cancel)
+  await recordBinaryDigest(packageDir)
+  return emulator
+}
+
+function startDownloadingAwsEmulator(cancel?: AbortSignal): Promise<RunningAwsEmulator> {
+  return startWithDownloadRetry(
+    async attempt => {
+      const dispatcher = new undici.EnvHttpProxyAgent()
+      try {
+        return await startAwsEmulator({
+          package: {
+            pin: AWS_EMULATOR_PACKAGE_PIN,
+            cacheDir,
+            fetch: attempt.track(
+              (url, init) =>
+                undici.fetch(url, {
+                  dispatcher,
+                  signal: AbortSignal.any([init.signal, attempt.signal]),
+                }) as unknown as Promise<Response>,
+            ),
+          },
+          dockerImage: LINUX_RUNTIME_IMAGE,
+          namePrefix: 'voucha-aws-emulator',
+        })
+      } finally {
+        // close() waits for a stalled request to finish; destroy() ends it now.
+        await dispatcher.destroy()
+      }
+    },
+    { cancel },
+  )
 }

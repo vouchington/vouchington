@@ -83,6 +83,13 @@ describe('workflow cache and pnpm policies', () => {
     expect(cachePathsAreAllowed(path, `${action}other/action.yml`)).toBe(false)
   })
 
+  it('allows only the AWS Emulator binary directory beside the lingua-rs path in setup-backend', () => {
+    const setupBackend = `${action}setup-backend/action.yml`
+    expect(cachePathsAreAllowed('.cache/aws-emulator', setupBackend)).toBe(true)
+    expect(cachePathsAreAllowed(['.cache/aws-emulator', 'node_modules'], setupBackend)).toBe(false)
+    expect(cachePathsAreAllowed('.cache/aws-emulator', `${action}other/action.yml`)).toBe(false)
+  })
+
   it('allows only the stopped seed archive in the EXPLAIN workflow', () => {
     const directory = '${{ runner.temp }}/explain-seeded'
     const archive = `${directory}/explain-seeded-pgdata.tar.zst`
