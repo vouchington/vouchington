@@ -42,9 +42,10 @@ import {
 
 export async function generateMetadata(): Promise<Metadata> {
   // A cache-fill render's HTML is frozen into the shared anon edge cache and replayed to every
-  // later visitor (the Worker replaces the cached placeholder nonce per response), so trace meta
-  // baked in here would misattribute every replay to this one origin request: only this render
-  // omits it. Every other render (bypass, authenticated, RSC) is per-request and keeps it.
+  // later visitor (the Worker replaces the cached placeholder nonce per response) — trace meta
+  // baked in here would misattribute every one of those replays to this one origin request, so
+  // this is the only render that must omit it. Every other render (bypass, authenticated, RSC) is
+  // per-request and keeps emitting trace meta.
   const requestKind = (await headers()).get('x-voucha-request-kind')
   return {
     ...createRootMetadata(),
@@ -96,7 +97,6 @@ export default async function RootLayout({
   const pathname = headersList.get('x-pathname')
   const safePathname = pathname ?? ''
   const isStandaloneLandingPage = /^\/@[^/]+(?:\/[^/]+)?\/?$/.test(safePathname)
-
   const mainClassName =
     'min-w-0 flex-1 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4'
 
