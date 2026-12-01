@@ -15,6 +15,7 @@ import {
   unrejectRssFeedItemCategory,
   assignRssFeedItemCategoryToTopic,
 } from './unmapped-categories.mts'
+import { encodeCursor } from '@modules/pagination'
 import type { PrivateUser } from '@services/users/types'
 
 describe('unmapped-categories', () => {
@@ -224,7 +225,7 @@ describe('unmapped-categories', () => {
       await insertUnmappedRssFeedItemCategory(item.id, categoryText)
       await rejectRssFeedItemCategory(adminUser, categoryText)
 
-      // Confirm it's in the rejected view (rejection table is the source)
+      // Confirm it's in the rejected view (the count row's rejected_at is the source)
       const afterReject = await getUnmappedRssFeedItemCategories({ status: 'rejected', limit: 100 })
       expect(afterReject.results.map(c => c.category_text)).toContain(categoryText)
 
@@ -237,10 +238,16 @@ describe('unmapped-categories', () => {
       })
       expect(afterUnreject.results.map(c => c.category_text)).not.toContain(categoryText)
 
-      const afterPending = await getUnmappedRssFeedItemCategories({ status: 'pending', limit: 100 })
-      expect(afterPending.results.find(c => c.category_text === categoryText)).toMatchObject({
+      // Page to the count-one tie just before the category so the shared DB size cannot hide it.
+      const afterPending = await getUnmappedRssFeedItemCategories({
+        status: 'pending',
+        limit: 5,
+        after: encodeCursor({ score: 1, id: categoryText.slice(0, -1) }),
+      })
+      expect(afterPending.results.find(c => c.category_text === categoryText)).toEqual({
         category_text: categoryText,
         item_count: 1,
+        rejected: false,
       })
     })
 
