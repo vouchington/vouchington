@@ -52,15 +52,17 @@ export async function startVouchaAwsEmulator(cancel?: AbortSignal): Promise<Runn
   }
   try {
     await ensureAwsEmulatorBinary(packageOptions)
+    // The package returns the cached binary from here on, so it is checked before it is started.
+    await assertPinnedBinary(packageDir, binarySha256)
+    // The dispatcher stays alive through the start: the package downloads again if the binary
+    // has vanished since the check above.
+    return await startAwsEmulator({
+      package: packageOptions,
+      dockerImage: LINUX_RUNTIME_IMAGE,
+      namePrefix: 'voucha-aws-emulator',
+    })
   } finally {
     // close() waits for a stalled request to finish; destroy() ends it now.
     await dispatcher.destroy()
   }
-  // The package returns the cached binary from here on, so it is checked before it is started.
-  await assertPinnedBinary(packageDir, binarySha256)
-  return startAwsEmulator({
-    package: packageOptions,
-    dockerImage: LINUX_RUNTIME_IMAGE,
-    namePrefix: 'voucha-aws-emulator',
-  })
 }
