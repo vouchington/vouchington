@@ -32,6 +32,6 @@ jobs:
     permissions:
       actions: write
       pull-requests: read
-    uses: vouchington/vouchington-tooling/.github/workflows/cancel-dequeued-merge-group-runs.yml@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
+    uses: vouchington/vouchington-tooling/.github/workflows/cancel-dequeued-merge-group-runs.yml@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
     with:
       queue-base: main

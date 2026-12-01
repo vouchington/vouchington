@@ -35,7 +35,7 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -57,7 +57,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
         with:
           suite: portability-linux
       - name: Upload full portability-linux LCOV to GitHub (attempt 2)
@@ -65,7 +65,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-2.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
         with:
           suite: portability-linux
           name-suffix: -retry

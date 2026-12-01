@@ -80,7 +80,7 @@ jobs:
         timeout-minutes: 1
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 6
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
         timeout-minutes: 2
         with:
           role-arn: ${{ secrets.AWS_TEST_ROLE_ARN }}
