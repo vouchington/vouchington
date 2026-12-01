@@ -1,6 +1,12 @@
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   getPostArchivedFields,
@@ -23,8 +29,12 @@ function waitForArchiveResponse(page: Page, postId: string, slug: string, archiv
 }
 
 async function filterDiscussionsByNewestQuery(page: Page, query: string) {
-  await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
-  await page.getByRole('option', { name: 'New', exact: true }).click()
+  await waitForBelowFoldHydration(page)
+  const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
+  await openRadixDropdown(sortTrigger)
+  const newOption = page.getByRole('option', { name: 'New', exact: true })
+  await expect(newOption).toBeAttached()
+  await newOption.click()
   await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'new')
 
   await page.getByLabel('Search list').fill(query)
@@ -80,6 +90,7 @@ test.describe('Post Archive', () => {
       .getByRole('link', { name: 'Discussions', exact: true })
       .click()
     await expect(page).toHaveURL('/discussions')
+    await expect(page.getByRole('heading', { level: 1, name: 'Discussions' })).toBeVisible()
     await filterDiscussionsByNewestQuery(page, suffix)
     await expect(page.getByTestId('empty-state-title')).toHaveText('No results found')
     await expect(card).toHaveCount(0)

@@ -15,9 +15,11 @@ test.describe('Owned typed post edit routes', () => {
     const user = await withCleanUser(page)
     const title = `Owned data-point ${randomSuffix()}`
     const post = await createTestPost({ user, title, post_type: 'data_point' })
+    const postIdentifier = post.slug ?? post.id
     await navigateTo(page, `/data-point/${post.id}`)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
     await openPostEditFromDetail(page)
+    await expect(page).toHaveURL(`/data-point/${postIdentifier}/edit`)
     await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Data Point')
     const input = page.getByTestId('post-form-title-input')
     await expect(input).toHaveValue(title)
@@ -27,6 +29,7 @@ test.describe('Owned typed post edit routes', () => {
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
     await openPostEditFromDetail(page)
+    await expect(page).toHaveURL(`/data-point/${postIdentifier}/edit`)
     await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Data Point')
     await expect(input).toHaveValue(title)
   })
@@ -37,9 +40,11 @@ test.describe('Owned typed post edit routes', () => {
     const user = await withCleanUser(page)
     const title = `Owned review ${randomSuffix()}`
     const post = await createTestPost({ user, title, post_type: 'review' })
+    const postIdentifier = post.slug ?? post.id
     await navigateTo(page, `/review/${post.id}`)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
     await openPostEditFromDetail(page)
+    await expect(page).toHaveURL(`/review/${postIdentifier}/edit`)
     await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Review')
     const input = page.getByTestId('post-form-title-input')
     await expect(input).toHaveValue(title)
@@ -49,6 +54,7 @@ test.describe('Owned typed post edit routes', () => {
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
     await openPostEditFromDetail(page)
+    await expect(page).toHaveURL(`/review/${postIdentifier}/edit`)
     await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Review')
     await expect(input).toHaveValue(title)
   })
