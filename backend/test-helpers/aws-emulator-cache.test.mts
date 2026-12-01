@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -30,6 +30,14 @@ describe('AWS Emulator cached binary', () => {
 
   it('deletes a binary that has no recorded digest', async () => {
     await writeFile(join(packageDir, 'aws-emulator'), 'binary')
+    await discardUnverifiedBinary(packageDir)
+    await expect(readdir(packageDir)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('removes the leftovers of an interrupted extraction with an unrecorded binary', async () => {
+    await writeFile(join(packageDir, 'aws-emulator'), 'binary')
+    await mkdir(join(packageDir, 'staging-abc123'))
+    await writeFile(join(packageDir, 'staging-abc123', 'aws-emulator.deb'), 'partial')
     await discardUnverifiedBinary(packageDir)
     await expect(readdir(packageDir)).rejects.toMatchObject({ code: 'ENOENT' })
   })

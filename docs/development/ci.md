@@ -64,7 +64,9 @@ changed files.
   mismatch deletes the downloaded (or tool-cached) bytes and fetches once more; a second mismatch
   fails the step naming the expected digest and both actuals (#6992). `ci/curl-to.sh` implements
   this (`CI_DOWNLOAD_EXPECTED_SHA256`) for the artifact download action, the Trivy installers and the
-  regctl installer; `ci/mise-install-with-retry.sh` applies it to `mise install`. Verification itself
+  regctl installer; `ci/mise-install-with-retry.sh` applies it to `mise install`, and
+  `backend/test-helpers/aws-emulator-download-attempts.mts` applies it to the backend tests'
+  AWS Emulator package, counting stalls, transport errors and mismatches in the same two attempts. Verification itself
   is never weakened to make a retry pass: an empty or malformed expected digest refuses the download.
 - `lingua-rs` downloads a native binary from GitHub releases in its postinstall, which made installs
   slow and flaky. Jobs that never load language detection skip that download; every job that runs
