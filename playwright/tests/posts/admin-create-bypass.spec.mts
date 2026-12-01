@@ -38,10 +38,10 @@ test.describe('Admin post creation bypass', () => {
     await page.waitForURL(/\/article\//)
     await expect(page.getByTestId('post-detail-heading')).toHaveText(title)
 
-    const postUrl = page.url()
     await logout(page)
-    await navigateTo(page, postUrl)
+    await page.reload()
 
+    await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
     await expect(page.getByTestId('post-detail-heading')).toHaveText(title)
   })
 
@@ -60,10 +60,10 @@ test.describe('Admin post creation bypass', () => {
     await page.waitForURL(/\/blog-post\//)
     await expect(page.getByTestId('post-detail-heading')).toHaveText(title)
 
-    const postUrl = page.url()
     await logout(page)
-    await navigateTo(page, postUrl)
+    await page.reload()
 
+    await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
     await expect(page.getByTestId('post-detail-heading')).toHaveText(title)
   })
 })

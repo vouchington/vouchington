@@ -1,6 +1,11 @@
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
@@ -60,21 +65,33 @@ test.describe('Post Save', () => {
     await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
 
     // Reload and verify persistence
-    await navigateTo(page, `/discussion/${postId}`)
+    await page.reload()
     await expect(page.getByTestId('post-save-button')).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('card Save button visible for signed-in users, absent for signed-out', async ({ page }) => {
-    const route = `/discussions?sort=new&q=${encodeURIComponent(cardQuery)}`
     const card = page
       .getByTestId('post-card-root')
       .and(page.locator(`[data-post-slug="${cardSlug}"]`))
-    await navigateTo(page, route)
+    await navigateTo(page, '/discussions')
+    await waitForBelowFoldHydration(page)
+
+    await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
+    await page.getByRole('option', { name: 'New', exact: true }).click()
+    await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'new')
+
+    await page.getByLabel('Search list').fill(cardQuery)
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(
+      url => url.searchParams.get('sort') === 'new' && url.searchParams.get('q') === cardQuery,
+    )
+
     await expect(card).toBeVisible()
     await expect(card.getByTestId('post-card-save-button')).toHaveCount(0)
 
     await loginAsTestUser(page)
-    await navigateTo(page, route)
+    await page.reload()
+    await expect(card).toBeVisible()
     await expect(card.getByTestId('post-card-save-button')).toBeVisible()
   })
 
@@ -102,7 +119,7 @@ test.describe('Post Save', () => {
     await expect(saveButton).toHaveAttribute('aria-pressed', 'false')
 
     // Reload and verify inactive
-    await navigateTo(page, `/discussion/${postId}`)
+    await page.reload()
     await expect(page.getByTestId('post-save-button')).toHaveAttribute('aria-pressed', 'false')
   })
 })
