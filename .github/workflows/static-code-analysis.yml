@@ -8,47 +8,25 @@ permissions:
   contents: read
 
 jobs:
-  static-code-analysis:
+  static-types:
     runs-on: ubuntu-latest
-    timeout-minutes: 24
+    timeout-minutes: 15
     permissions:
       contents: read
-      issues: read
 
     steps:
       # No checkout retry in this job: no-mistakes tsconfig-gate-coverage stops counting the tsc steps
       # below once a preceding step has continue-on-error.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2 # the baseline check diffs a pull request against HEAD^1
         timeout-minutes: 3
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
-      - name: Check workflow runner policy
-        run: pnpm exec vouchington runner-policy --config .github/runner-policy.json --root .github/workflows
-        timeout-minutes: 1
-      - name: Check query-profile baseline issues are open
-        # Pull requests and merge groups run it only when the baseline file changes. Scheduled and
-        # manual runs always run it, so an issue closed elsewhere is still caught.
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: node backend/test-helpers/api/request-query-profile-open-issues.mts
-        timeout-minutes: 1
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
         run: pnpm run build
-        timeout-minutes: 1
-      - name: Check article links
-        run: pnpm run article-links:check
-        timeout-minutes: 2
-      - name: Check ast-grep config parity
-        run: pnpm run ast-grep:config-check
         timeout-minutes: 1
       - name: Typecheck scripts
         shell: bash
@@ -90,6 +68,60 @@ jobs:
         shell: bash
         run: pnpm exec tsc --noEmit --project cloudflare-worker/tsconfig.json
         timeout-minutes: 2
+      - run: pnpm exec oxlint --type-aware --deny-warnings
+        timeout-minutes: 5
+      - name: Verify no dependency changes needed
+        timeout-minutes: 1
+        run: source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-verify-clean-worktree.sh"
+
+  static-code-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      issues: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-policy
+        continue-on-error: true
+        with:
+          fetch-depth: 2 # the baseline check diffs a pull request against HEAD^1
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-policy.outcome != 'success'
+        with:
+          fetch-depth: 2 # the baseline check diffs a pull request against HEAD^1
+        timeout-minutes: 1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@3b5484b379dcc03918778c2229f12eeddc9b6619 # v5.0.0
+        timeout-minutes: 5
+        with:
+          deadline-seconds: '270'
+      - name: Check workflow runner policy
+        run: pnpm exec vouchington runner-policy --config .github/runner-policy.json --root .github/workflows
+        timeout-minutes: 1
+      - name: Check query-profile baseline issues are open
+        # Pull requests and merge groups run it only when the baseline file changes. Scheduled and
+        # manual runs always run it, so an issue closed elsewhere is still caught.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: node backend/test-helpers/api/request-query-profile-open-issues.mts
+        timeout-minutes: 1
+      - name: Build backend email templates
+        # Backend resolves the @email-templates/core package through its generated dist export.
+        working-directory: email-templates
+        run: pnpm run build
+        timeout-minutes: 1
+      - name: Check article links
+        run: pnpm run article-links:check
+        timeout-minutes: 2
+      - name: Check ast-grep config parity
+        run: pnpm run ast-grep:config-check
+        timeout-minutes: 1
       - name: Install CI tools via mise
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         # Keep mise-action's implicit cache disabled under the hosted CI cache policy.
@@ -102,8 +134,6 @@ jobs:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: ci/mise-install-with-retry.sh
         timeout-minutes: 6
-      - run: pnpm exec oxlint --type-aware --deny-warnings
-        timeout-minutes: 5
       - name: ast-grep
         run: pnpm run ast-grep
         timeout-minutes: 3

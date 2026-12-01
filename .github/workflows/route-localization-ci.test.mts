@@ -30,7 +30,7 @@ describe('route localization CI wiring', () => {
       staticSteps.some(step => step.run?.trim() === 'node ci/check-live-native-resources.mts'),
     ).toBe(true)
     expect(
-      staticSteps.some(
+      workflow.jobs['static-types']!.steps.some(
         step => step.run?.trim() === 'pnpm exec oxlint --type-aware --deny-warnings',
       ),
     ).toBe(true)

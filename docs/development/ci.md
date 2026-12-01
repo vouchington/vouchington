@@ -151,7 +151,11 @@ runs from the default branch, so a change to it takes effect only after it merge
 <a id="area-workflows"></a>The per-area workflows run on pull-request
 events and merge groups, and their names are the Main ruleset's required gates (see
 [.github/workflows/AGENTS.md](../../.github/workflows/AGENTS.md)). `static` runs full static
-analysis on every change, docs-only included. Every other area starts with a `changes` job that
+analysis on every change, docs-only included, as three parallel jobs in
+`static-code-analysis.yml`: `static-types` (email-template build, the `tsc --noEmit` steps and
+type-aware Oxlint, which need no mise tools), `static-code-analysis` (the policy, lint and format
+checks, with mise tools) and `no-mistakes`. The `static` gate requires the whole reusable
+workflow, so a failure in any of them fails it. Every other area starts with a `changes` job that
 selects it from shared path filters, and the job named after the area is the required check and
 passes when the area is skipped. Credentialed suites skip on untrusted pull requests, and
 Storybook skips on them unless a dependency bot opened the PR. Backend native image validation
