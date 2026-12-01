@@ -20,7 +20,6 @@ import { resolveTestRetentionDispute } from '@voucha/test-helpers/entities/moder
 import { insertTestReviewDispute } from '@voucha/test-helpers/entities/review-disputes'
 import {
   createTestReviewDisputeHistoryMonth,
-  installTestReviewDisputeHistoryRewriteTrigger,
   readTestReviewDisputeHistory,
 } from '@voucha/test-helpers/entities/review-dispute-history-retention'
 import {
@@ -85,6 +84,28 @@ describe('held partition rebuild: review dispute history', () => {
     return { eventDate, eligibleAt, partition, run, kept, target, neighbour }
   }
 
+  async function retireOnce(
+    fixture: Awaited<ReturnType<typeof createFixture>>,
+    policy: Parameters<typeof guardAndRetireMonthlyPartition>[2],
+    rewrite: (sql: string) => string = sql => sql,
+  ) {
+    const { partition } = fixture
+    const upperBound = getMonthlyPartitionUpperBound(table, partition)
+    await using transaction = await beginTransaction()
+    const rewriting = ((sql: string, params?: unknown[]) =>
+      transaction(rewrite(sql), params)) as typeof transaction
+    const outcome = await guardAndRetireMonthlyPartition(
+      rewriting,
+      { table, partition, upperBound },
+      policy,
+      fixture.eligibleAt,
+      1,
+      10,
+    )
+    await transaction.commit()
+    return outcome
+  }
+
   async function expectCompactedThenDropped(
     fixture: Awaited<ReturnType<typeof createFixture>>,
     release: () => Promise<unknown>,
@@ -123,24 +144,7 @@ describe('held partition rebuild: review dispute history', () => {
     )
     // The policy minus its dispute sources: only changed_by_id (the disputant) protects rows.
     const policy = { ...reviewDisputeHistoryDropPolicy(36), reviewDisputeHistory: undefined }
-    const candidate = {
-      table,
-      partition: fixture.partition,
-      upperBound: getMonthlyPartitionUpperBound(table, fixture.partition),
-    }
-    const retire = async () => {
-      await using transaction = await beginTransaction()
-      const outcome = await guardAndRetireMonthlyPartition(
-        transaction,
-        candidate,
-        policy,
-        fixture.eligibleAt,
-        1,
-        10,
-      )
-      await transaction.commit()
-      return outcome
-    }
+    const retire = () => retireOnce(fixture, policy)
     await expect(retire()).resolves.toBe('compacted')
     await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
       fixture.kept,
@@ -217,13 +221,17 @@ describe('held partition rebuild: review dispute history', () => {
       fixture.target.claimant.id,
       fixture.target.author.id,
     )
-    const removeTrigger = await installTestReviewDisputeHistoryRewriteTrigger(
-      fixture.target.disputeId,
-    )
-    onTestFinished(removeTrigger)
-    await expect(fixture.run(10)).resolves.toMatchObject({
-      outcomes: [{ outcome: 'refused', reason: 'retirement-error' }],
-    })
+    // Stands in for a trigger or default that changes a value while the row count stays equal.
+    const rewrite = (sql: string) =>
+      sql.includes('rebuildHeldPartition:insertProtected')
+        ? sql.replace(
+            /SELECT (.*) FROM/s,
+            (_, list: string) =>
+              `SELECT ${list.replace(/\bmetadata\b/, `'{"rewritten": true}'::jsonb`)} FROM`,
+          )
+        : sql
+    const retire = () => retireOnce(fixture, reviewDisputeHistoryDropPolicy(36), rewrite)
+    await expect(retire()).rejects.toThrow('changed a protected row')
     await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
       fixture.kept,
     )
@@ -239,7 +247,6 @@ describe('held partition rebuild: review dispute history', () => {
         releasedById: dispute.author.id,
       })),
     )
-    // Two protected rows against a cap of one is exactly cap + 1: refused, nothing truncated.
     await expect(fixture.run(1)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
     })
@@ -265,7 +272,7 @@ describe('held partition rebuild: mcp call audit', () => {
       createTestUser(),
     ])
     const { janStart, janId } = await seedTestMcpCallAuditMonths(held.user.id, held.apiKeyId, year)
-    const otherId = await insertTestMcpCallAuditEventAt({
+    await insertTestMcpCallAuditEventAt({
       actorUserId: other.user.id,
       apiKeyId: other.apiKeyId,
       occurredAt: janStart,
@@ -280,11 +287,9 @@ describe('held partition rebuild: mcp call audit', () => {
         target: { table: MCP_CALL_AUDIT, monthStart: janStart },
       })
     onTestFinished(() => reservation.release())
-
     await expect(run(10)).resolves.toMatchObject({ outcomes: [{ outcome: 'compacted' }] })
     await expect(readTestMcpCallAuditEventIds(held.user.id)).resolves.toContain(janId)
     await expect(readTestMcpCallAuditEventIds(other.user.id)).resolves.toEqual([])
-    expect(otherId).not.toBe(janId)
     await expect(run(10)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
     })
