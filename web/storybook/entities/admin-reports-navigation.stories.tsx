@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { ReportsPagination, ReportsSortSelect } from '@/components/admin/reports-navigation'
+import { ReportsStatusSelect } from '@/components/admin/reports-status-select'
 import { ReportsTableHeader } from '@/components/admin/reports-table-header'
 import { EntityStoryFrame } from './entity-story-frame'
 
@@ -50,10 +51,13 @@ export const MemberNavigation: Story = {
       description='Member sorting and the next-page link.'
     >
       <div className='space-y-4'>
-        <ReportsSortSelect
-          viewerTier='member'
-          sortOrder='created_at_desc'
-        />
+        <div className='flex flex-wrap items-center gap-2'>
+          <ReportsStatusSelect statusFilter='all' />
+          <ReportsSortSelect
+            viewerTier='member'
+            sortOrder='created_at_desc'
+          />
+        </div>
         <ReportsPagination
           viewerTier='member'
           pageInfo={{
