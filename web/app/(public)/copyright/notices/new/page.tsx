@@ -11,10 +11,8 @@ export default async function NewCopyrightNoticePage() {
   const t = await getTranslations()
   let intakeOpen = true
   try {
-    // Only an explicit false closes the page, so a backend that predates the field keeps the form.
-    intakeOpen =
-      (await getCopyrightJurisdictionAvailabilityServer()).copyright_jurisdiction_availability
-        .us_dmca !== false
+    intakeOpen = (await getCopyrightJurisdictionAvailabilityServer())
+      .copyright_jurisdiction_availability.us_dmca
   } catch {
     // An unavailable read keeps the form; the API still refuses a filing while intake is off.
   }
