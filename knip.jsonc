@@ -153,9 +153,13 @@
         // Called by Actions or shell entrypoints rather than imported by another module.
         "validate-vitest-cli-timeouts.mts!",
         "write-coverage-scope.mts!",
+        // Passed to `vitest run --config` by .github/workflows/forward-clock-run-suite.sh.
+        "forward-clock.vitest.config.mts",
       ],
       "project": ["**/*.mts", "**/*.mjs"],
       "includeEntryExports": true,
+      // Vitest reads the default export through `--config`, so nothing imports it.
+      "ignoreIssues": { "forward-clock.vitest.config.mts": ["exports"] },
       // The backend unit workflow executes ./ci/node_modules/.bin/coverage-check directly.
       "ignoreDependencies": ["coverage-check"],
     },
