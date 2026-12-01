@@ -56,15 +56,15 @@ describe('GET /api/v1/reports case ids', () => {
     { label: 'staff', viewer: () => staff, redacted: false },
     { label: 'member-redacted', viewer: () => member, redacted: true },
   ])('returns the exact case id for $label flat reports', async ({ viewer, redacted }) => {
-    const reporter = await createTestUser()
+    const [author, reporter] = await Promise.all([createTestUser(), createTestUser()])
     const targetPostId = await insertTestPost({
-      createdById: member.id,
+      createdById: author.id,
       slug: `report-case-${crypto.randomUUID().slice(0, 8)}`,
       title: `Report Case ${crypto.randomUUID().slice(0, 8)}`,
       markdown: 'body',
     })
     const reportId = await insertTestModerationReport({
-      reporterUserId: reporter.id,
+      reporterUserId: redacted ? member.id : reporter.id,
       entityType: 'post',
       entityId: targetPostId,
       createdAt: new Date(Date.UTC(9999, 11, 31, 23, 59, 59, 999)),
