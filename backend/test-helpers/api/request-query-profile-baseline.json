@@ -337,10 +337,23 @@
   {
     "annotation": "getTopicsByAnyBatch",
     "maxCount": null,
-    "reason": "Post creation rechecks active topics on the primary execution transaction after the replica preamble read, so an archive or merge that committed during CAPTCHA or admission is rejected",
+    "reason": "Post creation rechecks active topics on the primary execution transaction after the replica preamble read, so an archive or merge that committed during CAPTCHA or admission is rejected. Topic import resolves slugs and names in one batch, then follows existing topics by id, a different cache key than the one the first batch filled",
     "permanent": true,
     "code": "backend/services/posts/create/validation-categories.mts:50",
-    "routes": ["GET /rss/news", "POST /api/v1/communities/:idOrSlug/posts", "POST /api/v1/posts"]
+    "routes": [
+      "GET /rss/news",
+      "POST /api/v1/communities/:idOrSlug/posts",
+      "POST /api/v1/my/import/topics",
+      "POST /api/v1/posts"
+    ]
+  },
+  {
+    "annotation": "getUrlHostnamesByAnyBatch",
+    "maxCount": null,
+    "reason": "A bookmark names its hostname or URL by name, which fills the hostname cache under that name; the bookmark write then reads the same hostname by id, a different cache key, to check it is visible",
+    "permanent": true,
+    "code": "backend/services/entity-relation-actions/bookmark.mts:163",
+    "routes": ["PUT /api/v1/bookmarks/:entityType/:entityId/:predicate"]
   },
   {
     "annotation": "getUrlById",

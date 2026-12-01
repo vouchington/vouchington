@@ -28,9 +28,13 @@ export async function runTopicCacheKeysScenario(): Promise<void> {
         'seed-shared-loader-destination',
         'seed-shared-loader-source',
         'seed-shared-loader-alias',
+        'shared loader source',
+        'shared loader destination',
       ]
       if (keys.length !== expected.length || expected.some(key => !keys.includes(key)))
-        throw new Error('Topic cache keys must resolve id, slug, alias, and merged source keys')
+        throw new Error(
+          'Topic cache keys must resolve id, slug, alias, name, and merged source keys',
+        )
     },
     undefined,
     'getTopicCacheKeys',
