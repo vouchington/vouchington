@@ -24,17 +24,26 @@ export type DownloadAttempt = {
 /** The download failed for good; the message names the URL, the cause, and the attempts made. */
 export class AwsEmulatorDownloadError extends Error {
   override readonly name = 'AwsEmulatorDownloadError'
+  readonly url: string
+  readonly attempts: number
+  readonly maxAttempts: number
+  readonly reason: string
+
   constructor(
-    readonly url: string,
-    readonly attempts: number,
-    readonly maxAttempts: number,
-    readonly reason: string,
+    url: string,
+    attempts: number,
+    maxAttempts: number,
+    reason: string,
     options: { cause: unknown },
   ) {
     super(
       `AWS Emulator download failed after ${attempts} of ${maxAttempts} attempts: ${url}: ${reason}`,
       options,
     )
+    this.url = url
+    this.attempts = attempts
+    this.maxAttempts = maxAttempts
+    this.reason = reason
   }
 }
 

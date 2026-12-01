@@ -97,6 +97,7 @@ backend-credentialed:
   - 'backend/services/stripe/**'
 web:
   - '.github/ci-path-filters.yml'
+  - 'backend/test-helpers/aws-emulator.mts'
   - 'ci/setup-web-integration.mts'
   - 'ci/run-pnpm-command.mts'
   - 'ci/stale-test-cache-cleanup.mts'
@@ -126,6 +127,7 @@ storybook:
   - 'pnpm-lock.yaml'
 playwright:
   - '.github/ci-path-filters.yml'
+  - 'backend/test-helpers/aws-emulator.mts'
   - 'playwright.config.mts'
   - 'playwright/config/**'
   - 'playwright/*.mts'
@@ -154,6 +156,7 @@ playwright-credentialed:
   - 'playwright/credentialed/**'
   - 'playwright.credentialed.config.mts'
   - '.github/ci-path-filters.yml'
+  - 'backend/test-helpers/aws-emulator.mts'
   - 'package.json'
   - 'pnpm-lock.yaml'
   - 'ts-shared/utils/**'
