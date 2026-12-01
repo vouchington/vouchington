@@ -18,6 +18,7 @@ vi.mock(
   import('@/lib/api/server/users'),
   () =>
     ({
+      GET_USER_PROFILE_WITH_BIO: { includeBio: true } as const,
       getUserProfile: mockGetUserProfile,
     }) as unknown as typeof import('@/lib/api/server/users'),
 )

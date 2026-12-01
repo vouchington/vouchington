@@ -1,15 +1,20 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PaginatedUserReferralLinkList } from '@/components/users/paginated-user-referral-link-list'
 import { getUserReferralLinksList } from '@/lib/api/server/referral-links'
 import { getUserProfile } from '@/lib/api/server/users'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata = createNoIndexMetadata()
 
 interface PageProps {
   params: Promise<{ idOrUsername: string }>
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { idOrUsername } = await params
+  return generateUserSubpageMetadata(idOrUsername, 'shared.user.pageTitle.referralLinks')
 }
 
 export default async function UserReferralLinksRoute({ params }: PageProps) {

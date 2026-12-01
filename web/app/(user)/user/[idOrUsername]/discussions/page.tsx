@@ -1,8 +1,17 @@
+import type { Metadata } from 'next'
 import { UserPostsPage } from '@/components/users/user-posts-page'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata = createNoIndexMetadata()
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ idOrUsername: string }>
+}): Promise<Metadata> {
+  const { idOrUsername } = await params
+  return generateUserSubpageMetadata(idOrUsername, 'shared.user.pageTitle.discussions')
+}
 
 interface PageProps {
   params: Promise<{ idOrUsername: string }>
