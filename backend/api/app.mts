@@ -4,7 +4,11 @@ import { verifyDeviceJwt, type DeviceTokenPayload } from '@ts-shared/session-jwt
 import { v7 } from 'uuid'
 import onError from '@modules/on-error'
 import { createRequestClientInfoListener } from '@modules/request-client-info/listener'
-import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
+import {
+  CONTRIBUTION_QUOTA_EXCEEDED,
+  STRUCTURED_DATA_FIELD_REQUIRED,
+  STRUCTURED_DATA_INVALID,
+} from '@modules/on-error/error-codes'
 import { isRequestClientInfoEnforced } from '@services/request-client-info'
 import { verifyDeviceAndSessionTokens } from '@services/jwt-session'
 import { createOriginGuardedListener as createListenerWithOriginGuard } from './app-origin-guard.mts'
@@ -17,10 +21,6 @@ import {
   buildApiErrorEnvelope,
   normalizeErrorForLogging,
 } from '@vouchington/server-utils/api-errors'
-import {
-  STRUCTURED_DATA_FIELD_REQUIRED,
-  STRUCTURED_DATA_INVALID,
-} from '@modules/on-error/error-codes'
 import { isBotChallengeRequiredError } from './bot-challenge.mts'
 
 type HttpListener = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
