@@ -14,7 +14,7 @@ describe('GET /api/v1/feeds/posts/:feed_type community scope failure', () => {
     const url = `/api/v1/feeds/posts/any?community=${encodeURIComponent(community.slug)}`
 
     const { result: response, error } = await withPostgresPoolQueryFailureForTest(
-      '/* getCommunitiesByAnyBatch */',
+      'getCommunitiesByAnyBatch',
       async () => {
         await request.get(url).set('x-request-id', crypto.randomUUID()).expect(200)
         // The warm-up cached the community; evict it so the next request reads the database.

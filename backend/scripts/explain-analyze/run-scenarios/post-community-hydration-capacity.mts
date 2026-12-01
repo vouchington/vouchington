@@ -48,8 +48,8 @@ export async function runPostCommunityHydrationCapacityScenario(): Promise<void>
         assert.deepEqual(record, Object.fromEntries(communities.map(row => [row.id, row])))
       },
       undefined,
-      'getCommunitiesByAnyBatch',
-      { exactCapturedNames: ['getCommunitiesByAnyBatch'] },
+      'getCommunitiesByAnyBatch:ids',
+      { exactCapturedNames: ['getCommunitiesByAnyBatch:ids'] },
     )
   } finally {
     await write(sql`/* deletePostCommunityHydrationCapacity */

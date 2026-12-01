@@ -99,13 +99,14 @@ async function queryCachedCommunityWithViewer(
   if (!community) return null
   if (!viewerId) return { community, membership: null, hasPendingApplication: false }
   const extra = viewerExtra(viewerId, includePendingApplication)
-  const statement = sql`/* getCommunityViewerState */ SELECT TRUE AS present`
+  const key = isUUID(idOrSlug) ? 'ids' : 'slugs'
+  const statement = sql``
+    .append(`/* getCommunityViewerState:${key} */ SELECT TRUE AS present`)
     .append(extra.columns)
     .append(sql` FROM (SELECT ${community.id}::uuid AS id) c`)
     .append(extra.join)
   const { rows } = await read<ViewerStateRow>(statement)
-  const state = mapViewerState(rows[0] as ViewerStateRow)
-  return { community, ...state }
+  return { community, ...mapViewerState(rows[0] as ViewerStateRow) }
 }
 
 /** Community and viewer membership on the community row lock, after membership is already locked. */
