@@ -59,8 +59,10 @@ export async function vacuumFixtureAllVisible(
   let remaining: PartiallyVisibleRelation[] = []
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     // DISABLE_PAGE_SKIPPING waits for a page's cleanup lock instead of skipping a pinned page.
+    // INDEX_CLEANUP ON stops VACUUM skipping the index pass when under about 2% of pages hold dead
+    // items; without the pass those pages keep LP_DEAD items and never become all-visible.
     await write(
-      `/* vacuumAnalyzeExplainFixture:${label} */ VACUUM (ANALYZE, DISABLE_PAGE_SKIPPING) ${names}`,
+      `/* vacuumAnalyzeExplainFixture:${label} */ VACUUM (ANALYZE, DISABLE_PAGE_SKIPPING, INDEX_CLEANUP ON) ${names}`,
     )
     remaining = await findPartiallyVisibleRelations(relations)
     if (remaining.length === 0) return
