@@ -23,11 +23,8 @@ type DueRestorationPage = CopyrightSweepIdPage & {
 export function searchDueStatutoryCopyrightRestorationDeadlineIds(
   options: CopyrightSweepPageOptions & { now: Date },
 ): Promise<DueRestorationPage> {
-  // The page reads deadlines in id order and probes each one for an eligible target, so the
-  // LIMIT stops the scan. A DISTINCT or a plain EXISTS lets the planner join every due deadline
-  // to its targets and sort the result, and which shape wins flips with table statistics. The
-  // scalar subquery with LIMIT 1 stays a per-deadline probe: PostgreSQL drops the LIMIT from
-  // EXISTS and flattens it into a semi-join.
+  // Keep the LIMIT 1 scalar subquery: it checks each deadline in id order, so the page LIMIT stops
+  // the scan. EXISTS or DISTINCT lets PostgreSQL join and sort every due deadline instead.
   const query = sql`/* searchDueStatutoryCopyrightRestorationDeadlineIds */
     WITH page AS MATERIALIZED (
       SELECT deadline.id
