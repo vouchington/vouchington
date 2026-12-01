@@ -1,6 +1,7 @@
 import assert from 'http-assert'
-import { isUUID } from '@ts-shared/utils/validation-core'
 import type { ClearanceStatus } from './types.mts'
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export type StaffClearanceDecision = {
   status: ClearanceStatus
@@ -35,7 +36,7 @@ export function parseStaffClearanceDecision(value: unknown): StaffClearanceDecis
   )
   assert(
     body['report_id'] === undefined ||
-      (typeof body['report_id'] === 'string' && isUUID(body['report_id'])),
+      (typeof body['report_id'] === 'string' && UUID_PATTERN.test(body['report_id'])),
     422,
     'report_id must be a UUID',
   )
