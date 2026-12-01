@@ -1,5 +1,9 @@
 import { continueAfterFailure as runStep } from './scenario-failures.mts'
-import type { OrdinaryExplainShard } from './explain-shards.mts'
+import {
+  ORDINARY_SHARD_DOMAINS,
+  type ExplainDomain,
+  type OrdinaryExplainShard,
+} from './explain-shards.mts'
 import { INGESTION_CRAWL_RUNNERS } from './run-ordered-scenarios-ingestion-crawl.mts'
 import { FEEDS_FOLLOWS_RUNNERS } from './run-ordered-scenarios-feeds-follows.mts'
 import { SEARCH_ENTITIES_RUNNERS } from './run-ordered-scenarios-search-entities.mts'
@@ -52,64 +56,26 @@ export const EXPLAIN_DOMAINS = {
   'after-topics': AFTER_TOPICS_RUNNERS,
   'after-retention': AFTER_RETENTION_RUNNERS,
   'capacity-audit': CAPACITY_AUDIT_RUNNERS,
-} as const satisfies Record<string, readonly OrderedRunner[]>
+} as const satisfies Record<ExplainDomain, readonly OrderedRunner[]>
 
-export type ExplainDomain = keyof typeof EXPLAIN_DOMAINS
-export const EXPLAIN_DOMAIN_NAMES = Object.keys(EXPLAIN_DOMAINS) as readonly ExplainDomain[]
-
-// Each ordinary shard owns whole domains. Rebalance by moving a domain name between shards.
-// In an unsharded run, ordinary domains run in EXPLAIN_DOMAIN_NAMES order (late writers last).
-export const ORDINARY_SHARD_DOMAINS: Readonly<
-  Record<OrdinaryExplainShard, readonly ExplainDomain[]>
-> = {
-  main: [
-    'ingestion-crawl',
-    'feeds-follows',
-    'search-entities',
-    'imports-retention',
-    'after-communities',
-  ],
-  'main-2': [
-    'moderation',
-    'read-paths',
-    'story-engagement',
-    'copyright-cases',
-    'media-delivery',
-    'uploads-reports',
-    'recovery',
-    'after-accounts-rss',
-  ],
-  'main-3': ['publication-topics', 'retention-recovery', 'after-retention', 'after-notifications'],
-  'main-4': [
-    'round-trips',
-    'embeddings-payments',
-    'rss-notifications',
-    'after-memberships',
-    'after-topics',
-    'capacity-audit',
-  ],
-}
+// Keep the full local run in declaration order so its late writers run last.
+const domainNames = Object.keys(EXPLAIN_DOMAINS) as ExplainDomain[]
 
 export function parseExplainDomain(value: string | undefined): ExplainDomain | undefined {
   if (value === undefined || value === '') return undefined
-  const domain = EXPLAIN_DOMAIN_NAMES.find(candidate => candidate === value)
+  const domain = domainNames.find(candidate => candidate === value)
   if (domain === undefined)
-    throw new Error(`Invalid EXPLAIN_DOMAIN:"${value}"; expected ${EXPLAIN_DOMAIN_NAMES.join('|')}`)
+    throw new Error(`Invalid EXPLAIN_DOMAIN:"${value}"; expected ${domainNames.join('|')}`)
   return domain
 }
 
-export function getDomainRunners(domain: ExplainDomain): readonly OrderedRunner[] {
-  return EXPLAIN_DOMAINS[domain]
-}
-
-/** The runners one ordinary shard owns; no shard runs every domain in canonical order. */
-export function getOrderedRunners(
+export async function runOrderedDomains(
   shard: OrdinaryExplainShard | undefined,
-): readonly OrderedRunner[] {
-  if (shard === undefined) return EXPLAIN_DOMAIN_NAMES.flatMap(domain => EXPLAIN_DOMAINS[domain])
-  return ORDINARY_SHARD_DOMAINS[shard].flatMap(domain => EXPLAIN_DOMAINS[domain])
-}
-
-export async function runOrderedRunners(runners: readonly OrderedRunner[]): Promise<void> {
-  for (const runner of runners) await runStep(runner.name, runner)
+  domain: ExplainDomain | undefined,
+): Promise<void> {
+  const domains = shard === undefined ? domainNames : ORDINARY_SHARD_DOMAINS[shard]
+  for (const name of domain === undefined ? domains : [domain]) {
+    console.log(`Running EXPLAIN domain ${name}`)
+    for (const runner of EXPLAIN_DOMAINS[name]) await runStep(`${name}: ${runner.name}`, runner)
+  }
 }

@@ -43,6 +43,8 @@ jobs:
     outputs:
       anchor-date: ${{ steps.anchor.outputs.date }}
       postgres-image: ${{ steps.image.outputs.ref }}
+      shards: ${{ steps.shards.outputs.shards }}
+      artifact-names: ${{ steps.shards.outputs.artifact-names }}
     env:
       S3_BUCKET_IMAGES: test-images
       S3_BUCKET_IMAGE_UPLOADS: test-image-uploads
@@ -163,12 +165,16 @@ jobs:
           # The anchor pins seed timestamps. The input digest includes the workflow and initdb settings.
           key: >-
             explain-pgdata-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.digest }}-${{ steps.anchor.outputs.date }}-${{ steps.seed-inputs.outputs.digest }}
+      - name: List the EXPLAIN shards and their artifacts
+        id: shards
+        timeout-minutes: 1
+        run: node backend/scripts/explain-analyze/explain-shards.mts >> "$GITHUB_OUTPUT"
       - name: Wait for the prepared PostgreSQL database restore
         timeout-minutes: 3
         run: .github/workflows/explain-analyze-background.sh finish restore
       - name: Check native RSS crawl tier snapshot and dispatch
         # It needs the unseeded database: its owned feeds must reach the bounded dispatch pages.
-        # Its coverage joins the merged native LCOV through the main shard.
+        # Its coverage joins the merged native LCOV through the feeds-search shard.
         timeout-minutes: 2
         env:
           NODE_DISABLE_COMPILE_CACHE: '1'
@@ -253,13 +259,9 @@ jobs:
         uses: ./.github/actions/valkey-logs
         timeout-minutes: 1
 
-  # Every shard starts PostgreSQL on a copy of the seeded data directory, so the shared corpus,
-  # its physical layout and its planner statistics are identical.
-  # The ordinary shards (`main`, `main-2`, `main-3`, `main-4`) each own whole self-seeding domain
-  # files in `ORDINARY_SHARD_DOMAINS` (`run-ordered-scenarios.mts`), balanced by measured domain
-  # wall time; `partition` runs only the partitioned comment fixture and `hn-scale` runs only the
-  # million-post Hacker News fixture.
-  # The `analyze-explain-results` job merges all shards and enforces the plan gates.
+  # Each group starts PostgreSQL on its own copy of the stopped seed, then runs its domains.
+  # The registry also includes the partition and million-post Hacker News scale jobs.
+  # The `analyze-explain-results` job merges the group results and enforces the plan gates.
   # The `explain-analyze-gates` job reports one result to `backend.yml`.
   explain-analyze:
     name: explain-analyze (${{ matrix.shard }})
@@ -273,7 +275,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [main, main-2, main-3, main-4, partition, hn-scale]
+        shard: ${{ fromJSON(needs.seed-explain.outputs.shards || '[]') }}
     env:
       S3_BUCKET_IMAGES: test-images
       S3_BUCKET_IMAGE_UPLOADS: test-image-uploads
@@ -285,6 +287,11 @@ jobs:
       S3_BUCKET_QUARANTINE: test-quarantine
       S3_BUCKET_BEDROCK_BATCH: test-bedrock-batch
       EXPLAIN_SEED_ANCHOR_DATE: ${{ needs.seed-explain.outputs.anchor-date }}
+      EXPLAIN_SHARD: ${{ matrix.shard }}
+      EXPLAIN_PLAN_CACHE_MODE: compare
+      VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-explain-analyze-ci-key:raw32:this fake test key is not secret
+      # The invite-redeem scenario hashes its fixture invite code.
+      VOUCHA_OTP_TOKEN_HASH_SECRET: this is a fake explain-analyze CI OTP HMAC secret
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -323,7 +330,7 @@ jobs:
           .github/workflows/explain-analyze-seeded-data-directory.sh export
       - name: Add crawl tier check coverage
         # The seed job ran the check against the unseeded database; one shard carries its coverage.
-        if: ${{ matrix.shard == 'main' }}
+        if: ${{ matrix.shard == 'feeds-search' }}
         timeout-minutes: 2
         uses: ./.github/actions/download-artifact
         with:
@@ -332,54 +339,24 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
-      - name: Run ordinary EXPLAIN scenarios
-        if: ${{ startsWith(matrix.shard, 'main') }}
-        # Whole-domain shards are balanced to ~4-5 minutes each; 13 minutes leaves headroom for
-        # slow runners, and run.mts emits a warning annotation past 11 minutes.
+      - name: Run the EXPLAIN domain group
+        if: ${{ matrix.shard != 'partition' && matrix.shard != 'hn-scale' }}
         timeout-minutes: 13
-        run: node backend/scripts/explain-analyze/run.mts
-        env:
-          EXPLAIN_SHARD: ${{ matrix.shard }}
+        env: &native-coverage
           NODE_DISABLE_COMPILE_CACHE: '1'
-          # Both canonical native runners append stock V8 records to the existing native coverage input.
           NODE_V8_COVERAGE: ${{ github.workspace }}/backend/scripts/explain-analyze/output/pruning-v8
-          EXPLAIN_PLAN_CACHE_MODE: compare
-          VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-explain-analyze-ci-key:raw32:this fake test key is not secret
-          # The invite-redeem scenario hashes its fixture invite code.
-          VOUCHA_OTP_TOKEN_HASH_SECRET: this is a fake explain-analyze CI OTP HMAC secret
-      - name: Run partitioned comment fixture scenarios
-        if: ${{ matrix.shard == 'partition' }}
-        # Seeding the partitioned fixture and capturing its plans took 5.3 minutes on the slow run
-        # 42533590490; 12 minutes covers a runner twice as slow.
+        run: node backend/scripts/explain-analyze/run.mts
+      - name: Run the EXPLAIN scale fixture
+        if: ${{ matrix.shard == 'partition' || matrix.shard == 'hn-scale' }}
+        # The slow partition and HN fixtures took 5.3 and 6.5 minutes respectively.
         timeout-minutes: 12
+        env: *native-coverage
         run: node backend/scripts/explain-analyze/run.mts
-        env:
-          EXPLAIN_SHARD: partition
-          NODE_DISABLE_COMPILE_CACHE: '1'
-          NODE_V8_COVERAGE: ${{ github.workspace }}/backend/scripts/explain-analyze/output/pruning-v8
-          EXPLAIN_PLAN_CACHE_MODE: compare
-          VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-explain-analyze-ci-key:raw32:this fake test key is not secret
-          VOUCHA_OTP_TOKEN_HASH_SECRET: this is a fake explain-analyze CI OTP HMAC secret
-      - name: Run million-post Hacker News scale scenarios
-        if: ${{ matrix.shard == 'hn-scale' }}
-        # Seeding about a million posts and capturing cold and warm plans took about 6.5 minutes in
-        # the run that measured it; 12 minutes covers a runner nearly twice as slow.
-        timeout-minutes: 12
-        run: node backend/scripts/explain-analyze/run.mts
-        env:
-          EXPLAIN_SHARD: hn-scale
-          NODE_DISABLE_COMPILE_CACHE: '1'
-          NODE_V8_COVERAGE: ${{ github.workspace }}/backend/scripts/explain-analyze/output/pruning-v8
-          EXPLAIN_PLAN_CACHE_MODE: compare
-          VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-explain-analyze-ci-key:raw32:this fake test key is not secret
-          VOUCHA_OTP_TOKEN_HASH_SECRET: this is a fake explain-analyze CI OTP HMAC secret
       - name: Prove pruning on migrated explicit partitions
         # The proof builds its own database, so one shard owns it; the lighter shard takes it.
         if: ${{ matrix.shard == 'partition' }}
         timeout-minutes: 3
-        env:
-          NODE_DISABLE_COMPILE_CACHE: '1'
-          NODE_V8_COVERAGE: ${{ github.workspace }}/backend/scripts/explain-analyze/output/pruning-v8
+        env: *native-coverage
         run: node backend/scripts/explain-analyze/pruning/run.mts
       - name: Upload EXPLAIN ANALYZE results
         if: always()
@@ -401,9 +378,12 @@ jobs:
         timeout-minutes: 1
         run: docker logs explain-postgres 2>&1 | tail -n 200
 
-  # Analyze the merged shard results once, including native coverage.
+  # Analyze the merged capture results once, including native coverage.
+  # seed-explain stays in needs so the artifact name list is in scope. This job still runs
+  # only after every capture succeeded. explain-analyze-gates reports success, failure, or
+  # an intentional skip.
   analyze-explain-results:
-    needs: [explain-analyze]
+    needs: [seed-explain, explain-analyze]
     if: ${{ !cancelled() && !inputs.skip_explain && needs.explain-analyze.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -427,11 +407,7 @@ jobs:
         timeout-minutes: 4
         with:
           pattern: explain-analyze-results-*
-          # Keep in step with the explain-analyze matrix; explain-analyze-gates.test.mts enforces it.
-          expected-names: >-
-            explain-analyze-results-main explain-analyze-results-main-2
-            explain-analyze-results-main-3 explain-analyze-results-main-4
-            explain-analyze-results-partition explain-analyze-results-hn-scale
+          expected-names: ${{ needs.seed-explain.outputs.artifact-names }}
           wait-timeout-seconds: '150'
           path: ${{ runner.temp }}/explain-shards
           github-token: ${{ github.token }}

@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { copyrightPlacementPublicVisibleSql } from '@services/media-delivery-safety/copyright-placement-public-visible-sql'
 import { collectKeysetPages } from './bounded-reads.mts'
@@ -28,11 +28,10 @@ type CopyrightAcceptedNoticeCursorDatabaseRow = CopyrightPublicNoticeRow & {
 
 export const copyrightAcceptedNoticeCursorScope = 'copyright-notices:accepted-at-desc-id-desc'
 
-export async function listAcceptedCopyrightNotices(options: {
-  limit: number
-  after?: { timestamp: string; id: string }
-}): Promise<{ notices: CopyrightAcceptedNoticeCursorRow[]; hasNextPage: boolean }> {
-  await using transaction = await beginTransaction()
+export async function listAcceptedCopyrightNotices(
+  options: { limit: number; after?: { timestamp: string; id: string } },
+  transaction?: TransactionQuery,
+): Promise<{ notices: CopyrightAcceptedNoticeCursorRow[]; hasNextPage: boolean }> {
   const query = sql`/* listAcceptedCopyrightNotices */
     WITH selected AS (
       SELECT notice.id, notice.jurisdiction, notice.received_at, notice.accepted_at,
@@ -69,8 +68,9 @@ export async function listAcceptedCopyrightNotices(options: {
     LEFT JOIN view_users_public claimant ON claimant.id = notice.claimant_user_id
     ORDER BY notice.accepted_at DESC, notice.id DESC
   `)
-  const { rows } = await transaction<CopyrightAcceptedNoticeCursorDatabaseRow>(query)
-  await transaction.commit()
+  const { rows } = await runWithTransaction(transaction, runQuery =>
+    runQuery<CopyrightAcceptedNoticeCursorDatabaseRow>(query),
+  )
   return {
     notices: rows.slice(0, options.limit).map(toCopyrightAcceptedNoticeCursorRow),
     hasNextPage: rows.length > options.limit,

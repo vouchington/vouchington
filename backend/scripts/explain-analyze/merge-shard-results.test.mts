@@ -8,23 +8,14 @@ import {
   HN_SCALE_SHARD_SCENARIO_IDS,
   ORDINARY_EXPLAIN_SHARDS,
   PARTITION_SHARD_SCENARIO_IDS,
+  SHARD_ARTIFACT_PREFIX,
   type ExplainShard,
 } from './explain-shards.mts'
-import {
-  SHARD_ARTIFACT_PREFIX,
-  mergeShardDirectories,
-  mergeShardResults,
-} from './merge-shard-results.mts'
+import { mergeShardDirectories, mergeShardResults } from './merge-shard-results.mts'
 import { EXPLAIN_SCENARIO_MANIFEST } from './scenario-manifest.mts'
 
-const manifest = [
-  'a',
-  'b',
-  'c',
-  'd',
-  ...PARTITION_SHARD_SCENARIO_IDS,
-  ...HN_SCALE_SHARD_SCENARIO_IDS,
-]
+const ordinaryIds = ORDINARY_EXPLAIN_SHARDS.map((_, index) => `scenario-${index}`)
+const manifest = [...ordinaryIds, ...PARTITION_SHARD_SCENARIO_IDS, ...HN_SCALE_SHARD_SCENARIO_IDS]
 
 function result(name: string): ExplainResult {
   return { name } as ExplainResult
@@ -42,57 +33,33 @@ function shard(name: ExplainShard, ids: readonly string[]) {
 function validShards() {
   return [
     shard('partition', PARTITION_SHARD_SCENARIO_IDS),
-    shard('main', ['a']),
-    shard('main-2', ['b']),
-    shard('main-3', ['c']),
-    shard('main-4', ['d']),
+    ...ORDINARY_EXPLAIN_SHARDS.map((name, index) => shard(name, [ordinaryIds[index]!])),
     shard('hn-scale', HN_SCALE_SHARD_SCENARIO_IDS),
   ]
 }
 
 describe('mergeShardResults', () => {
-  it('concatenates complete shards in shard order', () => {
+  it('concatenates complete shard results in registry order', () => {
     const merged = mergeShardResults(validShards(), manifest)
-    expect(merged.completedScenarioIds).toEqual([
-      'a',
-      'b',
-      'c',
-      'd',
-      ...PARTITION_SHARD_SCENARIO_IDS,
-      ...HN_SCALE_SHARD_SCENARIO_IDS,
-    ])
-    expect(merged.results.map(item => item.name).slice(0, 4)).toEqual(['a', 'b', 'c', 'd'])
+    expect(merged.completedScenarioIds).toEqual(manifest)
+    expect(merged.results.map(item => item.name)).toEqual(manifest)
     expect(merged.repeatedResults.at(-1)?.name).toBe(`${HN_SCALE_SHARD_SCENARIO_IDS.at(-1)}:repeat`)
   })
 
-  it('fails when a shard misses, duplicates, or adds scenarios, or a shard is absent', () => {
-    expect(() =>
-      mergeShardResults(
-        [
-          shard('main', ['a']),
-          shard('main-2', ['b']),
-          shard('main-3', ['c']),
-          shard('main-4', ['a']),
-          shard('partition', PARTITION_SHARD_SCENARIO_IDS),
-          shard('hn-scale', HN_SCALE_SHARD_SCENARIO_IDS),
-        ],
-        manifest,
-      ),
-    ).toThrow('missing=[d]')
-    expect(() =>
-      mergeShardResults(
-        [
-          shard('main', ['a', 'ghost']),
-          shard('main-2', ['b']),
-          shard('main-3', ['c']),
-          shard('main-4', ['d']),
-          shard('partition', PARTITION_SHARD_SCENARIO_IDS),
-          shard('hn-scale', HN_SCALE_SHARD_SCENARIO_IDS),
-        ],
-        manifest,
-      ),
-    ).toThrow('unexpected=[ghost]')
-    expect(() => mergeShardResults([shard('main', ['a', 'b'])], manifest)).toThrow(
+  it('fails when shard outputs leave out a scenario or repeat one', () => {
+    const shards = validShards()
+    shards[1] = shard('feeds-search', [ordinaryIds[1]!])
+    expect(() => mergeShardResults(shards, manifest)).toThrow('missing=[scenario-0]')
+  })
+
+  it('fails when a shard completes an unknown scenario', () => {
+    const shards = validShards()
+    shards[1] = shard('feeds-search', [ordinaryIds[0]!, 'ghost'])
+    expect(() => mergeShardResults(shards, manifest)).toThrow('unexpected=[ghost]')
+  })
+
+  it('fails when a shard artifact is absent', () => {
+    expect(() => mergeShardResults(validShards().slice(1), manifest)).toThrow(
       'one result set per shard',
     )
   })
@@ -103,18 +70,21 @@ describe('mergeShardDirectories', () => {
     const root = mkdtempSync(join(tmpdir(), 'explain-shards-'))
     try {
       const fixedIds = new Set([...PARTITION_SHARD_SCENARIO_IDS, ...HN_SCALE_SHARD_SCENARIO_IDS])
-      const ordinaryIds = EXPLAIN_SCENARIO_MANIFEST.filter(id => !fixedIds.has(id))
-      const byShard: Record<ExplainShard, readonly string[]> = {
-        main: ordinaryIds.slice(0, 1),
-        'main-2': ordinaryIds.slice(1, 2),
-        'main-3': ordinaryIds.slice(2, 3),
-        'main-4': ordinaryIds.slice(3),
-        partition: PARTITION_SHARD_SCENARIO_IDS,
-        'hn-scale': HN_SCALE_SHARD_SCENARIO_IDS,
-      }
-      expect(ORDINARY_EXPLAIN_SHARDS.every(name => byShard[name].length > 0)).toBe(true)
+      const manifestOrdinaryIds = EXPLAIN_SCENARIO_MANIFEST.filter(id => !fixedIds.has(id))
+      const byShard = new Map<ExplainShard, readonly string[]>([
+        ['partition', PARTITION_SHARD_SCENARIO_IDS],
+        ['hn-scale', HN_SCALE_SHARD_SCENARIO_IDS],
+      ])
+      // Give each shard a distinct portion of the real manifest.
+      for (const [index, name] of ORDINARY_EXPLAIN_SHARDS.entries())
+        byShard.set(
+          name,
+          manifestOrdinaryIds.filter(
+            (_, offset) => offset % ORDINARY_EXPLAIN_SHARDS.length === index,
+          ),
+        )
       for (const name of EXPLAIN_SHARDS) {
-        const ids = byShard[name]
+        const ids = byShard.get(name)!
         const directory = join(root, 'shards', `${SHARD_ARTIFACT_PREFIX}${name}`)
         mkdirSync(join(directory, 'pruning-v8'), { recursive: true })
         writeFileSync(join(directory, 'pruning-v8', 'coverage-1.json'), name)

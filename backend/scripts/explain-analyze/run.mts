@@ -18,12 +18,7 @@ import { assertSeedAnchorMatches } from './seed-anchor-check.mts'
 import { SEED_ANCHOR_DATE_ENV, assertSeedAnchorNotFuture } from './seed-data/seed-anchor.mts'
 import { assertNoScenarioFailures, continueAfterFailure as runStep } from './scenario-failures.mts'
 import { assertPlanRegistry } from './plan-expectations.mts'
-import {
-  getDomainRunners,
-  getOrderedRunners,
-  parseExplainDomain,
-  runOrderedRunners,
-} from './run-ordered-scenarios.mts'
+import { parseExplainDomain, runOrderedDomains } from './run-ordered-scenarios.mts'
 import { runCommentDescendantPartitionedPages } from './run-scenarios/comment-descendant-partitioned-pages.mts'
 import { assertNoLeftoverCommentPartitions } from './seed-data/comment-descendant-partition-storage.mts'
 import { assertNoLeftoverHackerNewsScalePartitions } from './seed-data/hacker-news-scale-fixture.mts'
@@ -39,7 +34,7 @@ function warnWhenShardRunsSlow(shard: ExplainShard | undefined, startedAt: numbe
   if (!isOrdinaryExplainShard(shard) || elapsedMs <= SLOW_SHARD_WARNING_MS) return
   const minutes = (elapsedMs / 60_000).toFixed(1)
   console.log(
-    `::warning title=EXPLAIN shard ${shard} is near its limit::The ${shard} scenarios took ${minutes} minutes against the 13 minute step limit; move a domain in ORDINARY_SHARD_DOMAINS to rebalance.`,
+    `::warning title=EXPLAIN shard ${shard} is near its limit::The ${shard} scenarios took ${minutes} minutes against the 13 minute step limit.`,
   )
 }
 
@@ -58,20 +53,12 @@ async function main() {
     await assertSeedAnchorMatches()
     await assertNoLeftoverCommentPartitions()
     await assertNoLeftoverHackerNewsScalePartitions()
-    if (domain !== undefined) {
-      await runOrderedRunners(getDomainRunners(domain))
-    } else {
-      if (shard === undefined || isOrdinaryExplainShard(shard))
-        await runOrderedRunners(getOrderedRunners(shard))
-      if (shard === undefined || shard === 'partition')
-        await runStep(
-          runCommentDescendantPartitionedPages.name,
-          runCommentDescendantPartitionedPages,
-        )
-      // The million-post fixture comes last in a full run so its future leaves never touch ordinary plans.
-      if (shard === undefined || shard === 'hn-scale')
-        await runStep(runHackerNewsScaleScenarios.name, runHackerNewsScaleScenarios)
-    }
+    if (shard === undefined || isOrdinaryExplainShard(shard)) await runOrderedDomains(shard, domain)
+    if (domain === undefined && (shard === undefined || shard === 'partition'))
+      await runStep(runCommentDescendantPartitionedPages.name, runCommentDescendantPartitionedPages)
+    // The million-post fixture comes last in a full run so its future leaves never touch ordinary plans.
+    if (domain === undefined && (shard === undefined || shard === 'hn-scale'))
+      await runStep(runHackerNewsScaleScenarios.name, runHackerNewsScaleScenarios)
     const runErrors: unknown[] = []
     try {
       if (domain !== undefined)
