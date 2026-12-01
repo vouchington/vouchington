@@ -18,18 +18,34 @@
       "count": 1
     },
     {
-      "category": "unused-symbol",
-      "path": "backend/services/bedrock-embeddings-batch/entities/rss-feed-items.mts",
+      "category": "unused-file",
+      "path": "backend/services/bedrock-embeddings-batch/entities/scan-options.mts",
       "parent": "",
-      "name": "PendingRssFeedItem",
-      "symbolKind": "typeAlias",
+      "name": "",
+      "symbolKind": "",
+      "count": 1
+    },
+    {
+      "category": "unused-file",
+      "path": "backend/workers/bedrock-embeddings-batch/processors/reconciliation.mts",
+      "parent": "",
+      "name": "",
+      "symbolKind": "",
       "count": 1
     },
     {
       "category": "unused-symbol",
-      "path": "backend/services/bedrock-embeddings-batch/entities/topics.mts",
+      "path": "backend/queues/bedrock-embeddings-batch/enqueues.mts",
       "parent": "",
-      "name": "PendingTopic",
+      "name": "createCreationBatchEnqueue",
+      "symbolKind": "function",
+      "count": 1
+    },
+    {
+      "category": "unused-symbol",
+      "path": "backend/queues/bedrock-embeddings-batch/enqueues.mts",
+      "parent": "",
+      "name": "CreationJobName",
       "symbolKind": "typeAlias",
       "count": 1
     }
