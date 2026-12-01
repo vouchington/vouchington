@@ -33,7 +33,7 @@
     "@ts-shared/deploy-environment": "workspace:^",
     "@ts-shared/session-jwt": "workspace:^",
     "@vouchington/rate-limit": "^0.4.0",
-    "valkyries": "^0.15.0"
+    "valkyries": "^0.16.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"

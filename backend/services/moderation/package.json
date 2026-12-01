@@ -32,7 +32,7 @@
     "@voucha/types": "workspace:^",
     "http-assert": "^1.5.0",
     "sql-template-strings": "^2.2.2",
-    "valkyries": "^0.15.0"
+    "valkyries": "^0.16.0"
   },
   "devDependencies": {
     "@services/posts": "workspace:^",

@@ -25,7 +25,7 @@
     "@modules/pagination": "workspace:^",
     "@services/pagination": "workspace:^",
     "@voucha/types": "workspace:^",
-    "valkyries": "^0.15.0"
+    "valkyries": "^0.16.0"
   },
   "devDependencies": {
     "@services/rss-feeds": "workspace:^",
