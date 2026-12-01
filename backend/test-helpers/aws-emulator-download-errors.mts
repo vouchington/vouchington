@@ -55,7 +55,9 @@ export class AwsEmulatorDigestMismatchError extends Error {
 
 /**
  * The package reports a digest mismatch as a plain Error with no code, so this is the one place
- * that recognizes it by message; everything else sees `AwsEmulatorDigestMismatchError`.
+ * that recognizes it by message; everything else sees `AwsEmulatorDigestMismatchError`. A reworded
+ * message stops matching and the mismatch is then not retried, so this fails closed. Match on the
+ * type instead once vouchington/vouchington-platform#658 ships a typed mismatch error.
  */
 export function parseDigestMismatch(
   err: unknown,
