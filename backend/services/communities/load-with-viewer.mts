@@ -85,11 +85,7 @@ async function queryCommunityWithViewer(
   return mapViewerRow(rows[0] as ViewerRow | undefined)
 }
 
-/**
- * The community is viewer-independent and comes from the entity cache; only the viewer's own
- * membership (and pending application) is read live, in one statement that skips the community
- * join. A signed-out viewer needs no query at all.
- */
+/** The community comes from the entity cache; only the viewer's membership is read live. */
 async function queryCachedCommunityWithViewer(
   idOrSlug: string,
   viewerId: string | null,
@@ -99,9 +95,11 @@ async function queryCachedCommunityWithViewer(
   if (!community) return null
   if (!viewerId) return { community, membership: null, hasPendingApplication: false }
   const extra = viewerExtra(viewerId, includePendingApplication)
-  const key = isUUID(idOrSlug) ? 'ById' : 'BySlug'
-  const statement = sql``
-    .append(`/* getCommunityViewerState${key} */ SELECT TRUE AS present`)
+  const statement = (
+    isUUID(idOrSlug)
+      ? sql`/* getCommunityViewerStateById */ SELECT TRUE AS present`
+      : sql`/* getCommunityViewerStateBySlug */ SELECT TRUE AS present`
+  )
     .append(extra.columns)
     .append(sql` FROM (SELECT ${community.id}::uuid AS id) c`)
     .append(extra.join)

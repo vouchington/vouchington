@@ -7,6 +7,7 @@ import { loadCommunityForViewer } from './get.mts'
 import { updateCommunity } from './update.mts'
 import { deleteCommunity } from './delete.mts'
 import { updateUserFields } from '@services/users/update-fields'
+import { deleteUser } from '@services/users/delete'
 
 const FETCH_MARKER = '/* getCommunitiesByAny'
 
@@ -122,5 +123,18 @@ describe('community entity cache', () => {
 
     const result = await getCommunityByAnyCachedBatch([first.id, second.slug])
     expect(result.map(found => found?.owner?.username)).toEqual([newUsername, newUsername])
+  })
+
+  it('drops the owner username immediately when the owner deletes their account', async () => {
+    const deletedOwner = await createTestUser()
+    const community = await insertTestCommunity({ createdById: deletedOwner.id })
+    await expect(getCommunityByAnyCached(community.id)).resolves.toMatchObject({
+      owner: { username: deletedOwner.username },
+    })
+
+    await deleteUser(deletedOwner, deletedOwner)
+
+    const found = await getCommunityByAnyCached(community.id)
+    expect(found?.owner?.username ?? null).toBeNull()
   })
 })

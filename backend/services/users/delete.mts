@@ -129,6 +129,8 @@ export async function deleteUser(
   await settleUserDeletionOperations(
     [
       invalidate.usersWithMetrics(deletion.target.id, deletion.target.username),
+      // The fence nulled the username that cached communities embed as their owner.
+      invalidate.communitiesOwnedBy(deletion.target.id),
       attemptImmediateUserDeletionCacheEviction(deletion.request.id, deletion.target),
     ],
     'User deletion follow-ups failed',
