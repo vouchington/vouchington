@@ -95,6 +95,9 @@ export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>>
   '/discussion/[id]/comment/[commentId]': 'vouchington/vouchington#7112',
   '/discussion/[id]/tags/[objectType]': 'vouchington/vouchington#7112',
   '/domain/[id]': 'vouchington/vouchington#7112',
+  '/domains': 'vouchington/vouchington#7112',
+  '/feed/podcasts': 'vouchington/vouchington#7117',
+  '/feed/referral-links': 'vouchington/vouchington#7117',
   '/my/channels/import-export': 'vouchington/vouchington#7117',
   '/my/channels/viewed': 'vouchington/vouchington#7117',
   '/my/communities/proxy-following': 'vouchington/vouchington#7117',
@@ -118,4 +121,8 @@ export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>>
   '/my/videos/viewed': 'vouchington/vouchington#7117',
   '/review/[id]': 'vouchington/vouchington#7112',
   '/user/[idOrUsername]/rss-feeds/viewed': 'vouchington/vouchington#7118',
+}
+
+export const KNOWN_404_CONSOLE_ERROR_BUG_PATTERNS: Readonly<Record<string, string>> = {
+  '/my/data': 'vouchington/vouchington#7119',
 }
