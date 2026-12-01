@@ -95,7 +95,7 @@ test.describe('Site-wide moderation report loop', () => {
       await loginAsUser(page, reporter.id)
       // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from site moderator to member persona to verify the removed post returns 404
       await navigateTo(page, `/discussion/${postSlug}`)
-      await expect(page.getByTestId('status-page-title')).toBeVisible()
+      await expect(page.getByTestId('status-page-title')).toContainText('Page not found')
 
       // 4. Site moderator restores the post from the cluster; member sees it live again.
       await loginAsUser(page, moderator.id)
