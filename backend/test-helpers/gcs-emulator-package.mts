@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
-import { EnvHttpProxyAgent, fetch } from 'undici'
+import { EnvHttpProxyAgent, fetch as undiciFetch } from 'undici'
 
 const execFileAsync = promisify(execFile)
 
@@ -58,7 +58,7 @@ export async function ensureFakeGcsServerBinary(
     const asset = `fake-gcs-server_${FAKE_GCS_SERVER_PACKAGE.version}_${os}_${cpu}.tar.gz`
     const archive = join(staging, asset)
     const url = `https://github.com/fsouza/fake-gcs-server/releases/download/v${FAKE_GCS_SERVER_PACKAGE.version}/${asset}`
-    const response = await fetch(url, {
+    const response = await undiciFetch(url, {
       dispatcher,
       signal: AbortSignal.timeout(DOWNLOAD_DEADLINE_MS),
     })

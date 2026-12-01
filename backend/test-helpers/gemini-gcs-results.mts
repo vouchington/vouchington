@@ -1,4 +1,4 @@
-import { Agent, fetch } from 'undici'
+import { Agent, fetch as undiciFetch } from 'undici'
 import { inject, onTestFinished, vi } from 'vitest'
 import { createVertexHttpFixture, type VertexHttpFixture } from './vertex-http.mts'
 import { createGcsTestBucket } from './gcs-emulator.mts'
@@ -90,7 +90,7 @@ async function prepareWorkerResultGcs(options: {
   await createGcsTestBucket(endpoint, bucket)
   const put = async (name: string, body: string) => {
     const query = new URLSearchParams({ uploadType: 'media', name })
-    const response = await fetch(
+    const response = await undiciFetch(
       `${endpoint}/upload/storage/v1/b/${bucket}/o?${query.toString()}`,
       {
         dispatcher,
@@ -117,7 +117,7 @@ async function prepareWorkerResultGcs(options: {
         target.searchParams.get('alt') === 'media'
       )
         reads.push(target.searchParams.get('generation'))
-      const response = await fetch(target, { dispatcher })
+      const response = await undiciFetch(target, { dispatcher })
       return {
         statusCode: response.status,
         data: Buffer.from(await response.arrayBuffer()),

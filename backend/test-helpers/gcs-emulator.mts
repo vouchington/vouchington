@@ -1,4 +1,4 @@
-import { Agent, fetch } from 'undici'
+import { Agent, fetch as undiciFetch } from 'undici'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import net from 'node:net'
@@ -112,7 +112,7 @@ async function stopChild(child: ChildProcess): Promise<void> {
 export async function createGcsTestBucket(endpoint: string, bucket: string): Promise<void> {
   const dispatcher = new Agent()
   try {
-    const response = await fetch(`${endpoint}/storage/v1/b?project=synthetic-project`, {
+    const response = await undiciFetch(`${endpoint}/storage/v1/b?project=synthetic-project`, {
       dispatcher,
       method: 'POST',
       headers: { 'content-type': 'application/json' },
