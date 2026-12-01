@@ -20,7 +20,7 @@ import {
   insertTestPost,
 } from '../../../backend/test-helpers/index.mts'
 
-const ROUTES_PER_TEST_BATCH = 8
+const ROUTES_PER_TEST_BATCH = 4
 const sweepPlan = buildPersonaSweepPlan()
 
 interface PersonaUsers {

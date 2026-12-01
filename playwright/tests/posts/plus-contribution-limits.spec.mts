@@ -110,7 +110,9 @@ test.describe('Plus member contribution limits', () => {
       await navigateTo(page, `/discussion/${postId}`)
 
       const textarea = page.getByTestId('root-comment-textarea')
-      const submitButton = page.getByTestId('comment-reply-submit').first()
+      const submitButton = page
+        .locator('form', { has: textarea })
+        .getByTestId('comment-reply-submit')
 
       // First comment succeeds and uses the Plus 1-per-10-min comment window.
       const firstComment = `First Plus comment ${suffix}`
@@ -140,9 +142,10 @@ test.describe('Plus member contribution limits', () => {
       await submitButton.click()
       expect((await secondResponsePromise).status()).toBe(429)
 
-      const errorToast = page.locator('[data-sonner-toast][data-type="error"]').first()
+      const errorToast = page
+        .locator('[data-sonner-toast][data-type="error"]')
+        .filter({ hasText: COMMENT_LIMIT_PATTERN })
       await expect(errorToast).toBeVisible()
-      await expect(errorToast).toContainText(COMMENT_LIMIT_PATTERN)
       await expect(errorToast).toContainText(RETRY_TIME_PATTERN)
       await expect(errorToast).not.toContainText(/too many requests/i)
     })

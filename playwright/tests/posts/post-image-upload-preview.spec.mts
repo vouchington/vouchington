@@ -209,9 +209,10 @@ test.describe('Failed post image upload', () => {
     await page.getByTestId('post-image-upload').setInputFiles(pngFile!)
     expect((await uploadFailureResponse).status()).toBe(403)
 
-    const errorToast = page.locator('[data-sonner-toast][data-type="error"]').first()
+    const errorToast = page
+      .locator('[data-sonner-toast][data-type="error"]')
+      .filter({ hasText: /failed to upload image/i })
     await expect(errorToast).toBeVisible()
-    await expect(errorToast).toContainText(/failed to upload image/i)
     await expect(page.getByTestId('upload-image-preview')).toHaveCount(0)
     await expect(page.getByTestId('post-form-image-caption-input')).toHaveCount(0)
     await expect(page).toHaveURL('/discussions/create')
