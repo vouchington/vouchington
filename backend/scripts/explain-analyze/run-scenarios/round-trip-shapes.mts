@@ -35,7 +35,7 @@ async function runCommunityWithViewer(): Promise<void> {
       await loadCommunityWithViewer(bySlug.community.id, seedUser.id)
     },
     undefined,
-    ['getCommunityWithViewerBySlug', 'getCommunityWithViewerById'],
+    ['getCommunitiesByAnyBatch', 'getCommunityViewerState'],
   )
 }
 

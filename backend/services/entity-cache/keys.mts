@@ -30,6 +30,28 @@ export const getUserCacheKeys = async (...keys: unknown[]): Promise<string[]> =>
   }
   return [...ids, ...slugs]
 }
+export const getCommunityCacheKeys = async (...keys: unknown[]): Promise<string[]> => {
+  const { ids, slugs } = getCacheKeys(keys)
+  if (!(ids.size > 0 || slugs.size > 0)) return []
+  const filters: string[] = []
+  const values: unknown[] = []
+  if (ids.size > 0) filters.push(`id = ANY($${values.push([...ids])}::uuid[])`)
+  if (slugs.size > 0) filters.push(`slug = ANY($${values.push([...slugs])}::text[])`)
+  // Removed rows still own cache keys; the primary read sees the row the caller just committed.
+  const { rows } = await write<{ id: string; slug: string }>(
+    `/* getCommunityCacheKeys */
+    SELECT id, slug
+    FROM communities
+    WHERE ${filters.join(' OR ')}
+  `,
+    values,
+  )
+  for (const row of rows) {
+    ids.add(normalizeKey(row.id))
+    slugs.add(normalizeKey(row.slug))
+  }
+  return [...ids, ...slugs]
+}
 export const getTopicCacheKeys = async (...keys: unknown[]): Promise<string[]> => {
   const { ids, slugs } = getCacheKeys(keys)
   if (!(ids.size > 0 || slugs.size > 0)) return []

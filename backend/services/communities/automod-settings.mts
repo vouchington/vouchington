@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
@@ -48,6 +49,7 @@ export async function updateCommunityAutomodSettings(
   )
   const { rows } = await write<CommunityRowWithOwner>(statement)
   const updated = rows[0] ? mapCommunityWithOwner(rows[0]) : null
+  if (updated) await invalidate.communities(updated.id, updated.slug)
   if (!updated) {
     assert(await getCommunity(communityId, { readOnly: false }), 404, 'Community not found')
     assert(false, 403, 'Cannot update archived community')

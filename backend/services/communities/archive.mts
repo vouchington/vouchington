@@ -1,4 +1,9 @@
-import { beginTransaction, withTransactionOptions } from '@data-stores/psql'
+import {
+  beginTransaction,
+  registerPostCommitAction,
+  withTransactionOptions,
+} from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -31,6 +36,9 @@ export async function archiveCommunities(
     const statement = sql`/* archiveCommunities */`.append(communityUpdateReturning(sql``, update))
     const { rows } = await query<CommunityRowWithOwner>(statement)
     const updated = rows.map(mapCommunityWithOwner)
+    registerPostCommitAction(query, () =>
+      invalidate.communities(...updated.flatMap(community => [community.id, community.slug])),
+    )
     await recordPostPublicationChangeBatch(
       query,
       updated.map(({ id }) => ({
@@ -62,6 +70,7 @@ export async function unarchiveCommunity(
     const { rows } = await query<CommunityRowWithOwner>(statement)
     const updated = rows[0] ? mapCommunityWithOwner(rows[0]) : null
     if (updated) {
+      registerPostCommitAction(query, () => invalidate.communities(updated.id, updated.slug))
       await recordPostPublicationChange(query, {
         scope: { type: 'community', communityId },
         reason: 'community_visibility_changed',

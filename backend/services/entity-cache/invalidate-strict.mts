@@ -1,6 +1,7 @@
 import {
   getPostCacheKeysWithOptions,
   getTopicCacheKeys,
+  getCommunityCacheKeys,
   getUserCacheKeys,
   getCacheKeys,
 } from './keys.mts'
@@ -31,6 +32,11 @@ export async function invalidateUserStrict(...keys: unknown[]): Promise<void> {
     { cache: caches.users_lookup, keys: [...getCacheKeys(userKeys).slugs] },
     { cache: caches.user_metrics, keys: userKeys },
   ])
+}
+
+export async function invalidateCommunityStrict(...keys: unknown[]): Promise<void> {
+  const communityKeys = await getCommunityCacheKeys(...keys)
+  await deleteFromCachesInChunks([{ cache: caches.communities, keys: communityKeys }])
 }
 
 export async function invalidateTopicStrict(...keys: unknown[]): Promise<void> {

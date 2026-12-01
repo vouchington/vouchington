@@ -1,4 +1,5 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
 import { getCommunity } from './get.mts'
@@ -30,6 +31,7 @@ export async function deleteCommunity(
   )
   const changed = rows.length > 0
   if (changed) {
+    registerPostCommitAction(query, () => invalidate.communities(communityId, community.slug))
     await recordPostPublicationChange(query, {
       scope: { type: 'community', communityId },
       reason: 'community_visibility_changed',

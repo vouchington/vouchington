@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, insertTestCommunity } from '@voucha/test-helpers'
@@ -13,9 +14,11 @@ describe('GET /api/v1/feeds/posts/:feed_type community scope failure', () => {
     const url = `/api/v1/feeds/posts/any?community=${encodeURIComponent(community.slug)}`
 
     const { result: response, error } = await withPostgresPoolQueryFailureForTest(
-      '/* getCommunityWithViewerBySlug */',
+      '/* getCommunitiesByAnyBatch */',
       async () => {
         await request.get(url).set('x-request-id', crypto.randomUUID()).expect(200)
+        // The warm-up cached the community; evict it so the next request reads the database.
+        await invalidate.communities(community.id, community.slug)
         return request.get(url).set('x-request-id', requestId).expect(500)
       },
       { command: 'SELECT', requestId },

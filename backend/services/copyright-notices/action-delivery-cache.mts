@@ -1,6 +1,7 @@
 import { write } from '@data-stores/psql'
 import type { QueryExecutor } from '@data-stores/psql/types'
 import {
+  invalidateCommunityStrict,
   invalidatePostStrict,
   invalidateUserStrict,
   invalidateTopicStrict,
@@ -39,7 +40,7 @@ async function invalidateCopyrightPlacementCache(
       await invalidateTopicStrict(owner.id)
       break
     case 'community':
-      // Community pages hold no Valkey entity cache; the legal-removal edge tag covers them.
+      await invalidateCommunityStrict(owner.id)
       break
   }
 }

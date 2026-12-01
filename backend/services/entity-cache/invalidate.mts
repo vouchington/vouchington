@@ -2,6 +2,7 @@ import { getEntityCacheWorkLimit } from './work-limits.mts'
 import {
   getUserCacheKeys,
   getTopicCacheKeys,
+  getCommunityCacheKeys,
   getPostCacheKeys,
   getElectionCacheKeys,
   getRssFeedItemCacheKeys,
@@ -44,6 +45,11 @@ export const invalidate = {
   // relation family's cached election, so callers pass relation-table-qualified keys.
   entity_relation_elections: wrap(async (...keys: EntityRelationElectionCacheKey[]) => {
     await deleteFromCachesInChunks([{ cache: caches.entity_relation_elections, keys }])
+  }),
+  // Pass every identity the write touched (id, previous slug, new slug) after the commit.
+  communities: wrap(async (...keys: unknown[]): Promise<void> => {
+    const communityKeys = await getCommunityCacheKeys(...keys)
+    await deleteFromCachesInChunks([{ cache: caches.communities, keys: communityKeys }])
   }),
   posts: async (...keys: unknown[]): Promise<void> => {
     try {
