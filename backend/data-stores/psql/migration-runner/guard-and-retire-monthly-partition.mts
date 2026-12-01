@@ -6,7 +6,9 @@ import {
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
+import { rebuildHeldMonthlyPartition } from './rebuild-held-monthly-partition.mts'
 import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
+import { canRebuildHeldPartition } from './held-row-sources.mts'
 import {
   getPartitionDropRefusal,
   type PartitionDropCandidate,
@@ -20,7 +22,9 @@ export async function guardAndRetireMonthlyPartition(
   policy: PartitionDropPolicy | undefined,
   referenceDate: Date,
   feedbackBatchSize: number,
-): Promise<PartitionDropRefusal | null> {
+  /** Most protected rows a held partition may carry into its rebuild; absent keeps it whole. */
+  maxHeldRows?: number,
+): Promise<PartitionDropRefusal | 'compacted' | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   // Common case first: a child that still holds rows (for example protected replay usage) cannot be
@@ -72,6 +76,23 @@ export async function guardAndRetireMonthlyPartition(
   }
   // Recheck holds after locking the history so this transaction sees holds added since status was read.
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
+  if (
+    reason === 'legal-hold' &&
+    maxHeldRows !== undefined &&
+    policy &&
+    canRebuildHeldPartition(candidate.table, policy)
+  ) {
+    // Rows no hold protects must not outlive the retention window with the held ones.
+    const rebuilt = await rebuildHeldMonthlyPartition(
+      transaction,
+      candidate,
+      policy,
+      referenceDate,
+      feedbackBatchSize,
+      maxHeldRows,
+    )
+    if (rebuilt) return rebuilt
+  }
   if (reason) return reason
   if (candidate.table === 'post_clearance_changes') {
     const feedbackPending = await clearBoundedFeedbackReferences(

@@ -1,12 +1,11 @@
 import { createEnqueueFunction } from '@data-stores/valkey-glide-mq'
 import { enqueueBulkReactivatingFinished } from '@data-stores/valkey-glide-mq/enqueue-or-reactivate'
 import type { EnqueueReturnType } from '@voucha/types'
+import { PRIORITY_DEFAULT, QUEUE_NAME } from '../config.mts'
 import {
-  PRIORITY_DEFAULT,
-  QUEUE_NAME,
   getPartitionCleanupJobOptions,
   partitionCleanupConfig,
-} from '../config.mts'
+} from '../partition-cleanup-config.mts'
 import { psql } from '../queues.mts'
 import type { PsqlJobPayloads, PsqlPartitionJobData } from '../types.mts'
 

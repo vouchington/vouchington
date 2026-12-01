@@ -5,6 +5,7 @@ import {
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
+import { legalHoldAccountProbe } from './held-row-sources.mts'
 import {
   reviewDisputeHistoryHoldProbe,
   reviewDisputeHistoryPendingProbe,
@@ -53,20 +54,6 @@ export function getPartitionDropAgeRefusal(
   if (minimum == null || !Number.isFinite(minimum) || minimum < 0) return 'no-declared-retention'
   const cutoff = referenceDate.getTime() - minimum * 86_400_000
   return candidate.upperBound.getTime() > cutoff ? 'inside-retention' : null
-}
-
-/** Seek the first indexed account at or after each hold, then compare it outside LIMIT. */
-function legalHoldAccountProbe(partition: string, column: string): string {
-  return `SELECT 1 FROM user_legal_preservation_holds AS hold
-    JOIN LATERAL (
-      SELECT candidate_row.${column} AS held_account_user_id
-      FROM ${partition} AS candidate_row
-      WHERE candidate_row.${column} >= hold.account_user_id
-      ORDER BY candidate_row.${column}, candidate_row.id
-      LIMIT 1
-    ) AS held_row ON held_row.held_account_user_id = hold.account_user_id
-    WHERE hold.released_at IS NULL
-    LIMIT 1`
 }
 
 /** One catalog-status round trip; each child contributes only index-backed LIMIT 1 probes. */

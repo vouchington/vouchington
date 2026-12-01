@@ -3,7 +3,11 @@ import { cleanupPartitions } from '@data-stores/psql/migrate'
 import { enqueueCleanupPartitionsContinuation } from '@queues/psql/enqueues'
 import { getDataRetentionLimits } from '@services/data-retention/config'
 import { loadMonthlyPartitionRetentionOverrides } from '@services/data-retention/monthly-partition-retention'
-import { getPartitionCleanupLimit, partitionCleanupConfig } from '@queues/psql/config'
+import {
+  getPartitionCleanupLimit,
+  getPartitionCleanupMaxHeldRows,
+  partitionCleanupConfig,
+} from '@queues/psql/partition-cleanup-config'
 import type { PsqlPartitionJobData } from '@queues/psql/types'
 
 export type PartitionCleanupDependencies = {
@@ -27,6 +31,7 @@ export async function processMonthlyPartitionCleanup(
     {
       feedbackBatchSize: getDataRetentionLimits().batchSize,
       limit: getPartitionCleanupLimit(),
+      maxHeldRows: getPartitionCleanupMaxHeldRows(),
       after: continuation?.after,
       ...retention,
     },
