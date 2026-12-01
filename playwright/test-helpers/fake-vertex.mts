@@ -43,7 +43,7 @@ export function installFakeVertex(): void {
     VERTEX_PROJECT_NUMBER: '123456',
     VERTEX_WIF_POOL_ID: 'playwright-pool',
     VERTEX_WIF_PROVIDER_ID: 'playwright-provider',
-    VERTEX_SERVICE_ACCOUNT_EMAIL: 'embeddings@playwright-project.iam.gserviceaccount.com',
+    VERTEX_SERVICE_ACCOUNT_EMAIL: 'embeddings@example.iam.gserviceaccount.com',
     VERTEX_BATCH_BUCKET: 'playwright-embeddings',
   }
   for (const [key, value] of Object.entries(environment)) process.env[key] = value
