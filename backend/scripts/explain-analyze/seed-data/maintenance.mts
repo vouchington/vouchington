@@ -1,6 +1,7 @@
 import { write } from '@data-stores/psql'
 import { crawlUuidv7Prefix, SEED_PREFIX } from './common.mts'
 import { printPlanDiagnostics } from './plan-diagnostics.mts'
+import { buildSemanticPostIndex } from './semantic-posts.mts'
 
 interface TableInfo {
   table: string
@@ -152,4 +153,10 @@ export async function runAnalyze(): Promise<void> {
     await write(`/* seedExplainData */ VACUUM (ANALYZE) "${table}"`)
   }
   await printPlanDiagnostics(ANALYZE_TARGETS)
+}
+
+/** Seed-only: scenarios rerun runAnalyze, so the one HNSW build follows the initial heap cleanup. */
+export async function runSeedAnalyze(): Promise<void> {
+  await runAnalyze()
+  await buildSemanticPostIndex()
 }

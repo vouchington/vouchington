@@ -64,12 +64,12 @@ import {
   seedUsers,
   seedUserRoleLookups,
 } from './seed-data/core.mts'
-import { checkpointSeed, printRowCounts, runAnalyze } from './seed-data/maintenance.mts'
+import { checkpointSeed, printRowCounts, runSeedAnalyze } from './seed-data/maintenance.mts'
 import { seedOAuthClientVerification } from './seed-data/oauth-client-verification.mts'
 import { seedClassifierHumanVoteComparison } from './seed-data/classifier-human-vote-comparison.mts'
 import { seedPostFeedShares } from './seed-data/post-feed-shares.mts'
 import { seedAdminEmails } from './seed-data/admin-emails.mts'
-import { buildSemanticPostIndex, seedSemanticPosts } from './seed-data/semantic-posts.mts'
+import { seedSemanticPosts } from './seed-data/semantic-posts.mts'
 import { seedHostnameCrawlSweeps } from './seed-data/hostname-crawl-sweeps.mts'
 import {
   seedHostnameFlags,
@@ -189,9 +189,7 @@ await withLocalExplainLock(async () => {
   await seedClassifierHumanVoteComparison()
   await seedRelationVoteReads()
   await seedFinalExplainFixtures()
-  await runAnalyze()
-  // Scenarios rerun runAnalyze, so the one HNSW build follows the initial heap cleanup here.
-  await buildSemanticPostIndex()
+  await runSeedAnalyze()
   await refreshExplainMaterializedViews(refreshMaterializedView, statement => write(statement))
   await printRowCounts()
   console.log('\nSeed complete.')
