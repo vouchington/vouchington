@@ -39,6 +39,7 @@ export default async function CreateDataPointPage({ searchParams }: CreateDataPo
 
   const isOfficial = isPlatformAccount(user)
   const isGated = isContributionGated(contributionData)
+  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
 
   const initialDataPointTopic = topicData ? toDataPointTopic(topicData.topic) : undefined
 
@@ -66,7 +67,7 @@ export default async function CreateDataPointPage({ searchParams }: CreateDataPo
             status={contributionData.contribution_status}
             admission={contributionData.admission}
             tier={contributionData.action_limit?.tier}
-            waitSeconds={getContributionWaitSeconds(contributionData, Date.now())}
+            waitSeconds={contributionWaitSeconds}
             actionNoun={t('extracted.create.page.shareADataPoint_83c66a78')}
           />
         ) : (
