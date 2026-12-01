@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { DynamicConfigFieldValue } from '@/lib/api/client/dynamic-config'
-import { DynamicConfigNamespacePanel } from './namespace-panel'
+import { DynamicConfigNamespacePanel } from '../namespace-panel'
 
 type UpdateField = (field: string, value: DynamicConfigFieldValue) => Promise<void>
 
