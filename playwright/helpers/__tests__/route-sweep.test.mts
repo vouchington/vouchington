@@ -35,8 +35,7 @@ describe('route-sweep helper', () => {
     const patterns = discoverAppRoutePatterns()
     expect(patterns.length).toBeGreaterThan(100)
 
-    const classified = patterns.map(classifyAppRoutePattern)
-    expect(classified).toHaveLength(patterns.length)
+    expect(() => patterns.map(classifyAppRoutePattern)).not.toThrow()
   })
 
   it('resolves concrete URLs without dynamic placeholders for all five personas', () => {
