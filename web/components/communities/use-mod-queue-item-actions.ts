@@ -2,15 +2,13 @@
 
 import type { Dispatch, TransitionStartFunction } from 'react'
 import { approvePost, rejectPost, unpublishCommunityPost } from '@/lib/api/client'
+import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
 import { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { CommunityModerationReport } from '@/types/api-responses'
 import type { ModQueueAction, ModQueueSelectionKey } from './mod-queue-state'
-
-// Platform staff rejects need a stable reason code; community moderators send none.
-const STAFF_REJECTED_REASON_CODE = 'staff_rejected'
 
 export function useModQueueItemActions({
   clearSelected,
@@ -30,7 +28,7 @@ export function useModQueueItemActions({
   startTransition: TransitionStartFunction
 }) {
   const t = useTranslations()
-  const staffReasonCode: [string] | [] = isStaff ? [STAFF_REJECTED_REASON_CODE] : []
+  const staffReasonCode = isStaff ? STAFF_REJECTED_REASON_CODE : undefined
 
   async function handleApprove(postId: string) {
     dispatch({ type: 'start', id: postId })
@@ -57,7 +55,7 @@ export function useModQueueItemActions({
   async function handleRejectSubmit(postId: string) {
     dispatch({ type: 'start', id: postId })
     try {
-      await rejectPost(communitySlug, postId, rejectionReason, ...staffReasonCode)
+      await rejectPost(communitySlug, postId, rejectionReason, staffReasonCode)
       dispatch({ type: 'post-resolved', postId })
       dispatch({ type: 'reject-cancelled' })
       clearSelected(`post:${postId}`)
@@ -80,7 +78,7 @@ export function useModQueueItemActions({
   async function handleRejectImmediate(postId: string) {
     dispatch({ type: 'start', id: postId })
     try {
-      await rejectPost(communitySlug, postId, '', ...staffReasonCode)
+      await rejectPost(communitySlug, postId, '', staffReasonCode)
       dispatch({ type: 'post-resolved', postId })
       dispatch({ type: 'reject-cancelled' })
       clearSelected(`post:${postId}`)
@@ -136,7 +134,7 @@ export function useModQueueItemActions({
         // Deleting the comment closes its pending reports.
         await deletePost(report.entity_id)
       } else if (report.target_pending_community_review === true) {
-        await rejectPost(communitySlug, report.entity_id, '', ...staffReasonCode)
+        await rejectPost(communitySlug, report.entity_id, '', staffReasonCode)
         contentRemoved = true
         dispatch({ type: 'post-resolved', postId: report.entity_id })
         await resolveCommunityModerationReport(communitySlug, report.id, 'reviewed')

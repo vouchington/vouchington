@@ -163,7 +163,7 @@ describe('ModQueue report actions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove', hidden: false }))
 
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Content removed'))
-    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '')
+    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '', undefined)
   })
 
   it('says the report is still open when removal works but closing the report fails', async () => {

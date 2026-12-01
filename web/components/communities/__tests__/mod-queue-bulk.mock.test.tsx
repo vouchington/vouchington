@@ -114,7 +114,12 @@ describe('ModQueue bulk actions', () => {
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() =>
-      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', normalizedReason),
+      expect(mockRejectPost).toHaveBeenCalledWith(
+        'credit-cards',
+        'post-1',
+        normalizedReason,
+        undefined,
+      ),
     )
     await waitFor(() => expect(mockNav.refresh).toHaveBeenCalled())
   })
@@ -191,7 +196,7 @@ describe('ModQueue bulk actions', () => {
 
     await waitFor(() => expect(mockResolveCommunityModerationReport).toHaveBeenCalledTimes(2))
     expect(mockRejectPost).toHaveBeenCalledTimes(1)
-    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '')
+    expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '', undefined)
   })
 
   it('clears selection when selected items are individually moderated', async () => {

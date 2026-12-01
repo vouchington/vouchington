@@ -74,7 +74,7 @@ describe('ModQueue bulk pending report actions', () => {
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() =>
-      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-not-loaded', ''),
+      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-not-loaded', '', undefined),
     )
     expect(mockUnpublishCommunityPost).not.toHaveBeenCalled()
     expect(mockResolveCommunityModerationReport).toHaveBeenCalledWith(

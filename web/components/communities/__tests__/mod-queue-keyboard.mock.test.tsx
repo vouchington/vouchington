@@ -142,7 +142,9 @@ describe('ModQueue keyboard shortcuts', () => {
 
     fireEvent.keyDown(window, { key: 'r' })
 
-    await waitFor(() => expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', ''))
+    await waitFor(() =>
+      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', '', undefined),
+    )
   })
 
   it('toggles active item selection with x and opens scoped help with ?', async () => {

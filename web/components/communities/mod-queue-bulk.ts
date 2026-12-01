@@ -6,6 +6,7 @@ import {
   type ModerationBulkOperation,
 } from '@/components/moderation/bulk-operations'
 import { rejectPost, unpublishCommunityPost } from '@/lib/api/client'
+import { STAFF_REJECTED_REASON_CODE } from '@/lib/api/client/communities'
 import { deletePost } from '@/lib/api/client/post-mutations'
 import { resolveCommunityModerationReport } from '@/lib/api/client/reports'
 import type { CommunityModerationReport } from '@/types/api-responses'
@@ -59,7 +60,7 @@ export async function confirmModQueueBulk({
       communitySlug,
       postId,
       normalizedBulkReason,
-      ...(isStaff ? ['staff_rejected'] : []),
+      isStaff ? STAFF_REJECTED_REASON_CODE : undefined,
     )
     rejectPromises.set(postId, promise)
     return promise
