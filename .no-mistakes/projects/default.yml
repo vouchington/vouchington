@@ -3,7 +3,7 @@ web:
   root: web
 
 web-app:
-  type: nextjs
+  type: library
   root: web/app
 
 web-components:
