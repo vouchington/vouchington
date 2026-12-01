@@ -47447,12 +47447,10 @@
             "type": "boolean"
           },
           "rss_feed": {
-            "format": "uuid",
             "type": "string"
           },
           "rss_feeds": {
             "items": {
-              "format": "uuid",
               "type": "string"
             },
             "type": "array"

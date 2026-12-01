@@ -91,8 +91,13 @@ describe('search filter references', () => {
     })
     const rssFeedUrl = `https://feed-filter-${suffix}.example.com/feed.xml`
     const feedId = await insertTestRssFeed({ topicId, title: `Feed ${suffix}`, rssFeedUrl })
+    const otherTopicId = await insertTestTopic({
+      createdById: author.id,
+      name: `Other feed filter ${suffix}`,
+      slug: `other-feed-filter-${suffix}`,
+    })
     const otherFeedId = await insertTestRssFeed({
-      topicId,
+      topicId: otherTopicId,
       title: `Other feed ${suffix}`,
       rssFeedUrl: `https://other-${suffix}.example.com/feed.xml`,
     })

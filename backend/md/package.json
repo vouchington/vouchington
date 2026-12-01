@@ -24,7 +24,6 @@
     "@jongleberry/api-server": "^3.1.0",
     "@modules/utils": "workspace:^",
     "@services/elections-votes": "workspace:^",
-    "@services/entity-cache": "workspace:^",
     "@services/entity-fetch": "workspace:^",
     "@services/entity-references": "workspace:^",
     "@services/pagination": "workspace:^",

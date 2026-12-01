@@ -26,8 +26,8 @@ const rssFeedItemsParser = createPaginationParser({
 
 const rssFeedItemsQueryContract = defineQueryContract({
   q: queryString(),
-  rss_feed: queryUuid(),
-  rss_feeds: queryCsvArray(queryUuid()),
+  rss_feed: queryString(),
+  rss_feeds: queryCsvArray(queryString()),
   topic: queryString(),
   topics: queryCsvArray(queryString()),
   category_topic: queryString(),

@@ -61,7 +61,10 @@ describe('cache clearing', () => {
     await clearCacheGroup('users')
 
     expect(invalidateManyMock).toHaveBeenCalledTimes(1)
-    expect(invalidateManyMock).toHaveBeenCalledWith(cacheValkeyClient)
+    expect(invalidateManyMock).toHaveBeenCalledWith(
+      ['users_private', 'users_public', 'user_metrics'],
+      cacheValkeyClient,
+    )
   })
 
   it('flushes anonymous post snapshots with the posts group', async () => {
@@ -69,7 +72,10 @@ describe('cache clearing', () => {
 
     await clearCacheGroup('posts')
 
-    expect(invalidateManyMock).toHaveBeenCalledExactlyOnceWith(cacheValkeyClient)
+    expect(invalidateManyMock).toHaveBeenCalledExactlyOnceWith(
+      ['posts', 'anonymous_post_snapshots', 'post_metrics', 'post_elections'],
+      cacheValkeyClient,
+    )
   })
 
   it('invalidates every configured prefix in one call for all groups', async () => {
