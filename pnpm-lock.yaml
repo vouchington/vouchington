@@ -6234,7 +6234,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.8.0
-        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4)(webpack@5.106.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)))
+        version: 0.8.0(@sentry/browser@11.16.0)(@sentry/core@11.16.0)(@sentry/node@11.16.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.14.0
         version: 0.14.0
