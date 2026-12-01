@@ -57,11 +57,13 @@ export function contributionAdmissionCapacityStatusStatement(
     SELECT NOT EXISTS (SELECT 1 FROM exhausted) AS allowed,
       (SELECT reason FROM exhausted ORDER BY reason = 'type_limit' DESC LIMIT 1) AS reason,
       (
-        SELECT MAX(
-          GREATEST(
-            1,
-            CEIL(EXTRACT(EPOCH FROM retry_at + (window_seconds * INTERVAL '1 second') - observed_at))
-          )
+        SELECT (
+          MAX(
+            GREATEST(
+              1,
+              CEIL(EXTRACT(EPOCH FROM retry_at + (window_seconds * INTERVAL '1 second') - observed_at))
+            )
+          ) FILTER (WHERE retry_at IS NOT NULL)
         )::integer::text
         FROM exhausted
       ) AS retry_after_seconds`

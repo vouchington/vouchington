@@ -66,4 +66,16 @@ describe('contribution capacity window filtering', () => {
       }),
     ).resolves.toEqual(expected)
   })
+
+  it('gives no retry time when every exhausted window blocks outright', async () => {
+    const user = await createTestUser()
+    const blocked = { limit: 0, windowSeconds: 3_600 }
+
+    const status = await getContributionAdmissionCapacityStatus(user.id, 'discussion', {
+      global: { short: blocked, daily: blocked },
+      type: { short: blocked, daily: blocked },
+    })
+    expect(status).toMatchObject({ allowed: false })
+    expect(status).not.toHaveProperty('retryAfterSeconds')
+  })
 })
