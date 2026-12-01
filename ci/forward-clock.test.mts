@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { failedTestNames, trackingIssueBody } from './forward-clock-report.mts'
-import { forwardClockMatrix, projectArgsForJob } from './forward-clock.mts'
+import {
+  CLOCK_INCOMPATIBLE_TEST_GLOBS,
+  excludeArgs,
+  forwardClockMatrix,
+  projectArgsForJob,
+} from './forward-clock.mts'
 
 describe('forwardClockMatrix', () => {
   it('shards only backend-unit and repeats every suite for each offset', () => {
@@ -57,5 +62,13 @@ describe('trackingIssueBody', () => {
     expect(body).toContain('### forward-clock-web-api-60')
     expect(body).toContain('- `a.test.mts > fails`')
     expect(body).toContain('Run: https://github.com/example/runs/1')
+  })
+
+  it('turns the clock-incompatible globs into --exclude flags', () => {
+    const args = excludeArgs()
+    expect(args).toHaveLength(CLOCK_INCOMPATIBLE_TEST_GLOBS.length * 2)
+    expect(args.filter(arg => arg === '--exclude')).toHaveLength(
+      CLOCK_INCOMPATIBLE_TEST_GLOBS.length,
+    )
   })
 })

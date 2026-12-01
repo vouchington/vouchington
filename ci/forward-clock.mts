@@ -56,6 +56,25 @@ export function projectArgsForJob(job: string): string[] {
   return projects.toSorted().flatMap(project => ['--project', project])
 }
 
+/**
+ * Test files that cannot run under a shifted clock because the other side of the conversation
+ * keeps real time, which says nothing about a time bomb in our code:
+ * - the AWS emulator is a native process that ignores the preloaded clock, and it rejects the
+ *   shifted SigV4 timestamps with `RequestTimeTooSkewed`;
+ * - the RSS fetch test calls the real example.com, whose TLS certificate is checked against the
+ *   shifted clock.
+ */
+export const CLOCK_INCOMPATIBLE_TEST_GLOBS = [
+  '**/backend/services/images/s3-upload-lifecycle.test.mts',
+  '**/backend/services/images/__tests__/complete-upload*.test.mts',
+  '**/backend/services/rss-feeds/__tests__/fetch.generated.test.mts',
+] as const
+
+/** The `--exclude` flags for `CLOCK_INCOMPATIBLE_TEST_GLOBS`. */
+export function excludeArgs(): string[] {
+  return CLOCK_INCOMPATIBLE_TEST_GLOBS.flatMap(glob => ['--exclude', glob])
+}
+
 function writeOutput(key: string, value: string): void {
   const output = process.env['GITHUB_OUTPUT']
   if (output) appendFileSync(output, `${key}=${value}\n`)
@@ -68,9 +87,11 @@ if (import.meta.main) {
     writeOutput('matrix', JSON.stringify(forwardClockMatrix(Number(argument))))
   } else if (command === 'project-args' && argument !== undefined) {
     console.log(projectArgsForJob(argument).join(' '))
+  } else if (command === 'exclude-args') {
+    console.log(excludeArgs().join(' '))
   } else {
     throw new Error(
-      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | project-args <job>',
+      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | project-args <job> | exclude-args',
     )
   }
 }
