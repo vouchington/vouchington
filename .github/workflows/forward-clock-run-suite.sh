@@ -28,7 +28,6 @@ if [ "$JOB" != test-backend-modules ]; then
 fi
 
 read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB")"
-read -r -a exclude_args <<<"$(node ci/forward-clock.mts exclude-args)"
 shard_args=()
 if [ "$CI_SHARD" != 1/1 ]; then shard_args=(--shard "$CI_SHARD"); fi
 
@@ -42,4 +41,4 @@ fi
 
 # Date.now() reads the shifted CLOCK_REALTIME; the monotonic clock stays real so timers and
 # timeouts keep their real duration. The preload is exported above, before the migration.
-pnpm exec ./ci/with-node-test-options vitest run "${project_args[@]}" "${exclude_args[@]}" "${shard_args[@]+"${shard_args[@]}"}"
+pnpm exec ./ci/with-node-test-options vitest run "${project_args[@]}" --config ci/forward-clock.vitest.config.mts "${shard_args[@]+"${shard_args[@]}"}"

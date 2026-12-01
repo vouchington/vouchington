@@ -70,11 +70,6 @@ export const CLOCK_INCOMPATIBLE_TEST_GLOBS = [
   '**/backend/services/rss-feeds/__tests__/fetch.generated.test.mts',
 ] as const
 
-/** The `--exclude` flags for `CLOCK_INCOMPATIBLE_TEST_GLOBS`. */
-export function excludeArgs(): string[] {
-  return CLOCK_INCOMPATIBLE_TEST_GLOBS.flatMap(glob => ['--exclude', glob])
-}
-
 function writeOutput(key: string, value: string): void {
   const output = process.env['GITHUB_OUTPUT']
   if (output) appendFileSync(output, `${key}=${value}\n`)
@@ -87,11 +82,9 @@ if (import.meta.main) {
     writeOutput('matrix', JSON.stringify(forwardClockMatrix(Number(argument))))
   } else if (command === 'project-args' && argument !== undefined) {
     console.log(projectArgsForJob(argument).join(' '))
-  } else if (command === 'exclude-args') {
-    console.log(excludeArgs().join(' '))
   } else {
     throw new Error(
-      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | project-args <job> | exclude-args',
+      'usage: node ci/forward-clock.mts matrix <backend-unit-shards> | project-args <job>',
     )
   }
 }
