@@ -30,7 +30,7 @@ describe('claimant misuse windows', () => {
     expect(times).toHaveLength(2)
     expect(times[0]).toHaveAttribute('dateTime', first.oldest_notice_at)
     expect(times[1]).toHaveAttribute('dateTime', first.newest_notice_at)
-    const frenchDate = new Intl.DateTimeFormat('fr', {
+    const frenchFormat = new Intl.DateTimeFormat('fr', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -39,9 +39,12 @@ describe('claimant misuse windows', () => {
       second: '2-digit',
       timeZone: 'UTC',
       timeZoneName: 'short',
-    }).format(new Date(first.oldest_notice_at!))
-    expect(times[0]).toHaveTextContent(frenchDate)
-    expect(times[0]).toHaveTextContent('UTC')
+    })
+    const oldest = new Date(first.oldest_notice_at!)
+    const zoneName = frenchFormat.formatToParts(oldest).find(part => part.type === 'timeZoneName')
+    expect(zoneName?.value).toBeTruthy()
+    expect(times[0]).toHaveTextContent(frenchFormat.format(oldest))
+    expect(times[0]).toHaveTextContent(zoneName!.value)
   })
 
   it('does not invent receipt times for an empty window', () => {
