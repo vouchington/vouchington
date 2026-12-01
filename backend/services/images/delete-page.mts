@@ -84,7 +84,11 @@ export async function processImageDeletionPage(
         deletion_post_cursor, deletion_posts_completed_at,
         quarantine_pending_at, quarantined_at
       FROM images WHERE id = ${imageId} AND deleted_at IS NOT NULL FOR NO KEY UPDATE`)
-    const lockedImage = lockedImages[0]!
+    const lockedImage = lockedImages[0]
+    if (!lockedImage) {
+      await transaction.commit()
+      return
+    }
     if (lockedImage.deletion_posts_completed_at) {
       await transaction.commit()
       await cleanupDeletedImageStorage(lockedImage)

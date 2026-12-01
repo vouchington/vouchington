@@ -9,6 +9,7 @@ import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { createTestPostDeliveryFixture } from '@voucha/test-helpers/media-delivery-post'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import * as mediaDeliverySafety from '@services/media-delivery-safety'
+import { deletePendingImage } from '../complete-upload-digest.mts'
 import { deleteImageById, processImageDeletionPage } from '../delete.mts'
 import { admitDeletionEffect } from '../delete-page-acknowledge.mts'
 import { getImageByIdFromPrimary } from '../get.mts'
@@ -124,5 +125,39 @@ describe('image deletion delivery recovery', () => {
       Bucket: storage.buckets.images,
       Key: fixture.imageId,
     })
+  })
+
+  it('returns cleanly when the image row disappears before the deletion page acquires its row lock', async () => {
+    const fixture = await createImageDeletionFixture(0)
+    await markImageDeleted(fixture.imageId)
+    const image = await getImageByIdFromPrimary(fixture.imageId, true)
+    const storage = await seedOwnedUploadCleanupStorage([image!.id, image!.s3_key])
+
+    let deletedBeforeLock = false
+    const capture = captureImageDeletionTransactions()
+    const racingBegin: typeof capture.beginTransaction = async (...args) => {
+      const tx = await capture.beginTransaction(...args)
+      return new Proxy(tx, {
+        async apply(target, thisArg, argumentsList: Parameters<typeof tx>) {
+          const [input] = argumentsList
+          const text = typeof input === 'string' ? input : input.text
+          if (!deletedBeforeLock && text.includes('/* processImageDeletionPage:lock */')) {
+            deletedBeforeLock = true
+            await deletePendingImage(fixture.imageId)
+          }
+          return Reflect.apply(target, thisArg, argumentsList)
+        },
+      })
+    }
+
+    await expect(
+      processImageDeletionPage(fixture.imageId, {
+        retirement: { family: 'complete' },
+        beginTransaction: racingBegin,
+      }),
+    ).resolves.toBeUndefined()
+
+    expect(deletedBeforeLock).toBe(true)
+    await expect(storage.deleted()).resolves.toEqual([])
   })
 })
