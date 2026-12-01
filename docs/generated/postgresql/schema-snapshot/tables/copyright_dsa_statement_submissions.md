@@ -46,7 +46,6 @@ Not partitioned — growth: unbounded.
 
 - `copyright_dsa_statement_submission_copyright_restriction_id_key`: `CREATE UNIQUE INDEX copyright_dsa_statement_submission_copyright_restriction_id_key ON public.copyright_dsa_statement_submissions USING btree (copyright_restriction_id)`
 - `copyright_dsa_statement_submissions_pkey`: `CREATE UNIQUE INDEX copyright_dsa_statement_submissions_pkey ON public.copyright_dsa_statement_submissions USING btree (id)`
-- `idx_copyright_dsa_statement_submissions__available`: `CREATE INDEX idx_copyright_dsa_statement_submissions__available ON public.copyright_dsa_statement_submissions USING btree (available_at, id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL))`
 - `idx_copyright_dsa_statement_submissions__lease_expiry`: `CREATE INDEX idx_copyright_dsa_statement_submissions__lease_expiry ON public.copyright_dsa_statement_submissions USING btree (lease_expires_at, id) WHERE (lease_token IS NOT NULL)`
 - `idx_copyright_dsa_statement_submissions__open`: `CREATE INDEX idx_copyright_dsa_statement_submissions__open ON public.copyright_dsa_statement_submissions USING btree (id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL))`
 
