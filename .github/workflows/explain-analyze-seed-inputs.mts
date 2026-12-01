@@ -29,6 +29,8 @@ const seedFilePatterns = [
   'backend/scripts/explain-analyze/seed-data',
   'backend/scripts/seeds',
   'backend/tsconfig.json',
+  // syncLocalArticles reads these from disk. Topic CSVs are the other seed files read that way.
+  'articles/*.md',
   'seed/*-topics.csv',
   '.nvmrc',
   'pnpm-lock.yaml',
