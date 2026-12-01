@@ -12,7 +12,26 @@ test.describe('Domains Compare page', () => {
   })
 
   test('shows trust details for a compared domain', async ({ page }) => {
-    await navigateTo(page, `/domains/compare?ids=${comparedHostname}`)
+    await navigateTo(page, '/domains/compare')
+
+    const hostnameInput = page.getByRole('combobox', { name: 'Add hostname to comparison' })
+    const hostnameSearch = page.waitForResponse(
+      response =>
+        response.url().includes('/api/v1/hostnames') &&
+        response.url().includes(comparedHostname) &&
+        response.status() === 200,
+    )
+    await hostnameInput.fill(comparedHostname)
+    await hostnameSearch
+
+    const hostnameOption = page.getByRole('option', { name: comparedHostname })
+    await expect(hostnameOption).toBeVisible()
+    await hostnameOption.click()
+
+    await page.getByRole('button', { name: 'Compare hostnames' }).click()
+    await expect(page).toHaveURL(
+      `/domains/compare?hostnames=${encodeURIComponent(comparedHostname)}`,
+    )
     await expect(page.getByTestId('domain-trust-badge-show-details')).toBeVisible()
   })
 

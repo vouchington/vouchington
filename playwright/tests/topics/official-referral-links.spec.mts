@@ -45,8 +45,8 @@ test.describe('Official Referral Links — admin management', () => {
       page.getByTestId('official-referral-links-table-external-link').first(),
     ).toBeVisible()
 
-    // Navigate to the public referral-links tab to verify the badge
-    await navigateTo(page, `/referral-program/${program.referralProgramTopicSlug}/referral-links`)
+    // Reload to verify the created official link persists and shows the badge on the public list
+    await page.reload()
     // The card root, official badge, and clickable ExternalLink anchor should all be present
     const externalLinkForProgram = page
       .getByTestId('referral-link-card-external-link')

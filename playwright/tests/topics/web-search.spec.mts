@@ -17,13 +17,25 @@ test.describe('Web Search Page', () => {
   })
 
   test('shows empty state for a very short query', async ({ page }) => {
-    await navigateTo(page, '/web-search?query=ab')
+    await navigateTo(page, '/web-search')
 
+    const main = page.getByRole('main')
+    await main.getByRole('searchbox', { name: 'Web Search' }).fill('ab')
+    await main.getByRole('button', { name: 'Search', exact: true }).click()
+
+    await expect(page).toHaveURL(url => url.searchParams.get('query') === 'ab')
+    await expect(main.getByTestId('empty-state')).toBeVisible()
     await expect(page.getByTestId('web-search-result-item')).toHaveCount(0)
   })
 
   test('result items include a link and snippet', async ({ page }) => {
-    await navigateTo(page, '/web-search?query=pwwebsearchsnippet')
+    await navigateTo(page, '/web-search')
+
+    const main = page.getByRole('main')
+    await main.getByRole('searchbox', { name: 'Web Search' }).fill('pwwebsearchsnippet')
+    await main.getByRole('button', { name: 'Search', exact: true }).click()
+
+    await expect(page).toHaveURL(url => url.searchParams.get('query') === 'pwwebsearchsnippet')
 
     const items = page.getByTestId('web-search-result-item')
     await expect(items).not.toHaveCount(0)

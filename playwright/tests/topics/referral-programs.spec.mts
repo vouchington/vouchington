@@ -40,8 +40,9 @@ test.describe('Referral Programs Page', () => {
     page,
   }) => {
     const suffix = randomSuffix()
+    const topicName = `Playwright Referral Test ${suffix}`
     const { id: topicId } = await insertTestTopic(
-      `Playwright Referral Test ${suffix}`,
+      topicName,
       `playwright-referral-test-${suffix}`,
       'referral_program',
     )
@@ -50,9 +51,16 @@ test.describe('Referral Programs Page', () => {
     // topic_votes is an append-only log table with no unique constraint on (user_id, topic_id)
     await insertSemanticTopicLikeVote(contributorId, topicId)
 
-    await navigateTo(page, `/referral-programs?q=Playwright+Referral+Test+${suffix}`)
+    await navigateTo(page, '/referral-programs')
 
-    const trigger = voteTrigger(page, 'score-vote').first()
+    const main = page.getByRole('main')
+    await main.getByRole('searchbox', { name: 'Search list' }).fill(topicName)
+    await main.getByRole('button', { name: 'Search', exact: true }).click()
+
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === topicName)
+
+    const card = main.getByTestId('topic-card').filter({ hasText: topicName })
+    const trigger = voteTrigger(card, 'score-vote')
     await expect(trigger).toBeVisible()
     await expect(trigger).toContainText('Like')
   })

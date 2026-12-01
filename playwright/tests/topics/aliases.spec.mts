@@ -51,7 +51,7 @@ test.describe('Topic Aliases', () => {
       page.locator('[data-sonner-toast]').filter({ hasText: 'Aliases added' }),
     ).toBeVisible()
 
-    await navigateTo(page, '/topics/aliases')
+    await openTopicAliasesFromSidebar(page)
     const searchInput = page.getByTestId('client-search-input')
     await searchInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
@@ -144,7 +144,7 @@ test.describe('Topic Aliases', () => {
     ).toBeVisible()
 
     // Search for the alias and click "Edit Aliases"
-    await navigateTo(page, '/topics/aliases')
+    await openTopicAliasesFromSidebar(page)
     const searchInput = page.getByTestId('client-search-input')
     await searchInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
@@ -182,4 +182,16 @@ async function clickAfterHydration(page: Page, locator: Locator) {
   await locator.scrollIntoViewIfNeeded()
   await waitForBelowFoldHydration(page)
   await locator.click()
+}
+
+async function openTopicAliasesFromSidebar(page: Page) {
+  const sidebarPeer = page.getByTestId('sidebar-peer')
+  if ((await sidebarPeer.getAttribute('data-state')) !== 'expanded') {
+    await page.getByTestId('sidebar-trigger').click()
+  }
+  const aliasesLink = sidebarPeer.getByTestId('sidebar-nav-topic-aliases')
+  await expect(aliasesLink).toBeVisible()
+  await aliasesLink.click()
+  await expect(page).toHaveURL(/\/topics\/aliases$/)
+  await expect(page.getByTestId('topic-aliases-search-heading')).toBeVisible()
 }

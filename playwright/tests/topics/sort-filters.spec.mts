@@ -30,10 +30,15 @@ test.describe('Topic sort filters', () => {
   })
 
   test('shows Relevance sort option when a search query is active', async ({ page }) => {
-    await navigateTo(page, '/cards?q=chase')
+    await navigateTo(page, '/cards')
     await waitForBelowFoldHydration(page)
 
-    await page.getByTestId('list-filters-sort-trigger').press(' ')
+    const searchInput = page.getByRole('searchbox', { name: 'Search list' })
+    await searchInput.fill('chase')
+    await searchInput.press('Enter')
+    await expect(page).toHaveURL(/q=chase/)
+
+    await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
     await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeVisible()
   })
 
@@ -51,19 +56,24 @@ test.describe('Topic sort filters', () => {
   })
 
   test('Relevance sort option disappears after clearing search', async ({ page }) => {
-    await navigateTo(page, '/cards?q=chase&sort=relevance')
+    await navigateTo(page, '/cards')
     await waitForBelowFoldHydration(page)
 
-    await page.getByTestId('list-filters-sort-trigger').press(' ')
+    const searchInput = page.getByRole('searchbox', { name: 'Search list' })
+    await searchInput.fill('chase')
+    await searchInput.press('Enter')
+    await expect(page).toHaveURL(/q=chase/)
+    await expect(page).toHaveURL(/sort=relevance/)
+
+    await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
     await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeVisible()
     await page.keyboard.press('Escape')
 
-    const searchInput = page.getByTestId('list-filters-search-input')
     await searchInput.clear()
     await searchInput.press('Enter')
 
     await expect(page).not.toHaveURL(/sort=relevance/)
-    await page.getByTestId('list-filters-sort-trigger').press(' ')
+    await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
     await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeHidden()
   })
 
@@ -88,14 +98,24 @@ test.describe('Topic sort filters', () => {
     await setTopicBestSortInputs(topicB.id, 4)
     await setTopicBestSortInputs(topicC.id, 1)
 
-    await navigateTo(page, `/topics?q=Playwright Best ${unique}&sort=best`)
+    await navigateTo(page, '/topics')
+    await waitForBelowFoldHydration(page)
 
-    const headings = await page
+    const searchInput = page.getByRole('searchbox', { name: 'Search list' })
+    await searchInput.fill(`Playwright Best ${unique}`)
+    await searchInput.press('Enter')
+    await expect(page).toHaveURL(new RegExp(`q=Playwright(?:\\+|%20)Best(?:\\+|%20)${unique}`))
+    await expect(page).toHaveURL(/sort=relevance/)
+
+    await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
+    await page.getByRole('option', { name: 'Best' }).click()
+    await expect(page).toHaveURL(/sort=best/)
+
+    const headings = page
       .getByRole('heading', { level: 3 })
       .filter({ hasText: `Playwright Best ${unique}` })
-      .allTextContents()
 
-    expect(headings.slice(0, 3)).toStrictEqual([
+    await expect(headings).toHaveText([
       `Playwright Best ${unique} Alpha`,
       `Playwright Best ${unique} Beta`,
       `Playwright Best ${unique} Gamma`,

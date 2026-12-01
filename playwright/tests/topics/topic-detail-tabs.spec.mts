@@ -133,7 +133,7 @@ test.describe('Topic Detail Menubar', () => {
     await expect(page.getByTestId('topic-detail-tab-data-points')).toHaveText('Data Points')
 
     // Navigate away to an item with content — Data Points should now be hidden
-    await navigateTo(page, `/card/${AMEX_TOPIC_ID}/reviews`)
+    await page.getByRole('menuitem', { name: /^Reviews/ }).click()
 
     await expect(page).toHaveURL(/\/card\/[^/]+\/reviews/)
     await expect(page.getByTestId('topic-detail-tab-data-points')).toHaveCount(0)
