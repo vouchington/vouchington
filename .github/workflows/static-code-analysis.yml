@@ -98,6 +98,8 @@ jobs:
           install: false
         timeout-minutes: 3
       - name: Install CI tools via mise (retry transient downloads)
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
         run: ci/mise-install-with-retry.sh
         timeout-minutes: 6
       - run: pnpm exec oxlint --type-aware --deny-warnings
@@ -196,6 +198,8 @@ jobs:
           install: false
         timeout-minutes: 3
       - name: Install CI tools via mise (retry transient downloads)
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
         run: ci/mise-install-with-retry.sh
         timeout-minutes: 6
       - name: Run no-mistakes
