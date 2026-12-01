@@ -14,7 +14,7 @@ export async function archiveTestCommunity(options: {
         archived_by_id = ${options.archivedById}
     WHERE id = ${options.communityId}`,
   )
-  await invalidate.communities(options.communityId)
+  await invalidate.communitiesById(options.communityId)
 }
 
 /** Changes visibility without loading the community through a product reader. */
@@ -27,7 +27,7 @@ export async function setTestCommunityVisibility(options: {
     SET visibility = ${options.visibility}
     WHERE id = ${options.communityId}::uuid
   `)
-  await invalidate.communities(options.communityId)
+  await invalidate.communitiesById(options.communityId)
 }
 
 /** Marks a community deleted without clearing posts.community_id. */
@@ -41,5 +41,5 @@ export async function deleteTestCommunity(options: {
         deleted_by_id = ${options.deletedById}
     WHERE id = ${options.communityId}::uuid
   `)
-  await invalidate.communities(options.communityId)
+  await invalidate.communitiesById(options.communityId)
 }

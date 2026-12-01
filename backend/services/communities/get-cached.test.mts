@@ -7,7 +7,7 @@ import { loadCommunityForViewer } from './get.mts'
 import { updateCommunity } from './update.mts'
 import { deleteCommunity } from './delete.mts'
 
-const FETCH_MARKER = '/* getCommunitiesByAnyBatch'
+const FETCH_MARKER = '/* getCommunitiesByAny'
 
 async function countFetches<Result>(operation: () => Promise<Result>) {
   let fetches = 0

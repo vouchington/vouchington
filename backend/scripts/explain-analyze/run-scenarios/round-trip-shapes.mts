@@ -36,10 +36,10 @@ async function runCommunityWithViewer(): Promise<void> {
     },
     undefined,
     [
-      'getCommunitiesByAnyBatch:slugs',
-      'getCommunitiesByAnyBatch:ids',
-      'getCommunityViewerState:slugs',
-      'getCommunityViewerState:ids',
+      'getCommunitiesByAnySlugs',
+      'getCommunitiesByAnyIds',
+      'getCommunityViewerStateBySlug',
+      'getCommunityViewerStateById',
     ],
   )
 }

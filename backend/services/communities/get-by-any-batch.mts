@@ -24,9 +24,9 @@ export async function getCommunitiesByAnyBatch(
   // Cache fills, caller-owned reads and the two key kinds are different statements, so a request
   // that resolves one community by slug and again by id is not reported as one repeated query.
   const live = options?.query || options?.client || options?.readOnly === false
-  const kind = live ? 'live' : slugs.length === 0 ? 'ids' : ids.length === 0 ? 'slugs' : 'mixed'
+  const kind = live ? 'Live' : slugs.length === 0 ? 'Ids' : ids.length === 0 ? 'Slugs' : 'Batch'
   const statement = selectCommunityWithOwner(
-    sql``.append(`/* getCommunitiesByAnyBatch:${kind} */ SELECT `),
+    sql``.append(`/* getCommunitiesByAny${kind} */ SELECT `),
   ).append(
     sql` WHERE c.deleted_at IS NULL AND (c.id = ANY(${ids}::uuid[]) OR c.slug = ANY(${slugs}::text[]))`,
   )

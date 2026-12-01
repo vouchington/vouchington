@@ -99,9 +99,9 @@ async function queryCachedCommunityWithViewer(
   if (!community) return null
   if (!viewerId) return { community, membership: null, hasPendingApplication: false }
   const extra = viewerExtra(viewerId, includePendingApplication)
-  const key = isUUID(idOrSlug) ? 'ids' : 'slugs'
+  const key = isUUID(idOrSlug) ? 'ById' : 'BySlug'
   const statement = sql``
-    .append(`/* getCommunityViewerState:${key} */ SELECT TRUE AS present`)
+    .append(`/* getCommunityViewerState${key} */ SELECT TRUE AS present`)
     .append(extra.columns)
     .append(sql` FROM (SELECT ${community.id}::uuid AS id) c`)
     .append(extra.join)

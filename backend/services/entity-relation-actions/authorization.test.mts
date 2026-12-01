@@ -32,7 +32,7 @@ describe('bookmark target authorization', () => {
     const community = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
     await invalidate.communities(community.id, community.slug)
     const failure = new Error('database unavailable')
-    const restoreRead = rejectPostgresReadForTest('getCommunitiesByAnyBatch:ids', failure)
+    const restoreRead = rejectPostgresReadForTest('getCommunitiesByAnyIds', failure)
     try {
       await expect(
         currentUserCanBookmarkTarget(user, 'community', community.id, 'follow'),

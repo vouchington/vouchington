@@ -72,7 +72,7 @@ describe('MCP public community database failure', () => {
     const args = { community_id: community.id }
 
     const { result, error } = await withPostgresPoolQueryFailureForTest(
-      'getCommunitiesByAnyBatch:ids',
+      'getCommunitiesByAnyIds',
       () =>
         callRejectedMcpTool(caller, 'read_community', optionArgs('details', args), [
           'communities:read',
