@@ -252,11 +252,6 @@
       "category": "for-update"
     },
     {
-      "key": "5b43dc291c6126be8d90c0717860b6f8#1",
-      "file": "backend/services/post-clearance/reset-if-content-current.mts",
-      "category": "for-update"
-    },
-    {
       "key": "5b526be96a0a0193404122de93cafc0c#1",
       "file": "backend/services/urls-domains-blacklist-sync/sync-db-domain-diff.mts",
       "category": "for-key-share"

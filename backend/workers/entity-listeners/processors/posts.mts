@@ -18,7 +18,7 @@ import { enqueueLanguageDetection } from '@queues/content-analysis/enqueues'
 import {
   admitAutomatedPostModeration,
   beginPostModerationAttempt,
-  resetPostClearanceIfContentCurrent,
+  isPostModerationContentCurrent,
 } from '@services/post-clearance'
 import { autoSubscribePostCreator } from './auto-subscribe-post-creator.mts'
 import { handlePostCommentAction } from './comment-actions.mts'
@@ -79,11 +79,9 @@ export const processPostCreated = async ({ id }: { id: string }) => {
 export const processPostUpdated = async ({
   id,
   contentChanged,
-  clearanceAlreadyReset,
 }: {
   id: string
   contentChanged?: boolean
-  clearanceAlreadyReset?: boolean
 }) => {
   const post = contentChanged
     ? await getPostModerationInput(id, { readOnly: false })
@@ -93,10 +91,8 @@ export const processPostUpdated = async ({
 
   if (contentChanged) {
     const { content_sha256 } = createPostModerationContent(post)
-    const reset = await resetPostClearanceIfContentCurrent(id, content_sha256, {
-      alreadyReset: clearanceAlreadyReset,
-    })
-    if (!reset) return
+    // The producer reset clearance with the edit; a replay must not reset an approval again.
+    if (!(await isPostModerationContentCurrent(id, content_sha256))) return
     // The edited content gets its own durable C8 request; a published post only.
     await requestCommunityModerationRunForPost(id)
   }
