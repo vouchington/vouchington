@@ -25,8 +25,8 @@ export async function seedRssStorySearchCapacity() {
     topic_id: string
   }>(sql`/* seedExplainStoryCapacityFeed */
     WITH owner AS (
-      INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
-      VALUES (${cohort}, ${cohort}, 'system', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')) RETURNING id
+      INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256)
+      VALUES (${cohort}, ${cohort}, 'system', decode(repeat('00', 32), 'hex')) RETURNING id
     ), feed_url AS (
       INSERT INTO urls (url, hostname_id, search_params)
       VALUES (${`https://seed-host-0.example.com/${cohort}.xml`}, ${hostnameId}, '{}'::jsonb)
@@ -56,11 +56,11 @@ export async function seedRssStorySearchCapacity() {
       RETURNING id, (split_part(guid, ':', 2))::int AS ordinal
     )
     INSERT INTO rss_feed_items (
-      id, url_id, story_id, data, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,
+      id, url_id, story_id, data, gemini_embedding_2_content_sha256,
       gemini_embedding_2_embedding
     )
     SELECT guid.id, ${feed.url_id}, story.id, jsonb_build_object('title', ${cohort}::text),
-      decode(repeat('ab', 32), 'hex'), decode(repeat('ab', 32), 'hex'),
+      decode(repeat('ab', 32), 'hex'),
       CASE WHEN story.id IS NULL THEN ${pgvector.toSql(unrelatedVector)}::halfvec(1536)
         ELSE ${pgvector.toSql(SEMANTIC_QUERY_VECTOR)}::halfvec(1536) END
     FROM guids guid

@@ -29,12 +29,12 @@ export async function runPostBanEvasionSuccessorCapacity(): Promise<void> {
     await write(
       `/* seedPostBanEvasionRearmPosts */
       INSERT INTO posts (id, created_by_id, community_id, post_type, created_via, title, markdown,
-        deleted_at, llm_moderation_content_sha256, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,
+        deleted_at, llm_moderation_content_sha256, gemini_embedding_2_content_sha256,
         ban_evasion_post_embedding_input_sha256)
       SELECT id, CASE WHEN n = 3 THEN $4::uuid ELSE $3::uuid END,
         CASE WHEN n = 4 OR n > 6 THEN ($2::uuid[])[2] ELSE ($2::uuid[])[1] END,
         'discussion', 'system', $5, $5,
-        CASE WHEN n <= 2 THEN CURRENT_TIMESTAMP END, $6, $6, $6, $6
+        CASE WHEN n <= 2 THEN CURRENT_TIMESTAMP END, $6, $6, $6
       FROM unnest($1::uuid[]) WITH ORDINALITY AS fixture(id, n)`,
       [postIds, communityIds, seedUser.id, heavyFollowUser.id, tag, MARKER],
     )

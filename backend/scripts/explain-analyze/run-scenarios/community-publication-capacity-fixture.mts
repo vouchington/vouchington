@@ -29,10 +29,10 @@ export async function seedCommunityPublicationCapacity() {
     /* seedCommunityPublicationCapacity:posts */
     INSERT INTO posts
       (id, community_id, created_by_id, post_type, title, markdown, created_via, approved_at, broadcast, privacy,
-       gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+       gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
     SELECT uuidv7(-n * interval '1 minute'), community_id, ${seedUser.id},
       'discussion', 'Publication fixture', 'Publication fixture', 'system', CURRENT_TIMESTAMP, 'everyone', 'public',
-      decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+      decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
     FROM unnest(${communityIds}::uuid[]) WITH ORDINALITY AS community(community_id, ordinal)
     CROSS JOIN LATERAL generate_series(1, CASE WHEN ordinal = 1 THEN 200 ELSE 128 END) AS fixture(n)
     ORDER BY n, ordinal

@@ -24,8 +24,8 @@ export async function runRssFeedDiscoverabilityCapacity(): Promise<void> {
       SELECT role, uuidv7() AS topic_id, uuidv7() AS url_id, ${cohort} || '-' || role AS label
       FROM unnest(ARRAY['target', 'unrelated', 'inactive-owner']) roles(role)
     ), topic_owner AS (
-      INSERT INTO topics (id, name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
-      SELECT topic_id, label, label, 'system', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+      INSERT INTO topics (id, name, slug, created_via, gemini_embedding_2_content_sha256)
+      SELECT topic_id, label, label, 'system', decode(repeat('00', 32), 'hex')
       FROM input RETURNING id, votes_score_net
     ), feed_url AS (
       INSERT INTO urls (id, url, hostname_id, search_params)

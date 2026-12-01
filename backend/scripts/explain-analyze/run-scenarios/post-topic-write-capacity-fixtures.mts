@@ -43,10 +43,9 @@ export async function cardTopicFixture(
     `/* seedPostTopicWriteCards */
     WITH cards AS (
       INSERT INTO topics(
-        id, name, slug, created_via, created_by_id, topic_type, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256
-      )
+        id, name, slug, created_via, created_by_id, topic_type, gemini_embedding_2_content_sha256)
       SELECT id, 'Post topic write capacity ' || id, 'explain-post-topic-' || id, 'system', $2, 'card',
-        digest('Post topic write capacity ' || id, 'sha256'), digest('Post topic write capacity ' || id, 'sha256')
+        digest('Post topic write capacity ' || id, 'sha256')
       FROM unnest($1::uuid[]) AS card(id)
       RETURNING id
     )

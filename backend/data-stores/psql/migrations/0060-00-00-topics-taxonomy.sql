@@ -315,23 +315,6 @@ ALTER TABLE url_hostnames VALIDATE CONSTRAINT fk_url_hostnames_topic_id;
 COMMENT ON COLUMN url_hostnames.topic_id IS 'The topic associated with this hostname (e.g. the company''s topic page).';
 
 -- find existing embeddings by input hash
-CREATE INDEX IF NOT EXISTS idx_topics__bedrock_nova_multimodal_v1_input_sha256
-ON topics (bedrock_nova_multimodal_v1_input_sha256)
-WHERE bedrock_nova_multimodal_v1_input_sha256 IS NOT NULL;
-
--- index embeddings for similarity search (vector_cosine_ops matches <=> queries)
-CREATE INDEX IF NOT EXISTS idx_topics__bedrock_nova_multimodal_v1_embedding
-ON topics USING hnsw (bedrock_nova_multimodal_v1_embedding vector_cosine_ops)
-WHERE bedrock_nova_multimodal_v1_embedding IS NOT NULL;
-
--- find out of date embeddings
-CREATE INDEX IF NOT EXISTS idx_topics__bedrock_nova_multimodal_v1_to_update
-ON topics (id)
-WHERE (
-  bedrock_nova_multimodal_v1_input_sha256 IS NULL
-  OR (bedrock_nova_multimodal_v1_input_sha256 != bedrock_nova_multimodal_v1_content_sha256)
-);
-
 CREATE INDEX IF NOT EXISTS idx_topics__gemini_embedding_2_input_sha256
 ON topics (gemini_embedding_2_input_sha256)
 WHERE gemini_embedding_2_input_sha256 IS NOT NULL;

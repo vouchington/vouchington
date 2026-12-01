@@ -75,9 +75,9 @@ export async function seedAdminReviewAndGuestReadFixtures(seedUserId: string): P
   await transaction(
     `/* seedAdminReviewReadPosts */ INSERT INTO posts (
        id, created_by_id, post_type, title, markdown, created_via,
-       gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256, rejected_at
+       gemini_embedding_2_content_sha256, llm_moderation_content_sha256, rejected_at
      ) SELECT id, $2::uuid, 'discussion', 'Review queue explain fixture',
-       'Review queue explain fixture body', 'system', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex'),
+       'Review queue explain fixture body', 'system', decode(repeat('00', 32), 'hex'),
        decode(repeat('00', 32), 'hex'), '2098-01-01T00:00:00Z'::timestamptz
      FROM unnest($1::uuid[]) AS fixture(id) ON CONFLICT (id) DO NOTHING`,
     [ADMIN_REVIEW_FIXTURE_IDS, seedUserId],

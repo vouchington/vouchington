@@ -492,18 +492,9 @@ ON rss_feed_items (published_at DESC, id DESC)
 WHERE deleted_at IS NULL;
 
 -- find existing embeddings by input hash
-CREATE INDEX IF NOT EXISTS idx_rss_feed_items__bedrock_nova_multimodal_v1_input_sha256
-ON rss_feed_items (bedrock_nova_multimodal_v1_input_sha256)
-WHERE bedrock_nova_multimodal_v1_input_sha256 IS NOT NULL;
-
 CREATE INDEX IF NOT EXISTS idx_rss_feed_items__gemini_embedding_2_input_sha256
 ON rss_feed_items (gemini_embedding_2_input_sha256)
 WHERE gemini_embedding_2_input_sha256 IS NOT NULL;
-
--- index embeddings for similarity search (vector_cosine_ops matches <=> queries)
-CREATE INDEX IF NOT EXISTS idx_rss_feed_items__bedrock_nova_multimodal_v1_embedding
-ON rss_feed_items USING hnsw (bedrock_nova_multimodal_v1_embedding vector_cosine_ops)
-WHERE bedrock_nova_multimodal_v1_embedding IS NOT NULL;
 
 -- index embeddings for similarity search (halfvec_cosine_ops matches <=> queries)
 CREATE INDEX IF NOT EXISTS idx_rss_feed_items__gemini_embedding_2_embedding
@@ -517,13 +508,6 @@ WHERE deleted_at IS NULL
   AND gemini_embedding_2_embedding IS NOT NULL;
 
 -- find out of date embeddings
-CREATE INDEX IF NOT EXISTS idx_rss_feed_items__bedrock_nova_multimodal_v1_to_update
-ON rss_feed_items (id)
-WHERE (
-  bedrock_nova_multimodal_v1_input_sha256 IS NULL
-  OR (bedrock_nova_multimodal_v1_input_sha256 != bedrock_nova_multimodal_v1_content_sha256)
-);
-
 CREATE INDEX IF NOT EXISTS idx_rss_feed_items__gemini_embedding_2_to_update
 ON rss_feed_items (id)
 WHERE (

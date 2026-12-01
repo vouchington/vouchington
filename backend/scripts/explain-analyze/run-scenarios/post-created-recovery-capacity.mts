@@ -71,8 +71,8 @@ async function seedRecoveryLinks() {
   const { rows: posts } = await query<{ id: string }>(sql`
     /* seedPostCreatedRecoveryStories */
     INSERT INTO posts (created_via, post_type, title, markdown, created_by_id, approved_at,
-      gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
-    SELECT 'system', 'story', 'Recovery story ' || n, '', ${seedUser.id}, CURRENT_TIMESTAMP, ${hash}, ${hash}, ${hash}
+      gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
+    SELECT 'system', 'story', 'Recovery story ' || n, '', ${seedUser.id}, CURRENT_TIMESTAMP, ${hash}, ${hash}
     FROM generate_series(1, 2) n RETURNING id`)
   const postIds = posts.map(row => row.id)
   const postId = postIds[0]!

@@ -132,10 +132,10 @@ async function seedAppeals() {
   const { rows: posts } = await query<{ id: string; created_by_id: string; title: string }>(sql`
     /* seedModerationAppealListPosts */
     INSERT INTO posts (created_by_id, post_type, title, markdown, created_via, broadcast, privacy,
-      gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+      gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
     SELECT CASE WHEN n <= ${APPELLANT_PENDING} OR n % 17 = 0 THEN ${appellantId}::uuid
                 ELSE (${userIds}::uuid[])[1 + n % ${userIds.length}] END,
-           'discussion', n::text, 'Synthetic appeal target', 'system', 'everyone', 'public', ${hash}, ${hash}, ${hash}
+           'discussion', n::text, 'Synthetic appeal target', 'system', 'everyone', 'public', ${hash}, ${hash}
     FROM generate_series(1, ${APPEAL_COUNT}) n
     RETURNING id, created_by_id, title`)
   const postIds = posts.map(post => post.id)

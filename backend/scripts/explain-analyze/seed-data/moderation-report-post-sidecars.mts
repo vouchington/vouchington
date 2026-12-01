@@ -91,9 +91,9 @@ async function seedReportPostSidecars(postIds: string[]): Promise<ModeratorFixtu
   await query(
     `/* seedReportPostSidecarPosts */
     INSERT INTO posts (id, created_by_id, post_type, created_via, title, markdown, deleted_at,
-      llm_moderation_content_sha256, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
+      llm_moderation_content_sha256, gemini_embedding_2_content_sha256)
     SELECT id, $2, 'discussion', 'system', 'Report sidecar fixture', 'Report sidecar fixture',
-      CASE WHEN n = $3 THEN CURRENT_TIMESTAMP END, $4, $4, $4
+      CASE WHEN n = $3 THEN CURRENT_TIMESTAMP END, $4, $4
     FROM unnest($1::uuid[]) WITH ORDINALITY AS input(id, n)`,
     [postIds, seedUser.id, REPORT_POST_PAGE_CAP, SIDECAR_HASH],
   )
