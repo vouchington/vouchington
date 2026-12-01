@@ -1061,7 +1061,7 @@
     ],
     "I048": [["action", "body_text", "id"]],
     "I049": [["csv"]],
-    "I051": [["id", "private_note", "reason_code", "status"]],
+    "I051": [["id", "private_note", "reason_code", "report_id", "status"]],
     "I052": [["category_text", "topic_id"]],
     "I053": [["body", "community_id", "userId"]],
     "I054": [["choice", "id"]],
@@ -2726,7 +2726,7 @@
         "audience": "admin",
         "facts": "F22",
         "inputFields": "I051",
-        "requestBodyFields": ["private_note", "reason_code", "status"],
+        "requestBodyFields": ["private_note", "reason_code", "report_id", "status"],
         "operation": {
           "tool": "approve_post_clearance",
           "option": null
@@ -2737,7 +2737,7 @@
         "audience": "admin",
         "facts": "F33",
         "inputFields": "I051",
-        "requestBodyFields": ["private_note", "reason_code", "status"],
+        "requestBodyFields": ["private_note", "reason_code", "report_id", "status"],
         "operation": {
           "tool": "set_post_clearance",
           "option": null
