@@ -103,8 +103,8 @@ describe('ModQueue bulk actions', () => {
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Remove' }))
 
     const reason = screen.getByLabelText('Bulk removal reason')
-    const normalizedReason = 'x'.repeat(1000)
-    fireEvent.change(reason, { target: { value: `  ${normalizedReason} extra  ` } })
+    const capped = 'x'.repeat(1000)
+    fireEvent.change(reason, { target: { value: `  ${capped} extra  ` } })
     fireEvent.keyDown(reason, { key: 'x' })
     expect(
       screen.getByRole('checkbox', { name: /select pending post pending post/i }),
@@ -114,12 +114,7 @@ describe('ModQueue bulk actions', () => {
     fireEvent.click(within(toolbar).getByRole('button', { name: 'Confirm' }))
 
     await waitFor(() =>
-      expect(mockRejectPost).toHaveBeenCalledWith(
-        'credit-cards',
-        'post-1',
-        normalizedReason,
-        undefined,
-      ),
+      expect(mockRejectPost).toHaveBeenCalledWith('credit-cards', 'post-1', capped, undefined),
     )
     await waitFor(() => expect(mockNav.refresh).toHaveBeenCalled())
   })
