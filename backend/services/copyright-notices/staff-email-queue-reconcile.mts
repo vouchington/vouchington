@@ -48,6 +48,7 @@ export async function reconcileCopyrightStaffEmailQueueStates(
     )
     SELECT id, received_at, is_visible, is_awaiting_review, has_failed_rejection_reply, has_failed_information_reply
     FROM fn_copyright_email_intake_queue_facts(${[...intakeIds]}::uuid[])
+    ORDER BY id ASC NULLS LAST
     ON CONFLICT (id) DO UPDATE SET
       is_visible = EXCLUDED.is_visible,
       is_awaiting_review = EXCLUDED.is_awaiting_review,
