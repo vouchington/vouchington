@@ -8,6 +8,7 @@ import {
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 
 // Seeded topic for read-only tests
 const SEEDED_TOPIC_ID = '019c64e6-f710-74cb-b36d-130af8ff1067'
@@ -185,10 +186,7 @@ async function clickAfterHydration(page: Page, locator: Locator) {
 }
 
 async function openTopicAliasesFromSidebar(page: Page) {
-  const sidebarPeer = page.getByTestId('sidebar-peer')
-  if ((await sidebarPeer.getAttribute('data-state')) !== 'expanded') {
-    await page.getByTestId('sidebar-trigger').click()
-  }
+  const sidebarPeer = await ensureSidebarOpen(page)
   const aliasesLink = sidebarPeer.getByTestId('sidebar-nav-topic-aliases')
   await expect(aliasesLink).toBeVisible()
   await aliasesLink.click()
