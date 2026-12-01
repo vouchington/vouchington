@@ -39,6 +39,7 @@ export function CopyrightEmailQueueItem({
         disabled={disabled}
         onClick={() => onSelect(item.id)}
         variant='link'
+        className='h-auto max-w-full justify-start whitespace-normal p-0 text-left'
       >
         {copyrightEmailReviewPathLabels[item.review_path]} · received{' '}
         {formatUtcDateTime(item.received_at, uiLocale)}
