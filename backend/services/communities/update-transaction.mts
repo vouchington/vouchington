@@ -1,4 +1,6 @@
+import { registerPostCommitAction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
+import { invalidate } from '@services/entity-cache/invalidate'
 import {
   syncImageSurfacePlacement,
   type ImageSurfaceReference,
@@ -39,6 +41,10 @@ export async function updateCommunityInTransaction(input: {
   const { prior_visibility: visibility, prior_slug: slug, ...updatedRow } = row
   const prior = { visibility, slug }
   const updated = mapCommunityWithOwner(updatedRow)
+  // Evict the id, the slug this update replaced and the new slug once the write is durable.
+  registerPostCommitAction(input.query, () =>
+    invalidate.communities(updated.id, prior.slug, updated.slug),
+  )
   if (prior.visibility !== updated.visibility || prior.slug !== updated.slug) {
     await recordPostPublicationChange(input.query, {
       scope: { type: 'community', communityId: input.communityId },

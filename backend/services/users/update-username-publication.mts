@@ -1,6 +1,7 @@
 import { beginTransaction, write } from '@data-stores/psql'
 import type { SQLStatement } from 'sql-template-strings'
 import { recordPostPublicationChange } from '@services/post-publication'
+import { invalidate } from '@services/entity-cache/invalidate'
 
 export async function commitUserUpdateOperation(
   userId: string,
@@ -37,5 +38,6 @@ export async function commitUserUpdateOperation(
   const publication = { scope, reason, ...(footprint ? { footprint } : {}) }
   if (changed) await recordPostPublicationChange(query, publication)
   await query.commit()
+  if (changed) await invalidate.communitiesOwnedBy(userId)
   return rows.length > 0 ? previousUsername : undefined
 }

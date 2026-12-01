@@ -8,6 +8,7 @@ import {
 } from '@voucha/test-helpers'
 import { rejectPostgresReadForTest } from '@voucha/test-helpers/injected-failures'
 import { upsertTestHostnameId } from '@voucha/test-helpers/entities/email-domain-hostname'
+import { invalidate } from '../entity-cache/invalidate.mts'
 import { currentUserCanBookmarkTarget } from './authorization.mts'
 import { prepareBookmarkActions, upsertPreparedBookmarkActions } from './bookmark.mts'
 
@@ -28,11 +29,13 @@ describe('bookmark target authorization', () => {
 
   it('propagates community load failures other than not-found', async () => {
     const user = await createTestUser()
+    const community = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
+    await invalidate.communities(community.id, community.slug)
     const failure = new Error('database unavailable')
-    const restoreRead = rejectPostgresReadForTest('getCommunityWithViewerById', failure)
+    const restoreRead = rejectPostgresReadForTest('getCommunitiesByAnyIds', failure)
     try {
       await expect(
-        currentUserCanBookmarkTarget(user, 'community', crypto.randomUUID(), 'follow'),
+        currentUserCanBookmarkTarget(user, 'community', community.id, 'follow'),
       ).rejects.toBe(failure)
     } finally {
       restoreRead()

@@ -14,10 +14,11 @@ describe('getCacheGroups', () => {
     expect(names).toContain('users')
     expect(names).toContain('topics')
     expect(names).toContain('posts')
+    expect(names).toContain('communities')
     expect(names).toContain('rss')
     expect(names).toContain('urls')
     expect(names).toContain('elections')
-    expect(groups).toHaveLength(6)
+    expect(groups).toHaveLength(7)
   })
 
   it('returns correct prefixes for users group', () => {

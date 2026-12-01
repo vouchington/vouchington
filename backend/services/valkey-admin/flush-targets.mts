@@ -25,6 +25,7 @@ export const CACHE_GROUPS = [
       'post_elections',
     ],
   },
+  { name: 'communities', prefixes: ['communities'] },
   { name: 'rss', prefixes: ['rss_feeds', 'rss_feed_items', 'rss_feed_item_elections'] },
   {
     name: 'urls',

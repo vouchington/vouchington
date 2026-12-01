@@ -2,6 +2,7 @@ import { getEntityCacheWorkLimit } from './work-limits.mts'
 import {
   getUserCacheKeys,
   getTopicCacheKeys,
+  getCommunityCacheKeys,
   getPostCacheKeys,
   getElectionCacheKeys,
   getRssFeedItemCacheKeys,
@@ -14,6 +15,7 @@ import {
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { retrySaturationError } from 'valkyries'
 import { caches } from './caches.mts'
+import { getOwnedCommunityCacheKeys } from './owned-community-keys.mts'
 import onError from '@modules/on-error'
 import type { EntityRelationElectionCacheKey } from './entity-relation-election-key.mts'
 import { createPostCacheInvalidator } from './post-invalidation.mts'
@@ -44,6 +46,21 @@ export const invalidate = {
   // relation family's cached election, so callers pass relation-table-qualified keys.
   entity_relation_elections: wrap(async (...keys: EntityRelationElectionCacheKey[]) => {
     await deleteFromCachesInChunks([{ cache: caches.entity_relation_elections, keys }])
+  }),
+  // Pass every identity the write touched (id, previous slug, new slug) after the commit; no read.
+  communities: wrap(async (...keys: unknown[]): Promise<void> => {
+    const { ids, slugs } = getCacheKeys(keys)
+    await deleteFromCachesInChunks([{ cache: caches.communities, keys: [...ids, ...slugs] }])
+  }),
+  // For writers that know only the id: resolves the current slug on the primary first.
+  communitiesById: wrap(async (...keys: unknown[]): Promise<void> => {
+    const communityKeys = await getCommunityCacheKeys(...keys)
+    await deleteFromCachesInChunks([{ cache: caches.communities, keys: communityKeys }])
+  }),
+  // A cached community embeds its owner's username; evict them after the owner is renamed.
+  communitiesOwnedBy: wrap(async (ownerId: string): Promise<void> => {
+    const communityKeys = await getOwnedCommunityCacheKeys(ownerId)
+    await deleteFromCachesInChunks([{ cache: caches.communities, keys: communityKeys }])
   }),
   posts: async (...keys: unknown[]): Promise<void> => {
     try {

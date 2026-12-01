@@ -8,7 +8,7 @@ Single-entity lookups cached in Valkey with stale-while-revalidate. Config: `bac
 
 | Entity                                                                                                                                                                         | TTL   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-| Posts, topics, user metrics, post metrics, topic metrics                                                                                                                       | 1h    |
+| Posts, topics, communities, user metrics, post metrics, topic metrics                                                                                                          | 1h    |
 | Post elections, topic elections, hostname elections, entity relation elections, agent moderation elections, RSS feed item elections, RSS feeds, RSS feed items, users (public) | short |
 | Users (private)                                                                                                                                                                | 1h    |
 | Lookup caches (users, topics, posts, URLs)                                                                                                                                     | 24h   |

@@ -182,8 +182,9 @@ async function invalidateLanguageDetectionCaches(
       return invalidate.users(...updatedIds)
     case 'topics':
       return invalidate.topics(...updatedIds)
-    case 'crawls':
     case 'communities':
+      return invalidate.communitiesById(...updatedIds)
+    case 'crawls':
       return undefined
   }
 }

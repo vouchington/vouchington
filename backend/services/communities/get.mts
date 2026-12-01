@@ -1,10 +1,10 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
-import { isUUID } from '@modules/utils'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
 import { selectCommunityWithOwner } from './select-community.mts'
+import { getCommunitiesByAnyMaybeCached } from './get-cached.mts'
 import { loadCommunityWithViewer, type LoadedCommunity } from './load-with-viewer.mts'
 import {
   currentUserCanModerateCommunity,
@@ -103,16 +103,6 @@ export async function getCommunity(
   idOrSlug: string,
   options?: QueryOptions,
 ): Promise<CommunityWithOwner | null> {
-  const byId = isUUID(idOrSlug)
-  const query = byId
-    ? selectCommunityWithOwner(sql`/* getCommunityById */ SELECT `).append(
-        sql` WHERE c.id = ${idOrSlug}`,
-      )
-    : selectCommunityWithOwner(sql`/* getCommunityBySlug */ SELECT `).append(
-        sql` WHERE c.slug = ${idOrSlug.toLowerCase()}`,
-      )
-  query.append(sql` AND c.deleted_at IS NULL LIMIT 1`)
-  const { rows } = await read(query.text, query.values, options)
-  if (!rows[0]) return null
-  return mapCommunityWithOwner(rows[0] as CommunityRowWithOwner)
+  const [community] = await getCommunitiesByAnyMaybeCached([idOrSlug], options)
+  return community ?? null
 }

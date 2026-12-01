@@ -66,6 +66,10 @@ export const caches = {
     prefix: 'anonymous_post_snapshots:v1',
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
   }),
+  communities: new EntityBloomCache('communities', {
+    prefix: 'communities:v1',
+    ttlSeconds: CACHE_TTLS_SECONDS.communities,
+  }),
   posts_lookup: new ValkeyCache({
     prefix: 'posts_lookup',
     ttlSeconds: CACHE_TTLS_SECONDS.posts_lookup,

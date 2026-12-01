@@ -10,6 +10,8 @@ import {
   type CommunityWithOwner,
 } from './get-mapping.mts'
 import { selectCommunityWithOwner } from './select-community.mts'
+import { needsLiveRead } from './get-by-any-batch.mts'
+import { getCommunityByAnyCached } from './get-cached.mts'
 
 export type LoadedCommunity = {
   community: CommunityWithOwner
@@ -66,6 +68,8 @@ async function queryCommunityWithViewer(
   options: QueryOptions | undefined,
   includePendingApplication: boolean,
 ): Promise<LoadedCommunity | null> {
+  if (!needsLiveRead(options))
+    return queryCachedCommunityWithViewer(idOrSlug, viewerId, includePendingApplication)
   const extra = viewerExtra(viewerId, includePendingApplication)
   if (isUUID(idOrSlug)) {
     const statement = sql`/* getCommunityWithViewerById */`
@@ -81,6 +85,28 @@ async function queryCommunityWithViewer(
   return mapViewerRow(rows[0] as ViewerRow | undefined)
 }
 
+/** The community comes from the entity cache; only the viewer's membership is read live. */
+async function queryCachedCommunityWithViewer(
+  idOrSlug: string,
+  viewerId: string | null,
+  includePendingApplication: boolean,
+): Promise<LoadedCommunity | null> {
+  const community = await getCommunityByAnyCached(idOrSlug)
+  if (!community) return null
+  if (!viewerId) return { community, membership: null, hasPendingApplication: false }
+  const extra = viewerExtra(viewerId, includePendingApplication)
+  const statement = (
+    isUUID(idOrSlug)
+      ? sql`/* getCommunityViewerStateById */ SELECT TRUE AS present`
+      : sql`/* getCommunityViewerStateBySlug */ SELECT TRUE AS present`
+  )
+    .append(extra.columns)
+    .append(sql` FROM (SELECT ${community.id}::uuid AS id) c`)
+    .append(extra.join)
+  const { rows } = await read<ViewerStateRow>(statement)
+  return { community, ...mapViewerState(rows[0] as ViewerStateRow) }
+}
+
 /** Community and viewer membership on the community row lock, after membership is already locked. */
 export async function lockCommunityWithViewer(
   query: TransactionQuery,
@@ -92,6 +118,27 @@ export async function lockCommunityWithViewer(
     .append(sql` WHERE c.id = ${communityId} AND c.deleted_at IS NULL`)
   const { rows } = await query(statement)
   return mapViewerRow(rows[0] as ViewerRow | undefined)
+}
+
+type ViewerStateRow = Omit<ViewerRow, keyof CommunityRowWithOwner>
+
+function mapViewerState(row: ViewerStateRow): Omit<LoadedCommunity, 'community'> {
+  return {
+    membership: row.membership_id
+      ? ({
+          id: row.membership_id,
+          community_id: row.membership_community_id,
+          user_id: row.membership_user_id,
+          role: row.membership_role,
+          approved_by_id: row.membership_approved_by_id,
+          created_at: row.membership_created_at,
+          updated_at: row.membership_updated_at,
+          removed_at: row.membership_removed_at,
+          removed_by_id: row.membership_removed_by_id,
+        } as CommunityMember)
+      : null,
+    hasPendingApplication: row.has_pending_application === true,
+  }
 }
 
 function mapViewerRow(row: ViewerRow | undefined): LoadedCommunity | null {
@@ -109,23 +156,19 @@ function mapViewerRow(row: ViewerRow | undefined): LoadedCommunity | null {
     has_pending_application,
     ...communityRow
   } = row
-  return {
-    community: mapCommunityWithOwner(communityRow),
-    membership: membership_id
-      ? ({
-          id: membership_id,
-          community_id: membership_community_id,
-          user_id: membership_user_id,
-          role: membership_role,
-          approved_by_id: membership_approved_by_id,
-          created_at: membership_created_at,
-          updated_at: membership_updated_at,
-          removed_at: membership_removed_at,
-          removed_by_id: membership_removed_by_id,
-        } as CommunityMember)
-      : null,
-    hasPendingApplication: has_pending_application === true,
-  }
+  const state = mapViewerState({
+    membership_id,
+    membership_community_id,
+    membership_user_id,
+    membership_role,
+    membership_approved_by_id,
+    membership_created_at,
+    membership_updated_at,
+    membership_removed_at,
+    membership_removed_by_id,
+    has_pending_application,
+  })
+  return { community: mapCommunityWithOwner(communityRow), ...state }
 }
 
 /** One read for the community and the viewer's membership; null when no live community matches. */
