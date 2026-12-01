@@ -11,9 +11,15 @@ export function readEnUsRows(): readonly CatalogRow[] {
   return JSON.parse(readFileSync(EN_US_TRANSLATIONS, 'utf8')) as CatalogRow[]
 }
 
-/** Throws when an en-US catalog string contains an em-dash (Voucha brand voice). */
+function hasEmDash(value: unknown): boolean {
+  if (typeof value === 'string') return value.includes('—')
+  if (typeof value === 'object' && value !== null) return Object.values(value).some(hasEmDash)
+  return false
+}
+
+/** Throws when an en-US catalog string, including each plural form, contains an em-dash (Voucha brand voice). */
 export function assertNoEmDash(rows: readonly CatalogRow[]): void {
-  const offenders = rows.filter(row => typeof row.value === 'string' && row.value.includes('—'))
+  const offenders = rows.filter(row => hasEmDash(row.value))
   if (offenders.length === 0) return
   const ids = offenders.map(row => `  ${row.id}`).join('\n')
   throw new Error(

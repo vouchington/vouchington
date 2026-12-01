@@ -59,6 +59,15 @@ describe('native localization CLI', () => {
     ).rejects.toThrow(/voucha-brand[\s\S]*copy\.common\.save/)
   })
 
+  it('rejects an em-dash inside a plural form and names its id', async () => {
+    const enUsRows = [
+      { id: 'copy.common.save', value: { one: 'One — item', other: '{count} items' } },
+    ]
+    await expect(
+      runNativeLocalizationCli(['--validate'], { manifest, catalogs, enUsRows }, true),
+    ).rejects.toThrow(/voucha-brand[\s\S]*copy\.common\.save/)
+  })
+
   it('rejects generation without explicit output and consumer roots', async () => {
     await expect(runNativeLocalizationCli([], { manifest, catalogs }, true)).rejects.toThrow(
       'Usage: node dev/native-localization.mts --validate',
