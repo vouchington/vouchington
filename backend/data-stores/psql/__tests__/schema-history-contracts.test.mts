@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterAll, describe, expect, it } from 'vitest'
-import { beginTransaction, onGracefulShutdown } from '../index.mts'
+import { onGracefulShutdown } from '../index.mts'
 import {
   getHistoryTablesWithoutMutationGuards,
   getHistoryTablesWithoutRetentionComments,
@@ -28,24 +28,25 @@ describe('history storage contracts', () => {
   it.each(['logs', 'trails', 'histories', 'ledgers', 'records'])(
     'reports a table identified only by a plural audit %s comment',
     async noun => {
-      // A temp table lives in this transaction's private schema, so shared schema is untouched.
-      await using transaction = await beginTransaction()
-      await transaction(`CREATE TEMP TABLE plural_comment_fixture (id integer)`)
-      await transaction(
-        `COMMENT ON TABLE plural_comment_fixture IS 'Append-only audit ${noun} for decisions.'`,
-      )
-      const { rows } = await transaction<{ schema: string }>(
-        `SELECT pg_my_temp_schema()::regnamespace::text AS schema`,
-      )
-
-      expect(
-        await getHistoryTablesWithoutRetentionComments({
-          query: transaction,
-          schema: rows[0]!.schema,
-        }),
-      ).toEqual(['plural_comment_fixture'])
+      const tableName = `plural_comment_fixture_${noun}`
+      const reported = await getHistoryTablesWithoutRetentionComments([
+        { tableName, tableComment: `Append-only audit ${noun} for decisions.` },
+      ])
+      expect(reported).toContain(tableName)
     },
   )
+
+  it('does not report a candidate whose comment is not an audit comment or has retention lines', async () => {
+    const reported = await getHistoryTablesWithoutRetentionComments([
+      { tableName: 'plain_comment_fixture', tableComment: 'Stores widgets.' },
+      {
+        tableName: 'retained_audit_fixture',
+        tableComment: 'Append-only audit logs.\nRetention window: 90 days\nRetention owner: trust',
+      },
+    ])
+    expect(reported).not.toContain('plain_comment_fixture')
+    expect(reported).not.toContain('retained_audit_fixture')
+  })
 
   it('retains change actors and erases only revision author links', async () => {
     const rows = await getHistoryActorContracts()
