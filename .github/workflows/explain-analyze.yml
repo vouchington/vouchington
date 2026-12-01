@@ -379,10 +379,11 @@ jobs:
         run: docker logs explain-postgres 2>&1 | tail -n 200
 
   # Analyze the merged capture results once, including native coverage.
-  # This job runs only after every capture succeeded, so it does not judge the seed or the
-  # captures. explain-analyze-gates reports success, failure, or an intentional skip.
+  # seed-explain stays in needs so the artifact name list is in scope. This job still runs
+  # only after every capture succeeded. explain-analyze-gates reports success, failure, or
+  # an intentional skip.
   analyze-explain-results:
-    needs: [explain-analyze]
+    needs: [seed-explain, explain-analyze]
     if: ${{ !cancelled() && !inputs.skip_explain && needs.explain-analyze.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
