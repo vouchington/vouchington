@@ -9,8 +9,8 @@ Load `react-rules` (no-mistakes) and `ratchet-code:react-app-structure` first. T
 
 ## Page shell
 
-- The app layout owns `<main id="main-content">`, the content width and the left edge. A page never renders `<main>` (ast-grep `web-no-main-in-page`) and never adds `mx-auto max-w-*` wrappers.
-- A page renders inside the shared header pattern: `Breadcrumbs` from `@/components/ui/breadcrumb` with `buildBreadcrumbsForPath`, then a page header such as `AdminPageHeader` for staff pages. See `web/app/(reports)/reports/page.tsx`.
+- The app layout owns `<main id="main-content">`, the content width and the left edge. A page never renders `<main>` and never adds `mx-auto max-w-*` wrappers.
+- A page renders inside the shared header pattern: `Breadcrumbs` from `@/components/ui/breadcrumb` with `buildBreadcrumbsForPath`, then a page header such as `AdminPageHeader` for staff pages. The `web/app/(reports)` folder follows this pattern.
 
 ## Titles
 
@@ -20,7 +20,7 @@ Load `react-rules` (no-mistakes) and `ratchet-code:react-app-structure` first. T
 ## Errors
 
 - Show API failures through the shared API error toast helper. It renders by error code from the translation catalog and keeps retry and wait details.
-- Never write `toast.error('literal')` in a `catch` (ast-grep `web-no-literal-error-toast-in-catch`).
+- Never write `toast.error('literal')` in a `catch`.
 
 ## Viewer actions
 
