@@ -227,12 +227,14 @@ describe('AWS Emulator download attempts', () => {
     expect(log).toEqual(['attempt 1'])
   })
 
-  it('lists only the digests of attempts that reached verification', async () => {
+  it('lists only the digests of attempts that reached verification, within two fetches', async () => {
+    const log: string[] = []
     const failure = await startWithDownloadRetry(
-      downloadsThenVerifies([status(503), ok], [FIRST_ACTUAL]),
+      downloadsThenVerifies([status(503), ok, ok], [FIRST_ACTUAL, EXPECTED], log),
     ).catch((err: unknown) => err)
     expect(failure).toBeInstanceOf(AwsEmulatorDigestMismatchError)
     expect(failure).toMatchObject({ actuals: [FIRST_ACTUAL], attempts: 2, maxAttempts: 2 })
+    expect(log).toEqual(['attempt 1', 'attempt 2'])
   })
 
   it('does not retry a 404 into a second download', async () => {
