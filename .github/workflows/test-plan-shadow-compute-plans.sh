@@ -29,10 +29,15 @@ shadow_plan() {
   # The planner reads the pull request's own config and files, so it must not see the token.
   unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GH_TOKEN
 
+  # The exit code and stderr go beside each plan so the report can say why a plan is missing.
   for framework in vitest playwright; do
+    code=0
     "$runner/node_modules/.bin/no-mistakes" --timeout 180 --lock-timeout 0 tests plan "$framework" \
       --from-git-diff "origin/$BASE_REF...HEAD" --environment pullRequest --format json \
-      > "$plans/$framework.json" || echo "::warning::$framework test plan failed"
+      > "$plans/$framework.json" 2> "$plans/$framework.json.stderr" || code=$?
+    echo "$code" > "$plans/$framework.json.exit"
+    cat "$plans/$framework.json.stderr" >&2
+    if [ "$code" -ne 0 ]; then echo "::warning::$framework test plan failed"; fi
   done
 }
 

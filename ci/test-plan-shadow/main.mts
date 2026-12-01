@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } f
 import { join } from 'node:path'
 
 import { parseJunit, type JunitFile } from './junit.mts'
-import { measure, type PlanJson } from './measure.mts'
+import { measure, type PlanError, type PlanJson } from './measure.mts'
 import { renderSummary, type ShadowReport } from './report.mts'
 
 type Framework = 'vitest' | 'playwright'
@@ -13,11 +13,28 @@ function xmlFiles(dir: string): string[] {
   )
 }
 
-function readPlan(path: string): PlanJson | { error: string } {
+const stderrTailLines = 20
+
+function readOptional(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+/** The planner's exit code and stderr are written beside its JSON as `<plan>.exit` and `<plan>.stderr`. */
+function readPlan(path: string): PlanJson | PlanError {
   try {
     return JSON.parse(readFileSync(path, 'utf8')) as PlanJson
   } catch (err) {
-    return { error: (err as Error).message }
+    const exitCode = Number.parseInt(readOptional(`${path}.exit`) ?? '', 10)
+    const stderr = (readOptional(`${path}.stderr`) ?? '').trimEnd()
+    return {
+      error: (err as Error).message,
+      exitCode: Number.isNaN(exitCode) ? null : exitCode,
+      stderrTail: stderr.split('\n').slice(-stderrTailLines).join('\n'),
+    }
   }
 }
 
@@ -93,7 +110,10 @@ export function main(config: Settings): void {
     report = buildReport(config)
   } catch (err) {
     const message = (err as Error).message
-    report = { run: config.run, frameworks: { report: { error: message } } }
+    report = {
+      run: config.run,
+      frameworks: { report: { error: message, exitCode: null, stderrTail: '' } },
+    }
   }
   writeFileSync(
     join(config.outDir, 'test-plan-shadow.json'),

@@ -1,7 +1,6 @@
 import { resolveAiUsageDdlMaxWorkers } from './environment.mts'
 import type { TestProjectConfiguration } from 'vitest/config'
 import { backendNoDataUnitTestFiles } from './backend-no-data-unit-tests.mts'
-import { backendDataStoresSetupFiles } from './backend-data-stores-setup-files.mts'
 
 export const backendDataStoreTestDefaults = {
   pool: 'forks' as const,
@@ -87,7 +86,12 @@ export const backendDataProjects: TestProjectConfiguration[] = [
     test: {
       ...backendDataStoreTestDefaults,
       name: 'backend-data-stores',
-      setupFiles: backendDataStoresSetupFiles(backendDataStoreTestDefaults.setupFiles),
+      // A literal array: the test planner cannot resolve a function call here and falls back to the full suite.
+      // The route snapshot comes last so earlier setup files' vi.mock registrations apply before the route modules load; projects sharing the data-store setup skip the cost of loading every API route.
+      setupFiles: [
+        ...backendDataStoreTestDefaults.setupFiles,
+        './backend/test-helpers/vitest.setup.production-routes.mts',
+      ],
       runner: './test-helpers/vitest.runner.backend-data-guards.mts',
       include: [
         'backend/{agents,api,data-stores,entrypoints,md,queues,rss,scripts,service-registrations,services,sitemaps,mcp,worker-runtime,workers}/**/*.test.mts',
