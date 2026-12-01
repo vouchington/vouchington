@@ -63,6 +63,7 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'rss-ingest-content-at-cap',
   'rss-hard-delete-sources-at-cap',
   'rss-unmapped-categories-at-cap',
+  'rss-unmapped-categories-all-at-cap',
   'rss-latest-successful-crawl-at-cap',
   'rss-hacker-news-url-flag-page-at-cap',
   'rss-hacker-news-repair-flag-page-at-cap',

@@ -43,63 +43,33 @@ export async function getUnmappedRssFeedItemCategories(
     cursorId = cursor.id
   }
 
-  // Negating item_count lets the pending query seek directly into a tie group with one ROW()
-  // comparison over the rank index, even when the tie contains thousands of categories.
-  let query: ReturnType<typeof sql>
-  if (status === 'pending') {
-    query = sql`/* getUnmappedRssFeedItemCategories */
-      SELECT c.category_text, c.item_count::int AS item_count, FALSE AS rejected
-      FROM rss_feed_item_unmapped_category_counts c
-      WHERE NOT EXISTS (
-        SELECT 1 FROM rss_feed_item_category_rejections r
-        WHERE r.category_identity_id = c.category_identity_id
-      )`
-    if (cursorScore !== null && cursorId !== null) {
-      // A strict row bound underestimates a cursor at the lowest count because PostgreSQL
-      // estimates selectivity from the first key. Keep the tie in the estimate and skip the cursor row.
-      query.append(
+  const cursorFilter =
+    cursorScore !== null && cursorId !== null
+      ? // Keep the tied count in the planner's estimate and exclude the exact cursor pair.
         sql` AND ROW(-c.item_count, c.category_text) >= ROW(-${cursorScore}::bigint, ${cursorId})
-          AND ROW(c.item_count, c.category_text) <> ROW(${cursorScore}::bigint, ${cursorId})`,
-      )
-    }
-    query.append(sql` ORDER BY (-c.item_count) ASC, c.category_text ASC LIMIT ${limit + 1}`)
-  } else {
-    // - rejected: categories in the rejections table (item_count=0 when all rows are now mapped)
-    // - all:      union of pending and rejected (each category appears once in the correct bucket)
-    const innerSql =
-      status === 'rejected'
-        ? `SELECT r.category_identity_id, COALESCE(g.item_count, 0)::int AS item_count, TRUE AS rejected
-           FROM rss_feed_item_category_rejections r
-           LEFT JOIN rss_feed_item_unmapped_category_counts g ON g.category_identity_id = r.category_identity_id`
-        : /* all */
-          `SELECT c.category_identity_id, c.item_count::int, FALSE AS rejected
-           FROM rss_feed_item_unmapped_category_counts c
-           WHERE NOT EXISTS (
-               SELECT 1 FROM rss_feed_item_category_rejections r2
-               WHERE r2.category_identity_id = c.category_identity_id
-             )
-           UNION ALL
-           SELECT r.category_identity_id, COALESCE(g.item_count, 0)::int AS item_count, TRUE AS rejected
-           FROM rss_feed_item_category_rejections r
-           LEFT JOIN rss_feed_item_unmapped_category_counts g ON g.category_identity_id = r.category_identity_id`
+        AND ROW(c.item_count, c.category_text) <> ROW(${cursorScore}::bigint, ${cursorId})`
+      : sql``
+  const bucket = (rejected: boolean) =>
+    sql`SELECT c.category_text, c.item_count::int AS item_count, c.rejected_at IS NOT NULL AS rejected
+      FROM rss_feed_item_unmapped_category_counts c
+      WHERE `
+      .append(rejected ? 'c.rejected_at IS NOT NULL' : 'c.rejected_at IS NULL')
+      .append(cursorFilter)
+      .append(sql` ORDER BY (-c.item_count) ASC, c.category_text ASC LIMIT ${limit + 1}`)
 
-    query = sql`/* getUnmappedRssFeedItemCategories */
-      SELECT identity.category_text, base.item_count, base.rejected
-      FROM (`
-    // Append the static inner SQL (no user data — safe string interpolation)
-    query.append(innerSql)
-    query.append(sql`) base
-      JOIN rss_category_identities identity ON identity.id = base.category_identity_id
-      WHERE TRUE`)
-    if (cursorScore !== null && cursorId !== null) {
-      query.append(
-        sql` AND (base.item_count < ${cursorScore} OR (base.item_count = ${cursorScore} AND identity.category_text > ${cursorId}))`,
-      )
-    }
-    query.append(sql` ORDER BY base.item_count DESC, identity.category_text ASC LIMIT ${limit + 1}`)
-  }
+  // Each status owns a partial rank index. The staff "all" list merges the two bounded index
+  // walks instead of sorting every triage row.
+  const query =
+    status === 'all'
+      ? sql`/* getUnmappedRssFeedItemCategories */
+        SELECT category_text, item_count, rejected
+        FROM ((`
+          .append(bucket(false))
+          .append(sql`) UNION ALL (`)
+          .append(bucket(true)).append(sql`)) merged
+        ORDER BY (-item_count) ASC, category_text ASC LIMIT ${limit + 1}`)
+      : sql`/* getUnmappedRssFeedItemCategories */ `.append(bucket(status === 'rejected'))
 
-  // no-mistakes-disable-next-line postgres-bounded-statements -- Reads preaggregated counts and keyed rejections for the requested status, then applies the score cursor and page limit. A branch-local cutoff could hide the highest-ranked categories or lose continuation rows.
   const { rows } = await read(query)
   const hasNextPage = rows.length > limit
   const results = (rows as UnmappedCategory[]).slice(0, limit)
@@ -124,10 +94,13 @@ export async function rejectRssFeedItemCategory(
     // ast-grep-ignore: no-three-sequential-awaits -- registerRssCategoryIdentities creates the identity read by the rejection INSERT SELECT; recordModeratorAction consumes the INSERT rowCount
     await registerRssCategoryIdentities([normalized], query)
     const { rowCount } = await query(sql`/* rejectRssFeedItemCategory */
-    INSERT INTO rss_feed_item_category_rejections (category_identity_id, created_by_id)
-    SELECT id, ${currentUser.id} FROM rss_category_identities
+    INSERT INTO rss_feed_item_unmapped_category_counts AS triage
+      (category_identity_id, category_text, item_count, rejected_at, rejected_by_id)
+    SELECT id, category_text, 0, CURRENT_TIMESTAMP, ${currentUser.id} FROM rss_category_identities
     WHERE category_text = ${normalized}
-    ON CONFLICT (category_identity_id) DO NOTHING
+    ON CONFLICT (category_identity_id) DO UPDATE
+    SET rejected_at = EXCLUDED.rejected_at, rejected_by_id = EXCLUDED.rejected_by_id
+    WHERE triage.rejected_at IS NULL
   `)
     await recordModeratorAction(
       currentUser.id,
@@ -150,10 +123,12 @@ export async function unrejectRssFeedItemCategory(
   assert(normalized, 422, 'category_text is required')
   return runWithTransaction(undefined, async (query: TransactionQuery) => {
     const { rowCount } = await query(sql`/* unrejectRssFeedItemCategory */
-    DELETE FROM rss_feed_item_category_rejections rejection
-    USING rss_category_identities identity
-    WHERE rejection.category_identity_id = identity.id
-      AND identity.category_text = ${normalized}
+    MERGE INTO rss_feed_item_unmapped_category_counts AS triage
+    USING (SELECT id FROM rss_category_identities WHERE category_text = ${normalized}) AS identity
+    ON triage.category_identity_id = identity.id
+    WHEN MATCHED AND triage.rejected_at IS NOT NULL AND triage.item_count = 0 THEN DELETE
+    WHEN MATCHED AND triage.rejected_at IS NOT NULL THEN
+      UPDATE SET rejected_at = NULL, rejected_by_id = NULL
   `)
     await recordModeratorAction(
       currentUser.id,

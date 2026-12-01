@@ -29,6 +29,7 @@ export async function getUnmappedRssFeedItemCategoryCount(categoryText: string):
     WHERE category_identity_id = (
       SELECT id FROM rss_category_identities WHERE category_text = LOWER(TRIM(${categoryText}))
     )
+      AND item_count > 0
   `,
   )
   return rows[0] ?? null

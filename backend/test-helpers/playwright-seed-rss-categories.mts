@@ -31,8 +31,10 @@ export async function seedPlaywrightRssFeedCategoryData(query: TransactionQuery)
 
   // Pre-reject 'news-pw-test' so the rejected-status view has a row for Playwright tests
   await query(
-    `/* seedPlaywrightRssFeedCategoryData */ INSERT INTO rss_feed_item_category_rejections (category_identity_id, created_by_id)
-    SELECT id, NULL FROM rss_category_identities WHERE category_text = 'news-pw-test'
-    ON CONFLICT DO NOTHING`,
+    `/* seedPlaywrightRssFeedCategoryData */ INSERT INTO rss_feed_item_unmapped_category_counts AS triage
+      (category_identity_id, category_text, item_count, rejected_at)
+    SELECT id, category_text, 0, CURRENT_TIMESTAMP FROM rss_category_identities WHERE category_text = 'news-pw-test'
+    ON CONFLICT (category_identity_id) DO UPDATE SET rejected_at = EXCLUDED.rejected_at
+    WHERE triage.rejected_at IS NULL`,
   )
 }
