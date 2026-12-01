@@ -59,10 +59,10 @@ describe('search filter references', () => {
       related_topic_ids: [topicIds[4]],
     })
     for (const lookup of [
-      'getUsersByReferenceBatch',
-      'getUrlsByReferenceBatch',
+      'getPublicUsersByAnyBatch',
+      'getCanonicalUrlsByAnyBatch',
       'getPostsByAnyBatch',
-      'getTopicsByReferenceBatch',
+      'getTopicsByAnyBatch',
     ]) {
       expect(queries.filter(query => query.text.includes(`/* ${lookup} */`))).toHaveLength(1)
     }

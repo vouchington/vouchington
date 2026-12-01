@@ -17,7 +17,7 @@ async function referenceLookupsFor(run: () => Promise<unknown>, value: string) {
     await run()
     return stopTestQueryCapture().filter(
       query =>
-        /get(Urls|UrlHostnames)ByReferenceBatch/.test(query.text) &&
+        /get(CanonicalUrls|UrlHostnames)ByAnyBatch/.test(query.text) &&
         JSON.stringify(query.values).includes(value),
     )
   } finally {

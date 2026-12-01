@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { updateTopic } from './update.mts'
 import { getTopicByAny } from './get.mts'
 import { createTestUser, insertTestTopic } from '@voucha/test-helpers'
-import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
 import { normalizeKey } from '@ts-shared/utils/strings'
@@ -251,6 +250,6 @@ describe('updateTopic', () => {
 })
 
 async function topicIdForReference(reference: string): Promise<string | null> {
-  const [topic] = await getTopicsByReferenceBatch([reference])
+  const topic = await getTopicByAny(reference)
   return topic?.id ?? null
 }

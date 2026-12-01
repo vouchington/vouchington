@@ -4,7 +4,6 @@ import { getTopicAliasesForTest } from '@voucha/test-helpers/topic-aliases'
 import { createTestUser, insertTestTopic } from '@voucha/test-helpers'
 import { getTopicByAny } from '../get.mts'
 import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
-import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 import { mergeTopicsForTest as mergeTopicAliases } from '@voucha/test-helpers/merge-topics'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { normalizeKey } from '@ts-shared/utils/strings'
@@ -294,6 +293,6 @@ describe('bloom filter', () => {
 })
 
 async function topicIdForReference(reference: string): Promise<string | null> {
-  const [topic] = await getTopicsByReferenceBatch([reference])
+  const topic = await getTopicByAny(reference)
   return topic?.id ?? null
 }

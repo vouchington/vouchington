@@ -1,4 +1,3 @@
-import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 import { randomUUID } from 'node:crypto'
 import { getTopicCacheKeys } from '@services/entity-cache/keys'
 import { createTestTopic, createTestUser, getTopicRevisionsForTest } from '@voucha/test-helpers'
@@ -211,6 +210,6 @@ describe('mergeTopicAliases', () => {
 })
 
 async function topicIdForReference(reference: string): Promise<string | null> {
-  const [topic] = await getTopicsByReferenceBatch([reference])
+  const topic = await getTopicByAny(reference)
   return topic?.id ?? null
 }

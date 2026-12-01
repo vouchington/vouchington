@@ -13,7 +13,7 @@ import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/q
 
 import type { PrivateUser } from '@services/users/types'
 
-const TOPIC_LOOKUP = 'getTopicsByReferenceBatch'
+const TOPIC_LOOKUP = 'getTopicsByAnyBatch'
 const POST_LOOKUP = 'getPostsByAnyBatch'
 
 /**

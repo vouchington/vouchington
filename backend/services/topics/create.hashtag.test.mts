@@ -11,7 +11,6 @@ import {
 import { createTopicAliases, createUnlinkedTopicAlias } from './aliases.mts'
 import { createTopic } from './create.mts'
 import { getTopicByAny } from './get.mts'
-import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
 import { entityCacheBloomFilters } from '@services/entity-cache/backfill-bloom-filter'
 import { ValkeyBloomFilter } from '@data-stores/valkey'
 import { normalizeKey } from '@ts-shared/utils/strings'
@@ -156,6 +155,6 @@ describe('createTopic hashtag alias source', () => {
 })
 
 async function topicIdForReference(reference: string): Promise<string | null> {
-  const [topic] = await getTopicsByReferenceBatch([reference])
+  const topic = await getTopicByAny(reference)
   return topic?.id ?? null
 }

@@ -5,7 +5,7 @@ import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/query-capture'
 import type { PrivateUser } from '@services/users/types'
 
-const REFERENCE_LOOKUPS = ['getTopicsByReferenceBatch', 'getUsersByReferenceBatch']
+const REFERENCE_LOOKUPS = ['getTopicsByAnyBatch', 'getPublicUsersByAnyBatch']
 
 /**
  * Reference lookups a route request ran. A request runs outside the test's async scope, so this

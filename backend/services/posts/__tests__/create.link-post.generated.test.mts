@@ -13,7 +13,7 @@ import type { PrivateUser } from '@services/users/types'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { manualTagLimitConfig } from '@services/tag-limits'
 import { TAG_LIMIT_REACHED } from '@modules/on-error/error-codes'
-import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
+import { getTopicByAny } from '@services/topics/get'
 import { getPostByAny } from '../get.mts'
 
 describe('create.link-post.generated', () => {
@@ -128,6 +128,6 @@ describe('create.link-post.generated', () => {
 })
 
 async function topicIdForReference(reference: string): Promise<string | null> {
-  const [topic] = await getTopicsByReferenceBatch([reference])
+  const topic = await getTopicByAny(reference)
   return topic?.id ?? null
 }

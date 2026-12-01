@@ -1,13 +1,13 @@
 import createHttpError from 'http-errors'
 import { isUUID } from '@modules/utils'
 import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
-import { getUrlsByReferenceBatch } from '@services/urls/resolve-references'
-import { getUrlHostnamesByReferenceBatch } from '@services/urls-hostnames/resolve-references'
-import { getUsersByReferenceBatch } from '@services/users/resolve-references'
 import { isMalformedReference } from './malformed-reference.mts'
 import { resolvePosts } from './resolve-post.mts'
 import { resolveRssFeeds } from './resolve-rss-feed.mts'
 import { resolveTopics } from './resolve-topic.mts'
+import { resolveUsers } from './resolve-user.mts'
+import { resolveUrlHostnames } from './resolve-url-hostname.mts'
+import { resolveUrls } from './resolve-url.mts'
 
 type ResolvedReference = { id: string; slug: string | null }
 
@@ -32,20 +32,14 @@ async function resolveTypedReferences(
   if (entityType === 'rss_feed') return resolveRssFeeds(references)
   if (entityType === 'community') return getCommunitiesByReferenceBatch(references)
   if (entityType === 'url') {
-    return (await getUrlsByReferenceBatch(references)).map(url =>
-      url ? { id: url.id, slug: null } : null,
-    )
+    return (await resolveUrls(references)).map(url => (url ? { id: url.id, slug: null } : null))
   }
   if (entityType === 'url_hostname') {
-    return (await getUrlHostnamesByReferenceBatch(references)).map(hostname =>
+    return (await resolveUrlHostnames(references)).map(hostname =>
       hostname ? { id: hostname.id, slug: null } : null,
     )
   }
-  if (entityType === 'user') {
-    return (await getUsersByReferenceBatch(references)).map(user =>
-      user ? { id: user.id, slug: null } : null,
-    )
-  }
+  if (entityType === 'user') return resolveUsers(references)
   return references.map(reference => {
     const trimmed = reference.trim()
     return isUUID(trimmed) ? { id: trimmed, slug: null } : null

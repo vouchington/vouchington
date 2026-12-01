@@ -1,6 +1,6 @@
 import { createSlugFromTitle } from '@modules/utils'
 import { write, type QueryExecutor } from '@data-stores/psql'
-import { getTopicsByReferenceBatch } from '@services/topics/resolve-references'
+import { resolveTopics } from '@services/entity-references/resolve-topic'
 import sql from 'sql-template-strings'
 
 export type PreparedTopicInput = {
@@ -36,7 +36,7 @@ export async function findTopicsBySlugOrName(
   inputs: PreparedTopicInput[],
 ): Promise<Map<number, string>> {
   if (inputs.length === 0) return new Map()
-  const topics = await getTopicsByReferenceBatch(inputs.map(input => input.name))
+  const topics = await resolveTopics(inputs.map(input => input.name))
   return new Map(
     inputs.flatMap((input, index) => {
       const topic = topics[index]

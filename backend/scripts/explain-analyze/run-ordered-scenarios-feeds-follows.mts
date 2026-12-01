@@ -7,7 +7,6 @@ import { runHeavyFollowScenarios } from './run-scenarios/heavy-follows.mts'
 import { runPostFeedShareScenarios } from './run-scenarios/post-feed-shares.mts'
 import { runStoryMemberPageScenarios } from './run-scenarios/story-member-pages.mts'
 import { runStoryByIdScenario } from './run-scenarios/story-by-id.mts'
-import { runUsersByReferenceBatchScenario } from './run-scenarios/users-by-reference-batch.mts'
 
 export const FEEDS_FOLLOWS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runFeedAndMetricScenarios,
@@ -19,5 +18,4 @@ export const FEEDS_FOLLOWS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runPostFeedShareScenarios,
   runStoryMemberPageScenarios,
   runStoryByIdScenario,
-  runUsersByReferenceBatchScenario,
 ]

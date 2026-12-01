@@ -9,56 +9,26 @@ import { createTestUserDirect, createTestUsername } from '@voucha/test-helpers/e
 import { insertTopicAliasForTest } from '@voucha/test-helpers/sql-topics'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
-import { getUsersByReferenceBatch } from '@services/users/resolve-references'
 import { canonicalEntityIds, canonicalEntityIdsByType, requireEntityIds } from './index.mts'
 import { resolvePosts } from './resolve-post.mts'
 import { resolveRssFeeds } from './resolve-rss-feed.mts'
 import { resolveTopics } from './resolve-topic.mts'
 
-const TOPIC_LOOKUP = 'getTopicsByReferenceBatch'
+const TOPIC_LOOKUP = 'getTopicsByAnyBatch'
 
 describe('entity reference resolvers', () => {
-  it('prefers a slug over another topic exact name', async () => {
+  it('does not resolve a topic by its name or a slug derived from its title', async () => {
     const user = await createTestUser()
     const suffix = crypto.randomUUID().slice(0, 8)
-    const shared = `shared-${suffix}`
-    const bySlug = await insertTestTopic({
+    await insertTestTopic({
       createdById: user.id,
-      name: `Slug ${suffix}`,
-      slug: shared,
-    })
-    await insertTestTopic({ createdById: user.id, name: shared, slug: `name-${suffix}` })
-    const [resolved] = await resolveTopics([shared])
-    expect(resolved?.id).toBe(bySlug)
-  })
-
-  it('matches a renamed topic through the slug derived from its former display name', async () => {
-    const user = await createTestUser()
-    const suffix = crypto.randomUUID().slice(0, 8)
-    const renamed = await insertTestTopic({
-      createdById: user.id,
-      name: `Chase Sapphire Preferred ${suffix}`,
-      slug: `chase-sapphire-${suffix}`,
+      name: `Chase Sapphire ${suffix}`,
+      slug: `sapphire-${suffix}`,
     })
 
-    const [resolved] = await resolveTopics([`Chase Sapphire ${suffix}`])
+    const resolved = await resolveTopics([`Chase Sapphire ${suffix}`, `chase-sapphire-${suffix}`])
 
-    expect(resolved?.id).toBe(renamed)
-  })
-
-  it('matches an alias through the slug derived from its display name', async () => {
-    const user = await createTestUser()
-    const suffix = crypto.randomUUID().slice(0, 8)
-    const topic = await insertTestTopic({
-      createdById: user.id,
-      name: `Canonical ${suffix}`,
-      slug: `canonical-${suffix}`,
-    })
-    await insertTopicAliasForTest(topic, `chase-sapphire-${suffix}`)
-
-    const [resolved] = await resolveTopics([`Chase Sapphire ${suffix}`])
-
-    expect(resolved?.id).toBe(topic)
+    expect(resolved).toEqual([null, null])
   })
 
   it('follows a merged source slug and an alias to the live topic', async () => {
@@ -122,7 +92,7 @@ describe('entity reference resolvers', () => {
   it('resolves every reference of one entity type in one statement', async () => {
     const user = await createTestUser()
     const username = createTestUsername()
-    const named = await createTestUserDirect({ username })
+    await createTestUserDirect({ username })
     const suffix = crypto.randomUUID().slice(0, 8)
     const topic = await insertTestTopic({
       createdById: user.id,
@@ -145,22 +115,30 @@ describe('entity reference resolvers', () => {
       createdById: user.id,
       slug: `count-community-${suffix}`,
     })
-    const queries = await captureScopedTestQueries(async () => {
+    const resolveAll = async () => {
       await resolveTopics([topic, `count-${suffix}`])
       await resolvePosts([post, `count-post-${suffix}`])
       await resolveRssFeeds([feed, `https://${host}/feed.xml`])
       await getCommunitiesByReferenceBatch([community.id, community.slug])
-      await getUsersByReferenceBatch([named.id, username])
-    })
-    for (const comment of [
-      'getTopicsByReferenceBatch',
-      'getPostsByAnyBatch',
-      'getRssFeedsByReferenceBatch',
-      'getCommunitiesByReferenceBatch',
-      'getUsersByReferenceBatch',
-    ]) {
-      expect(queries.filter(query => query.text.includes(comment))).toHaveLength(1)
+      await canonicalEntityIds('user', [username])
     }
+    const cold = await captureScopedTestQueries(resolveAll)
+    for (const comment of [
+      TOPIC_LOOKUP,
+      'getPostsByAnyBatch',
+      'getCanonicalRssFeedsByAnyBatch',
+      'getCommunitiesByReferenceBatch',
+      'getPublicUsersByAnyBatch',
+    ]) {
+      expect(cold.filter(query => query.text.includes(comment))).toHaveLength(1)
+    }
+    // A repeat resolves from the entity caches. Communities have no cache and users recheck that
+    // the account is active, so only those two still query.
+    const warm = await captureScopedTestQueries(resolveAll)
+    expect(warm.map(query => query.text.match(/\/\* (\w+) \*\//)?.[1]).toSorted()).toEqual([
+      'getActiveUserIdsForEntityCache',
+      'getCommunitiesByReferenceBatch',
+    ])
   })
 
   it('follows a merged topic UUID to its destination in one statement', async () => {
@@ -199,11 +177,11 @@ describe('entity reference resolvers', () => {
     const queries = await captureScopedTestQueries(async () => {
       expect(await canonicalEntityIds('user', [user.id])).toEqual([user.id])
     })
-    expect(queries.filter(query => query.text.includes('getUsersByReferenceBatch'))).toHaveLength(0)
+    expect(queries.filter(query => query.text.includes('getPublicUsersByAnyBatch'))).toHaveLength(0)
     const byName = await captureScopedTestQueries(async () => {
       expect(await canonicalEntityIds('user', [user.id, username])).toEqual([user.id, named.id])
     })
-    expect(byName.filter(query => query.text.includes('getUsersByReferenceBatch'))).toHaveLength(1)
+    expect(byName.filter(query => query.text.includes('getPublicUsersByAnyBatch'))).toHaveLength(1)
   })
 
   it('looks up each entity type once for a mixed request', async () => {

@@ -25,7 +25,6 @@
     "@modules/utils": "workspace:^",
     "@services/elections-votes": "workspace:^",
     "@services/entity-fetch": "workspace:^",
-    "@services/entity-references": "workspace:^",
     "@services/pagination": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/search-params": "workspace:^",

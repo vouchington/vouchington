@@ -14,10 +14,19 @@ export const CACHE_GROUPS = [
     prefixes: ['posts', 'anonymous_post_snapshots', 'post_metrics', 'post_elections'],
   },
   { name: 'communities', prefixes: ['communities'] },
-  { name: 'rss', prefixes: ['rss_feeds', 'rss_feed_items', 'rss_feed_item_elections'] },
+  {
+    name: 'rss',
+    prefixes: ['rss_feeds', 'canonical_rss_feeds', 'rss_feed_items', 'rss_feed_item_elections'],
+  },
   {
     name: 'urls',
-    prefixes: ['urls', 'url_hostnames', 'hostname_elections', 'email-domain-validation'],
+    prefixes: [
+      'urls',
+      'canonical_urls',
+      'url_hostnames',
+      'hostname_elections',
+      'email-domain-validation',
+    ],
   },
   {
     name: 'elections',
