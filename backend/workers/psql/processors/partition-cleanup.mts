@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto'
 import { cleanupPartitions } from '@data-stores/psql/migrate'
 import { enqueueCleanupPartitionsContinuation } from '@queues/psql/enqueues'
-import { dataRetentionConfig, getDataRetentionLimits } from '@services/data-retention/config'
+import {
+  dataRetentionConfig,
+  getDataRetentionLimits,
+  getMcpCallAuditRetentionDays,
+} from '@services/data-retention/config'
 import {
   getReviewDisputeHistoryRetentionMonths,
   reviewDisputeHistoryRetentionConfig,
@@ -33,6 +37,7 @@ export async function processMonthlyPartitionCleanup(
       limit: getPartitionCleanupLimit(),
       after: continuation?.after,
       reviewDisputeRetentionMonths: getReviewDisputeHistoryRetentionMonths(),
+      mcpCallAuditRetentionDays: getMcpCallAuditRetentionDays(),
     },
   )
   if (partitionResult.hasMore) {

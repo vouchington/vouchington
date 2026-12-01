@@ -1,3 +1,4 @@
+import { MCP_CALL_AUDIT_RETENTION } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
@@ -21,6 +22,7 @@ export const DEFAULT_DATA_RETENTION_CONFIG = {
   ai_usage_raw_retention_days: 180,
   ai_rerun_retention_days: 90,
   classifier_retention_days: 90,
+  mcp_call_audit_retention_days: MCP_CALL_AUDIT_RETENTION.default,
   post_moderation_retention_days: 90,
   community_moderator_scan_page_size: 50,
   community_purge_batch_size: 25,
@@ -47,17 +49,16 @@ export const DEFAULT_DATA_RETENTION_CONFIG = {
     COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.default,
   config_history_retained_revisions_per_key: 50,
   agent_prompt_history_retained_revisions_per_community: 200,
-}
+} satisfies Record<string, number>
 
-export type DataRetentionConfig = {
-  [K in keyof typeof DEFAULT_DATA_RETENTION_CONFIG]: number
-}
+export type DataRetentionConfig = Record<keyof typeof DEFAULT_DATA_RETENTION_CONFIG, number>
 
 export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   batch_size: 5_000,
   ai_usage_raw_retention_days: 3_650,
   ai_rerun_retention_days: 365,
   classifier_retention_days: 365,
+  mcp_call_audit_retention_days: MCP_CALL_AUDIT_RETENTION.maximum,
   post_moderation_retention_days: 365,
   community_moderator_scan_page_size: 250,
   community_purge_batch_size: 250,
@@ -86,39 +87,13 @@ export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   agent_prompt_history_retained_revisions_per_community: 2_000,
 }
 
+const DATA_RETENTION_FIELD_TYPES = Object.fromEntries(
+  Object.keys(DEFAULT_DATA_RETENTION_CONFIG).map(key => [key, 'number' as const]),
+) as Record<keyof DataRetentionConfig, 'number'>
+
 export const dataRetentionConfig = new DynamicConfig({
   key: DATA_RETENTION_CONFIG_KEY,
-  fieldTypes: {
-    ai_usage_raw_retention_days: 'number',
-    ai_rerun_retention_days: 'number',
-    batch_size: 'number',
-    classifier_retention_days: 'number',
-    post_moderation_retention_days: 'number',
-    max_batches_per_run: 'number',
-    community_moderator_scan_page_size: 'number',
-    community_purge_batch_size: 'number',
-    topic_import_attempt_batch_size: 'number',
-    partition_status_probe_limit: 'number',
-    identity_attempt_retention_months: 'number',
-    deletion_proof_retention_months: 'number',
-    released_hold_retention_months: 'number',
-    moderation_batch_size: 'number',
-    moderation_max_batches_per_run: 'number',
-    ses_bounce_retention_days: 'number',
-    ai_retention_page_size: 'number',
-    ai_retention_max_pages_per_run: 'number',
-    vote_integrity_detail_days: 'number',
-    copyright_form_screening_attempt_days: 'number',
-    copyright_action_attempt_days: 'number',
-    copyright_delivery_attempt_days: 'number',
-    copyright_guest_capability_days: 'number',
-    copyright_unlinked_email_intake_days: 'number',
-    copyright_email_thread_reply_days: 'number',
-    copyright_ai_run_days: 'number',
-    copyright_trusted_flagger_change_retention_days: 'number',
-    config_history_retained_revisions_per_key: 'number',
-    agent_prompt_history_retained_revisions_per_community: 'number',
-  },
+  fieldTypes: DATA_RETENTION_FIELD_TYPES,
   defaultFields: DEFAULT_DATA_RETENTION_CONFIG,
 })
 
@@ -157,6 +132,14 @@ export function getPartitionStatusProbeLimit(): number {
 
 export function getClassifierRetentionDays(): number {
   return Math.max(90, readDataRetentionField('classifier_retention_days'))
+}
+
+export function getMcpCallAuditRetentionDays(): number {
+  const { minimum, maximum } = MCP_CALL_AUDIT_RETENTION
+  return Math.min(
+    maximum,
+    Math.max(minimum, readDataRetentionField('mcp_call_audit_retention_days')),
+  )
 }
 
 export function getPostModerationRetentionDays(): number {

@@ -2,8 +2,10 @@ import onError from '@modules/on-error'
 import { createMonthlyPartitions as createPlatformMonthlyPartitions } from '@vouchington/postgres/partitions'
 import { ALL_MONTHLY_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
 import {
+  MCP_CALL_AUDIT,
   PARTITION_DROP_POLICIES,
   REVIEW_DISPUTE_HISTORY,
+  mcpCallAuditDropPolicy,
   reviewDisputeHistoryDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
 import { beginTransaction, write } from '../setup.mts'
@@ -58,6 +60,7 @@ export async function cleanupPartitions(
     after?: PartitionCleanupCursor
     query?: QueryExecutor
     reviewDisputeRetentionMonths?: number
+    mcpCallAuditRetentionDays?: number
     /** A fold knows its completed month, so its continuation checks only that attached child. */
     target?: { table: string; monthStart: Date }
   },
@@ -69,6 +72,7 @@ export async function cleanupPartitions(
       options.feedbackBatchSize,
       beginTransaction,
       options.reviewDisputeRetentionMonths,
+      options.mcpCallAuditRetentionDays,
     )
   if (options.target) {
     const candidates = await listAttachedMonthlyDropCandidate(
@@ -158,12 +162,15 @@ export async function retireMonthlyPartitionCandidate(
   feedbackBatchSize: number,
   begin: typeof beginTransaction = beginTransaction,
   reviewDisputeRetentionMonths?: number,
+  mcpCallAuditRetentionDays?: number,
 ): Promise<PartitionDropOutcome> {
   const base = { table: candidate.table, partition: candidate.partition }
   const policy =
     candidate.table === REVIEW_DISPUTE_HISTORY
       ? reviewDisputeHistoryDropPolicy(reviewDisputeRetentionMonths)
-      : PARTITION_DROP_POLICIES[candidate.table]
+      : candidate.table === MCP_CALL_AUDIT
+        ? mcpCallAuditDropPolicy(mcpCallAuditRetentionDays)
+        : PARTITION_DROP_POLICIES[candidate.table]
   const preflightReason = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {

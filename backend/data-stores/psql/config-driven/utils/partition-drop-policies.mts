@@ -4,7 +4,6 @@ import {
   ALL_MONTHLY_PARTITION_TABLES,
   CLASSIFIER_RESULT_PARTITION_TABLES,
   COPYRIGHT_HISTORY_PARTITION_TABLES,
-  DEFERRED_LEDGER_PARTITION_TABLES,
   POST_PARTITION_TABLES,
   USER_DATA_REQUEST_PARTITION_TABLES,
   USER_KEY_PARTITION_TABLES,
@@ -41,6 +40,8 @@ type PolicyEntry = [string, PartitionDropPolicy]
 
 export const REVIEW_DISPUTE_HISTORY = 'review_dispute_lifecycle_changes'
 export const REVIEW_DISPUTE_HISTORY_RETENTION = { minimum: 6, default: 36, maximum: 120 } as const
+export const MCP_CALL_AUDIT = 'mcp_call_audit_events'
+export const MCP_CALL_AUDIT_RETENTION = { minimum: 90, default: 334, maximum: 334 } as const
 
 const NULL_MINIMUM_POLICIES: PolicyEntry[] = [
   ...POST_PARTITION_TABLES,
@@ -48,7 +49,6 @@ const NULL_MINIMUM_POLICIES: PolicyEntry[] = [
   ...CLASSIFIER_RESULT_PARTITION_TABLES,
   ...USER_SESSION_PARTITION_TABLES,
   ...USER_KEY_PARTITION_TABLES,
-  ...DEFERRED_LEDGER_PARTITION_TABLES,
 ].map(table => [table, { minimumRetentionDays: null }])
 
 const MONTHLY_POLICIES: PolicyEntry[] = ALL_MONTHLY_PARTITION_TABLES.map(config => [
@@ -119,20 +119,13 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
   ...MONTHLY_POLICIES,
   ...COPYRIGHT_HISTORY_POLICIES,
   ...CLASSIFIER_RESULT_POLICIES,
-  [
-    'user_data_requests',
+  ...USER_DATA_REQUEST_PARTITION_TABLES.map((table): PolicyEntry => [
+    table,
     {
       minimumRetentionDays: 30,
       legalBasis: 'docs/requirements/users/ACCOUNT-DELETION-DATA-REQUEST.md',
     },
-  ],
-  [
-    'user_data_request_attempts',
-    {
-      minimumRetentionDays: 30,
-      legalBasis: 'docs/requirements/users/ACCOUNT-DELETION-DATA-REQUEST.md',
-    },
-  ],
+  ]),
   // Any row left after bounded folding, including protected replay usage, blocks DROP.
   [
     'ai_usage_records',
@@ -168,12 +161,11 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
       retirementReferenceTables: ['posts', 'users'],
     },
   ],
-  // Security call audits may be retired only after the privacy-policy window. The legal
-  // decision rationale lives with its copyright case and is not retained by this partition.
+  // Retires under the clamped privacy-policy window (<= 334 days); legal rationale lives separately.
   [
-    'mcp_call_audit_events',
+    MCP_CALL_AUDIT,
     {
-      minimumRetentionDays: 366,
+      minimumRetentionDays: null,
       legalBasis: 'articles/privacy-policy.md',
       legalHoldAccountColumn: 'actor_user_id',
     },
@@ -191,10 +183,23 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
   ],
 ])
 
+function isWithinRetentionBounds(
+  value: number | undefined,
+  { minimum, maximum }: { minimum: number; maximum: number },
+): value is number {
+  return value !== undefined && Number.isSafeInteger(value) && value >= minimum && value <= maximum
+}
+
 export function reviewDisputeHistoryDropPolicy(months: number | undefined): PartitionDropPolicy {
   const policy = PARTITION_DROP_POLICIES[REVIEW_DISPUTE_HISTORY]!
-  const { minimum, maximum } = REVIEW_DISPUTE_HISTORY_RETENTION
-  if (months === undefined || !Number.isSafeInteger(months) || months < minimum || months > maximum)
-    return policy
-  return { ...policy, minimumRetentionMonths: months }
+  return isWithinRetentionBounds(months, REVIEW_DISPUTE_HISTORY_RETENTION)
+    ? { ...policy, minimumRetentionMonths: months }
+    : policy
+}
+
+export function mcpCallAuditDropPolicy(days: number | undefined): PartitionDropPolicy {
+  const policy = PARTITION_DROP_POLICIES[MCP_CALL_AUDIT]!
+  return isWithinRetentionBounds(days, MCP_CALL_AUDIT_RETENTION)
+    ? { ...policy, minimumRetentionDays: days }
+    : policy
 }

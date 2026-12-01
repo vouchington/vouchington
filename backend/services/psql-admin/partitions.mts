@@ -8,6 +8,7 @@ import onError from '@modules/on-error'
 import {
   dataRetentionConfig,
   getClassifierRetentionDays,
+  getMcpCallAuditRetentionDays,
   getPartitionStatusProbeLimit,
 } from '@services/data-retention/config'
 import {
@@ -19,8 +20,10 @@ import {
   USER_DATA_REQUEST_PARTITION_TABLES,
 } from '@data-stores/psql/config-driven/utils/partition-config'
 import {
+  MCP_CALL_AUDIT,
   PARTITION_DROP_POLICIES,
   REVIEW_DISPUTE_HISTORY,
+  mcpCallAuditDropPolicy,
   reviewDisputeHistoryDropPolicy,
 } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
 import { classifierRangeFromChild } from '@data-stores/psql/migration-runner/classifier-partition-range'
@@ -69,6 +72,7 @@ async function resolveDropRefusals(rows: readonly PartitionStatusRow[], referenc
   policies[REVIEW_DISPUTE_HISTORY] = reviewDisputeHistoryDropPolicy(
     getReviewDisputeHistoryRetentionMonths(),
   )
+  policies[MCP_CALL_AUDIT] = mcpCallAuditDropPolicy(getMcpCallAuditRetentionDays())
   for (const table of CLASSIFIER_RESULT_PARTITION_TABLES) {
     policies[table] = { minimumRetentionDays: getClassifierRetentionDays() }
   }
