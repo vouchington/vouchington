@@ -31,6 +31,7 @@
 {"id":"copy.copyright.targetLookup.noImages","value":"Encontramos esa página, pero no tiene imágenes alojadas para seleccionar. Comprueba que pegaste el enlace correcto."},
 {"id":"copy.copyright.targetLookup.notFound","value":"No encontramos una página de Voucha en esa URL. Revisa el enlace e inténtalo de nuevo."},
 {"id":"copy.copyright.targetLookup.unavailable","value":"No pudimos consultar esa página en este momento. Inténtalo de nuevo en un momento."},
+{"id":"copy.copyright.targetLookup.wrongSurface","value":"Esa página tiene imágenes, pero aquí no se puede seleccionar ninguna. Pega el enlace de una publicación de Voucha."},
 {"id":"copy.email.api-key-expiry.action","value":"Renuévala y actualiza tus aplicaciones para mantenerlas conectadas."},
 {"id":"copy.email.api-key-expiry.body","value":"Tu clave de API «{label}» caduca el {date}."},
 {"id":"copy.email.api-key-expiry.button","value":"Gestionar claves de API"},

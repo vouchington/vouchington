@@ -31,6 +31,7 @@
 {"descriptor":null,"id":"copy.copyright.targetLookup.noImages"},
 {"descriptor":null,"id":"copy.copyright.targetLookup.notFound"},
 {"descriptor":null,"id":"copy.copyright.targetLookup.unavailable"},
+{"descriptor":null,"id":"copy.copyright.targetLookup.wrongSurface"},
 {"descriptor":null,"id":"copy.email.api-key-expiry.action"},
 {"descriptor":null,"id":"copy.email.api-key-expiry.body"},
 {"descriptor":null,"id":"copy.email.api-key-expiry.button"},

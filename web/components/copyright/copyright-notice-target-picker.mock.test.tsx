@@ -84,6 +84,29 @@ describe('CopyrightNoticeTargetPicker', () => {
     expect(firstChange).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['a page with no images', [], 'copyright-target-no-images'],
+    [
+      'a page whose images are all filtered out',
+      [{ ...makeTarget('profile'), surface: 'user-profile-image' as const }],
+      'copyright-target-wrong-surface',
+    ],
+  ])('explains an empty selection for %s', async (_name, resolved, testId) => {
+    mockResolveTargets.mockResolvedValue(resolved as CopyrightNoticeResolvedTarget[])
+    render(
+      <CopyrightNoticeTargetPicker
+        targets={[]}
+        onChange={vi.fn<(targets: CopyrightNoticeResolvedTarget[]) => void>()}
+        postImagesOnly
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('Hosted use URL'), {
+      target: { value: 'https://voucha.ai/discussion/example' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
+    expect(await screen.findByTestId(testId)).toBeInTheDocument()
+  })
+
   it('clears resolved images when lookup fails', async () => {
     mockResolveTargets.mockRejectedValue(new CopyrightTargetLookupError('not-found', 'not found'))
     const onChange = vi.fn<(targets: CopyrightNoticeResolvedTarget[]) => void>()

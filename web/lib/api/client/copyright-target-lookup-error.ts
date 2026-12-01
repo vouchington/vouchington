@@ -4,7 +4,12 @@ import { ApiError } from '@vouchington/api-client'
  * Why a hosted-material lookup found nothing to select. `unavailable` is a lookup that failed for a
  * reason the claimant cannot fix (an outage or an unexpected error), not a bad link.
  */
-export type CopyrightTargetLookupReason = 'invalid-url' | 'not-found' | 'no-images' | 'unavailable'
+export type CopyrightTargetLookupReason =
+  | 'invalid-url'
+  | 'not-found'
+  | 'no-images'
+  | 'wrong-surface'
+  | 'unavailable'
 
 /** A lookup that failed in a way the claimant can fix; the message is safe to show as is. */
 export class CopyrightTargetLookupError extends Error {

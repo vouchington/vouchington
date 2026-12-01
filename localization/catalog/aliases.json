@@ -4771,6 +4771,7 @@
 {"alias":"copyright.targetLookup.noImages","consumer":"web","copyId":"copy.copyright.targetLookup.noImages"},
 {"alias":"copyright.targetLookup.notFound","consumer":"web","copyId":"copy.copyright.targetLookup.notFound"},
 {"alias":"copyright.targetLookup.unavailable","consumer":"web","copyId":"copy.copyright.targetLookup.unavailable"},
+{"alias":"copyright.targetLookup.wrongSurface","consumer":"web","copyId":"copy.copyright.targetLookup.wrongSurface"},
 {"alias":"extracted.accountStatus.page.accountStatus_dafb01ab","consumer":"web","copyId":"copy.extracted.accountStatus.page.accountStatus_dafb01ab"},
 {"alias":"extracted.accountStatus.page.theCurrentStatusOfYourAccount_5e6f7a8b","consumer":"web","copyId":"copy.extracted.accountStatus.page.theCurrentStatusOfYourAccount_5e6f7a8b"},
 {"alias":"extracted.accountStatus.page.thereAreNoActiveRestrictionsOn_f182965b","consumer":"web","copyId":"copy.extracted.accountStatus.page.thereAreNoActiveRestrictionsOn_f182965b"},

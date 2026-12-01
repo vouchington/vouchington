@@ -64,7 +64,8 @@ export function CopyrightNoticeTargetPicker({
         item => !surface || item.surface === surface,
       )
       setResolvedTargets(choices)
-      setLookupFailure(choices.length === 0 ? 'no-images' : null)
+      const emptyReason = resolved.length === 0 ? 'no-images' : 'wrong-surface'
+      setLookupFailure(choices.length === 0 ? emptyReason : null)
       onChange([])
     } catch (err) {
       if (request !== resolutionRequest.current) return
