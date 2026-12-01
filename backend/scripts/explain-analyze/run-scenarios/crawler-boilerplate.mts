@@ -34,13 +34,15 @@ export async function runCrawlerBoilerplateScenario(): Promise<void> {
        FROM generate_series(0, 1999) AS n ON CONFLICT DO NOTHING`,
       [crawlPrefix, URL_LOWER.slice(0, 24)],
     )
-    rejectedId = (
-      await write<{ id: string }>(
-        `/* seedExplainBoilerplateRejectedHead */ INSERT INTO crawls(url_id,response_status_code,markdown,completed_at)
-       VALUES($1,304,'',CURRENT_TIMESTAMP) RETURNING id`,
-        [`${URL_LOWER.slice(0, 24)}000000000001`],
-      )
-    ).rows[0]!.id
+    // An id in the seeded crawl partition keeps this row out of the partition for the run's own
+    // month, which is nearly empty for the first day after a month rolls over; a database-stamped
+    // uuidv7() id there made the planner seq scan that one-row partition.
+    rejectedId = `${crawlPrefix}000000002001`
+    await write(
+      `/* seedExplainBoilerplateRejectedHead */ INSERT INTO crawls(id,url_id,response_status_code,markdown,completed_at)
+       VALUES($1::uuid,$2::uuid,304,'',CURRENT_TIMESTAMP)`,
+      [rejectedId, `${URL_LOWER.slice(0, 24)}000000000001`],
+    )
     await write(`/* seedExplainBoilerplate:analyze */ ANALYZE urls`)
     await write(`/* seedExplainBoilerplate:analyze */ ANALYZE crawls`)
     registerScenarioContract('crawler-boilerplate-candidates', {
