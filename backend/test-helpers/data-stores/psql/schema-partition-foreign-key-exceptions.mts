@@ -1,14 +1,8 @@
 // AI-usage folding deletes raw records and cascades their response keys before retirement.
 // Clearance retirement clears feedback pointers through clearBoundedFeedbackReferences.
-// Crawl retirement deletes chunk batch entities and nulls crawl pointers in
-// beforeRetireMonthlyPartition before it detaches the child.
 export const registeredPartitionForeignKeys = [
   'ai_usage_provider_response_keys.ai_usage_provider_response_keys_ai_usage_record_id_fkey -> ai_usage_records',
-  'bedrock_embedding_batch_entities.fk_bedrock_embedding_batch_entities__crawl_chunk -> crawl_chunks',
-  'bedrock_embedding_batches.bedrock_embedding_batches_crawl_id_fkey -> crawls',
   'moderation_training_feedbacks.moderation_training_feedbacks_post_clearance_change_id_fkey -> post_clearance_changes',
-  'user_referral_program_links.user_referral_program_links_last_crawl_id_fkey -> crawls',
-  'user_rss_feed_import_row_discoveries.user_rss_feed_import_row_discoveries_crawl_id_fkey -> crawls',
 ]
 
 // A key kept without registration, with the reason it cannot block a supported retirement path.
@@ -20,6 +14,14 @@ export const retainedPartitionForeignKeys: Readonly<Record<string, string>> = {
     'retireUserDataRequestRange refuses a range holding any unfinished request, under ACCESS ' +
     'EXCLUSIVE parent locks, so no claim can reference a retiring child. That path locks its ' +
     'own parents and does not read retirementReferenceTables.',
+  'bedrock_embedding_batch_entities.fk_bedrock_embedding_batch_entities__crawl_chunk -> crawl_chunks':
+    'beforeRetireMonthlyPartition clears it (the retireMonthlyPartition:deleteChunkBatchEntities delete) before the detach. It is deliberately not registered in retirementReferenceTables: registration table-locks the referencing table, which the lock-scope rule forbids (see #7029).',
+  'bedrock_embedding_batches.bedrock_embedding_batches_crawl_id_fkey -> crawls':
+    'beforeRetireMonthlyPartition clears it (the clearBatchCrawls update) before the detach. It is deliberately not registered in retirementReferenceTables: registration table-locks the referencing table, which the lock-scope rule forbids (see #7029).',
+  'user_referral_program_links.user_referral_program_links_last_crawl_id_fkey -> crawls':
+    'beforeRetireMonthlyPartition clears it (the clearReferralCrawls update) before the detach. It is deliberately not registered in retirementReferenceTables: registration table-locks the referencing table, which the lock-scope rule forbids (see #7029).',
+  'user_rss_feed_import_row_discoveries.user_rss_feed_import_row_discoveries_crawl_id_fkey -> crawls':
+    'beforeRetireMonthlyPartition clears it (the clearImportDiscoveryCrawls update) before the detach. It is deliberately not registered in retirementReferenceTables: registration table-locks the referencing table, which the lock-scope rule forbids (see #7029).',
 }
 
 // Remove entries when the live FK is removed or its source is registered for retirement.
