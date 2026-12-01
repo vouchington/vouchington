@@ -7,7 +7,8 @@ CREATE TYPE history_retention_cleanup_names AS ENUM (
   'fediverse_instance_integration_changes',
   'community_agent_prompt_revisions',
   'followed_user_import_requests',
-  'pending_user_import_requests'
+  'pending_user_import_requests',
+  'copyright_trusted_flagger_changes'
 );
 
 CREATE TABLE IF NOT EXISTS history_retention_cursors (

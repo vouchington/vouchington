@@ -7,6 +7,7 @@ export const HISTORY_KINDS = [
   'community_agent_prompt_revisions',
   'followed_user_import_requests',
   'pending_user_import_requests',
+  'copyright_trusted_flagger_changes',
 ] as const
 
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
@@ -95,6 +96,18 @@ export async function listRawCandidates(
          WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
            AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
            AND id < $2::uuid AND followed_at IS NULL
+         ORDER BY id LIMIT $4`,
+        params,
+      )
+      return rows
+    }
+    case 'copyright_trusted_flagger_changes': {
+      const { rows } = await query<Candidate>(
+        `/* listRawTrustedFlaggerHistoryCandidates */
+         SELECT id FROM copyright_trusted_flagger_changes
+         WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND id < $2::uuid
          ORDER BY id LIMIT $4`,
         params,
       )

@@ -39,10 +39,18 @@ CREATE TABLE copyright_trusted_flagger_changes (
   reason text NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 4000),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   CONSTRAINT uq_copyright_trusted_flagger_changes__flagger_id UNIQUE (copyright_trusted_flagger_id, id),
-  CONSTRAINT fk_copyright_trusted_flagger_changes__previous FOREIGN KEY (copyright_trusted_flagger_id, previous_copyright_trusted_flagger_change_id)
-    REFERENCES copyright_trusted_flagger_changes (copyright_trusted_flagger_id, id) ON DELETE RESTRICT,
   CONSTRAINT chk_copyright_trusted_flagger_changes__previous CHECK (previous_copyright_trusted_flagger_change_id <> id)
 );
+
+-- PostgreSQL 15+ column-list ON DELETE SET NULL keeps copyright_trusted_flagger_id NOT NULL.
+-- Added in a DO block because no-mistakes's SQL parser does not yet parse ON DELETE SET NULL (col).
+DO $$ BEGIN
+  ALTER TABLE copyright_trusted_flagger_changes
+    ADD CONSTRAINT fk_copyright_trusted_flagger_changes__previous
+    FOREIGN KEY (copyright_trusted_flagger_id, previous_copyright_trusted_flagger_change_id)
+    REFERENCES copyright_trusted_flagger_changes (copyright_trusted_flagger_id, id)
+    ON DELETE SET NULL (previous_copyright_trusted_flagger_change_id);
+END $$;
 
 CREATE UNIQUE INDEX idx_copyright_trusted_flagger_changes__first
   ON copyright_trusted_flagger_changes (copyright_trusted_flagger_id) WHERE previous_copyright_trusted_flagger_change_id IS NULL;
@@ -54,7 +62,7 @@ CREATE INDEX idx_copyright_trusted_flagger_changes__changed_by_id
   ON copyright_trusted_flagger_changes (changed_by_id);
 CREATE TRIGGER trigger_copyright_trusted_flagger_changes_immutable
   BEFORE UPDATE OR DELETE ON copyright_trusted_flagger_changes
-  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation('previous_copyright_trusted_flagger_change_id');
 
 CREATE TABLE copyright_trusted_flagger_matches (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -82,10 +90,10 @@ COMMENT ON COLUMN copyright_trusted_flaggers.created_by_id IS 'Retained identity
 COMMENT ON COLUMN copyright_trusted_flaggers.created_at IS 'Creation time derived from the UUIDv7 identifier.';
 COMMENT ON COLUMN copyright_trusted_flaggers.updated_at IS 'Last database update, including removal of a deleted account link.';
 
-COMMENT ON TABLE copyright_trusted_flagger_changes IS 'Append-only status transitions; the latest change determines whether a designation is active, suspended or revoked.';
+COMMENT ON TABLE copyright_trusted_flagger_changes IS E'Append-only status transitions; the latest change determines whether a designation is active, suspended or revoked.\nRetention window: 1095 days after supersession (DynamicConfig copyright_trusted_flagger_change_retention_days, hard minimum 366 days); the latest change per designation and chains of legally held accounts remain.\nRetention owner: data-retention (cleanupHistories).\nLegal basis: DSA Regulation (EU) 2022/2065 Art. 22 (trusted-flagger status and suspension) and Art. 15 and Art. 24 (annual transparency reporting, requiring at least one year of history).';
 COMMENT ON COLUMN copyright_trusted_flagger_changes.id IS 'UUIDv7 status-change identifier.';
 COMMENT ON COLUMN copyright_trusted_flagger_changes.copyright_trusted_flagger_id IS 'Designation whose status changed.';
-COMMENT ON COLUMN copyright_trusted_flagger_changes.previous_copyright_trusted_flagger_change_id IS 'Previous immutable transition for this designation; null only for the first change. Each transition has at most one successor.';
+COMMENT ON COLUMN copyright_trusted_flagger_changes.previous_copyright_trusted_flagger_change_id IS 'Previous immutable transition for this designation; null only for the oldest surviving change. Each transition has at most one successor.';
 COMMENT ON COLUMN copyright_trusted_flagger_changes.change_type IS 'Suspension, reinstatement or final revocation.';
 COMMENT ON COLUMN copyright_trusted_flagger_changes.changed_by_id IS 'Retained identity of the administrator who recorded the transition.';
 COMMENT ON COLUMN copyright_trusted_flagger_changes.reason IS 'Staff reason for the recorded status transition.';

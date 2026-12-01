@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
+  COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS,
   DATA_RETENTION_MAX_VALUES,
   DEFAULT_DATA_RETENTION_CONFIG,
   dataRetentionConfig,
   getAIRetentionPageLimits,
   getAiUsageRawRetentionDays,
   getClassifierRetentionDays,
+  getCopyrightTrustedFlaggerChangeRetentionDays,
   getDataRetentionLimits,
   getPartitionStatusProbeLimit,
   getSesBounceRetentionDays,
@@ -35,6 +37,33 @@ describe('getDataRetentionLimits', () => {
   it('never shortens raw AI usage retention below the approved window', () => {
     overrideDynamicConfigFieldsForTest(dataRetentionConfig, { ai_usage_raw_retention_days: 1 })
     expect(getAiUsageRawRetentionDays()).toBe(180)
+  })
+
+  it('bounds trusted-flagger change retention to the 366-day floor and configured maximum', () => {
+    expect(getCopyrightTrustedFlaggerChangeRetentionDays()).toBe(
+      COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.default,
+    )
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      copyright_trusted_flagger_change_retention_days: 1,
+    })
+    expect(getCopyrightTrustedFlaggerChangeRetentionDays()).toBe(
+      COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.minimum,
+    )
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      copyright_trusted_flagger_change_retention_days: 365,
+    })
+    expect(getCopyrightTrustedFlaggerChangeRetentionDays()).toBe(366)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      copyright_trusted_flagger_change_retention_days: 730,
+    })
+    expect(getCopyrightTrustedFlaggerChangeRetentionDays()).toBe(730)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      copyright_trusted_flagger_change_retention_days:
+        COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.maximum + 1,
+    })
+    expect(getCopyrightTrustedFlaggerChangeRetentionDays()).toBe(
+      COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.default,
+    )
   })
 
   it('returns the production defaults when no override is stored', () => {
@@ -81,6 +110,7 @@ describe('getDataRetentionLimits', () => {
       'ai_usage_raw_retention_days',
       'ai_rerun_retention_days',
       'classifier_retention_days',
+      'copyright_trusted_flagger_change_retention_days',
       'max_batches_per_run',
       'ses_bounce_retention_days',
       'ai_retention_page_size',

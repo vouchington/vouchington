@@ -94,7 +94,11 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
   ],
   [
     'history_retention_cursors',
-    'The finite eight-value cleanup-name primary key permits one durable cursor per history family.',
+    'The finite cleanup-name enum primary key permits one durable cursor per history family.',
+  ],
+  [
+    'copyright_trusted_flagger_changes',
+    'A persisted raw UUIDv7 cursor removes superseded status transitions past the configured retention window (default 1095 days, floor 366 days); each designation retains its latest transition and chains of legally held accounts.',
   ],
   ['user_sessions', 'Bounded cleanup deletes expired sessions after the audit retention window.'],
   [

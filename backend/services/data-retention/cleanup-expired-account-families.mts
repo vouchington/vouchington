@@ -70,6 +70,7 @@ export async function cleanupExpiredAccountFamilies(
         community_agent_prompt_revisions: { scanned: 0, changed: 0, hasMore: false },
         followed_user_import_requests: { scanned: 0, changed: 0, hasMore: false },
         pending_user_import_requests: { scanned: 0, changed: 0, hasMore: false },
+        copyright_trusted_flagger_changes: { scanned: 0, changed: 0, hasMore: false },
       }
   const oauthFriendEdges = active('oauthFriendEdges')
     ? await cleanupOAuthFriendEdgeWork(
