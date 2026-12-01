@@ -27167,7 +27167,7 @@
           "type": "integer"
         }
       },
-      "comment": "Append-only outcome ledger; the rows after the latest replay determine retry budget and dead-letter state.\nRetention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold, or an open legal preservation hold on a case party, blocks the purge.\nRetention owner: Copyright case purge (runCopyrightCasePurgePage)",
+      "comment": "Append-only outcome ledger; the rows after the latest replay determine retry budget for the current round, and dead_lettered_at on the submission marks dead-lettered rounds.\nRetention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold, or an open legal preservation hold on a case party, blocks the purge.\nRetention owner: Copyright case purge (runCopyrightCasePurgePage)",
       "foreignKeys": {
         "copyright_dsa_statement_submi_copyright_dsa_statement_subm_fkey": {
           "columns": ["copyright_dsa_statement_submission_id"],
@@ -27304,6 +27304,7 @@
     },
     "copyright_dsa_statement_submissions": {
       "checkConstraints": {
+        "ck_copyright_dsa_statement_submissions__dead_lettered_state": "CHECK (((dead_lettered_at IS NULL) OR ((submitted_at IS NULL) AND (failed_at IS NULL) AND (lease_token IS NULL))))",
         "copyright_dsa_statement_submissions_check": "CHECK ((((lease_token IS NULL) AND (leased_at IS NULL) AND (lease_expires_at IS NULL)) OR ((lease_token IS NOT NULL) AND (leased_at IS NOT NULL) AND (lease_expires_at IS NOT NULL) AND (lease_expires_at > leased_at))))",
         "copyright_dsa_statement_submissions_check1": "CHECK (((submitted_at IS NULL) = (transparency_database_uuid IS NULL)))",
         "copyright_dsa_statement_submissions_check2": "CHECK (((payload IS NULL) = (failed_at IS NOT NULL)))",
@@ -27321,7 +27322,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 6,
+          "ordinalPosition": 7,
           "type": "timestamp with time zone"
         },
         "copyright_restriction_id": {
@@ -27343,7 +27344,18 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12,
+          "ordinalPosition": 13,
+          "type": "timestamp with time zone"
+        },
+        "dead_lettered_at": {
+          "collation": null,
+          "comment": "Time the current attempt round dead-lettered after a permanent failure or exhausted retries; cleared when an administrator queues a replay.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6,
           "type": "timestamp with time zone"
         },
         "failed_at": {
@@ -27387,7 +27399,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9,
+          "ordinalPosition": 10,
           "type": "timestamp with time zone"
         },
         "lease_token": {
@@ -27398,7 +27410,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7,
+          "ordinalPosition": 8,
           "type": "uuid"
         },
         "leased_at": {
@@ -27409,7 +27421,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8,
+          "ordinalPosition": 9,
           "type": "timestamp with time zone"
         },
         "payload": {
@@ -27431,7 +27443,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10,
+          "ordinalPosition": 11,
           "type": "timestamp with time zone"
         },
         "transparency_database_uuid": {
@@ -27442,7 +27454,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "type": "uuid"
         },
         "updated_at": {
@@ -27453,7 +27465,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "type": "timestamp with time zone"
         }
       },
@@ -27541,7 +27553,7 @@
         "idx_copyright_dsa_statement_submissions__open": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_dsa_statement_submissions__open ON public.copyright_dsa_statement_submissions USING btree (id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL))",
+          "definition": "CREATE INDEX idx_copyright_dsa_statement_submissions__open ON public.copyright_dsa_statement_submissions USING btree (id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL) AND (dead_lettered_at IS NULL))",
           "includedColumns": [],
           "keys": [
             {
@@ -27552,7 +27564,7 @@
               "opclass": "uuid_ops"
             }
           ],
-          "predicate": "((submitted_at IS NULL) AND (failed_at IS NULL))",
+          "predicate": "((submitted_at IS NULL) AND (failed_at IS NULL) AND (dead_lettered_at IS NULL))",
           "primary": false,
           "ready": true,
           "unique": false,

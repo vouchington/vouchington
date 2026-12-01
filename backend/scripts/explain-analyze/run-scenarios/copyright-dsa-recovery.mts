@@ -29,17 +29,17 @@ export async function runCopyrightDsaRecoveryCapacityScenarios(): Promise<void> 
         seededRows: fixture.seededRows,
         expectations: [
           { kind: 'queryBinds', token: 'LIMIT' },
-          // Open work walks the partial id index and each candidate probes only its own attempts
-          // after its latest replay, so neither terminal rows nor the attempt ledger are scanned.
+          // Open work walks the partial id index, excluding terminal and dead-lettered rows so
+          // neither the dead-letter backlog nor the attempt ledger are read.
           {
             kind: 'maxProcessedRows',
             relation: 'copyright_dsa_statement_submissions',
-            max: after ? 2_006 : 601,
+            max: after ? 1_204 : 401,
           },
           {
             kind: 'maxProcessedRows',
             relation: 'copyright_dsa_statement_submission_attempts',
-            max: after ? 4_818 : 1_235,
+            max: 0,
           },
           { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
           {

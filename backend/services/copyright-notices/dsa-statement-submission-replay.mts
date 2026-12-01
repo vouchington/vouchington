@@ -3,14 +3,12 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { buildCopyrightDsaStatementPayload } from './dsa-statement-payload.mts'
 import { getDsaStatementBuildFailureCode } from './dsa-statement-submission-build-failure.mts'
-import {
-  appendDsaStatementSubmissionAttempt,
-  readDsaStatementSubmissionRound,
-} from './dsa-statement-submission-ledger.mts'
+import { appendDsaStatementSubmissionAttempt } from './dsa-statement-submission-ledger.mts'
 
 type ReplayableSubmission = {
   submitted_at: Date | null
   failed_at: Date | null
+  dead_lettered_at: Date | null
   copyright_restriction_id: string
 }
 
@@ -26,7 +24,7 @@ export async function replayDsaStatementSubmission(
   await using transaction = await beginTransaction()
   const { rows } = await transaction<ReplayableSubmission>(
     sql`/* replayDsaStatementSubmission:lockSubmission */
-    SELECT submitted_at, failed_at, copyright_restriction_id
+    SELECT submitted_at, failed_at, dead_lettered_at, copyright_restriction_id
     FROM copyright_dsa_statement_submissions
     -- lock-reason: prevents: resetting the same dead-lettered round twice or replacing a rebuilt payload
     -- writer: competing administrator replays
@@ -37,9 +35,8 @@ export async function replayDsaStatementSubmission(
   if (!item || item.submitted_at) return false
   if (item.failed_at) {
     if (!(await rebuildFailedPayload(submissionId, item, transaction))) return false
-  } else {
-    const round = await readDsaStatementSubmissionRound(submissionId, transaction)
-    if (!round.hasPermanentFailure && round.retryableFailures < 5) return false
+  } else if (!item.dead_lettered_at) {
+    return false
   }
   const appended = await appendDsaStatementSubmissionAttempt(
     {
@@ -54,7 +51,7 @@ export async function replayDsaStatementSubmission(
   if (!appended) throw new Error('Could not append DSA statement replay')
   await transaction(sql`/* replayDsaStatementSubmission:rearm */
     UPDATE copyright_dsa_statement_submissions
-    SET available_at = CURRENT_TIMESTAMP
+    SET available_at = CURRENT_TIMESTAMP, dead_lettered_at = NULL
     WHERE id = ${submissionId}
   `)
   await transaction.commit()

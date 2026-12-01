@@ -23,6 +23,7 @@ import {
 import { processDsaStatementSubmission } from './dsa-statement-submission.mts'
 import { replayDsaStatementSubmission } from './dsa-statement-submission-replay.mts'
 import { claimDsaStatementSubmission } from './dsa-statement-submission-claims.mts'
+import { searchRecoverableDsaStatementSubmissionIds } from './dsa-statement-submission-sweep.mts'
 
 const from = new Date('2020-01-01T00:00:00.000Z')
 
@@ -63,6 +64,10 @@ describe('durable DSA statement submission', () => {
       outcome: 'retryable_failure',
       error_code: 'lease_expired',
     })
+    expect((await readTestDsaSubmission(id)).dead_lettered_at).toBeInstanceOf(Date)
+    expect(
+      (await searchRecoverableDsaStatementSubmissionIds({ from, ids: [id], limit: 10 })).results,
+    ).toEqual([])
     expect(provider.requests).toBe(0)
   })
 
@@ -87,6 +92,10 @@ describe('durable DSA statement submission', () => {
         extra: { submissionId: id, statusCode: 422 },
       },
     )
+    expect((await readTestDsaSubmission(id)).dead_lettered_at).toBeInstanceOf(Date)
+    expect(
+      (await searchRecoverableDsaStatementSubmissionIds({ from, ids: [id], limit: 10 })).results,
+    ).toEqual([])
     expect((await processDsaStatementSubmission(id)).status).toBe('dead_lettered')
     expect(provider.requests).toBe(1)
     expect(await readTestDsaAttempts(id)).toMatchObject([
@@ -165,8 +174,10 @@ describe('durable DSA statement submission', () => {
       })
       const item = await readTestDsaSubmission(id)
       expect(item.lease_token).toBeNull()
+      expect(item.dead_lettered_at !== null).toBe(attempt === 5)
       availableAtTimes.push(item.available_at.getTime())
     }
+    expect((await readTestDsaSubmission(id)).dead_lettered_at).toBeInstanceOf(Date)
     expect(availableAtTimes[1]).toBeGreaterThan(availableAtTimes[0]!)
     expect(availableAtTimes[2]).toBeGreaterThan(availableAtTimes[1]!)
     expect(availableAtTimes[3]).toBeGreaterThan(availableAtTimes[2]!)
@@ -181,10 +192,17 @@ describe('durable DSA statement submission', () => {
     expect((await readTestDsaAttempts(id)).map(row => row.error_code)).toEqual(
       Array(5).fill('http_503'),
     )
+    expect(
+      (await searchRecoverableDsaStatementSubmissionIds({ from, ids: [id], limit: 10 })).results,
+    ).toEqual([])
     expect((await processDsaStatementSubmission(id)).status).toBe('dead_lettered')
     expect(provider.requests).toBe(5)
     const administrator = await createTestUser({ extraRoles: ['administrator'] })
     expect(await replayDsaStatementSubmission(administrator.id, id)).toBe(true)
+    expect((await readTestDsaSubmission(id)).dead_lettered_at).toBeNull()
+    expect(
+      (await searchRecoverableDsaStatementSubmissionIds({ from, ids: [id], limit: 10 })).results,
+    ).toEqual([id])
     expect(await replayDsaStatementSubmission(administrator.id, id)).toBe(false)
     expect((await readTestDsaAttempts(id)).at(-1)).toMatchObject({
       attempt_number: 6,
@@ -226,6 +244,7 @@ describe('durable DSA statement submission', () => {
       expect(result.kind).toBe(attempt === 5 ? 'lease_expired' : 'claimed')
     }
     expect((await claimDsaStatementSubmission(id, from)).kind).toBe('dead_lettered')
+    expect((await readTestDsaSubmission(id)).dead_lettered_at).toBeInstanceOf(Date)
     expect((await readTestDsaAttempts(id)).map(row => row.error_code)).toEqual(
       Array(5).fill('lease_expired'),
     )

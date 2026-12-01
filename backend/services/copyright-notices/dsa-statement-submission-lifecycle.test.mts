@@ -74,10 +74,13 @@ describe('DSA submission claim and replay ledger', () => {
     await seedTestDsaDeadLetter(id)
     const original = await readTestDsaAttempts(id)
     expect(await replayDsaStatementSubmission(administrator.id, id)).toBe(true)
+    expect((await readTestDsaSubmission(id)).dead_lettered_at).toBeNull()
     expect(await replayDsaStatementSubmission(administrator.id, id)).toBe(false)
     await seedTestDsaFailureRound(id, 7)
+    expect((await readTestDsaSubmission(id)).dead_lettered_at).toBeInstanceOf(Date)
     expect((await claimDsaStatementSubmission(id, from)).kind).toBe('dead_lettered')
     expect(await replayDsaStatementSubmission(administrator.id, id)).toBe(true)
+    expect((await readTestDsaSubmission(id)).dead_lettered_at).toBeNull()
     const attempts = await readTestDsaAttempts(id)
     expect(attempts.slice(0, 5)).toEqual(original)
     expect(attempts.map(row => row.outcome)).toEqual([

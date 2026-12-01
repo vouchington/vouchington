@@ -29157,7 +29157,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Append-only outcome ledger; the rows after the latest replay determine retry budget and dead-letter state.\nRetention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold, or an open legal preservation hold on a case party, blocks the purge.\nRetention owner: Copyright case purge (runCopyrightCasePurgePage)",
+      "comment": "Append-only outcome ledger; the rows after the latest replay determine retry budget for the current round, and dead_lettered_at on the submission marks dead-lettered rounds.\nRetention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold, or an open legal preservation hold on a case party, blocks the purge.\nRetention owner: Copyright case purge (runCopyrightCasePurgePage)",
       "foreignKeys": {
         "copyright_dsa_statement_submi_copyright_dsa_statement_subm_fkey": {
           "columns": ["copyright_dsa_statement_submission_id"],
@@ -29309,6 +29309,10 @@
     },
     "copyright_dsa_statement_submissions": {
       "checkConstraints": {
+        "ck_copyright_dsa_statement_submissions__dead_lettered_state": {
+          "definition": "CHECK (((dead_lettered_at IS NULL) OR ((submitted_at IS NULL) AND (failed_at IS NULL) AND (lease_token IS NULL))))",
+          "validated": true
+        },
         "copyright_dsa_statement_submissions_check": {
           "definition": "CHECK ((((lease_token IS NULL) AND (leased_at IS NULL) AND (lease_expires_at IS NULL)) OR ((lease_token IS NOT NULL) AND (leased_at IS NOT NULL) AND (lease_expires_at IS NOT NULL) AND (lease_expires_at > leased_at))))",
           "validated": true
@@ -29347,7 +29351,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 6
+          "ordinalPosition": 7
         },
         "copyright_restriction_id": {
           "comment": "The unique Art. 17(1) restriction decision represented by this public statement.",
@@ -29367,7 +29371,17 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12
+          "ordinalPosition": 13
+        },
+        "dead_lettered_at": {
+          "comment": "Time the current attempt round dead-lettered after a permanent failure or exhausted retries; cleared when an administrator queues a replay.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
         },
         "failed_at": {
           "comment": "Time the payload build failed terminally; the item is never claimed until an administrator replay rebuilds the payload and clears it.",
@@ -29407,7 +29421,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9
+          "ordinalPosition": 10
         },
         "lease_token": {
           "comment": "Random claim token fencing every write after the HTTP request.",
@@ -29417,7 +29431,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7
+          "ordinalPosition": 8
         },
         "leased_at": {
           "comment": "Time the current worker lease was taken.",
@@ -29427,7 +29441,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8
+          "ordinalPosition": 9
         },
         "payload": {
           "comment": "Validated, personal-data-free API JSON, frozen across retries and replay once built; null only while failed_at records a payload build failure.",
@@ -29447,7 +29461,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10
+          "ordinalPosition": 11
         },
         "transparency_database_uuid": {
           "comment": "Commission statement UUID returned on success or existing-PUID confirmation.",
@@ -29457,7 +29471,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11
+          "ordinalPosition": 12
         },
         "updated_at": {
           "comment": "Last durable claim or terminal-outcome update.",
@@ -29467,7 +29481,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 13
+          "ordinalPosition": 14
         }
       },
       "comment": "One durable public DSA Transparency Database statement per copyright restriction decision; the payload is frozen before retry.",
@@ -29565,7 +29579,7 @@
         "idx_copyright_dsa_statement_submissions__open": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_dsa_statement_submissions__open ON public.copyright_dsa_statement_submissions USING btree (id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL))",
+          "definition": "CREATE INDEX idx_copyright_dsa_statement_submissions__open ON public.copyright_dsa_statement_submissions USING btree (id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL) AND (dead_lettered_at IS NULL))",
           "immediate": true,
           "keys": [
             {
@@ -29579,7 +29593,7 @@
             }
           ],
           "live": true,
-          "predicate": "((submitted_at IS NULL) AND (failed_at IS NULL))",
+          "predicate": "((submitted_at IS NULL) AND (failed_at IS NULL) AND (dead_lettered_at IS NULL))",
           "primary": false,
           "ready": true,
           "unique": false,

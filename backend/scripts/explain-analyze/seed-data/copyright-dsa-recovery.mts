@@ -6,6 +6,7 @@ import sql from 'sql-template-strings'
 import { seedUuid, seedUuidAtTimestamp } from './common.mts'
 
 const historicalCount = 2_000
+const deadLetterBacklogCount = 2_000
 const waitingGroups = 500
 const eligibleStates = ['due', 'expired_lease', 'replayed'] as const
 const otherStates = [
@@ -32,6 +33,9 @@ export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
       ...(index < dueCount ? [eligibleStates[index % eligibleStates.length]!] : []),
       ...otherStates,
     ]).flat(),
+    ...Array.from({ length: deadLetterBacklogCount }, (_, index) =>
+      index % 2 === 0 ? 'permanent_failure' : 'exhausted',
+    ),
   ]
   const targets = states.map((_, index) => seedUuidAtTimestamp(timestamp, offset + 3 + index * 5))
   const restrictions = states.map((_, index) =>
@@ -101,7 +105,8 @@ export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
   const { rowCount } = await query(sql`/* seedExplainDsaRecoverySubmissions */
     INSERT INTO copyright_dsa_statement_submissions
       (id, copyright_restriction_id, payload, available_at, failed_at, failure_code,
-        lease_token, leased_at, lease_expires_at, submitted_at, transparency_database_uuid)
+        dead_lettered_at, lease_token, leased_at, lease_expires_at, submitted_at,
+        transparency_database_uuid)
     SELECT id, restriction_id,
       CASE WHEN state <> 'build_failed'
         THEN jsonb_set(${JSON.stringify(dsaTestPayload())}::jsonb, '{puid}', to_jsonb(restriction_id))
@@ -109,6 +114,7 @@ export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
       CASE WHEN state = 'future' THEN NOW() + INTERVAL '1 day' ELSE NOW() - INTERVAL '1 day' END,
       CASE WHEN state = 'build_failed' THEN NOW() - INTERVAL '1 day' END,
       CASE WHEN state = 'build_failed' THEN 'http_422' END,
+      CASE WHEN state IN ('permanent_failure', 'exhausted') THEN NOW() - INTERVAL '1 hour' END,
       CASE WHEN state IN ('leased', 'expired_lease') THEN gen_random_uuid() END,
       CASE WHEN state IN ('leased', 'expired_lease') THEN NOW() - INTERVAL '1 hour' END,
       CASE WHEN state = 'leased' THEN NOW() + INTERVAL '1 hour'
@@ -137,14 +143,22 @@ export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
     ) AS attempt(attempt_number)
   `)
   const attemptCount =
-    historicalCount / 2 +
-    waitingGroups * 6 +
+    states.filter(state => state === 'submitted' || state === 'permanent_failure').length +
+    states.filter(state => state === 'exhausted').length * 5 +
     states.filter(state => state === 'replayed').length * 2
   assert.equal(attempts.rowCount, attemptCount)
   await query(
     '/* analyzeExplainDsaRecovery */ ANALYZE copyright_restrictions, copyright_dsa_statement_submissions, copyright_dsa_statement_submission_attempts',
   )
   await query.commit()
+
+  const openCount = states.filter(
+    state =>
+      state !== 'submitted' &&
+      state !== 'build_failed' &&
+      state !== 'permanent_failure' &&
+      state !== 'exhausted',
+  ).length
 
   return {
     eligible: submissions.filter((_, index) =>
@@ -161,8 +175,9 @@ export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
       const retired = await write(sql`/* retireExplainDsaRecovery */
         UPDATE copyright_dsa_statement_submissions SET available_at = 'infinity'
         WHERE id = ANY(${submissions}::uuid[]) AND submitted_at IS NULL AND failed_at IS NULL
+          AND dead_lettered_at IS NULL
       `)
-      assert.equal(retired.rowCount, states.length - historicalCount)
+      assert.equal(retired.rowCount, openCount)
     },
   }
 }
