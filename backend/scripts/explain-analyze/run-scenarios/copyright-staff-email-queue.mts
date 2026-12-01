@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
-import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
+import { encodeCursor, encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import {
   copyrightEmailIntakeQueueParser,
   listCopyrightStaffEmailIntakePage,
 } from '@services/copyright-notices/copyright-email-intake-page'
 import { COPYRIGHT_STAFF_EMAIL_QUEUE_INSPECTED_ROW_MAX } from '@services/copyright-notices/config'
+import {
+  reconcileCopyrightStaffEmailQueueStates,
+  searchCopyrightStaffEmailQueueIntakeIds,
+} from '@services/copyright-notices/staff-email-queue-reconcile'
 import { copyrightStaffEmailIntakeQueueCursorScope } from '@services/copyright-notices/read-models-staff-email-intakes'
 import { getCapturedQueries } from '@voucha/test-helpers/explain-analyze'
 import { projectCopyrightStaffEmailQueueFixtures } from '@voucha/test-helpers/copyright-staff-email-queue-projection'
@@ -21,6 +25,8 @@ const PAGE_SIZE = 100
 const scenario = 'copyright-staff-email-queue-at-cap'
 const queryName = 'searchCopyrightStaffEmailIntakes'
 const intakeRelation = 'copyright_notice_email_intakes'
+const reconcileScenario = 'copyright-staff-email-queue-reconcile-page'
+const reconcileQueryName = 'searchCopyrightStaffEmailQueueIntakeIds'
 
 export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
   // Later delivery captures use the queue projection of the shared intake corpus.
@@ -34,6 +40,18 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
     await projectCopyrightStaffEmailQueueFixtures(intakeIds, transaction)
     await analyzeCopyrightStaffEmailQueue(transaction)
     const seededRows = intakeIds.length
+    registerScenarioContract(reconcileScenario, {
+      seededRows: {
+        copyright_notice_email_intake_queue_states: seededRows + PURGE_EVIDENCE_SEEDED_ROWS,
+        [intakeRelation]: seededRows + PURGE_EVIDENCE_SEEDED_ROWS,
+      },
+      expectations: [
+        { kind: 'queryBinds', token: 'LIMIT' },
+        { kind: 'maxProcessedRows', relation: intakeRelation, max: PAGE_SIZE + 1 },
+        { kind: 'usesIndexes', indexes: ['copyright_notice_email_intakes_pkey'], noSort: true },
+        { kind: 'noSeqScan', relation: intakeRelation },
+      ],
+    })
     registerScenarioContract(scenario, {
       seededRows: {
         copyright_notice_email_intake_queue_states: seededRows + PURGE_EVIDENCE_SEEDED_ROWS,
@@ -144,6 +162,24 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
         },
       },
     )
+    const walkedIds: string[] = []
+    await runAndCapture(
+      reconcileScenario,
+      async () => {
+        const page = await searchCopyrightStaffEmailQueueIntakeIds(
+          { after: encodeCursor({ id: firstEndId }), limit: PAGE_SIZE },
+          transaction,
+        )
+        assert.equal(page.results.length, PAGE_SIZE)
+        assert.equal(page.page_info.has_next_page, true)
+        walkedIds.push(...page.results)
+      },
+      undefined,
+      reconcileQueryName,
+      { transaction, exactCapturedNames: [reconcileQueryName] },
+    )
+    // The projection was derived from the same facts, so reconciling the page changes nothing.
+    assert.equal(await reconcileCopyrightStaffEmailQueueStates(walkedIds, transaction), 0)
   } finally {
     await analyzeCopyrightStaffEmailQueue(write)
   }

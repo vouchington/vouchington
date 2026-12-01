@@ -139,6 +139,7 @@ export const EXPLAIN_SCENARIO_MANIFEST = [
   'copyright-unlinked-email-recommendation-retention-at-cap',
   'topic-merge-alias-snapshot-tail-at-cap',
   'copyright-staff-email-queue-at-cap',
+  'copyright-staff-email-queue-reconcile-page',
   'copyright-dsa-recovery-first-page',
   'copyright-dsa-recovery-continuation',
   'copyright-receipt-review-retirement-first-page',

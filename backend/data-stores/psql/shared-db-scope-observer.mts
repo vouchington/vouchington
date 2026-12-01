@@ -8,6 +8,7 @@ const sharedDbScopeTables = {
   listCopyrightStaffQueue: 'copyright_notices',
   readCopyrightReviewTargetBreaches: 'copyright_notices',
   searchCopyrightStaffEmailIntakes: 'copyright_notice_email_intakes',
+  searchCopyrightStaffEmailQueueIntakeIds: 'copyright_notice_email_intakes',
   associateCopyrightEmailIntakePreflight: 'copyright_notice_email_intakes',
   associateCopyrightEmailIntakeLocked: 'copyright_notice_email_intakes',
   getPendingCopyrightAgentDispatches: 'copyright_notice_dispatch_sources',

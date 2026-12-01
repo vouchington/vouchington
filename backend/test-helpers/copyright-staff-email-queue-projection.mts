@@ -23,3 +23,25 @@ export async function projectCopyrightStaffEmailQueueFixtures(
       has_failed_information_reply = EXCLUDED.has_failed_information_reply
   `)
 }
+
+/** Removes projection rows, as when a release that never maintained them admitted the intakes. */
+export async function deleteCopyrightStaffEmailQueueRowsForTest(
+  intakeIds: string[],
+  query: QueryExecutor = write,
+): Promise<void> {
+  await query(sql`/* deleteCopyrightStaffEmailQueueRowsForTest */
+    DELETE FROM copyright_notice_email_intake_queue_states WHERE id = ANY(${intakeIds}::uuid[])
+  `)
+}
+
+/** The intake ids among `intakeIds` that currently have a projection row. */
+export async function readCopyrightStaffEmailQueueRowIdsForTest(
+  intakeIds: string[],
+  query: QueryExecutor = write,
+): Promise<string[]> {
+  const { rows } = await query<{ id: string }>(sql`/* readCopyrightStaffEmailQueueRowIdsForTest */
+    SELECT id FROM copyright_notice_email_intake_queue_states
+    WHERE id = ANY(${intakeIds}::uuid[]) ORDER BY id
+  `)
+  return rows.map(row => row.id)
+}

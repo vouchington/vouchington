@@ -12,7 +12,9 @@ import {
   liftSuspendedClaimantAutomaticRestrictions,
   recoverMissingDecisionAssessments,
   recoverRejectedCopyrightFormReviewEffect,
+  reconcileCopyrightStaffEmailQueueStates,
   recoverBlockedCopyrightHoldRestoration,
+  searchCopyrightStaffEmailQueueIntakeIds,
   searchBlockedCopyrightHoldRestorationIntentIds,
   searchDueStatutoryCopyrightRestorationDeadlineIds,
   searchPendingCopyrightEnforcementAssessmentIds,
@@ -89,6 +91,19 @@ const stageWalks: Record<CopyrightActionReconcileStage, StageWalk> = {
       settleCopyrightSweepByBulkEnqueue(enqueueBulkApplyCopyrightActions),
       options,
     ),
+  email_queue: (_evaluatedAt, ids, options) =>
+    walkCopyrightSweep(
+      page => searchCopyrightStaffEmailQueueIntakeIds({ ...page, ids }),
+      async pageIds => {
+        try {
+          await reconcileCopyrightStaffEmailQueueStates(pageIds)
+          return { errors: [], enqueued: 0 }
+        } catch (err) {
+          return { errors: [err], enqueued: 0 }
+        }
+      },
+      options,
+    ),
 }
 
 /**
@@ -126,4 +141,5 @@ export const copyrightActionReconcileProcessors = {
   blocked: createStageProcessor('blocked'),
   restorations: createStageProcessor('restorations'),
   actions: createStageProcessor('actions'),
+  email_queue: createStageProcessor('email_queue'),
 } as const satisfies Record<CopyrightActionReconcileStage, unknown>
