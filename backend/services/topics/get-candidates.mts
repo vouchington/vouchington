@@ -1,6 +1,27 @@
 import { isUUID, isSlug } from '@modules/utils'
 import createError from 'http-errors'
 
+/** Topic names are unique case-insensitively, so a lowercased name is the last identifier form. */
+const NAME_CANDIDATE_SQL = `
+      SELECT
+        COALESCE(t.merged_into_topic_id, t.id) AS id,
+        NULL::uuid AS source_topic_id,
+        NULL::text AS source_topic_slug,
+        NULL::text AS source_topic_type,
+        3 AS priority
+      FROM topics t
+      LEFT JOIN topics destination_topic ON destination_topic.id = t.merged_into_topic_id
+      WHERE LOWER(t.name) = $1
+        AND t.deleted_at IS NULL
+        AND (
+          t.merged_into_topic_id IS NULL
+          OR (
+            destination_topic.deleted_at IS NULL
+            AND destination_topic.merged_into_topic_id IS NULL
+          )
+        )
+`
+
 /** Candidate lookup shared with claim reads that must resolve topic and claim in one statement. */
 export function buildTopicByAnyCandidates(idOrSlug: string): {
   candidatesSql: string
@@ -85,46 +106,11 @@ export function buildTopicByAnyCandidates(idOrSlug: string): {
 
       UNION ALL
 
-      SELECT
-        COALESCE(t.merged_into_topic_id, t.id) AS id,
-        NULL::uuid AS source_topic_id,
-        NULL::text AS source_topic_slug,
-        NULL::text AS source_topic_type,
-        3 AS priority
-      FROM topics t
-      LEFT JOIN topics destination_topic ON destination_topic.id = t.merged_into_topic_id
-      WHERE LOWER(t.name) = $1
-        AND t.deleted_at IS NULL
-        AND (
-          t.merged_into_topic_id IS NULL
-          OR (
-            destination_topic.deleted_at IS NULL
-            AND destination_topic.merged_into_topic_id IS NULL
-          )
-        )
+      ${NAME_CANDIDATE_SQL}
     `
   } else if (normalizedInput) {
-    // Topic names are unique case-insensitively, so a lowercased name is the last identifier form.
     values[0] = normalizedInput
-    candidatesSql = `
-      SELECT
-        COALESCE(t.merged_into_topic_id, t.id) AS id,
-        NULL::uuid AS source_topic_id,
-        NULL::text AS source_topic_slug,
-        NULL::text AS source_topic_type,
-        3 AS priority
-      FROM topics t
-      LEFT JOIN topics destination_topic ON destination_topic.id = t.merged_into_topic_id
-      WHERE LOWER(t.name) = $1
-        AND t.deleted_at IS NULL
-        AND (
-          t.merged_into_topic_id IS NULL
-          OR (
-            destination_topic.deleted_at IS NULL
-            AND destination_topic.merged_into_topic_id IS NULL
-          )
-        )
-    `
+    candidatesSql = NAME_CANDIDATE_SQL
   } else {
     throw createError(422, `Invalid topic identifier: ${idOrSlug}`)
   }
