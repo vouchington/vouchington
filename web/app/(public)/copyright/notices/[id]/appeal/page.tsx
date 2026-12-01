@@ -1,9 +1,11 @@
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getCopyrightParticipantNoticeServer } from '@/lib/api/server/copyright-notices'
 import { CopyrightAppealForm } from '@/components/copyright/copyright-appeal-form'
 import { notFound } from 'next/navigation'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
+export const metadata = createNoIndexMetadata('Appeal copyright action')
 export default async function CopyrightAppealPage({ params }: { params: Promise<{ id: string }> }) {
   await requireCurrentUser()
   const { id } = await params

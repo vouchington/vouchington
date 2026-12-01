@@ -1,3 +1,4 @@
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { formatUtcDate } from '@ts-shared/utils/format'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
@@ -5,8 +6,10 @@ import { getCopyrightNotices } from '@/lib/api/server/copyright-notices'
 import { userHref } from '@/lib/links/entity-href'
 import Link from 'next/link'
 import { copyrightCaseLabel } from '@/components/copyright/copyright-case-label'
+import { EmptyState } from '@/components/shared/empty-state'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
+export const metadata = createNoIndexMetadata('Accepted copyright notices')
 export default async function CopyrightNoticesPage({
   searchParams,
 }: {
@@ -25,6 +28,13 @@ export default async function CopyrightNoticesPage({
         Case records show a claimant&apos;s current public profile. They exclude private legal
         identity, correspondence, evidence, and agent analysis.
       </p>
+      {notices.copyright_notices.length === 0 && (
+        <EmptyState
+          title='No accepted copyright notices'
+          description='Accepted notices appear here once the review is finished.'
+          icon='inbox'
+        />
+      )}
       <ul className='space-y-3'>
         {notices.copyright_notices.map(notice => (
           <li

@@ -102,6 +102,19 @@ describe('NewCopyrightNoticePage for a signed-out visitor', () => {
     expect(screen.getByTestId('copyright-designated-agent-hint')).not.toHaveTextContent(/e-?mail/i)
   })
 
+  it('explains what is missing while submit is disabled and does not claim the process is inactive', async () => {
+    render(await NewCopyrightNoticePage())
+
+    expect(screen.getByRole('button', { name: 'Submit notice' })).toBeDisabled()
+    expect(screen.getByTestId('copyright-notice-form-missing')).toHaveTextContent(
+      /hosted material.*good-faith belief.*authority/,
+    )
+    expect(screen.getByText('Enter a URL to find hosted material.')).toBeInTheDocument()
+    expect(screen.queryByText(/not active until/i)).not.toBeInTheDocument()
+
+    await fillAndSubmit()
+  })
+
   it('files a notice and explains how the case is tracked without sending the guest to a signed-in page', async () => {
     vi.mocked(createCopyrightNotice).mockResolvedValue({
       copyright_notice: { id: noticeId },

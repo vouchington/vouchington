@@ -1,6 +1,11 @@
+import { createPageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
+export const metadata = createPageMetadata({
+  title: 'Counter-notice and restoration',
+  path: '/copyright/counter-notice',
+})
 export default function CounterNoticePage() {
   return (
     <div className='max-w-3xl space-y-4'>

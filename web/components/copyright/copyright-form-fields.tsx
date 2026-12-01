@@ -12,9 +12,15 @@ export function DeclarationCheckbox({
     <div className='flex items-start gap-2'>
       <Checkbox
         id={id}
+        className='mt-0.5'
         {...checkbox}
       />
-      <Label htmlFor={id}>{children}</Label>
+      <Label
+        htmlFor={id}
+        className='leading-snug'
+      >
+        {children}
+      </Label>
     </div>
   )
 }

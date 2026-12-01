@@ -86,6 +86,13 @@ export function CopyrightNoticeForm() {
     })
   }
 
+  const missing = [
+    targets.length === 0 && 'find and select the hosted material',
+    !values.goodFaithBelief && 'confirm your good-faith belief',
+    !values.authorityDeclaration && 'confirm the accuracy and authority statement',
+    !turnstile.token && 'wait for the security check to finish',
+  ].filter((reason): reason is string => reason !== false)
+
   if (guestReceipt)
     return (
       <CopyrightGuestReceipt
@@ -98,16 +105,12 @@ export function CopyrightNoticeForm() {
   return (
     <form
       data-pw='copyright-notice-form'
-      className='space-y-4'
+      className='space-y-6'
       onSubmit={event => {
         event.preventDefault()
         submit()
       }}
     >
-      <p className='text-sm text-muted-foreground'>
-        This US copyright process is not active until the designated agent is registered and
-        published.
-      </p>
       <CopyrightFilerDisclosure currentUser={currentUser} />
       <LabeledInput
         id='copyright-name'
@@ -176,16 +179,18 @@ export function CopyrightNoticeForm() {
       <Button
         data-pw='copyright-notice-form-submit'
         type='submit'
-        disabled={
-          pending ||
-          targets.length === 0 ||
-          !turnstile.token ||
-          !values.goodFaithBelief ||
-          !values.authorityDeclaration
-        }
+        disabled={pending || missing.length > 0}
       >
         Submit notice
       </Button>
+      {missing.length > 0 && (
+        <p
+          data-pw='copyright-notice-form-missing'
+          className='text-sm text-muted-foreground'
+        >
+          To submit: {missing.join('; ')}.
+        </p>
+      )}
     </form>
   )
 }

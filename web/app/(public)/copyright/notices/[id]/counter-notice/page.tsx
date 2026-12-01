@@ -1,9 +1,11 @@
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getCopyrightParticipantNoticeServer } from '@/lib/api/server/copyright-notices'
 import { CopyrightCounterNoticeForm } from '@/components/copyright/copyright-response-forms'
 import { notFound } from 'next/navigation'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 export const dynamic = 'force-dynamic'
+export const metadata = createNoIndexMetadata('Counter-notice')
 export default async function CopyrightCounterNoticePage({
   params,
 }: {

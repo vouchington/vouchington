@@ -1,7 +1,12 @@
+import { createPageMetadata } from '@/lib/seo/metadata'
 import Link from 'next/link'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
+export const metadata = createPageMetadata({
+  title: 'Repeat-infringer policy',
+  path: '/copyright/repeat-infringer-policy',
+})
 export default function RepeatInfringerPolicyPage() {
   return (
     <div className='max-w-3xl space-y-4'>

@@ -1,3 +1,4 @@
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { notFound } from 'next/navigation'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { getCopyrightParticipantNoticeServer } from '@/lib/api/server/copyright-notices'
@@ -6,6 +7,7 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
+export const metadata = createNoIndexMetadata('Copyright decision complaint')
 
 export default async function CopyrightComplaintPage({
   params,

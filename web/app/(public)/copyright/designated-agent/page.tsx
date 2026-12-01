@@ -1,5 +1,12 @@
-export const dynamic = 'force-dynamic'
+import { createPageMetadata } from '@/lib/seo/metadata'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
+
+export const dynamic = 'force-dynamic'
+export const metadata = createPageMetadata({
+  title: 'Designated agent status',
+  path: '/copyright/designated-agent',
+})
+
 export default function DesignatedAgentPage() {
   return (
     <div className='max-w-3xl space-y-4'>

@@ -1,7 +1,9 @@
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { CopyrightGuestFilingForm } from '@/components/copyright/copyright-guest-filing-form'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
+export const metadata = createNoIndexMetadata('Copyright case filing')
 
 export default async function CopyrightGuestFilingPage({
   params,
