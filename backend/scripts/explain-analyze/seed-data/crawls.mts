@@ -12,12 +12,10 @@ export function seedCrawlMarkdown(id: string, urlIndex: number): string {
   return `Seed crawl ${id} content for url ${urlIndex}`
 }
 
-// Seeded crawls sit in the anchor day's month, but the anchor lags the run by up to a day, and
-// scenarios that call production writers (createCrawl) mint ids from the real clock. Early in a
-// month those land in a partition the seed never filled, where a one-row sequential scan wins and
-// the gate reports a crawls scan (run 46538134840). Fill the month after the anchor's too. It
-// depends only on the anchor, so the seed cache (keyed on the anchor date) stays correct. The rows
-// share the last seeded URL: spread over every URL they would become each URL's newest crawl.
+// The anchor lags the run by up to a day, so crawls that scenarios create from the real clock can
+// land in the month after the anchor's. Populate that partition so its plans match the others.
+// Derive it from the anchor, not the clock, because the seed cache is keyed on the anchor date.
+// One URL holds the rows so no other URL's newest crawl changes.
 const MONTH_AFTER_ANCHOR_URL_INDEX = HOSTNAME_COUNT - 1
 
 export function monthAfterAnchorStartMs(anchorMs: number): number {
