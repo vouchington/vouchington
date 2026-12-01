@@ -21,9 +21,14 @@ docker run --pull=never -d --name "$container" -p 127.0.0.1::5432 --tmpfs /var/l
     lib="$(dpkg -L libfaketime | grep "/libfaketime.so.1$" | head -n 1)"
     chown postgres:postgres /var/lib/postgresql
     exec gosu postgres env LD_PRELOAD="$lib" FAKETIME_DONT_FAKE_MONOTONIC=1 \
-      docker-entrypoint.sh postgres -c max_connections=300
+      docker-entrypoint.sh postgres -c max_connections=300 \
+        -c log_min_messages=error -c autovacuum_naptime=1s -c autovacuum_analyze_threshold=0 \
+        -c autovacuum_analyze_scale_factor=0 -c log_lock_waits=on -c log_min_error_statement=error \
+        -c log_line_prefix=%m_pid%p_app%a_xid%x_
   ' >/dev/null
 
+# The settings after max_connections mirror the regular backend-unit service: the lock-observation
+# test helpers need log_lock_waits, and the rest keep planner statistics fresh as tests grow tables.
 # The image installs faketime and initializes a cluster before it accepts TCP, so wait for a
 # local process to answer; the container cannot emit an event for it.
 # shellcheck disable=SC2016 # $0 is the container name handed to the inner shell.

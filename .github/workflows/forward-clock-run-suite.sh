@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Runs one suite shard with the process clock shifted OFFSET_DAYS ahead through libfaketime. The
-# database server and the migration run before the shift is exported, so only the tests see it.
+# database server runs its own shifted clock, and the migration runs under the same shift.
 # There is no --bail: the run exists to list every test that breaks, not the first three.
 : "${JOB:?}"
 : "${OFFSET_DAYS:?}"
@@ -13,8 +13,16 @@ sudo apt-get install -y -qq --no-install-recommends libfaketime
 faketime_lib="$(dpkg -L libfaketime | grep '/libfaketime.so.1$' | head -n 1)"
 test -n "$faketime_lib"
 
+export LD_PRELOAD="$faketime_lib"
+export FAKETIME="+${OFFSET_DAYS}d"
+export FAKETIME_DONT_FAKE_MONOTONIC=1
+
+# The migration runs under the shifted clock too: monthly partitions cover the months around the
+# migration time, so a database migrated at the real date has none for the shifted one.
 if [ "$JOB" != test-backend-modules ]; then
   (cd backend && node data-stores/psql/migrate.mts)
+  # The regular run restores a dump and analyzes it; a freshly migrated schema has no statistics.
+  docker exec voucha-forward-clock-postgres psql -U postgres --no-psqlrc --set=ON_ERROR_STOP=1 --command=ANALYZE
 fi
 
 read -r -a project_args <<<"$(node ci/forward-clock.mts project-args "$JOB")"
@@ -29,9 +37,8 @@ if [ "$JOB" = test-backend-unit ]; then
   unset VITEST_MAX_WORKERS
 fi
 
-# Date.now() in the test process reads the shifted CLOCK_REALTIME; the monotonic clock stays real
-# so timers and timeouts keep their real duration.
-export LD_PRELOAD="$faketime_lib"
-export FAKETIME="+${OFFSET_DAYS}d"
-export FAKETIME_DONT_FAKE_MONOTONIC=1
+# Date.now() reads the shifted CLOCK_REALTIME; the monotonic clock stays real so timers and
+# timeouts keep their real duration. The preload is exported above, before the migration.
+# Names the cause in the log when the native language-detection addon does not load.
+(cd backend && node -e "import('lingua-rs').catch(error => console.error('lingua-rs failed to load:', error))")
 pnpm exec ./ci/with-node-test-options vitest run "${project_args[@]}" "${shard_args[@]+"${shard_args[@]}"}"

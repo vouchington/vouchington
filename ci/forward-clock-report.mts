@@ -83,7 +83,15 @@ async function gh(args: string[]): Promise<string> {
 async function openTrackingIssue(repository: string): Promise<number | undefined> {
   const out = await gh([
     'api',
-    `repos/${repository}/issues?state=open&labels=${TRACKING_LABEL}&per_page=100`,
+    `repos/${repository}/issues`,
+    '--method',
+    'GET',
+    '-f',
+    'state=open',
+    '-f',
+    `labels=${TRACKING_LABEL}`,
+    '-f',
+    'per_page=100',
     '--paginate',
     '--jq',
     `.[] | select(.pull_request == null and .title == "${TRACKING_ISSUE_TITLE}") | .number`,
