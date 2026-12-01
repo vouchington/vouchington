@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { read } from '@data-stores/psql'
-import { insertTestPost, createTestUser, insertTestModerationReport } from '@voucha/test-helpers'
+import {
+  insertTestPost,
+  createTestUser,
+  insertTestModerationReport,
+  listTestModeratorActionsForReport,
+} from '@voucha/test-helpers'
 import { addUserRole } from '@services/users/roles-permissions'
 
 import type { PrivateUser } from '@services/users/types'
@@ -75,11 +79,7 @@ describe('POST /api/v1/posts/:idOrSlug/clearances', () => {
       .send({ status: 'approved', reason_code: 'staff_approved', report_id: reportId })
       .expect(200)
 
-    const { rows } = await read<{ action_type: string; actor_user_id: string }>(
-      `/* clearanceReportLogTest */ SELECT action_type, actor_user_id FROM moderator_actions
-       WHERE post_id = $1 AND report_id = $2 ORDER BY id`,
-      [reportedPostId, reportId],
-    )
+    const rows = await listTestModeratorActionsForReport(reportedPostId, reportId)
     expect(rows).toEqual([
       { action_type: 'reject', actor_user_id: siteModerator.id },
       { action_type: 'approve', actor_user_id: siteModerator.id },

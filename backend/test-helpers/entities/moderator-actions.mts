@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import { v7 as uuidv7 } from 'uuid'
 import sql from 'sql-template-strings'
 
@@ -87,4 +87,19 @@ export async function updateTestModeratorActionType(
     SET action_type = ${actionType}
     WHERE id = ${actionId}::uuid
   `)
+}
+
+/** Moderation log rows recorded against one post and report, oldest first. */
+export async function listTestModeratorActionsForReport(
+  postId: string,
+  reportId: string,
+): Promise<{ action_type: string; actor_user_id: string }[]> {
+  const { rows } = await read<{ action_type: string; actor_user_id: string }>(
+    sql`/* listTestModeratorActionsForReport */
+    SELECT action_type, actor_user_id FROM moderator_actions
+    WHERE post_id = ${postId} AND report_id = ${reportId}
+    ORDER BY id
+  `,
+  )
+  return rows
 }
