@@ -85,7 +85,7 @@ test.describe('News Hashtag Search', () => {
     await page.getByRole('button', { name: 'Search', exact: true }).click()
     await expect(page).toHaveURL(url => url.searchParams.get('q') === `#${contentTopicSlug}`)
 
-    const clearButton = page.getByRole('button', { name: 'Clear search' })
+    const clearButton = page.getByTestId('search-input-clear')
     await expect(clearButton).toBeVisible()
     await clearButton.click()
 
