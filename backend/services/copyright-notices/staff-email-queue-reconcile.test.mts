@@ -1,36 +1,20 @@
-import { write } from '@data-stores/psql'
+import {
+  deleteCopyrightStaffEmailQueueRowsForTest,
+  readCopyrightStaffEmailQueueRowsForTest as readQueueRows,
+  staleCopyrightStaffEmailQueueRowForTest,
+} from '@voucha/test-helpers/copyright-staff-email-queue-projection'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import { readTestOwnedCopyrightSweepIds } from '@voucha/test-helpers/services/copyright-notices/sweep-ids'
-import sql from 'sql-template-strings'
 import { describe, expect, it } from 'vitest'
 import {
   reconcileCopyrightStaffEmailQueueStates,
   searchCopyrightStaffEmailQueueIntakeIds,
 } from './staff-email-queue-reconcile.mts'
 
-type QueueRow = {
-  id: string
-  is_visible: boolean
-  is_awaiting_review: boolean
-  has_failed_rejection_reply: boolean
-  has_failed_information_reply: boolean
-  xmin: string
-}
-
-async function readQueueRows(ids: string[]): Promise<QueueRow[]> {
-  const { rows } = await write<QueueRow>(sql`/* readTestCopyrightStaffEmailQueueRows */
-    SELECT id, is_visible, is_awaiting_review, has_failed_rejection_reply,
-      has_failed_information_reply, xmin::text AS xmin
-    FROM copyright_notice_email_intake_queue_states WHERE id = ANY(${ids}::uuid[]) ORDER BY id
-  `)
-  return rows
-}
-
 describe('copyright staff email queue reconcile', () => {
   it('pages live intakes whether or not they have a projection row', async () => {
     const intake = await createParsedCopyrightEmailIntake()
-    await write(sql`/* deleteTestCopyrightStaffEmailQueueRow */
-      DELETE FROM copyright_notice_email_intake_queue_states WHERE id = ${intake.id}`)
+    await deleteCopyrightStaffEmailQueueRowsForTest([intake.id])
 
     await expect(
       readTestOwnedCopyrightSweepIds(searchCopyrightStaffEmailQueueIntakeIds, intake.id),
@@ -47,12 +31,8 @@ describe('copyright staff email queue reconcile', () => {
 
     // Old code never maintains the projection: one row is absent, one keeps a stale review bit
     // and lacks its failed-reply bit.
-    await write(sql`/* deleteTestCopyrightStaffEmailQueueRow */
-      DELETE FROM copyright_notice_email_intake_queue_states WHERE id = ${missing.id}`)
-    await write(sql`/* staleTestCopyrightStaffEmailQueueRow */
-      UPDATE copyright_notice_email_intake_queue_states
-      SET is_awaiting_review = false, has_failed_rejection_reply = true, is_visible = false
-      WHERE id = ${stale.id}`)
+    await deleteCopyrightStaffEmailQueueRowsForTest([missing.id])
+    await staleCopyrightStaffEmailQueueRowForTest(stale.id)
     const before = await readQueueRows([current.id])
 
     await expect(reconcileCopyrightStaffEmailQueueStates(ids)).resolves.toBe(2)

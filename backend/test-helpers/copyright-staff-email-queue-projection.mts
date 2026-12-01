@@ -45,3 +45,38 @@ export async function readCopyrightStaffEmailQueueRowIdsForTest(
   `)
   return rows.map(row => row.id)
 }
+
+/** Makes a projection row stale, as when a release that never maintained it reviewed the intake. */
+export async function staleCopyrightStaffEmailQueueRowForTest(
+  intakeId: string,
+  query: QueryExecutor = write,
+): Promise<void> {
+  await query(sql`/* staleCopyrightStaffEmailQueueRowForTest */
+    UPDATE copyright_notice_email_intake_queue_states
+    SET is_awaiting_review = false, has_failed_rejection_reply = true, is_visible = false
+    WHERE id = ${intakeId}
+  `)
+}
+
+export type CopyrightStaffEmailQueueRowForTest = {
+  id: string
+  is_visible: boolean
+  is_awaiting_review: boolean
+  has_failed_rejection_reply: boolean
+  has_failed_information_reply: boolean
+}
+
+/** Projection rows with their `xmin`, which changes only when a row is written. */
+export async function readCopyrightStaffEmailQueueRowsForTest(
+  intakeIds: string[],
+  query: QueryExecutor = write,
+): Promise<Array<CopyrightStaffEmailQueueRowForTest & { xmin: string }>> {
+  const { rows } = await query<CopyrightStaffEmailQueueRowForTest & { xmin: string }>(
+    sql`/* readCopyrightStaffEmailQueueRowsForTest */
+    SELECT id, is_visible, is_awaiting_review, has_failed_rejection_reply,
+      has_failed_information_reply, xmin::text AS xmin
+    FROM copyright_notice_email_intake_queue_states WHERE id = ANY(${intakeIds}::uuid[]) ORDER BY id
+  `,
+  )
+  return rows
+}
