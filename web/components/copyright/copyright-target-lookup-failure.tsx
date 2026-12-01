@@ -38,10 +38,7 @@ export function CopyrightTargetLookupFailure({ reason }: { reason: CopyrightTarg
       )
     case 'wrong-surface':
       return (
-        <Alert
-          variant='destructive'
-          data-pw='copyright-target-wrong-surface'
-        >
+        <Alert variant='destructive'>
           <AlertDescription>{t('copyright.targetLookup.wrongSurface')}</AlertDescription>
         </Alert>
       )

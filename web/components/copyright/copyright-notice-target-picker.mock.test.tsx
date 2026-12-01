@@ -85,13 +85,13 @@ describe('CopyrightNoticeTargetPicker', () => {
   })
 
   it.each([
-    ['a page with no images', [], 'copyright-target-no-images'],
+    ['a page with no images', [], /has no hosted images/i],
     [
       'a page whose images are all filtered out',
       [{ ...makeTarget('profile'), surface: 'user-profile-image' as const }],
-      'copyright-target-wrong-surface',
+      /has images, but none can be selected here/i,
     ],
-  ])('explains an empty selection for %s', async (_name, resolved, testId) => {
+  ])('explains an empty selection for %s', async (_name, resolved, copy) => {
     mockResolveTargets.mockResolvedValue(resolved as CopyrightNoticeResolvedTarget[])
     render(
       <CopyrightNoticeTargetPicker
@@ -104,7 +104,7 @@ describe('CopyrightNoticeTargetPicker', () => {
       target: { value: 'https://voucha.ai/discussion/example' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Find hosted material' }))
-    expect(await screen.findByTestId(testId)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(copy)
   })
 
   it('clears resolved images when lookup fails', async () => {
