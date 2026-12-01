@@ -85,7 +85,10 @@ export async function eraseCopyrightEmailIntakeThroughRetention(intakeId: string
   for (let tick = 0; tick < 30; tick += 1) {
     await using transaction = await beginTransaction()
     const page = await eraseIntakePage(transaction, intakeId, cutoff, 20, cursor)
-    if (page.failure) throw page.failure
+    if (page.failure)
+      throw new Error(`Copyright email intake ${intakeId} erasure page failed`, {
+        cause: page.failure,
+      })
     await transaction.commit()
     if (page.complete) return
   }
