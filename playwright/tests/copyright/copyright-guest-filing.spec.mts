@@ -40,6 +40,32 @@ test.describe('Signed-out copyright notice filing', () => {
     ).toHaveAttribute('href', '/copyright/designated-agent')
   })
 
+  test.describe('Lookup outage', () => {
+    test.use({
+      allowErrorToasts:
+        'The test fails the post lookup with a 500 on purpose, which shows the lookup error toast',
+    })
+
+    test('an outage says the lookup is unavailable, not that the page is missing', async ({
+      page,
+    }) => {
+      await page.route('**/api/v1/posts/outage-post*', route =>
+        route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Internal Server Error' }),
+        }),
+      )
+      await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
+      await navigateTo(page, '/copyright/notices/new')
+      await expect(page.getByTestId('copyright-notice-target-picker-resolve')).toBeAttached()
+
+      await lookUpHostedUse(page, '/discussion/outage-post')
+      await expect(page.getByTestId('copyright-target-unavailable')).toBeVisible()
+      await expect(page.getByTestId('copyright-target-not-found')).toHaveCount(0)
+    })
+  })
+
   test('a page without hosted images and a link that is not a Voucha page each get their own message', async ({
     page,
   }) => {
