@@ -57,13 +57,13 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
   const bgCount = 52
   const { rows: topicRows } = await write<{ id: string; topic_type: string }>(
     `/* seedExplainTopicMergePreflightTopics */
-      INSERT INTO topics (name, slug, topic_type, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
+      INSERT INTO topics (name, slug, topic_type, created_via, gemini_embedding_2_content_sha256)
       SELECT $1 || '-' || lpad(entry.n::text, 4, '0'), $1 || '-' || lpad(entry.n::text, 4, '0'),
         CASE
           WHEN entry.n <= $2::int THEN 'referral_program'::topic_types
           WHEN entry.n <= $2::int + 22 THEN 'rewards_program'::topic_types
           ELSE 'topic'::topic_types
-        END, 'system', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+        END, 'system', decode(repeat('00', 32), 'hex')
       FROM generate_series(1, $2::int + 160) AS entry(n) RETURNING id, topic_type`,
     [cohort, bgCount],
   )

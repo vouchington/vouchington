@@ -21,7 +21,7 @@ async function withInactiveTopicsAtAnchor(
      INSERT INTO topics (
        name,
        slug,
-       gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256,
+       gemini_embedding_2_content_sha256,
        gemini_embedding_2_embedding,
        created_via,
        deleted_at,
@@ -33,7 +33,7 @@ async function withInactiveTopicsAtAnchor(
        (
          $1,
          $2,
-         $3, $3,
+         $3,
          $4::halfvec(1536),
          'system',
          NOW(),
@@ -44,7 +44,7 @@ async function withInactiveTopicsAtAnchor(
        (
          $5,
          $6,
-         $7, $7,
+         $7,
          $4::halfvec(1536),
          'system',
          NULL,

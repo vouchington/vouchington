@@ -24,15 +24,6 @@ export type PreDetachReferenceCleanup =
 
 const CRAWL_CHUNK_REFERENCE_CLEANUPS: readonly PreDetachReferenceCleanup[] = [
   {
-    table: 'bedrock_embedding_batch_entities',
-    action: 'delete',
-    columns: [
-      ['crawl_id', 'crawl_id'],
-      ['crawl_order_index', 'order_index'],
-    ],
-    annotation: 'retireMonthlyPartition:deleteBedrockChunkBatchEntities',
-  },
-  {
     table: 'gemini_embedding_batch_entities',
     action: 'delete',
     columns: [
@@ -44,12 +35,6 @@ const CRAWL_CHUNK_REFERENCE_CLEANUPS: readonly PreDetachReferenceCleanup[] = [
 ]
 
 const CRAWL_REFERENCE_CLEANUPS: readonly PreDetachReferenceCleanup[] = [
-  {
-    table: 'bedrock_embedding_batches',
-    action: 'set-null',
-    column: 'crawl_id',
-    annotation: 'retireMonthlyPartition:clearBedrockBatchCrawls',
-  },
   {
     table: 'gemini_embedding_batches',
     action: 'set-null',

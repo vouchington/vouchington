@@ -24,10 +24,6 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'AWS SDK endpoint override; set only by the test harness to reach the local AWS Emulator.',
   ],
   [
-    'AWS_ENDPOINT_URL_BEDROCK_RUNTIME',
-    'AWS SDK Bedrock Runtime endpoint override; set only by the Playwright API launcher to reach its local Bedrock stand-in.',
-  ],
-  [
     'CLOUDFLARE_CF_FETCH_PATH',
     'Worker endpoint path; keep environment-scoped until route ownership changes.',
   ],
@@ -76,10 +72,6 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'Security policy origin allowlist; keep environment-scoped with deployment configuration.',
   ],
   ['RSS_CACHE_TTL_SECONDS', 'Runtime cache tuning; keep environment-scoped for operator override.'],
-  [
-    'S3_BUCKET_BEDROCK_BATCH',
-    'Deployment bucket name; keep environment-scoped with infrastructure wiring.',
-  ],
   [
     'S3_BUCKET_CRAWLS',
     'Deployment bucket name; keep environment-scoped with infrastructure wiring.',

@@ -114,10 +114,10 @@ async function seedPostFlagPages(size: number) {
     /* seedHackerNewsFlagPosts */
     WITH anchor AS (SELECT left(uuidv7()::text, 30) AS prefix)
     INSERT INTO posts (id, created_via, post_type, title, url_id, created_by_id, approved_at,
-      gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+      gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
     SELECT (anchor.prefix || lpad(to_hex(n), 6, '0'))::uuid, 'system', 'link', n::text,
       CASE WHEN n <= ${cohortSize} AND n % 2 = 1 THEN ${urlId}::uuid ELSE ${otherUrlId}::uuid END,
-      ${seedUser.id}, CURRENT_TIMESTAMP, ${hash}, ${hash}, ${hash}
+      ${seedUser.id}, CURRENT_TIMESTAMP, ${hash}, ${hash}
     FROM generate_series(1, ${cohortSize + BACKGROUND}) n CROSS JOIN anchor
     ORDER BY n
     RETURNING id, title`)

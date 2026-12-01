@@ -131,8 +131,8 @@ export async function seedTopics(count = TOPIC_SEED_COUNT): Promise<void> {
     }
     await transaction(
       `/* seedExplainData */ INSERT INTO topics
-         (id, name, slug, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, created_via)
-       SELECT id, name, slug, decode(hash, 'hex'), decode(hash, 'hex'), 'system'
+         (id, name, slug, gemini_embedding_2_content_sha256, created_via)
+       SELECT id, name, slug, decode(hash, 'hex'), 'system'
        FROM unnest($1::uuid[], $2::text[], $3::text[], $4::text[])
          AS seed(id, name, slug, hash)
        ON CONFLICT DO NOTHING`,

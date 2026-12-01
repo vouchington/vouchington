@@ -65,11 +65,10 @@ export async function runEmbeddingReconciliationScenarios(): Promise<void> {
             tableName === 'topics'
               ? ['idx_topics__gemini_embedding_2_to_update']
               : tableName === 'posts'
-                ? // The retained Bedrock to-update index claims the earlier default-partition name.
-                  ['idx_posts__gemini_embedding_2_to_update', 'posts__default_id_idx2']
+                ? ['idx_posts__gemini_embedding_2_to_update', 'posts__default_id_idx1']
                 : [
                     'idx_rss_feed_items__gemini_embedding_2_to_update',
-                    'rss_feed_items_default_id_idx1',
+                    'rss_feed_items_default_id_idx',
                   ],
           anyOf: tableName !== 'topics',
           queryContains: 'copyExistingEmbeddings candidates',

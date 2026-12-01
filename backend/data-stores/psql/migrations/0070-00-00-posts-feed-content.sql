@@ -116,16 +116,7 @@ CREATE TABLE IF NOT EXISTS posts (
   lingua_rs_results JSONB,
   lingua_rs_detected_at TIMESTAMPTZ,
 
-  -- bedrock nova multimodal v1 embedding
-  bedrock_nova_multimodal_v1_content_sha256 BYTEA NOT NULL,
-  CHECK (OCTET_LENGTH(bedrock_nova_multimodal_v1_content_sha256) = 32),
-  bedrock_nova_multimodal_v1_input_sha256 BYTEA,
-  CHECK (bedrock_nova_multimodal_v1_input_sha256 IS NULL OR OCTET_LENGTH(bedrock_nova_multimodal_v1_input_sha256) = 32),
-  bedrock_nova_multimodal_v1_embedding VECTOR(1024),
-  bedrock_nova_multimodal_v1_embedding_created_at TIMESTAMPTZ,
-  bedrock_nova_multimodal_v1_input_token_count INT,
-  CHECK (bedrock_nova_multimodal_v1_input_token_count IS NULL OR bedrock_nova_multimodal_v1_input_token_count >= 0),
-
+  -- gemini embedding 2
   gemini_embedding_2_content_sha256 BYTEA NOT NULL,
   CHECK (OCTET_LENGTH(gemini_embedding_2_content_sha256) = 32),
   gemini_embedding_2_input_sha256 BYTEA,
@@ -350,10 +341,6 @@ ON posts (root_post_id, community_id, id)
 WHERE root_post_id IS NOT NULL;
 
 -- find existing embeddings by input hash
-CREATE INDEX IF NOT EXISTS idx_posts__bedrock_nova_multimodal_v1_input_sha256
-ON posts (bedrock_nova_multimodal_v1_input_sha256)
-WHERE bedrock_nova_multimodal_v1_input_sha256 IS NOT NULL;
-
 CREATE INDEX IF NOT EXISTS idx_posts__gemini_embedding_2_input_sha256
 ON posts (gemini_embedding_2_input_sha256)
 WHERE gemini_embedding_2_input_sha256 IS NOT NULL;
@@ -362,23 +349,10 @@ WHERE gemini_embedding_2_input_sha256 IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_posts__llm_moderation_content_sha256__id
 ON posts (llm_moderation_content_sha256, id);
 
--- index embeddings for similarity search (vector_cosine_ops matches <=> queries)
-CREATE INDEX IF NOT EXISTS idx_posts__bedrock_nova_multimodal_v1_embedding
-ON posts USING hnsw (bedrock_nova_multimodal_v1_embedding vector_cosine_ops)
-WHERE bedrock_nova_multimodal_v1_embedding IS NOT NULL;
-
 -- index embeddings for similarity search (halfvec_cosine_ops matches <=> queries)
 CREATE INDEX IF NOT EXISTS idx_posts__gemini_embedding_2_embedding
 ON posts USING hnsw (gemini_embedding_2_embedding halfvec_cosine_ops)
 WHERE gemini_embedding_2_embedding IS NOT NULL;
-
--- find out of date embeddings
-CREATE INDEX IF NOT EXISTS idx_posts__bedrock_nova_multimodal_v1_to_update
-ON posts (id)
-WHERE (
-  bedrock_nova_multimodal_v1_input_sha256 IS NULL
-  OR bedrock_nova_multimodal_v1_input_sha256 != bedrock_nova_multimodal_v1_content_sha256
-);
 
 -- find out of date embeddings
 CREATE INDEX IF NOT EXISTS idx_posts__gemini_embedding_2_to_update

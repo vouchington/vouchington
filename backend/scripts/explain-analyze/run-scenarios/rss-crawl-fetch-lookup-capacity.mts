@@ -23,8 +23,8 @@ export async function runRssCrawlFetchLookupCapacity(): Promise<void> {
     title: string
   }>(sql`/* seedExplainFetchLookupFeeds */
     WITH owners AS (
-      INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
-      SELECT name, name, 'system', decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex')
+      INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256)
+      SELECT name, name, 'system', decode(repeat('00',32),'hex')
       FROM unnest(${[due, recent, disabled]}::text[]) AS fixture(name)
       RETURNING id, name
     ), feed_urls AS (

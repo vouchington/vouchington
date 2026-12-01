@@ -127,9 +127,9 @@ export async function seedHackerNewsCardSidecars(pageSize: number) {
   await query(
     `/* seedHackerNewsCardSidecars:posts */
      INSERT INTO posts (id, url_id, created_by_id, created_via, post_type, title,
-       gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+       gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
      SELECT post_id, url_id, $3, 'system', 'link', 'Hacker News card fixture',
-       decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+       decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
      FROM unnest($1::uuid[], $2::uuid[]) AS seed(post_id, url_id)`,
     [postIds, primaryUrls, actorId],
   )

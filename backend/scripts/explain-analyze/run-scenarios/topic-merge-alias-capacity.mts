@@ -17,9 +17,9 @@ export async function runTopicMergeAliasCapacityScenarios(): Promise<void> {
   const {
     rows: [source, destination, background],
   } = await write<{ id: string; slug: string }>(sql`/* seedExplainTopicMergeAliasTopics */
-    INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
+    INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256)
     SELECT ${cohort} || '-' || entry.kind, ${cohort} || '-' || entry.kind, 'system',
-      decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+      decode(repeat('00', 32), 'hex')
     FROM unnest(ARRAY['source', 'destination', 'background']) WITH ORDINALITY AS entry(kind, ordinal)
     ORDER BY entry.ordinal RETURNING id, slug`)
   assert.ok(source && destination && background)

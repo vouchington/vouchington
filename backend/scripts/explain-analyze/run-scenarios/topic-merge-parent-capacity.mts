@@ -12,9 +12,9 @@ export async function runTopicMergeParentCapacityScenario(): Promise<void> {
   const limit = getTopicMergeWorkLimit('page_size')
   const cohort = `explain-topic-parents-${randomUUID()}`
   const { rows } = await write<{ id: string }>(sql`/* seedExplainTopicMergeParentTopics */
-    INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
+    INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256)
     SELECT ${cohort} || '-' || entry.n, ${cohort} || '-' || entry.n, 'system',
-      decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+      decode(repeat('00', 32), 'hex')
     FROM generate_series(0, ${limit + 152}::int) entry(n)
     RETURNING id`)
   const topicIds = rows.map(row => row.id).toSorted()

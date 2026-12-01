@@ -53,11 +53,11 @@ async function seedBanSignalPosts(userIds: string[], communityIds: string[]) {
     `/* seedCommunityBanHashPosts */
     INSERT INTO posts
       (id, community_id, created_by_id, post_type, title, markdown, created_via, approved_at,
-       broadcast, privacy, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256, llm_moderation_content_sha256)
+       broadcast, privacy, gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
     SELECT uuidv7(-post_number * interval '30 minutes'),
       ($2::uuid[])[CASE WHEN author_number = 6 THEN 2 ELSE 1 END], user_id,
       'discussion', author_number || '-' || post_number, 'Capacity fixture', 'system',
-      CURRENT_TIMESTAMP, 'everyone', 'public', digest, digest, digest
+      CURRENT_TIMESTAMP, 'everyone', 'public', digest, digest
     FROM unnest($1::uuid[]) WITH ORDINALITY AS users(user_id, author_number)
     CROSS JOIN LATERAL generate_series(1, CASE WHEN author_number = 1 THEN $3::int ELSE 1 END)
       AS fixture(post_number)

@@ -26,12 +26,6 @@ export function wrapHttpForRetry(error: unknown): never {
   return wrapUpstreamHttpForRetry(error, { getStatus: getHttpStatus, UnrecoverableError })
 }
 
-export function isBedrockRateLimitError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false
-  const metadata = (error as { $metadata?: { httpStatusCode?: unknown } }).$metadata
-  return error.name === 'ThrottlingException' || metadata?.httpStatusCode === 429
-}
-
 function getHttpStatus(error: unknown): number | undefined {
   if (typeof error !== 'object' || error === null) return undefined
   const candidate = error as {

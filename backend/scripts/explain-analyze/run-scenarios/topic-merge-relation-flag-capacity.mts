@@ -17,8 +17,8 @@ export async function runTopicMergeRelationFlagCapacity(): Promise<void> {
     id: string
     slug: string
   }>(sql`/* seedExplainTopicMergeRelationTopics */
-    INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
-    SELECT label, label, 'system', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+    INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256)
+    SELECT label, label, 'system', decode(repeat('00', 32), 'hex')
     FROM (
       SELECT ${cohort} || '-' || lpad(ordinal::text, 4, '0') AS label
       FROM generate_series(0, ${limit + 1}::int) AS input(ordinal)

@@ -80,7 +80,6 @@ export async function updateStoryPostAgentResult(
         query(sql`/* updateStoryPostAgentResult:writeHashes */
         UPDATE posts
         SET gemini_embedding_2_content_sha256 = ${embeddingContentSha},
-            bedrock_nova_multimodal_v1_content_sha256 = ${embeddingContentSha},
             llm_moderation_content_sha256 = ${moderationContentSha}
         WHERE id = ${postId}
       `),

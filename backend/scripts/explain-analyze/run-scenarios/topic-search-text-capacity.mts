@@ -54,9 +54,9 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
 
   try {
     await write(sql`/* seedTopicTextSearchCapacity */
-      INSERT INTO topics (id, name, slug, deleted_at, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
+      INSERT INTO topics (id, name, slug, deleted_at, created_via, gemini_embedding_2_content_sha256)
       SELECT id, name, slug, CASE WHEN deleted THEN CURRENT_TIMESTAMP END, 'system',
-        decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')
+        decode(repeat('00', 32), 'hex')
       FROM jsonb_to_recordset(${JSON.stringify(records)}::jsonb)
         AS input(id uuid, name text, slug text, deleted boolean)
     `)

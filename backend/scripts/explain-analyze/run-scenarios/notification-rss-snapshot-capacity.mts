@@ -28,8 +28,8 @@ export async function runNotificationRssSnapshotCapacity(): Promise<void> {
     url_id: string
   }>(sql`/* seedExplainRssSnapshotDisabledFeed */
     WITH owner AS (
-      INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
-      VALUES (${cohort}, ${cohort}, 'system', decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex')) RETURNING id
+      INSERT INTO topics (name, slug, created_via, gemini_embedding_2_content_sha256)
+      VALUES (${cohort}, ${cohort}, 'system', decode(repeat('00', 32), 'hex')) RETURNING id
     ), feed_url AS (
       INSERT INTO urls (url, hostname_id, search_params)
       VALUES (${url}, ${hostnameId}, '{}'::jsonb) RETURNING id
@@ -47,8 +47,9 @@ export async function runNotificationRssSnapshotCapacity(): Promise<void> {
         FROM unnest(ARRAY['visible', 'hidden', 'orphan']) input(state)
         RETURNING id, guid
       ), inserted_items AS (
-        INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256, bedrock_nova_multimodal_v1_content_sha256)
-        SELECT id, ${disabled.url_id}, '{}'::jsonb, decode(repeat('00', 32), 'hex'), decode(repeat('00', 32), 'hex') FROM identities
+        INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256)
+        SELECT id, ${disabled.url_id}, '{}'::jsonb, decode(repeat('00', 32), 'hex')
+        FROM identities
         RETURNING id
       )
       SELECT inserted_items.id, identities.guid FROM inserted_items JOIN identities USING (id)`,
