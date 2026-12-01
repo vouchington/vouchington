@@ -9,6 +9,10 @@
   copy with pending native claims; anything a released client cannot read yet must fall back to
   behavior it already handles ([parity matrix](docs/requirements/CLIENT-PARITY-MATRIX.md)).
 - Non-main databases and Valkey are disposable; main's shared database is guarded.
+- Git: run each git command alone, with `git -C <worktree>`, never `cd <worktree> &&`. Rebase with
+  `./dev/rebase-onto-main` (`--stack` for a stack); agy, which must ask before running it, runs
+  `git fetch origin main` then `git rebase origin/main`. Recover with `git rebase --abort`, not
+  `git reset --hard`.
 - No local AST parsers; ask a human first. Voucha-specific parsing and Oxlint plugins go in
   `vouchington-tooling`, generic rules in `no-mistakes`; ast-grep and Oxlint rules may live here.
 - Delete tests of dependencies, even our own packages.
