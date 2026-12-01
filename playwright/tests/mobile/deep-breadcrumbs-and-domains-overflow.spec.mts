@@ -8,6 +8,7 @@ import {
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { upsertTestArticleUrl } from '../../helpers/rss-article-fixture.mts'
+import { setTopicHostnameLink } from '../../../backend/services/topics/hostname-link.mts'
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 }
 
@@ -67,6 +68,7 @@ test.describe('390px horizontal overflow regression (#7112)', () => {
       'rss_feed',
     )
     const feed = await insertTestRssFeed(topic.id, suffix)
+    await setTopicHostnameLink(topic.id, feed.hostnameId)
     const longPathname = `/2026/12/01/extremely-long-article-pathname-with-no-whitespace-${suffix}`
     await upsertTestArticleUrl({
       url: `https://${feed.hostname}${longPathname}`,
