@@ -144,8 +144,8 @@ describe('CreateCommunityForm', () => {
       ).toBeInTheDocument()
     })
 
-    // Submit button should stay disabled while dialog is open (aria-hidden under the dialog overlay)
-    expect(screen.getByRole('button', { name: 'Creating...', hidden: true })).toBeDisabled()
+    // The button must not stay stuck on "Creating..." behind the dialog
+    expect(screen.getByRole('button', { name: 'Create Community', hidden: true })).toBeEnabled()
 
     // No error banner should appear for IDENTITY_REQUIRED
     expect(

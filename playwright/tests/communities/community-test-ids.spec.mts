@@ -112,6 +112,13 @@ test.describe('Community interactive controls', () => {
     await expect(page.getByTestId('community-feed-start-discussion')).toBeVisible()
     await expect(page.getByTestId('community-feed-write-review')).toBeVisible()
     await expect(page.getByTestId('community-feed-share-data-point')).toBeVisible()
+    await expect(page.getByTestId('join-button-transfer-ownership')).toBeVisible()
+    await expect(page.getByTestId('join-button-leave')).toHaveCount(0)
+  })
+
+  test('member sees the leave control', async ({ page }) => {
+    await loginAsUser(page, memberId)
+    await navigateTo(page, `/communities/${publicSlug}`)
     await expect(page.getByTestId('join-button-leave')).toBeVisible()
   })
 

@@ -116,8 +116,7 @@ describe('usePostFormSubmit', () => {
     await waitFor(() => {
       expect(result.current.usernameDialogOpen).toBe(true)
     })
-    // The submission resets isSubmitting only when shouldResetSubmitting returns true.
-    expect(result.current.isSubmitting).toBe(true)
+    expect(result.current.isSubmitting).toBe(false)
     expect(toastMock.error).not.toHaveBeenCalled()
     expect(router.push).not.toHaveBeenCalled()
   })
@@ -256,7 +255,7 @@ describe('usePostFormSubmit', () => {
     expect(result.current.isSubmitting).toBe(false)
   })
 
-  it('closing the username dialog resets isSubmitting', async () => {
+  it('closing the username dialog leaves the form usable', async () => {
     const { ApiError } = await import('@vouchington/api-client')
     const router = { push: vi.fn<VitestLooseMock>() }
     mockedSubmitPost.mockRejectedValueOnce(

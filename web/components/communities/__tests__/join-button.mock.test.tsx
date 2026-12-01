@@ -206,6 +206,22 @@ describe('JoinButton — signed in', () => {
     })
   })
 
+  it('offers owners Transfer Ownership instead of Leave', () => {
+    mockCurrentUser = baseUser
+    render(
+      <JoinButton
+        communitySlug='test-slug'
+        visibility='public'
+        membership={{ ...activeMembership, role: 'owner' }}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /leave/i })).toBeNull()
+    expect(screen.getByRole('link', { name: /transfer ownership/i })).toHaveAttribute(
+      'href',
+      '/communities/test-slug/members',
+    )
+  })
+
   it('shows the server message when an owner cannot leave', async () => {
     mockLeaveCommunity.mockRejectedValueOnce(
       new ApiError('Owners cannot leave a community. Transfer ownership first.', 422),

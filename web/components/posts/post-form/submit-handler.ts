@@ -94,8 +94,9 @@ export function usePostFormSubmit({
       return false
     }
     if (err instanceof ApiError && err.code === 'IDENTITY_REQUIRED') {
+      // The backend rejects before any write, so the form is usable again behind the dialog.
       setUsernameDialogOpen(true)
-      return false
+      return true
     }
     onError(err, {
       fallback: 'An unexpected error occurred.',
@@ -117,7 +118,6 @@ export function usePostFormSubmit({
 
   const handleUsernameClose = () => {
     setUsernameDialogOpen(false)
-    setIsSubmitting(false)
   }
 
   return {

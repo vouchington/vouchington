@@ -118,6 +118,24 @@ export default function JoinButton({
     }
   }
 
+  if (isMember && membership?.role === 'owner') {
+    return (
+      <Button
+        asChild
+        size='touchSm'
+        variant='outline'
+      >
+        <Link
+          href={createCommunityPathname(communitySlug, '/members')}
+          data-pw='join-button-transfer-ownership'
+          prefetch={false}
+        >
+          {t('extracted.communities.joinButton.transferOwnership_f49cda3a')}
+        </Link>
+      </Button>
+    )
+  }
+
   if (isMember) {
     return (
       <Button

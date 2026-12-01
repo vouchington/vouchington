@@ -49,6 +49,7 @@ export async function submitTopicRecommendation(
     if (!apiSuccess) {
       if (!isEdit && err instanceof ApiError && err.code === 'IDENTITY_REQUIRED') {
         onIdentityRequired()
+        onSetSubmitting(false)
         return
       }
       if (!isEdit && err instanceof ApiError && err.code === 'DUPLICATE_TOPIC') {
