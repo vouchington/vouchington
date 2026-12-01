@@ -19,7 +19,7 @@ interface AdminReportRowProps {
   active: boolean
   disabled: boolean
   /** The admin action page is administrator-only; moderators would land on a 404. */
-  canOpenAdmin: boolean
+  canOpenAdmin?: boolean
   onActiveChange: (reportId: string) => void
   onResolve: (reportId: string, status: 'reviewed' | 'dismissed') => void
   onRerun: (reportId: string) => void
@@ -35,7 +35,7 @@ interface AdminReportRowProps {
 export function AdminReportRow({
   active,
   disabled,
-  canOpenAdmin,
+  canOpenAdmin = false,
   onActiveChange,
   onResolve,
   onRerun,

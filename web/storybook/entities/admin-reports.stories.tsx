@@ -130,7 +130,6 @@ export const Row: Story = {
           <AdminReportRow
             active
             disabled={false}
-            canOpenAdmin
             onActiveChange={fn()}
             onResolve={fn()}
             onRerun={fn()}
@@ -155,7 +154,6 @@ export const BanEvasionRow: Story = {
           <AdminReportRow
             active
             disabled={false}
-            canOpenAdmin
             onActiveChange={fn()}
             onResolve={fn()}
             onRerun={fn()}
