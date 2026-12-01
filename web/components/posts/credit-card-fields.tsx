@@ -49,6 +49,7 @@ export function CreditCardFields({ data, onUpdate, disabled, errors }: FieldsPro
           }}
           placeholder={t('extracted.posts.creditCardFields.searchForACreditCard_8e903841')}
           disabled={disabled}
+          inputAria={dataPointFieldAria(errors, 'topic_ids')}
         />
         <DataPointFieldError
           errors={errors}

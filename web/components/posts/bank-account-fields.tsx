@@ -48,6 +48,7 @@ export function BankAccountFields({ data, onUpdate, disabled, errors }: FieldsPr
           }}
           placeholder={t('extracted.posts.bankAccountFields.searchForABankAccount_d740e1f7')}
           disabled={disabled}
+          inputAria={dataPointFieldAria(errors, 'topic_ids')}
         />
         <DataPointFieldError
           errors={errors}
@@ -125,7 +126,6 @@ export function BankAccountFields({ data, onUpdate, disabled, errors }: FieldsPr
           </SelectContent>
         </Select>
       </div>
-
       <div className='flex items-center gap-2'>
         <Checkbox
           id='dp-ba-existing-rel'

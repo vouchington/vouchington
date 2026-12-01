@@ -58,6 +58,7 @@ describe('PostForm data point required fields', () => {
     fireEvent.click(screen.getByText('Post'))
 
     expect(await screen.findByText('Choose a credit card.')).toBeInTheDocument()
+    expect(document.getElementById('dp-cc-topic')?.getAttribute('aria-invalid')).toBe('true')
     expect(mockCreatePost).not.toHaveBeenCalled()
   })
 
