@@ -29530,38 +29530,6 @@
           "unique": true,
           "valid": true
         },
-        "idx_copyright_dsa_statement_submissions__available": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE INDEX idx_copyright_dsa_statement_submissions__available ON public.copyright_dsa_statement_submissions USING btree (available_at, id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL))",
-          "immediate": true,
-          "keys": [
-            {
-              "collation": null,
-              "column": "available_at",
-              "descending": false,
-              "expression": "available_at",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.timestamptz_ops",
-              "orderingSupported": true
-            },
-            {
-              "collation": null,
-              "column": "id",
-              "descending": false,
-              "expression": "id",
-              "nullsFirst": false,
-              "opclass": "pg_catalog.uuid_ops",
-              "orderingSupported": true
-            }
-          ],
-          "live": true,
-          "predicate": "((submitted_at IS NULL) AND (failed_at IS NULL))",
-          "primary": false,
-          "ready": true,
-          "unique": false,
-          "valid": true
-        },
         "idx_copyright_dsa_statement_submissions__lease_expiry": {
           "accessMethod": "btree",
           "constraintBacked": false,
