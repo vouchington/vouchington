@@ -145,6 +145,9 @@ export function CopyrightNoticeTargetPicker({
           {resolving ? 'Finding material…' : 'Find hosted material'}
         </Button>
       </div>
+      {!lockUrl && !targetUrl.trim() && (
+        <p className='text-sm text-muted-foreground'>{t('copyright.targetLookup.enterUrl')}</p>
+      )}
       {lookupFailure && <CopyrightTargetLookupFailure reason={lookupFailure} />}
       {hint === undefined ? <CopyrightDesignatedAgentHint /> : hint}
       {resolvedTargets.length > 0 && (

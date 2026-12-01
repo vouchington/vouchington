@@ -86,6 +86,13 @@ export function CopyrightNoticeForm() {
     })
   }
 
+  const missing = [
+    targets.length === 0 && t('copyright.noticeForm.missingTarget'),
+    !values.goodFaithBelief && t('copyright.noticeForm.missingGoodFaith'),
+    !values.authorityDeclaration && t('copyright.noticeForm.missingAccuracy'),
+    !turnstile.token && t('copyright.noticeForm.missingSecurity'),
+  ].filter((reason): reason is string => reason !== false)
+
   if (guestReceipt)
     return (
       <CopyrightGuestReceipt
@@ -98,7 +105,7 @@ export function CopyrightNoticeForm() {
   return (
     <form
       data-pw='copyright-notice-form'
-      className='space-y-4'
+      className='space-y-6'
       onSubmit={event => {
         event.preventDefault()
         submit()
@@ -176,16 +183,15 @@ export function CopyrightNoticeForm() {
       <Button
         data-pw='copyright-notice-form-submit'
         type='submit'
-        disabled={
-          pending ||
-          targets.length === 0 ||
-          !turnstile.token ||
-          !values.goodFaithBelief ||
-          !values.authorityDeclaration
-        }
+        disabled={pending || missing.length > 0}
       >
         Submit notice
       </Button>
+      {missing.length > 0 && (
+        <p className='text-sm text-muted-foreground'>
+          {t('copyright.noticeForm.toSubmit', { reasons: missing.join('; ') })}
+        </p>
+      )}
     </form>
   )
 }

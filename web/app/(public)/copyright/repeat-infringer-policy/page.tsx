@@ -1,7 +1,17 @@
+import type { Metadata } from 'next'
+import { createPageMetadata } from '@/lib/seo/metadata'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import Link from 'next/link'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
 
 export const dynamic = 'force-dynamic'
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createPageMetadata({
+    title: t('copyright.pageTitle.repeatInfringerPolicy'),
+    path: '/copyright/repeat-infringer-policy',
+  })
+}
 export default function RepeatInfringerPolicyPage() {
   return (
     <div className='max-w-3xl space-y-4'>

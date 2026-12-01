@@ -1,3 +1,6 @@
+import type { Metadata } from 'next'
+import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { notFound } from 'next/navigation'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import {
@@ -9,6 +12,10 @@ import { PageWithAside } from '@/components/page-with-aside'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { CopyrightNoticeDetailView } from '@/components/copyright/copyright-notice-detail'
 export const dynamic = 'force-dynamic'
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations()
+  return createNoIndexMetadata(t('copyright.pageTitle.case'))
+}
 export default async function CopyrightNoticePage({ params }: { params: Promise<{ id: string }> }) {
   await requireCurrentUser()
   const { id } = await params

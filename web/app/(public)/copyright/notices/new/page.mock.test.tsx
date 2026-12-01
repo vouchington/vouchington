@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
@@ -100,6 +101,20 @@ describe('NewCopyrightNoticePage for a signed-out visitor', () => {
       '/copyright/designated-agent',
     )
     expect(screen.getByTestId('copyright-designated-agent-hint')).not.toHaveTextContent(/e-?mail/i)
+  })
+
+  it('explains what is missing while submit is disabled and keeps one consistent not-active caveat', async () => {
+    render(await NewCopyrightNoticePage())
+
+    expect(screen.getByRole('button', { name: 'Submit notice' })).toBeDisabled()
+    expect(screen.getByText(/^To submit:/)).toHaveTextContent(
+      /hosted material.*good-faith belief.*authority/,
+    )
+    expect(screen.getByText('Enter a URL to find hosted material.')).toBeInTheDocument()
+    expect(screen.getAllByText(/not active until/i)).toHaveLength(1)
+    expect(screen.queryByText(/use this form for a us copyright claim/i)).not.toBeInTheDocument()
+
+    await fillAndSubmit()
   })
 
   it('files a notice and explains how the case is tracked without sending the guest to a signed-in page', async () => {

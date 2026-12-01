@@ -1,3 +1,4 @@
+import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
@@ -17,7 +18,7 @@ vi.mock(import('@/lib/api/server/copyright-notices'), () => ({
   getCopyrightNoticeServer: vi.fn<typeof getCopyrightNoticeServer>(),
   getCopyrightParticipantNoticeServer: vi.fn<typeof getCopyrightParticipantNoticeServer>(),
 }))
-import CopyrightNoticePage from './page'
+import CopyrightNoticePage, { generateMetadata } from './page'
 
 const nav = createNavMock()
 const params = { params: Promise.resolve({ id: '019f0000-0000-7000-8000-000000000001' }) }
@@ -38,5 +39,12 @@ describe('CopyrightNoticePage EU participant projection', () => {
     expect(screen.getByText('No action was taken.')).toBeInTheDocument()
     expect(getCopyrightNoticeServer).not.toHaveBeenCalled()
     expect(notFound).not.toHaveBeenCalled()
+  })
+
+  it('titles the page and keeps it out of search', async () => {
+    expect(await generateMetadata()).toMatchObject({
+      title: 'Copyright case',
+      robots: { index: false },
+    })
   })
 })
