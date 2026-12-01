@@ -5,7 +5,7 @@ import { PRIORITY_DEFAULT, QUEUE_NAME } from '../config.mts'
 import {
   getPartitionCleanupJobOptions,
   partitionCleanupConfig,
-} from '../partition-cleanup-config.mts'
+} from './partition-cleanup-config.mts'
 import { psql } from '../queues.mts'
 import type { PsqlJobPayloads, PsqlPartitionJobData } from '../types.mts'
 

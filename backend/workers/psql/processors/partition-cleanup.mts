@@ -7,7 +7,7 @@ import {
   getPartitionCleanupLimit,
   getPartitionCleanupMaxHeldRows,
   partitionCleanupConfig,
-} from '@queues/psql/partition-cleanup-config'
+} from '@queues/psql/enqueues/partition-cleanup-config'
 import type { PsqlPartitionJobData } from '@queues/psql/types'
 
 export type PartitionCleanupDependencies = {

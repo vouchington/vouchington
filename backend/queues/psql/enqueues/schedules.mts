@@ -36,7 +36,7 @@ import {
   PSQL_RETRY_OPTIONS,
   QUEUE_NAME,
 } from '../config.mts'
-import { getPartitionCleanupJobOptions } from '../partition-cleanup-config.mts'
+import { getPartitionCleanupJobOptions } from './partition-cleanup-config.mts'
 import {
   enqueueDataRetentionCleanup,
   enqueueReconcileVoteDrift,
