@@ -21,6 +21,7 @@ export const PendingRow: Story = {
         <tbody>
           <tr>
             <AdminReportTargetCell
+              canOpenAdmin
               report={report}
               targetLabel={report.target_label}
               targetLabelFor={label => label}

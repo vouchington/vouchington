@@ -10,11 +10,11 @@ vi.mock(
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
 
-function renderCard(canRemove: boolean) {
+function renderCard(canRemove: boolean, cluster = makeCluster()) {
   render(
     <ReportClusterCard
       active={false}
-      cluster={makeCluster()}
+      cluster={cluster}
       canRemove={canRemove}
       disabled={false}
       loadingAction={null}
@@ -48,6 +48,35 @@ describe('ReportClusterCard admin link', () => {
     expect(screen.getByRole('link', { name: 'Open target' })).toHaveAttribute(
       'href',
       '/discussion/reported-post',
+    )
+  })
+
+  it('sends a moderator to the public profile, not the administrator-only user admin page', () => {
+    const userCluster = makeCluster({
+      entity_type: 'user',
+      target_path: '/user/reported',
+      admin_action_path: '/user/reported/admin',
+    })
+    renderCard(false, userCluster)
+
+    expect(screen.queryByRole('link', { name: 'Open admin' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open target' })).toHaveAttribute(
+      'href',
+      '/user/reported',
+    )
+  })
+
+  it('keeps the user admin page for administrators', () => {
+    const userCluster = makeCluster({
+      entity_type: 'user',
+      target_path: '/user/reported',
+      admin_action_path: '/user/reported/admin',
+    })
+    renderCard(true, userCluster)
+
+    expect(screen.getByRole('link', { name: 'Open admin' })).toHaveAttribute(
+      'href',
+      '/user/reported/admin',
     )
   })
 })

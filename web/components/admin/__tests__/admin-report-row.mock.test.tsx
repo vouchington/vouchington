@@ -102,6 +102,7 @@ describe('AdminReportRow judgement', () => {
           <AdminReportRow
             active={false}
             disabled={false}
+            canOpenAdmin
             onActiveChange={vi.fn<VitestLooseMock>()}
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}
@@ -125,6 +126,7 @@ describe('AdminReportRow judgement', () => {
           <AdminReportRow
             active={false}
             disabled={false}
+            canOpenAdmin
             onActiveChange={vi.fn<VitestLooseMock>()}
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}

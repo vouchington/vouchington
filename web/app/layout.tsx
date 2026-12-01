@@ -97,7 +97,6 @@ export default async function RootLayout({
   const pathname = headersList.get('x-pathname')
   const safePathname = pathname ?? ''
   const isStandaloneLandingPage = /^\/@[^/]+(?:\/[^/]+)?\/?$/.test(safePathname)
-
   const mainClassName =
     'min-w-0 flex-1 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4'
 
@@ -117,11 +116,7 @@ export default async function RootLayout({
       suppressHydrationWarning
       {...ssrLocalizationRevisionHtmlProps(uiMessages)}
     >
-      <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
-        <ResourceHints
-          assetPrefix={assetPrefix}
-          imageOrigin={imageOrigin}
-        />
+      <head>
         {/* oxlint-disable react/no-danger -- theme script is static; runtime bootstrap values are HTML/script-context escaped */}
         <script
           id='theme-init'
@@ -152,6 +147,12 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: uiMessagesScript }}
         />
         {/* oxlint-enable react/no-danger */}
+      </head>
+      <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
+        <ResourceHints
+          assetPrefix={assetPrefix}
+          imageOrigin={imageOrigin}
+        />
         <a
           href='#main-content'
           data-pw='skip-to-main-link'

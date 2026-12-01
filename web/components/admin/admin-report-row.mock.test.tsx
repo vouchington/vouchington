@@ -103,6 +103,7 @@ describe('AdminReportRow', () => {
           <AdminReportRow
             active={false}
             disabled={false}
+            canOpenAdmin
             onActiveChange={vi.fn<VitestLooseMock>()}
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}
@@ -130,6 +131,7 @@ describe('AdminReportRow', () => {
           <AdminReportRow
             active={false}
             disabled={false}
+            canOpenAdmin
             onActiveChange={vi.fn<VitestLooseMock>()}
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}
@@ -149,6 +151,7 @@ describe('AdminReportRow', () => {
           <AdminReportRow
             active={false}
             disabled={false}
+            canOpenAdmin
             onActiveChange={vi.fn<VitestLooseMock>()}
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}
@@ -189,6 +192,7 @@ describe('AdminReportRow', () => {
           <AdminReportRow
             active={false}
             disabled={false}
+            canOpenAdmin
             onActiveChange={vi.fn<VitestLooseMock>()}
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}
@@ -258,6 +262,7 @@ describe('AdminReportRow', () => {
           <AdminReportRow
             active={false}
             disabled={false}
+            canOpenAdmin
             onActiveChange={vi.fn<VitestLooseMock>()}
             onResolve={vi.fn<VitestLooseMock>()}
             onRerun={vi.fn<VitestLooseMock>()}

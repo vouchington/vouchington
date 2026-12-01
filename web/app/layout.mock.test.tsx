@@ -240,8 +240,8 @@ describe('RootLayout', () => {
     vi.stubEnv('GOOGLE_CLIENT_ID', 'google-client</script>')
     vi.stubEnv('NEXT_PUBLIC_WEB_PUSH_PUBLIC_KEY', 'push-key')
     const layout = await RootLayout({ children: <p>child</p> })
-    const body = findDirectElementByType(layout, 'body')
-    const script = findScriptById(body, 'runtime-public-config-init')
+    const head = findDirectElementByType(layout, 'head')
+    const script = findScriptById(head, 'runtime-public-config-init')
     const scriptProps = script.props as {
       nonce?: string
       dangerouslySetInnerHTML?: Partial<Record<'__html', string>>
@@ -256,8 +256,8 @@ describe('RootLayout', () => {
   })
   it('renders the normalized image origin bootstrap script with the request nonce', async () => {
     const layout = await RootLayout({ children: <p>child</p> })
-    const body = findDirectElementByType(layout, 'body')
-    const script = findScriptById(body, 'image-origin-init')
+    const head = findDirectElementByType(layout, 'head')
+    const script = findScriptById(head, 'image-origin-init')
     const scriptProps = script.props as {
       nonce?: string
       dangerouslySetInnerHTML?: Partial<Record<'__html', string>>
