@@ -12,10 +12,8 @@ type DsaStatementSubmissionOutcome =
   | 'permanent_failure'
   | 'replayed'
 
-export type DsaStatementRound = {
-  attemptNumber: number
+type DsaStatementRound = {
   retryableFailures: number
-  hasPermanentFailure: boolean
 }
 
 export type DsaStatementAttemptInput = {
@@ -34,9 +32,7 @@ export async function readDsaStatementSubmissionRound(
 ): Promise<DsaStatementRound> {
   const { rows } = await query<DsaStatementRound>(sql`/* readDsaStatementSubmissionRound */
     SELECT
-      COALESCE(MAX(attempt.attempt_number), 0)::integer AS "attemptNumber",
-      COUNT(*) FILTER (WHERE attempt.outcome = 'retryable_failure')::integer AS "retryableFailures",
-      COALESCE(BOOL_OR(attempt.outcome = 'permanent_failure'), false) AS "hasPermanentFailure"
+      COUNT(*) FILTER (WHERE attempt.outcome = 'retryable_failure')::integer AS "retryableFailures"
     FROM copyright_dsa_statement_submission_attempts attempt
     WHERE attempt.copyright_dsa_statement_submission_id = ${submissionId}
       AND NOT EXISTS (
@@ -47,7 +43,7 @@ export async function readDsaStatementSubmissionRound(
           AND replay.attempt_number > attempt.attempt_number
       )
   `)
-  return rows[0] ?? { attemptNumber: 0, retryableFailures: 0, hasPermanentFailure: false }
+  return rows[0] ?? { retryableFailures: 0 }
 }
 
 /** The global attempt number remains monotonic across replayed rounds. */
@@ -141,6 +137,7 @@ export async function recordDsaStatementSubmissionResult(input: {
     UPDATE copyright_dsa_statement_submissions
     SET submitted_at = CASE WHEN ${input.outcome === 'submitted'} THEN CURRENT_TIMESTAMP ELSE submitted_at END,
       transparency_database_uuid = CASE WHEN ${input.outcome === 'submitted'} THEN ${input.responseUuid ?? null} ELSE transparency_database_uuid END,
+      dead_lettered_at = CASE WHEN ${deadLettered} THEN CURRENT_TIMESTAMP ELSE dead_lettered_at END,
       available_at = CASE WHEN ${input.outcome === 'retryable_failure'} AND ${!deadLettered}
         THEN CURRENT_TIMESTAMP + make_interval(mins => ${availableInMinutes}) ELSE available_at END,
       lease_token = NULL, leased_at = NULL, lease_expires_at = NULL

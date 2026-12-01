@@ -18,9 +18,9 @@ export type DsaStatementSubmissionClaim =
   | { kind: 'claimed'; submission: ClaimedDsaStatementSubmission }
   | { kind: 'not_claimable' }
   | { kind: 'lease_expired'; deadLettered: true; retryableFailures: number }
-  | { kind: 'dead_lettered'; retryableFailures: number }
+  | { kind: 'dead_lettered' }
 
-/** Locks the item before rereading its ledger so a waiter sees the preceding owner's committed try. */
+/** Locks the item before checking state so a waiter sees the preceding owner's committed try. */
 export async function claimDsaStatementSubmission(
   submissionId: string,
   from: Date,
@@ -30,14 +30,13 @@ export async function claimDsaStatementSubmission(
   if (!item || item.submitted_at) {
     return { kind: 'not_claimable' }
   }
-
-  const round = await readDsaStatementSubmissionRound(submissionId, transaction)
-  if (round.hasPermanentFailure || round.retryableFailures >= 5) {
-    return { kind: 'dead_lettered', retryableFailures: round.retryableFailures }
+  if (item.dead_lettered_at) {
+    return { kind: 'dead_lettered' }
   }
 
   if (item.lease_token) {
     if (!item.lease_expired) return { kind: 'not_claimable' }
+    const round = await readDsaStatementSubmissionRound(submissionId, transaction)
     const retryableFailures = round.retryableFailures + 1
     const deadLettered = retryableFailures >= 5
     const appended = await appendDsaStatementSubmissionAttempt(
@@ -53,7 +52,8 @@ export async function claimDsaStatementSubmission(
     if (!appended) return { kind: 'not_claimable' }
     await transaction(sql`/* claimDsaStatementSubmission:expireLease */
       UPDATE copyright_dsa_statement_submissions
-      SET lease_token = NULL, leased_at = NULL, lease_expires_at = NULL
+      SET lease_token = NULL, leased_at = NULL, lease_expires_at = NULL,
+        dead_lettered_at = CASE WHEN ${deadLettered} THEN CURRENT_TIMESTAMP ELSE dead_lettered_at END
       WHERE id = ${submissionId} AND lease_token = ${item.lease_token}
     `)
     if (deadLettered) {
@@ -70,6 +70,7 @@ export async function claimDsaStatementSubmission(
     SET lease_token = uuidv7(), leased_at = CURRENT_TIMESTAMP,
       lease_expires_at = CURRENT_TIMESTAMP + INTERVAL '15 minutes'
     WHERE id = ${submissionId} AND lease_token IS NULL AND submitted_at IS NULL
+      AND dead_lettered_at IS NULL
     RETURNING lease_token::text
   `)
   const leaseToken = rows[0]?.lease_token
@@ -86,6 +87,7 @@ type LockedSubmission = {
   payload: DsaStatementPayload
   lease_token: string | null
   submitted_at: Date | null
+  dead_lettered_at: Date | null
   imposed_at: Date
   lease_expired: boolean
   available_now: boolean
@@ -98,7 +100,7 @@ async function lockDsaStatementSubmission(
 ): Promise<LockedSubmission | null> {
   const { rows } = await transaction<LockedSubmission>(sql`/* lockDsaStatementSubmission */
     SELECT submission.id, submission.payload, submission.lease_token::text,
-      submission.submitted_at, restriction.imposed_at,
+      submission.submitted_at, submission.dead_lettered_at, restriction.imposed_at,
       submission.lease_token IS NOT NULL AND submission.lease_expires_at <= CURRENT_TIMESTAMP AS lease_expired,
       submission.available_at <= CURRENT_TIMESTAMP AS available_now
     FROM copyright_dsa_statement_submissions submission

@@ -9,6 +9,7 @@ import { dsaTestPayload } from './dsa-transparency-database-fixtures.mts'
 export type TestDsaSubmission = {
   id: string
   lease_token: string | null
+  dead_lettered_at: Date | null
   submitted_at: Date | null
   transparency_database_uuid: string | null
   available_at: Date
@@ -36,7 +37,8 @@ export async function createTestDsaSubmission(): Promise<string> {
 export async function readTestDsaSubmission(id: string): Promise<TestDsaSubmission> {
   const { rows } = await read<TestDsaSubmission>(
     sql`/* readTestDsaSubmission */
-    SELECT id, lease_token::text, submitted_at, transparency_database_uuid::text, available_at
+    SELECT id, lease_token::text, dead_lettered_at, submitted_at, transparency_database_uuid::text,
+      available_at
     FROM copyright_dsa_statement_submissions WHERE id = ${id}
   `,
   )
@@ -98,6 +100,13 @@ export async function seedTestDsaDeadLetter(id: string): Promise<void> {
       FROM generate_series(1, 5) AS series(attempt_number)
   `,
   )
+  await write(
+    sql`/* seedTestDsaDeadLetter:mark */
+    UPDATE copyright_dsa_statement_submissions
+    SET dead_lettered_at = CURRENT_TIMESTAMP
+    WHERE id = ${id}
+  `,
+  )
 }
 
 export async function seedTestDsaFailureRound(
@@ -113,6 +122,15 @@ export async function seedTestDsaFailureRound(
       FROM generate_series(0, ${count - 1}) AS series(ordinal)
   `,
   )
+  if (count >= 5) {
+    await write(
+      sql`/* seedTestDsaFailureRound:markDeadLettered */
+      UPDATE copyright_dsa_statement_submissions
+      SET dead_lettered_at = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `,
+    )
+  }
 }
 
 export async function countTestDsaSubmissionsForRestriction(

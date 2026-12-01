@@ -13,6 +13,7 @@ Not partitioned — growth: unbounded.
 | `payload`                    | `jsonb`                    | yes      |                              |          |           |           | Validated, personal-data-free API JSON, frozen across retries and replay once built; null only while failed_at records a payload build failure. |
 | `failed_at`                  | `timestamp with time zone` | yes      |                              |          |           |           | Time the payload build failed terminally; the item is never claimed until an administrator replay rebuilds the payload and clears it.           |
 | `failure_code`               | `text`                     | yes      |                              |          |           |           | Fixed http_<status> class of the payload build failure, never an error message or personal data.                                                |
+| `dead_lettered_at`           | `timestamp with time zone` | yes      |                              |          |           |           | Time the current attempt round dead-lettered after a permanent failure or exhausted retries; cleared when an administrator queues a replay.     |
 | `available_at`               | `timestamp with time zone` | no       | `CURRENT_TIMESTAMP`          |          |           |           | Earliest time at which an unsubmitted, non-dead-lettered item may be claimed.                                                                   |
 | `lease_token`                | `uuid`                     | yes      |                              |          |           |           | Random claim token fencing every write after the HTTP request.                                                                                  |
 | `leased_at`                  | `timestamp with time zone` | yes      |                              |          |           |           | Time the current worker lease was taken.                                                                                                        |
@@ -30,6 +31,7 @@ Not partitioned — growth: unbounded.
 
 **Check constraints:**
 
+- `ck_copyright_dsa_statement_submissions__dead_lettered_state`: `CHECK (((dead_lettered_at IS NULL) OR ((submitted_at IS NULL) AND (failed_at IS NULL) AND (lease_token IS NULL))))`
 - `copyright_dsa_statement_submissions_check`: `CHECK ((((lease_token IS NULL) AND (leased_at IS NULL) AND (lease_expires_at IS NULL)) OR ((lease_token IS NOT NULL) AND (leased_at IS NOT NULL) AND (lease_expires_at IS NOT NULL) AND (lease_expires_at > leased_at))))`
 - `copyright_dsa_statement_submissions_check1`: `CHECK (((submitted_at IS NULL) = (transparency_database_uuid IS NULL)))`
 - `copyright_dsa_statement_submissions_check2`: `CHECK (((payload IS NULL) = (failed_at IS NOT NULL)))`
@@ -47,7 +49,7 @@ Not partitioned — growth: unbounded.
 - `copyright_dsa_statement_submission_copyright_restriction_id_key`: `CREATE UNIQUE INDEX copyright_dsa_statement_submission_copyright_restriction_id_key ON public.copyright_dsa_statement_submissions USING btree (copyright_restriction_id)`
 - `copyright_dsa_statement_submissions_pkey`: `CREATE UNIQUE INDEX copyright_dsa_statement_submissions_pkey ON public.copyright_dsa_statement_submissions USING btree (id)`
 - `idx_copyright_dsa_statement_submissions__lease_expiry`: `CREATE INDEX idx_copyright_dsa_statement_submissions__lease_expiry ON public.copyright_dsa_statement_submissions USING btree (lease_expires_at, id) WHERE (lease_token IS NOT NULL)`
-- `idx_copyright_dsa_statement_submissions__open`: `CREATE INDEX idx_copyright_dsa_statement_submissions__open ON public.copyright_dsa_statement_submissions USING btree (id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL))`
+- `idx_copyright_dsa_statement_submissions__open`: `CREATE INDEX idx_copyright_dsa_statement_submissions__open ON public.copyright_dsa_statement_submissions USING btree (id) WHERE ((submitted_at IS NULL) AND (failed_at IS NULL) AND (dead_lettered_at IS NULL))`
 
 **Triggers:**
 

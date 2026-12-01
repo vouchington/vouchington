@@ -119,9 +119,8 @@ async function insertDsaStatementSubmissionInTransaction(
 
 /**
  * Searches due rows only; the outer keyset gives queryCopyrightSweepIdPage an unambiguous id.
- * Open work walks the partial id index, so terminal rows never enter the page. Each candidate
- * reads only its own attempts after its latest replay: the permanent failure and retry budget of
- * the current round, never the whole ledger.
+ * Open work walks the partial id index, so terminal and dead-lettered rows never enter the page
+ * and the attempt ledger is never read.
  */
 export function searchRecoverableDsaStatementSubmissionIds(
   options: CopyrightSweepPageOptions & { from: Date },
@@ -137,26 +136,12 @@ export function searchRecoverableDsaStatementSubmissionIds(
         FROM copyright_dsa_statement_submissions submission
         JOIN copyright_restrictions restriction
           ON restriction.id = submission.copyright_restriction_id
-        CROSS JOIN LATERAL (
-          SELECT
-            COUNT(*) FILTER (WHERE attempt.outcome = 'permanent_failure') AS permanent_failures,
-            COUNT(*) FILTER (WHERE attempt.outcome = 'retryable_failure') AS retryable_failures
-          FROM copyright_dsa_statement_submission_attempts attempt
-          WHERE attempt.copyright_dsa_statement_submission_id = submission.id
-            AND attempt.attempt_number > COALESCE((
-              SELECT MAX(replay.attempt_number)
-              FROM copyright_dsa_statement_submission_attempts replay
-              WHERE replay.copyright_dsa_statement_submission_id = submission.id
-                AND replay.outcome = 'replayed'
-            ), 0)
-        ) round
         WHERE submission.submitted_at IS NULL
           AND submission.failed_at IS NULL
+          AND submission.dead_lettered_at IS NULL
           AND submission.available_at <= CURRENT_TIMESTAMP
           AND (submission.lease_token IS NULL OR submission.lease_expires_at <= CURRENT_TIMESTAMP)
           AND restriction.imposed_at >= ${options.from}
-          AND round.permanent_failures = 0
-          AND round.retryable_failures < 5
       ) due WHERE TRUE`,
     statement => read(statement),
   )
