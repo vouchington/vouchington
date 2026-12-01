@@ -11,6 +11,7 @@ import { invalidate } from '@services/entity-cache'
 import { recordPostTopicRelationPublicationChanges } from '@services/entity-relations'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
 import type { EntityRelationElectionTarget } from '@queues/vote-aggregation/enqueues/types-elections'
+import { returningPriorVoteScores } from '@services/entity-relations/prior-vote-scores'
 import sql from 'sql-template-strings'
 import { entityRelationElectionTables } from './target.mts'
 import { chunkRelationIds } from './vote-target-ids.mts'
@@ -28,12 +29,7 @@ export async function updateEntityRelationElectionVoteStatsFromPrimaryBatch(
   targets: readonly EntityRelationElectionTarget[],
   options: EntityRelationVoteStatsBatchOptions = {},
 ): Promise<EntityRelationElectionTarget[]> {
-  const byTable = new Map<EntityRelationElectionTarget['relationTable'], string[]>()
-  for (const target of targets) {
-    const ids = byTable.get(target.relationTable) ?? []
-    ids.push(target.entityRelationId)
-    byTable.set(target.relationTable, ids)
-  }
+  const byTable = groupTargetsByTable(targets)
   const changedTargets: EntityRelationElectionTarget[] = []
   for (const [relationTable, relationIds] of byTable) {
     const chunks = chunkRelationIds(relationIds)
@@ -178,10 +174,11 @@ async function refreshChunk(
       ) RETURNING
         relation.id,
         relation.subject_id,
-        relation.object_id,
-        old.votes_score_net AS prior_votes_score_net,
+        relation.object_id, `)
+  query.append(returningPriorVoteScores({ sort: true }))
+  query.append(sql`,
         relation.votes_score_net AS next_votes_score_net,
-        old.votes_score_sort AS prior_votes_score_sort, relation.votes_score_sort AS next_votes_score_sort
+        relation.votes_score_sort AS next_votes_score_sort
     ) SELECT * FROM updated`)
   return (await executor<UpdatedEntityRelationVoteStats>(query)).rows
 }
