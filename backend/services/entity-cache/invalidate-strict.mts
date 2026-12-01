@@ -3,7 +3,6 @@ import {
   getTopicCacheKeys,
   getCommunityCacheKeys,
   getUserCacheKeys,
-  getCacheKeys,
 } from './keys.mts'
 import { caches } from './caches.mts'
 import type { EntityRelationElectionCacheKey } from './entity-relation-election-key.mts'

@@ -8,7 +8,7 @@ import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entitie
 import { createTestUserDirect, createTestUsername } from '@voucha/test-helpers/entities/users'
 import { insertTopicAliasForTest } from '@voucha/test-helpers/sql-topics'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
-import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
+import { resolveCommunities } from './resolve-community.mts'
 import { canonicalEntityIds, canonicalEntityIdsByType, requireEntityIds } from './index.mts'
 import { resolvePosts } from './resolve-post.mts'
 import { resolveRssFeeds } from './resolve-rss-feed.mts'
@@ -119,7 +119,7 @@ describe('entity reference resolvers', () => {
       await resolveTopics([topic, `count-${suffix}`])
       await resolvePosts([post, `count-post-${suffix}`])
       await resolveRssFeeds([feed, `https://${host}/feed.xml`])
-      await getCommunitiesByReferenceBatch([community.id, community.slug])
+      await resolveCommunities([community.id, community.slug])
       await canonicalEntityIds('user', [username])
     }
     const cold = await captureScopedTestQueries(resolveAll)
@@ -127,18 +127,18 @@ describe('entity reference resolvers', () => {
       TOPIC_LOOKUP,
       'getPostsByAnyBatch',
       'getCanonicalRssFeedsByAnyBatch',
-      'getCommunitiesByReferenceBatch',
+      'getCommunitiesByAnyBatch',
       'getPublicUsersByAnyBatch',
     ]) {
       expect(cold.filter(query => query.text.includes(comment))).toHaveLength(1)
     }
-    // A repeat resolves from the entity caches. Communities have no cache, so only they still query.
+    // A repeat resolves from the entity caches, so it sends no query.
     const warm = await captureScopedTestQueries(resolveAll)
     expect(
       warm
         .map(query => query.text.match(/\/\* (\w+) \*\//)?.[1])
         .toSorted((a, b) => String(a).localeCompare(String(b))),
-    ).toEqual(['getCommunitiesByReferenceBatch'])
+    ).toEqual([])
   })
 
   it('follows a merged topic UUID to its destination in one statement', async () => {

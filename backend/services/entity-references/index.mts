@@ -1,6 +1,6 @@
 import createHttpError from 'http-errors'
 import { isUUID } from '@modules/utils'
-import { getCommunitiesByReferenceBatch } from '@services/communities/resolve-references'
+import { resolveCommunities } from './resolve-community.mts'
 import { isMalformedReference } from './malformed-reference.mts'
 import { resolvePosts } from './resolve-post.mts'
 import { resolveRssFeeds } from './resolve-rss-feed.mts'
@@ -30,7 +30,7 @@ async function resolveTypedReferences(
     )
   }
   if (entityType === 'rss_feed') return resolveRssFeeds(references)
-  if (entityType === 'community') return getCommunitiesByReferenceBatch(references)
+  if (entityType === 'community') return resolveCommunities(references)
   if (entityType === 'url') {
     return (await resolveUrls(references)).map(url => (url ? { id: url.id, slug: null } : null))
   }
