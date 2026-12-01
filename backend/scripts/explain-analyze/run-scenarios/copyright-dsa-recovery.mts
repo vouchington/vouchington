@@ -29,18 +29,25 @@ export async function runCopyrightDsaRecoveryCapacityScenarios(): Promise<void> 
         seededRows: fixture.seededRows,
         expectations: [
           { kind: 'queryBinds', token: 'LIMIT' },
-          // Main scans terminal submissions and attempt history. Tighten after #6562.
+          // Open work walks the partial id index and each candidate probes only its own attempts
+          // after its latest replay, so neither terminal rows nor the attempt ledger are scanned.
           {
             kind: 'maxProcessedRows',
             relation: 'copyright_dsa_statement_submissions',
-            max: after ? 2_006 : 7_202,
+            max: after ? 2_006 : 601,
           },
           {
             kind: 'maxProcessedRows',
             relation: 'copyright_dsa_statement_submission_attempts',
-            max: after ? 22_285 : 15_367,
+            max: after ? 4_818 : 1_235,
           },
-          { kind: 'maxInputRows', nodeType: 'Sort', max: after ? 1_803 : 0 },
+          { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
+          {
+            kind: 'usesIndexes',
+            indexes: ['idx_copyright_dsa_statement_submissions__open'],
+            noSort: true,
+          },
+          { kind: 'noSeqScan', relation: 'copyright_dsa_statement_submission_attempts' },
         ],
       })
       await runAndCapture(
