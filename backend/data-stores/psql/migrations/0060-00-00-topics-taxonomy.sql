@@ -965,7 +965,9 @@ CREATE TABLE IF NOT EXISTS fediverse_instance_integration_changes (
 );
 CREATE INDEX IF NOT EXISTS idx_fediverse_instance_integration_changes__topic_id__id
   ON fediverse_instance_integration_changes (topic_id, id DESC);
-COMMENT ON TABLE fediverse_instance_integration_changes IS 'Append-only audit log of admin allowlist decisions for fediverse_instance topics. Current state is the latest row per topic_id.';
+COMMENT ON TABLE fediverse_instance_integration_changes IS 'Append-only audit log of admin allowlist decisions for fediverse_instance topics. Current state is the latest row per topic_id.
+Retention window: A change is deleted once a newer change for the same topic has existed for 12 calendar months. The latest change per topic never expires.
+Retention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), fediverse_instance_integration_changes pass';
 COMMENT ON COLUMN fediverse_instance_integration_changes.topic_id IS 'The fediverse_instance topic whose admin allowlist state changed.';
 COMMENT ON COLUMN fediverse_instance_integration_changes.change_type IS 'The allowlist decision (pending, approved, blocked) after this change.';
 COMMENT ON COLUMN fediverse_instance_integration_changes.changed_by_id IS 'Admin user who made this allowlist decision.';

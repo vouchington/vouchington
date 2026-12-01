@@ -27,7 +27,9 @@ CREATE INDEX IF NOT EXISTS idx_community_agent_prompt_revisions__community_id
 CREATE INDEX IF NOT EXISTS idx_community_agent_prompt_revisions__community_agent_prompt_id
   ON community_agent_prompt_revisions (community_agent_prompt_id, id DESC);
 
-COMMENT ON TABLE community_agent_prompt_revisions IS 'Append-only audit log of community agent prompt changes made by moderators.';
+COMMENT ON TABLE community_agent_prompt_revisions IS 'Append-only audit log of community agent prompt changes made by moderators.
+Retention window: Newest 200 revisions per community by default (agent_prompt_history_retained_revisions_per_community, never below 200, at most 2000); older revisions are deleted whatever their age. Rows also cascade-delete with their community.
+Retention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), community_agent_prompt_revisions pass';
 COMMENT ON COLUMN community_agent_prompt_revisions.community_id IS 'Community that owns the changed prompt; rows cascade-deleted with the community.';
 COMMENT ON COLUMN community_agent_prompt_revisions.community_agent_prompt_id IS 'Concrete prompt revised by this field-diff row; cascades with its parent.';
 COMMENT ON COLUMN community_agent_prompt_revisions.revised_by_id IS 'Moderator who made the change; SET NULL on user deletion.';

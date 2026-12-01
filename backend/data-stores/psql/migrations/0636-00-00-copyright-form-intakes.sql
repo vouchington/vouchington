@@ -165,7 +165,9 @@ COMMENT ON COLUMN copyright_notice_form_screenings.rationale_ciphertext IS 'Encr
 COMMENT ON COLUMN copyright_notice_form_screenings.guidance_ciphertext IS 'Encrypted strictly validated moderator guidance: summary, section 512(c)(3) element checklist, risk notes, and advisory suggested action. Staff-visible only; no workflow predicate reads it.';
 
 
-COMMENT ON TABLE copyright_notice_form_screening_attempts IS 'Monotonic screening executions; current authority and numbering come from the latest attempt, while older terminal attempts expire under bounded operational retention.';
+COMMENT ON TABLE copyright_notice_form_screening_attempts IS 'Monotonic screening executions; current authority and numbering come from the latest attempt, while older terminal attempts expire under bounded operational retention.
+Retention window: 180 days by default (copyright_form_screening_attempt_days, at most 3650) after a non-pending attempt completed or failed, and only when a newer attempt exists for the same intake and no work item references it. The latest attempt stays.
+Retention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention form_screening_attempts)';
 COMMENT ON COLUMN copyright_notice_form_screening_attempts.copyright_notice_form_intake_id IS 'Concrete intake whose screening attempts share the form-review fence.';
 COMMENT ON COLUMN copyright_notice_form_screening_attempts.attempt_number IS 'Monotonic intake-local attempt number; retries append rather than reset earlier attempts.';
 COMMENT ON COLUMN copyright_notice_form_screening_attempts.copyright_notice_form_screening_id IS 'Immutable result selected on successful completion of this attempt.';

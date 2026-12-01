@@ -682,7 +682,9 @@ CREATE TRIGGER trigger_copyright_action_attempts_immutable BEFORE UPDATE OR DELE
 FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention();
 CREATE TRIGGER trigger_copyright_action_attempt_results_immutable BEFORE UPDATE OR DELETE ON copyright_notice_action_attempt_results
 FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention();
-COMMENT ON TABLE copyright_notice_action_attempts IS 'Numbered execution history across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.';
+COMMENT ON TABLE copyright_notice_action_attempts IS 'Numbered execution history across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.
+Retention window: 180 days by default (copyright_action_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.
+Retention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention action_attempts)';
 COMMENT ON COLUMN copyright_notice_action_attempts.work_item_id IS 'Concrete copyright delivery work whose execution this records.';
 COMMENT ON COLUMN copyright_notice_action_attempts.generation IS 'Replay generation captured before external execution.';
 COMMENT ON COLUMN copyright_notice_action_attempts.attempt_number IS 'Monotonically increasing ordinal across retries and replay generations.';
@@ -1483,7 +1485,9 @@ COMMENT ON COLUMN copyright_notice_evidence_artifacts.sha256 IS 'SHA-256 digest 
 COMMENT ON COLUMN copyright_notice_evidence_artifacts.media_type_id IS 'Untrusted declared or detected media type used only for quarantined processing.';
 COMMENT ON COLUMN copyright_notice_evidence_artifacts.byte_size IS 'Preserved artifact byte length for bounds and integrity checks.';
 
-COMMENT ON TABLE copyright_notice_lifecycle_changes IS 'Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.';
+COMMENT ON TABLE copyright_notice_lifecycle_changes IS 'Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.
+Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).
+Retention owner: cleanupPartitions (monthly partition retirement), copyright history';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_id IS 'Legal case whose transition or correspondence event was recorded; NULL only for a replayed email-intake reply, which belongs to no case.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.change_type IS 'Versioned legal workflow event name.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.changed_by_id IS 'Retained user or staff actor identity for the event; NULL only for events that do not require an actor.';

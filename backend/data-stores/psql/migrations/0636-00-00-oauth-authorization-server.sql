@@ -496,8 +496,12 @@ ON oauth_access_tokens (expires_at, id);
 COMMENT ON TABLE oauth_clients IS 'Dynamically registered and Client ID Metadata Document clients for the Voucha OAuth authorization server.';
 COMMENT ON TABLE oauth_authorization_requests IS 'Short-lived browser consent requests bound to one Voucha user session.';
 COMMENT ON TABLE oauth_grants IS 'Durable user consent for one client, resource, and canonical scope set.';
-COMMENT ON TABLE oauth_authorization_server_events IS 'Durable OAuth consent and token revocation evidence. Ordinary mutation is rejected; bounded retention deletes after 12 months while the latest consent remains through the live grant and for 12 months after its end.';
-COMMENT ON TABLE oauth_native_session_token_mints IS 'Native-session MCP token issuance audit survives grant or session deletion, rejects ordinary mutation, and is retired after 12 months unless the account has an active preservation hold.';
+COMMENT ON TABLE oauth_authorization_server_events IS 'Durable OAuth consent and token revocation evidence. Ordinary mutation is rejected; bounded retention deletes after 12 months while the latest consent remains through the live grant and for 12 months after its end.
+Retention window: 12 months. The latest consent_approved event of a grant stays while the grant is live and for 12 months after it ends. An open legal preservation hold on the account keeps its events.
+Retention owner: runDataRetentionCleanup, security record cleanup (cleanupSecurityRecords, oauth_events)';
+COMMENT ON TABLE oauth_native_session_token_mints IS 'Native-session MCP token issuance audit survives grant or session deletion, rejects ordinary mutation, and is retired after 12 months unless the account has an active preservation hold.
+Retention window: 12 months, unless the account has an open legal preservation hold.
+Retention owner: runDataRetentionCleanup, security record cleanup (cleanupSecurityRecords, oauth_native_mints)';
 COMMENT ON COLUMN oauth_native_session_token_mints.user_id IS 'Retained user identity at mint time.';
 COMMENT ON COLUMN oauth_native_session_token_mints.client_id IS 'Snapshot of native OAuth client identifier at mint time.';
 COMMENT ON COLUMN oauth_native_session_token_mints.grant_id IS 'Snapshot of session-scoped grant identifier at mint time.';
