@@ -71,7 +71,7 @@ export const DecisionAndCaseDetails: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText('Current decision: restrict')).toBeVisible()
+    await expect(canvas.getByText('Current decision: Restrict')).toBeVisible()
     await expect(canvas.getByText(/Internal rationale:/)).toBeVisible()
     await expect(canvas.getByText('1 complaint, 0 dispute settlements.')).toBeVisible()
     await expect(
