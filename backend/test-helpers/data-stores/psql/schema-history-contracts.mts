@@ -3,24 +3,29 @@ import sql from 'sql-template-strings'
 
 const auditCommentPattern = String.raw`\maudit (logs?|trails?|histor(y|ies)|ledgers?|records?)\M`
 
-export async function matchesHistoryAuditComment(comment: string): Promise<boolean> {
-  const { rows } = await read<{ matches: boolean }>(sql`
-    /* matchesHistoryAuditComment */
-    SELECT ${comment}::text ~* ${auditCommentPattern} AS matches`)
-  return rows[0]!.matches
-}
-
-export async function getHistoryTablesWithoutRetentionComments() {
+/** `candidates` are extra (name, comment) pairs judged by the same predicate as real tables. */
+export async function getHistoryTablesWithoutRetentionComments(
+  candidates: readonly { tableName: string; tableComment: string }[] = [],
+) {
   const { rows } = await read<{ table_name: string; table_comment: string | null }>(
     `/* getHistoryTablesWithoutRetentionComments */
-      SELECT table_row.relname AS table_name, obj_description(table_row.oid, 'pg_class') AS table_comment
-      FROM pg_class table_row JOIN pg_namespace namespace ON namespace.oid = table_row.relnamespace
-      WHERE namespace.nspname = 'public' AND table_row.relkind IN ('r', 'p')
-        AND NOT table_row.relispartition
-        AND (table_row.relname ~ '_(changes|revisions|attempts)$|(^|_)audit(_|$)'
-          OR table_row.relname IN ('oauth_authorization_server_events', 'oauth_native_session_token_mints')
-          OR obj_description(table_row.oid, 'pg_class') ~* $1)`,
-    [auditCommentPattern],
+      WITH tables AS (
+        SELECT table_row.relname AS table_name, obj_description(table_row.oid, 'pg_class') AS table_comment
+        FROM pg_class table_row JOIN pg_namespace namespace ON namespace.oid = table_row.relnamespace
+        WHERE namespace.nspname = 'public' AND table_row.relkind IN ('r', 'p')
+          AND NOT table_row.relispartition
+        UNION ALL
+        SELECT * FROM unnest($2::text[], $3::text[]) AS candidate(table_name, table_comment)
+      )
+      SELECT table_name, table_comment FROM tables
+      WHERE (table_name ~ '_(changes|revisions|attempts)$|(^|_)audit(_|$)'
+          OR table_name IN ('oauth_authorization_server_events', 'oauth_native_session_token_mints')
+          OR table_comment ~* $1)`,
+    [
+      auditCommentPattern,
+      candidates.map(candidate => candidate.tableName),
+      candidates.map(candidate => candidate.tableComment),
+    ],
   )
   return rows
     .flatMap(({ table_name, table_comment }) =>
