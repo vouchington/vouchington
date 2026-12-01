@@ -1,15 +1,15 @@
 import { execFile as execFileCallback } from 'node:child_process'
-import { cp, mkdir, readFile, rm, writeFile, copyFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, copyFile } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { promisify } from 'node:util'
 import {
   assertSnapshotManifest,
   assertSafeSnapshotDestination,
-  describeGeneratedSnapshotFiles,
   type SnapshotIdentity,
   type SnapshotManifest,
 } from './postgresql-snapshot-update-core.mts'
 import { assertPublishTarget, candidateImage } from './postgresql-snapshot-github.mts'
+import { writeSnapshotManifest } from './postgresql-snapshot-manifest.mts'
 import { prepareSnapshotRequest } from './postgresql-snapshot-prepare.mts'
 
 import {
@@ -49,23 +49,11 @@ function identityFromEnvironment(): SnapshotIdentity {
 }
 
 async function generateManifest(): Promise<void> {
-  const identity = identityFromEnvironment()
-  const source = required('GITHUB_WORKSPACE')
-  const target = required('SNAPSHOT_ARTIFACT_DIR', process.env.SNAPSHOT_ARTIFACT_DIR)
-  await mkdir(target, { recursive: true })
-  await Promise.all([
-    cp(join(source, snapshotJsonPath), join(target, 'schema.json'), { dereference: false }),
-    cp(join(source, snapshotCatalogPath), join(target, 'no-mistakes-catalog.json'), {
-      dereference: false,
-    }),
-    cp(join(source, snapshotMarkdownPath), join(target, 'markdown'), {
-      recursive: true,
-      dereference: false,
-    }),
-  ])
-  const files = await describeGeneratedSnapshotFiles(target)
-  const manifest: SnapshotManifest = { formatVersion: 1, ...identity, files }
-  await writeFile(join(target, 'manifest.json'), `${JSON.stringify(manifest)}\n`)
+  await writeSnapshotManifest(
+    required('GITHUB_WORKSPACE'),
+    required('SNAPSHOT_ARTIFACT_DIR', process.env.SNAPSHOT_ARTIFACT_DIR),
+    identityFromEnvironment(),
+  )
 }
 
 async function copySnapshotFile(

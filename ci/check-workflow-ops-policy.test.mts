@@ -54,23 +54,38 @@ const extractedFiles = {
   [docsScriptPath]: docsScript,
 }
 
-/** Create a tracked fixture tree: the base workflows with `overrides` applied, staged by one add. */
-async function createTrackedRoot(overrides: Record<string, string> = {}) {
+/** Write the base workflows with `overrides` applied under a fresh directory. */
+async function writeTree(overrides: Record<string, string>) {
   const root = await mkdtemp(join(tmpdir(), 'workflow-ops-policy-fixture-'))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
-  await exec('git', ['init', '--quiet', root])
-  for (const [path, source] of Object.entries({ ...baseFiles, ...overrides })) {
+  const files = { ...baseFiles, ...overrides }
+  for (const [path, source] of Object.entries(files)) {
     const filePath = join(root, path)
     await mkdir(join(filePath, '..'), { recursive: true })
     await writeFile(filePath, source)
   }
-  await exec('git', ['-C', root, 'add', '.github', 'ci'])
-  return root
+  return { root, paths: Object.keys(files) }
 }
 
-async function rewrite(root: string, path: string, source: string) {
-  await writeFile(join(root, path), source)
-  await exec('git', ['-C', root, 'add', path])
+/**
+ * Run the policy over a fixture tree whose tracked set is declared here, not read from a git
+ * repository: the scan only needs the tracked path list, and a `git init` and `git add` per case
+ * made every case spawn processes that a loaded CI runner could stall past the 5 s budget.
+ */
+async function check(overrides: Record<string, string> = {}, untracked: string[] = []) {
+  const { root, paths } = await writeTree(overrides)
+  return checkWorkflowOpsPolicy(
+    root,
+    paths.filter(path => path.startsWith('.github/workflows') && !untracked.includes(path)),
+  )
+}
+
+/** Create a git-tracked fixture tree for the CLI, which lists files with a real `git ls-files`. */
+async function createTrackedRoot(overrides: Record<string, string> = {}) {
+  const { root } = await writeTree(overrides)
+  await exec('git', ['init', '--quiet', root])
+  await exec('git', ['-C', root, 'add', '.github', 'ci'])
+  return root
 }
 
 const cliPassed = 'Workflow ops policies passed.\n'
@@ -93,9 +108,7 @@ describe('static workflow ops scan', () => {
     )
     expect(reordered).not.toBe(validCiDetectChanges)
 
-    expect(checkWorkflowOpsPolicy(await createTrackedRoot({ [ciDetectPath]: reordered }))).toEqual(
-      [],
-    )
+    expect(await check({ [ciDetectPath]: reordered })).toEqual([])
   })
 
   it.each([
@@ -147,45 +160,30 @@ describe('static workflow ops scan', () => {
   ])('rejects %s', async (_name, source, expected) => {
     expect(source).not.toBe(validCiDetectChanges)
 
-    expect(checkWorkflowOpsPolicy(await createTrackedRoot({ [ciDetectPath]: source }))).toEqual([
-      expected,
-    ])
+    expect(await check({ [ciDetectPath]: source })).toEqual([expected])
   })
 
   it('rejects a smoke postgres script that drifts from the shared settings', async () => {
-    const root = await createTrackedRoot()
-    await rewrite(
-      root,
-      smokeScriptPath,
-      validSmokeScript.replace('log_min_messages=log', 'log_min_messages=info'),
-    )
+    const drifted = validSmokeScript.replace('log_min_messages=log', 'log_min_messages=info')
 
-    expect(checkWorkflowOpsPolicy(root)).toEqual([
+    expect(await check({ [smokeScriptPath]: drifted })).toEqual([
       `${smokeScriptPath} must use the shared Docker postgres settings`,
     ])
   })
 
   it('rejects a smoke workflow that runs a different preparation script', async () => {
-    const root = await createTrackedRoot()
-    await rewrite(
-      root,
-      smokeWorkflowPath,
-      validSmokeWorkflow.replace(
-        smokeScriptPath,
-        '.github/workflows/initialize-smoke-test/wrong-script.sh',
-      ),
+    const wrongScript = validSmokeWorkflow.replace(
+      smokeScriptPath,
+      '.github/workflows/initialize-smoke-test/wrong-script.sh',
     )
 
-    expect(checkWorkflowOpsPolicy(root)).toEqual([
+    expect(await check({ [smokeWorkflowPath]: wrongScript })).toEqual([
       `${smokeWorkflowPath} must run the shared Docker postgres preparation script`,
     ])
   })
 
   it('rejects an untracked smoke postgres script', async () => {
-    const root = await createTrackedRoot()
-    await exec('git', ['-C', root, 'rm', '--cached', '--quiet', smokeScriptPath])
-
-    expect(checkWorkflowOpsPolicy(root)).toEqual([
+    expect(await check({}, [smokeScriptPath])).toEqual([
       `${smokeScriptPath} must use the shared Docker postgres settings`,
     ])
   })
@@ -212,21 +210,18 @@ describe('static workflow ops scan', () => {
   })
 
   it('rejects an extracted docs script that ignores the resolved base/head pair', async () => {
-    const root = await createTrackedRoot({
+    const violations = await check({
       ...extractedFiles,
       [docsScriptPath]: 'git diff --name-only HEAD^1 HEAD\n',
     })
 
-    expect(checkWorkflowOpsPolicy(root)).toEqual([
+    expect(violations).toEqual([
       'ci-detect-changes docs check must use the resolved base/head pair',
     ])
   })
 
   it('throws when an extracted revision script is untracked', async () => {
-    const root = await createTrackedRoot(extractedFiles)
-    await exec('git', ['-C', root, 'rm', '--cached', '--quiet', rangeScriptPath])
-
-    expect(() => checkWorkflowOpsPolicy(root)).toThrow(
+    await expect(check(extractedFiles, [rangeScriptPath])).rejects.toThrow(
       `Missing workflow revision script: ${rangeScriptPath}`,
     )
   })
