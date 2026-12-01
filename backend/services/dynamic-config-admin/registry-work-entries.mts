@@ -3,7 +3,7 @@ import {
   partitionCleanupConfig,
   PARTITION_CLEANUP_MAX_HELD_ROWS,
   PARTITION_CLEANUP_MAX_PARTITIONS,
-} from '@queues/psql/partition-cleanup-config'
+} from '@queues/psql/enqueues/partition-cleanup-config'
 import {
   copyrightNoticesAdditionalMaxValues,
   copyrightSweepConfig,

@@ -1,6 +1,6 @@
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
-import { PRIORITY_DEFAULT, PSQL_RETRY_OPTIONS } from './config.mts'
+import { PRIORITY_DEFAULT, PSQL_RETRY_OPTIONS } from '../config.mts'
 import type { JobOptions } from 'glide-mq'
 
 export const PARTITION_CLEANUP_MAX_PARTITIONS = 50

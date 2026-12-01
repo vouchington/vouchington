@@ -77,6 +77,7 @@ export const VITEST_OWNERSHIP: readonly VitestJobOwnership[] = [
       'backend-ai-usage-monthly-ddl',
       'backend-partition-retirement',
       'backend-review-dispute-retirement',
+      'backend-held-rebuild-retirement',
       'backend-platform-stats-cache',
       'backend-mocks',
       'backend-migration-initializers',
