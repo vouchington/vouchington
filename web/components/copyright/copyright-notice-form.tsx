@@ -184,12 +184,7 @@ export function CopyrightNoticeForm() {
         Submit notice
       </Button>
       {missing.length > 0 && (
-        <p
-          data-pw='copyright-notice-form-missing'
-          className='text-sm text-muted-foreground'
-        >
-          To submit: {missing.join('; ')}.
-        </p>
+        <p className='text-sm text-muted-foreground'>To submit: {missing.join('; ')}.</p>
       )}
     </form>
   )

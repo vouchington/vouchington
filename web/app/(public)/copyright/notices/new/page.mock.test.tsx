@@ -106,7 +106,7 @@ describe('NewCopyrightNoticePage for a signed-out visitor', () => {
     render(await NewCopyrightNoticePage())
 
     expect(screen.getByRole('button', { name: 'Submit notice' })).toBeDisabled()
-    expect(screen.getByTestId('copyright-notice-form-missing')).toHaveTextContent(
+    expect(screen.getByText(/^To submit:/)).toHaveTextContent(
       /hosted material.*good-faith belief.*authority/,
     )
     expect(screen.getByText('Enter a URL to find hosted material.')).toBeInTheDocument()
