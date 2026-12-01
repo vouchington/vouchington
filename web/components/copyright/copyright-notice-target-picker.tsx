@@ -60,11 +60,17 @@ export function CopyrightNoticeTargetPicker({
     try {
       const resolved = await resolveCopyrightNoticeTargets(requestedUrl)
       if (request !== resolutionRequest.current) return
-      const choices = (postImagesOnly ? copyrightStaffPostImageChoices(resolved) : resolved).filter(
-        item => !surface || item.surface === surface,
-      )
+      const postChoices = postImagesOnly ? copyrightStaffPostImageChoices(resolved) : resolved
+      const choices = postChoices.filter(item => !surface || item.surface === surface)
       setResolvedTargets(choices)
-      const emptyReason = resolved.length === 0 ? 'no-images' : 'wrong-surface'
+      // The reason names the filter that emptied the list, so each message gives an instruction
+      // that fits the picker: only the post-only picker can be told to paste a post link.
+      const emptyReason =
+        resolved.length === 0
+          ? 'no-images'
+          : postChoices.length === 0
+            ? 'wrong-surface'
+            : 'wrong-kind'
       setLookupFailure(choices.length === 0 ? emptyReason : null)
       onChange([])
     } catch (err) {

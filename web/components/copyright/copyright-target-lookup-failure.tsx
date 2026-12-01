@@ -42,6 +42,12 @@ export function CopyrightTargetLookupFailure({ reason }: { reason: CopyrightTarg
           <AlertDescription>{t('copyright.targetLookup.wrongSurface')}</AlertDescription>
         </Alert>
       )
+    case 'wrong-kind':
+      return (
+        <Alert variant='destructive'>
+          <AlertDescription>{t('copyright.targetLookup.wrongKind')}</AlertDescription>
+        </Alert>
+      )
     case 'unavailable':
       return (
         <Alert

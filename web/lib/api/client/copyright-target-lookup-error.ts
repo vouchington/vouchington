@@ -9,6 +9,7 @@ export type CopyrightTargetLookupReason =
   | 'not-found'
   | 'no-images'
   | 'wrong-surface'
+  | 'wrong-kind'
   | 'unavailable'
 
 /** A lookup that failed in a way the claimant can fix; the message is safe to show as is. */

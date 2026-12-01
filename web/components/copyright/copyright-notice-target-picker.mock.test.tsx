@@ -85,19 +85,26 @@ describe('CopyrightNoticeTargetPicker', () => {
   })
 
   it.each([
-    ['a page with no images', [], /has no hosted images/i],
+    ['a page with no images', [], { postImagesOnly: true }, /has no hosted images/i],
     [
-      'a page whose images are all filtered out',
+      'a page whose images are all filtered out of the post-only picker',
       [{ ...makeTarget('profile'), surface: 'user-profile-image' as const }],
+      { postImagesOnly: true },
       /has images, but none can be selected here/i,
     ],
-  ])('explains an empty selection for %s', async (_name, resolved, copy) => {
+    [
+      'a page without an image of the required surface',
+      [{ ...makeTarget('profile'), surface: 'community-profile-image' as const }],
+      { surface: 'community-banner-image' as const },
+      /no image of the selected kind/i,
+    ],
+  ])('explains an empty selection for %s', async (_name, resolved, props, copy) => {
     mockResolveTargets.mockResolvedValue(resolved as CopyrightNoticeResolvedTarget[])
     render(
       <CopyrightNoticeTargetPicker
         targets={[]}
         onChange={vi.fn<(targets: CopyrightNoticeResolvedTarget[]) => void>()}
-        postImagesOnly
+        {...props}
       />,
     )
     fireEvent.change(screen.getByLabelText('Hosted use URL'), {
