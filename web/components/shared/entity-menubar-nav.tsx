@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, type MouseEvent, type ReactElement } from 'react'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import {
   Menubar,
   MenubarContent,
@@ -52,6 +53,8 @@ export function EntityMenubarNav({
   preserveScrollOnNavigation = false,
 }: EntityMenubarNavProps) {
   const preventDropdownCloseAutoFocusRef = useRef(false)
+  // SSR markup has no handlers: dropdown triggers stay disabled until hydrated so early clicks wait.
+  const didHydrate = useDidHydrate()
 
   return (
     <Menubar
@@ -68,6 +71,7 @@ export function EntityMenubarNav({
           <MenubarMenu key={item.key}>
             <MenubarTrigger
               asChild
+              disabled={!didHydrate}
               aria-current={item.active ? 'page' : undefined}
               className={entityMenubarTriggerClassName}
               data-active={item.active ? 'true' : 'false'}
