@@ -5823,9 +5823,6 @@ importers:
       '@jongleberry/vurst-markdown':
         specifier: ^0.4.4
         version: 0.4.4
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
       '@services/bedrock-embeddings':
         specifier: workspace:^
         version: link:../bedrock-embeddings
