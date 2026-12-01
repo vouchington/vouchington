@@ -4,10 +4,10 @@ COMMENT ON TABLE community_agent_prompt_revisions IS 'Append-only audit log of c
 Retention window: Newest 200 revisions per community by default (agent_prompt_history_retained_revisions_per_community, never below 200, at most 2000); older revisions are deleted whatever their age. Rows also cascade-delete with their community.
 Retention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), community_agent_prompt_revisions pass';
 COMMENT ON TABLE community_post_review_changes IS 'Append-only audit history for community publication decisions and platform overrides.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a legal preservation hold covers the post author account.
+Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers the post author account.
 Retention owner: cleanupPartitions (monthly partition retirement), community publication review';
 COMMENT ON TABLE copyright_dsa_statement_submission_attempts IS 'Append-only outcome ledger; the rows after the latest replay determine retry budget and dead-letter state.
-Retention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold blocks the purge.
+Retention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold, or an open legal preservation hold on a case party, blocks the purge.
 Retention owner: Copyright case purge (runCopyrightCasePurgePage)';
 COMMENT ON TABLE copyright_notice_action_attempts IS 'Numbered execution history across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.
 Retention window: 180 days by default (copyright_action_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.
@@ -16,13 +16,13 @@ COMMENT ON TABLE copyright_notice_delivery_attempts IS 'Numbered transport execu
 Retention window: 180 days by default (copyright_delivery_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.
 Retention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention delivery_attempts)';
 COMMENT ON TABLE copyright_notice_email_intake_reviews IS 'Append-only staff decision on an email intake: approval into a case, rejection, or closure as legal process with no reply. This row is the audit record of the decision. A moderator must review before an email can create or affect a copyright case.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a copyright case preservation hold covers the case parties.
+Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).
 Retention owner: cleanupPartitions (monthly partition retirement), copyright history';
 COMMENT ON TABLE copyright_notice_form_screening_attempts IS 'Monotonic screening executions; current authority and numbering come from the latest attempt, while older terminal attempts expire under bounded operational retention.
 Retention window: 180 days by default (copyright_form_screening_attempt_days, at most 3650) after a non-pending attempt completed or failed, and only when a newer attempt exists for the same intake and no work item references it. The latest attempt stays.
 Retention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention form_screening_attempts)';
 COMMENT ON TABLE copyright_notice_lifecycle_changes IS 'Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a copyright case preservation hold covers the case parties.
+Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers an account party to the case (claimant, submitter, repeat-infringer incident account, or post author of a target placement).
 Retention owner: cleanupPartitions (monthly partition retirement), copyright history';
 COMMENT ON TABLE dynamic_configuration_revisions IS 'Append-only audit log of dynamic configuration changes made by administrators.
 Retention window: 12 calendar months, and only revisions beyond the newest 50 per configuration key (config_history_retained_revisions_per_key, never below 50, at most 500). Younger revisions and the newest 50 per key stay.
@@ -34,7 +34,7 @@ COMMENT ON TABLE identity_verification_attempts IS 'Durable identity-verificatio
 Retention window: Kept while the owning account exists. After account deletion the row is pseudonymized to the deleted-user identity and deleted 84 calendar months after created_at (identity_attempt_retention_months, never below 84, at most 1200), and only once no child Checkout attempt references it as its grant entitlement.
 Retention owner: runDataRetentionCleanup, legal record cleanup (cleanupLegalRecords); pseudonymizeIdentityVerificationAttempts at account deletion';
 COMMENT ON TABLE media_delivery_registry_changes IS 'Append-only edge delivery audit transitions. Delivery progress is stored on the live registry record.
-Retention window: 90 days after completion. Completed withheld transitions never expire here, and a transition whose placement party has an open legal preservation hold, or a hold released within 90 days, is kept.
+Retention window: Transitions older than 90 days by id, and a completed one only once it completed more than 90 days ago. Completed withheld transitions never expire here, and a transition is kept while its placement party has an open legal preservation hold or one released within 90 days.
 Retention owner: runDataRetentionCleanup, media delivery change cleanup (cleanupOldMediaDeliveryChanges)';
 COMMENT ON TABLE membership_refund_operation_attempts IS 'Append-only provider refund attempts; only a missing provider refund ID may be enriched after insertion.
 Retention window: Deleted with its membership operation ledger once the operation is fiscally due: completed before the start of the UTC year seven years ago, with the fiscal and reversal checks of fn_membership_operation_fiscal_retention_due passing.
@@ -52,7 +52,7 @@ COMMENT ON TABLE post_admission_attempts IS 'Immutable claim history: one number
 Retention window: Deleted by cascade with its post_admission_reservations row once retention_expires_at passes and no live claim remains: 48 hours from the reservation, or 48 hours 5 minutes after commit for a committed replay.
 Retention owner: runDataRetentionCleanup, contribution admission cleanup (cleanupExpiredContributionAdmissions)';
 COMMENT ON TABLE post_clearance_changes IS 'Append-only audit log of post clearance transitions.
-Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while a legal preservation hold covers the post author account.
+Retention window: 72 calendar months. Only whole monthly partitions past that minimum retire, and never while an open legal preservation hold covers the post author account.
 Retention owner: cleanupPartitions (monthly partition retirement), moderation clearance';
 COMMENT ON TABLE post_moderation_attempts IS 'One open automated attempt per version and source. GlideMQ owns retries, leases, and provider backoff.
 Retention window: Deleted by cascade with its post_moderation_versions row. A superseded version is deleted 90 days by default (post_moderation_retention_days, never below 90) after it is superseded. The current version stays while its post exists.
