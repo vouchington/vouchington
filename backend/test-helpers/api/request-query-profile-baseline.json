@@ -330,7 +330,6 @@
     "routes": [
       "PATCH /api/v1/topics/:idOrSlug",
       "POST /api/v1/fediverse/instances",
-      "POST /api/v1/my/import/topics",
       "PUT /api/v1/bookmarks/:entityType/:entityId/:predicate"
     ]
   },
