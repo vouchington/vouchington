@@ -90,15 +90,17 @@ export async function rebuildHeldMonthlyPartition(
   )
   if (rowCount !== held)
     throw new Error(`Rebuilt ${partition} restored ${rowCount} of ${held} rows`)
-  // A trigger or default can change a value without changing the count; the parent lock keeps the
-  // new child to the reinserted rows, so both differences must be empty or the transaction aborts.
+  // A trigger or default can change a value without changing the count. Compare each row's text
+  // form by id (text works for types with no equality operator, such as json); a missing row on
+  // either side or any differing value aborts the transaction and the partition stays whole.
+  const copyRow = `ROW(${columns.map(column => `copy.${column}`).join(', ')})::text`
+  const restoredRow = `ROW(${columns.map(column => `restored.${column}`).join(', ')})::text`
   const { rows: differing } = await transaction(
     `/* rebuildHeldPartition:compareRestored */
-    SELECT 1 FROM (
-      (SELECT ${columnList} FROM ${PROTECTED_ROWS_TABLE} EXCEPT ALL SELECT ${columnList} FROM ${partition})
-      UNION ALL
-      (SELECT ${columnList} FROM ${partition} EXCEPT ALL SELECT ${columnList} FROM ${PROTECTED_ROWS_TABLE})
-    ) AS difference LIMIT 1`,
+    SELECT 1 FROM ${PROTECTED_ROWS_TABLE} AS copy
+    FULL JOIN ${partition} AS restored ON restored.id = copy.id
+    WHERE copy.id IS NULL OR restored.id IS NULL OR ${copyRow} IS DISTINCT FROM ${restoredRow}
+    LIMIT 1`,
   )
   if (differing.length > 0) throw new Error(`Rebuilt ${partition} changed a protected row`)
   return 'compacted'
