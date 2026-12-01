@@ -210,6 +210,31 @@ describe('AWS Emulator download attempts', () => {
     expect(log).toEqual(['attempt 1', 'attempt 2'])
   })
 
+  it('starts no second attempt when the run closes while the package is discarded', async () => {
+    const log: string[] = []
+    const cancel = new AbortController()
+    const failure = await startWithDownloadRetry(
+      downloadsThenVerifies([ok, ok], [FIRST_ACTUAL, EXPECTED], log),
+      {
+        cancel: cancel.signal,
+        discardUnverified: () => {
+          cancel.abort(new Error('closing'))
+          return Promise.resolve()
+        },
+      },
+    ).catch((err: unknown) => err)
+    expect(failure).not.toBeInstanceOf(AwsEmulatorDigestMismatchError)
+    expect(log).toEqual(['attempt 1'])
+  })
+
+  it('lists only the digests of attempts that reached verification', async () => {
+    const failure = await startWithDownloadRetry(
+      downloadsThenVerifies([status(503), ok], [FIRST_ACTUAL]),
+    ).catch((err: unknown) => err)
+    expect(failure).toBeInstanceOf(AwsEmulatorDigestMismatchError)
+    expect(failure).toMatchObject({ actuals: [FIRST_ACTUAL], attempts: 2, maxAttempts: 2 })
+  })
+
   it('does not retry a 404 into a second download', async () => {
     const log: string[] = []
     const failure = await startWithDownloadRetry(

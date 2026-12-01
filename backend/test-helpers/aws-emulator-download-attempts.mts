@@ -96,6 +96,8 @@ export async function startWithDownloadRetry<T>(
   const maxAttempts = options.attempts ?? AWS_EMULATOR_DOWNLOAD_ATTEMPTS
   const deadlineMs = options.deadlineMs ?? AWS_EMULATOR_DOWNLOAD_ATTEMPT_DEADLINE_MS
   const mismatchedDigests: string[] = []
+  // Read fresh each time: the run can close while an attempt or a discard is awaited.
+  const isCancelled = (): boolean => options.cancel?.aborted === true
   for (let attempt = 1; ; attempt++) {
     // The runtime owns the timer behind AbortSignal.timeout; it is unref'd and holds no listener
     // once the attempt ends, so a closing run neither waits on it nor sees it fire.
@@ -127,7 +129,7 @@ export async function startWithDownloadRetry<T>(
       })
     } catch (err) {
       const mismatch = parseDigestMismatch(err)
-      if (mismatch !== undefined && options.cancel?.aborted !== true) {
+      if (mismatch !== undefined && !isCancelled()) {
         mismatchedDigests.push(mismatch.actual)
         if (attempt >= maxAttempts) {
           throw new AwsEmulatorDigestMismatchError(
@@ -139,13 +141,15 @@ export async function startWithDownloadRetry<T>(
           )
         }
         await options.discardUnverified?.()
+        // A run that closed while the package was being discarded starts no further attempt.
+        if (isCancelled()) throw err
         process.stderr.write(
           `[aws-emulator] download attempt ${attempt}/${maxAttempts} had digest ${mismatch.actual}, expected ${mismatch.expected}; retrying\n`,
         )
         continue
       }
       if (trace === undefined) throw err
-      const cancelled = options.cancel?.aborted === true
+      const cancelled = isCancelled()
       const stalled = deadline.aborted && !cancelled
       const { status, url } = trace
       const retryable =

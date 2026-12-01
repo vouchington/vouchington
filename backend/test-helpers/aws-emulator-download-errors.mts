@@ -25,8 +25,8 @@ export class AwsEmulatorDownloadError extends Error {
 }
 
 /**
- * Every download of the package came back with a digest other than the pinned one. The message
- * names the expected digest and the digest each attempt downloaded.
+ * The last attempt's package came back with a digest other than the pinned one. `actuals` holds
+ * the digest of every attempt that reached verification; an attempt that failed earlier has none.
  */
 export class AwsEmulatorDigestMismatchError extends Error {
   override readonly name = 'AwsEmulatorDigestMismatchError'
@@ -43,7 +43,7 @@ export class AwsEmulatorDigestMismatchError extends Error {
     options: { cause: unknown },
   ) {
     super(
-      `AWS Emulator package failed digest verification on ${attempts} of ${maxAttempts} attempts: expected ${expected}, got ${actuals.join(' then ')}`,
+      `AWS Emulator download failed after ${attempts} of ${maxAttempts} attempts: package digest expected ${expected}, got ${actuals.join(' then ')}`,
       options,
     )
     this.expected = expected
