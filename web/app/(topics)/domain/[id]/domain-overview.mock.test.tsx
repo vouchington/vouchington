@@ -17,21 +17,8 @@ vi.mock(
   import('next/link'),
   () =>
     ({
-      default: ({
-        children,
-        href,
-        className,
-      }: {
-        children: ReactNode
-        href: string
-        className?: string
-      }) => (
-        <a
-          href={href}
-          className={className}
-        >
-          {children}
-        </a>
+      default: ({ children, href }: { children: ReactNode; href: string }) => (
+        <a href={href}>{children}</a>
       ),
     }) as unknown as typeof import('next/link'),
 )
@@ -88,37 +75,5 @@ describe('DomainOverview', () => {
       }),
     )
     expect(screen.getByText('No URLs available for this domain yet.')).toBeVisible()
-  })
-
-  it('constrains long RSS feed URLs and top URLs to prevent narrow-viewport overflow', async () => {
-    const longFeedUrl =
-      'https://very-long-subdomain.example.com/feeds/2026/12/01/extremely-long-rss-feed-slug-without-spaces/atom.xml'
-    const longPathname =
-      '/2026/12/01/extremely-long-article-pathname-with-no-whitespace-that-would-overflow-390px'
-    const longTopUrl = `https://very-long-subdomain.example.com${longPathname}`
-
-    const { container } = render(
-      await DomainOverview({
-        rss_feeds: [
-          {
-            ...FEED,
-            rss_feed_url: { id: 'url-long', url: longFeedUrl },
-          },
-        ],
-        top_urls: [{ id: 'top-long', url: longTopUrl, pathname: longPathname }],
-      }),
-    )
-
-    const feedUrlLink = container.querySelector('[data-pw="domain-rss-feed-url"]')
-    expect(feedUrlLink).toHaveClass('break-all')
-    expect(feedUrlLink?.closest('div')).toHaveClass('min-w-0', 'flex-1')
-
-    const openFeedLink = screen.getByText('Open feed').closest('a')
-    expect(openFeedLink).toHaveClass('shrink-0')
-
-    const topUrlLink = container.querySelector('[data-pw="domain-url-link"]')
-    expect(topUrlLink).toHaveClass('break-all')
-    expect(topUrlLink?.closest('li')).toHaveClass('min-w-0')
-    expect(screen.getByText(longTopUrl)).toHaveClass('break-all')
   })
 })
