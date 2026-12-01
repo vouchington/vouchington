@@ -7,6 +7,8 @@ import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playw
 // the hydration warning and the script-tag warning.
 
 const REVIEW_ID = '019c64e6-f720-7002-a002-000000000001'
+const REVIEW_SLUG = 'great-travel-card'
+const REVIEW_TITLE = 'Great travel card'
 const REVIEW_PATH = `/review/${REVIEW_ID}`
 
 test.describe('review page — no render errors', () => {
@@ -27,8 +29,18 @@ test.describe('review page — no render errors', () => {
     await expect(page).toHaveURL(/\/reviews$/)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Reviews')
 
-    await page.getByTestId('post-card-title-link').first().click()
-    await expect(page).toHaveURL(/\/review\//)
+    await page.getByLabel('Search list').fill(REVIEW_TITLE)
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(
+      url => url.pathname === '/reviews' && url.searchParams.get('q') === REVIEW_TITLE,
+    )
+
+    const seededCard = page
+      .getByTestId('post-card-root')
+      .and(page.locator(`[data-post-slug="${REVIEW_SLUG}"]`))
+    await expect(seededCard).toBeVisible()
+    await seededCard.getByTestId('post-card-title-link').click()
+    await expect(page).toHaveURL(`/review/${REVIEW_SLUG}`)
     await expect(page.getByTestId('post-detail-type-badge-review')).toBeVisible()
   })
 })
