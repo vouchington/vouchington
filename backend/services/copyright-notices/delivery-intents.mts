@@ -8,6 +8,7 @@ import {
   insertCopyrightDeliveryRecipients,
 } from './delivery-intent-batch.mts'
 import sql from 'sql-template-strings'
+import { COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE } from './delivery-live-source.mts'
 import type {
   CopyrightDeliveryIntentInput,
   CopyrightDeliveryIntentRecord,
@@ -38,32 +39,34 @@ export async function createCopyrightDeliveryIntent(
 export async function claimCopyrightDeliveryIntent(
   intentId: string,
 ): Promise<ClaimedCopyrightDeliveryIntent | null> {
-  const COPYRIGHT_NOTICES_DELIVERY_LEASE_MINUTES =
-    getCopyrightNoticesWorkLimit('delivery_lease_minutes')
-  const { rows } =
-    await write<ClaimedCopyrightDeliveryIntent>(sql`/* claimCopyrightDeliveryIntent */
+  const leaseMinutes = getCopyrightNoticesWorkLimit('delivery_lease_minutes')
+  const { rows } = await write<ClaimedCopyrightDeliveryIntent>(
+    `/* claimCopyrightDeliveryIntent */
     WITH exhausted AS (
       UPDATE copyright_notice_delivery_work_items
       SET leased_at = NULL, failed_at = CURRENT_TIMESTAMP, available_at = clock_timestamp()
-      WHERE id = ${intentId}
+      WHERE id = $1
         AND state = 'claimed'
         AND lease_expires_at <= clock_timestamp()
         AND attempt_count >= 5
+        AND ${COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE}
     )
     UPDATE copyright_notice_delivery_work_items
     SET lease_token = uuidv7(), leased_at = clock_timestamp(),
-      lease_expires_at = clock_timestamp() + ${COPYRIGHT_NOTICES_DELIVERY_LEASE_MINUTES} * INTERVAL '1 minute',
+      lease_expires_at = clock_timestamp() + $2 * INTERVAL '1 minute',
       delivery_attempted_at = CURRENT_TIMESTAMP, available_at = clock_timestamp(),
       attempt_count = attempt_count + 1, failure_ciphertext = NULL
-    WHERE id = ${intentId}
+    WHERE id = $1
       AND attempt_count < 5
       AND ((state = 'pending' AND available_at <= CURRENT_TIMESTAMP)
         OR (state = 'claimed' AND lease_expires_at <= clock_timestamp()))
+      AND ${COPYRIGHT_DELIVERY_CLAIM_HAS_LIVE_SOURCE}
     RETURNING id, lease_token, copyright_notice_id, copyright_notice_email_intake_receipt_id,
       copyright_notice_submission_id, copyright_notice_correspondence_message_id, recipient_user_id,
-      recipient_role, delivery_kind, target_path, channel, state, amazon_ses_message_id, attempt_count,
-      body_ciphertext
-  `)
+      recipient_role, delivery_kind, target_path, channel, state, amazon_ses_message_id, attempt_count, body_ciphertext
+    `,
+    [intentId, leaseMinutes],
+  )
   return rows[0] ?? null
 }
 

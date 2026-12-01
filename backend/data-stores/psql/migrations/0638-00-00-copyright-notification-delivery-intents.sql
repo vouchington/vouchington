@@ -14,7 +14,7 @@ CREATE TABLE copyright_notice_delivery_work_items (
   delivery_kind copyright_notice_delivery_kinds NOT NULL CHECK (delivery_kind IN ('claimant_receipt', 'status_update', 'poster_restriction_notice', 'poster_review_notice', 'poster_restoration_notice', 'owner_information_notice', 'claimant_decision_notice', 'redress_decision_notice', 'counter_notice_forwarding', 'staff_information_request', 'email_intake_rejected', 'email_intake_needs_information', 'email_intake_received')),
   target_path text CHECK (target_path IS NULL OR (char_length(target_path) BETWEEN 1 AND 1024 AND target_path LIKE '/communities/%')),
   channel copyright_notice_delivery_intent_channels NOT NULL CHECK (channel IN ('in_app', 'email')),
-  state copyright_notice_delivery_intent_states GENERATED ALWAYS AS (CASE WHEN bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN failed_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END) STORED,
+  state copyright_notice_delivery_intent_states GENERATED ALWAYS AS (CASE WHEN bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN failed_at IS NOT NULL OR intake_source_retired_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END) STORED,
   attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 5),
   idempotency_key text NOT NULL CHECK (char_length(idempotency_key) BETWEEN 1 AND 512),
   generation bigint NOT NULL DEFAULT 1 CHECK (generation >= 1),
@@ -24,6 +24,7 @@ CREATE TABLE copyright_notice_delivery_work_items (
   delivery_attempted_at timestamptz,
   sent_at timestamptz,
   failed_at timestamptz,
+  intake_source_retired_at timestamptz,
   available_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   bounced_at timestamptz,
   amazon_ses_message_id text CHECK (amazon_ses_message_id IS NULL OR char_length(amazon_ses_message_id) BETWEEN 1 AND 1024),
@@ -52,11 +53,12 @@ CREATE TABLE copyright_notice_delivery_work_items (
   CHECK ((state = 'pending' AND leased_at IS NULL AND sent_at IS NULL AND failed_at IS NULL AND bounced_at IS NULL)
     OR (state = 'claimed' AND leased_at IS NOT NULL AND delivery_attempted_at IS NOT NULL AND sent_at IS NULL AND failed_at IS NULL AND bounced_at IS NULL)
     OR (state = 'sent' AND delivery_attempted_at IS NOT NULL AND sent_at IS NOT NULL AND failed_at IS NULL AND bounced_at IS NULL)
-    OR (state = 'failed' AND delivery_attempted_at IS NOT NULL AND failed_at IS NOT NULL AND sent_at IS NULL AND bounced_at IS NULL)
+    OR (state = 'failed' AND (intake_source_retired_at IS NOT NULL OR (delivery_attempted_at IS NOT NULL AND failed_at IS NOT NULL)) AND sent_at IS NULL AND bounced_at IS NULL)
     OR (state = 'bounced' AND delivery_attempted_at IS NOT NULL AND sent_at IS NOT NULL AND bounced_at IS NOT NULL AND failed_at IS NULL)),
   CHECK (failure_ciphertext IS NULL OR state IN ('pending', 'failed')),
 
   CHECK (amazon_ses_message_id IS NULL OR channel = 'email'),
+  CHECK (intake_source_retired_at IS NULL OR (copyright_notice_email_intake_receipt_id IS NOT NULL AND sent_at IS NULL)),
   CHECK (num_nonnulls(copyright_notice_id, copyright_notice_email_intake_receipt_id) = 1),
   CHECK (delivery_kind <> 'staff_information_request' OR (recipient_role = 'claimant' AND channel = 'email'
     AND recipient_user_id IS NULL AND copyright_notice_correspondence_message_id IS NOT NULL)),
@@ -105,7 +107,7 @@ COMMENT ON COLUMN copyright_notice_delivery_attempt_results.abandoned_at IS 'Dat
 CREATE FUNCTION fn_update_copyright_delivery_work() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'UPDATE' AND (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;
-  IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN
+  IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN
     NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;
   ELSE
     NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());
@@ -139,6 +141,7 @@ CREATE INDEX idx_copyright_notice_delivery_work_items__available ON copyright_no
 CREATE INDEX idx_copyright_notice_delivery_work_items__expired ON copyright_notice_delivery_work_items(lease_expires_at, id) WHERE lease_token IS NOT NULL;
 COMMENT ON COLUMN copyright_notice_delivery_work_items.generation IS 'Explicit replay cycle; clearing failed or blocked current-cycle outcomes increments it while execution history remains immutable.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.lease_expires_at IS 'Current worker ownership deadline; every owner mutation checks it.';
+COMMENT ON COLUMN copyright_notice_delivery_work_items.intake_source_retired_at IS 'Terminal transport outcome when private intake erasure prevents further sending. Retains the original attempt and failure facts and forbids replay.';
 
 
 ALTER TABLE copyright_notice_lifecycle_changes
@@ -175,7 +178,12 @@ RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE next_state copyright_notice_delivery_intent_states;
 BEGIN
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;
-  next_state := CASE WHEN NEW.bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN NEW.sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN NEW.failed_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN NEW.leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END;
+  next_state := CASE WHEN NEW.bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN NEW.sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN NEW.leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END;
+  IF TG_OP = 'UPDATE' AND NEW.intake_source_retired_at IS DISTINCT FROM OLD.intake_source_retired_at
+    AND (OLD.intake_source_retired_at IS NOT NULL OR current_setting('app.copyright_retention_erasure', true) IS DISTINCT FROM 'on')
+  THEN
+    RAISE EXCEPTION 'copyright intake delivery retirement is irreversible and requires erasure' USING ERRCODE = 'check_violation';
+  END IF;
   IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN
     IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;
   END IF;

@@ -5,6 +5,7 @@ import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedCopyrightDeliveryIntentRecovery } from '../seed-data/copyright-delivery-intent-recovery.mts'
+import { runCopyrightDeliveryErasedSourceScenarios } from './copyright-delivery-erased-sources.mts'
 
 const operation = 'searchRecoverableCopyrightDeliveryIntentIds'
 const pageSize = 100
@@ -70,6 +71,7 @@ export async function runCopyrightDeliveryIntentRecoveryCapacityScenarios(): Pro
         after = cursor.next
       }
     }
+    await runCopyrightDeliveryErasedSourceScenarios(fixture.intentCount)
   } finally {
     await fixture.cleanup()
   }

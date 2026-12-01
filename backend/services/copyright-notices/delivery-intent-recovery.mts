@@ -1,6 +1,7 @@
 import { beginTransaction, read } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { CopyrightDeliveryIntentRecord } from './delivery-types.mts'
+import { COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE } from './delivery-live-source.mts'
 import {
   queryCopyrightSweepIdPage,
   type CopyrightSweepIdPage,
@@ -26,7 +27,7 @@ export function searchRecoverableCopyrightDeliveryIntentIds(
         AND (
           (state = 'pending' AND available_at <= CURRENT_TIMESTAMP)
           OR (state = 'claimed' AND lease_expires_at <= clock_timestamp())
-        )`,
+        ) AND `.append(COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE),
     statement => read(statement),
   )
 }
@@ -72,8 +73,11 @@ async function resetFailedCopyrightDeliveryIntent(
     UPDATE copyright_notice_delivery_work_items
     SET leased_at = NULL, failed_at = NULL, available_at = clock_timestamp(),
       attempt_count = 0, failure_ciphertext = NULL
-    WHERE `.append(scope).append(sql` AND state = 'failed'
-    RETURNING id, copyright_notice_id`),
+    WHERE `
+      .append(scope)
+      .append(sql` AND state = 'failed' AND intake_source_retired_at IS NULL AND `)
+      .append(COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE)
+      .append(sql` RETURNING id, copyright_notice_id`),
   )
   const intent = rows[0]
   if (!intent) return null

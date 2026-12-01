@@ -1896,7 +1896,7 @@
       "returnsSet": false
     },
     "fn_reject_copyright_delivery_intent_transition()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_delivery_intent_transition()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE next_state copyright_notice_delivery_intent_states;\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  next_state := CASE WHEN NEW.bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN NEW.sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN NEW.failed_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN NEW.leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright delivery intents are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.copyright_notice_id IS DISTINCT FROM OLD.copyright_notice_id\n    OR NEW.copyright_notice_target_id IS DISTINCT FROM OLD.copyright_notice_target_id\n    OR NEW.copyright_notice_email_intake_receipt_id IS DISTINCT FROM OLD.copyright_notice_email_intake_receipt_id\n    OR NEW.copyright_notice_submission_id IS DISTINCT FROM OLD.copyright_notice_submission_id\n    OR NEW.copyright_notice_correspondence_message_id IS DISTINCT FROM OLD.copyright_notice_correspondence_message_id\n    OR NEW.recipient_role IS DISTINCT FROM OLD.recipient_role\n    OR NEW.delivery_kind IS DISTINCT FROM OLD.delivery_kind\n    OR NEW.target_path IS DISTINCT FROM OLD.target_path\n    OR NEW.channel IS DISTINCT FROM OLD.channel\n    OR NEW.body_ciphertext IS DISTINCT FROM OLD.body_ciphertext\n    OR NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key THEN\n    RAISE EXCEPTION 'copyright delivery intent facts are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (OLD.sent_at IS NOT NULL AND (NEW.sent_at IS DISTINCT FROM OLD.sent_at\n      OR NEW.amazon_ses_message_id IS DISTINCT FROM OLD.amazon_ses_message_id))\n    OR (OLD.bounced_at IS NOT NULL AND NEW.bounced_at IS DISTINCT FROM OLD.bounced_at)\n    OR (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NOT NULL AND NEW.failed_at IS DISTINCT FROM OLD.failed_at) THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.recipient_user_id IS DISTINCT FROM NEW.recipient_user_id THEN\n    IF OLD.recipient_user_id IS NULL OR NEW.recipient_user_id IS NOT NULL THEN\n      RAISE EXCEPTION 'copyright delivery recipient cannot change' USING ERRCODE = 'check_violation';\n    END IF;\n    NEW.recipient_user_erased_at := CURRENT_TIMESTAMP;\n  ELSIF NEW.recipient_user_erased_at IS DISTINCT FROM OLD.recipient_user_erased_at THEN\n    RAISE EXCEPTION 'copyright delivery recipient erasure is system-managed' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'bounced' AND next_state IS DISTINCT FROM OLD.state THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'failed' AND next_state IS DISTINCT FROM OLD.state\n    AND NOT (\n      next_state = 'pending' AND NEW.leased_at IS NULL AND NEW.failed_at IS NULL\n      AND NEW.attempt_count = 0\n    ) THEN\n    RAISE EXCEPTION 'failed copyright delivery intents may only be explicitly replayed'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'sent' AND next_state NOT IN ('sent', 'bounced') THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_delivery_intent_transition()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE next_state copyright_notice_delivery_intent_states;\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  next_state := CASE WHEN NEW.bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN NEW.sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN NEW.leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END;\n  IF TG_OP = 'UPDATE' AND NEW.intake_source_retired_at IS DISTINCT FROM OLD.intake_source_retired_at\n    AND (OLD.intake_source_retired_at IS NOT NULL OR current_setting('app.copyright_retention_erasure', true) IS DISTINCT FROM 'on')\n  THEN\n    RAISE EXCEPTION 'copyright intake delivery retirement is irreversible and requires erasure' USING ERRCODE = 'check_violation';\n  END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright delivery intents are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.copyright_notice_id IS DISTINCT FROM OLD.copyright_notice_id\n    OR NEW.copyright_notice_target_id IS DISTINCT FROM OLD.copyright_notice_target_id\n    OR NEW.copyright_notice_email_intake_receipt_id IS DISTINCT FROM OLD.copyright_notice_email_intake_receipt_id\n    OR NEW.copyright_notice_submission_id IS DISTINCT FROM OLD.copyright_notice_submission_id\n    OR NEW.copyright_notice_correspondence_message_id IS DISTINCT FROM OLD.copyright_notice_correspondence_message_id\n    OR NEW.recipient_role IS DISTINCT FROM OLD.recipient_role\n    OR NEW.delivery_kind IS DISTINCT FROM OLD.delivery_kind\n    OR NEW.target_path IS DISTINCT FROM OLD.target_path\n    OR NEW.channel IS DISTINCT FROM OLD.channel\n    OR NEW.body_ciphertext IS DISTINCT FROM OLD.body_ciphertext\n    OR NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key THEN\n    RAISE EXCEPTION 'copyright delivery intent facts are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (OLD.sent_at IS NOT NULL AND (NEW.sent_at IS DISTINCT FROM OLD.sent_at\n      OR NEW.amazon_ses_message_id IS DISTINCT FROM OLD.amazon_ses_message_id))\n    OR (OLD.bounced_at IS NOT NULL AND NEW.bounced_at IS DISTINCT FROM OLD.bounced_at)\n    OR (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NOT NULL AND NEW.failed_at IS DISTINCT FROM OLD.failed_at) THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.recipient_user_id IS DISTINCT FROM NEW.recipient_user_id THEN\n    IF OLD.recipient_user_id IS NULL OR NEW.recipient_user_id IS NOT NULL THEN\n      RAISE EXCEPTION 'copyright delivery recipient cannot change' USING ERRCODE = 'check_violation';\n    END IF;\n    NEW.recipient_user_erased_at := CURRENT_TIMESTAMP;\n  ELSIF NEW.recipient_user_erased_at IS DISTINCT FROM OLD.recipient_user_erased_at THEN\n    RAISE EXCEPTION 'copyright delivery recipient erasure is system-managed' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'bounced' AND next_state IS DISTINCT FROM OLD.state THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'failed' AND next_state IS DISTINCT FROM OLD.state\n    AND NOT (\n      next_state = 'pending' AND NEW.leased_at IS NULL AND NEW.failed_at IS NULL\n      AND NEW.attempt_count = 0\n    ) THEN\n    RAISE EXCEPTION 'failed copyright delivery intents may only be explicitly replayed'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'sent' AND next_state NOT IN ('sent', 'bounced') THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_reject_copyright_email_intake_current_recommendation()": {
@@ -2248,7 +2248,7 @@
       "returnsSet": false
     },
     "fn_update_copyright_delivery_work()": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_delivery_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;\n  IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN\n    NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;\n  ELSE\n    NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());\n    NEW.lease_expires_at := COALESCE(NEW.lease_expires_at, NEW.leased_at + interval '15 minutes');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_delivery_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;\n  IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN\n    NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;\n  ELSE\n    NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());\n    NEW.lease_expires_at := COALESCE(NEW.lease_expires_at, NEW.leased_at + interval '15 minutes');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
       "returnsSet": false
     },
     "fn_update_copyright_email_link_case_clock()": {
@@ -34995,22 +34995,26 @@
           "validated": true
         },
         "copyright_notice_delivery_work_items_check11": {
-          "definition": "CHECK ((num_nonnulls(copyright_notice_id, copyright_notice_email_intake_receipt_id) = 1))",
+          "definition": "CHECK (((intake_source_retired_at IS NULL) OR ((copyright_notice_email_intake_receipt_id IS NOT NULL) AND (sent_at IS NULL))))",
           "validated": true
         },
         "copyright_notice_delivery_work_items_check12": {
-          "definition": "CHECK (((delivery_kind <> 'staff_information_request'::copyright_notice_delivery_kinds) OR ((recipient_role = 'claimant'::copyright_notice_delivery_intent_recipient_roles) AND (channel = 'email'::copyright_notice_delivery_intent_channels) AND (recipient_user_id IS NULL) AND (copyright_notice_correspondence_message_id IS NOT NULL))))",
+          "definition": "CHECK ((num_nonnulls(copyright_notice_id, copyright_notice_email_intake_receipt_id) = 1))",
           "validated": true
         },
         "copyright_notice_delivery_work_items_check13": {
-          "definition": "CHECK (((copyright_notice_email_intake_receipt_id IS NOT NULL) = (delivery_kind = ANY (ARRAY['email_intake_rejected'::copyright_notice_delivery_kinds, 'email_intake_needs_information'::copyright_notice_delivery_kinds, 'email_intake_received'::copyright_notice_delivery_kinds]))))",
+          "definition": "CHECK (((delivery_kind <> 'staff_information_request'::copyright_notice_delivery_kinds) OR ((recipient_role = 'claimant'::copyright_notice_delivery_intent_recipient_roles) AND (channel = 'email'::copyright_notice_delivery_intent_channels) AND (recipient_user_id IS NULL) AND (copyright_notice_correspondence_message_id IS NOT NULL))))",
           "validated": true
         },
         "copyright_notice_delivery_work_items_check14": {
-          "definition": "CHECK (((copyright_notice_email_intake_receipt_id IS NOT NULL) = (body_ciphertext IS NOT NULL)))",
+          "definition": "CHECK (((copyright_notice_email_intake_receipt_id IS NOT NULL) = (delivery_kind = ANY (ARRAY['email_intake_rejected'::copyright_notice_delivery_kinds, 'email_intake_needs_information'::copyright_notice_delivery_kinds, 'email_intake_received'::copyright_notice_delivery_kinds]))))",
           "validated": true
         },
         "copyright_notice_delivery_work_items_check15": {
+          "definition": "CHECK (((copyright_notice_email_intake_receipt_id IS NOT NULL) = (body_ciphertext IS NOT NULL)))",
+          "validated": true
+        },
+        "copyright_notice_delivery_work_items_check16": {
           "definition": "CHECK (((copyright_notice_email_intake_receipt_id IS NULL) OR ((recipient_role = 'correspondent'::copyright_notice_delivery_intent_recipient_roles) AND (channel = 'email'::copyright_notice_delivery_intent_channels) AND (copyright_notice_submission_id IS NULL) AND (copyright_notice_correspondence_message_id IS NULL))))",
           "validated": true
         },
@@ -35039,7 +35043,7 @@
           "validated": true
         },
         "copyright_notice_delivery_work_items_check8": {
-          "definition": "CHECK ((((state = 'pending'::copyright_notice_delivery_intent_states) AND (leased_at IS NULL) AND (sent_at IS NULL) AND (failed_at IS NULL) AND (bounced_at IS NULL)) OR ((state = 'claimed'::copyright_notice_delivery_intent_states) AND (leased_at IS NOT NULL) AND (delivery_attempted_at IS NOT NULL) AND (sent_at IS NULL) AND (failed_at IS NULL) AND (bounced_at IS NULL)) OR ((state = 'sent'::copyright_notice_delivery_intent_states) AND (delivery_attempted_at IS NOT NULL) AND (sent_at IS NOT NULL) AND (failed_at IS NULL) AND (bounced_at IS NULL)) OR ((state = 'failed'::copyright_notice_delivery_intent_states) AND (delivery_attempted_at IS NOT NULL) AND (failed_at IS NOT NULL) AND (sent_at IS NULL) AND (bounced_at IS NULL)) OR ((state = 'bounced'::copyright_notice_delivery_intent_states) AND (delivery_attempted_at IS NOT NULL) AND (sent_at IS NOT NULL) AND (bounced_at IS NOT NULL) AND (failed_at IS NULL))))",
+          "definition": "CHECK ((((state = 'pending'::copyright_notice_delivery_intent_states) AND (leased_at IS NULL) AND (sent_at IS NULL) AND (failed_at IS NULL) AND (bounced_at IS NULL)) OR ((state = 'claimed'::copyright_notice_delivery_intent_states) AND (leased_at IS NOT NULL) AND (delivery_attempted_at IS NOT NULL) AND (sent_at IS NULL) AND (failed_at IS NULL) AND (bounced_at IS NULL)) OR ((state = 'sent'::copyright_notice_delivery_intent_states) AND (delivery_attempted_at IS NOT NULL) AND (sent_at IS NOT NULL) AND (failed_at IS NULL) AND (bounced_at IS NULL)) OR ((state = 'failed'::copyright_notice_delivery_intent_states) AND ((intake_source_retired_at IS NOT NULL) OR ((delivery_attempted_at IS NOT NULL) AND (failed_at IS NOT NULL))) AND (sent_at IS NULL) AND (bounced_at IS NULL)) OR ((state = 'bounced'::copyright_notice_delivery_intent_states) AND (delivery_attempted_at IS NOT NULL) AND (sent_at IS NOT NULL) AND (bounced_at IS NOT NULL) AND (failed_at IS NULL))))",
           "validated": true
         },
         "copyright_notice_delivery_work_items_check9": {
@@ -35080,7 +35084,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 25
+          "ordinalPosition": 26
         },
         "attempt_count": {
           "comment": "Number of claimed transport attempts, capped to prevent an unhealthy obligation starving other delivery work.",
@@ -35100,7 +35104,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 23
+          "ordinalPosition": 24
         },
         "body_ciphertext": {
           "comment": "Immutable encrypted receipt or reply body sent for an email intake, so every retry sends the same legal text; NULL for case deliveries.",
@@ -35110,7 +35114,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 27
+          "ordinalPosition": 28
         },
         "bounced_at": {
           "comment": "Time SES reported a bounce or complaint for an accepted email.",
@@ -35120,7 +35124,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 24
+          "ordinalPosition": 25
         },
         "channel": {
           "comment": "Transport channel used for the delivery.",
@@ -35190,7 +35194,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 28
+          "ordinalPosition": 29
         },
         "delivery_attempted_at": {
           "comment": "Time the terminal transport attempt began.",
@@ -35230,7 +35234,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 26
+          "ordinalPosition": 27
         },
         "generation": {
           "comment": "Explicit replay cycle; clearing failed or blocked current-cycle outcomes increments it while execution history remains immutable.",
@@ -35261,6 +35265,16 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 15
+        },
+        "intake_source_retired_at": {
+          "comment": "Terminal transport outcome when private intake erasure prevents further sending. Retains the original attempt and failure facts and forbids replay.",
+          "dataType": "timestamp with time zone",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 23
         },
         "lease_expires_at": {
           "comment": "Current worker ownership deadline; every owner mutation checks it.",
@@ -35337,7 +35351,7 @@
           "dataType": "copyright_notice_delivery_intent_states",
           "defaultExpression": null,
           "generated": "stored",
-          "generatedExpression": "\nCASE\n    WHEN (bounced_at IS NOT NULL) THEN 'bounced'::copyright_notice_delivery_intent_states\n    WHEN (sent_at IS NOT NULL) THEN 'sent'::copyright_notice_delivery_intent_states\n    WHEN (failed_at IS NOT NULL) THEN 'failed'::copyright_notice_delivery_intent_states\n    WHEN (leased_at IS NOT NULL) THEN 'claimed'::copyright_notice_delivery_intent_states\n    ELSE 'pending'::copyright_notice_delivery_intent_states\nEND",
+          "generatedExpression": "\nCASE\n    WHEN (bounced_at IS NOT NULL) THEN 'bounced'::copyright_notice_delivery_intent_states\n    WHEN (sent_at IS NOT NULL) THEN 'sent'::copyright_notice_delivery_intent_states\n    WHEN ((failed_at IS NOT NULL) OR (intake_source_retired_at IS NOT NULL)) THEN 'failed'::copyright_notice_delivery_intent_states\n    WHEN (leased_at IS NOT NULL) THEN 'claimed'::copyright_notice_delivery_intent_states\n    ELSE 'pending'::copyright_notice_delivery_intent_states\nEND",
           "identity": null,
           "nullable": true,
           "ordinalPosition": 13
@@ -35360,7 +35374,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 29
+          "ordinalPosition": 30
         }
       },
       "comment": "Durable, idempotent legal-notice delivery obligations, including statements of reasons, decision notices, authenticated arrival receipts, and private replies to rejected email intakes. Transport workers claim and transition intents; they cannot alter case facts.",
