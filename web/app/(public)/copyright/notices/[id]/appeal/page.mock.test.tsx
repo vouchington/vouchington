@@ -16,7 +16,7 @@ describe('appeal page metadata', () => {
   })
 
   it('titles the page only for a poster who can respond', async () => {
-    vi.mocked(getPosterResponseNotice).mockResolvedValue({ respondable_target_ids: ['t'] })
+    vi.mocked(getPosterResponseNotice).mockResolvedValue({ respondable_target_ids: ['t'] } as never)
     expect(await generateMetadata(params)).toMatchObject({
       title: 'Appeal copyright action',
       robots: { index: false },
