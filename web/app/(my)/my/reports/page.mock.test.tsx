@@ -53,7 +53,7 @@ describe('MyReportsPage', () => {
     expect(screen.getByText('My reports')).toBeVisible()
     expect(screen.getByText('Reports you submitted and their status.')).toBeVisible()
     expect(mockReportsClient).toHaveBeenLastCalledWith(
-      expect.objectContaining({ viewerTier: 'member', basePath: '/my/reports' }),
+      expect.objectContaining({ viewerTier: 'member' }),
     )
   })
 })

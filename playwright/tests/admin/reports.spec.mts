@@ -231,15 +231,15 @@ test.describe('Admin moderation reports', () => {
     await expect(page.getByTestId('keyboard-shortcuts-title')).toHaveText('Moderation Shortcuts')
   })
 
-  test('signed-in non-staff user sees reports list (redacted, no reporter identity)', async ({
+  test('signed-in non-staff user is redirected from /reports to /my/reports keeping search params', async ({
     page,
   }) => {
     await loginAsUser(page, reporterUserId)
-    await navigateTo(page, '/reports')
+    await navigateTo(page, '/reports?sort=created_at_asc')
 
-    // Non-staff users see the reports list with redacted rows
+    await expect(page).toHaveURL(/\/my\/reports\?sort=created_at_asc$/)
     await expect(page.getByTestId('reports-list')).toBeVisible()
-    // Rows use the member-report-row marker (not admin report-row)
+    // Rows use the member-report-row marker (not admin report-row), without reporter identity
     const memberRows = page.getByTestId('member-report-row')
     await expect(memberRows.first()).toBeVisible()
     await expect(memberRows.first().getByTestId('report-reason')).toBeVisible()

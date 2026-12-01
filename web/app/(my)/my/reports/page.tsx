@@ -56,7 +56,6 @@ export default async function MyReportsPage({ searchParams }: PageProps) {
           statusFilter={statusParam}
           sortOrder={sort}
           currentAfter={after}
-          basePath='/my/reports'
         />
       </div>
     </>

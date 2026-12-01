@@ -29,8 +29,6 @@ type ReportsClientProps = (
   sortOrder?: ModerationReportSortParam
   currentAfter?: string
   clusterMode?: 'entity' | 'none'
-  /** Page the sort and pagination links stay on; defaults to `/reports`. */
-  basePath?: string
   /** Staff clustered queue filter: reports about a community moderator's (owner or moderator) own content. */
   aboutCommunityModerator?: boolean
 }
@@ -43,7 +41,6 @@ export function ReportsClient(props: ReportsClientProps) {
     sortOrder,
     currentAfter,
     clusterMode,
-    basePath,
     aboutCommunityModerator,
   } = props
   if (viewerTier === 'staff') {
@@ -81,7 +78,6 @@ export function ReportsClient(props: ReportsClientProps) {
       sortOrder={sortOrder}
       currentAfter={currentAfter}
       clusterMode={clusterMode}
-      basePath={basePath}
     />
   )
 }

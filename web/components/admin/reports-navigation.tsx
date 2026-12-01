@@ -16,10 +16,9 @@ import type { ModerationReportSortParam } from '@/lib/api/client/reports'
 type ReportsNavigationProps = {
   viewerTier: 'staff' | 'member'
   sortOrder?: ModerationReportSortParam
-  basePath?: string
 }
 
-export function ReportsSortSelect({ viewerTier, sortOrder, basePath }: ReportsNavigationProps) {
+export function ReportsSortSelect({ viewerTier, sortOrder }: ReportsNavigationProps) {
   const t = useTranslations()
   const router = useRouter()
 
@@ -31,7 +30,10 @@ export function ReportsSortSelect({ viewerTier, sortOrder, basePath }: ReportsNa
         params.set('sort', value)
         params.delete('after')
         params.delete('before')
-        router.push(`${basePath ?? '/reports'}?${params.toString()}`, { scroll: false })
+        router.push(
+          `${viewerTier === 'member' ? '/my/reports' : '/reports'}?${params.toString()}`,
+          { scroll: false },
+        )
       }}
     >
       <SelectTrigger
@@ -49,6 +51,7 @@ export function ReportsSortSelect({ viewerTier, sortOrder, basePath }: ReportsNa
 }
 
 type ReportsPaginationProps = {
+  viewerTier: 'staff' | 'member'
   pageInfo: {
     has_previous_page?: boolean
     has_next_page: boolean
@@ -59,11 +62,10 @@ type ReportsPaginationProps = {
   statusFilter?: string
   sortOrder?: ModerationReportSortParam
   clusterMode?: 'entity' | 'none'
-  basePath?: string
 }
 
 export function ReportsPagination({
-  basePath,
+  viewerTier,
   pageInfo,
   currentAfter,
   statusFilter,
@@ -77,7 +79,7 @@ export function ReportsPagination({
       {(pageInfo.has_previous_page ?? Boolean(currentAfter)) && pageInfo.start_cursor ? (
         <Link
           href={buildReportsPageHref({
-            basePath,
+            viewerTier,
             before: pageInfo.start_cursor,
             status: statusFilter,
             sort: sortOrder,
@@ -92,7 +94,7 @@ export function ReportsPagination({
       {pageInfo.has_next_page && pageInfo.end_cursor ? (
         <Link
           href={buildReportsPageHref({
-            basePath,
+            viewerTier,
             after: pageInfo.end_cursor,
             status: statusFilter,
             sort: sortOrder,
