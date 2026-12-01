@@ -518,6 +518,9 @@
     "typescript/no-unsafe-argument": "error",
     "typescript/no-unsafe-assignment": "off",
     "typescript/no-unsafe-call": "error",
+    // Policy: lazy SDK clients are `new Proxy({} as Client, …)` and tests use typed fakes; nothing
+    // relies on `instanceof` for those classes, so this nominal check only flagged false positives.
+    "typescript/no-unsafe-class-instance-assignment": "off",
     "typescript/no-unsafe-function-type": "error",
     "typescript/no-unsafe-member-access": "off",
     "typescript/no-unsafe-return": "error",
@@ -567,6 +570,9 @@
     "typescript/no-base-to-string": "error",
     "typescript/no-unnecessary-type-parameters": "error",
     "typescript/no-misused-spread": "error",
+    // Policy: no-unused-expressions is on, so `void x` is how code evaluates a getter or keeps a
+    // runtime reference on purpose (fixtures, Proxy reads, type contracts).
+    "typescript/no-meaningless-void-operator": "off",
     "typescript/no-unnecessary-type-conversion": "error",
     "typescript/restrict-template-expressions": "error",
     "unicorn/no-new-array": "off", // Policy: Array(length) is allowed for explicit preallocation.
