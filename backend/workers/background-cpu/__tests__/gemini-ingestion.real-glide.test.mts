@@ -39,7 +39,7 @@ describe('Gemini terminal ingestion queue attempt budget', () => {
       const attempts = handler.job.options.attempts!
       const fixture = createVertexHttpFixture()
       fixture.agent
-        .get('https://us-aiplatform.googleapis.com')
+        .get('https://aiplatform.us.rep.googleapis.com')
         .intercept({ method: 'GET', path: `/v1/${jobName}` })
         .reply(200, { name: jobName, state: 'JOB_STATE_SUCCEEDED' })
         .times(attempts)

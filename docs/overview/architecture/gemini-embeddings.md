@@ -34,14 +34,14 @@ own source identity. Batch output is matched to the submitted manifest, and enti
 the submitted identity with the current entity identity before applying a result. This prevents a
 job from overwriting newer content or applying an output to the wrong entity.
 
-Online `embedContent` and batch prediction use different Vertex API surfaces. Online requests use
-`aiplatform.us.rep.googleapis.com`, the US multi-region host listed in Google's [Vertex AI locations
+Online `embedContent` and batch prediction both use `aiplatform.us.rep.googleapis.com`, the US
+multi-region host listed in Google's [Vertex AI locations
 reference](https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations). The
 [online embedding API reference](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/projects.locations.publishers.models/embedContent)
-documents the operation itself. Batch jobs for the `us` location use
-`us-aiplatform.googleapis.com`, as shown in the [Gemini embedding batch
-guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/embeddings/batch-prediction-genai-embeddings).
-Both hosts are required in outbound network policy.
+documents the online operation. The [Gemini embedding batch
+guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/embeddings/batch-prediction-genai-embeddings)
+shows the `us-` prefix (`us-aiplatform.googleapis.com`) for batch jobs, but that host returns
+Google's generic HTML 404 for `locations/us/batchPredictionJobs`. The `.us.rep` host serves it.
 
 Batch inputs, submitted manifests, and provider outputs must remain available in Cloud Storage for
 at least seven days and longer than the configured provider-job and ingestion-retry lifetimes. This

@@ -13,7 +13,7 @@ let fixture: ReturnType<typeof createVertexHttpFixture>
 const processBatch = (id: string) => fixture.run(() => actualProcessBatch(id))
 function replyState(state: string) {
   fixture.agent
-    .get('https://us-aiplatform.googleapis.com')
+    .get('https://aiplatform.us.rep.googleapis.com')
     .intercept({
       method: 'GET',
       path: /^\/v1\/projects\/123456\/locations\/us\/batchPredictionJobs\/[^/?]+$/,
@@ -42,7 +42,7 @@ describe('processBatch', () => {
     const id = batchId()
     await insertTestEmbeddingsBatch({ id, jobName: null })
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({
         method: 'GET',
         path: /^\/v1\/projects\/synthetic-project\/locations\/us\/batchPredictionJobs\?/,
@@ -142,7 +142,7 @@ describe('processBatch', () => {
         submittedAt: new Date(Date.now() - minutes * 60_000),
       })
       fixture.agent
-        .get('https://us-aiplatform.googleapis.com')
+        .get('https://aiplatform.us.rep.googleapis.com')
         .intercept({ method: 'GET', path: /batchPredictionJobs\?/ })
         .reply(200, {})
       await processBatch(id)
@@ -158,7 +158,7 @@ describe('processBatch', () => {
       submittedAt: new Date(Date.now() - 3 * 60 * 60_000),
     })
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({ method: 'GET', path: /batchPredictionJobs\?/ })
       .reply(503, {})
     await expect(processBatch(id)).rejects.toThrow('(503)')

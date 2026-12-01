@@ -51,7 +51,7 @@ describe('Vertex batch submission', () => {
         .reply(200, {})
         .times(2)
       fixture.agent
-        .get('https://us-aiplatform.googleapis.com')
+        .get('https://aiplatform.us.rep.googleapis.com')
         .intercept({
           method: 'POST',
           path: '/v1/projects/synthetic-project/locations/us/batchPredictionJobs',
@@ -121,7 +121,7 @@ describe('Vertex batch submission', () => {
       .reply(200, {})
       .times(2)
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({ method: 'POST', path: /\/batchPredictionJobs$/ })
       .replyWithError(new Error('synthetic lost response'))
     let candidate = ''
@@ -159,7 +159,7 @@ describe('Vertex batch submission', () => {
       .reply(200, {})
       .times(2)
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({ method: 'POST', path: /\/batchPredictionJobs$/ })
       .reply(200, { name: jobName, state: 'JOB_STATE_PENDING' })
     let candidate = ''
@@ -183,7 +183,7 @@ describe('Vertex batch submission', () => {
       expect(await getTestBatchIdByJobName(jobName)).toBeNull()
       expect(await getTestBatchEntities(candidate)).toHaveLength(1)
       fixture.agent
-        .get('https://us-aiplatform.googleapis.com')
+        .get('https://aiplatform.us.rep.googleapis.com')
         .intercept({ method: 'GET', path: /batchPredictionJobs\?/ })
         .reply(200, {
           batchPredictionJobs: [

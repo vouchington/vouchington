@@ -119,7 +119,7 @@ describe('untrusted Vertex result storage preserves retryable work', () => {
       await insertWorkerResultMembership(id, entity)
       const fixture = createVertexHttpFixture()
       fixture.agent
-        .get('https://us-aiplatform.googleapis.com')
+        .get('https://aiplatform.us.rep.googleapis.com')
         .intercept({ method: 'GET', path: `/v1/${jobName}` })
         .reply(200, {
           name: jobName,

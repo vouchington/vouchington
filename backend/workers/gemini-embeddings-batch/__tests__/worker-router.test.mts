@@ -182,7 +182,7 @@ describe('Gemini embeddings batch worker processor', () => {
     const before = await getTestBatchSummary(foreignId)
     const cursor = { afterId: uuidBefore(id), throughId: uuidAfter(id) }
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({
         method: 'GET',
         path: `/v1/projects/123456/locations/us/batchPredictionJobs/${id}`,

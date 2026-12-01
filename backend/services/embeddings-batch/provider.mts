@@ -17,7 +17,7 @@ function jobUrl(name: string): string {
   if (!match || (match[1] !== project && match[1] !== projectNumber)) {
     throw new Error('Vertex batch name does not belong to the configured project and location')
   }
-  return `https://us-aiplatform.googleapis.com/v1/${name}`
+  return `https://aiplatform.us.rep.googleapis.com/v1/${name}`
 }
 
 /* no-mistakes: integration=vertex */
@@ -28,7 +28,7 @@ export async function createVertexBatch(
 ): Promise<VertexBatch> {
   const project = requireVertexEnvironment('VERTEX_PROJECT_ID')
   const response = await googleRequest(
-    `https://us-aiplatform.googleapis.com/v1/projects/${encodeURIComponent(project)}/locations/us/batchPredictionJobs`,
+    `https://aiplatform.us.rep.googleapis.com/v1/projects/${encodeURIComponent(project)}/locations/us/batchPredictionJobs`,
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -69,7 +69,7 @@ export async function findVertexBatch(batchId: string): Promise<VertexBatch | nu
   const project = requireVertexEnvironment('VERTEX_PROJECT_ID')
   const query = new URLSearchParams({ filter: `display_name="voucha-${batchId}"`, pageSize: '2' })
   const response = await googleRequest(
-    `https://us-aiplatform.googleapis.com/v1/projects/${encodeURIComponent(project)}/locations/us/batchPredictionJobs?${query.toString()}`,
+    `https://aiplatform.us.rep.googleapis.com/v1/projects/${encodeURIComponent(project)}/locations/us/batchPredictionJobs?${query.toString()}`,
   )
   const data = (await response.json()) as {
     batchPredictionJobs?: VertexBatch[]

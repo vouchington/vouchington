@@ -51,7 +51,7 @@ describe('batch membership admission', () => {
       })
       .persist()
     http.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({ method: 'POST', path: /\/batchPredictionJobs$/ })
       .reply(200, () => {
         submitted++
