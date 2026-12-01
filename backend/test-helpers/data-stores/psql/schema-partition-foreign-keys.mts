@@ -38,10 +38,22 @@ export async function getNonPartitionedToPartitionedForeignKeys() {
     source_table: string
     constraint_name: string
     target_table: string
+    source_columns: string[]
+    target_columns: string[]
   }>(
     `/* getNonPartitionedToPartitionedForeignKeys */
       SELECT source.relname AS source_table, foreign_key.conname AS constraint_name,
-        target.relname AS target_table
+        target.relname AS target_table,
+        ARRAY(SELECT attribute.attname::text
+          FROM unnest(foreign_key.conkey) WITH ORDINALITY AS key(attnum, position)
+          JOIN pg_attribute attribute
+            ON attribute.attrelid = foreign_key.conrelid AND attribute.attnum = key.attnum
+          ORDER BY key.position) AS source_columns,
+        ARRAY(SELECT attribute.attname::text
+          FROM unnest(foreign_key.confkey) WITH ORDINALITY AS key(attnum, position)
+          JOIN pg_attribute attribute
+            ON attribute.attrelid = foreign_key.confrelid AND attribute.attnum = key.attnum
+          ORDER BY key.position) AS target_columns
       FROM pg_constraint foreign_key
       JOIN pg_class source ON source.oid = foreign_key.conrelid
       JOIN pg_namespace source_namespace ON source_namespace.oid = source.relnamespace
