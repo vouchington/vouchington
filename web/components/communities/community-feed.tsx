@@ -64,7 +64,6 @@ export function CommunityFeed({
       allowReviewPosts={allowReviewPosts}
       allowDataPointPosts={allowDataPointPosts}
       contributionWait={contributionWait}
-      t={t}
     />
   ) : null
   if (pinnedPosts.length === 0 && visiblePosts.length === 0 && !(hasNextPage && endCursor)) {

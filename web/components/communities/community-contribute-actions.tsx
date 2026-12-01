@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { EntityActionIcons } from '@/components/shared/entity-action-icons'
-import type { useTranslations } from '@/lib/i18n/use-translations'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import {
   formatContributionWait,
@@ -17,14 +17,13 @@ export function CommunityContributeActions({
   allowReviewPosts,
   allowDataPointPosts,
   contributionWait,
-  t,
 }: {
   communitySlug: string
   allowReviewPosts: boolean
   allowDataPointPosts: boolean
   contributionWait: ContributionWait | null
-  t: ReturnType<typeof useTranslations>
 }) {
+  const t = useTranslations()
   const uiLocale = useUiLocale()
   const communityParam = `community=${encodeURIComponent(communitySlug)}`
   /* c8 ignore start -- icon aliases are covered by Vitest; selected browser coverage does not visit community CTAs */
