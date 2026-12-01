@@ -40,11 +40,7 @@ describe('claimant misuse windows', () => {
       timeZone: 'UTC',
       timeZoneName: 'short',
     })
-    const oldest = new Date(first.oldest_notice_at!)
-    const zoneName = frenchFormat.formatToParts(oldest).find(part => part.type === 'timeZoneName')
-    expect(zoneName?.value).toBeTruthy()
-    expect(times[0]).toHaveTextContent(frenchFormat.format(oldest))
-    expect(times[0]).toHaveTextContent(zoneName!.value)
+    expect(times[0]).toHaveTextContent(frenchFormat.format(new Date(first.oldest_notice_at!)))
   })
 
   it('does not invent receipt times for an empty window', () => {
