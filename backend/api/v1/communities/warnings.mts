@@ -4,6 +4,8 @@ import { parseJsonBody, requireAuth, validateRequestContract } from '../../respo
 import { loadCommunityForModerator, getCommunityOrThrow } from '@services/communities'
 import { isModerationStaff } from '@services/users'
 import { parseCreateUserWarningInput, createUserWarning } from '@services/user-warnings'
+import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
+import { assertActorNotModeratorOfReport } from '@services/moderation-reports/resolution-context'
 import {
   getModerationReportTargetUserId,
   isModerationReportInCommunityScope,
@@ -14,9 +16,11 @@ app.route('/api/v1/communities/:idOrSlug/warnings').post(async (ctx: Context) =>
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/communities/:idOrSlug/warnings')
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   // Site moderation staff can issue community warnings without community membership.
-  const { community } = isModerationStaff(currentUser)
+  const isStaff = isModerationStaff(currentUser)
+  const { community } = isStaff
     ? { community: await getCommunityOrThrow(idOrSlug) }
     : await loadCommunityForModerator(currentUser, idOrSlug)
+  const restrictedActorId = communityModeratorRestrictedActorId(currentUser)
   const body = await parseJsonBody<Record<string, unknown>>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/communities/:idOrSlug/warnings', {
     path: ctx.params,
@@ -40,6 +44,7 @@ app.route('/api/v1/communities/:idOrSlug/warnings').post(async (ctx: Context) =>
     // Derive userId from the report — do not validate caller-supplied userId to avoid
     // exposing an oracle for deanonymizing anonymous post authors.
     input.userId = targetUserId
+    await assertActorNotModeratorOfReport(input.reportId, community.id, restrictedActorId)
   }
 
   // Create the warning first — if this fails, the report stays pending (retryable).
@@ -53,6 +58,7 @@ app.route('/api/v1/communities/:idOrSlug/warnings').post(async (ctx: Context) =>
     await resolveModerationReport(input.reportId, {
       trainingEvidence: 'staff_or_user',
       communityId: community.id,
+      restrictedActorId,
       status: 'actioned',
       resolvedById: currentUser.id,
     })

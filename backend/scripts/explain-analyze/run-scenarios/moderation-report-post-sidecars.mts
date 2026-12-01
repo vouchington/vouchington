@@ -96,6 +96,7 @@ function postCluster(entityId: string): ClusterRow {
     target_user_id: null,
     target_available: true,
     target_is_restricted: false,
+    about_community_moderator: false,
   }
 }
 

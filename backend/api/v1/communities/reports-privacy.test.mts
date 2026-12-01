@@ -14,12 +14,14 @@ import type { PrivateUser } from '@services/users/types'
 describe('community moderation report privacy', () => {
   let moderator: PrivateUser
   let reporter: PrivateUser
+  let author: PrivateUser
   let community: Community
 
   beforeAll(async () => {
     moderator = await createTestUser()
     reporter = await createTestUser()
-    community = await insertTestCommunity({ createdById: moderator.id })
+    author = await createTestUser()
+    community = await insertTestCommunity({ createdById: (await createTestUser()).id })
     await insertTestCommunityMember({
       communityId: community.id,
       userId: moderator.id,
@@ -83,7 +85,7 @@ describe('community moderation report privacy', () => {
 
   function createCommunityPost(communityId: string) {
     return insertTestPost({
-      createdById: moderator.id,
+      createdById: author.id,
       slug: `community-report-privacy-${crypto.randomUUID().slice(0, 8)}`,
       title: 'Community report target',
       markdown: 'Body',

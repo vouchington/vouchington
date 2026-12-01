@@ -18,13 +18,15 @@ describe('community moderation report redaction', () => {
   let moderator: PrivateUser
   let siteModerator: PrivateUser
   let reporter: PrivateUser
+  let author: PrivateUser
   let community: Community
 
   beforeAll(async () => {
     moderator = await createTestUser()
     siteModerator = await createTestUser({ extraRoles: ['moderator'] })
     reporter = await createTestUser()
-    community = await insertTestCommunity({ createdById: moderator.id })
+    author = await createTestUser()
+    community = await insertTestCommunity({ createdById: (await createTestUser()).id })
     await insertTestCommunityMember({
       communityId: community.id,
       userId: moderator.id,
@@ -83,7 +85,7 @@ describe('community moderation report redaction', () => {
 
   it('redacts anonymous target metadata for community moderators', async () => {
     const postId = await insertTestPost({
-      createdById: moderator.id,
+      createdById: author.id,
       slug: `community-report-anonymous-${crypto.randomUUID().slice(0, 8)}`,
       title: 'Anonymous community report target',
       markdown: 'Body',
@@ -112,7 +114,7 @@ describe('community moderation report redaction', () => {
   it('omits a deleted post report from community pending responses', async () => {
     const title = `Deleted community report ${crypto.randomUUID()}`
     const postId = await insertTestPost({
-      createdById: moderator.id,
+      createdById: author.id,
       slug: `deleted-community-report-${crypto.randomUUID()}`,
       title,
       markdown: 'Deleted private body',

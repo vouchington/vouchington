@@ -108,6 +108,14 @@ export function ReportClusterCard({
                   >
                     <span>{targetLabelFor(cluster.entity_type)}</span>
                   </Badge>
+                  {cluster.about_community_moderator ? (
+                    <Badge
+                      variant='secondary'
+                      data-pw='report-cluster-about-community-moderator'
+                    >
+                      {t('extracted.admin.reportClusterCard.aboutCommunityModerator')}
+                    </Badge>
+                  ) : null}
                   <span className='font-medium'>
                     <ReportTargetContent
                       fallback={targetLabel}

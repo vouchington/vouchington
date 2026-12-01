@@ -4,6 +4,12 @@ import type {
   AdminModerationReport,
 } from '@/components/admin/reports-client'
 import { duplicateClusters } from './admin-reports-duplicate-clusters.fixtures'
+const emptyPageInfo = {
+  has_next_page: false,
+  has_previous_page: false,
+  start_cursor: null,
+  end_cursor: null,
+}
 export const report: AdminModerationReport = {
   id: 'report-1',
   case_id: 'case-1',
@@ -106,12 +112,7 @@ export const data: StaffFlatModerationReportsResponse = {
     },
     banEvasionReport,
   ],
-  page_info: {
-    has_next_page: false,
-    has_previous_page: false,
-    start_cursor: null,
-    end_cursor: null,
-  },
+  page_info: emptyPageInfo,
 }
 
 export const clusteredData: AdminClusteredModerationReportsResponse = {
@@ -138,6 +139,7 @@ export const clusteredData: AdminClusteredModerationReportsResponse = {
       target_user_id: 'user-2',
       target_available: true,
       target_is_restricted: false,
+      about_community_moderator: false,
       indicators: {
         content_hash_duplicate: true,
         embeddings_similarity: false,
@@ -171,6 +173,7 @@ export const clusteredData: AdminClusteredModerationReportsResponse = {
       target_user_id: 'user-3',
       target_available: true,
       target_is_restricted: false,
+      about_community_moderator: false,
       indicators: {
         content_hash_duplicate: true,
         embeddings_similarity: false,
@@ -191,10 +194,5 @@ export const clusteredData: AdminClusteredModerationReportsResponse = {
     },
   ],
   duplicate_clusters: duplicateClusters,
-  page_info: {
-    has_next_page: false,
-    has_previous_page: false,
-    start_cursor: null,
-    end_cursor: null,
-  },
+  page_info: emptyPageInfo,
 }

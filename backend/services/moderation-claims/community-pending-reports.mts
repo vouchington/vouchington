@@ -1,5 +1,6 @@
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { moderatorMembershipSql } from '@services/moderation-reports/moderator-content-sql'
 import { reportAutomaticJudgementEnabledSql } from '@services/moderation-reports/automatic-judgement-eligibility'
 import { postReportEnrichmentJoinsSql } from '@services/moderation-reports/post-report-enrichment-sql'
 import {
@@ -37,6 +38,8 @@ export async function listCommunityPendingModerationReports(options: {
   limit?: number
   sort?: ModerationReportSort
   escalated?: boolean
+  /** Drops reports about this user's own content (the community moderator viewing the queue). */
+  excludeAuthorUserId?: string | null
   afterCursor?: ModerationReportCursor
 }): Promise<{
   reports: CommunityPendingModerationReport[]
@@ -54,8 +57,15 @@ export async function listCommunityPendingModerationReports(options: {
       sort,
       options.escalated,
       options.afterCursor,
+      options.excludeAuthorUserId,
     ),
-    fetchBanEvasionReports(options.communityId, limit + 1, sort, options.afterCursor),
+    fetchBanEvasionReports(
+      options.communityId,
+      limit + 1,
+      sort,
+      options.afterCursor,
+      options.excludeAuthorUserId,
+    ),
   ])
   const mergedRows = sortMergedReports([...postCommentRows, ...banEvasionRows], sort)
   const hasNextPage = mergedRows.length > limit
@@ -73,6 +83,7 @@ async function fetchPostCommentReports(
   sort?: ModerationReportSort,
   escalated?: boolean,
   afterCursor?: ModerationReportCursor,
+  excludeAuthorUserId?: string | null,
 ): Promise<PendingModerationReport[]> {
   const query = sql`/* listCommunityPendingModerationReports */
     SELECT
@@ -113,7 +124,8 @@ async function fetchPostCommentReports(
   query.append(reportTargetIsRestrictedSql({ useKeyedReviewProbe: true }))
   // The per-post order keeps the pending scan keyed by the post in both plan modes.
   // Severity and report-count sorts still rank every eligible report in the community.
-  query.append(sql` AS target_is_restricted,
+  query.append(
+    sql` AS target_is_restricted,
       COALESCE(target_post.is_anonymous, false) AS target_is_anonymous,
       CASE WHEN r.post_id IS NOT NULL AND (target_post.post_type IS NULL OR target_post.post_type != 'comment') THEN EXISTS (
         SELECT 1
@@ -146,8 +158,20 @@ async function fetchPostCommentReports(
       ) report
       WHERE community_post.community_id = ${communityId}
         AND community_post.deleted_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM community_members moderator_member
+          WHERE moderator_member.user_id = ${excludeAuthorUserId ?? null}::uuid
+            AND `.append(
+      moderatorMembershipSql(
+        'moderator_member',
+        sql`${communityId}`,
+        sql`community_post.created_by_id`,
+      ),
+    ).append(sql`
+        )
     ) r
-  `)
+  `),
+  )
   query.append(reportTargetJoinsSql())
   query.append(sql`
     LEFT JOIN view_users_public reporter_profile ON reporter_profile.id = r.reporter_user_id

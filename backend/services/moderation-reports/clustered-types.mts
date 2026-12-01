@@ -40,6 +40,8 @@ export type ModerationReportEntityCluster = {
   target_user_id: string | null
   target_available: boolean | null
   target_is_restricted: boolean
+  /** The reported post or comment was written by the owner of its community. */
+  about_community_moderator: boolean
   indicators: ModerationReportClusterIndicators
   reports: ClusteredPendingModerationReport[]
 }
@@ -81,6 +83,8 @@ export type ListClusteredModerationReportsOptions = {
     sort?: ModerationReportSort
   } | null
   cursorDirection?: 'after' | 'before'
+  /** Only clusters whose target is a community moderator's own content. */
+  aboutCommunityModerator?: boolean
 }
 
 export type ClusterRow = {
@@ -100,12 +104,13 @@ export type ClusterRow = {
   target_user_id: string | null
   target_available: boolean | null
   target_is_restricted: boolean
+  about_community_moderator: boolean
 }
 
 export type SelectClusterRowsOptions = Pick<
   ListClusteredModerationReportsOptions,
   'limit' | 'beforeCursor' | 'cursorDirection'
-> & { sortAsc: boolean; status: ModerationReportStatus }
+> & { sortAsc: boolean; status: ModerationReportStatus; aboutCommunityModerator?: boolean }
 
 export type PostIndicatorsById = Map<
   string,

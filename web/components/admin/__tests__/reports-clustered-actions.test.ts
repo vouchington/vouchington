@@ -117,6 +117,7 @@ function makeCluster(
     target_user_id: 'user-1',
     target_available: true,
     target_is_restricted: false,
+    about_community_moderator: false,
     indicators: {
       content_hash_duplicate: false,
       embeddings_similarity: false,

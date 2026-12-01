@@ -6,6 +6,7 @@ import {
   openModInternalThread,
 } from '@services/moderation-threads'
 import { isModerationStaff } from '@services/users'
+import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 import { dismissCommunityAutomodFlag } from '@services/communities/publications/automod-flag'
 import {
   communityModerationNoContent,
@@ -25,6 +26,7 @@ async function claim(
   const { community } = await staffOrModeratorCommunity(user, args.community)
   const result = await claimModerationQueueItem(user.id, {
     communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
     ...target(args, item),
   })
   return { claim: result.claim, claimed_by_other: result.claimed_by_other }

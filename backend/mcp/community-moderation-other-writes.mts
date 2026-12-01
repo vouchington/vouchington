@@ -27,11 +27,13 @@ import {
 } from '@services/user-mod-notes'
 import { clearMyCommunityVacation } from '@services/community-member-vacations'
 import { createSavedReply, deleteSavedReply } from '@services/modmail'
+import { assertActorNotModeratorOfReport } from '@services/moderation-reports/resolution-context'
 import {
   getModerationReportTargetUserId,
   isModerationReportInCommunityScope,
 } from '@services/moderation-reports'
 import { resolveModerationReport } from '@services/moderation-reports/resolve'
+import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 import { createUserWarning, parseCreateUserWarningInput } from '@services/user-warnings'
 import {
   communityModerationNoContent,
@@ -157,6 +159,7 @@ export const communityModerationOtherWrites: Record<string, CommunityModerationH
   },
   async issue_warning(user, args) {
     const { community } = await staffOrModeratorCommunity(user, args.community)
+    const restrictedActorId = communityModeratorRestrictedActorId(user)
     const input = parseCreateUserWarningInput({
       userId: args.userId,
       reason: args.reason,
@@ -174,12 +177,14 @@ export const communityModerationOtherWrites: Record<string, CommunityModerationH
         'Report is not within this community',
       )
       input.userId = targetId
+      await assertActorNotModeratorOfReport(input.reportId, community.id, restrictedActorId)
     }
     const warning = await createUserWarning(user.id, input, { returnExistingForReport: true })
     if (input.reportId && input.resolveReport)
       await resolveModerationReport(input.reportId, {
         trainingEvidence: 'agent',
         communityId: community.id,
+        restrictedActorId,
         status: 'actioned',
         resolvedById: user.id,
       })

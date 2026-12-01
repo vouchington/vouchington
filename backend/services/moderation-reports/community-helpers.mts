@@ -1,3 +1,4 @@
+import { isModerationStaff } from '@services/users'
 import type { CommunityBanEvasionContext, ModerationReportSort } from '@services/moderation-reports'
 
 export function redactCommunityReport<
@@ -16,6 +17,17 @@ export function redactCommunityReport<
     ...redactedReport
   } = report
   return redactedReport
+}
+
+/**
+ * The viewer's id when they are not site staff, else null. The moderator-content rule then
+ * drops reports about posts this viewer wrote while being a current owner or moderator of the
+ * post's community: site staff and the other moderators handle those.
+ */
+export function communityModeratorRestrictedActorId(
+  viewer: NonNullable<Parameters<typeof isModerationStaff>[0]> & { id: string },
+): string | null {
+  return isModerationStaff(viewer) ? null : viewer.id
 }
 
 export function redactCommunityBanEvasionContext(context: CommunityBanEvasionContext) {

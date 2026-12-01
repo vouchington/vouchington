@@ -92,6 +92,7 @@ function makeClusterRow(overrides: Partial<ClusterRow> = {}): ClusterRow {
     target_user_id: '22222222-2222-4222-8222-222222222222',
     target_available: true,
     target_is_restricted: false,
+    about_community_moderator: false,
     ...overrides,
   }
 }

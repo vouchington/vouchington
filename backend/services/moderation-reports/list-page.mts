@@ -15,6 +15,8 @@ export type ReportPageOptions = {
   status?: ModerationReportStatus
   sort?: ModerationReportSort
   cluster?: 'entity'
+  /** Staff clustered queue only: reports about a community moderator's own content. */
+  aboutCommunityModerator?: boolean
 }
 
 type StaffReport = Awaited<ReturnType<typeof listModerationReports>>['reports'][number]
@@ -84,6 +86,7 @@ export async function listModerationReportPage(
       ...options,
       beforeCursor: cursor?.cluster ? cursor : null,
       cursorScope,
+      aboutCommunityModerator: args.aboutCommunityModerator,
     })
     return {
       ...response,

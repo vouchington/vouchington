@@ -12,9 +12,10 @@ export async function claimModerationQueueItem(
     communityId: string
     reportId?: string | null
     postId?: string | null
+    restrictedActorId?: string | null
   },
 ): Promise<ClaimResult> {
-  const { communityId, reportId, postId } = options
+  const { communityId, reportId, postId, restrictedActorId } = options
   const hasReport = !!reportId
   const hasPost = !!postId
 
@@ -22,7 +23,7 @@ export async function claimModerationQueueItem(
     throw createError(422, 'Exactly one of reportId or postId must be set')
   }
 
-  await assertItemInCommunity(communityId, { reportId, postId })
+  await assertItemInCommunity(communityId, { reportId, postId, restrictedActorId })
 
   if (hasReport) return claimByReport(currentUserId, communityId, reportId!)
   return claimByPost(currentUserId, communityId, postId!)

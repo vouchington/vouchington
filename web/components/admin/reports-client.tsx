@@ -31,10 +31,21 @@ type ReportsClientProps = (
   clusterMode?: 'entity' | 'none'
   /** Page the sort and pagination links stay on; defaults to `/reports`. */
   basePath?: string
+  /** Staff clustered queue filter: reports about a community moderator's (owner or moderator) own content. */
+  aboutCommunityModerator?: boolean
 }
 
 export function ReportsClient(props: ReportsClientProps) {
-  const { viewerTier, data, statusFilter, sortOrder, currentAfter, clusterMode, basePath } = props
+  const {
+    viewerTier,
+    data,
+    statusFilter,
+    sortOrder,
+    currentAfter,
+    clusterMode,
+    basePath,
+    aboutCommunityModerator,
+  } = props
   if (viewerTier === 'staff') {
     const canBulkRemove = props.canBulkRemove ?? true
     if (isClusteredReportsResponse(data)) {
@@ -45,6 +56,7 @@ export function ReportsClient(props: ReportsClientProps) {
           statusFilter={statusFilter}
           sortOrder={sortOrder}
           currentAfter={currentAfter}
+          aboutCommunityModerator={aboutCommunityModerator}
         />
       )
     }

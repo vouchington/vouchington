@@ -30,6 +30,7 @@ export async function listClusteredModerationReports(
     beforeCursor,
     cursorScope,
     cursorDirection = 'after',
+    aboutCommunityModerator,
   } = options
   const sortAsc = sort === 'created_at_asc'
   const rows = await selectEntityClusterRows({
@@ -38,6 +39,7 @@ export async function listClusteredModerationReports(
     sortAsc,
     beforeCursor,
     cursorDirection,
+    aboutCommunityModerator,
   })
   const hasMoreInQueryDirection = rows.length > limit
   let pageRows = hasMoreInQueryDirection ? rows.slice(0, limit) : rows
@@ -74,6 +76,7 @@ export async function listClusteredModerationReports(
       target_user_id: row.target_user_id,
       target_available: row.target_available,
       target_is_restricted: row.target_is_restricted,
+      about_community_moderator: row.about_community_moderator,
       indicators:
         row.entity_type === 'post'
           ? (indicatorsByPostId.get(row.entity_id)?.indicators ?? emptyIndicators())

@@ -97,6 +97,21 @@ describe('ReportsClient clustered staff reports', () => {
     expect(screen.getByText(/Reason summaries reflect a sample of/)).toBeVisible()
   })
 
+  it('badges clusters about a community moderator and offers the filter', () => {
+    window.history.pushState({}, '', '/reports')
+    const response = makeClusteredReportsResponse()
+    renderStaffReports({
+      ...response,
+      results: [makeCluster({ about_community_moderator: true })],
+      duplicate_clusters: [],
+    })
+
+    expect(screen.getByText('About community moderator')).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Only reports about community moderators' }),
+    ).toHaveAttribute('href', '/reports?cluster=entity&about_community_moderator=true')
+  })
+
   it('removes every post in a duplicate cluster once', async () => {
     mockDeletePost.mockResolvedValue(undefined)
     renderStaffReports(

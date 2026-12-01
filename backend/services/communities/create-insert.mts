@@ -89,7 +89,7 @@ export async function insertCommunity(
       ${provenance.oauthClientId}
     )
     RETURNING id
-    ), owner_membership AS (
+    ), moderator_membership AS (
       INSERT INTO community_members (community_id, user_id, role)
       SELECT id, ${currentUserId}, 'owner' FROM new_community
     )

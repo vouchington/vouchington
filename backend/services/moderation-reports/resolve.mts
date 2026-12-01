@@ -20,12 +20,13 @@ import {
 import { maybeResolveCase, maybeResolveCases } from '@services/moderation-cases'
 import { getModerationSystemUserId } from '@services/users/system-users'
 import { enqueueReportResolutionNotificationsBestEffort } from './enqueue-report-resolution-notifications.mts'
-import { getReportResolutionContext } from './resolution-context.mts'
+import { assertNotModeratorsOwnContent, getReportResolutionContext } from './resolution-context.mts'
 import { ownsReportResolutionTransaction } from './transaction-ownership.mts'
 export { getReportResolutionContext } from './resolution-context.mts'
 type ReportResolutionScope = {
   trainingEvidence: ModerationTrainingEvidence
   communityId?: string
+  restrictedActorId?: string | null
   resolvedById: string | null
   status: 'reviewed' | 'dismissed' | 'actioned'
 }
@@ -39,6 +40,7 @@ export async function resolveModerationReport(
     const context = await getReportResolutionContext(reportId, options.communityId, { query })
     assert(context, 404, 'Report not found')
     if (options.communityId) assert(context.is_in_community_scope, 403, 'Forbidden')
+    assertNotModeratorsOwnContent(context, options.restrictedActorId)
     assert(context.status === 'pending', 409, 'Report is already resolved')
     // Keep case writers ahead of report/cluster writes, matching report FK checks.
     await lockModerationCases([context.case_id], query)

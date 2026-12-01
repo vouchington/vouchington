@@ -1,4 +1,5 @@
 import sql from 'sql-template-strings'
+import { moderatorMembershipSql } from '@services/moderation-reports/moderator-content-sql'
 import {
   appendReportTargetColumns,
   communityPostApprovalPredicateSql,
@@ -15,6 +16,7 @@ export function buildCommunityReportQueueQuery(
   communityId: string,
   status: ModerationReportStatus,
   page: CommunityModerationQueuePage,
+  excludeAuthorUserId: string | null = null,
 ) {
   const reportQuery = sql`/* searchCommunityModerationQueue:reports */
     SELECT
@@ -66,7 +68,7 @@ export function buildCommunityReportQueueQuery(
       COALESCE(target_post.is_anonymous, false) AS target_is_anonymous,
       'report'::text AS queue_source
     FROM `)
-  reportQuery.append(communityReportPageSql(communityId, status, page))
+  reportQuery.append(communityReportPageSql(communityId, status, page, excludeAuthorUserId))
   reportQuery.append(sql` r
   `)
   reportQuery.append(reportTargetJoinsSql())
@@ -86,6 +88,7 @@ function communityReportPageSql(
   communityId: string,
   status: ModerationReportStatus,
   page: CommunityModerationQueuePage,
+  excludeAuthorUserId: string | null,
 ) {
   const query = sql`(
     SELECT mr.id, mr.created_at, mr.reviewed_at, mr.reporter_user_id,
@@ -111,11 +114,20 @@ function communityReportPageSql(
       sql` AND (mr.created_at, mr.id) < (${afterCreatedAt}::timestamptz, ${afterId}::uuid)`,
     )
   }
-  return query.append(sql` ORDER BY mr.created_at DESC, mr.id DESC LIMIT ${page.limit}
+  return query.append(
+    sql` ORDER BY mr.created_at DESC, mr.id DESC LIMIT ${page.limit}
     ) mr ON true
     WHERE p.community_id = ${communityId}
+      AND NOT EXISTS (
+        SELECT 1 FROM community_members moderator_member
+        WHERE moderator_member.user_id = ${excludeAuthorUserId}::uuid
+          AND `.append(
+      moderatorMembershipSql('moderator_member', sql`${communityId}`, sql`p.created_by_id`),
+    ).append(sql`
+      )
     ORDER BY mr.created_at DESC, mr.id DESC LIMIT ${page.limit}
-  )`)
+  )`),
+  )
 }
 
 // post_id is the review primary key. A scalar lookup keeps this page's approval probes keyed.

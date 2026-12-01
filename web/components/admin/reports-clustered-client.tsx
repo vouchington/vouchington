@@ -20,6 +20,7 @@ interface ClusteredReportsClientProps {
   statusFilter?: string
   sortOrder?: string
   currentAfter?: string
+  aboutCommunityModerator?: boolean
 }
 
 const CLUSTERED_QUEUE_SHORTCUTS = MODERATION_QUEUE_SHORTCUTS.filter(
@@ -32,6 +33,7 @@ export function ClusteredReportsClient({
   statusFilter,
   sortOrder,
   currentAfter,
+  aboutCommunityModerator = false,
 }: ClusteredReportsClientProps) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
@@ -82,9 +84,26 @@ export function ClusteredReportsClient({
       className='space-y-4'
       data-pw='reports-cluster-list'
     >
-      <p className='text-sm text-muted-foreground'>
-        {t('shared.countLabel.format', { count: clusters.length, unit: 'queueItem' })}
-      </p>
+      <div className='flex flex-wrap items-center gap-3'>
+        <p className='text-sm text-muted-foreground'>
+          {t('shared.countLabel.format', { count: clusters.length, unit: 'queueItem' })}
+        </p>
+        <Link
+          href={buildReportsPageHref({
+            status: statusFilter,
+            sort: sortOrder,
+            cluster: 'entity',
+            aboutCommunityModerator: !aboutCommunityModerator,
+          })}
+          className='text-sm underline'
+          data-pw='reports-about-community-moderator-filter'
+          prefetch={false}
+        >
+          {aboutCommunityModerator
+            ? t('extracted.admin.reportsClusteredClient.showAllReports')
+            : t('extracted.admin.reportsClusteredClient.onlyAboutCommunityModerators')}
+        </Link>
+      </div>
       {(pollingTimedOut || rerunTimedOut) && (
         <output className='block text-sm text-muted-foreground'>
           AI judgement is taking longer than expected. Refresh this page to check again.
@@ -131,6 +150,7 @@ export function ClusteredReportsClient({
               status: statusFilter,
               sort: sortOrder,
               cluster: 'entity',
+              aboutCommunityModerator,
             })}
             className='text-sm underline'
             prefetch={false}
@@ -145,6 +165,7 @@ export function ClusteredReportsClient({
               status: statusFilter,
               sort: sortOrder,
               cluster: 'entity',
+              aboutCommunityModerator,
             })}
             className='text-sm underline'
             prefetch={false}

@@ -9,6 +9,7 @@ import {
   encodeCommunityModerationQueueCursor,
   type CommunityModerationQueueSource,
 } from '@services/communities/publications/moderation-queue'
+import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 import { communityModerationQueueQuery } from './query-contracts-helpers.mts'
 
 /**
@@ -63,6 +64,7 @@ app.route('/api/v1/communities/:idOrSlug/moderation-queue').get(async (ctx: Cont
     // signals; restrict both to moderator tier.
     includeModeratorSources: viewerTier === 'moderator',
     viewerTier,
+    excludeReportAuthorUserId: communityModeratorRestrictedActorId(currentUser),
   })
 
   const responseEntries =

@@ -3,6 +3,7 @@ import type { Context } from '@jongleberry/api-server'
 import { requireAuth, validateRequestContract, validateUUIDParam } from '../../response-helpers.mts'
 import { loadCommunityForModerator, getCommunityOrThrow } from '@services/communities'
 import { isModerationStaff } from '@services/users'
+import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 import { claimModerationQueueItem, releaseModerationQueueItem } from '@services/moderation-claims'
 
 app.route('/api/v1/communities/:idOrSlug/reports/:reportId/claim').put(async (ctx: Context) => {
@@ -23,6 +24,7 @@ app.route('/api/v1/communities/:idOrSlug/reports/:reportId/claim').put(async (ct
   const result = await claimModerationQueueItem(currentUser.id, {
     communityId: community.id,
     reportId,
+    restrictedActorId: communityModeratorRestrictedActorId(currentUser),
   })
 
   ctx.json({ claim: result.claim, claimed_by_other: result.claimed_by_other })

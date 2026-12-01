@@ -25,6 +25,7 @@ import { parseReportCursor } from '@services/moderation-reports/cursor'
 import { apiQuery } from '../../api-query-contract.mts'
 import { prepareQueryForValidation } from '@services/search-params/prepare-query'
 import {
+  communityModeratorRestrictedActorId,
   communityModeratorVisibleReportSort,
   parseCommunityReportSort,
   redactCommunityBanEvasionContext,
@@ -80,6 +81,7 @@ app.route('/api/v1/communities/:idOrSlug/reports/pending').get(async (ctx: Conte
     communityId: community.id,
     limit,
     sort,
+    excludeAuthorUserId: communityModeratorRestrictedActorId(currentUser),
     afterCursor: cursor?.cluster
       ? null
       : cursor
@@ -189,6 +191,7 @@ app.route('/api/v1/communities/:idOrSlug/reports/:reportId').patch(async (ctx: C
   const report = await resolveModerationReport(reportId, {
     trainingEvidence: 'staff_or_user',
     communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(currentUser),
     resolvedById: currentUser.id,
     status,
   })

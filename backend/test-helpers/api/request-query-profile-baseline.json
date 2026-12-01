@@ -434,6 +434,14 @@
     "code": "backend/services/jwt-session/assurance.mts:41"
   },
   {
+    "annotation": "getReportResolutionContext",
+    "maxCount": null,
+    "reason": "The moderator-own-content guard reads the report before the warning is created; the report resolution then re-reads it in its own transaction, so a report resolved or moved in between is still rejected (backend/api/v1/communities/warnings.mts:47-64)",
+    "permanent": true,
+    "code": "backend/api/v1/communities/warnings.mts:47-64",
+    "routes": ["POST /api/v1/communities/:idOrSlug/warnings"]
+  },
+  {
     "annotation": "maybeResolveCases",
     "maxCount": null,
     "reason": "Issuing a warning commits the warning in its own transaction before the report resolution runs its own, so a failed resolution leaves a retryable pending report (backend/services/user-warnings/issue-warning.mts:26-34)",
