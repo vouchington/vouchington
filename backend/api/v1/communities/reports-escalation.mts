@@ -7,6 +7,7 @@ import {
   escalateModerationQueueItem,
   deEscalateModerationQueueItem,
 } from '@services/moderation-threads'
+import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 
 app
   .route('/api/v1/communities/:idOrSlug/reports/:reportId/escalation')
@@ -28,7 +29,11 @@ app
       { path: ctx.params },
     )
 
-    await escalateModerationQueueItem(currentUser.id, { communityId: community.id, reportId })
+    await escalateModerationQueueItem(currentUser.id, {
+      communityId: community.id,
+      reportId,
+      restrictedActorId: communityModeratorRestrictedActorId(currentUser),
+    })
     ctx.setStatus(204)
   })
 
@@ -52,6 +57,10 @@ app
       { path: ctx.params },
     )
 
-    await deEscalateModerationQueueItem(currentUser.id, { communityId: community.id, reportId })
+    await deEscalateModerationQueueItem(currentUser.id, {
+      communityId: community.id,
+      reportId,
+      restrictedActorId: communityModeratorRestrictedActorId(currentUser),
+    })
     ctx.setStatus(204)
   })

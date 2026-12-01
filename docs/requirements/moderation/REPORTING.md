@@ -45,9 +45,10 @@ community's ban-evasion reports about the moderator are hidden from that moderat
 - **Author's queue:** the pending report list and the moderation queue leave these reports out for
   the moderator who wrote the content, over REST and MCP. Other moderators of the community see
   them.
-- **Author's actions:** resolve, dismiss, claim and warn on such a report fail with 403 for that
-  moderator on every route and MCP tool, so hiding them is not the only guard. Community escalate is
-  unchanged and stays internal to the community.
+- **Author's actions:** resolve, dismiss, claim, warn, escalate, de-escalate and opening the
+  moderator-internal thread on such a report fail with 403 for that moderator on every route and
+  MCP tool, so hiding them is not the only guard. Other moderators and site staff still use the
+  internal thread.
 - **Site staff:** the staff `/reports` queue already holds every report, so these reports reach staff
   when the author is the only moderator. The clustered response (`cluster=entity`) adds
   `about_community_moderator` to each cluster, computed on the server, and

@@ -65,6 +65,33 @@ async function fixture(kind: 'post' | 'report') {
   return { owner, moderator, member, author, reporter, community, postId, reportId }
 }
 
+async function authorFixture(authorRole: 'owner' | 'moderator') {
+  const owner = await createTestPlusMcpCaller()
+  const moderator = await createTestPlusMcpCaller()
+  const reporter = await createTestUser()
+  const community = await insertTestCommunity({ createdById: owner.id })
+  await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  await insertTestCommunityMember({
+    communityId: community.id,
+    userId: moderator.id,
+    role: 'moderator',
+  })
+  const postId = await insertTestPost({
+    title: 'Moderator own content',
+    slug: `mcp-own-content-${crypto.randomUUID().slice(0, 8)}`,
+    markdown: 'Body',
+    createdById: authorRole === 'owner' ? owner.id : moderator.id,
+    communityId: community.id,
+  })
+  const reportId = await insertTestModerationReport({
+    reporterUserId: reporter.id,
+    entityType: 'post',
+    entityId: postId,
+    communityId: community.id,
+  })
+  return { owner, moderator, community, reportId }
+}
+
 function call(
   caller: McpContractCaller,
   tool: 'add_community_moderation' | 'update_community_moderation' | 'remove_community_moderation',
@@ -187,6 +214,31 @@ describe('community moderation queue MCP writes — real PostgreSQL and Valkey',
       expect(participants.map(row => row.user_id)).toContain(moderator.id)
       expect(participants.map(row => row.user_id)).not.toContain(author.id)
       expect(participants.map(row => row.user_id)).not.toContain(reporter.id)
+    },
+  )
+
+  it.each(['owner', 'moderator'] as const)(
+    'refuses the %s author thread, escalate and deescalate on a report about their own content',
+    async authorRole => {
+      const { owner, moderator, community, reportId } = await authorFixture(authorRole)
+      const author = authorRole === 'owner' ? owner : moderator
+      const other = authorRole === 'owner' ? moderator : owner
+      const args = { community: community.slug, reportId }
+      const refused = (
+        tool: 'add_community_moderation' | 'remove_community_moderation',
+        option: string,
+      ) => callRejectedMcpTool(author, tool, optionArgs(option, args), scopes)
+
+      expect(
+        await refused('add_community_moderation', 'open_report_mod_internal_thread'),
+      ).toContain('Forbidden')
+      expect(await refused('add_community_moderation', 'escalate_report')).toContain('Forbidden')
+      expect(await refused('remove_community_moderation', 'deescalate_report')).toContain(
+        'Forbidden',
+      )
+      expect(
+        await call(other, 'add_community_moderation', 'open_report_mod_internal_thread', args),
+      ).toHaveProperty('conversation')
     },
   )
 

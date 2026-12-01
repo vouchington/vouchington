@@ -1,9 +1,12 @@
 import { recordModeratorAction } from '@services/moderator-actions'
 import createError from 'http-errors'
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import { runWithTransaction, withPrimaryReads, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { openModInternalThread } from './create.mts'
-import { getReportResolutionContext } from '@services/moderation-reports/resolve'
+import {
+  assertNotModeratorsOwnContent,
+  getReportResolutionContext,
+} from '@services/moderation-reports/resolution-context'
 
 export async function escalateModerationQueueItem(
   currentUserId: string,
@@ -11,14 +14,17 @@ export async function escalateModerationQueueItem(
     communityId: string
     reportId?: string | null
     postId?: string | null
+    /** The acting community moderator; they may not escalate a report about their own content. Never site staff. */
+    restrictedActorId?: string | null
   },
 ): Promise<void> {
   const { communityId, reportId, postId } = options
 
   if (reportId) {
-    const context = await getReportResolutionContext(reportId, communityId)
+    const context = await withPrimaryReads(() => getReportResolutionContext(reportId, communityId))
     if (!context) throw createError(404, 'Report not found')
     if (!context.is_in_community_scope) throw createError(403, 'Forbidden')
+    assertNotModeratorsOwnContent(context, options.restrictedActorId)
   }
 
   await runWithTransaction(undefined, async (query: TransactionQuery) => {
@@ -89,15 +95,20 @@ export async function deEscalateModerationQueueItem(
     communityId?: string | null
     reportId?: string | null
     postId?: string | null
+    /** The acting community moderator; they may not de-escalate a report about their own content. Never site staff. */
+    restrictedActorId?: string | null
   },
 ): Promise<void> {
   const { communityId, reportId, postId } = options
 
   if (reportId) {
     if (communityId) {
-      const context = await getReportResolutionContext(reportId, communityId)
+      const context = await withPrimaryReads(() =>
+        getReportResolutionContext(reportId, communityId),
+      )
       if (!context) throw createError(404, 'Report not found')
       if (!context.is_in_community_scope) throw createError(403, 'Forbidden')
+      assertNotModeratorsOwnContent(context, options.restrictedActorId)
     }
     await runWithTransaction(undefined, async (query: TransactionQuery) => {
       const { rowCount } = await query(sql`/* deEscalateModerationQueueItem */

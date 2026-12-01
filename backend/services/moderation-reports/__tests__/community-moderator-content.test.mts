@@ -10,6 +10,11 @@ import { claimModerationQueueItem } from '../../moderation-claims/index.mts'
 import { listCommunityPendingModerationReports } from '../../moderation-claims/community-pending-reports.mts'
 import { listClusteredModerationReports } from '../clustered.mts'
 import { resolveModerationReport } from '../resolve.mts'
+import {
+  deEscalateModerationQueueItem,
+  escalateModerationQueueItem,
+  openModInternalThread,
+} from '../../moderation-threads/index.mts'
 
 async function setup() {
   const [owner, moderator, member, reporter] = await Promise.all([
@@ -145,6 +150,42 @@ describe('reports about a community moderator own content', () => {
         status: 'dismissed',
       }),
     ).resolves.toMatchObject({ id: ownerReportId, status: 'dismissed' })
+  })
+
+  it('rejects the author moderator opening the thread, escalating or de-escalating them', async () => {
+    const { owner, moderator, community, ownerReportId, memberReportId, moderatorReportId } =
+      await setup()
+    const forbidden = { status: 403 }
+
+    for (const [actor, reportId] of [
+      [owner, ownerReportId],
+      [moderator, moderatorReportId],
+    ] as const) {
+      const options = { communityId: community.id, reportId, restrictedActorId: actor.id }
+      await expect(openModInternalThread(actor.id, options)).rejects.toMatchObject(forbidden)
+      await expect(
+        openModInternalThread(actor.id, { ...options, reportScopeVerified: true }),
+      ).rejects.toMatchObject(forbidden)
+      await expect(escalateModerationQueueItem(actor.id, options)).rejects.toMatchObject(forbidden)
+      await expect(deEscalateModerationQueueItem(actor.id, options)).rejects.toMatchObject(
+        forbidden,
+      )
+    }
+
+    await expect(
+      openModInternalThread(owner.id, {
+        communityId: community.id,
+        reportId: memberReportId,
+        restrictedActorId: owner.id,
+      }),
+    ).resolves.toMatchObject({ moderation_report_id: memberReportId })
+    await expect(
+      openModInternalThread(moderator.id, {
+        communityId: community.id,
+        reportId: ownerReportId,
+        restrictedActorId: null,
+      }),
+    ).resolves.toMatchObject({ moderation_report_id: ownerReportId })
   })
 
   it('flags them in the staff queue and filters to them', async () => {

@@ -46,7 +46,11 @@ async function escalate(
   item: Item,
 ) {
   const { community } = await staffOrModeratorCommunity(user, args.community)
-  await escalateModerationQueueItem(user.id, { communityId: community.id, ...target(args, item) })
+  await escalateModerationQueueItem(user.id, {
+    communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
+    ...target(args, item),
+  })
   return communityModerationNoContent()
 }
 async function deescalate(
@@ -55,7 +59,11 @@ async function deescalate(
   item: Item,
 ) {
   const { community } = await staffOrModeratorCommunity(user, args.community)
-  await deEscalateModerationQueueItem(user.id, { communityId: community.id, ...target(args, item) })
+  await deEscalateModerationQueueItem(user.id, {
+    communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
+    ...target(args, item),
+  })
   return communityModerationNoContent()
 }
 async function openThread(
@@ -67,6 +75,7 @@ async function openThread(
   if (!isModerationStaff(user)) await assertLiveModInternalReader(user.id, community.id)
   const conversation = await openModInternalThread(user.id, {
     communityId: community.id,
+    restrictedActorId: communityModeratorRestrictedActorId(user),
     ...target(args, item),
   })
   return { conversation }

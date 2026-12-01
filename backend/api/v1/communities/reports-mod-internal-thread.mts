@@ -4,6 +4,7 @@ import { requireAuth, validateRequestContract, validateUUIDParam } from '../../r
 import { loadCommunityForModerator, getCommunityOrThrow } from '@services/communities'
 import { assertNotSuspended, isModerationStaff } from '@services/users'
 import { assertLiveModInternalReader, openModInternalThread } from '@services/moderation-threads'
+import { communityModeratorRestrictedActorId } from '@services/moderation-reports/community-helpers'
 
 app
   .route('/api/v1/communities/:idOrSlug/reports/:reportId/mod-internal-thread')
@@ -29,6 +30,7 @@ app
     const conversation = await openModInternalThread(currentUser.id, {
       communityId: community.id,
       reportId,
+      restrictedActorId: communityModeratorRestrictedActorId(currentUser),
     })
 
     ctx.json({ conversation })
