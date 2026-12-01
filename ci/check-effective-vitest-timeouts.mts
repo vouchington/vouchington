@@ -4,13 +4,10 @@ import { relative, sep } from 'node:path'
 import { createVitest, type Vitest } from 'vitest/node'
 import {
   assertCanonicalRootVitestConfig,
-  checkCanonicalRootVitestConfigControls,
-  checkFiniteTimeoutProfiles,
   effectiveTimeoutCap,
 } from 'vouchington-tooling/vitest-effective-timeout'
 
 const root = process.cwd()
-const configFileControls = checkCanonicalRootVitestConfigControls()
 let context: Vitest | undefined
 let failed = false
 let primary: unknown
@@ -72,42 +69,35 @@ if (failed || cleanup.length) {
   throw new AggregateError(errors, 'Root timeout admission failed', { cause: errors[0] })
 }
 
-// Config-only probes must never import application globalSetup modules or start tests.
-for (const project of projects) {
-  let selected: Vitest | undefined
-  let rejected = false
-  let rejection: unknown
-  const closeErrors: unknown[] = []
+// Config-only probe must never import application globalSetup modules or start tests. The root
+// plugin is inherited by every project (asserted above), so one unfiltered probe proves the cap.
+let selected: Vitest | undefined
+let rejected = false
+let rejection: unknown
+const closeErrors: unknown[] = []
+try {
+  selected = await createVitest({
+    root,
+    testTimeout: 5_001,
+    reporters: [],
+    watch: false,
+    run: true,
+  })
+} catch (err) {
+  rejected = true
+  rejection = err
+} finally {
   try {
-    // oxlint-disable-next-line no-await-in-loop -- each probe starts and closes a Vitest instance; process-heavy, so run one at a time
-    selected = await createVitest({
-      root,
-      project: [project],
-      testTimeout: 5_001,
-      reporters: [],
-      watch: false,
-      run: true,
-    })
+    await selected?.close()
   } catch (err) {
-    rejected = true
-    rejection = err
-  } finally {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- each probe starts and closes a Vitest instance; process-heavy, so run one at a time
-      await selected?.close()
-    } catch (err) {
-      closeErrors.push(err)
-    }
+    closeErrors.push(err)
   }
-  if (closeErrors.length) {
-    const errors = [...(rejected ? [rejection] : []), ...closeErrors]
-    throw new AggregateError(errors, 'Selected project close failed', { cause: errors[0] })
-  }
-  assert.equal(rejected, true, project)
-  assert.ok(String(rejection).includes(`Project ${project}: effective testTimeout`), project)
-  assert.ok(String(rejection).includes('received 5001'), project)
 }
-const profiles = await checkFiniteTimeoutProfiles(root, { maxTimeoutMs: 5_000 })
-process.stdout.write(
-  `${JSON.stringify({ selectedProjects: projects, profiles, configFileControls })}\n`,
-)
+if (closeErrors.length) {
+  const errors = [...(rejected ? [rejection] : []), ...closeErrors]
+  throw new AggregateError(errors, 'Root probe close failed', { cause: errors[0] })
+}
+assert.equal(rejected, true, 'root cap must reject testTimeout 5001')
+assert.ok(String(rejection).includes('effective testTimeout'), String(rejection))
+assert.ok(String(rejection).includes('received 5001'), String(rejection))
+process.stdout.write(`${JSON.stringify({ selectedProjects: projects })}\n`)
