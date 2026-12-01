@@ -61,7 +61,11 @@ describe('fetchWithPinnedDns', () => {
   it('maps UnsafeUrlError with protocol_not_allowed code to HttpOperationError(400)', async () => {
     const { UnsafeUrlError } = await import('ssrf-guard/node')
     mockSafeFetch.mockRejectedValue(
-      new UnsafeUrlError('file:///etc/passwd', 'protocol not allowed: file:', 'protocol_not_allowed'),
+      new UnsafeUrlError(
+        'file:///etc/passwd',
+        'protocol not allowed: file:',
+        'protocol_not_allowed',
+      ),
     )
     const signal = AbortSignal.timeout(5000)
     const failure = await fetchWithPinnedDns('file:///etc/passwd', signal, LIMITS).catch(
@@ -74,7 +78,11 @@ describe('fetchWithPinnedDns', () => {
   it('maps UnsafeUrlError with too_many_redirects code to HttpOperationError(403)', async () => {
     const { UnsafeUrlError } = await import('ssrf-guard/node')
     mockSafeFetch.mockRejectedValue(
-      new UnsafeUrlError('https://example.com/', 'too many redirects (max: 10)', 'too_many_redirects'),
+      new UnsafeUrlError(
+        'https://example.com/',
+        'too many redirects (max: 10)',
+        'too_many_redirects',
+      ),
     )
     const signal = AbortSignal.timeout(5000)
     const failure = await fetchWithPinnedDns('https://example.com/', signal, LIMITS).catch(
