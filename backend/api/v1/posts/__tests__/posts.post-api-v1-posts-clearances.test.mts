@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { insertTestPost, createTestUser } from '@voucha/test-helpers'
+import { read } from '@data-stores/psql'
+import { insertTestPost, createTestUser, insertTestModerationReport } from '@voucha/test-helpers'
 import { addUserRole } from '@services/users/roles-permissions'
 
 import type { PrivateUser } from '@services/users/types'
@@ -47,6 +48,76 @@ describe('POST /api/v1/posts/:idOrSlug/clearances', () => {
       .expect(200)
 
     expect(response.body).toEqual({ clearance_status: 'approved' })
+  })
+
+  it('lets a site moderator remove and restore a reported post and logs the source report', async () => {
+    const reportedPostId = await insertTestPost({
+      title: `Reported ${crypto.randomUUID()}`,
+      slug: `reported-${crypto.randomUUID()}`,
+      createdById: nonAdmin.id,
+      markdown: 'Reported post for staff removal.',
+      clearanceStatus: 'approved',
+    })
+    const reportId = await insertTestModerationReport({
+      reporterUserId: admin.id,
+      entityType: 'post',
+      entityId: reportedPostId,
+    })
+    const request = createRequest()
+    await request.authenticateAs(siteModerator)
+
+    await request
+      .post(`/api/v1/posts/${reportedPostId}/clearances`)
+      .send({ status: 'rejected', reason_code: 'staff_rejected', report_id: reportId })
+      .expect(200)
+    await request
+      .post(`/api/v1/posts/${reportedPostId}/clearances`)
+      .send({ status: 'approved', reason_code: 'staff_approved', report_id: reportId })
+      .expect(200)
+
+    const { rows } = await read<{ action_type: string; actor_user_id: string }>(
+      `/* clearanceReportLogTest */ SELECT action_type, actor_user_id FROM moderator_actions
+       WHERE post_id = $1 AND report_id = $2 ORDER BY id`,
+      [reportedPostId, reportId],
+    )
+    expect(rows).toEqual([
+      { action_type: 'reject', actor_user_id: siteModerator.id },
+      { action_type: 'approve', actor_user_id: siteModerator.id },
+    ])
+  })
+
+  it('rejects a report_id that belongs to a different post without changing the clearance', async () => {
+    const otherPostId = await insertTestPost({
+      title: `Other ${crypto.randomUUID()}`,
+      slug: `other-${crypto.randomUUID()}`,
+      createdById: nonAdmin.id,
+      markdown: 'Other post.',
+      clearanceStatus: 'approved',
+    })
+    const foreignReportId = await insertTestModerationReport({
+      reporterUserId: admin.id,
+      entityType: 'post',
+      entityId: postId,
+    })
+    const request = createRequest()
+    await request.authenticateAs(siteModerator)
+
+    await request
+      .post(`/api/v1/posts/${otherPostId}/clearances`)
+      .send({
+        status: 'rejected',
+        reason_code: 'staff_rejected',
+        report_id: foreignReportId,
+      })
+      .expect(422)
+    await request
+      .post(`/api/v1/posts/${otherPostId}/clearances`)
+      .send({ status: 'rejected', reason_code: 'staff_rejected', report_id: 'nope' })
+      .expect(422)
+
+    expect(
+      (await request.get(`/api/v1/posts/${otherPostId}`).expect(200)).body.post.clearance_status,
+    ).toBe('approved')
   })
 
   it('returns 403 for a non-staff user before malformed body diagnostics', async () => {

@@ -1,3 +1,4 @@
+import assert from 'http-assert'
 import { beginTransaction, read } from '@data-stores/psql'
 import onError from '@modules/on-error'
 import { enqueueRefreshTopHashtags } from '@queues/psql/enqueues'
@@ -53,6 +54,14 @@ export async function updateClearanceStatus(
     [postId],
   )
   const previousState = beforeRows[0]
+  if (decision.reportId) {
+    const { rows: reportRows } = await transaction(
+      `/* updateClearanceStatus:reportForPost */
+        SELECT 1 FROM moderation_reports WHERE id = $1 AND post_id = $2 LIMIT 1`,
+      [decision.reportId, postId],
+    )
+    assert(reportRows.length > 0, 422, 'report_id does not belong to this post')
+  }
   const change = await setPostClearanceStatus(
     postId,
     status,
@@ -90,7 +99,12 @@ export async function updateClearanceStatus(
     )
     const communityId = rows[0]?.community_id ?? null
     const authorUserId = rows[0]?.created_by_id ?? null
-    await recordModeratorAction(updatedById, { actionType, postId, communityId })
+    await recordModeratorAction(updatedById, {
+      actionType,
+      postId,
+      communityId,
+      reportId: decision.reportId ?? null,
+    })
     if (status === 'rejected' && authorUserId) {
       import('@services/notifications/create-post-removed-notification')
         .then(module => module.createPostRemovedNotification(authorUserId, postId))

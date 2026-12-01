@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { cn } from '@/lib/utils'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { ReportClusterActions } from './report-cluster-actions'
+import { ReportClusterStaffPostActions } from './report-cluster-staff-post-actions'
 import { ReportDetail } from './report-cluster-detail'
 import { IndicatorBadges } from './report-cluster-indicators'
 import { formatReasonBreakdown } from './reports-clustered-format'
@@ -169,6 +170,13 @@ export function ReportClusterCard({
             onRemoveTarget={onRemoveTarget}
             onReview={onReview}
           />
+          {cluster.entity_type === 'post' && cluster.reports[0] ? (
+            <ReportClusterStaffPostActions
+              disabled={disabled || entityRerunPending}
+              postId={cluster.entity_id}
+              reportId={cluster.reports[0].id}
+            />
+          ) : null}
         </div>
         <CollapsibleContent>
           <div className='border-t px-4 py-3'>

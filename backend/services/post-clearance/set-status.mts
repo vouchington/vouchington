@@ -15,6 +15,8 @@ export interface ClearanceDecisionContext {
   reasonCode?: string
   privateNote?: string
   platformOverride?: boolean
+  /** Moderation report this staff decision resolves; recorded on the moderation log entry. */
+  reportId?: string
   isCreationModerationBypass?: boolean
 }
 

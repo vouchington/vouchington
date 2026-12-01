@@ -27,6 +27,7 @@ function clearanceTool(
         status: { type: 'string', enum: statuses },
         reason_code: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,99}$' },
         private_note: { type: 'string', maxLength: 4000 },
+        report_id: { type: 'string', format: 'uuid' },
       },
       ['id', 'status', 'reason_code'],
     ),
@@ -46,6 +47,7 @@ function clearanceTool(
         reasonCode: body.reason_code,
         privateNote: body.private_note,
         platformOverride: true,
+        reportId: body.report_id,
       })
       return { clearance_status: body.status }
     },
