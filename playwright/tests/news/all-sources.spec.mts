@@ -1,36 +1,9 @@
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { cleanupTestRssFeedFixture } from '../../helpers/rss-article-fixture.mts'
 import { insertTestRssFeed } from '../../../backend/test-helpers/entities/rss-feeds.mts'
-
-let channelSlug = ''
-let channelTitle = ''
-let channelFeedId = ''
-
-test.beforeAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
-  const suffix = randomSuffix()
-  channelSlug = `pw-channel-${suffix}`
-  const feedTitle = `PW Channel ${suffix}`
-  channelTitle = `${feedTitle} (Video)`
-
-  const topic = await insertTestTopic(feedTitle, channelSlug, 'rss_feed')
-  channelFeedId = await insertTestRssFeed({
-    topicId: topic.id,
-    title: feedTitle,
-    feedType: 'video',
-  })
-})
-
-test.afterAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
-  await cleanupTestRssFeedFixture({
-    feedId: channelFeedId,
-    errorContext: 'all-sources video channel cleanup failed',
-  })
-})
 
 test.describe('All News Sources page', () => {
   test('signed-in user can follow source and topic, verify on /my/news-sources, and unfollow', async ({
@@ -117,38 +90,57 @@ test.describe('All Channels page', () => {
   test('signed-in user can follow video channel, persist across reload, and open source detail', async ({
     page,
   }) => {
-    await withCleanUser(page)
-    await navigateTo(page, '/channels')
+    const suffix = randomSuffix()
+    const channelSlug = `pw-channel-${suffix}`
+    const feedTitle = `PW Channel ${suffix}`
+    const channelTitle = `${feedTitle} (Video)`
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Channels')
+    const topic = await insertTestTopic(feedTitle, channelSlug, 'rss_feed')
+    const channelFeedId = await insertTestRssFeed({
+      topicId: topic.id,
+      title: feedTitle,
+      feedType: 'video',
+    })
 
-    const channelsList = page.getByTestId('channels-list')
-    await expect(channelsList).toBeVisible()
+    try {
+      await withCleanUser(page)
+      await navigateTo(page, '/channels')
 
-    const channelCard = channelsList
-      .getByTestId('source-list-item')
-      .filter({ hasText: channelTitle })
-    await expect(channelCard).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Channels')
 
-    const followButton = channelCard.getByTestId('source-list-follow-source-button')
-    const followResponse = page.waitForResponse(
-      response =>
-        response.request().method() === 'PUT' &&
-        /\/api\/v1\/bookmarks\/rss_feed\/[^/]+\/follow/.test(response.url()) &&
-        response.status() < 400,
-    )
-    await followButton.click()
-    await followResponse
-    await expect(followButton).toHaveAttribute('aria-pressed', 'true')
+      const channelsList = page.getByTestId('channels-list')
+      await expect(channelsList).toBeVisible()
 
-    await page.reload()
-    await expect(channelCard.getByTestId('source-list-follow-source-button')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+      const channelCard = channelsList
+        .getByTestId('source-list-item')
+        .filter({ hasText: channelTitle })
+      await expect(channelCard).toBeVisible()
 
-    await channelCard.getByRole('heading', { level: 2 }).getByRole('link').click()
-    await expect(page).toHaveURL(`/source/${channelSlug}/latest`)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const followButton = channelCard.getByTestId('source-list-follow-source-button')
+      const followResponse = page.waitForResponse(
+        response =>
+          response.request().method() === 'PUT' &&
+          /\/api\/v1\/bookmarks\/rss_feed\/[^/]+\/follow/.test(response.url()) &&
+          response.status() < 400,
+      )
+      await followButton.click()
+      await followResponse
+      await expect(followButton).toHaveAttribute('aria-pressed', 'true')
+
+      await page.reload()
+      await expect(channelCard.getByTestId('source-list-follow-source-button')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+
+      await channelCard.getByRole('heading', { level: 2 }).getByRole('link').click()
+      await expect(page).toHaveURL(`/source/${channelSlug}/latest`)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    } finally {
+      await cleanupTestRssFeedFixture({
+        feedId: channelFeedId,
+        errorContext: 'all-sources video channel cleanup failed',
+      })
+    }
   })
 })
