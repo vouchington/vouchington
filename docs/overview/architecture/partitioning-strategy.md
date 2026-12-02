@@ -63,6 +63,34 @@ Whole-range age retirement is unsuitable for
 to a latest requested or draft-producing run can remain in any age range, so dropping a range
 would discard a result still in use.
 
+### Foreign keys into partition parents
+
+Detaching a child requires clearing references into that child. PostgreSQL applies the foreign
+key's `ON DELETE` action when deleting rows. A partition drop does not run those actions.
+
+- Posts, RSS items, and the post category and related-entity tables use partitions to scope work
+  to the owning entity. Their keys preserve dependent content, moderation records, and relation
+  state for the specific entity. Expiry and deletion work on rows. A partition-drop request
+  without a declared retention window is refused.
+- Agent moderation, post topic recommendations, and notifications keep references tied to the
+  exact result, recommendation, or delivery being tracked. Sessions and push subscriptions keep
+  login grants and delivery receipts tied to their owning credentials. These parents have no
+  whole-partition expiry. Removing rows invokes their foreign-key actions.
+- Retained post, RSS-item, and image identities and retained image placement bindings can outlive
+  the live content. Their keys preserve evidence, deduplication, and delivery bindings while any
+  owner still needs them. Cleanup reclaims unreferenced rows, so the age of a partition alone
+  cannot determine when those rows may disappear.
+- Crawl history has a whole-partition expiry. The pre-detach cleanup clears nullable crawl
+  pointers on Gemini batches, referral links, and RSS import discoveries. It deletes Gemini
+  batch entities that reference retiring chunks.
+- An active export claim references the request it gates. The terminal request update deletes
+  its claim, and export range retirement refuses any unfinished request.
+
+When enabling partition retirement for another parent, check inbound keys against the cleanup
+and the point at which producers can create references. The schema guard checks ordinary-table
+references against the effective retirement policy and rejects unused retained exceptions.
+[Schema guard](../../../backend/data-stores/psql/__tests__/schema-partition-foreign-keys.test.mts)
+
 ## Operating Explicit Ranges
 
 A populated default overlaps every prospective range. Create a standalone matching table, move the

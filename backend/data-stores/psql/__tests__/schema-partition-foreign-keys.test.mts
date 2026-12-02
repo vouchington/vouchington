@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import { afterAll, describe, expect, it } from 'vitest'
 import { onGracefulShutdown } from '../index.mts'
 import {
-  PARTITION_DROP_POLICIES,
+  MCP_CALL_AUDIT_RETENTION,
   type PartitionDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
+import { resolvePartitionDropPolicies } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { retainedPartitionForeignKeys } from '../../../test-helpers/data-stores/psql/schema-partition-foreign-key-exceptions.mts'
 import {
   getDirectPartitionChildForeignKeyRows,
   getNonPartitionedToPartitionedForeignKeys,
 } from '../../../test-helpers/data-stores/psql/schema-partition-foreign-keys.mts'
 
-/** A parent with a retention minimum or a retirement reference list can be retired. */
 function retires(policy: PartitionDropPolicy | undefined): policy is PartitionDropPolicy {
   return (
     policy !== undefined &&
@@ -38,6 +38,9 @@ describe('partition foreign keys', () => {
   })
 
   it('covers every foreign key from an ordinary table into a retiring partition parent', async () => {
+    const policies = resolvePartitionDropPolicies({
+      mcpCallAuditRetentionDays: MCP_CALL_AUDIT_RETENTION.default,
+    })
     const rows = await getNonPartitionedToPartitionedForeignKeys()
     for (const [key, reason] of Object.entries(retainedPartitionForeignKeys)) {
       assert.ok(reason.trim(), `Retained foreign key ${key} needs a reason.`)
@@ -47,7 +50,7 @@ describe('partition foreign keys', () => {
     const uncovered: string[] = []
     const staleRetained = new Set(Object.keys(retainedPartitionForeignKeys))
     for (const row of rows) {
-      const policy = PARTITION_DROP_POLICIES[row.target_table]
+      const policy = policies[row.target_table]
       if (!retires(policy)) continue
       const key = `${row.source_table}.${row.constraint_name} -> ${row.target_table}`
       const declaration = policy.preDetachReferenceCleanups?.find(cleanup => {
@@ -62,28 +65,21 @@ describe('partition foreign keys', () => {
         )
       })
       if (declaration) matchedDeclarations.add(`${row.target_table}:${declaration.annotation}`)
-      const retained = key in retainedPartitionForeignKeys
-      staleRetained.delete(key)
-      if (
-        !declaration &&
-        !retained &&
-        !policy.retirementReferenceTables?.includes(row.source_table)
-      ) {
-        uncovered.push(key)
-      }
+      if (declaration || policy.retirementReferenceTables?.includes(row.source_table)) continue
+      if (!staleRetained.delete(key)) uncovered.push(key)
     }
 
     assert.deepEqual(
       uncovered.toSorted(),
       [],
-      'Each foreign key above references a partition parent that retires. Declare its pre-detach cleanup in preDetachReferenceCleanups, add its source table to retirementReferenceTables, or remove the foreign key, in partition-drop-policies.mts.',
+      'Each foreign key above references a partition parent that retires. Declare how its reference is cleared before detach, record the lifecycle invariant that makes it safe, or remove the foreign key.',
     )
     assert.deepEqual(
       [...staleRetained],
       [],
-      'Remove retained foreign keys whose constraint no longer exists or whose parent no longer retires from schema-partition-foreign-key-exceptions.mts.',
+      'Remove exceptions for constraints that disappeared, gained retirement coverage, or target a parent that no longer retires from schema-partition-foreign-key-exceptions.mts.',
     )
-    const stale = Object.entries(PARTITION_DROP_POLICIES).flatMap(([table, policy]) =>
+    const stale = Object.entries(policies).flatMap(([table, policy]) =>
       (policy.preDetachReferenceCleanups ?? [])
         .filter(cleanup => !matchedDeclarations.has(`${table}:${cleanup.annotation}`))
         .map(cleanup => `${table}: ${cleanup.annotation}`),
