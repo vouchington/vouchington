@@ -1,4 +1,4 @@
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { buildPageInfo, decodeScopedUuidCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -14,7 +14,7 @@ export type CommunityAgentModerationSummary = {
 export async function searchCommunityAgentModerations(
   postId: string,
   communityId: string,
-  options: QueryOptions & { limit: number; after?: string },
+  options: { limit: number; after?: string },
 ): Promise<{ results: CommunityAgentModerationSummary[]; page_info: PageInfo }> {
   const scope = `community:${communityId.toLowerCase()}:post:${postId.toLowerCase()}:agent-moderations`
   const afterId = options.after
@@ -46,7 +46,7 @@ export async function searchCommunityAgentModerations(
       AND cap.deleted_at IS NULL
     ORDER BY am.id ASC LIMIT ${fetchLimit}
   `)
-  const { rows } = await read<CommunityAgentModerationSummary>(statement, options)
+  const { rows } = await read<CommunityAgentModerationSummary>(statement)
   const results = rows.slice(0, options.limit)
   return {
     results,

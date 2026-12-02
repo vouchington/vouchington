@@ -1,4 +1,4 @@
-import { read, beginTransaction, type QueryOptions } from '@data-stores/psql'
+import { read, beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
@@ -15,7 +15,6 @@ import { recordModeratorActions } from '@services/moderator-actions'
 export async function getPinnedPosts(
   communityId: string,
   currentUser?: BasicUser | null,
-  options?: QueryOptions,
 ): Promise<CommunityPinnedPost[]> {
   const query = sql`/* getPinnedPosts */
     SELECT cpp.community_id, cpp.post_id, cpp.order_index, cpp.pinned_by_id, cpp.created_at
@@ -45,7 +44,7 @@ export async function getPinnedPosts(
 
   query.append(sql` ORDER BY cpp.order_index ASC LIMIT 3`)
 
-  const { rows } = await read(query, options)
+  const { rows } = await read(query)
   return rows as CommunityPinnedPost[]
 }
 

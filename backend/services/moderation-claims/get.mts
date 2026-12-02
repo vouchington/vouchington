@@ -1,25 +1,21 @@
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { CLAIM_EXPIRY_MINUTES } from './config.mts'
 import type { ModerationQueueClaim } from './types.mts'
 
 export async function attachReportClaims<T extends { id: string }>(
   entries: T[],
-  options?: QueryOptions,
 ): Promise<(T & { claim: ModerationQueueClaim | null })[]> {
   if (entries.length === 0) return entries.map(e => ({ ...e, claim: null }))
 
   const ids = entries.map(e => e.id)
-  const { rows } = await read<ModerationQueueClaim>(
-    sql`/* attachReportClaims */
+  const { rows } = await read<ModerationQueueClaim>(sql`/* attachReportClaims */
     SELECT id, community_id, report_id, post_id, claimed_by_id, claimed_at, released_at
     FROM moderation_queue_claims
     WHERE report_id = ANY(${ids})
       AND released_at IS NULL
       AND claimed_at > now() - (${CLAIM_EXPIRY_MINUTES} || ' minutes')::interval
-  `,
-    options,
-  )
+  `)
 
   const byReportId = new Map<string, ModerationQueueClaim>()
   for (const row of rows) {
@@ -31,21 +27,17 @@ export async function attachReportClaims<T extends { id: string }>(
 
 export async function attachPostClaims<T extends { id: string }>(
   entries: T[],
-  options?: QueryOptions,
 ): Promise<(T & { claim: ModerationQueueClaim | null })[]> {
   if (entries.length === 0) return entries.map(e => ({ ...e, claim: null }))
 
   const ids = entries.map(e => e.id)
-  const { rows } = await read<ModerationQueueClaim>(
-    sql`/* attachPostClaims */
+  const { rows } = await read<ModerationQueueClaim>(sql`/* attachPostClaims */
     SELECT id, community_id, report_id, post_id, claimed_by_id, claimed_at, released_at
     FROM moderation_queue_claims
     WHERE post_id = ANY(${ids})
       AND released_at IS NULL
       AND claimed_at > now() - (${CLAIM_EXPIRY_MINUTES} || ' minutes')::interval
-  `,
-    options,
-  )
+  `)
 
   const byPostId = new Map<string, ModerationQueueClaim>()
   for (const row of rows) {

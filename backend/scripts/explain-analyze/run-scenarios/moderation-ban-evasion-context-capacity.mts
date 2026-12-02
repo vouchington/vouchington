@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import type { TransactionQuery } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { attachBanEvasionContext } from '@services/moderation-reports/ban-evasion-context-attach'
 import { fetchBanEvasionReports } from '@services/moderation-reports/community-get-helpers'
 import type { PendingModerationReport } from '@services/moderation-reports/pending-moderation-report'
@@ -22,32 +22,18 @@ function contextIds(reports: PendingModerationReport[]) {
 export async function runModerationBanEvasionContextCapacity(
   communityId: string,
   otherCommunityId: string,
-  transaction: TransactionQuery,
 ): Promise<void> {
-  const options = { query: transaction }
-  const reports = await fetchBanEvasionReports(
-    communityId,
-    PAGE_SIZE,
-    undefined,
-    undefined,
-    undefined,
-    options,
-  )
-  const otherReports = await fetchBanEvasionReports(
-    otherCommunityId,
-    OTHER_COMMUNITY_REPORTS,
-    undefined,
-    undefined,
-    undefined,
-    options,
-  )
+  const [reports, otherReports] = await Promise.all([
+    fetchBanEvasionReports(communityId, PAGE_SIZE),
+    fetchBanEvasionReports(otherCommunityId, OTHER_COMMUNITY_REPORTS),
+  ])
   assert.equal(reports.length, PAGE_SIZE)
   assert.equal(otherReports.length, OTHER_COMMUNITY_REPORTS)
   const dismissed = reports.slice(0, 20)
   const removed = reports.slice(20, 40)
   const inactiveReportIds = new Set([...dismissed, ...removed].map(row => row.id))
   // Keep the already-read page while its membership flags change before sidecar hydration.
-  await transaction(
+  await write(
     `/* seedModerationBanEvasionContextInactiveMembers */
     UPDATE community_members
     SET suspected_ban_evader_dismissed_at = CASE WHEN user_id = ANY($2::uuid[]) THEN CURRENT_TIMESTAMP END,
@@ -87,14 +73,13 @@ export async function runModerationBanEvasionContextCapacity(
     SCENARIO,
     async () => {
       assert.deepEqual(
-        contextIds(await attachBanEvasionContext(reports, { ...options, communityId })),
+        contextIds(await attachBanEvasionContext(reports, { communityId })),
         expected(reports),
       )
       assert.deepEqual(
         contextIds(
           await attachBanEvasionContext(
             staffReports.map(row => ({ ...row, community_id: communityId })),
-            options,
           ),
         ),
         expected(staffReports),
@@ -102,6 +87,6 @@ export async function runModerationBanEvasionContextCapacity(
     },
     undefined,
     STATEMENTS,
-    { exactCapturedNames: [...STATEMENTS, ...STATEMENTS], transaction },
+    { exactCapturedNames: [...STATEMENTS, ...STATEMENTS] },
   )
 }

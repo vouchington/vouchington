@@ -75,7 +75,7 @@ export async function dispatchDueRefundReconciliations(
     ) AS next
     FROM page
   `
-  return runWithTransaction(query, async transaction => {
+  return runWithTransaction(query, async (transaction: TransactionQuery) => {
     const { rows } = await transaction<DispatchRow>(statement)
     return rows[0]!
   })

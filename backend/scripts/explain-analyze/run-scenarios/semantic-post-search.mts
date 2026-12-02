@@ -1,4 +1,4 @@
-import { read, type TransactionQuery } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import { seedUuid } from '../seed-data/common.mts'
 import { buildPostSearchQuery } from '@services/posts/search/query-builder'
 import {
@@ -57,13 +57,13 @@ export async function runSemanticPostSearchScenarios(): Promise<void> {
         expectations: [{ kind: 'custom', name: 'semanticPost' }],
         crossPartition: { posts: 'Semantic post search ranks matching posts across id ranges.' },
       })
-      const capture = (transaction?: TransactionQuery) =>
+      const capture = () =>
         runAndCapture(
           scenario,
-          () => executePostSearchQuery(buildPostSearchQuery(seedUser, options), true, transaction),
+          () => executePostSearchQuery(buildPostSearchQuery(seedUser, options), true),
           undefined,
           'buildPostSearchQuery',
-          { localSettings: SEMANTIC_POST_SEARCH_SETTINGS, transaction },
+          { localSettings: SEMANTIC_POST_SEARCH_SETTINGS },
         )
       await (sort === 'hot' ? withPositiveSemanticNeighbours(capture) : capture())
     } catch (err) {

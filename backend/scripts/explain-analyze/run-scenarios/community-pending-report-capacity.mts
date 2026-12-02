@@ -1,4 +1,3 @@
-import type { TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import {
   listCommunityPendingModerationReports,
@@ -15,10 +14,12 @@ import type { seedCommunityPublicationCapacity } from './community-publication-c
 const limit = 100
 type Fixture = Awaited<ReturnType<typeof seedCommunityPublicationCapacity>>
 
-export async function runCommunityPendingReportCapacity(
-  { communityId, rankedReportIds, timeReportIds, seededRows }: Fixture,
-  transaction: TransactionQuery,
-) {
+export async function runCommunityPendingReportCapacity({
+  communityId,
+  rankedReportIds,
+  timeReportIds,
+  seededRows,
+}: Fixture) {
   for (const [sort, expected] of [
     ['severity', rankedReportIds],
     ['created_at_desc', timeReportIds],
@@ -34,18 +35,12 @@ export async function runCommunityPendingReportCapacity(
     await runAndCapture(
       scenario,
       async () => {
-        const first = await listCommunityPendingModerationReports({
-          communityId,
-          limit,
-          sort,
-          query: transaction,
-        })
+        const first = await listCommunityPendingModerationReports({ communityId, limit, sort })
         assertReportPage(first, expected, 0, sort)
         const next = await listCommunityPendingModerationReports({
           communityId,
           limit,
           sort,
-          query: transaction,
           afterCursor: reportCursor(first.reports.at(-1)!),
         })
         assertReportPage(next, expected, limit, sort)
@@ -56,19 +51,11 @@ export async function runCommunityPendingReportCapacity(
       undefined,
       ['listCommunityPendingModerationReports', 'fetchBanEvasionReports'],
       {
-        transaction,
         afterCapture: async () => {
           assert.ok(continuation)
-          await assertReportPages(communityId, sort, expected, limit * 2, continuation, transaction)
+          await assertReportPages(communityId, sort, expected, limit * 2, continuation)
           if (sort === 'severity')
-            await assertReportPages(
-              communityId,
-              'most_reported',
-              timeReportIds,
-              0,
-              null,
-              transaction,
-            )
+            await assertReportPages(communityId, 'most_reported', timeReportIds, 0, null)
         },
       },
     )
@@ -89,7 +76,6 @@ async function assertReportPages(
   expected: string[],
   start: number,
   initialCursor: ModerationReportCursor,
-  transaction: TransactionQuery,
 ) {
   let afterCursor = initialCursor
   for (let offset = start; offset < expected.length; offset += limit) {
@@ -98,7 +84,6 @@ async function assertReportPages(
       limit,
       sort,
       afterCursor,
-      query: transaction,
     })
     assertReportPage(page, expected, offset, sort)
     afterCursor = reportCursor(page.reports.at(-1)!)

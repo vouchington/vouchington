@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { TransactionQuery } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { heavyFollowUser, seedUser } from '../run-support.mts'
 import { seedCommunityAgentModerationCapacity } from './community-publication-agent-fixture.mts'
@@ -8,8 +8,9 @@ import { seedCommunityBanReportCapacity } from './community-publication-ban-fixt
 type Report = { id: string; community_id: string; post_id: string }
 const backgroundCommunities = 12
 
-export async function seedCommunityPublicationCapacity(query: TransactionQuery) {
+export async function seedCommunityPublicationCapacity() {
   const prefix = `explain-community-publication-${randomUUID()}`
+  await using query = await beginTransaction()
   const { rows: communities } = await query<{ id: string; slug: string }>(sql`
     /* seedCommunityPublicationCapacity:communities */
     INSERT INTO communities (name, slug, created_by_id, created_via)
@@ -112,19 +113,23 @@ export async function seedCommunityPublicationCapacity(query: TransactionQuery) 
       WITH ORDINALITY AS fixture(post_id, report_id, n)
   `)
 
-  const { banReports, memberCount } = await seedCommunityBanReportCapacity(query, communityIds)
+  const { banReports, caseIds, memberCount } = await seedCommunityBanReportCapacity(
+    query,
+    communityIds,
+  )
 
   const otherPostIds = posts
     .filter(row => row.community_id !== communityId)
     .slice(0, 500)
     .map(row => row.id)
-  const { moderationIds, moderationCount } = await seedCommunityAgentModerationCapacity(
+  const { moderationIds, moderationCount, promptIds } = await seedCommunityAgentModerationCapacity(
     query,
     communityId,
     communityIds[1]!,
     agentPostId,
     [agentPostId, ...targetPostIds.slice(4), ...otherPostIds],
   )
+  await query.commit()
 
   const targetBanIds = banReports.filter(row => row.community_id === communityId).map(row => row.id)
   const rankedReportIds = severeReports
@@ -153,6 +158,25 @@ export async function seedCommunityPublicationCapacity(query: TransactionQuery) 
       community_members: memberCount,
       agent_moderations: moderationCount,
       community_pinned_posts: communityIds.length * 3 + backgroundPins.length,
+    },
+    async cleanup() {
+      await using cleanup = await beginTransaction()
+      await cleanup(sql`/* cleanupCommunityPublicationCapacity:backgroundPins */
+        DELETE FROM community_pinned_posts
+        WHERE (community_id, post_id) IN (
+          SELECT community_id, post_id FROM unnest(
+            ${backgroundPins.map(row => row.community_id)}::uuid[], ${backgroundPins.map(row => row.post_id)}::uuid[]
+          ) AS fixture(community_id, post_id)
+        )`)
+      await cleanup(sql`/* cleanupCommunityPublicationCapacity:posts */
+        DELETE FROM posts WHERE id = ANY(${postIds}::uuid[])`)
+      await cleanup(sql`/* cleanupCommunityPublicationCapacity:userCases */
+        DELETE FROM moderation_cases WHERE id = ANY(${caseIds}::uuid[])`)
+      await cleanup(sql`/* cleanupCommunityPublicationCapacity:prompts */
+        DELETE FROM agent_prompts WHERE id = ANY(${promptIds}::uuid[])`)
+      await cleanup(sql`/* cleanupCommunityPublicationCapacity:communities */
+        DELETE FROM communities WHERE id = ANY(${communityIds}::uuid[])`)
+      await cleanup.commit()
     },
   }
 }

@@ -1,4 +1,4 @@
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { moderatorMembershipSql } from '@services/moderation-reports/moderator-content-sql'
 import { reportAutomaticJudgementEnabledSql } from '@services/moderation-reports/automatic-judgement-eligibility'
@@ -33,17 +33,15 @@ export type CommunityPendingModerationReport = PendingModerationReport & {
   claim: ModerationQueueClaim | null
 }
 
-export async function listCommunityPendingModerationReports(
-  options: QueryOptions & {
-    communityId: string
-    limit?: number
-    sort?: ModerationReportSort
-    escalated?: boolean
-    /** Drops reports about this user's own content (the community moderator viewing the queue). */
-    excludeAuthorUserId?: string | null
-    afterCursor?: ModerationReportCursor
-  },
-): Promise<{
+export async function listCommunityPendingModerationReports(options: {
+  communityId: string
+  limit?: number
+  sort?: ModerationReportSort
+  escalated?: boolean
+  /** Drops reports about this user's own content (the community moderator viewing the queue). */
+  excludeAuthorUserId?: string | null
+  afterCursor?: ModerationReportCursor
+}): Promise<{
   reports: CommunityPendingModerationReport[]
   hasNextPage: boolean
 }> {
@@ -60,7 +58,6 @@ export async function listCommunityPendingModerationReports(
       options.escalated,
       options.afterCursor,
       options.excludeAuthorUserId,
-      options,
     ),
     fetchBanEvasionReports(
       options.communityId,
@@ -68,16 +65,15 @@ export async function listCommunityPendingModerationReports(
       sort,
       options.afterCursor,
       options.excludeAuthorUserId,
-      options,
     ),
   ])
   const mergedRows = sortMergedReports([...postCommentRows, ...banEvasionRows], sort)
   const hasNextPage = mergedRows.length > limit
   const pageRows = mergedRows.slice(0, limit).map(applyDeletedTargetLabel)
-  const reports = (await attachJudgements(pageRows, options)
-    .then(rows => attachPostModerationContext(rows, 'staff', options))
-    .then(rows => attachBanEvasionContext(rows, options))
-    .then(rows => attachReportClaims(rows, options))) as CommunityPendingModerationReport[]
+  const reports = (await attachJudgements(pageRows)
+    .then(rows => attachPostModerationContext(rows, 'staff'))
+    .then(rows => attachBanEvasionContext(rows, { communityId: options.communityId }))
+    .then(rows => attachReportClaims(rows))) as CommunityPendingModerationReport[]
   return { reports, hasNextPage }
 }
 
@@ -88,7 +84,6 @@ async function fetchPostCommentReports(
   escalated?: boolean,
   afterCursor?: ModerationReportCursor,
   excludeAuthorUserId?: string | null,
-  options?: QueryOptions,
 ): Promise<PendingModerationReport[]> {
   const query = sql`/* listCommunityPendingModerationReports */
     SELECT
@@ -191,6 +186,6 @@ async function fetchPostCommentReports(
     appendModerationReportCursorPredicate(query, reportSort, afterCursor, 'after', 'desc')
   appendModerationReportOrder(query, reportSort, limit, false, 'desc')
 
-  const { rows } = await read<PendingModerationReport>(query, options)
+  const { rows } = await read<PendingModerationReport>(query)
   return rows
 }

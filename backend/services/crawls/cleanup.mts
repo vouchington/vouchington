@@ -19,7 +19,8 @@ export async function deleteOldInvalidCrawls(
 ): Promise<{ deleted: number; hasMore: boolean }> {
   const batchSize = Math.min(options.limit ?? Infinity, getCrawlCleanupLimits().batchSize)
   const cutoffId = options.cutoffId ?? getCrawlCleanupCutoff()
-  const { rows } = await (options.query ?? write)(sql`/* deleteOldInvalidCrawls */
+  const { rows } = await write(
+    sql`/* deleteOldInvalidCrawls */
     WITH candidates AS MATERIALIZED (
       SELECT id FROM crawls
       WHERE id < ${cutoffId}::uuid
@@ -32,6 +33,8 @@ export async function deleteOldInvalidCrawls(
     DELETE FROM crawls crawl USING candidates
     WHERE crawl.id = candidates.id
     RETURNING crawl.id
-  `)
+  `,
+    options,
+  )
   return { deleted: rows.length, hasMore: rows.length === batchSize }
 }
