@@ -138,7 +138,7 @@ describe('retained copyright email intake lookup', () => {
     ).rejects.toMatchObject({ status: 422 })
   })
 
-  it('keeps linked case IDs and sender matches when a purge leaves the raw pointer NULL', async () => {
+  it('omits sender matches and raw candidates after evidence ownership is cleared', async () => {
     const scene = await createRetentionMinimalCase()
     const address = `claimant-${crypto.randomUUID()}@example.test`
     const linked = await createParsedCopyrightEmailIntake(
@@ -160,14 +160,8 @@ describe('retained copyright email intake lookup', () => {
       limit: 100,
       intakeIds: [linked.id, parsedNoRaw.id, senderless.id],
     })
-    const byId = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id)
-    expect(result.matches.toSorted(byId)).toEqual(
-      [
-        { id: linked.id, linked_notice_id: scene.noticeId },
-        { id: parsedNoRaw.id, linked_notice_id: null },
-      ].toSorted(byId),
-    )
+    expect(result.matches).toEqual([{ id: linked.id, linked_notice_id: scene.noticeId }])
     expect(result.raw_review_candidates).toEqual([])
-    expect(result.scanned_count).toBe(3)
+    expect(result.scanned_count).toBe(1)
   })
 })

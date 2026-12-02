@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, write } from '@data-stores/psql'
 import { seedUuidAtTimestamp } from './common.mts'
-import { seedCopyrightEmailIntakeRows } from './copyright-email-intake-rows.mts'
+import {
+  deleteSeededCopyrightEmailIntakeRows,
+  seedCopyrightEmailIntakeRows,
+} from './copyright-email-intake-rows.mts'
 
 const failedBeforePending = 1_000
 const failedAfterPending = 1_000
@@ -53,17 +56,7 @@ export async function seedCopyrightEmailDispatch(timestamp: number, pendingCount
          WHERE copyright_notice_email_intake_id = ANY($1::uuid[])`,
         [ids],
       )
-      await cleanup(
-        `/* cleanupCopyrightEmailDispatchIntakes */ DELETE FROM copyright_notice_email_intakes
-         WHERE id = ANY($1::uuid[])`,
-        [ids],
-      )
-      await cleanup(
-        `/* cleanupCopyrightEmailDispatchStorage */ DELETE FROM copyright_notice_storage_objects
-         WHERE id = ANY($1::uuid[])`,
-        [ids],
-      )
-      // Replay receipts remain retained by schema. They no longer have operational rows.
+      await deleteSeededCopyrightEmailIntakeRows(cleanup, ids)
       await cleanup.commit()
       await write(`/* analyzeCopyrightEmailDispatchCleanup */
         ANALYZE copyright_notice_email_intakes, copyright_notice_email_intake_parses,

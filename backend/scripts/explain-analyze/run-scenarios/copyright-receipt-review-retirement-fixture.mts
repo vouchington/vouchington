@@ -9,24 +9,6 @@ import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 const slotStepMs = 60_000
 export const reviewedRecommendationRelation = 'copyright_notice_email_reviewed_recommendations'
 
-export function seedReviews(candidates: readonly Candidate[], recentIds: string[]) {
-  const oldIds = candidates.map(candidate => candidate.id)
-  const oldReviewedAts = candidates.map(candidate => candidate.reviewedAt)
-  return write(sql`/* seedCopyrightReceiptReviewCapacity */
-    INSERT INTO copyright_notice_email_intake_receipts
-      (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size,
-       erased_at, review_decision, reviewed_at, reviewed_by_id, review_rationale_ciphertext)
-    SELECT id, 'explain-retirement-' || id::text, sha256(id::text::bytea), sha256(id::text::bytea), 12,
-      reviewed_at, 'rejected', reviewed_at, ${seedUser.id}::uuid, 'v1:fixture'
-    FROM (
-      SELECT id, reviewed_at
-      FROM unnest(${oldIds}::uuid[], ${oldReviewedAts}::timestamptz[]) AS old(id, reviewed_at)
-      UNION ALL
-      SELECT id, CURRENT_TIMESTAMP - interval '1 year' FROM unnest(${recentIds}::uuid[]) AS recent(id)
-    ) AS fixture
-    ORDER BY hashtext(id::text)`)
-}
-
 export function makeOldCandidates(timestamp: number, count: number, oldStride: number) {
   const reviewedBaseMs = timestamp + count * oldStride * slotStepMs + 86_400_000
   const holdBaseMs = reviewedBaseMs + 86_400_000
@@ -43,22 +25,6 @@ export function makeOldCandidates(timestamp: number, count: number, oldStride: n
       reviewedAt: new Date(reviewedBaseMs + pageIndex * slotStepMs),
     }
   })
-}
-
-export function seedReviewedRecommendations(receiptIds: readonly string[]) {
-  return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
-    WITH identities AS (
-      INSERT INTO copyright_notice_email_intake_recommendation_identities
-        (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
-      SELECT id, id, sha256(uuid_send(id)), 'explain-reviewed-v1'
-      FROM unnest(${receiptIds}::uuid[]) AS fixture(id)
-      RETURNING id
-    )
-    INSERT INTO copyright_notice_email_reviewed_recommendations (
-      copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
-      structured_output_ciphertext
-    )
-    SELECT id, id, 'v1:fixture' FROM identities`)
 }
 
 /** Replay receipts and their protected holds cannot be deleted. Defer only owned due fixtures. */

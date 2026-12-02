@@ -38,12 +38,12 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
   )
   await using transaction = await beginTransaction()
   const { rows } = await transaction<{ amazon_ses_message_id: string }>(
-    sql`/* recordCopyrightEmailIntakeLegalProcess:lock */
+    sql`/* recordCopyrightEmailIntakeLegalProcess:source */
       SELECT amazon_ses_message_id FROM copyright_notice_email_intakes
       WHERE id = ${input.intakeId} AND raw_storage_object_id IS NOT NULL
         AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
           WHERE receipt.id = ${input.intakeId} AND receipt.erased_at IS NULL)
-      FOR UPDATE`,
+    `,
   )
   const intake = rows[0]
   assert(intake, 404, 'Copyright email intake not found')
@@ -58,6 +58,18 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
     JSON.stringify({ rationale: reason, manual_fallback_reason: null }),
     copyrightEmailIntakePurpose(intake.amazon_ses_message_id),
   )
+  const { rowCount: decided } = await transaction(
+    sql`/* recordCopyrightEmailIntakeLegalProcess:currentDecision */
+    WITH changed_intakes AS (
+    UPDATE copyright_notice_email_intake_receipts SET
+      review_decision = 'legal_process', reviewed_at = CURRENT_TIMESTAMP,
+      reviewed_by_id = ${input.currentUser.id},
+      review_rationale_ciphertext = ${rationaleCiphertext}
+    WHERE id = ${input.intakeId} AND review_decision IS NULL AND erased_at IS NULL
+    RETURNING id
+    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+  )
+  assert(decided === 1, 409, 'Copyright email intake was decided concurrently')
   await transaction(sql`/* recordCopyrightEmailIntakeLegalProcess */
     INSERT INTO copyright_notice_email_intake_reviews (
       copyright_notice_email_intake_receipt_id, reviewed_at, reviewed_by_id, decision, rationale_ciphertext
@@ -66,16 +78,5 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
       ${rationaleCiphertext}
     )
   `)
-  await transaction(
-    sql`/* recordCopyrightEmailIntakeLegalProcess:currentDecision */
-    WITH changed_intakes AS (
-    UPDATE copyright_notice_email_intake_receipts SET
-      review_decision = 'legal_process', reviewed_at = CURRENT_TIMESTAMP,
-      reviewed_by_id = ${input.currentUser.id},
-      review_rationale_ciphertext = ${rationaleCiphertext}
-    WHERE id = ${input.intakeId}
-    RETURNING id
-    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
-  )
   await transaction.commit()
 }

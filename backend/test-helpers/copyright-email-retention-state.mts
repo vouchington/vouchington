@@ -1,9 +1,12 @@
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { randomUUID } from 'node:crypto'
 import {
-  eraseIntakePage,
-  type EdgeCursor,
-} from '../services/copyright-notices/operational-retention-email-intake-page.mts'
+  createCopyrightEmailIntake,
+  type CopyrightEmailIntake,
+} from '../services/copyright-notices/email-intakes.mts'
+import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from './services/copyright-notices/email-ses-verdicts.mts'
+import { eraseIntakePage } from '../services/copyright-notices/operational-retention-email-intake-page.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1_000
 
@@ -64,16 +67,7 @@ export async function commitCopyrightEmailReceiptErasureMarker(intakeId: string)
   if ((await readCopyrightEmailReceiptErasedAt(intakeId)) !== null) return
   await using transaction = await beginTransaction()
   // The first page for an unerased receipt only commits the replay fence; later pages own storage.
-  const page = await eraseIntakePage(
-    transaction,
-    intakeId,
-    new Date(Date.now() + 365 * DAY_MS),
-    1,
-    {
-      phase: null,
-      edgeId: null,
-    },
-  )
+  const page = await eraseIntakePage(transaction, intakeId, new Date(Date.now() + 365 * DAY_MS), 1)
   if (!page.erased) throw new Error('Expected the owned copyright email receipt to be erasable')
   await transaction.commit()
 }
@@ -81,10 +75,9 @@ export async function commitCopyrightEmailReceiptErasureMarker(intakeId: string)
 /** Run the production unlinked-intake erasure pages until the live intake row is deleted. */
 export async function eraseCopyrightEmailIntakeThroughRetention(intakeId: string): Promise<void> {
   const cutoff = new Date(Date.now() + 365 * DAY_MS)
-  const cursor: EdgeCursor = { phase: null, edgeId: null }
   for (let tick = 0; tick < 30; tick += 1) {
     await using transaction = await beginTransaction()
-    const page = await eraseIntakePage(transaction, intakeId, cutoff, 20, cursor)
+    const page = await eraseIntakePage(transaction, intakeId, cutoff, 20)
     if (page.failure)
       throw new Error(`Copyright email intake ${intakeId} erasure page failed`, {
         cause: page.failure,
@@ -93,4 +86,21 @@ export async function eraseCopyrightEmailIntakeThroughRetention(intakeId: string
     if (page.complete) return
   }
   throw new Error(`Copyright email intake ${intakeId} was not erased in 30 pages`)
+}
+
+/** A distinct SES receipt proposing to own the same stored evidence object. */
+export function admitCopyrightIntakeSharingEvidence(
+  source: CopyrightEmailIntake,
+  preserveRawEvidence?: () => Promise<string>,
+) {
+  return createCopyrightEmailIntake({
+    sesMessageId: `shared-evidence-${randomUUID()}`,
+    receivedAt: source.received_at,
+    rawStorageKey: source.raw_storage_key,
+    rawSha256: source.raw_sha256,
+    rawMimeType: source.raw_mime_type,
+    rawByteSize: source.raw_byte_size,
+    sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
+    preserveRawEvidence,
+  })
 }

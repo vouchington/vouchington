@@ -10,6 +10,8 @@ Not partitioned — growth: unbounded.
 | ------------------------------------ | ----------------------------------------------- | -------- | ------- | -------- | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `reply_message_intake_receipt_id`    | `uuid`                                          | no       |         |          |           |           | Inbound reply intake that named the ancestor.                                                                                              |
 | `ancestor_message_intake_receipt_id` | `uuid`                                          | no       |         |          |           |           | Inbound ancestor intake resolved from one unambiguous keyed RFC Message-ID.                                                                |
+| `reply_live_intake_id`               | `uuid`                                          | yes      |         |          |           |           | Private reply intake that owns this edge until operational erasure detaches retained ancestry.                                             |
+| `ancestor_live_intake_id`            | `uuid`                                          | yes      |         |          |           |           | Private ancestor intake that owns this edge until operational erasure detaches retained ancestry.                                          |
 | `reference_kind`                     | `copyright_notice_email_thread_reference_kinds` | no       |         |          |           |           | Whether In-Reply-To or References resolved this ancestor. An existing edge is never rewritten when the other header names the same intake. |
 
 **Primary key:** `PRIMARY KEY (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id)`
@@ -19,11 +21,14 @@ _none_
 
 **Check constraints:**
 
+- `chk_copyright_email_ancestors__live_endpoints`: `CHECK (((reply_live_intake_id = reply_message_intake_receipt_id) AND (ancestor_live_intake_id = ancestor_message_intake_receipt_id)))`
 - `chk_copyright_email_message_ancestors__distinct`: `CHECK ((reply_message_intake_receipt_id <> ancestor_message_intake_receipt_id))`
 - `copyright_notice_email_message_ancestors_reference_kind_check`: `CHECK ((reference_kind = ANY (ARRAY['in_reply_to'::copyright_notice_email_thread_reference_kinds, 'references'::copyright_notice_email_thread_reference_kinds])))`
 
 **Foreign keys:**
 
+- `fk_copyright_email_ancestors__live_ancestor`: `FOREIGN KEY (ancestor_live_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT`
+- `fk_copyright_email_ancestors__live_reply`: `FOREIGN KEY (reply_live_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT`
 - `fk_copyright_notice_email_message_ancestors__ancestor`: `FOREIGN KEY (ancestor_message_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT`
 - `fk_copyright_notice_email_message_ancestors__reply`: `FOREIGN KEY (reply_message_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT`
 
@@ -31,9 +36,11 @@ _none_
 
 - `copyright_notice_email_message_ancestors_pkey`: `CREATE UNIQUE INDEX copyright_notice_email_message_ancestors_pkey ON public.copyright_notice_email_message_ancestors USING btree (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id)`
 - `idx_copyright_notice_email_message_ancestors__ancestor_reply`: `CREATE INDEX idx_copyright_notice_email_message_ancestors__ancestor_reply ON public.copyright_notice_email_message_ancestors USING btree (ancestor_message_intake_receipt_id, reply_message_intake_receipt_id)`
+- `idx_cpyrght_ntc_eml_mssg_ancstrs__live_ancestor`: `CREATE INDEX idx_cpyrght_ntc_eml_mssg_ancstrs__live_ancestor ON public.copyright_notice_email_message_ancestors USING btree (ancestor_live_intake_id, reply_message_intake_receipt_id) WHERE (ancestor_live_intake_id IS NOT NULL)`
+- `idx_cpyrght_ntc_eml_mssg_ancstrs__live_reply`: `CREATE INDEX idx_cpyrght_ntc_eml_mssg_ancstrs__live_reply ON public.copyright_notice_email_message_ancestors USING btree (reply_live_intake_id, ancestor_message_intake_receipt_id) WHERE (reply_live_intake_id IS NOT NULL)`
 
 **Triggers:**
 
-- `trigger_copyright_email_ancestor_requires_live_endpoints`: `CREATE TRIGGER trigger_copyright_email_ancestor_requires_live_endpoints BEFORE INSERT ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_ancestor_live_endpoints()`
-- `trigger_copyright_email_message_ancestors_immutable`: `CREATE TRIGGER trigger_copyright_email_message_ancestors_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()`
+- `trigger_copyright_email_ancestor_ownership`: `CREATE TRIGGER trigger_copyright_email_ancestor_ownership BEFORE INSERT OR UPDATE ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_ancestor_ownership()`
+- `trigger_copyright_email_message_ancestors_immutable`: `CREATE TRIGGER trigger_copyright_email_message_ancestors_immutable BEFORE DELETE ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()`
 - `trigger_copyright_thread_activity_on_edge`: `CREATE TRIGGER trigger_copyright_thread_activity_on_edge AFTER INSERT ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_edge()`

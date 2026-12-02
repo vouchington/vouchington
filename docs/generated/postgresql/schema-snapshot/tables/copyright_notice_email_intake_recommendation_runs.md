@@ -41,4 +41,5 @@ _none_
 - `uq_copyright_notice_email_intake_recommendation_runs__active`: `CREATE UNIQUE INDEX uq_copyright_notice_email_intake_recommendation_runs__active ON public.copyright_notice_email_intake_recommendation_runs USING btree (copyright_notice_email_intake_receipt_id) WHERE ((completed_at IS NULL) AND (failed_at IS NULL) AND (expired_at IS NULL))`
 
 **Triggers:**
-_none_
+
+- `trigger_copyright_email_recommendation_run_active_receipt`: `CREATE TRIGGER trigger_copyright_email_recommendation_run_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_email_intake_recommendation_runs FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id')`

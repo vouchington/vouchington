@@ -3,8 +3,8 @@
 
 ALTER TABLE copyright_notice_correspondence_messages
   ADD CONSTRAINT fk_copyright_correspondence__email_intake
-  FOREIGN KEY (copyright_notice_email_intake_id)
-  REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT NOT VALID;
+  FOREIGN KEY (copyright_notice_email_intake_receipt_id)
+  REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT NOT VALID;
 ALTER TABLE copyright_notice_correspondence_messages
   VALIDATE CONSTRAINT fk_copyright_correspondence__email_intake;
 
@@ -31,7 +31,14 @@ CREATE INDEX idx_copyright_notice_email_thread_references__intake_id
 CREATE TABLE copyright_notice_email_message_ancestors (
   reply_message_intake_receipt_id uuid NOT NULL,
   ancestor_message_intake_receipt_id uuid NOT NULL,
+  reply_live_intake_id uuid CONSTRAINT fk_copyright_email_ancestors__live_reply
+    REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT,
+  ancestor_live_intake_id uuid CONSTRAINT fk_copyright_email_ancestors__live_ancestor
+    REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT,
   reference_kind copyright_notice_email_thread_reference_kinds NOT NULL CHECK (reference_kind IN ('in_reply_to', 'references')),
+  CONSTRAINT chk_copyright_email_ancestors__live_endpoints CHECK (
+    reply_live_intake_id = reply_message_intake_receipt_id
+    AND ancestor_live_intake_id = ancestor_message_intake_receipt_id),
   PRIMARY KEY (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id),
   CONSTRAINT chk_copyright_email_message_ancestors__distinct CHECK (reply_message_intake_receipt_id <> ancestor_message_intake_receipt_id)
 );
@@ -49,48 +56,52 @@ ALTER TABLE copyright_notice_email_message_ancestors
   VALIDATE CONSTRAINT fk_copyright_notice_email_message_ancestors__ancestor;
 CREATE INDEX idx_copyright_notice_email_message_ancestors__ancestor_reply
   ON copyright_notice_email_message_ancestors (ancestor_message_intake_receipt_id, reply_message_intake_receipt_id);
-CREATE FUNCTION fn_ensure_copyright_email_ancestor_live_endpoints()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
-DECLARE intake_id uuid;
+CREATE INDEX idx_cpyrght_ntc_eml_mssg_ancstrs__live_reply
+  ON copyright_notice_email_message_ancestors (reply_live_intake_id, ancestor_message_intake_receipt_id)
+  WHERE reply_live_intake_id IS NOT NULL;
+CREATE INDEX idx_cpyrght_ntc_eml_mssg_ancstrs__live_ancestor
+  ON copyright_notice_email_message_ancestors (ancestor_live_intake_id, reply_message_intake_receipt_id)
+  WHERE ancestor_live_intake_id IS NOT NULL;
+CREATE FUNCTION fn_ensure_copyright_email_ancestor_ownership()
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  -- Receipts retain existing ancestry after erasure. New edges still require live intakes,
-  -- and these locks fence a concurrent private-intake deletion through commit.
-  FOR intake_id IN
-    SELECT unnest(ARRAY[NEW.reply_message_intake_receipt_id, NEW.ancestor_message_intake_receipt_id])
-    ORDER BY 1
-  LOOP
-    -- lock-reason: prevents: admitting a thread edge while its private source is deleted; writer: eraseIntakePage deletes copyright_notice_email_intakes.
-    PERFORM 1 FROM copyright_notice_email_intakes
-      WHERE id = intake_id AND raw_storage_object_id IS NOT NULL FOR KEY SHARE;
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'copyright email ancestor source is no longer live'
-        USING ERRCODE = 'foreign_key_violation';
-    END IF;
-    -- lock-reason: prevents: admitting a thread edge while its receipt is marked erased; writer: eraseIntakePage updates copyright_notice_email_intake_receipts.
-    PERFORM 1 FROM copyright_notice_email_intake_receipts
-      WHERE id = intake_id AND erased_at IS NULL FOR SHARE;
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'copyright email ancestor source is under retention erasure'
-        USING ERRCODE = 'check_violation';
-    END IF;
-  END LOOP;
-  RETURN NEW;
+  IF TG_OP = 'INSERT' AND NEW.reply_live_intake_id IS NOT NULL
+    AND NEW.ancestor_live_intake_id IS NOT NULL
+    AND fn_copyright_email_has_live_source(NEW.reply_live_intake_id)
+    AND fn_copyright_email_has_live_source(NEW.ancestor_live_intake_id) THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_operational_retention', true) = 'on'
+    AND (to_jsonb(NEW) - ARRAY['reply_live_intake_id', 'ancestor_live_intake_id']) =
+        (to_jsonb(OLD) - ARRAY['reply_live_intake_id', 'ancestor_live_intake_id'])
+    AND (NEW.reply_live_intake_id IS NOT DISTINCT FROM OLD.reply_live_intake_id OR
+      (NEW.reply_live_intake_id IS NULL AND fn_copyright_email_ancestor_detach_permitted(OLD.reply_live_intake_id)))
+    AND (NEW.ancestor_live_intake_id IS NOT DISTINCT FROM OLD.ancestor_live_intake_id OR
+      (NEW.ancestor_live_intake_id IS NULL AND fn_copyright_email_ancestor_detach_permitted(OLD.ancestor_live_intake_id))) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'copyright email intake is under retention erasure'
+    USING ERRCODE = 'check_violation';
 END;
 $$;
-CREATE TRIGGER trigger_copyright_email_ancestor_requires_live_endpoints
-  BEFORE INSERT ON copyright_notice_email_message_ancestors
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_ancestor_live_endpoints();
+CREATE TRIGGER trigger_copyright_email_ancestor_ownership
+  BEFORE INSERT OR UPDATE ON copyright_notice_email_message_ancestors
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_ancestor_ownership();
 CREATE TRIGGER trigger_copyright_email_message_ancestors_immutable
-  BEFORE UPDATE OR DELETE ON copyright_notice_email_message_ancestors
+  BEFORE DELETE ON copyright_notice_email_message_ancestors
   FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence();
 COMMENT ON TABLE copyright_notice_email_message_ancestors IS 'Resolved ancestor edges between inbound email receipts. Retained endpoints preserve linked-case ancestry after an unlinked private intake is erased; receipts never authorize threading or access.';
 COMMENT ON COLUMN copyright_notice_email_message_ancestors.reply_message_intake_receipt_id IS 'Inbound reply intake that named the ancestor.';
 COMMENT ON COLUMN copyright_notice_email_message_ancestors.ancestor_message_intake_receipt_id IS 'Inbound ancestor intake resolved from one unambiguous keyed RFC Message-ID.';
+COMMENT ON COLUMN copyright_notice_email_message_ancestors.reply_live_intake_id IS 'Private reply intake that owns this edge until operational erasure detaches retained ancestry.';
+COMMENT ON COLUMN copyright_notice_email_message_ancestors.ancestor_live_intake_id IS 'Private ancestor intake that owns this edge until operational erasure detaches retained ancestry.';
 COMMENT ON COLUMN copyright_notice_email_message_ancestors.reference_kind IS 'Whether In-Reply-To or References resolved this ancestor. An existing edge is never rewritten when the other header names the same intake.';
 
 CREATE TABLE copyright_notice_email_intake_notice_links (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
-  copyright_notice_email_intake_id uuid NOT NULL CONSTRAINT uq_copyright_notice_email_intake_notice_links__intake_id UNIQUE CONSTRAINT fk_copyright_notice_email_intake_notice_links__intake REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT,
+  copyright_notice_email_intake_receipt_id uuid NOT NULL CONSTRAINT uq_copyright_notice_email_intake_notice_links__intake_id UNIQUE CONSTRAINT fk_copyright_email_links__intake_receipt REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT,
+  live_intake_id uuid CONSTRAINT fk_copyright_email_links__live_intake
+    REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT,
   copyright_notice_id uuid NOT NULL CONSTRAINT fk_copyright_notice_email_intake_notice_links__notice REFERENCES copyright_notices(id) ON DELETE RESTRICT,
   link_kind copyright_notice_email_intake_link_kinds NOT NULL CHECK (link_kind IN ('initial', 'thread')),
   correspondence_action copyright_notice_email_correspondence_review_actions,
@@ -104,7 +115,7 @@ CREATE TABLE copyright_notice_email_intake_notice_links (
   matched_token_id uuid CONSTRAINT fk_copyright_notice_email_intake_notice_links__matched_token REFERENCES copyright_notice_email_thread_tokens(id) ON DELETE RESTRICT,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
 
-  CONSTRAINT uq_copyr_notice_email_intake_notice_links__notice_id__intake_id UNIQUE (copyright_notice_id, copyright_notice_email_intake_id),
+  CONSTRAINT chk_copyright_email_links__live_intake CHECK (live_intake_id = copyright_notice_email_intake_receipt_id),
   CONSTRAINT chk_copyright_email_links__correspondence_result CHECK (
     (link_kind = 'initial' AND correspondence_action IS NULL AND correspondence_kind IS NULL
       AND correspondence_submission_id IS NULL AND correspondence_message_id IS NULL
@@ -122,6 +133,42 @@ CREATE TABLE copyright_notice_email_intake_notice_links (
         AND correspondence_submission_id IS NULL AND correspondence_message_id IS NULL
         AND correspondence_reviewed_at IS NOT NULL AND correspondence_reviewed_by_id IS NOT NULL))))
 );
+-- The child FK can reject the last delete if a writer committed after its page. Catch that
+-- inside PostgreSQL so the caller can commit the successfully drained pages and resume the intake.
+CREATE FUNCTION fn_delete_unlinked_copyright_email_intake(intake_id uuid)
+RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE child_constraint text;
+BEGIN
+  DELETE FROM copyright_notice_email_intakes WHERE id = intake_id;
+  RETURN true;
+EXCEPTION WHEN restrict_violation OR foreign_key_violation THEN
+  GET STACKED DIAGNOSTICS child_constraint = CONSTRAINT_NAME;
+  IF child_constraint IN (
+    'fk_copyright_email_ancestors__live_reply',
+    'fk_copyright_email_ancestors__live_ancestor',
+    'fk_copyright_email_links__live_intake',
+    'fk_copyright_delivery__live_intake',
+    'fk_copyright_notice_email_intake_parses__intake',
+    'fk_copyright_notice_email_intake_attachments__intake',
+    'fk_copyright_email_recommendations__live_intake',
+    'fk_copyright_notice_email_thread_references__intake'
+  ) THEN RETURN false; END IF;
+  RAISE;
+END;
+$$;
+COMMENT ON FUNCTION fn_delete_unlinked_copyright_email_intake(uuid) IS 'Final bounded unlinked-intake deletion. A still-owned private child keeps the intake at the sweep cursor.';
+
+CREATE FUNCTION fn_copyright_email_ancestor_detach_permitted(intake_id uuid)
+RETURNS boolean LANGUAGE SQL STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
+    WHERE receipt.id = intake_id AND receipt.erased_at IS NOT NULL)
+  OR (fn_copyright_case_purge_permitted('copyright_notice_email_message_ancestors') AND EXISTS (
+    SELECT 1 FROM copyright_notice_email_intake_notice_links link
+    JOIN copyright_notices notice ON notice.id = link.copyright_notice_id
+    WHERE link.live_intake_id = intake_id AND notice.evidence_erased_at IS NOT NULL
+      AND notice.id = NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid
+  ))
+$$;
 CREATE FUNCTION fn_reject_copyright_email_link_storage_owner()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
@@ -129,18 +176,12 @@ DECLARE
   intake_id uuid;
   terminal_review boolean;
 BEGIN
-  IF TG_OP = 'INSERT' THEN intake_id := NEW.copyright_notice_email_intake_id;
-  ELSE intake_id := OLD.copyright_notice_email_intake_id; END IF;
+  IF TG_OP = 'INSERT' THEN
+    NEW.live_intake_id := NEW.copyright_notice_email_intake_receipt_id;
+    intake_id := NEW.copyright_notice_email_intake_receipt_id;
+  ELSE intake_id := OLD.copyright_notice_email_intake_receipt_id; END IF;
   SELECT raw_storage_object_id INTO object_id FROM copyright_notice_email_intakes
     WHERE id = intake_id;
-  IF TG_OP = 'INSERT' AND NEW.link_kind = 'thread' THEN
-    SELECT review_decision IS NOT NULL INTO terminal_review
-      FROM copyright_notice_email_intake_receipts WHERE id = intake_id;
-    IF COALESCE(terminal_review, false) THEN
-      RAISE EXCEPTION 'reviewed copyright email intake cannot be linked as thread correspondence'
-        USING ERRCODE = 'check_violation';
-    END IF;
-  END IF;
   IF TG_OP = 'INSERT' THEN
     PERFORM 1 FROM copyright_notices notice
       WHERE notice.id = NEW.copyright_notice_id AND notice.evidence_erased_at IS NULL;
@@ -149,20 +190,27 @@ BEGIN
         USING ERRCODE = 'check_violation';
     END IF;
   END IF;
-  IF object_id IS NULL THEN
-    IF TG_OP = 'INSERT' THEN RETURN NEW; END IF;
-    RETURN OLD;
-  END IF;
   IF TG_OP = 'INSERT' THEN
-    -- lock-reason: prevents: linking a case to an object claimed for physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.
-    PERFORM 1 FROM copyright_notice_storage_objects
-      WHERE id = object_id AND NOT is_deletion_claimed FOR UPDATE;
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'copyright evidence object deletion has started'
-        USING ERRCODE = 'check_violation';
+    IF object_id IS NOT NULL THEN
+      -- lock-reason: prevents: linking a case to an object claimed for physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.
+      PERFORM 1 FROM copyright_notice_storage_objects
+        WHERE id = object_id AND NOT is_deletion_claimed FOR UPDATE;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'copyright evidence object deletion has started'
+          USING ERRCODE = 'check_violation';
+      END IF;
+    END IF;
+    IF NEW.link_kind = 'thread' THEN
+      SELECT review_decision IS NOT NULL INTO terminal_review
+        FROM copyright_notice_email_intake_receipts WHERE id = intake_id;
+      IF COALESCE(terminal_review, false) THEN
+        RAISE EXCEPTION 'reviewed copyright email intake cannot be linked as thread correspondence'
+          USING ERRCODE = 'check_violation';
+      END IF;
     END IF;
     RETURN NEW;
   END IF;
+  IF object_id IS NULL THEN RETURN OLD; END IF;
   -- A claimed object must keep its case link until physical deletion has cleared the intake FK.
   -- lock-reason: prevents: dropping the case link while physical deletion holds the claim; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.
   PERFORM 1 FROM copyright_notice_storage_objects
@@ -178,8 +226,8 @@ CREATE FUNCTION fn_update_copyright_email_link_storage_generation()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE intake_id uuid;
 BEGIN
-  IF TG_OP = 'INSERT' THEN intake_id := NEW.copyright_notice_email_intake_id;
-  ELSE intake_id := OLD.copyright_notice_email_intake_id; END IF;
+  IF TG_OP = 'INSERT' THEN intake_id := NEW.copyright_notice_email_intake_receipt_id;
+  ELSE intake_id := OLD.copyright_notice_email_intake_receipt_id; END IF;
   UPDATE copyright_notice_storage_objects object SET reference_generation = reference_generation + 1
   FROM copyright_notice_email_intakes intake
   WHERE intake.id = intake_id AND object.id = intake.raw_storage_object_id;
@@ -210,17 +258,34 @@ CREATE TRIGGER trigger_advance_copyright_email_link_case_clock
   AFTER INSERT ON copyright_notice_email_intake_notice_links
   FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_email_link_case_clock();
 
-ALTER TABLE copyright_notice_lifecycle_changes
-  ADD CONSTRAINT fk_copyright_lifecycle_events__email_intake_notice
-  FOREIGN KEY (copyright_notice_id, copyright_notice_email_intake_id)
-  REFERENCES copyright_notice_email_intake_notice_links(copyright_notice_id, copyright_notice_email_intake_id)
-  ON DELETE RESTRICT NOT VALID;
-ALTER TABLE copyright_notice_lifecycle_changes
-  VALIDATE CONSTRAINT fk_copyright_lifecycle_events__email_intake_notice;
+CREATE UNIQUE INDEX uq_cpyrght_ntc_eml_intk_ntc_lnks__live_intake
+  ON copyright_notice_email_intake_notice_links(live_intake_id)
+  WHERE live_intake_id IS NOT NULL;
+
+-- A case event retains its receipt after a late pending association is cleaned up.
+-- Its insert must still describe the matching source association in the writer's snapshot.
+CREATE FUNCTION fn_ensure_copyright_email_lifecycle_link()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
+    WHERE link.copyright_notice_email_intake_receipt_id = NEW.copyright_notice_email_intake_receipt_id
+      AND link.copyright_notice_id = NEW.copyright_notice_id) THEN
+    RAISE EXCEPTION 'copyright lifecycle email receipt has no association to the case'
+      USING ERRCODE = 'foreign_key_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER trigger_copyright_email_lifecycle_link
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id, copyright_notice_id
+  ON copyright_notice_lifecycle_changes
+  FOR EACH ROW WHEN (NEW.copyright_notice_email_intake_receipt_id IS NOT NULL
+    AND NEW.copyright_notice_id IS NOT NULL)
+  EXECUTE FUNCTION fn_ensure_copyright_email_lifecycle_link();
 
 CREATE TABLE copyright_notice_email_correspondence_reviews (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
-  copyright_notice_email_intake_id uuid NOT NULL CONSTRAINT fk_copyright_notice_email_correspondence_reviews__intake REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT,
+  copyright_notice_email_intake_receipt_id uuid NOT NULL CONSTRAINT fk_copyright_email_correspondence_reviews__receipt REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT,
   copyright_notice_id uuid NOT NULL CONSTRAINT fk_copyright_notice_email_correspondence_reviews__notice REFERENCES copyright_notices(id) ON DELETE RESTRICT,
   copyright_notice_email_intake_recommendation_id uuid,
   action copyright_notice_email_correspondence_review_actions NOT NULL CHECK (action IN ('admitted', 'rejected')),
@@ -239,7 +304,7 @@ CREATE TABLE copyright_notice_email_correspondence_reviews (
   CONSTRAINT chk_copy_noti_emai_corr_revi__manual_fallback_reason_ciphertext CHECK (manual_fallback_reason_ciphertext IS NULL OR char_length(manual_fallback_reason_ciphertext) BETWEEN 1 AND 65536),
   CHECK ((copyright_notice_email_intake_recommendation_id IS NULL) = (manual_fallback_reason_ciphertext IS NOT NULL)),
   CONSTRAINT fk_copyright_email_corresp_reviews__recommendation_intake
-    FOREIGN KEY (copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id)
+    FOREIGN KEY (copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id)
     REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_receipt_id, id) ON DELETE RESTRICT
 ) PARTITION BY RANGE (id);
 
@@ -250,8 +315,8 @@ CREATE INDEX idx_copyright_notice_email_intake_notice_links__matched_token
   ON copyright_notice_email_intake_notice_links(matched_token_id)
   WHERE matched_token_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_correspondence_messages__email_intake
-  ON copyright_notice_correspondence_messages(copyright_notice_email_intake_id)
-  WHERE copyright_notice_email_intake_id IS NOT NULL;
+  ON copyright_notice_correspondence_messages(copyright_notice_email_intake_receipt_id)
+  WHERE copyright_notice_email_intake_receipt_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_email_intake_notice_links__notice
   ON copyright_notice_email_intake_notice_links(copyright_notice_id, id);
 -- One email intake creates the case; later linked messages are thread correspondence.
@@ -289,6 +354,18 @@ CREATE FUNCTION fn_reject_copyright_email_link_current_decision()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;
+  IF current_setting('app.copyright_operational_retention', true) = 'on'
+    AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
+      WHERE receipt.id = OLD.copyright_notice_email_intake_receipt_id AND receipt.erased_at IS NOT NULL) THEN
+    IF TG_OP = 'DELETE' AND OLD.correspondence_action = 'pending' THEN RETURN OLD; END IF;
+    IF TG_OP = 'UPDATE' AND OLD.correspondence_action IN ('admitted', 'rejected')
+      AND OLD.live_intake_id IS NOT NULL AND NEW.live_intake_id IS NULL
+      AND NEW.matched_token_id IS NULL
+      AND (to_jsonb(OLD) - ARRAY['live_intake_id', 'matched_token_id']) =
+          (to_jsonb(NEW) - ARRAY['live_intake_id', 'matched_token_id']) THEN
+      RETURN NEW;
+    END IF;
+  END IF;
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'case email links remain legal scope records' USING ERRCODE = 'check_violation';
   END IF;
@@ -301,6 +378,7 @@ BEGIN
     RETURN NEW;
   END IF;
   IF OLD.link_kind = 'thread' AND OLD.correspondence_action = 'pending'
+    AND fn_copyright_email_has_live_source(OLD.live_intake_id)
     AND NEW.correspondence_action IN ('admitted', 'rejected')
     AND (to_jsonb(OLD) - ARRAY['correspondence_action', 'correspondence_kind',
       'correspondence_submission_id', 'correspondence_message_id', 'correspondence_reviewed_at',
@@ -334,7 +412,8 @@ COMMENT ON COLUMN copyright_notice_email_thread_references.copyright_notice_emai
 COMMENT ON COLUMN copyright_notice_email_thread_references.token_id IS 'Private token identity; NULL only after the owning case is erased under the retention-erasure flag.';
 COMMENT ON COLUMN copyright_notice_email_thread_references.reference_kind IS 'Whether the token is this message''s Message-ID, an In-Reply-To token, or a References token.';
 COMMENT ON TABLE copyright_notice_email_intake_notice_links IS 'Private association between an inbound email and its case, owning the final correspondence review result independently of finite review history.';
-COMMENT ON COLUMN copyright_notice_email_intake_notice_links.copyright_notice_email_intake_id IS 'Inbound email associated with the case.';
+COMMENT ON COLUMN copyright_notice_email_intake_notice_links.copyright_notice_email_intake_receipt_id IS 'Retained receipt of the inbound email associated with the case.';
+COMMENT ON COLUMN copyright_notice_email_intake_notice_links.live_intake_id IS 'Private intake that owns this association until operational erasure deletes a pending link or detaches a legal decision.';
 COMMENT ON COLUMN copyright_notice_email_intake_notice_links.copyright_notice_id IS 'Copyright case associated with the inbound email.';
 COMMENT ON COLUMN copyright_notice_email_intake_notice_links.link_kind IS 'Whether the email opened the case or matched its thread.';
 COMMENT ON COLUMN copyright_notice_email_intake_notice_links.correspondence_action IS 'Current pending, admitted, or rejected result for a matched email; null for an initial case email.';
@@ -345,7 +424,7 @@ COMMENT ON COLUMN copyright_notice_email_intake_notice_links.correspondence_revi
 COMMENT ON COLUMN copyright_notice_email_intake_notice_links.correspondence_reviewed_by_id IS 'Retained identity of staff who decided this matched email.';
 COMMENT ON COLUMN copyright_notice_email_intake_notice_links.matched_token_id IS 'Private token identity that caused thread correlation; cleared when the case is erased.';
 COMMENT ON TABLE copyright_notice_email_correspondence_reviews IS 'Append-only pending and moderator decisions for matched inbound copyright email; no decision is automatic.';
-COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.copyright_notice_email_intake_id IS 'Matched inbound email reviewed by staff.';
+COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.copyright_notice_email_intake_receipt_id IS 'Retained receipt for the matched inbound email reviewed by staff.';
 COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.copyright_notice_id IS 'Copyright case to which the email was matched.';
 COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.copyright_notice_email_intake_recommendation_id IS 'Agent recommendation consulted by the moderator.';
 COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.action IS 'Pending, admitted, or rejected human-review outcome.';
@@ -356,7 +435,7 @@ COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.reviewed_at IS '
 COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.reviewed_by_id IS 'Moderator who made the terminal decision.';
 COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.rationale_ciphertext IS 'Encrypted moderator rationale.';
 COMMENT ON COLUMN copyright_notice_email_correspondence_reviews.manual_fallback_reason_ciphertext IS 'Encrypted reason staff proceeded without an agent recommendation.';
-COMMENT ON COLUMN copyright_notice_correspondence_messages.copyright_notice_email_intake_id IS 'Immutable original email intake containing the raw MIME evidence for an inbound correspondence.';
+COMMENT ON COLUMN copyright_notice_correspondence_messages.copyright_notice_email_intake_receipt_id IS 'Retained receipt for an inbound email. Its case submission owns preserved evidence independently of the private intake.';
 
 -- Current-case thread activity is maintained at every write boundary, so a retention check
 -- never needs to aggregate an unbounded case graph or historical reference set.
@@ -404,17 +483,17 @@ BEGIN
   SELECT GREATEST(
     uuid_extract_timestamp(NEW.id), intake.received_at,
     (SELECT reference.created_at FROM copyright_notice_email_thread_references reference
-      WHERE reference.copyright_notice_email_intake_id = NEW.copyright_notice_email_intake_id
+      WHERE reference.copyright_notice_email_intake_id = NEW.copyright_notice_email_intake_receipt_id
       ORDER BY reference.id DESC LIMIT 1),
     (SELECT review.reviewed_at FROM copyright_notice_email_intake_reviews review
-      WHERE review.copyright_notice_email_intake_receipt_id = NEW.copyright_notice_email_intake_id
+      WHERE review.copyright_notice_email_intake_receipt_id = NEW.copyright_notice_email_intake_receipt_id
       ORDER BY review.id DESC LIMIT 1),
     CURRENT_TIMESTAMP
   ) INTO clock_at
   FROM copyright_notice_email_intakes intake
-  WHERE intake.id = NEW.copyright_notice_email_intake_id;
+  WHERE intake.id = NEW.copyright_notice_email_intake_receipt_id;
   PERFORM fn_copyright_touch_thread_retention_activity(
-    NEW.copyright_notice_id, clock_at, NEW.copyright_notice_email_intake_id);
+    NEW.copyright_notice_id, clock_at, NEW.copyright_notice_email_intake_receipt_id);
   RETURN NEW;
 END;
 $$;
@@ -429,7 +508,7 @@ DECLARE case_id uuid;
 BEGIN
   SELECT link.copyright_notice_id INTO case_id
   FROM copyright_notice_email_intake_notice_links link
-  WHERE link.copyright_notice_email_intake_id = NEW.copyright_notice_email_intake_id;
+  WHERE link.copyright_notice_email_intake_receipt_id = NEW.copyright_notice_email_intake_id;
   IF case_id IS NOT NULL THEN
     PERFORM fn_copyright_touch_thread_retention_activity(
       case_id, uuid_extract_timestamp(NEW.id), NEW.copyright_notice_email_intake_id);
@@ -448,9 +527,9 @@ BEGIN
   -- The oldest endpoint must pass the case's bound, so both endpoints must pass it.
   FOR source IN
     SELECT link.copyright_notice_id,
-      min(link.copyright_notice_email_intake_id::text)::uuid AS intake_id
+      min(link.copyright_notice_email_intake_receipt_id::text)::uuid AS intake_id
     FROM copyright_notice_email_intake_notice_links link
-    WHERE link.copyright_notice_email_intake_id IN
+    WHERE link.copyright_notice_email_intake_receipt_id IN
       (NEW.reply_message_intake_receipt_id, NEW.ancestor_message_intake_receipt_id)
     GROUP BY link.copyright_notice_id
     ORDER BY link.copyright_notice_id
@@ -471,7 +550,7 @@ DECLARE case_id uuid;
 BEGIN
   SELECT link.copyright_notice_id INTO case_id
   FROM copyright_notice_email_intake_notice_links link
-  WHERE link.copyright_notice_email_intake_id = NEW.copyright_notice_email_intake_receipt_id;
+  WHERE link.copyright_notice_email_intake_receipt_id = NEW.copyright_notice_email_intake_receipt_id;
   IF case_id IS NOT NULL THEN
     PERFORM fn_copyright_touch_thread_retention_activity(case_id, NEW.reviewed_at);
   END IF;
@@ -502,8 +581,8 @@ CREATE INDEX idx_copyright_notice_email_intake_notice_links__reviewed_by
   WHERE correspondence_reviewed_by_id IS NOT NULL;
 
 CREATE INDEX idx_copyright_notice_email_correspondence_reviews__intake
-  ON copyright_notice_email_correspondence_reviews (copyright_notice_email_intake_id)
-  WHERE copyright_notice_email_intake_id IS NOT NULL;
+  ON copyright_notice_email_correspondence_reviews (copyright_notice_email_intake_receipt_id)
+  WHERE copyright_notice_email_intake_receipt_id IS NOT NULL;
 
 CREATE INDEX idx_copyright_notice_email_correspondence_reviews__submission
   ON copyright_notice_email_correspondence_reviews (copyright_notice_submission_id)

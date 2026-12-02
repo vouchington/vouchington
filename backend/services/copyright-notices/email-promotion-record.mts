@@ -94,13 +94,15 @@ export async function recordEmailPromotion(
     INSERT INTO copyright_notice_evidence_artifacts (copyright_notice_submission_id, storage_object_id, sha256, media_type_id, byte_size)
     VALUES (${submission.id}, ${intake.raw_storage_object_id}, ${intake.raw_sha256}, ${intake.raw_media_type_id}, ${intake.raw_byte_size})
   `)
-  const { rows: initialLinks } = await transaction<{ copyright_notice_email_intake_id: string }>(
+  const { rows: initialLinks } = await transaction<{
+    copyright_notice_email_intake_receipt_id: string
+  }>(
     sql`/* promoteCopyrightEmailIntake:initialThreadLink */
     INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind
+      copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind
     ) VALUES (${intake.id}, ${noticeId}, 'initial')
-    ON CONFLICT (copyright_notice_email_intake_id) DO NOTHING
-    RETURNING copyright_notice_email_intake_id
+    ON CONFLICT (copyright_notice_email_intake_receipt_id) DO NOTHING
+    RETURNING copyright_notice_email_intake_receipt_id
   `,
   )
   assert(initialLinks[0], 409, 'Copyright email intake was linked concurrently')

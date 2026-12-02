@@ -12,22 +12,23 @@ const chunkSize = 1_000
 
 export async function seedCopyrightRetainedEmailLookup(pageSize: number, senderAddress: string) {
   const visibleCount = 2 * pageSize + 1
-  const erasedCount = pageSize / 2
-  const foregroundIds = Array.from({ length: visibleCount + erasedCount }, () =>
+  const hiddenCount = pageSize / 2
+  const foregroundIds = Array.from({ length: visibleCount + hiddenCount }, () =>
     uuidv7(),
   ).toSorted()
   const backgroundIds = Array.from({ length: backgroundCount }, () => uuidv7())
   const allIds = [...foregroundIds, ...backgroundIds]
-  const erasedIds = foregroundIds.filter((_, index) => (index + 1) % 5 === 0)
-  assert.equal(erasedIds.length, erasedCount)
-  const erased = new Set(erasedIds)
-  const visibleIds = foregroundIds.filter(id => !erased.has(id))
+  // Keep one hidden intake per five rows and exercise each visibility condition independently.
+  const hiddenIds = foregroundIds.filter((_, index) => (index + 1) % 5 === 0)
+  assert.equal(hiddenIds.length, hiddenCount)
+  const hidden = new Set(hiddenIds)
+  const erasedIds = hiddenIds.filter((_, index) => index % 2 === 0)
+  const noPointerIds = hiddenIds.filter((_, index) => index % 2 === 1)
+  const visibleIds = foregroundIds.filter(id => !hidden.has(id))
   const rawIds = visibleIds.filter((_, index) => index % 4 === 0)
-  const noPointerIds = visibleIds.filter((_, index) => index % 4 === 1)
   const matches = new Set(visibleIds.filter((_, index) => index >= pageSize && index % 4 === 2))
   const prefix = `explain-retained-email/${randomUUID()}/`
-  const unparsed = new Set([...rawIds, ...noPointerIds, ...erasedIds])
-  const noPointer = new Set([...noPointerIds, ...erasedIds])
+  const unparsed = new Set([...rawIds, ...hiddenIds])
 
   await using transaction = await beginTransaction()
   const mediaType = await upsertMediaTypes('message/rfc822', { query: transaction })
@@ -43,12 +44,11 @@ export async function seedCopyrightRetainedEmailLookup(pageSize: number, senderA
     await transaction(
       `/* seedRetainedEmailLookupReceipts */
        INSERT INTO copyright_notice_email_intake_receipts
-         (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size, erased_at)
+         (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size)
        SELECT id, $2::text || id, sha256(uuid_send(id)),
-         sha256(convert_to($2::text || id, 'UTF8')), 1,
-         CASE WHEN id = ANY($3::uuid[]) THEN CURRENT_TIMESTAMP END
+         sha256(convert_to($2::text || id, 'UTF8')), 1
        FROM unnest($1::uuid[]) AS fixture(id)`,
-      [ids, prefix, erasedIds],
+      [ids, prefix],
     )
     await transaction(
       `/* seedRetainedEmailLookupIntakes */
@@ -87,12 +87,18 @@ export async function seedCopyrightRetainedEmailLookup(pageSize: number, senderA
   // Intake admission requires a stored object. Clear only the owned pointers through retention.
   await transaction(`/* permitRetainedEmailLookupPointerErasure */
     SELECT set_config('app.copyright_retention_erasure', 'on', true)`)
+  const marked = await transaction(
+    `/* markRetainedEmailLookupReceipts */ UPDATE copyright_notice_email_intake_receipts
+     SET erased_at = CURRENT_TIMESTAMP WHERE id = ANY($1::uuid[])`,
+    [erasedIds],
+  )
+  assert.equal(marked.rowCount, erasedIds.length)
   const cleared = await transaction(
     `/* clearRetainedEmailLookupPointers */ UPDATE copyright_notice_email_intakes
      SET raw_storage_object_id = NULL WHERE id = ANY($1::uuid[])`,
-    [[...noPointer]],
+    [noPointerIds],
   )
-  assert.equal(cleared.rowCount, noPointer.size)
+  assert.equal(cleared.rowCount, noPointerIds.length)
   await transaction.commit()
 
   return {

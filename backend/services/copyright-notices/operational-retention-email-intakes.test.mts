@@ -30,7 +30,10 @@ import { failTestCopyrightDeliveryIntent } from '@voucha/test-helpers/data-store
 import { readTestCopyrightDeliveryIntentReplayFacts } from '@voucha/test-helpers/data-stores/psql/copyright-email-intake-reply-replays'
 import { createCopyrightEmailIntake, ErasedCopyrightEmailIntakeReplay } from './email-intakes.mts'
 import { sweepUnlinkedCopyrightEmailIntakes } from './operational-retention-email-intakes.mts'
-import { placeCopyrightEmailReceiptPreservationHold } from './retention-receipt-preservation.mts'
+import {
+  placeCopyrightEmailReceiptPreservationHold,
+  releaseCopyrightEmailReceiptPreservationHold,
+} from './retention-receipt-preservation.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1_000
 const future = (days: number) => new Date(Date.now() + days * DAY_MS)
@@ -58,24 +61,40 @@ describe('copyright operational email intake retention', () => {
     })
   })
 
-  it('preserves private intake evidence while its standalone final review is held', async () => {
-    const reviewer = await createTestUserDirect({ extraRoles: ['moderator'] })
-    const intake = await createRetentionParsedEmail('held-standalone-receipt')
-    await seedCopyrightIntakeAuditReview(intake.id)
-    await placeCopyrightEmailReceiptPreservationHold(reviewer, intake.id, 'court_request')
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
-    await sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, {
-      now: future(91),
-      retentionDays: 90,
-      childLimit: 2,
-      maxTicks: 10,
-    })
-    expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
-      intakeExists: true,
-      receiptExists: true,
-      hasRawObject: true,
-    })
-  })
+  it.each([false, true])(
+    'preserves private intake evidence while held, with erasure started=%s',
+    async erasureStarted => {
+      const reviewer = await createTestUserDirect({ extraRoles: ['moderator'] })
+      const intake = await createRetentionParsedEmail('held-standalone-receipt')
+      await seedCopyrightIntakeAuditReview(intake.id)
+      await bucket.put(intake.raw_storage_key)
+      const options = { now: future(91), retentionDays: 90, childLimit: 20 }
+      if (erasureStarted) await commitCopyrightEmailReceiptErasureMarker(intake.id)
+      const hold = await placeCopyrightEmailReceiptPreservationHold(
+        reviewer,
+        intake.id,
+        'court_request',
+      )
+      await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
+      await sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, { ...options, maxTicks: 10 })
+      expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
+        intakeExists: true,
+        receiptExists: true,
+        hasRawObject: true,
+        parseCount: 1,
+      })
+      expect(await bucket.countVersions(intake.raw_storage_key)).toBe(1)
+
+      await releaseCopyrightEmailReceiptPreservationHold(reviewer, intake.id, hold.id)
+      await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
+      await sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, { ...options, maxTicks: 10 })
+      expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
+        intakeExists: false,
+        receiptExists: true,
+      })
+      expect(await bucket.countVersions(intake.raw_storage_key)).toBe(0)
+    },
+  )
   it('keeps the replay fence if a database child write fails after S3 deletion', async () => {
     const intake = await createRetentionParsedEmail('post-s3-database-failure')
     await bucket.put(intake.raw_storage_key)

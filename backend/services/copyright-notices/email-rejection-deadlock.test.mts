@@ -18,7 +18,7 @@ describe('copyright email rejection conflict', () => {
       const failure = Object.assign(new Error('concurrent copyright email decision'), { code })
       let reachedRead = false
       const restore = runBeforePostgresStatementForTest(
-        '/* rejectCopyrightEmailIntake:lock */',
+        '/* rejectCopyrightEmailIntake:currentDecision */',
         async () => {
           reachedRead = true
           throw failure

@@ -37,6 +37,24 @@ CREATE OR REPLACE FUNCTION public.fn_copyright_decision_rationale_retention_elig
  STABLE
 ```
 
+## `fn_copyright_email_ancestor_detach_permitted(intake_id uuid)`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_copyright_email_ancestor_detach_permitted(intake_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+```
+
+## `fn_copyright_email_has_live_source(intake_id uuid)`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_copyright_email_has_live_source(intake_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+```
+
 ## `fn_copyright_email_intake_awaiting_review(decision copyright_notice_email_intake_review_decisions, link_kind copyright_notice_email_intake_link_kinds, action copyright_notice_email_correspondence_review_actions)`
 
 ```sql
@@ -222,6 +240,14 @@ CREATE OR REPLACE FUNCTION public.fn_current_copyright_form_screening(submission
  STABLE
 ```
 
+## `fn_delete_unlinked_copyright_email_intake(intake_id uuid)`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_delete_unlinked_copyright_email_intake(intake_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+```
+
 ## `fn_ensure_active_topic_references`
 
 ```sql
@@ -231,18 +257,26 @@ CREATE OR REPLACE FUNCTION public.fn_ensure_active_topic_references()
  SET plan_cache_mode TO 'force_generic_plan'
 ```
 
-## `fn_ensure_copyright_email_ancestor_live_endpoints`
+## `fn_ensure_copyright_email_ancestor_ownership`
 
 ```sql
-CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_ancestor_live_endpoints()
+CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_ancestor_ownership()
  RETURNS trigger
  LANGUAGE plpgsql
 ```
 
-## `fn_ensure_copyright_email_source_active_receipt`
+## `fn_ensure_copyright_email_lifecycle_link`
 
 ```sql
-CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_source_active_receipt()
+CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_lifecycle_link()
+ RETURNS trigger
+ LANGUAGE plpgsql
+```
+
+## `fn_ensure_copyright_email_live_source`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_live_source()
  RETURNS trigger
  LANGUAGE plpgsql
 ```

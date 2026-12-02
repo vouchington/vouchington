@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { beginTransaction } from '@voucha/test-helpers'
 import { COPYRIGHT_EMAIL_THREAD_CHANGED } from '@modules/on-error/error-codes'
 import { readCopyrightEmailIntakeNoticeLinks } from '@voucha/test-helpers/data-stores/psql/copyright-email-intakes'
-import { holdCopyrightEmailReceiptShareForReplayTest } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { observeTestPostgresClientQueries } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
@@ -112,19 +111,13 @@ describe('copyright email notice link write order', () => {
       ])
   })
 
-  it('replays one thread link after both transactions acquire the receipt source guard', async () => {
+  it('replays one thread link across two concurrent transactions', async () => {
     const notice = await createRetentionMinimalCase()
     const intake = await createRetentionParsedEmail(`same-intake-link-${randomUUID()}`, {
       reply: true,
     })
-    const bothHolding = Promise.withResolvers<void>()
-    let held = 0
     const link = async () => {
       await using transaction = await beginTransaction()
-      await holdCopyrightEmailReceiptShareForReplayTest(transaction, intake.id)
-      held += 1
-      if (held === 2) bothHolding.resolve()
-      await bothHolding.promise
       const linked = await insertCopyrightEmailIntakeNoticeLink(transaction, {
         intakeId: intake.id,
         noticeId: notice.noticeId,
@@ -135,10 +128,7 @@ describe('copyright email notice link write order', () => {
     }
     const first = link()
     const second = link()
-    void first.catch(bothHolding.reject)
-    void second.catch(bothHolding.reject)
     const outcomes = await Promise.allSettled([first, second])
-    expect(held).toBe(2)
     expect(outcomes).toEqual([
       { status: 'fulfilled', value: true },
       { status: 'fulfilled', value: true },

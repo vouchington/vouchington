@@ -118,7 +118,7 @@ export async function seedCopyrightDecisionRecovery() {
   )
   await write(
     `/* seedRec:emailLinks */ INSERT INTO copyright_notice_email_intake_notice_links
-      (id, copyright_notice_email_intake_id, copyright_notice_id, link_kind)
+      (id, copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind)
       SELECT id, receipt_id, notice_id, 'initial'
       FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) AS t(id, receipt_id, notice_id)`,
     [emailLinks, emailReceipts, emailNotices],

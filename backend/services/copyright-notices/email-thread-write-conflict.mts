@@ -7,8 +7,14 @@ export function throwIfCopyrightEmailThreadWriteConflict(err: unknown): void {
     failure?.code === '40001' ||
     failure?.code === '40P01' ||
     (failure?.code === '23503' &&
-      (failure.constraint === 'fk_copyright_notice_email_thread_references__token' ||
-        failure.constraint === 'fk_copyright_notice_email_intake_notice_links__matched_token')) ||
+      [
+        'fk_copyright_notice_email_thread_references__token',
+        'fk_copyright_notice_email_thread_references__intake',
+        'fk_copyright_notice_email_intake_notice_links__matched_token',
+        'fk_copyright_email_ancestors__live_reply',
+        'fk_copyright_email_ancestors__live_ancestor',
+        'fk_copyright_email_links__live_intake',
+      ].includes(failure.constraint ?? '')) ||
     (failure?.code === '23514' &&
       (failure.message === 'copyright email intake is under retention erasure' ||
         failure.message === 'retired copyright email intake cannot accept thread facts' ||

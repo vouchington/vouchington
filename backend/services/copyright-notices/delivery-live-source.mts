@@ -6,7 +6,7 @@ const caseOwnedDelivery =
   'copyright_notice_delivery_work_items.copyright_notice_email_intake_receipt_id IS NULL'
 const matchingLiveSource = `FROM copyright_notice_email_intakes intake
     JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
-    WHERE intake.id = copyright_notice_delivery_work_items.copyright_notice_email_intake_receipt_id
+    WHERE intake.id = copyright_notice_delivery_work_items.source_live_intake_id
       AND intake.raw_storage_object_id IS NOT NULL
       AND receipt.erased_at IS NULL`
 
@@ -50,9 +50,9 @@ export async function retireCopyrightIntakeDeliveries(
 ): Promise<void> {
   await query(sql`/* retireCopyrightIntakeDeliveries */
     UPDATE copyright_notice_delivery_work_items
-    SET intake_source_retired_at = CURRENT_TIMESTAMP
+    SET source_live_intake_id = NULL,
+      intake_source_retired_at = COALESCE(intake_source_retired_at, CURRENT_TIMESTAMP)
     WHERE copyright_notice_email_intake_receipt_id = ${intakeId}
       AND delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information', 'email_intake_received')
-      AND state IN ('pending', 'claimed', 'failed')
-      AND intake_source_retired_at IS NULL`)
+      AND source_live_intake_id IS NOT NULL`)
 }

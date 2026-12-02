@@ -38,14 +38,16 @@ describe('mixed-outcome copyright receipt review retirement pages', () => {
     const retirable = await seedCopyrightReceiptReview({
       reviewerId: reviewer.id,
       reviewedAt: oldReview,
+      erased: false,
     })
     const deferredReviewedAt = new Date(oldReview.getTime() + dayMs)
     const deferred = await seedCopyrightReceiptReview({
       reviewerId: reviewer.id,
       reviewedAt: deferredReviewedAt,
+      erased: false,
     })
-    await seedReviewedCopyrightEmailRecommendation(retirable.id)
-    await seedReviewedCopyrightEmailRecommendation(deferred.id)
+    await seedReviewedCopyrightEmailRecommendation(retirable)
+    await seedReviewedCopyrightEmailRecommendation(deferred)
     await placeCopyrightEmailReceiptPreservationHold(reviewer, deferred.id, 'court_request')
     const beforeSweep = Date.now()
     const result = await sweepCopyrightReceiptReviews({

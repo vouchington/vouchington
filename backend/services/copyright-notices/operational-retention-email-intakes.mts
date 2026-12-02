@@ -2,7 +2,7 @@ import { beginBoundedTransaction } from '@data-stores/psql'
 import type { QueryExecutor, TransactionQuery } from '@data-stores/psql/types'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import sql from 'sql-template-strings'
-import { eraseIntakePage, type EdgeCursor } from './operational-retention-email-intake-page.mts'
+import { eraseIntakePage } from './operational-retention-email-intake-page.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -17,7 +17,6 @@ async function sweepPage(
   await using transaction = await beginBoundedTransaction({
     connectionTimeoutMs: 5_000,
     statementTimeoutMs: 20_000,
-    isolationLevel: 'serializable',
   })
   await transaction(sql`/* seedUnlinkedCopyrightEmailRetentionCursor */
     INSERT INTO copyright_notice_operational_retention_cursors (kind)
@@ -25,10 +24,8 @@ async function sweepPage(
   const { rows: cursorRows } = await transaction<{
     cursor_record_id: string | null
     sweep_upper_bound_record_id: string | null
-    cursor_phase: EdgeCursor['phase']
-    cursor_edge_id: string | null
   }>(sql`/* lockUnlinkedCopyrightEmailRetentionCursor */
-    SELECT cursor_record_id, sweep_upper_bound_record_id, cursor_phase, cursor_edge_id
+    SELECT cursor_record_id, sweep_upper_bound_record_id
     FROM copyright_notice_operational_retention_cursors
     WHERE kind = 'unlinked_email_intakes' FOR UPDATE`)
   const cursor = cursorRows[0]!
@@ -49,21 +46,11 @@ async function sweepPage(
     await transaction.commit()
     return { scanned: 0, erased: 0, hasMore: false }
   }
-  const edgeCursor: EdgeCursor = { phase: cursor.cursor_phase, edgeId: cursor.cursor_edge_id }
-  const result = await eraseIntakePage(
-    transaction,
-    intakeId,
-    cutoff,
-    childLimit,
-    edgeCursor,
-    queryAfterStorage,
-  )
+  const result = await eraseIntakePage(transaction, intakeId, cutoff, childLimit, queryAfterStorage)
   await transaction(sql`/* advanceUnlinkedCopyrightEmailRetentionCursor */
     UPDATE copyright_notice_operational_retention_cursors
     SET cursor_record_id = ${result.complete ? intakeId : cursor.cursor_record_id}::uuid,
-      sweep_upper_bound_record_id = ${upperBound}::uuid,
-      cursor_phase = ${result.complete ? null : edgeCursor.phase}::copyright_notice_thread_retention_phases,
-      cursor_edge_id = ${result.complete ? null : edgeCursor.edgeId}::uuid
+      sweep_upper_bound_record_id = ${upperBound}::uuid
     WHERE kind = 'unlinked_email_intakes'`)
   await transaction.commit()
   if (result.failure instanceof Error) throw result.failure

@@ -81,19 +81,19 @@ export async function seedDueCaseEvidenceVolume(
         `/* seedExplainCopyrightPurgeVolume:links */
       WITH inserted AS (
         INSERT INTO copyright_notice_email_intake_notice_links
-          (copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action)
+          (copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind, correspondence_action)
         SELECT intake.id, $1::uuid, 'thread', 'pending'
         FROM generate_series($3::int, $4::int - 1) AS n
           JOIN copyright_notice_email_intakes intake ON intake.amazon_ses_message_id = $2::text || n
-        RETURNING id, copyright_notice_email_intake_id
+        RETURNING id, copyright_notice_email_intake_receipt_id
       ), link_clock AS (
         SELECT max(GREATEST(
           uuid_extract_timestamp(inserted.id), intake.received_at, CURRENT_TIMESTAMP
         )) AS last_activity_at,
-          min(inserted.copyright_notice_email_intake_id::text)::uuid AS oldest_source_id
+          min(inserted.copyright_notice_email_intake_receipt_id::text)::uuid AS oldest_source_id
         FROM inserted
         JOIN copyright_notice_email_intakes intake
-          ON intake.id = inserted.copyright_notice_email_intake_id
+          ON intake.id = inserted.copyright_notice_email_intake_receipt_id
       )
       SELECT fn_copyright_touch_thread_retention_activity(
         $1::uuid, link_clock.last_activity_at, link_clock.oldest_source_id)

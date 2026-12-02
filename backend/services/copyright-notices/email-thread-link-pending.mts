@@ -35,7 +35,7 @@ export async function linkPendingCopyrightEmailRepliesInTransaction(
       SELECT graph_intake.intake_id
       FROM graph_intakes graph_intake
       JOIN copyright_notice_email_intake_notice_links link
-        ON link.copyright_notice_email_intake_id = graph_intake.intake_id
+        ON link.copyright_notice_email_intake_receipt_id = graph_intake.intake_id
       JOIN copyright_notice_thread_retention_activities retirement
         ON retirement.copyright_notice_id = link.copyright_notice_id
       WHERE retirement.retired_before_intake_bound > graph_intake.intake_id
@@ -54,7 +54,8 @@ export async function linkPendingCopyrightEmailRepliesInTransaction(
       JOIN copyright_notice_email_message_ancestors edge
         ON edge.reply_message_intake_receipt_id = graph_intake.intake_id
       LEFT JOIN copyright_notice_email_intake_notice_links ancestor_link
-        ON ancestor_link.copyright_notice_email_intake_id = edge.ancestor_message_intake_receipt_id
+        ON ancestor_link.live_intake_id = edge.ancestor_message_intake_receipt_id
+        AND fn_copyright_email_has_live_source(ancestor_link.live_intake_id)
       WHERE (
         edge.ancestor_message_intake_receipt_id <> ${input.initialIntakeId}
         AND NOT EXISTS (
@@ -70,7 +71,7 @@ export async function linkPendingCopyrightEmailRepliesInTransaction(
         AND ancestor_link.copyright_notice_id IS DISTINCT FROM ${input.noticeId}
       ) OR EXISTS (
         SELECT 1 FROM copyright_notice_email_intake_notice_links existing_link
-        WHERE existing_link.copyright_notice_email_intake_id = graph_intake.intake_id
+        WHERE existing_link.copyright_notice_email_intake_receipt_id = graph_intake.intake_id
           AND existing_link.copyright_notice_id IS DISTINCT FROM ${input.noticeId}
       )
       UNION
@@ -101,7 +102,7 @@ export async function linkPendingCopyrightEmailRepliesInTransaction(
     ),
     inserted(intake_id) AS (
       INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
+      copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind, correspondence_action
       )
       SELECT descendant.intake_id, ${input.noticeId}, 'thread', 'pending'
       FROM descendants descendant
@@ -109,17 +110,18 @@ export async function linkPendingCopyrightEmailRepliesInTransaction(
       WHERE NOT EXISTS (
         SELECT 1 FROM blocked blocked_intake WHERE blocked_intake.intake_id = descendant.intake_id
       )
-        AND receipt.review_decision IS NULL
+        AND receipt.review_decision IS NULL AND receipt.erased_at IS NULL
+        AND fn_copyright_email_has_live_source(descendant.intake_id)
         AND NOT EXISTS (
           SELECT 1 FROM copyright_notice_thread_retention_activities retirement
           WHERE retirement.copyright_notice_id = ${input.noticeId}
             AND retirement.retired_before_intake_bound > descendant.intake_id
         )
         AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links existing_link
-          WHERE existing_link.copyright_notice_email_intake_id = descendant.intake_id)
+          WHERE existing_link.copyright_notice_email_intake_receipt_id = descendant.intake_id)
       ORDER BY descendant.intake_id
-      ON CONFLICT (copyright_notice_email_intake_id) DO NOTHING
-      RETURNING copyright_notice_email_intake_id AS intake_id
+      ON CONFLICT (copyright_notice_email_intake_receipt_id) DO NOTHING
+      RETURNING copyright_notice_email_intake_receipt_id AS intake_id
     )
     SELECT intake_id FROM inserted ORDER BY intake_id
   `)

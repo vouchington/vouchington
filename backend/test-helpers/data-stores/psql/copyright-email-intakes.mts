@@ -100,7 +100,7 @@ export async function readCopyrightEmailIntakeNoticeLinks(
   }>(sql`/* readCopyrightEmailIntakeNoticeLinks */
     SELECT copyright_notice_id, link_kind
     FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${intakeId}
+    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}
     ORDER BY copyright_notice_id`)
   return rows
 }

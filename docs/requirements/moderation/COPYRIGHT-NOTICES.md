@@ -23,8 +23,10 @@ obligations. The runbook owns the activation procedure.
 - A delivery worker can never decide that a counter-notice is compliant or that a hold is
   qualifying.
 
-Email thread assignment uses the references known when an intake is admitted. A later arriving
-message may extend or make that graph ambiguous without rewriting an immutable case link. The
+Email thread assignment uses the ancestor edges already derived when an intake is admitted.
+Committed reference facts become part of routing once derivation records their edges. If staff
+promote a referenced intake to another notice while derivation is delayed, a later reply can
+still join the older notice through the stored graph. Existing links stay immutable. The
 retained receipt prevents erased private evidence from being admitted again on replay.
 Parsing and reference admission share one atomic boundary, so replay can finish an interrupted
 derivation without recreating retired facts. Staff manual-fallback promotion waits for parsing to
@@ -210,11 +212,15 @@ A per-case intake-age high-water prevents old
 SES replays from rebuilding expired references while fresh email can still thread through an eligible case. An unlinked email
 intake loses its original object and private MIME parse and attachment data after inactivity; a
 minimal SES receipt remains to prevent re-admission on replay. Erasure intent is committed before
-the first object-version delete, and the receipt blocks new processing while bounded cleanup
-continues. Unlinked erasure and source admission use serializable boundaries around their receipt
-decisions; a conflicted cleanup page leaves its cursor unchanged for the next scheduled run.
-Case-linked ancestry can retain a receipt endpoint without keeping the unlinked private
-intake. A standalone unlinked email receipt keeps its final review decision, reviewer, time, and
+the first object-version delete. Staff reads, source processing, and delivery require both an
+unerased receipt and a live raw-evidence pointer. An in-flight write can commit after the marker.
+Its private rows remain hidden, and a late link cannot interrupt cleanup. An open receipt
+preservation hold pauses private deletion even after the marker. The intake stays hidden and a
+later sweep resumes deletion after release. An exclusive storage object stays reserved for
+deletion across version pages. Shared objects remain with their other owners. Child pages drain
+from the start of each live ownership index, and an intake being erased stays at the cursor until
+its foreign keys allow the final delete. Case-linked ancestry can keep
+receipt IDs after the private intake is removed. A standalone unlinked email receipt keeps its final review decision, reviewer, time, and
 encrypted explanation for six years from the latest receipt, review, delivery, or preservation
 release activity. An active legal preservation hold, a linked case, live private intake, or pending
 delivery blocks that erasure. The receipt then keeps only its SES identity and original replay checks.

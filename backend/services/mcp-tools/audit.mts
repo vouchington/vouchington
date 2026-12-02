@@ -166,7 +166,7 @@ export async function recordMcpCallAudit(
          AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
            JOIN copyright_notices erased
              ON erased.id = link.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-           WHERE link.copyright_notice_email_intake_id = email_intake.id)`,
+           WHERE link.copyright_notice_email_intake_receipt_id = email_intake.id)`,
         [
           context.actorUserId,
           rationales.map(row => row.id),

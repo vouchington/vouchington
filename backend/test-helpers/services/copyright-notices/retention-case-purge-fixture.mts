@@ -78,7 +78,7 @@ export async function readCopyrightCasePurgeFixture(noticeId: string): Promise<{
       (SELECT COALESCE(array_agg(rationale.id), '{}') FROM copyright_decision_rationales rationale
         WHERE rationale.copyright_notice_id = ${noticeId}::uuid
           OR rationale.copyright_notice_email_intake_receipt_id IN (
-            SELECT link.copyright_notice_email_intake_id
+            SELECT link.copyright_notice_email_intake_receipt_id
             FROM copyright_notice_email_intake_notice_links link
             WHERE link.copyright_notice_id = ${noticeId}::uuid)) AS rationale_ids`)
   const row = rows[0]!

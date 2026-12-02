@@ -9,15 +9,6 @@ import { retainReviewedCopyrightEmailRecommendation } from '../services/copyrigh
 import { v7 as uuidv7 } from 'uuid'
 import { createTestUserDirect } from './entities/index.mts'
 
-/** Holds the receipt SHARE mode that the active-source trigger takes before a thread link. */
-export async function holdCopyrightEmailReceiptShareForReplayTest(
-  transaction: TransactionQuery,
-  intakeId: string,
-): Promise<void> {
-  await transaction(sql`/* holdCopyrightEmailReceiptShareForReplayTest */
-    SELECT id FROM copyright_notice_email_intake_receipts WHERE id = ${intakeId} FOR SHARE`)
-}
-
 export async function seedCopyrightIntakeLegalDelivery(intakeId: string): Promise<string> {
   const { rows } = await write<{ id: string }>(sql`/* seedCopyrightIntakeLegalDelivery */
     INSERT INTO copyright_notice_delivery_work_items (
@@ -51,6 +42,15 @@ export async function readCopyrightIntakeLegalDelivery(id: string): Promise<{
     SELECT id, body_ciphertext, failure_ciphertext, state, updated_at, sent_at, idempotency_key
     FROM copyright_notice_delivery_work_items WHERE id = ${id}`)
   return rows[0] ?? null
+}
+
+export async function insertStandaloneCopyrightEmailReview(intakeId: string, reviewerId: string) {
+  const { rows } = await write<{ partition: string }>(sql`/* insertStandaloneCopyrightEmailReview */
+    INSERT INTO copyright_notice_email_intake_reviews (
+      copyright_notice_email_intake_receipt_id, reviewed_at, reviewed_by_id, decision, rationale_ciphertext
+    ) VALUES (${intakeId}, clock_timestamp(), ${reviewerId}, 'rejected', 'v1:test-rationale')
+    RETURNING tableoid::regclass::text AS partition`)
+  return rows[0]!.partition
 }
 
 export async function seedCopyrightIntakeAuditReview(
@@ -143,7 +143,7 @@ export async function linkTestCopyrightEmailIntake(
   await using transaction = await beginTransaction()
   await transaction(sql`/* linkTestCopyrightEmailIntake */
     INSERT INTO copyright_notice_email_intake_notice_links
-      (copyright_notice_email_intake_id, copyright_notice_id, link_kind,
+      (copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind,
        correspondence_action, correspondence_kind, correspondence_reviewed_at,
        correspondence_reviewed_by_id, correspondence_rationale_ciphertext)
     VALUES (${intakeId}, ${noticeId}, ${linkKind},
@@ -172,11 +172,13 @@ export async function linkTestCopyrightEmailIntake(
 export async function seedTestCopyrightAncestorEdge(
   replyIntakeId: string,
   ancestorIntakeId: string,
+  query: TransactionQuery | typeof write = write,
 ): Promise<void> {
-  await write(sql`/* seedTestCopyrightAncestorEdge */
+  await query(sql`/* seedTestCopyrightAncestorEdge */
     INSERT INTO copyright_notice_email_message_ancestors
-      (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id, reference_kind)
-    VALUES (${replyIntakeId}, ${ancestorIntakeId}, 'in_reply_to')`)
+      (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id,
+       reply_live_intake_id, ancestor_live_intake_id, reference_kind)
+    VALUES (${replyIntakeId}, ${ancestorIntakeId}, ${replyIntakeId}, ${ancestorIntakeId}, 'in_reply_to')`)
 }
 
 export async function readCopyrightThreadReferenceState(intakeId: string): Promise<{

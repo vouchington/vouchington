@@ -59,7 +59,7 @@ BEGIN
     WHERE notice.id = NEW.copyright_notice_id
       OR notice.id IN (
         SELECT link.copyright_notice_id FROM copyright_notice_email_intake_notice_links link
-        WHERE link.copyright_notice_email_intake_id = NEW.copyright_notice_email_intake_receipt_id)
+        WHERE link.copyright_notice_email_intake_receipt_id = NEW.copyright_notice_email_intake_receipt_id)
     ORDER BY notice.id
   LOOP
     -- lock-reason: prevents: accepting new rationale ciphertext after case evidence erasure; writer: runLockedPage marks copyright_notices evidence erased.
@@ -70,7 +70,7 @@ BEGIN
       AND (erased.id = NEW.copyright_notice_id
         OR erased.id IN (
           SELECT link.copyright_notice_id FROM copyright_notice_email_intake_notice_links link
-          WHERE link.copyright_notice_email_intake_id = NEW.copyright_notice_email_intake_receipt_id))) THEN
+          WHERE link.copyright_notice_email_intake_receipt_id = NEW.copyright_notice_email_intake_receipt_id))) THEN
     RETURN NULL;
   END IF;
   RETURN NEW;

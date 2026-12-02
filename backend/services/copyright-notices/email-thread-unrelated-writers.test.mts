@@ -35,6 +35,9 @@ describe('unrelated copyright email writers', () => {
     const erased = await createCommittedCopyrightEmailIntake()
     await bucket.put(erased.raw_storage_key, { versions: 2 })
     await commitCopyrightEmailReceiptErasureMarker(erased.id)
+    await withCopyrightEmailErasureTransaction(transaction =>
+      eraseIntakePage(transaction, erased.id, new Date(), 20),
+    )
     const replyInput = {
       intakeId: reply.id,
       messageId: replyMessageId,
@@ -65,10 +68,7 @@ describe('unrelated copyright email writers', () => {
           buildCopyrightEmailThreadReferenceRows(replyInput),
         )
         const erasure = withCopyrightEmailErasureTransaction(transaction =>
-          eraseIntakePage(transaction, erased.id, new Date(), 20, {
-            phase: null,
-            edgeId: null,
-          }),
+          eraseIntakePage(transaction, erased.id, new Date(), 20),
         )
         const outcomes = await Promise.allSettled([derivation, erasure])
         expect(outcomes).toEqual([

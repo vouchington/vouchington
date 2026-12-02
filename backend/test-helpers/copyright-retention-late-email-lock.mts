@@ -2,20 +2,7 @@ import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
 import { appendCopyrightSubmissionGuidance } from '../services/copyright-notices/submission-guidance.mts'
-import { appendCopyrightEmailIntakeRecommendation } from '../services/copyright-notices/email-recommendations.mts'
 import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
-
-/** Holds erasure's notice lock until a linked email writer waits, then commits its marker. */
-export async function writeLateCopyrightEmailAfterRetentionMarker(
-  noticeId: string,
-  input: Parameters<typeof appendCopyrightEmailIntakeRecommendation>[0],
-): Promise<boolean> {
-  return writeAfterRetentionMarker(
-    noticeId,
-    'appendCopyrightEmailIntakeRecommendation:lockNotice',
-    () => appendCopyrightEmailIntakeRecommendation(input),
-  )
-}
 
 /** Exercise guidance arriving while erasure holds its parent notice lock. */
 export async function writeLateCopyrightGuidanceAfterRetentionMarker(

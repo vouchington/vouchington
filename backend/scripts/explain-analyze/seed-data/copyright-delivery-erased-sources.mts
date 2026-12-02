@@ -53,7 +53,8 @@ export async function seedCopyrightDeliveryErasedSources() {
   )
   await query(
     `/* seedCopyrightDeliveryErasedSources:retired */
-    UPDATE copyright_notice_delivery_work_items SET intake_source_retired_at = CURRENT_TIMESTAMP
+    UPDATE copyright_notice_delivery_work_items
+    SET intake_source_retired_at = CURRENT_TIMESTAMP, source_live_intake_id = NULL
     WHERE id = ANY($1::uuid[])`,
     [retiredIds],
   )

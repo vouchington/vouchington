@@ -78,7 +78,8 @@ export async function recordCopyrightEmailAncestorEdges(
 ): Promise<void> {
   await transaction(sql`/* recordCopyrightEmailAncestorEdges */
     INSERT INTO copyright_notice_email_message_ancestors (
-      reply_message_intake_receipt_id, ancestor_message_intake_receipt_id, reference_kind
+      reply_message_intake_receipt_id, ancestor_message_intake_receipt_id,
+      reply_live_intake_id, ancestor_live_intake_id, reference_kind
     )
     WITH reply_resolved AS MATERIALIZED (
       SELECT DISTINCT ON (parent.copyright_notice_email_intake_id)
@@ -94,6 +95,7 @@ export async function recordCopyrightEmailAncestorEdges(
           SELECT 1 FROM copyright_notice_email_thread_references extra
           WHERE extra.token_id = own.token_id AND extra.reference_kind = 'message_id'
             AND extra.copyright_notice_email_intake_id <> parent.copyright_notice_email_intake_id
+            AND fn_copyright_email_has_live_source(extra.copyright_notice_email_intake_id)
         )
       ORDER BY parent.copyright_notice_email_intake_id,
         CASE own.reference_kind WHEN 'in_reply_to' THEN 0 ELSE 1 END
@@ -119,6 +121,7 @@ export async function recordCopyrightEmailAncestorEdges(
           WHERE other_message.token_id = own_message.token_id
             AND other_message.reference_kind = 'message_id'
             AND other_message.copyright_notice_email_intake_id <> own_message.copyright_notice_email_intake_id
+            AND fn_copyright_email_has_live_source(other_message.copyright_notice_email_intake_id)
         )
         AND NOT EXISTS (
           SELECT 1
@@ -129,6 +132,7 @@ export async function recordCopyrightEmailAncestorEdges(
            AND duplicate_reply_message.copyright_notice_email_intake_id <> reply_message.copyright_notice_email_intake_id
           WHERE reply_message.copyright_notice_email_intake_id = reference.copyright_notice_email_intake_id
             AND reply_message.reference_kind = 'message_id'
+            AND fn_copyright_email_has_live_source(duplicate_reply_message.copyright_notice_email_intake_id)
         )
       ORDER BY reference.copyright_notice_email_intake_id,
         CASE reference.reference_kind WHEN 'in_reply_to' THEN 0 ELSE 1 END
@@ -146,8 +150,10 @@ export async function recordCopyrightEmailAncestorEdges(
       SELECT waiting_live.reply_id, ${intakeId}::uuid AS ancestor_id,
         waiting_live.reference_kind FROM waiting_live
     )
-    SELECT edges.reply_id, edges.ancestor_id, edges.reference_kind
-    FROM edges ORDER BY edges.reply_id, edges.ancestor_id
+    SELECT edges.reply_id, edges.ancestor_id, edges.reply_id, edges.ancestor_id, edges.reference_kind
+    FROM edges
+    WHERE fn_copyright_email_has_live_source(${intakeId})
+    ORDER BY edges.reply_id, edges.ancestor_id
     ON CONFLICT (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id) DO NOTHING
   `)
 }
@@ -166,6 +172,7 @@ export async function copyrightEmailMessageIdIsAmbiguous(
      AND other_message.copyright_notice_email_intake_id <> own_message.copyright_notice_email_intake_id
     WHERE own_message.copyright_notice_email_intake_id = ${intakeId}
       AND own_message.reference_kind = 'message_id'
+      AND fn_copyright_email_has_live_source(other_message.copyright_notice_email_intake_id)
     LIMIT 1
   `)
   return rows.length > 0

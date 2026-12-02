@@ -131,12 +131,13 @@ export async function createCommittedWaitingCopyrightEmailThread(reviewedById: s
   await using transaction = await beginTransaction()
   await transaction(sql`/* seedCommittedCopyrightEmailWaitingLink */
     INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
+      copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind, correspondence_action
     ) VALUES (${reply.id}, ${noticeId}, 'thread', 'pending')`)
   await transaction(sql`/* seedCommittedCopyrightEmailWaitingEdge */
     INSERT INTO copyright_notice_email_message_ancestors (
-      reply_message_intake_receipt_id, ancestor_message_intake_receipt_id, reference_kind
-    ) VALUES (${reply.id}, ${rootIntakeId}, 'references')`)
+      reply_message_intake_receipt_id, ancestor_message_intake_receipt_id,
+       reply_live_intake_id, ancestor_live_intake_id, reference_kind
+    ) VALUES (${reply.id}, ${rootIntakeId}, ${reply.id}, ${rootIntakeId}, 'references')`)
   const authorizingAncestorIntakeIds = await readBoundedCopyrightEmailAncestorSourceIds(
     transaction,
     [reply.id],

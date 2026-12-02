@@ -20,7 +20,8 @@ export function aiGuidanceSql(noticeAlias = 'notice'): SQLStatement {
     WHERE guidance_submission.copyright_notice_id = ${notice}.id)
     OR EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links guidance_link
       JOIN copyright_notice_email_intakes guidance_intake
-        ON guidance_intake.id = guidance_link.copyright_notice_email_intake_id
+        ON guidance_intake.id = guidance_link.live_intake_id
+        AND fn_copyright_email_has_live_source(guidance_intake.id)
       WHERE guidance_link.copyright_notice_id = ${notice}.id
         AND guidance_link.link_kind = 'initial'
         AND guidance_intake.recommendation_completed_at IS NOT NULL)

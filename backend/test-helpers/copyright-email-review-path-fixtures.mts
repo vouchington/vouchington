@@ -17,9 +17,11 @@ export async function seedCommittedCopyrightEmailReviewGraph({
   await using transaction = await beginTransaction()
   await transaction(sql`/* seedCommittedCopyrightEmailReviewGraph:ancestors */
     INSERT INTO copyright_notice_email_message_ancestors (
-      reply_message_intake_receipt_id, ancestor_message_intake_receipt_id, reference_kind
+      reply_message_intake_receipt_id, ancestor_message_intake_receipt_id,
+       reply_live_intake_id, ancestor_live_intake_id, reference_kind
     )
-    SELECT ${intakeId}::uuid, ancestor.copyright_notice_email_intake_id, reference.reference_kind
+    SELECT ${intakeId}::uuid, ancestor.copyright_notice_email_intake_id,
+      ${intakeId}::uuid, ancestor.copyright_notice_email_intake_id, reference.reference_kind
     FROM copyright_notice_email_thread_references reference
     JOIN copyright_notice_email_thread_references ancestor
       ON ancestor.token_id = reference.token_id AND ancestor.reference_kind = 'message_id'
@@ -29,7 +31,7 @@ export async function seedCommittedCopyrightEmailReviewGraph({
   if (noticeId) {
     await transaction(sql`/* seedCommittedCopyrightEmailReviewGraph:link */
       INSERT INTO copyright_notice_email_intake_notice_links (
-        copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
+        copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind, correspondence_action
       ) VALUES (${intakeId}, ${noticeId}, 'thread', 'pending')`)
     const ancestors = await readBoundedCopyrightEmailAncestorSourceIds(
       transaction,

@@ -160,8 +160,8 @@ describe('copyright case report coverage', () => {
       ).toBe(true)
     }
     await using query = await beginTransaction()
-    expect(await deleteCopyrightCaseEmailThreadLinkPage(query, randomUUID())).toBe(false)
-    expect(await deleteCopyrightCaseEmailThreadLinkPage(query, scene.noticeId)).toBe(true)
+    expect(await deleteCopyrightCaseEmailThreadLinkPage(query, randomUUID(), 1)).toBe(false)
+    expect(await deleteCopyrightCaseEmailThreadLinkPage(query, scene.noticeId, 1)).toBe(true)
     await query.commit()
     expect(await readCopyrightCaseThreadPurgeState(first.id)).toEqual({
       intake: false,
@@ -174,8 +174,8 @@ describe('copyright case report coverage', () => {
       receipt: true,
     })
     await using next = await beginTransaction()
-    expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId)).toBe(true)
-    expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId)).toBe(false)
+    expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId, 1)).toBe(true)
+    expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId, 1)).toBe(false)
     await next.commit()
     expect(await readCopyrightCaseThreadPurgeState(second.id)).toEqual({
       intake: false,
@@ -204,6 +204,7 @@ describe('copyright case report coverage', () => {
           failure,
         ),
         scene.noticeId,
+        1,
       ),
     ).rejects.toBe(failure)
     await query.rollback()

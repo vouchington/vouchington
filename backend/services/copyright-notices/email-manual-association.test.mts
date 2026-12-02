@@ -136,7 +136,7 @@ describe('manual copyright email association', () => {
       {
         copyright_notice_id: noticeId,
         changed_by_id: moderator.id,
-        copyright_notice_email_intake_id: intake.id,
+        copyright_notice_email_intake_receipt_id: intake.id,
       },
     ])
   })
@@ -267,7 +267,7 @@ describe('manual copyright email association', () => {
       {
         copyright_notice_id: noticeId,
         changed_by_id: moderator.id,
-        copyright_notice_email_intake_id: reply.intakeId,
+        copyright_notice_email_intake_receipt_id: reply.intakeId,
       },
     ])
   })

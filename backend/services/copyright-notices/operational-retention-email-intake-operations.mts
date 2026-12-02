@@ -54,16 +54,24 @@ export async function deleteChildPage(
   return rowCount ?? 0
 }
 
-export async function lastActivityAndBlockers(transaction: TransactionQuery, intakeId: string) {
-  const { rows } = await transaction<{
-    last_activity_at: Date
-    is_linked: boolean
-    has_promoted_review: boolean
-    has_active_delivery: boolean
-    has_preservation_hold: boolean
-    erased_at: Date | null
-  }>(sql`/* inspectUnlinkedCopyrightEmailIntakeActivity */
-    SELECT GREATEST(
+/** The marker evaluates eligibility in the same snapshot as the receipt write. */
+export function copyrightEmailIntakeErasureEligibilitySql(intakeId: string, cutoff: Date) {
+  return sql`SELECT intake.id
+    FROM copyright_notice_email_intakes intake
+    JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
+    WHERE intake.id = ${intakeId} AND receipt.erased_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
+        WHERE link.copyright_notice_email_intake_receipt_id = intake.id)
+      AND NOT EXISTS (SELECT 1 FROM copyright_notice_correspondence_messages correspondence
+        WHERE correspondence.copyright_notice_email_intake_receipt_id = intake.id)
+      AND NOT EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds hold
+        WHERE hold.copyright_notice_email_intake_receipt_id = intake.id AND hold.released_at IS NULL)
+      AND (intake.raw_storage_object_id IS NULL OR NOT EXISTS (
+        SELECT 1 FROM copyright_notice_delivery_work_items delivery
+        WHERE delivery.copyright_notice_email_intake_receipt_id = intake.id
+          AND delivery.state IN ('pending', 'claimed')
+      ))
+      AND GREATEST(
       intake.created_at, intake.received_at,
       (SELECT parse.created_at FROM copyright_notice_email_intake_parses parse
        WHERE parse.copyright_notice_email_intake_id = intake.id ORDER BY parse.id DESC LIMIT 1),
@@ -80,77 +88,7 @@ export async function lastActivityAndBlockers(transaction: TransactionQuery, int
       (SELECT rationale.created_at FROM copyright_decision_rationales rationale
        WHERE rationale.copyright_notice_email_intake_receipt_id = intake.id
        ORDER BY rationale.id DESC LIMIT 1)
-    ) AS last_activity_at,
-    EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
-      WHERE link.copyright_notice_email_intake_id = intake.id)
-      OR EXISTS (SELECT 1 FROM copyright_notice_correspondence_messages correspondence
-        WHERE correspondence.copyright_notice_email_intake_id = intake.id)
-      AS is_linked,
-    (receipt.review_decision = 'approved') AS has_promoted_review,
-    (receipt.erased_at IS NULL
-      AND intake.raw_storage_object_id IS NOT NULL
-      AND EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
-        WHERE delivery.copyright_notice_email_intake_receipt_id = intake.id
-          AND delivery.state IN ('pending', 'claimed'))) AS has_active_delivery,
-    receipt.erased_at,
-    EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds hold
-      WHERE hold.copyright_notice_email_intake_receipt_id = receipt.id
-        AND hold.released_at IS NULL) AS has_preservation_hold
-    FROM copyright_notice_email_intakes intake
-    JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
-    WHERE intake.id = ${intakeId}`)
-  return rows[0]
-}
-
-/** Inspect one indexed raw edge page, including protected edges, before advancing the cursor. */
-export async function deleteUnlinkedAncestorEdgePage(
-  transaction: TransactionQuery,
-  intakeId: string,
-  direction: 'reply' | 'ancestor',
-  afterId: string | null,
-  limit: number,
-): Promise<{ done: boolean; lastId: string | null; scanned: number }> {
-  const { rows } =
-    direction === 'reply'
-      ? await transaction<{ neighbor_id: string }>(sql`/* pageUnlinkedReplyAncestorEdges */
-        SELECT ancestor_message_intake_receipt_id AS neighbor_id
-        FROM copyright_notice_email_message_ancestors
-        WHERE reply_message_intake_receipt_id = ${intakeId}
-          AND ancestor_message_intake_receipt_id > COALESCE(${afterId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-        ORDER BY ancestor_message_intake_receipt_id LIMIT ${limit}`)
-      : await transaction<{ neighbor_id: string }>(sql`/* pageUnlinkedAncestorReplyEdges */
-        SELECT reply_message_intake_receipt_id AS neighbor_id
-        FROM copyright_notice_email_message_ancestors
-        WHERE ancestor_message_intake_receipt_id = ${intakeId}
-          AND reply_message_intake_receipt_id > COALESCE(${afterId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-        ORDER BY reply_message_intake_receipt_id LIMIT ${limit}`)
-  const neighbors = rows.map(row => row.neighbor_id)
-  if (neighbors.length > 0) {
-    if (direction === 'reply') {
-      await transaction(sql`/* deleteUnlinkedReplyAncestorEdges */
-        DELETE FROM copyright_notice_email_message_ancestors edge
-        WHERE edge.reply_message_intake_receipt_id = ${intakeId}
-          AND edge.ancestor_message_intake_receipt_id = ANY(${neighbors}::uuid[])
-          AND (
-            SELECT true FROM copyright_notice_email_intake_notice_links link
-            WHERE link.copyright_notice_email_intake_id = edge.ancestor_message_intake_receipt_id
-          ) IS NULL`)
-    } else {
-      await transaction(sql`/* deleteUnlinkedAncestorReplyEdges */
-        DELETE FROM copyright_notice_email_message_ancestors edge
-        WHERE edge.ancestor_message_intake_receipt_id = ${intakeId}
-          AND edge.reply_message_intake_receipt_id = ANY(${neighbors}::uuid[])
-          AND (
-            SELECT true FROM copyright_notice_email_intake_notice_links link
-            WHERE link.copyright_notice_email_intake_id = edge.reply_message_intake_receipt_id
-          ) IS NULL`)
-    }
-  }
-  return {
-    done: rows.length < limit,
-    lastId: rows.at(-1)?.neighbor_id ?? afterId,
-    scanned: rows.length,
-  }
+    ) <= ${cutoff}`
 }
 
 export async function eraseStorage(
@@ -160,31 +98,53 @@ export async function eraseStorage(
   workLimit: number,
 ): Promise<{ complete: boolean; scanned: number }> {
   if (!storageObjectId) return { complete: true, scanned: 0 }
-  const { rows } = await transaction<{
-    storage_key: string
-  }>(sql`/* lockUnlinkedCopyrightEmailStorageObject */
+  const { rows } = await transaction<{ storage_key: string; is_deletion_claimed: boolean }>(
+    sql`/* readUnlinkedCopyrightEmailStorageObject */
+      SELECT storage_key, is_deletion_claimed FROM copyright_notice_storage_objects
+      WHERE id = ${storageObjectId}`,
+  )
+  const object = rows[0]
+  if (!object) throw new Error('Copyright email evidence object is missing')
+  if (!object.is_deletion_claimed) {
+    // This existing registry lock is scoped to the object this transaction will change:
+    // claim it, or unlink our shared pointer (which advances its reference generation).
+    await transaction(sql`/* lockUnlinkedCopyrightEmailStorageObject */
     SELECT storage_key FROM copyright_notice_storage_objects
     WHERE id = ${storageObjectId} FOR UPDATE`)
-  if (rows.length === 0) throw new Error('Copyright email evidence object is missing')
-  const { rows: ownership } = await transaction<{
-    is_exclusive: boolean
-  }>(sql`/* checkUnlinkedCopyrightEmailStorageOwnership */
-    SELECT NOT EXISTS (
-      SELECT 1 FROM copyright_notice_email_intakes other
-      WHERE other.raw_storage_object_id = ${storageObjectId} AND other.id <> ${intakeId}
-    ) AND NOT EXISTS (
-      SELECT 1 FROM copyright_notice_evidence_artifacts artifact
-      WHERE artifact.storage_object_id = ${storageObjectId}
-    ) AS is_exclusive`)
-  const versionPage = ownership[0]?.is_exclusive
-    ? await deleteCopyrightEvidenceObjectVersionPage(rows[0]!.storage_key, workLimit)
-    : { hasMore: false, scanned: 0 }
-  if (versionPage.hasMore) return { complete: false, scanned: versionPage.scanned }
-  await transaction(sql`/* clearUnlinkedCopyrightEmailStorageObject */
-    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL WHERE id = ${intakeId}`)
-  if (ownership[0]?.is_exclusive) {
-    await transaction(sql`/* deleteUnlinkedCopyrightEmailStorageObject */
-      DELETE FROM copyright_notice_storage_objects WHERE id = ${storageObjectId}`)
+    const { rows: ownership } = await transaction<{ is_exclusive: boolean }>(sql`
+      /* checkUnlinkedCopyrightEmailStorageOwnership */
+      SELECT NOT EXISTS (
+        SELECT 1 FROM copyright_notice_email_intakes other
+        WHERE other.raw_storage_object_id = ${storageObjectId} AND other.id <> ${intakeId}
+      ) AND NOT EXISTS (
+        SELECT 1 FROM copyright_notice_evidence_artifacts artifact
+        WHERE artifact.storage_object_id = ${storageObjectId}
+      ) AS is_exclusive`)
+    if (ownership[0]!.is_exclusive) {
+      // Reuse the evidence registry's one-way deletion claim. Commit it before touching S3.
+      await transaction(sql`/* claimUnlinkedCopyrightEmailStorageDeletion */
+        UPDATE copyright_notice_storage_objects SET is_deletion_claimed = true
+        WHERE id = ${storageObjectId} AND NOT is_deletion_claimed`)
+      return { complete: false, scanned: 0 }
+    }
+    await clearStoragePointer(transaction, intakeId, storageObjectId)
+    return { complete: true, scanned: 0 }
   }
+
+  const versionPage = await deleteCopyrightEvidenceObjectVersionPage(object.storage_key, workLimit)
+  if (versionPage.hasMore) return { complete: false, scanned: versionPage.scanned }
+  await clearStoragePointer(transaction, intakeId, storageObjectId)
+  await transaction(sql`/* deleteUnlinkedCopyrightEmailStorageObject */
+    DELETE FROM copyright_notice_storage_objects WHERE id = ${storageObjectId}`)
   return { complete: true, scanned: versionPage.scanned }
+}
+
+async function clearStoragePointer(
+  transaction: TransactionQuery,
+  intakeId: string,
+  storageObjectId: string,
+): Promise<void> {
+  await transaction(sql`/* clearUnlinkedCopyrightEmailStorageObject */
+    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
+    WHERE id = ${intakeId} AND raw_storage_object_id = ${storageObjectId}`)
 }

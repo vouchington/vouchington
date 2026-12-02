@@ -19,13 +19,12 @@ export async function admitCopyrightEmailRecommendationRuns(
     subject_id: string
   }>(sql`/* admitCopyrightEmailRecommendationRuns */
     INSERT INTO copyright_notice_email_intake_recommendation_runs (copyright_notice_email_intake_receipt_id)
-    SELECT receipt.id FROM copyright_notice_email_intake_receipts receipt
-    WHERE receipt.id = ANY(${intakeIds}::uuid[]) AND receipt.erased_at IS NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM copyright_notice_email_intakes done
-        WHERE done.id = receipt.id AND done.recommendation_completed_at IS NOT NULL
-      )
-    ORDER BY receipt.id ASC NULLS LAST
+    SELECT intake.id FROM copyright_notice_email_intakes intake
+    JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
+    WHERE intake.id = ANY(${intakeIds}::uuid[])
+      AND receipt.erased_at IS NULL AND intake.raw_storage_object_id IS NOT NULL
+      AND intake.recommendation_completed_at IS NULL
+    ORDER BY intake.id ASC
     ON CONFLICT (copyright_notice_email_intake_receipt_id)
       WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL DO NOTHING
     RETURNING id, copyright_notice_email_intake_receipt_id AS subject_id`)
@@ -36,7 +35,8 @@ export async function admitCopyrightEmailRecommendationRuns(
     read<{ id: string; subject_id: string }>(sql`/* getActiveCopyrightEmailRecommendationRuns */
       SELECT id, copyright_notice_email_intake_receipt_id AS subject_id FROM copyright_notice_email_intake_recommendation_runs
       WHERE copyright_notice_email_intake_receipt_id = ANY(${existing}::uuid[])
-        AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`),
+        AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
+        AND fn_copyright_email_has_live_source(copyright_notice_email_intake_receipt_id)`),
   )
   for (const row of active) runs.set(row.subject_id, row.id)
   return runs
@@ -54,6 +54,7 @@ export async function isCopyrightEmailRecommendationRunActive(runId: string): Pr
       SELECT EXISTS (
         SELECT 1 FROM copyright_notice_email_intake_recommendation_runs
         WHERE id = ${runId} AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
+          AND fn_copyright_email_has_live_source(copyright_notice_email_intake_receipt_id)
       ) AS exists`),
   )
   return rows[0]?.exists ?? false
@@ -71,6 +72,7 @@ export async function completeCopyrightEmailRecommendationRun(
     SET completed_at = clock_timestamp(), copyright_notice_email_intake_recommendation_id = ${recommendationId}
     WHERE id = ${runId} AND copyright_notice_email_intake_receipt_id = ${intakeId}
       AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
+      AND fn_copyright_email_has_live_source(copyright_notice_email_intake_receipt_id)
     RETURNING id`)
   return rows.length === 1
 }

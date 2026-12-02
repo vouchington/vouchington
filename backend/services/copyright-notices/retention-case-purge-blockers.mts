@@ -41,7 +41,7 @@ export const COPYRIGHT_CASE_CHILD_BLOCKERS: Readonly<Record<string, string>> = {
   copyright_notice_email_intake_notice_links: `child.link_kind = 'thread'
     AND child.correspondence_action IS NULL
     AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
-      WHERE receipt.id = child.copyright_notice_email_intake_id
+      WHERE receipt.id = child.copyright_notice_email_intake_receipt_id
         AND receipt.review_decision IS NULL)
     AND EXISTS (SELECT 1 FROM copyright_notices notice
       WHERE notice.id = child.copyright_notice_id

@@ -37,11 +37,11 @@ export async function seedCopyrightApiManualAssociation(intakeId: string, notice
   await using transaction = await beginTransaction()
   await transaction(sql`/* seedCopyrightApiManualAssociation:link */
     INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
+      copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind, correspondence_action
     ) VALUES (${intakeId}, ${noticeId}, 'thread', 'pending')`)
   await transaction(sql`/* seedCopyrightApiManualAssociation:event */
     INSERT INTO copyright_notice_lifecycle_changes (
-      copyright_notice_id, change_type, copyright_notice_email_intake_id, changed_by_id
+      copyright_notice_id, change_type, copyright_notice_email_intake_receipt_id, changed_by_id
     ) VALUES (${noticeId}, 'email_intake_manually_associated', ${intakeId}, ${reviewer.id})`)
   await maintainCopyrightEmailThreadLinkActivity(transaction, { noticeId, intakeId })
   await transaction.commit()
@@ -51,7 +51,7 @@ export async function seedCopyrightApiManualAssociation(intakeId: string, notice
       {
         copyright_notice_id: noticeId,
         changed_by_id: reviewer.id,
-        copyright_notice_email_intake_id: intakeId,
+        copyright_notice_email_intake_receipt_id: intakeId,
       },
     ],
   }
@@ -62,12 +62,12 @@ export async function readCopyrightEmailManualAssociationEvent(intakeId: string)
   const { rows } = await read<{
     copyright_notice_id: string
     changed_by_id: string
-    copyright_notice_email_intake_id: string
+    copyright_notice_email_intake_receipt_id: string
   }>(sql`
     /* readCopyrightEmailManualAssociationEvent */
-    SELECT copyright_notice_id, changed_by_id, copyright_notice_email_intake_id
+    SELECT copyright_notice_id, changed_by_id, copyright_notice_email_intake_receipt_id
     FROM copyright_notice_lifecycle_changes
-    WHERE copyright_notice_email_intake_id = ${intakeId}
+    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}
       AND change_type = 'email_intake_manually_associated'
   `)
   return rows
@@ -78,7 +78,7 @@ export async function readCopyrightEmailManualAssociationReview(intakeId: string
     /* readCopyrightEmailManualAssociationReview */
     SELECT copyright_notice_id, correspondence_action AS action
     FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${intakeId}
+    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}
       AND correspondence_action IS NOT NULL
   `)
   return rows
@@ -93,7 +93,7 @@ export function insertCopyrightEmailManualAssociationEvent(
   return write(sql`
     /* insertCopyrightEmailManualAssociationEvent */
     INSERT INTO copyright_notice_lifecycle_changes (
-      copyright_notice_id, change_type, changed_by_id, copyright_notice_email_intake_id
+      copyright_notice_id, change_type, changed_by_id, copyright_notice_email_intake_receipt_id
     ) VALUES (${noticeId}, 'email_intake_manually_associated', ${actorId}, ${intakeId})
   `)
 }

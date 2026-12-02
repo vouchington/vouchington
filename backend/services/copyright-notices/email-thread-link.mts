@@ -73,7 +73,7 @@ async function insertCopyrightEmailIntakeNoticeLinkInGenerationScope(
       link_kind: string
     }>(sql`/* linkCopyrightEmailIntakeToNotice:existingThread */
       SELECT copyright_notice_id, link_kind FROM copyright_notice_email_intake_notice_links
-      WHERE copyright_notice_email_intake_id = ${input.intakeId}
+      WHERE copyright_notice_email_intake_receipt_id = ${input.intakeId}
     `)
     if (retained[0])
       return {
@@ -105,7 +105,8 @@ async function insertCopyrightEmailIntakeNoticeLinkInGenerationScope(
       SELECT 1 FROM unnest(${ancestors}::uuid[]) ancestor(intake_id)
       WHERE NOT EXISTS (
         SELECT 1 FROM copyright_notice_email_intake_notice_links link
-        WHERE link.copyright_notice_email_intake_id = ancestor.intake_id
+        WHERE link.live_intake_id = ancestor.intake_id
+          AND fn_copyright_email_has_live_source(link.live_intake_id)
           AND link.copyright_notice_id = ${input.noticeId}
       )
       LIMIT 1`)
@@ -127,7 +128,7 @@ async function insertCopyrightEmailIntakeNoticeLinkInGenerationScope(
         link_kind: string
       }>(sql`/* linkCopyrightEmailIntakeToNotice:existingInitial */
         SELECT copyright_notice_id, link_kind FROM copyright_notice_email_intake_notice_links
-        WHERE copyright_notice_email_intake_id = ${input.intakeId}`)
+        WHERE copyright_notice_email_intake_receipt_id = ${input.intakeId}`)
       return {
         linked:
           retained[0]?.copyright_notice_id === input.noticeId &&
@@ -143,12 +144,12 @@ async function insertCopyrightEmailIntakeNoticeLinkInGenerationScope(
       link_kind: string
     }>(sql`/* linkCopyrightEmailIntakeToNotice */
       INSERT INTO copyright_notice_email_intake_notice_links (
-        copyright_notice_email_intake_id, copyright_notice_id, link_kind,
+        copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind,
         matched_token_id, correspondence_action
       ) VALUES (
         ${input.intakeId}, ${input.noticeId}, ${input.linkKind},
         ${matchedTokenId}, ${input.linkKind === 'thread' ? 'pending' : null}
-      ) ON CONFLICT (copyright_notice_email_intake_id) DO NOTHING
+      ) ON CONFLICT (copyright_notice_email_intake_receipt_id) DO NOTHING
       RETURNING copyright_notice_id, link_kind
     `)
     inserted = result.rows
@@ -168,7 +169,7 @@ async function insertCopyrightEmailIntakeNoticeLinkInGenerationScope(
       await transaction<{ copyright_notice_id: string; link_kind: string }>(sql`
       /* linkCopyrightEmailIntakeToNotice:retained */
       SELECT copyright_notice_id, link_kind FROM copyright_notice_email_intake_notice_links
-      WHERE copyright_notice_email_intake_id = ${input.intakeId}
+      WHERE copyright_notice_email_intake_receipt_id = ${input.intakeId}
     `)
     ).rows[0]
   const linked =

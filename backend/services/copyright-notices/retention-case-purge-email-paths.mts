@@ -5,7 +5,7 @@ const link: Edge = [
   ['copyright_notice_id'],
   ['id'],
   ['id'],
-  ['id', 'copyright_notice_email_intake_id'],
+  ['id', 'copyright_notice_email_intake_receipt_id'],
   ['id'],
 ]
 
@@ -17,7 +17,7 @@ function intakeChild(table: string, fkColumn: string, keyColumn = 'id'): Phase {
       [
         table,
         [fkColumn],
-        ['copyright_notice_email_intake_id'],
+        ['copyright_notice_email_intake_receipt_id'],
         [keyColumn],
         [keyColumn],
         [keyColumn],
@@ -31,7 +31,7 @@ function receiptDeliveryChild(table: string, fkColumn: string): Phase {
   const work: Edge = [
     'copyright_notice_delivery_work_items',
     ['copyright_notice_email_intake_receipt_id'],
-    ['copyright_notice_email_intake_id'],
+    ['copyright_notice_email_intake_receipt_id'],
     ['id'],
     ['id'],
     ['id'],
@@ -57,7 +57,7 @@ export const COPYRIGHT_CASE_EMAIL_PRIVATE_PATHS: readonly Phase[] = [
       [
         'copyright_notice_delivery_work_items',
         ['copyright_notice_email_intake_receipt_id'],
-        ['copyright_notice_email_intake_id'],
+        ['copyright_notice_email_intake_receipt_id'],
         ['id'],
         ['id'],
         ['id'],

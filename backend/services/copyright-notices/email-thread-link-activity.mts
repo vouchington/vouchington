@@ -50,7 +50,7 @@ export async function maintainCopyrightEmailThreadLinkActivities(
         )) AS last_activity_at
         FROM unnest(${[...input.intakeIds]}::uuid[]) inserted(intake_id)
         JOIN copyright_notice_email_intake_notice_links link
-          ON link.copyright_notice_email_intake_id = inserted.intake_id
+          ON link.copyright_notice_email_intake_receipt_id = inserted.intake_id
           AND link.copyright_notice_id = ${input.noticeId}
         JOIN copyright_notice_email_intakes intake ON intake.id = inserted.intake_id
       )

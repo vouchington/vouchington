@@ -68,7 +68,7 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
         notice.evidence_erased_at IS NOT NULL AS evidence_erased
       FROM copyright_notice_email_intake_receipts receipt
       LEFT JOIN copyright_notice_email_intake_notice_links link
-        ON link.copyright_notice_email_intake_id = receipt.id AND link.link_kind = 'initial'
+        ON link.copyright_notice_email_intake_receipt_id = receipt.id AND link.link_kind = 'initial'
       LEFT JOIN copyright_notice_submissions submission
         ON submission.copyright_notice_id = link.copyright_notice_id
         AND submission.kind = 'notice' AND submission.source_kind <> 'staff'
@@ -90,9 +90,9 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
       link_kind: string
     }>(sql`/* promoteCopyrightEmailIntake:initialThreadLink */
       INSERT INTO copyright_notice_email_intake_notice_links (
-        copyright_notice_email_intake_id, copyright_notice_id, link_kind
+        copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind
       ) VALUES (${intake.id}, ${prior.promoted_copyright_notice_id}, 'initial')
-      ON CONFLICT (copyright_notice_email_intake_id) DO NOTHING
+      ON CONFLICT (copyright_notice_email_intake_receipt_id) DO NOTHING
       RETURNING copyright_notice_id, link_kind
     `)
     // Exact approved replay can outlive erased private parse evidence. Only a replay that
@@ -104,7 +104,7 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
         await transaction<{ copyright_notice_id: string; link_kind: string }>(sql`
         /* promoteCopyrightEmailIntake:retainedInitialLink */
         SELECT copyright_notice_id, link_kind FROM copyright_notice_email_intake_notice_links
-        WHERE copyright_notice_email_intake_id = ${intake.id}
+        WHERE copyright_notice_email_intake_receipt_id = ${intake.id}
       `)
       ).rows[0]
     assert(

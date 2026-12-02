@@ -38,7 +38,7 @@ Not partitioned — growth: unbounded.
 
 **Triggers:**
 
-- `trigger_copyright_email_reference_active_receipt`: `CREATE TRIGGER trigger_copyright_email_reference_active_receipt BEFORE INSERT ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()`
+- `trigger_copyright_email_reference_active_receipt`: `CREATE TRIGGER trigger_copyright_email_reference_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_id')`
 - `trigger_copyright_email_thread_references_immutable`: `CREATE TRIGGER trigger_copyright_email_thread_references_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()`
 - `trigger_copyright_email_thread_references_require_token`: `CREATE TRIGGER trigger_copyright_email_thread_references_require_token BEFORE INSERT OR UPDATE ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_email_thread_reference_without_token()`
 - `trigger_copyright_thread_activity_on_reference`: `CREATE TRIGGER trigger_copyright_thread_activity_on_reference AFTER INSERT ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_reference()`

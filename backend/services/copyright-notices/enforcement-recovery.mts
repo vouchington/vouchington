@@ -62,7 +62,7 @@ export async function recoverMissingDecisionAssessments(
           SELECT receipt.reviewed_by_id
           FROM copyright_notice_email_intake_notice_links link
           JOIN copyright_notice_email_intake_receipts receipt
-            ON receipt.id = link.copyright_notice_email_intake_id
+            ON receipt.id = link.copyright_notice_email_intake_receipt_id
           WHERE link.copyright_notice_id = submission.copyright_notice_id
             AND link.link_kind = 'initial'
             AND receipt.review_decision = 'approved'

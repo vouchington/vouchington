@@ -80,12 +80,17 @@ BEGIN
   THEN RETURN NEW; END IF;
   IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'
     AND TG_TABLE_NAME = 'copyright_notice_storage_objects'
-    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)
     AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false
     AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true
     AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM
-      (to_jsonb(NEW) - 'is_deletion_claimed')
-  THEN RETURN NEW; END IF;
+      (to_jsonb(NEW) - 'is_deletion_claimed') THEN
+    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) OR EXISTS (
+      SELECT 1 FROM public.copyright_notice_email_intakes intake
+      JOIN public.copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
+      WHERE intake.id = NULLIF(current_setting('app.copyright_unlinked_email_erasure_id', true), '')::uuid
+        AND intake.raw_storage_object_id = OLD.id AND receipt.erased_at IS NOT NULL
+    ) THEN RETURN NEW; END IF;
+  END IF;
   -- The row trigger fires on the partition, while the purge scopes its permit to the parent.
   IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'
     AND pg_catalog.pg_partition_root(TG_RELID) =

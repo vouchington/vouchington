@@ -652,8 +652,6 @@
 - `references`
 - `reply_edges`
 - `ancestor_edges`
-- `unlinked_reply_edges`
-- `unlinked_ancestor_edges`
 
 ## `copyright_repeat_infringer_disposition_kinds`
 
