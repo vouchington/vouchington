@@ -7,6 +7,7 @@ import {
 } from '../../helpers/test.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
+  assertNoHorizontalScroll,
   navigateTo,
   resetAnonymousBrowserStateBeforeNavigation,
 } from 'vouchington-tooling/playwright'
@@ -100,17 +101,27 @@ test.describe('EU copyright controls with an approved policy', () => {
     return dialog
   }
 
-  test('the EU notice form is offered', async ({ page }) => {
+  test('the EU notice form is offered without horizontal overflow at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
     await navigateTo(page, '/copyright/eu-notices/new')
+    await expect(page.getByRole('main')).toHaveCount(1)
+    await expect(page).toHaveTitle(/EU copyright notice/)
     await expect(page.getByTestId('copyright-eu-notice-form-submit')).toBeAttached()
+    await assertNoHorizontalScroll(page)
   })
 
-  test('the notifier can complain about a decision', async ({ page }) => {
+  test('the notifier can complain about a decision without horizontal overflow at 390px', async ({
+    page,
+  }) => {
     const noticeId = await seedDeterminedTerritorialNotice('eu_dsa', actors)
+    await page.setViewportSize({ width: 390, height: 844 })
     await loginAsUser(page, actors.claimant.id)
     await navigateTo(page, `/copyright/notices/${noticeId}/complaint`)
+    await expect(page.getByRole('main')).toHaveCount(1)
+    await expect(page).toHaveTitle(/Copyright decision complaint/)
     await expect(page.getByTestId('copyright-eu-complaint-form-submit')).toBeAttached()
+    await assertNoHorizontalScroll(page)
   })
 
   test('staff can record a failed acknowledgment or a first decision', async ({ page }) => {
