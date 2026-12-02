@@ -5,12 +5,8 @@ import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
-  insertTestModeratorAction,
 } from '../../../backend/test-helpers/index.mts'
 
-let ownerUserId = ''
-let communitySlug = ''
-let communityId = ''
 let emptyOwnerUserId = ''
 let emptyCommunitySlug = ''
 
@@ -18,39 +14,7 @@ test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
   const suffix = randomSuffix()
 
-  const owner = requireTestValue(
-    await createTestUser({ username: `modlog-owner-${suffix}` }),
-    'Failed to create owner',
-  )
-  ownerUserId = owner.id
-
-  const target = requireTestValue(
-    await createTestUser({ username: `modlog-target-${suffix}` }),
-    'Failed to create target',
-  )
-
-  communitySlug = `modlog-test-${suffix}`
-  const community = await insertTestCommunity({
-    createdById: owner.id,
-    slug: communitySlug,
-    name: `Modlog Test Community ${suffix}`,
-    visibility: 'public',
-  })
-  communityId = community.id
-
-  await insertTestCommunityMember({ communityId, userId: owner.id, role: 'owner' })
-  await insertTestCommunityMember({ communityId, userId: target.id, role: 'member' })
-
-  // Pre-seed a moderator_actions row so the modlog will have an entry
-  await insertTestModeratorAction({
-    actorId: owner.id,
-    actionType: 'ban',
-    communityId,
-    targetUserId: target.id,
-    reason: 'Pre-seeded ban for modlog test',
-  })
-
-  // Empty community for empty-state test
+  // Empty community for empty-state and non-member 404 tests
   const emptyOwner = requireTestValue(
     await createTestUser({ username: `modlog-empty-owner-${suffix}` }),
     'Failed to create empty owner',
@@ -71,35 +35,97 @@ test.beforeAll(async () => {
 })
 
 test.describe('community modlog', () => {
-  test('owner sees modlog heading', async ({ page }) => {
-    await loginAsUser(page, ownerUserId)
-    await navigateTo(page, `/communities/${communitySlug}/settings/modlog`)
+  test('owner bans a member via UI, navigates via Moderation > Mod Log, and sees the recorded ban persist across reload', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+    const ownerUsername = `modlog-owner-${suffix}`
+    const owner = requireTestValue(
+      await createTestUser({ username: ownerUsername }),
+      'Failed to create owner',
+    )
+    const target = requireTestValue(
+      await createTestUser({ username: `modlog-target-${suffix}` }),
+      'Failed to create target',
+    )
+    const communitySlug = `modlog-test-${suffix}`
+    const community = await insertTestCommunity({
+      createdById: owner.id,
+      slug: communitySlug,
+      name: `Modlog Test Community ${suffix}`,
+      visibility: 'public',
+    })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: target.id,
+      role: 'member',
+    })
 
+    const banReason = `Real ban reason ${suffix}`
+
+    await loginAsUser(page, owner.id)
+    await navigateTo(page, `/communities/${communitySlug}/members`)
+
+    const banButton = page.getByTestId('community-ban-button').first()
+    await expect(banButton).toBeVisible()
+    await banButton.click()
+
+    const reasonInput = page.getByTestId('community-ban-reason')
+    await expect(reasonInput).toBeVisible()
+    await reasonInput.pressSequentially(banReason)
+
+    const banResponsePromise = page.waitForResponse(
+      resp => resp.url().includes('/bans') && resp.request().method() === 'POST',
+    )
+    await page.getByTestId('community-ban-confirm').click()
+    const banResponse = await banResponsePromise
+    expect(banResponse.ok()).toBe(true)
+
+    await page.getByTestId('community-nav-moderation').click()
+    await page.getByTestId('community-nav-modlog').click()
+
+    await expect(page).toHaveURL(`/communities/${communitySlug}/settings/modlog`)
     await expect(page.getByTestId('community-modlog-heading')).toBeVisible()
+
+    const modlogRow = page.getByTestId('community-modlog-row').filter({ hasText: banReason })
+    await expect(modlogRow).toBeVisible()
+    await expect(modlogRow).toContainText(`@${ownerUsername}`)
+
+    await page.reload()
+    await expect(page.getByTestId('community-modlog-heading')).toBeVisible()
+    await expect(
+      page.getByTestId('community-modlog-row').filter({ hasText: banReason }),
+    ).toBeVisible()
   })
 
-  test('modlog shows a row when actions exist', async ({ page }) => {
-    await loginAsUser(page, ownerUserId)
-    await navigateTo(page, `/communities/${communitySlug}/settings/modlog`)
-
-    await expect(page.getByTestId('community-modlog-heading')).toBeVisible()
-    await expect(page.getByTestId('community-modlog-row').first()).toBeVisible()
-  })
-
-  test('modlog shows empty state when no actions exist', async ({ page }) => {
+  test('owner with no moderation actions navigates via Moderation > Mod Log and sees empty state', async ({
+    page,
+  }) => {
     await loginAsUser(page, emptyOwnerUserId)
-    await navigateTo(page, `/communities/${emptyCommunitySlug}/settings/modlog`)
+    await navigateTo(page, `/communities/${emptyCommunitySlug}`)
 
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    await page.getByTestId('community-nav-moderation').click()
+    await page.getByTestId('community-nav-modlog').click()
+
+    await expect(page).toHaveURL(`/communities/${emptyCommunitySlug}/settings/modlog`)
     await expect(page.getByTestId('community-modlog-heading')).toBeVisible()
     await expect(page.getByTestId('community-modlog-empty')).toBeVisible()
   })
 
-  test('non-member cannot access modlog page', async ({ page }) => {
+  test('non-member hitting /settings/modlog gets 404 and recovers via Home link', async ({
+    page,
+  }) => {
     const nonMember = requireTestValue(await createTestUser(), 'Failed to create non-member')
     await loginAsUser(page, nonMember.id)
-    await navigateTo(page, `/communities/${communitySlug}/settings/modlog`)
+    await navigateTo(page, `/communities/${emptyCommunitySlug}/settings/modlog`)
 
-    // Non-members see a 404 page — modlog heading must not be visible
     await expect(page.getByTestId('community-modlog-heading')).toBeHidden()
+    await expect(page.getByTestId('status-page-title')).toBeVisible()
+
+    await page.getByTestId('status-page-home-link').click()
+    await expect(page).toHaveURL('/feed/news')
   })
 })

@@ -10,17 +10,3 @@ export async function setTestCommunityMarkdown(
     communityId,
   ])
 }
-
-export async function pinTestCommunityPost(input: {
-  communityId: string
-  postId: string
-  pinnedById: string
-  orderIndex?: number
-}): Promise<void> {
-  await write(
-    `/* playwright pinTestCommunityPost */
-     INSERT INTO community_pinned_posts (community_id, post_id, order_index, pinned_by_id)
-     VALUES ($1, $2, $3, $4)`,
-    [input.communityId, input.postId, input.orderIndex ?? 0, input.pinnedById],
-  )
-}

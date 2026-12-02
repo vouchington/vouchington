@@ -1,6 +1,5 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
-import { searchCommunities } from '../../helpers/search-communities.mts'
 import { insertTestCommunity } from '../../../backend/test-helpers/entities/communities.mts'
 import { insertTestCommunityListItem } from '../../../backend/test-helpers/entities/community-list-items.mts'
 import { insertTestTopic } from '../../../backend/test-helpers/entities/topics.mts'
@@ -11,14 +10,15 @@ import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.m
  */
 
 let COMMUNITY_SLUG = ''
+let COMMUNITY_NAME = ''
 let TOPIC_SLUG = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
   const suffix = randomSuffix()
   TOPIC_SLUG = `pw-cs-topic-${suffix}`
-  const communitySlug = `pw-cs-community-${suffix}`
-  COMMUNITY_SLUG = communitySlug
+  COMMUNITY_SLUG = `pw-cs-community-${suffix}`
+  COMMUNITY_NAME = `PW CS Community ${suffix}`
 
   const topicId = await insertTestTopic({
     name: `PW CS Topic ${suffix}`,
@@ -28,8 +28,8 @@ test.beforeAll(async () => {
 
   const community = await insertTestCommunity({
     createdById: TEST_USER_ID,
-    name: `PW CS Community ${suffix}`,
-    slug: communitySlug,
+    name: COMMUNITY_NAME,
+    slug: COMMUNITY_SLUG,
   })
 
   await insertTestCommunityListItem({
@@ -40,26 +40,29 @@ test.beforeAll(async () => {
 })
 
 test.describe('Communities search – hashtag topic filter', () => {
-  test('search by #topic updates URL with q=%23 and shows matching community', async ({ page }) => {
-    const query = `#${TOPIC_SLUG}`
-    await navigateTo(page, '/communities')
-    await searchCommunities(page, query)
-    await expect(page).toHaveURL(new RegExp('q=%23'))
-    await expect(page.getByTestId(`community-card-link-${COMMUNITY_SLUG}`)).toBeVisible()
-  })
-
-  test('unknown hashtag topic shows an empty result, not a thrown route error', async ({
+  test('search by #topic updates URL with q=%23 and opens matching community detail', async ({
     page,
   }) => {
-    const query = '#definitely-unknown-topic-xyzzy-pw'
     await navigateTo(page, '/communities')
-    // Should remain on /communities, not a 500 error page
-    await searchCommunities(page, query)
-    await expect(page.getByTestId('empty-state')).toBeVisible()
+    await expect(page.getByTestId('communities-page-heading')).toBeVisible()
+    await waitForBelowFoldHydration(page)
+
+    await page.getByTestId('list-filters-search-input').fill(`#${TOPIC_SLUG}`)
+    await page.getByTestId('list-filters-search-submit').click()
+
+    await expect(page).toHaveURL(/q=%23/)
+    await expect(page.getByTestId(`community-card-link-${COMMUNITY_SLUG}`)).toBeVisible()
+
+    await page.getByTestId(`community-card-link-${COMMUNITY_SLUG}`).click()
+    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(COMMUNITY_NAME)
   })
 
-  test('filter row DOM order: input → sort trigger → submit button', async ({ page }) => {
+  test('filter row DOM order, unknown #topic empty state, and clearing search restores results', async ({
+    page,
+  }) => {
     await navigateTo(page, '/communities')
+    await expect(page.getByTestId('communities-page-heading')).toBeVisible()
     await waitForBelowFoldHydration(page)
 
     const input = page.getByTestId('list-filters-search-input')
@@ -85,5 +88,14 @@ test.describe('Communities search – hashtag topic filter', () => {
         )
     })
     expect(controlsInDomOrder).toBe(true)
+
+    await input.fill('#definitely-unknown-topic-xyzzy-pw')
+    await submitButton.click()
+    await expect(page.getByTestId('empty-state')).toBeVisible()
+
+    await input.clear()
+    await submitButton.click()
+    await expect(page).toHaveURL('/communities')
+    await expect(page.getByTestId('community-card').first()).toBeVisible()
   })
 })

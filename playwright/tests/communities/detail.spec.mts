@@ -43,71 +43,63 @@ test.describe('Community Detail Page', () => {
     })
   })
 
-  test('renders community name as h1', async ({ page }) => {
+  test('unauthenticated visitor inspects community header, about, and moderators, navigates across Members, Lists > Topics, and Posts tabs, and opens moderator profile', async ({
+    page,
+  }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(COMMUNITY_NAME)
-  })
 
-  test('shows member count and post count in header metrics', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(COMMUNITY_NAME)
     await expect(page.getByTestId('community-header-metrics')).toBeVisible()
     await expect(page.getByTestId('community-header-metrics')).toContainText(/member/)
     await expect(page.getByTestId('community-header-metrics')).toContainText(/post/)
-  })
-
-  test('shows moderators aside', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await expect(page.getByTestId('community-moderators-aside')).toBeVisible()
-    await expect(page.getByTestId('community-moderators-aside-user-link').first()).toBeVisible()
-  })
-
-  test('shows Posts as default tab (no Overview tab)', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    // Posts tab links to the community base path
+    await expect(page.getByTestId('community-about-aside')).toContainText(
+      'A test community for Playwright.',
+    )
     await expect(page.getByTestId('community-nav-posts')).toHaveAttribute(
       'href',
       `/communities/${COMMUNITY_SLUG}`,
     )
-    // No Overview tab
     await expect(page.getByTestId('community-nav-overview')).toBeHidden()
-    await expect(page.getByTestId('community-nav-members')).toBeVisible()
-  })
-
-  test('root page shows posts feed, not overview', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
     await expect(page.getByTestId('community-overview')).toBeHidden()
-  })
+    await expect(page.getByTestId('community-moderators-aside')).toBeVisible()
+    await expect(page.getByTestId('community-moderators-aside-user-link').first()).toBeVisible()
 
-  test('Members tab navigates to members page', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
     await page.getByTestId('community-nav-members').click()
     await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}/members`)
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached()
+    await expect(page.getByRole('heading', { level: 2, name: /Members/ })).toBeVisible()
+
+    await page.getByTestId('community-nav-posts').click()
+    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
+    await expect(page.getByTestId('community-overview')).toBeHidden()
+
+    await page.getByTestId('community-nav-lists').click()
+    await page.getByTestId('community-nav-lists-topics').click()
+    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}/lists/topics`)
+    await expect(page.getByTestId('empty-state')).toBeVisible()
+
+    await page.getByTestId('community-moderators-aside-user-link').first().click()
+    await expect(page).toHaveURL(/\/user\//)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 
-  test('about aside shows community description', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await expect(page.getByTestId('community-about-aside')).toContainText(
-      'A test community for Playwright.',
-    )
-  })
-
-  test('members page shows member list', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}/members`)
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-  })
-
-  test('unauthenticated user can view public community', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(COMMUNITY_NAME)
-  })
-
-  test('nonexistent community returns 404', async ({ page }) => {
+  test('nonexistent community renders 404 status page and Home recovery link navigates home', async ({
+    page,
+  }) => {
     const response = await page.goto('/communities/this-community-does-not-exist-xyz')
     expect(response?.status()).toBe(404)
+    await expect(page.getByTestId('status-page-title')).toBeVisible()
+
+    await page.getByTestId('status-page-home-link').click()
+    await expect(page).toHaveURL('/')
   })
 
-  test('/posts redirects to community index', async ({ page }) => {
+  test('/posts redirects to community index and navigates to members', async ({ page }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}/posts`)
     await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
+
+    await page.getByTestId('community-nav-members').click()
+    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}/members`)
+    await expect(page.getByRole('heading', { level: 2, name: /Members/ })).toBeVisible()
   })
 })

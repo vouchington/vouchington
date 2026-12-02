@@ -5,20 +5,19 @@ import {
   suspendTestUser,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
-
-// ---------------------------------------------------------------------------
-// Suspension banner
-// ---------------------------------------------------------------------------
+import {
+  navigateTo,
+  openRadixDropdown,
+  randomSuffix,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 
 let suspendedUserId = ''
 let authorUserId = ''
+let rejectedPostTitle = ''
 let rejectedPostSlug = ''
 let adminUserId = ''
 
-// A single top-level beforeAll seeds fixtures for all describe blocks below — several later
-// blocks (e.g. "/my/account-status page") reuse ids from earlier sections, so each fixture must
-// stay in file scope rather than nested per describe.
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
   const suspendedUserSuffix = randomSuffix()
@@ -33,9 +32,10 @@ test.beforeAll(async () => {
   if (!author) throw new Error('Failed to create post author test user')
   authorUserId = author.id
 
+  rejectedPostTitle = `Removed post ${removedPostSuffix}`
   rejectedPostSlug = `removed-post-${removedPostSuffix}`
   await insertTestPost({
-    title: `Removed post ${removedPostSuffix}`,
+    title: rejectedPostTitle,
     slug: rejectedPostSlug,
     createdById: author.id,
     markdown: 'This is a post that was removed by a moderator.',
@@ -52,91 +52,97 @@ test.beforeAll(async () => {
   adminUserId = admin.id
 })
 
-test.describe('Suspension banner', () => {
-  test('suspended user sees the suspension banner', async ({ page }) => {
+test.describe('Moderation notices', () => {
+  test('suspended user sees suspension banner on /discussions, clicks Learn more to /my/account-status, and opens appeal dialog', async ({
+    page,
+  }) => {
     await loginAsUser(page, suspendedUserId)
     await navigateTo(page, '/discussions')
 
-    await expect(page.getByTestId('suspension-banner')).toBeVisible()
-    await expect(page.getByTestId('suspension-banner')).toContainText('suspended')
+    const banner = page.getByTestId('suspension-banner')
+    await expect(banner).toBeVisible()
+    await expect(banner).toContainText('suspended')
+
+    await banner.getByRole('link', { name: 'Learn more' }).click()
+
+    await expect(page).toHaveURL('/my/account-status')
+    const accountStatusPage = page.getByTestId('my-account-status-page')
+    await expect(accountStatusPage).toBeVisible()
+    await expect(accountStatusPage).toContainText('suspended')
+
+    await page.getByTestId('appeal-dialog-trigger').click()
+    await expect(page.getByTestId('appeal-form')).toBeVisible()
   })
 
-  test('suspension banner links to /my/account-status', async ({ page }) => {
-    await loginAsUser(page, suspendedUserId)
+  test('author sorts /discussions by New, sees content-removed notice, clicks View appeals to /my/appeals, and checks good standing on /my/account-status', async ({
+    page,
+  }) => {
+    await loginAsUser(page, authorUserId)
     await navigateTo(page, '/discussions')
 
-    const link = page.getByTestId('suspension-banner').getByRole('link', { name: 'Learn more' })
-    await expect(link).toHaveAttribute('href', '/my/account-status')
-  })
-})
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await waitForBelowFoldHydration(page)
 
-// ---------------------------------------------------------------------------
-// Content-removed notice
-// ---------------------------------------------------------------------------
+    const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
+    await expect(sortTrigger).toBeVisible()
+    await openRadixDropdown(sortTrigger)
+    const newOption = page.getByRole('option', { name: 'New', exact: true })
+    await expect(newOption).toBeAttached()
+    await newOption.click()
+    await expect(page).toHaveURL(/[?&]sort=new(?:&|$)/)
 
-test.describe('Content-removed notice in post card', () => {
-  test('author sees content-removed notice on their rejected post card', async ({ page }) => {
-    await loginAsUser(page, authorUserId)
-    await navigateTo(page, '/discussions?sort=new')
-
-    await expect(page.getByTestId('content-removed-notice').first()).toBeVisible()
-    await expect(page.getByTestId('content-removed-notice').first()).toContainText(
-      'removed by a moderator',
-    )
-  })
-
-  test('content-removed notice links to /my/appeals', async ({ page }) => {
-    await loginAsUser(page, authorUserId)
-    await navigateTo(page, '/discussions?sort=new')
-
-    const notice = page.getByTestId('content-removed-notice').first()
+    const seededCard = page
+      .getByTestId('post-card-root')
+      .filter({ hasText: rejectedPostTitle })
+      .first()
+    const notice = seededCard.getByTestId('content-removed-notice')
     await expect(notice).toBeVisible()
+    await expect(notice).toContainText('removed by a moderator')
 
-    const link = notice.getByRole('link', { name: 'View appeals' })
-    await expect(link).toHaveAttribute('href', '/my/appeals')
+    await notice.getByRole('link', { name: 'View appeals' }).click()
+
+    await expect(page).toHaveURL('/my/appeals')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    await page.getByTestId('settings-nav-moderation-tab').click()
+    await page.getByTestId('settings-nav-dropdown-account-status').click()
+
+    await expect(page).toHaveURL('/my/account-status')
+    const accountStatusPage = page.getByTestId('my-account-status-page')
+    await expect(accountStatusPage).toBeVisible()
+    await expect(accountStatusPage).toContainText('good standing')
   })
-})
 
-// ---------------------------------------------------------------------------
-// Staff reviewer sees "Under review" badge on rejected posts
-// ---------------------------------------------------------------------------
-
-test.describe('Staff reviewer sees Under review badge', () => {
-  test('admin user sees review-status-badge on rejected post card', async ({ page }) => {
+  test('staff reviewer sorts /discussions by New, sees Under review badge on rejected post card, and clicks into post detail', async ({
+    page,
+  }) => {
     await loginAsMfaUser(page, adminUserId)
-    await navigateTo(page, '/discussions?sort=new')
+    await navigateTo(page, '/discussions')
 
-    await expect(page.getByTestId('post-card-review-badge').first()).toBeVisible()
-    await expect(page.getByTestId('post-card-review-badge').first()).toContainText('Under review')
-  })
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await waitForBelowFoldHydration(page)
 
-  test('admin user sees review-status-badge on rejected post detail page', async ({ page }) => {
-    await loginAsMfaUser(page, adminUserId)
-    await navigateTo(page, `/discussion/${rejectedPostSlug}`)
+    const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
+    await expect(sortTrigger).toBeVisible()
+    await openRadixDropdown(sortTrigger)
+    const newOption = page.getByRole('option', { name: 'New', exact: true })
+    await expect(newOption).toBeAttached()
+    await newOption.click()
+    await expect(page).toHaveURL(/[?&]sort=new(?:&|$)/)
 
-    await expect(page.getByTestId('post-detail-review-badge')).toBeVisible()
-    await expect(page.getByTestId('post-detail-review-badge')).toContainText('Under review')
-  })
-})
+    const seededCard = page
+      .getByTestId('post-card-root')
+      .filter({ hasText: rejectedPostTitle })
+      .first()
+    const cardBadge = seededCard.getByTestId('post-card-review-badge')
+    await expect(cardBadge).toBeVisible()
+    await expect(cardBadge).toContainText('Under review')
 
-// ---------------------------------------------------------------------------
-// /my/account-status page
-// ---------------------------------------------------------------------------
+    await seededCard.getByRole('link', { name: rejectedPostTitle }).click()
 
-test.describe('/my/account-status page', () => {
-  test('suspended user sees suspended alert on account-status page', async ({ page }) => {
-    await loginAsUser(page, suspendedUserId)
-    await navigateTo(page, '/my/account-status')
-
-    await expect(page.getByTestId('my-account-status-page')).toBeVisible()
-    await expect(page.getByTestId('my-account-status-page')).toContainText('suspended')
-  })
-
-  test('non-suspended user sees good standing alert on account-status page', async ({ page }) => {
-    await loginAsUser(page, authorUserId)
-    await navigateTo(page, '/my/account-status')
-
-    await expect(page.getByTestId('my-account-status-page')).toBeVisible()
-    await expect(page.getByTestId('my-account-status-page')).toContainText('good standing')
+    await expect(page).toHaveURL(`/discussion/${rejectedPostSlug}`)
+    const detailBadge = page.getByTestId('post-detail-review-badge')
+    await expect(detailBadge).toBeVisible()
+    await expect(detailBadge).toContainText('Under review')
   })
 })
