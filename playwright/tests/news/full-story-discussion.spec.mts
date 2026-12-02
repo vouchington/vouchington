@@ -1,4 +1,4 @@
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { searchNews } from '../../helpers/search-news.mts'
@@ -11,10 +11,19 @@ import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { upsertTestArticleUrl } from '../../helpers/rss-article-fixture.mts'
 import { insertTestRssFeedItem } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
 
+function waitForPostCreate(page: Page) {
+  return page.waitForResponse(
+    response =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/v1/posts' &&
+      response.status() === 201,
+  )
+}
+
 test.describe('News full-story discussion CTA', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('story clusters without a story post show the full-story discussion button', async ({
+  test('clicking discuss the full story creates a story post and persists a comment', async ({
     page,
   }) => {
     const suffix = randomSuffix()
@@ -55,6 +64,36 @@ test.describe('News full-story discussion CTA', () => {
       .getByTestId('news-item-cluster')
       .filter({ hasText: `Playwright Full Story ${suffix}` })
       .first()
-    await expect(cluster.getByTestId('news-item-cluster-discuss-story')).toBeVisible()
+    const discussStoryBtn = cluster.getByTestId('news-item-cluster-discuss-story')
+    await expect(discussStoryBtn).toBeVisible()
+
+    // @story-teller system user is seeded by 0010-00-01-seed-agents.mts;
+    // POST /api/v1/posts returns 201 and navigates to /story/<slug>.
+    const createStoryResponse = waitForPostCreate(page)
+    await discussStoryBtn.click()
+    await createStoryResponse
+
+    await expect(page).toHaveURL(/\/story\//)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+      `Playwright Full Story ${suffix}`,
+    )
+
+    const commentTextarea = page.getByTestId('root-comment-textarea')
+    await expect(commentTextarea).toBeVisible()
+    const commentText = `Story discussion comment ${suffix}`
+    await commentTextarea.pressSequentially(commentText)
+
+    const commentResponse = waitForPostCreate(page)
+    await page.getByTestId('comment-reply-submit').first().click()
+    await commentResponse
+
+    await expect(
+      page.getByTestId('comment-node-content').filter({ hasText: commentText }),
+    ).toBeVisible()
+
+    await page.reload()
+    await expect(
+      page.getByTestId('comment-node-content').filter({ hasText: commentText }),
+    ).toBeVisible()
   })
 })
