@@ -56,8 +56,5 @@ export async function seedAiUsageRetentionCapacity({
         input_tokens = EXCLUDED.input_tokens, output_tokens = EXCLUDED.output_tokens,
         cost_microunits = EXCLUDED.cost_microunits
     `)
-  await query(`/* resetAiUsageRetentionCapacityCursor */
-      INSERT INTO ai_usage_retention_cursors (is_singleton) VALUES (true)
-      ON CONFLICT (is_singleton) DO UPDATE SET cursor_id = NULL, sweep_upper_bound_id = NULL`)
   await query.commit()
 }

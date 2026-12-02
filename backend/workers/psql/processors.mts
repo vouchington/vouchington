@@ -123,10 +123,6 @@ export default async function processPsql(
                   },
                 }
               : {}),
-            aiUsageRecords: {
-              ...options?.retention?.aiUsageRecords,
-              active: data.continuation.activeAiUsage ?? false,
-            },
           })
         : await runDataRetentionCleanup(getDataRetentionLimits(), options?.retention)
       const aiFamilies = AI_RETENTION_FAMILIES.filter(family => result[family].hasMore)

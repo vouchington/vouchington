@@ -2,7 +2,7 @@ import { advisoryLockPool, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { randomUUID } from 'node:crypto'
 
-/** Serializes test files that exercise the one production retention cursor on a dirty database. */
+/** Coordinates AI usage retention and partition DDL across test files on a shared database. */
 export async function reserveTestAiUsageRetentionSweep(): Promise<() => Promise<void>> {
   const client = await advisoryLockPool.connect()
   try {
@@ -86,22 +86,11 @@ export async function countTestAiUsageRows(ids: readonly string[]): Promise<numb
   return Number(rows[0]?.count ?? 0)
 }
 
-export async function readTestAiUsageRetentionCursor(): Promise<{
-  cursorId: string | null
-  sweepUpperBoundId: string | null
-}> {
-  const { rows } = await write<{
-    cursor_id: string | null
-    sweep_upper_bound_id: string | null
-  }>(sql`/* readTestAiUsageRetentionCursor */
-    SELECT cursor_id, sweep_upper_bound_id FROM ai_usage_retention_cursors
-    WHERE is_singleton = true
+export async function readTestAiUsagePhysicalTableId(usageId: string): Promise<string | null> {
+  const { rows } = await write<{ table_id: string }>(sql`/* readTestAiUsagePhysicalTableId */
+    SELECT tableoid::text AS table_id FROM ai_usage_records WHERE id = ${usageId}
   `)
-  // The cleanup job creates the row on first use.
-  return {
-    cursorId: rows[0]?.cursor_id ?? null,
-    sweepUpperBoundId: rows[0]?.sweep_upper_bound_id ?? null,
-  }
+  return rows[0]?.table_id ?? null
 }
 
 export async function hasTestClassifierIdentity(id: string): Promise<boolean> {
@@ -121,12 +110,18 @@ export async function insertTestAiUsageResponseKey(id: string, usageId: string):
 }
 
 export async function hasTestAiUsageResponseKey(responseId: string): Promise<boolean> {
-  const { rows } = await write<{ present: boolean }>(sql`/* hasTestAiUsageResponseKey */
-    SELECT EXISTS (
-      SELECT 1 FROM ai_usage_provider_response_keys WHERE response_id = ${responseId}
-    ) AS present
+  return (await readTestAiUsageResponseKey(responseId)) !== null
+}
+
+export async function readTestAiUsageResponseKey(
+  responseId: string,
+): Promise<{ id: string; ai_usage_record_id: string } | null> {
+  const { rows } = await write<{ id: string; ai_usage_record_id: string }>(sql`
+    /* readTestAiUsageResponseKey */
+    SELECT id, ai_usage_record_id FROM ai_usage_provider_response_keys
+    WHERE response_id = ${responseId}
   `)
-  return rows[0]?.present ?? false
+  return rows[0] ?? null
 }
 
 export async function seedTestAiUsageCommunityRollup(
@@ -138,19 +133,5 @@ export async function seedTestAiUsageCommunityRollup(
     INSERT INTO ai_usage_community_monthly_rollups (
       community_id, month_start_on, request_count, cost_microunits, currency_code
     ) VALUES (${communityId}, ${monthStart}::date, 1, ${costMicrounits}::bigint, 'usd')
-  `)
-}
-
-export async function clearTestAiUsageOverflowFixture(
-  communityId: string,
-  monthStart: string,
-  rawId: string,
-): Promise<void> {
-  await write(sql`/* clearTestAiUsageOverflowFixture */
-    DELETE FROM ai_usage_records WHERE id = ${rawId}
-  `)
-  await write(sql`/* clearTestAiUsageOverflowRollup */
-    DELETE FROM ai_usage_community_monthly_rollups
-    WHERE community_id = ${communityId} AND month_start_on = ${monthStart}::date
   `)
 }

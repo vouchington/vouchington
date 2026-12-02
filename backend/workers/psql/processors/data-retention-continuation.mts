@@ -18,15 +18,13 @@ export async function admitDataRetentionContinuations(
   const activeMembershipFamilies = unfinishedMembershipFamilies(result)
   const activeCopyrightFamilies = unfinishedCopyrightFamilies(result)
   const activePostModerationKinds = result.postModerationLedger.remainingKinds
-  const activeAiUsage = result.aiUsageRecords.hasMore
   const userPurge = result.softDeletedUsers.hasMore ? result.softDeletedUsers.userPurge : undefined
   if (!continuation) await admitCopyrightRetentionContinuation(activeCopyrightFamilies, jobId)
   if (
     activeClassifierSweeps.length > 0 ||
     activeMembershipFamilies.length > 0 ||
     activePostModerationKinds.length > 0 ||
-    result.softDeletedUsers.hasMore ||
-    activeAiUsage
+    result.softDeletedUsers.hasMore
   ) {
     if (!jobId) throw new Error('Data retention continuation needs the current job ID')
     const runId = continuation?.runId ?? createHash('sha256').update(jobId).digest('hex')
@@ -37,7 +35,6 @@ export async function admitDataRetentionContinuations(
       activeMembershipFamilies,
       activePostModerationKinds,
       ...(userPurge ? { userPurge } : {}),
-      activeAiUsage,
     })
   }
 }

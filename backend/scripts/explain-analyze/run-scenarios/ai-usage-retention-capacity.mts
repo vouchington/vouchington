@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write } from '@data-stores/psql'
-import { cleanupAiUsageRecords } from '@services/data-retention/cleanup-ai-usage'
-import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
+import { cleanupPartitions } from '@data-stores/psql/migration-runner/monthly-partitions'
 import {
   buildMonthlyPartitionName,
   createMonthlyPartitions,
@@ -14,7 +13,8 @@ import { AI_USAGE_TOTAL_RAW_ROWS } from '../seed-data/ai-usage-totals.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 import { seedAiUsageRetentionCapacity } from './ai-usage-retention-capacity-fixture.mts'
 
-const pageSize = DEFAULT_DATA_RETENTION_CONFIG.batch_size
+const MONTH_ROWS = 25_000
+const NEIGHBOR_ROWS = 250
 const june = new Date('2083-06-30T00:00:00Z')
 const july = new Date('2083-07-01T00:00:00Z')
 const now = new Date('2084-02-01T00:00:00Z')
@@ -23,7 +23,7 @@ const monthStarts = ['2083-06-01', '2083-07-01']
 const seededAmounts = [10, 11]
 
 export async function runAiUsageRetentionCapacityScenario() {
-  const scenario = 'ai-usage-retention-full-fold-page'
+  const scenario = 'ai-usage-retention-monthly-fold'
   const records = 'ai_usage_records'
   const dates = [june, july, recent]
   const months = dates.map(date =>
@@ -39,19 +39,16 @@ export async function runAiUsageRetentionCapacityScenario() {
   `)
   assert.equal(reserved?.in_use, false, 'The EXPLAIN fixture must own its months')
   const prefix = `explain-ai-retention-${randomUUID()}`
-  const split = pageSize / 2
-  const pageIds = Array.from({ length: pageSize + 1 }, (_, i) =>
-    seedUuidAtTimestamp((i < split ? june : july).getTime() + i, i),
+  const juneIds = Array.from({ length: NEIGHBOR_ROWS }, (_, i) =>
+    seedUuidAtTimestamp(june.getTime() + i, i),
+  )
+  const julyIds = Array.from({ length: MONTH_ROWS }, (_, i) =>
+    seedUuidAtTimestamp(july.getTime() + i, i),
   )
   const recentId = seedUuidAtTimestamp(recent.getTime(), 0)
   const responseKeyId = seedUuidAtTimestamp(recent.getTime(), 1)
-  const keptId = pageIds[split]!
-  const ids = [...pageIds, recentId]
-  const {
-    rows: [cursor],
-  } = await write<{ cursor_id: string | null; sweep_upper_bound_id: string | null }>(
-    '/* saveAiUsageRetentionCapacityCursor */ SELECT cursor_id, sweep_upper_bound_id FROM ai_usage_retention_cursors',
-  )
+  const keptId = julyIds[0]!
+  const ids = [...juneIds, ...julyIds, recentId]
   const {
     rows: [community],
   } = await write<{ id: string }>(sql`
@@ -98,34 +95,22 @@ export async function runAiUsageRetentionCapacityScenario() {
         ai_usage_community_monthly_rollups, ai_usage_global_monthly_rollups`)
     registerScenarioContract(scenario, {
       expectations: [
-        { kind: 'maxProcessedRows', relation: records, max: pageSize + 1, captureIndex: 0 },
-        { kind: 'maxProcessedRows', relation: records, max: 2 * pageSize, captureIndex: 1 },
-        {
-          kind: 'maxPartitionLeaves',
-          parent: records,
-          max: monthStarts.length,
-          captureIndex: 1,
-        },
+        { kind: 'maxProcessedRows', relation: records, max: MONTH_ROWS },
+        { kind: 'maxPartitionLeaves', parent: records, max: 1 },
       ],
       seededRows: { ai_usage_records: AI_USAGE_TOTAL_RAW_ROWS + ids.length },
-      crossPartition: {
-        ai_usage_records:
-          'The cursor walks time buckets and the fold deletes the exact IDs it selected.',
-      },
     })
     await runAndCapture(
       scenario,
       async () => {
-        const result = await cleanupAiUsageRecords({
-          now,
-          lowerBoundDate: june,
-          batchSize: pageSize,
-          maxBatches: 1,
+        const result = await cleanupPartitions(now, {
+          feedbackBatchSize: 1,
+          maxHeldRows: 1,
+          target: { table: records, monthStart: july },
         })
         assert.deepEqual(result, {
-          deleted: pageSize - 1,
-          hasMore: true,
-          cursorId: pageIds[pageSize - 1],
+          outcomes: [{ table: records, partition: months[1], outcome: 'compacted' }],
+          hasMore: false,
         })
         const { rows: remaining } = await write<{ id: string }>(sql`
           /* inspectAiUsageRetentionCapacity:remaining */
@@ -133,7 +118,7 @@ export async function runAiUsageRetentionCapacityScenario() {
         `)
         assert.deepEqual(
           remaining.map(row => row.id),
-          [keptId, pageIds[pageSize], recentId],
+          [...juneIds, keptId, recentId],
         )
         const { rows: keys } = await write<{ ai_usage_record_id: string }>(sql`
           /* inspectAiUsageRetentionCapacity:responseKey */
@@ -157,7 +142,7 @@ export async function runAiUsageRetentionCapacityScenario() {
             FROM ai_usage_community_monthly_rollups WHERE community_id = ${communityId}
           ) AS rollups ORDER BY scope, month_start_on
         `)
-        const expected = [seededAmounts[0]! + split, seededAmounts[1]! + split - 1].map(count => ({
+        const expected = [seededAmounts[0]!, seededAmounts[1]! + MONTH_ROWS - 1].map(count => ({
           count,
           input: count * 20,
           output: count * 5,
@@ -166,7 +151,7 @@ export async function runAiUsageRetentionCapacityScenario() {
         assert.deepEqual(rollups, [...expected, ...expected])
       },
       undefined,
-      ['cleanupAiUsagePage.candidates', 'cleanupAiUsagePage.foldAndDelete'],
+      'retireAiUsagePartition:fold',
       { afterCapture: resetFixture },
     )
   } finally {
@@ -179,15 +164,6 @@ export async function runAiUsageRetentionCapacityScenario() {
       DELETE FROM communities WHERE id = ${communityId}`)
     await query(sql`/* cleanupAiUsageRetentionCapacity:tier */
       DELETE FROM ai_service_tiers WHERE id = ${tierId}`)
-    if (cursor) {
-      await query(sql`/* restoreAiUsageRetentionCapacityCursor */
-        UPDATE ai_usage_retention_cursors SET cursor_id = ${cursor.cursor_id},
-          sweep_upper_bound_id = ${cursor.sweep_upper_bound_id} WHERE is_singleton`)
-    } else {
-      await query(
-        '/* removeAiUsageRetentionCapacityCursor */ DELETE FROM ai_usage_retention_cursors WHERE is_singleton',
-      )
-    }
     if (monthsCreated) {
       for (const month of months) {
         await query(`/* detachAiUsageRetentionCapacityMonth */

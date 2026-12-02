@@ -42,6 +42,11 @@ unbounded-table policies, with their rationale and reconsideration triggers, liv
   off at runtime. Once no hold remains the ordinary drop retires the child. Post clearance and
   community post review history stay whole under a hold: their INSERT triggers reproject the post
   author and transparency community from the current post, which would rewrite a held row.
+- AI usage retention uses the same monthly job and rebuild path. It folds only the rows leaving
+  the parent into the community and global cost totals, within the same transaction as retirement.
+  An unexpired response key keeps its usage row. The rebuild saves those keys with their original
+  IDs, clears references before detach, and restores the saved keys after their usage rows return.
+  The same rebuild switch and protected-row cap apply. The work per retirement is one usage month.
 - An unpartitioned table classified as unbounded must record both its rationale and the condition
   that would trigger reconsideration.
 

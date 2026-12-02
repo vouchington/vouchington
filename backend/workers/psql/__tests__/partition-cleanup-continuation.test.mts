@@ -104,6 +104,7 @@ describe('monthly partition cleanup continuation', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
         mcp_call_audit_retention_days: 200,
+        ai_usage_raw_retention_days: 210,
       }),
     )
     const after = { priority: 2, partition: 'topic_revisions__p_2025_09' }
@@ -133,6 +134,7 @@ describe('monthly partition cleanup continuation', () => {
       after,
       reviewDisputeRetentionMonths: 42,
       mcpCallAuditRetentionDays: 200,
+      aiUsageRawRetentionDays: 210,
     })
     expect((await psql.getJob(continuationJobId(continuation.rootJobId, 2)))?.data).toEqual({
       partitionContinuation: { ...continuation, step: 2, after: next },

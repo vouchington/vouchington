@@ -1,5 +1,9 @@
 import type { MonthlyPartitionRetentionOverrides } from '@data-stores/psql/config-driven/utils/resolve-partition-drop-policies'
-import { dataRetentionConfig, getMcpCallAuditRetentionDays } from './config.mts'
+import {
+  dataRetentionConfig,
+  getAiUsageRawRetentionDays,
+  getMcpCallAuditRetentionDays,
+} from './config.mts'
 import {
   getReviewDisputeHistoryRetentionMonths,
   reviewDisputeHistoryRetentionConfig,
@@ -14,5 +18,6 @@ export async function loadMonthlyPartitionRetentionOverrides(): Promise<MonthlyP
   return {
     reviewDisputeRetentionMonths: getReviewDisputeHistoryRetentionMonths(),
     mcpCallAuditRetentionDays: getMcpCallAuditRetentionDays(),
+    aiUsageRawRetentionDays: getAiUsageRawRetentionDays(),
   }
 }

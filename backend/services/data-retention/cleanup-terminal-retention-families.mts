@@ -3,14 +3,13 @@ import {
   type CopyrightRetentionFamily,
 } from './cleanup-copyright-operational.mts'
 import { cleanupOperationalTombstones } from './cleanup-operational-tombstones.mts'
-import { cleanupAiUsageRecords } from './cleanup-ai-usage.mts'
 import { cleanupRetainedRelationIdentities } from './cleanup-retained-relation-identities.mts'
 import { cleanupRetainedMediaBindings } from './cleanup-retained-media-bindings.mts'
 import { cleanupLegalRecords } from './cleanup-legal-records.mts'
 import { cleanupRetainedIdentityRoots } from './cleanup-retained-identities.mts'
 import { cleanupAnalyticsLocalFiles } from './cleanup-analytics-local.mts'
 import { applyRetentionLimits } from './cleanup-options.mts'
-import { getAiUsageRawRetentionDays, type DataRetentionLimits } from './config.mts'
+import type { DataRetentionLimits } from './config.mts'
 import type { DataRetentionCleanupFamily } from './cleanup-run-family.mts'
 import type { DataRetentionCleanupOptions } from './cleanup-run-options.mts'
 import type { DataRetentionCleanupResult } from './cleanup-run-result.mts'
@@ -28,7 +27,6 @@ export async function cleanupTerminalRetentionFamilies(
     | 'otherHostnameBlocks'
     | 'deletedConversations'
     | 'appAttestationKeys'
-    | 'aiUsageRecords'
     | 'retainedRelationIdentities'
     | 'retainedMediaBindings'
     | 'legalRecords'
@@ -84,13 +82,6 @@ export async function cleanupTerminalRetentionFamilies(
         withLimits(options.appAttestationKeys),
       )
     : { deleted: 0, hasMore: false, continuation: null }
-  const aiUsageRecords =
-    !active('aiUsageRecords') || options.aiUsageRecords?.active === false
-      ? { deleted: 0, hasMore: false, cursorId: null }
-      : await cleanupAiUsageRecords({
-          ...withLimits(options.aiUsageRecords),
-          retentionDays: getAiUsageRawRetentionDays(),
-        })
   const retainedRelationIdentities = active('retainedRelationIdentities')
     ? await cleanupRetainedRelationIdentities(
         retainedPageSize,
@@ -116,7 +107,6 @@ export async function cleanupTerminalRetentionFamilies(
     otherHostnameBlocks,
     deletedConversations,
     appAttestationKeys,
-    aiUsageRecords,
     retainedRelationIdentities,
     retainedMediaBindings,
     legalRecords,

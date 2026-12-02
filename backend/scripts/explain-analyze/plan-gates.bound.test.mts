@@ -191,7 +191,7 @@ describe('maxPartitionLeaves', () => {
 
   it('limits executed partition leaves on the selected capture', async () => {
     const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
-    const scenario = 'ai-usage-retention-full-fold-page'
+    const scenario = 'ai-usage-retention-monthly-fold'
     registerScenarioContract(scenario, {
       crossPartition: { ai_usage_records: 'A page can span two months.' },
       expectations: [

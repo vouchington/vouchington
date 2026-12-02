@@ -67,8 +67,7 @@ CREATE TABLE IF NOT EXISTS ai_usage_provider_response_keys (
   CHECK (response_id = TRIM(response_id) AND char_length(response_id) BETWEEN 1 AND 100)
 );
 
--- Fold a bounded page of old calls and delete that same page in one transaction. A month may be
--- folded in several pages, including the part of a month before the 180-day cutoff.
+-- Fold the rows leaving an expired partition in the same transaction as the drop or rebuild.
 CREATE TABLE IF NOT EXISTS ai_usage_community_monthly_rollups (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
   community_id UUID NOT NULL REFERENCES communities (id) ON DELETE CASCADE,
@@ -83,7 +82,7 @@ CREATE TABLE IF NOT EXISTS ai_usage_community_monthly_rollups (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   UNIQUE (community_id, month_start_on)
 );
-COMMENT ON TABLE ai_usage_community_monthly_rollups IS 'All-time cost facts for live communities, folded from old per-call usage in bounded atomic pages.';
+COMMENT ON TABLE ai_usage_community_monthly_rollups IS 'All-time cost facts for live communities, folded atomically as monthly raw partitions retire.';
 COMMENT ON COLUMN ai_usage_community_monthly_rollups.id IS 'Stable identifier of this community-month total.';
 COMMENT ON COLUMN ai_usage_community_monthly_rollups.community_id IS 'Live community whose calls contributed to this month; removal follows community deletion.';
 COMMENT ON COLUMN ai_usage_community_monthly_rollups.month_start_on IS 'UTC first day of the call month.';
@@ -122,21 +121,6 @@ COMMENT ON COLUMN ai_usage_global_monthly_rollups.created_at IS 'When this month
 CREATE INDEX IF NOT EXISTS idx_ai_usage_global_monthly_rollups__currency_code
   ON ai_usage_global_monthly_rollups (currency_code);
 
-CREATE TABLE IF NOT EXISTS ai_usage_retention_cursors (
-  is_singleton BOOLEAN PRIMARY KEY DEFAULT true CHECK (is_singleton),
-  cursor_id UUID,
-  sweep_upper_bound_id UUID,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TRIGGER trigger_ai_usage_retention_cursors_updated_at
-BEFORE UPDATE ON ai_usage_retention_cursors
-FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
-COMMENT ON TABLE ai_usage_retention_cursors IS 'Persistent UUIDv7 position of the bounded AI usage fold and delete sweep.';
-COMMENT ON COLUMN ai_usage_retention_cursors.is_singleton IS 'The one AI usage retention sweep.';
-COMMENT ON COLUMN ai_usage_retention_cursors.cursor_id IS 'Last examined raw usage id; cleared after a complete pass so late backdated calls are revisited.';
-COMMENT ON COLUMN ai_usage_retention_cursors.sweep_upper_bound_id IS 'Fixed exclusive UUIDv7 cutoff for the active scan; cleared when that pass completes.';
-COMMENT ON COLUMN ai_usage_retention_cursors.updated_at IS 'Last checkpoint change time.';
-
 CREATE INDEX IF NOT EXISTS idx_ai_usage_records__community_id_id
   ON ai_usage_records (community_id, id DESC)
   WHERE community_id IS NOT NULL;
@@ -155,8 +139,12 @@ CREATE INDEX IF NOT EXISTS idx_ai_usage_records__currency_code
   ON ai_usage_records (currency_code)
   WHERE currency_code IS NOT NULL;
 
-COMMENT ON TABLE ai_usage_records IS 'Per-call LLM usage and cost for every model-calling agent, retained as raw evidence until a bounded atomic monthly fold retires it.';
-COMMENT ON TABLE ai_usage_provider_response_keys IS 'Global idempotency map from a provider response or decision id to its single partitioned ai_usage_records row.';
+COMMENT ON TABLE ai_usage_records IS 'Per-call LLM usage and cost. Monthly partition cleanup folds the rows it retires into cost rollups. It rebuilds expired children around usage with an unexpired response key.
+Retention window: Configured raw usage window, at least 180 days, rounded up to complete UTC months. Usage with a response key in its 90-day replay window survives.
+Retention owner: cleanupPartitions.';
+COMMENT ON TABLE ai_usage_provider_response_keys IS 'Global idempotency map from a provider response or decision id to its single partitioned ai_usage_records row.
+Retention window: Keys protect records for 90 days from the key ID timestamp. Expired keys are removed on retirement of the corresponding usage month.
+Retention owner: cleanupPartitions.';
 
 COMMENT ON COLUMN ai_usage_records.community_id IS 'The community the call is scoped to, if any; NULL for agents that run outside a community.';
 COMMENT ON COLUMN ai_usage_records.post_id IS 'The post that was moderated; nullable if the post has been deleted or the call was not post-scoped.';

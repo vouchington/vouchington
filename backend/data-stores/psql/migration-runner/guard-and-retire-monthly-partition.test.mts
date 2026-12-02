@@ -50,11 +50,13 @@ const candidate = {
   upperBound: new Date('2025-02-01T00:00:00.000Z'),
 }
 
-function recordingTransaction(options: { nonEmpty: boolean }) {
+function recordingTransaction(options: { protectedReplay: boolean }) {
   const statements: string[] = []
   const transaction = (async (statement: string) => {
     statements.push(statement)
-    return { rows: statement.includes('probeNonEmpty') && options.nonEmpty ? [{ x: 1 }] : [] }
+    return {
+      rows: statement.includes(':aiUsageReplay') && options.protectedReplay ? [{ x: 1 }] : [],
+    }
   }) as unknown as QueryExecutor
   return { statements, transaction }
 }
@@ -65,30 +67,30 @@ const tags = (statements: string[]) =>
 describe('AI usage partition retirement locking', () => {
   const policy = PARTITION_DROP_POLICIES.ai_usage_records
 
-  it('probes a non-empty child without taking any lock', async () => {
-    const { statements, transaction } = recordingTransaction({ nonEmpty: true })
+  it('keeps a replay-protected child whole when rebuild is disabled', async () => {
+    const { statements, transaction } = recordingTransaction({ protectedReplay: true })
 
     await expect(
       guardAndRetireMonthlyPartition(transaction, candidate, policy, now, 1),
     ).resolves.toBe('in-flight')
 
-    expect(tags(statements)).toEqual(['cleanupPartitions:probeNonEmpty'])
-    expect(statements.some(statement => /LOCK TABLE|SET LOCAL/.test(statement))).toBe(false)
+    expect(tags(statements).at(-1)).toBe('getPartitionDropRefusal:aiUsageReplay')
+    expect(tags(statements)).not.toContain('retireAiUsagePartition:fold')
   })
 
   it('locks referenced tables, then the parent and child, all without waiting', async () => {
-    const { statements, transaction } = recordingTransaction({ nonEmpty: false })
+    const { statements, transaction } = recordingTransaction({ protectedReplay: false })
 
     await expect(
       guardAndRetireMonthlyPartition(transaction, candidate, policy, now, 1),
     ).resolves.toBe(null)
 
     expect(tags(statements).slice(0, 5)).toEqual([
-      'cleanupPartitions:probeNonEmpty',
       'cleanupPartitions:lockReference',
       'cleanupPartitions:lockParent',
       'cleanupPartitions:lockCandidate',
-      'getPartitionDropRefusal:nonempty',
+      'getPartitionDropRefusal:aiUsageReplay',
+      'retireAiUsagePartition:fold',
     ])
     const references = statements.find(statement => statement.includes('lockReference'))!
     for (const table of policy!.retirementReferenceTables!) expect(references).toContain(table)

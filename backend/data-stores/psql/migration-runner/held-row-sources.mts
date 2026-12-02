@@ -1,9 +1,12 @@
 import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import {
+  AI_USAGE_RECORDS,
   MCP_CALL_AUDIT,
   REVIEW_DISPUTE_HISTORY,
   type PartitionDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
+import { aiUsageReplayKeysSql } from './ai-usage-partition-retirement.mts'
+import type { PartitionDropCandidate } from './partition-drop-guard.mts'
 import {
   REVIEW_DISPUTE_HOLD_KEY_SOURCES,
   reviewDisputePendingKeys,
@@ -42,7 +45,11 @@ export function legalHoldSources(policy: PartitionDropPolicy): ProtectionSource[
 export function inFlightSources(
   policy: PartitionDropPolicy,
   referenceDate: Date,
+  candidate?: PartitionDropCandidate,
 ): ProtectionSource[] {
+  if (candidate?.table === AI_USAGE_RECORDS) {
+    return [{ column: 'id', keys: aiUsageReplayKeysSql(candidate, referenceDate) }]
+  }
   return policy.reviewDisputeHistory
     ? [{ column: 'review_dispute_id', keys: reviewDisputePendingKeys(referenceDate) }]
     : []
@@ -75,10 +82,9 @@ const REBUILDABLE_HELD_TABLES: ReadonlySet<string> = new Set([
 export function canRebuildHeldPartition(table: string, policy: PartitionDropPolicy | undefined) {
   return Boolean(
     policy &&
-    REBUILDABLE_HELD_TABLES.has(table) &&
-    policy.legalHoldAccountColumn &&
-    !policy.mustBeEmpty &&
-    !(policy.inFlightPredicates?.length ?? 0),
+    !(policy.inFlightPredicates?.length ?? 0) &&
+    (table === AI_USAGE_RECORDS ||
+      (REBUILDABLE_HELD_TABLES.has(table) && policy.legalHoldAccountColumn)),
   )
 }
 

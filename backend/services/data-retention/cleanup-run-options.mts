@@ -123,8 +123,4 @@ export type DataRetentionCleanupOptions = {
   otherHostnameBlocks?: OptionalRetentionLimits<OperationalCleanupOptions>
   deletedConversations?: OptionalRetentionLimits<OperationalCleanupOptions>
   appAttestationKeys?: OptionalRetentionLimits<OperationalCleanupOptions>
-  aiUsageRecords?: OptionalRetentionLimits<Omit<CleanupOptions, 'retentionDays'>> & {
-    active?: boolean
-    recordIds?: readonly string[]
-  }
 }

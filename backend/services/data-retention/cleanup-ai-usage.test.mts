@@ -1,54 +1,37 @@
-import { randomBytes, randomInt } from 'node:crypto'
+import { randomInt } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { v7 as uuidv7 } from 'uuid'
 import { createTestUser, insertTestAiUsageRecord, insertTestCommunity } from '@voucha/test-helpers'
 import { reserveSyntheticRunId } from '@voucha/test-helpers/data-stores/psql/classifier-runs/synthetic-run'
 import {
   countTestAiUsageRows,
   hasTestClassifierIdentity,
-  hasTestAiUsageResponseKey,
   insertTestAiUsageResponseKey,
+  readTestAiUsagePhysicalTableId,
+  readTestAiUsageResponseKey,
   readTestAiUsageRollups,
   reserveTestAiUsageRetentionSweep,
 } from '@voucha/test-helpers/entities/ai-usage-rollups'
-import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import {
   isTestAiUsagePartitionAttached,
   reserveTestAiUsageMonths,
-  testAiUsageCandidate,
 } from '@voucha/test-helpers/entities/ai-usage-monthly-partitions'
-import { retireMonthlyPartitionCandidate } from '@data-stores/psql/migration-runner/monthly-partitions'
+import { cleanupPartitions } from '@data-stores/psql/migration-runner/monthly-partitions'
 import { getCommunityAiCostTotals } from '../ai-usage/totals.mts'
-import { readClassifierRunUsage } from '../classifier-runs/usage-report-runs.mts'
-import { cleanupAiUsageRecords } from './cleanup-ai-usage.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-function uuidAt(timestamp: number): string {
-  // Keep the UUIDv7 timestamp while varying its random tail across repeated test runs.
-  return `${getMinUuidv7ForDate(new Date(timestamp)).slice(0, 24)}${randomBytes(6).toString('hex')}`
+function targetMonth(monthStart: Date) {
+  return { table: 'ai_usage_records', monthStart }
 }
 
-async function readCommunityCost(communityId: string): Promise<{
-  calls: number
-  cost: string
-  unpriced: number
-  inputTokens: number
-  outputTokens: number
-}> {
+async function readCommunityCost(communityId: string) {
   let after: string | undefined
   for (;;) {
-    // Each page is bounded; this is an administrative all-community ranking, not a retention sweep.
+    // Each page is bounded, and the test community's rank can change in the shared database.
     const page = await getCommunityAiCostTotals({ limit: 100, after })
     const row = page.results.find(result => result.community_id === communityId)
-    if (row) {
-      return {
-        calls: row.request_count,
-        cost: row.total_cost.amount,
-        unpriced: row.unpriced_request_count,
-        inputTokens: row.total_input_tokens,
-        outputTokens: row.total_output_tokens,
-      }
-    }
+    if (row) return row
     if (!page.page_info.has_next_page || !page.page_info.end_cursor) {
       throw new Error('Test community was absent from AI cost totals')
     }
@@ -59,7 +42,7 @@ async function readCommunityCost(communityId: string): Promise<{
 describe('AI usage retention', () => {
   let releaseSweep: (() => Promise<void>) | undefined
 
-  // no-mistakes-timeout-reason: this advisory lock serializes real retention cursor tests across forks.
+  // no-mistakes-timeout-reason: other AI usage tests also take this advisory lock before shared partition DDL.
   beforeAll(async () => {
     releaseSweep = await reserveTestAiUsageRetentionSweep()
   }, 30_000)
@@ -68,195 +51,198 @@ describe('AI usage retention', () => {
     await releaseSweep?.()
   })
 
-  it('folds a partial month and a prior month atomically, resumes, and never counts a rerun twice', async () => {
+  it('folds only complete months outside the configured retention window', async () => {
     const year = 7000 + randomInt(900)
-    const month = (monthIndex: number): string =>
-      `${year}-${String(monthIndex).padStart(2, '0')}-01`
-    const date = (monthIndex: number, day: number): Date =>
-      new Date(Date.UTC(year, monthIndex - 1, day, 12))
-    const idAt = (monthIndex: number, day: number): string =>
-      uuidAt(date(monthIndex, day).getTime())
-    const releaseMonths = await reserveTestAiUsageMonths([date(1, 1), date(2, 1)])
+    const january = new Date(Date.UTC(year, 0, 1))
+    const february = new Date(Date.UTC(year, 1, 1))
+    const releaseMonths = await reserveTestAiUsageMonths([january, february])
     const ownedIds: string[] = []
     const ownedCommunityIds: string[] = []
     onTestFinished(() => releaseMonths(ownedIds, ownedCommunityIds))
+
     const user = await createTestUser()
     const community = await insertTestCommunity({ createdById: user.id })
     ownedCommunityIds.push(community.id)
+    const runId = await reserveSyntheticRunId()
     const janCommunity = await insertTestAiUsageRecord({
-      id: idAt(1, 31),
+      id: uuidv7({ msecs: Date.UTC(year, 0, 31, 12) }),
       communityId: community.id,
+      classifierRunId: runId,
       costMicrounits: 11,
     })
     ownedIds.push(janCommunity)
     const janGlobal = await insertTestAiUsageRecord({
-      id: idAt(1, 30),
-      communityId: null,
+      id: uuidv7({ msecs: Date.UTC(year, 0, 30, 12) }),
       costMicrounits: 13,
     })
     ownedIds.push(janGlobal)
-    const febOld = await insertTestAiUsageRecord({
-      id: idAt(2, 14),
+    const febCommunity = await insertTestAiUsageRecord({
+      id: uuidv7({ msecs: Date.UTC(year, 1, 1, 12) }),
       communityId: community.id,
       pricingStatus: 'unpriced',
     })
-    ownedIds.push(febOld)
-    const febRecent = await insertTestAiUsageRecord({
-      id: idAt(2, 16),
-      communityId: community.id,
-      costMicrounits: 17,
-    })
-    ownedIds.push(febRecent)
-    const recentRunId = await reserveSyntheticRunId()
-    await insertTestAiUsageRecord({ classifierRunId: recentRunId, costMicrounits: 19 })
-    const reportWindow = {
-      from: new Date(Date.now() - 60_000),
-      to: new Date(Date.now() + 60_000),
-    }
-    const recentRunBefore = (await readClassifierRunUsage(reportWindow)).find(
-      run => run.runId === recentRunId,
-    )
-    expect(recentRunBefore).toMatchObject({ providerCalls: 1, costMicrounits: '19' })
+    ownedIds.push(febCommunity)
     const before = await readCommunityCost(community.id)
-    expect(before).toEqual({
-      calls: 3,
-      cost: '28',
-      unpriced: 1,
-      inputTokens: 300,
-      outputTokens: 150,
+    expect(before).toMatchObject({
+      request_count: 2,
+      total_input_tokens: 200,
+      total_output_tokens: 100,
+      unpriced_request_count: 1,
+      total_cost: { amount: '11', currency: 'usd' },
     })
-    const janBefore = await readTestAiUsageRollups(community.id, month(1))
-    const febBefore = await readTestAiUsageRollups(community.id, month(2))
-    const cutoff = date(2, 15)
-    const now = new Date(cutoff.getTime() + 180 * DAY_MS)
-    const january = testAiUsageCandidate(`ai_usage_records__p_${year}_01`)
-    const february = testAiUsageCandidate(`ai_usage_records__p_${year}_02`)
-    expect(await retireMonthlyPartitionCandidate(january, now, 1)).toMatchObject({
-      outcome: 'refused',
-      reason: 'in-flight',
-    })
-    const options = {
-      now,
-      batchSize: 1,
-      maxBatches: 1,
-      lowerBoundDate: date(1, 29),
-      upperBoundDate: date(2, 20),
-    }
 
-    const first = await cleanupAiUsageRecords(options)
-    expect(first).toMatchObject({ deleted: 1, hasMore: true })
-    expect(first.cursorId).toBe(janGlobal)
-    // The saved sweep end stays fixed even if a later tick sees a newer wall clock.
-    const laterTick = { ...options, now: new Date(now.getTime() + 3 * DAY_MS) }
-    const second = await cleanupAiUsageRecords(laterTick)
-    expect(second).toMatchObject({ deleted: 1, hasMore: true })
-    expect(second.cursorId).toBe(janCommunity)
-    expect(await isTestAiUsagePartitionAttached(january.partition)).toBe(false)
-    const third = await cleanupAiUsageRecords(laterTick)
-    expect(third).toMatchObject({ deleted: 1, hasMore: false, cursorId: null })
-    expect(await countTestAiUsageRows(ownedIds)).toBe(1)
-    expect(await readCommunityCost(community.id)).toEqual(before)
-    expect(
-      (await readClassifierRunUsage(reportWindow)).find(run => run.runId === recentRunId),
-    ).toEqual(recentRunBefore)
+    const eligibility = february.getTime() + 180 * DAY_MS
+    const januaryOptions = { feedbackBatchSize: 1, target: targetMonth(january) }
+    await expect(
+      cleanupPartitions(new Date(eligibility - 1), januaryOptions),
+    ).resolves.toMatchObject({
+      outcomes: [{ outcome: 'refused', reason: 'inside-retention' }],
+    })
+    await expect(
+      cleanupPartitions(new Date(eligibility), { ...januaryOptions, aiUsageRawRetentionDays: 181 }),
+    ).resolves.toMatchObject({ outcomes: [{ outcome: 'refused', reason: 'inside-retention' }] })
+    await expect(
+      cleanupPartitions(new Date(eligibility + DAY_MS), {
+        feedbackBatchSize: 1,
+        target: targetMonth(february),
+      }),
+    ).resolves.toMatchObject({ outcomes: [{ outcome: 'refused', reason: 'inside-retention' }] })
+    expect(await countTestAiUsageRows(ownedIds)).toBe(3)
 
-    const janAfter = await readTestAiUsageRollups(community.id, month(1))
-    const febAfter = await readTestAiUsageRollups(community.id, month(2))
-    expect(janAfter).toMatchObject({ communityCurrency: 'usd', globalCurrency: 'usd' })
-    expect(febAfter).toMatchObject({ communityCurrency: 'usd', globalCurrency: 'usd' })
-    expect(Number(janAfter.communityCalls) - Number(janBefore.communityCalls)).toBe(1)
-    expect(Number(janAfter.communityCost) - Number(janBefore.communityCost)).toBe(11)
-    expect(Number(janAfter.globalCalls) - Number(janBefore.globalCalls)).toBe(2)
-    expect(Number(janAfter.globalCost) - Number(janBefore.globalCost)).toBe(24)
-    expect(Number(febAfter.communityCalls) - Number(febBefore.communityCalls)).toBe(1)
-    expect(Number(febAfter.communityCost) - Number(febBefore.communityCost)).toBe(0)
-    expect(Number(febAfter.globalUnpricedCalls) - Number(febBefore.globalUnpricedCalls)).toBe(1)
-
-    expect(await cleanupAiUsageRecords(options)).toMatchObject({
-      deleted: 0,
-      hasMore: false,
-      cursorId: null,
-    })
-    expect(await readTestAiUsageRollups(community.id, month(1))).toEqual(janAfter)
-    expect(await readTestAiUsageRollups(community.id, month(2))).toEqual(febAfter)
-    expect(
-      await retireMonthlyPartitionCandidate(february, new Date(now.getTime() + 30 * DAY_MS), 1),
-    ).toMatchObject({
-      outcome: 'refused',
-      reason: 'in-flight',
-    })
-  })
-
-  it('keeps the replay identity after raw run usage expires', async () => {
-    const runId = await reserveSyntheticRunId()
-    const rawAt = Date.UTC(2000 + randomInt(20), randomInt(12), 12, 12)
-    const releaseMonth = await reserveTestAiUsageMonths([new Date(rawAt)])
-    const rawId = uuidAt(rawAt)
-    onTestFinished(() => releaseMonth([rawId]))
-    await insertTestAiUsageRecord({
-      id: rawId,
-      classifierRunId: runId,
-      costMicrounits: 31,
-    })
-    const result = await cleanupAiUsageRecords({
-      now: new Date(rawAt + 181 * DAY_MS),
-      batchSize: 1,
-      maxBatches: 1,
-      lowerBoundDate: new Date(rawAt - 1_000),
-      upperBoundDate: new Date(rawAt + 1_000),
-    })
-    expect(result.deleted).toBe(1)
-    expect(await countTestAiUsageRows([rawId])).toBe(0)
+    const retirement = () => cleanupPartitions(new Date(eligibility), januaryOptions)
+    await expect(retirement()).resolves.toMatchObject({ outcomes: [{ outcome: 'dropped' }] })
+    expect(await isTestAiUsagePartitionAttached(`ai_usage_records__p_${year}_01`)).toBe(false)
+    expect(await countTestAiUsageRows([janCommunity, janGlobal])).toBe(0)
+    expect(await countTestAiUsageRows([febCommunity])).toBe(1)
     expect(await hasTestClassifierIdentity(runId)).toBe(true)
+    expect(await readCommunityCost(community.id)).toEqual(before)
+
+    const monthStart = `${year}-01-01`
+    const folded = await readTestAiUsageRollups(community.id, monthStart)
+    expect(folded).toEqual({
+      communityCalls: '1',
+      communityCost: '11',
+      globalCalls: '2',
+      globalCost: '24',
+      globalUnpricedCalls: '0',
+      communityCurrency: 'usd',
+      globalCurrency: 'usd',
+    })
+    await expect(retirement()).resolves.toMatchObject({ outcomes: [] })
+    expect(await readTestAiUsageRollups(community.id, monthStart)).toEqual(folded)
   })
 
-  it('preserves a later response key for its approved replay window even when raw usage is old', async () => {
+  it('rebuilds around exactly the protected response keys and folds each removed call once', async () => {
     const year = 8100 + randomInt(600)
-    const rawAt = Date.UTC(year, 2, 1, 12)
-    const releaseMonths = await reserveTestAiUsageMonths([new Date(rawAt)])
+    const month = new Date(Date.UTC(year, 2, 1))
+    const releaseMonth = await reserveTestAiUsageMonths([month])
     const ownedIds: string[] = []
-    onTestFinished(() => releaseMonths(ownedIds))
-    const rawId = await insertTestAiUsageRecord({
-      id: uuidAt(rawAt),
+    const ownedCommunityIds: string[] = []
+    onTestFinished(() => releaseMonth(ownedIds, ownedCommunityIds))
+
+    const user = await createTestUser()
+    const community = await insertTestCommunity({ createdById: user.id })
+    ownedCommunityIds.push(community.id)
+    const heldPriced = await insertTestAiUsageRecord({
+      id: uuidv7({ msecs: Date.UTC(year, 2, 1, 12) }),
+      communityId: community.id,
       costMicrounits: 41,
     })
-    ownedIds.push(rawId)
-    const followingId = await insertTestAiUsageRecord({
-      id: uuidAt(rawAt + 12 * 60 * 60 * 1000),
+    ownedIds.push(heldPriced)
+    const heldUnpriced = await insertTestAiUsageRecord({
+      id: uuidv7({ msecs: Date.UTC(year, 2, 2, 12) }),
+      communityId: community.id,
+      pricingStatus: 'unpriced',
+    })
+    ownedIds.push(heldUnpriced)
+    const unheld = await insertTestAiUsageRecord({
+      id: uuidv7({ msecs: Date.UTC(year, 2, 3, 12) }),
+      communityId: community.id,
       costMicrounits: 43,
     })
-    ownedIds.push(followingId)
-    const keyId = uuidAt(rawAt + 150 * DAY_MS)
-    const responseId = await insertTestAiUsageResponseKey(keyId, rawId)
-    const bounds = {
-      batchSize: 1,
-      maxBatches: 1,
-      lowerBoundDate: new Date(rawAt - 1_000),
-      upperBoundDate: new Date(rawAt + DAY_MS),
-    }
+    ownedIds.push(unheld)
 
-    expect(await cleanupAiUsageRecords({ ...bounds, now: new Date(rawAt + 181 * DAY_MS) })).toEqual(
-      {
-        deleted: 0,
-        hasMore: true,
-        cursorId: rawId,
-      },
+    const eligibleAt = Date.UTC(year, 3, 1) + 180 * DAY_MS
+    const keyCutoff = eligibleAt - 90 * DAY_MS
+    const pricedKeyId = uuidv7({ msecs: keyCutoff })
+    const unpricedKeyId = uuidv7({ msecs: keyCutoff })
+    const pricedResponse = await insertTestAiUsageResponseKey(pricedKeyId, heldPriced)
+    const unpricedResponse = await insertTestAiUsageResponseKey(unpricedKeyId, heldUnpriced)
+    const expiredResponse = await insertTestAiUsageResponseKey(
+      uuidv7({ msecs: keyCutoff - 1 }),
+      unheld,
     )
-    expect(await cleanupAiUsageRecords({ ...bounds, now: new Date(rawAt + 181 * DAY_MS) })).toEqual(
-      {
-        deleted: 1,
-        hasMore: false,
-        cursorId: null,
-      },
-    )
-    expect(await countTestAiUsageRows([rawId])).toBe(1)
-    expect(await countTestAiUsageRows([followingId])).toBe(0)
-    expect(await hasTestAiUsageResponseKey(responseId)).toBe(true)
+    const pricedKey = { id: pricedKeyId, ai_usage_record_id: heldPriced }
+    const unpricedKey = { id: unpricedKeyId, ai_usage_record_id: heldUnpriced }
+    const monthStart = `${year}-03-01`
+    const originalTableId = await readTestAiUsagePhysicalTableId(heldPriced)
+    expect(originalTableId).not.toBeNull()
+    const rollupBefore = await readTestAiUsageRollups(community.id, monthStart)
+    const communityBefore = await readCommunityCost(community.id)
+    expect(communityBefore).toMatchObject({
+      request_count: 3,
+      unpriced_request_count: 1,
+      total_cost: { amount: '84', currency: 'usd' },
+    })
+    const retire = (referenceDate: Date, maxHeldRows?: number) =>
+      cleanupPartitions(referenceDate, {
+        feedbackBatchSize: 1,
+        maxHeldRows,
+        target: targetMonth(month),
+      })
 
-    expect(
-      await cleanupAiUsageRecords({ ...bounds, now: new Date(rawAt + 241 * DAY_MS) }),
-    ).toMatchObject({ deleted: 1, hasMore: false })
-    expect(await countTestAiUsageRows([rawId])).toBe(0)
-    expect(await hasTestAiUsageResponseKey(responseId)).toBe(false)
+    await expect(retire(new Date(eligibleAt))).resolves.toMatchObject({
+      outcomes: [{ outcome: 'refused', reason: 'in-flight' }],
+    })
+    await expect(retire(new Date(eligibleAt), 1)).resolves.toMatchObject({
+      outcomes: [{ outcome: 'refused', reason: 'held-rows-over-cap', maxHeldRows: 1 }],
+    })
+    expect(await countTestAiUsageRows(ownedIds)).toBe(3)
+    expect(await readTestAiUsageResponseKey(expiredResponse)).not.toBeNull()
+    expect(await readTestAiUsageRollups(community.id, monthStart)).toEqual(rollupBefore)
+
+    await expect(retire(new Date(eligibleAt), 2)).resolves.toMatchObject({
+      outcomes: [{ outcome: 'compacted' }],
+    })
+    expect(await isTestAiUsagePartitionAttached(`ai_usage_records__p_${year}_03`)).toBe(true)
+    const rebuiltTableId = await readTestAiUsagePhysicalTableId(heldPriced)
+    expect(rebuiltTableId).not.toBeNull()
+    expect(rebuiltTableId).not.toBe(originalTableId)
+    expect(await countTestAiUsageRows([heldPriced, heldUnpriced])).toBe(2)
+    expect(await countTestAiUsageRows([unheld])).toBe(0)
+    expect(await readTestAiUsageResponseKey(pricedResponse)).toEqual(pricedKey)
+    expect(await readTestAiUsageResponseKey(unpricedResponse)).toEqual(unpricedKey)
+    expect(await readTestAiUsageResponseKey(expiredResponse)).toBeNull()
+    const compacted = await readTestAiUsageRollups(community.id, monthStart)
+    expect(compacted).toMatchObject({
+      communityCalls: '1',
+      communityCost: '43',
+      globalCalls: '1',
+      globalCost: '43',
+      globalUnpricedCalls: '0',
+    })
+    expect(await readCommunityCost(community.id)).toEqual(communityBefore)
+
+    await expect(retire(new Date(eligibleAt), 2)).resolves.toMatchObject({
+      outcomes: [{ outcome: 'refused', reason: 'in-flight' }],
+    })
+    expect(await readTestAiUsagePhysicalTableId(heldPriced)).toBe(rebuiltTableId)
+    expect(await readTestAiUsageRollups(community.id, monthStart)).toEqual(compacted)
+
+    await expect(retire(new Date(eligibleAt + 1), 2)).resolves.toMatchObject({
+      outcomes: [{ outcome: 'dropped' }],
+    })
+    expect(await isTestAiUsagePartitionAttached(`ai_usage_records__p_${year}_03`)).toBe(false)
+    expect(await countTestAiUsageRows(ownedIds)).toBe(0)
+    expect(await readTestAiUsageResponseKey(pricedResponse)).toBeNull()
+    expect(await readTestAiUsageResponseKey(unpricedResponse)).toBeNull()
+    expect(await readTestAiUsageRollups(community.id, monthStart)).toMatchObject({
+      communityCalls: '3',
+      communityCost: '84',
+      globalCalls: '3',
+      globalCost: '84',
+      globalUnpricedCalls: '1',
+    })
+    expect(await readCommunityCost(community.id)).toEqual(communityBefore)
   })
 })

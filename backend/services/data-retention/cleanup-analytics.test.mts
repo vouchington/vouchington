@@ -5,7 +5,6 @@ import path from 'node:path'
 import { acquireModerationOperationRetentionTestLock } from '@voucha/test-helpers'
 import { acquirePaymentOperationRetentionTestLock } from '@voucha/test-helpers/payment-operation-retention'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
-import { reserveTestAiUsageRetentionSweep } from '@voucha/test-helpers/entities/ai-usage-rollups'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import { ANALYTICS_TEST_FIREHOSE_PREFIX } from '@voucha/test-helpers/aws-emulator-firehose'
 import { flush as flushFirehose } from '../../data-stores/analytics/backend-firehose.mts'
@@ -71,8 +70,6 @@ describe('cleanupAnalyticsLocalFiles', () => {
     onTestFinished(() => moderationLock.release())
     const lock = await acquirePaymentOperationRetentionTestLock()
     onTestFinished(() => lock.release())
-    const releaseAiUsageSweep = await reserveTestAiUsageRetentionSweep()
-    onTestFinished(releaseAiUsageSweep)
     // Observes the batches the retention run emits; each one is delivered to the AWS Emulator.
     const firehoseSender = vi.spyOn(firehoseProvider, 'putFirehoseRecordBatch')
     cleanupFirehose = async () => {
@@ -134,7 +131,6 @@ describe('cleanupAnalyticsLocalFiles', () => {
         systemPrunedNotifications: emptyWindow,
         userDeletedNotifications: emptyWindow,
         moderationEmailSends: emptyWindow,
-        aiUsageRecords: emptyWindow,
       }),
     ).resolves.toMatchObject({
       retainedIdentityRoots: [],
@@ -161,7 +157,6 @@ describe('cleanupAnalyticsLocalFiles', () => {
       terminalGooglePlayAcknowledgments: { deleted: 0, hasMore: false },
       terminalStripeEventWork: { deleted: 0, hasMore: false, cursorId: null },
       abandonedMembershipPurchaseIntents: { deleted: 0, hasMore: false, cursorId: null },
-      aiUsageRecords: { deleted: 0, hasMore: false, cursorId: null },
       emailAddressLoginTokens: { deleted: 0, hasMore: false, continuation: null },
       phoneNumberLoginTokens: { deleted: 0, hasMore: false, continuation: null },
       expiredUserSessions: { deleted: 0, hasMore: false, continuation: null },
