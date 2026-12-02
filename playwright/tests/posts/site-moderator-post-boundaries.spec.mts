@@ -70,6 +70,9 @@ test.describe('Site Moderator Post Boundaries', () => {
     await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
   })
 
+  // Guarded routes expose no UI links or controls to a site moderator; each test
+  // opens the URL directly to verify the route guard redirects and keeps @smoke
+  // (separate tests satisfy playwright-no-mid-test-navigation; denied users have nothing to click).
   test(
     "site moderator is redirected away from another user's post edit page",
     { tag: '@smoke' },

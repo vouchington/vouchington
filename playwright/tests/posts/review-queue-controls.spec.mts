@@ -54,7 +54,8 @@ test.describe('Review queue controls', () => {
     ).toBeVisible()
     await expect(titleLocator).not.toBeAttached()
 
-    await page.getByTestId('review-queue-header-refresh-review-queue').click()
+    await page.reload()
+    await expect(page.getByTestId('review-queue-heading')).toBeVisible()
     await expect(titleLocator).not.toBeAttached()
   })
 
