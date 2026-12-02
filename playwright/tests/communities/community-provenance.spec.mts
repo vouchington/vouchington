@@ -1,7 +1,6 @@
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { searchCommunities } from '../../helpers/search-communities.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
 import {
@@ -39,13 +38,6 @@ async function seedCommunity(
   return { slug, name }
 }
 
-const submitSearch = (page: Page) => searchCommunities(page, `PW Provenance ${suffix}`)
-
-async function search(page: Page) {
-  await navigateTo(page, '/communities')
-  await submitSearch(page)
-}
-
 const card = (page: Page, { slug }: SeededCommunity) =>
   page
     .getByTestId('community-card')
@@ -69,10 +61,20 @@ test.beforeAll(async () => {
 })
 
 test.describe('Community provenance — public viewers', () => {
-  test('cards label API and MCP communities and leave web communities unlabeled', async ({
+  test('public viewers see API/MCP badges on search cards and detail headers while web communities and staff provenance stay hidden', async ({
     page,
   }) => {
-    await search(page)
+    const query = `PW Provenance ${suffix}`
+    await navigateTo(page, '/communities')
+    await expect(page.getByTestId('communities-page-heading')).toBeVisible()
+    await waitForBelowFoldHydration(page)
+
+    const main = page.getByRole('main')
+    await main.getByRole('combobox', { name: 'Search communities by text or topic' }).fill(query)
+    await main.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(
+      url => url.pathname === '/communities' && url.searchParams.get('q') === query,
+    )
 
     await expect(card(page, mcpCommunity).getByTestId('community-provenance-badge')).toHaveText(
       `via ${clientName}`,
@@ -82,17 +84,10 @@ test.describe('Community provenance — public viewers', () => {
     )
     await expect(card(page, webCommunity)).toBeVisible()
     await expect(card(page, webCommunity).getByTestId('community-provenance-badge')).toHaveCount(0)
-  })
-
-  test('cards show no staff-only provenance', async ({ page }) => {
-    await search(page)
-
-    await expect(card(page, apiCommunity)).toBeVisible()
     await expect(page.getByTestId('community-provenance-channel')).toHaveCount(0)
-  })
 
-  test('community detail shows the label and no staff-only provenance', async ({ page }) => {
-    await navigateTo(page, `/communities/${apiCommunity.slug}`)
+    await card(page, apiCommunity).getByRole('link', { name: apiCommunity.name }).click()
+    await expect(page).toHaveURL(`/communities/${apiCommunity.slug}`)
 
     await expect(header(page).getByTestId('community-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('community-provenance-channel')).toHaveCount(0)
@@ -100,11 +95,22 @@ test.describe('Community provenance — public viewers', () => {
     await expect(header(page).getByTestId('community-provenance-client-verification')).toHaveCount(
       0,
     )
-  })
 
-  test('community detail for a web community has no provenance badge', async ({ page }) => {
-    await navigateTo(page, `/communities/${webCommunity.slug}`)
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: 'Communities' })
+      .click()
+    await expect(page).toHaveURL('/communities')
+    await waitForBelowFoldHydration(page)
 
+    await main.getByRole('combobox', { name: 'Search communities by text or topic' }).fill(query)
+    await main.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(
+      url => url.pathname === '/communities' && url.searchParams.get('q') === query,
+    )
+
+    await card(page, webCommunity).getByRole('link', { name: webCommunity.name }).click()
+    await expect(page).toHaveURL(`/communities/${webCommunity.slug}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(webCommunity.name)
     await expect(header(page).getByTestId('community-provenance-badge')).toHaveCount(0)
   })
@@ -113,8 +119,20 @@ test.describe('Community provenance — public viewers', () => {
 test.describe('Community provenance — staff viewers', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('cards show the raw channel of every community but not the client', async ({ page }) => {
-    await search(page)
+  test('staff viewers see raw channels on cards and OAuth client + verification state on community detail', async ({
+    page,
+  }) => {
+    const query = `PW Provenance ${suffix}`
+    await navigateTo(page, '/communities')
+    await expect(page.getByTestId('communities-page-heading')).toBeVisible()
+    await waitForBelowFoldHydration(page)
+
+    const main = page.getByRole('main')
+    await main.getByRole('combobox', { name: 'Search communities by text or topic' }).fill(query)
+    await main.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(
+      url => url.pathname === '/communities' && url.searchParams.get('q') === query,
+    )
 
     await expect(card(page, mcpCommunity).getByTestId('community-provenance-channel')).toHaveText(
       'Channel: mcp',
@@ -127,12 +145,9 @@ test.describe('Community provenance — staff viewers', () => {
     )
     await expect(card(page, webCommunity).getByTestId('community-provenance-badge')).toHaveCount(0)
     await expect(page.getByTestId('community-provenance-client')).toHaveCount(0)
-  })
 
-  test('community detail names the OAuth client and whether staff verified it', async ({
-    page,
-  }) => {
-    await navigateTo(page, `/communities/${mcpCommunity.slug}`)
+    await card(page, mcpCommunity).getByRole('link', { name: mcpCommunity.name }).click()
+    await expect(page).toHaveURL(`/communities/${mcpCommunity.slug}`)
 
     await expect(header(page).getByTestId('community-provenance-badge')).toHaveText(
       `via ${clientName}`,
@@ -152,11 +167,16 @@ test.describe('Community provenance — staff viewers', () => {
       .getByRole('link', { name: 'Communities' })
       .click()
     await expect(page).toHaveURL('/communities')
-    await submitSearch(page)
+    await waitForBelowFoldHydration(page)
 
-    const apiSlug = apiCommunity.slug
+    await main.getByRole('combobox', { name: 'Search communities by text or topic' }).fill(query)
+    await main.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(
+      url => url.pathname === '/communities' && url.searchParams.get('q') === query,
+    )
+
     await card(page, apiCommunity).getByRole('link', { name: apiCommunity.name }).click()
-    await expect(page).toHaveURL(`/communities/${apiSlug}`)
+    await expect(page).toHaveURL(`/communities/${apiCommunity.slug}`)
 
     await expect(header(page).getByTestId('community-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('community-provenance-client-verification')).toHaveText(
