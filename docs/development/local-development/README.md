@@ -19,6 +19,7 @@ auth, CSP, caching, and `/api/*` routing, so it is never valid for browsing or b
 - <a id="miniflare-cache"></a>[Miniflare Cache](reference-miniflare-cache.md)
 - <a id="cleanup"></a>[Cleanup](reference-cleanup.md)
 - <a id="oauth-provider-testing"></a>[OAuth Provider Testing](reference-oauth-provider-testing.md)
+- <a id="stripe-local"></a>[Stripe locally](reference-stripe-local.md)
 
 ## Reference index
 
