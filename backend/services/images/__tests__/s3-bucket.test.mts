@@ -8,8 +8,11 @@ describe('getImageReadBucket', () => {
     vi.stubEnv('VITEST', 'true')
   })
 
+  // This project shares one module registry across files in a worker, so the images service loaded
+  // under the stubbed bucket must not outlive the file for the next test that imports it.
   afterEach(() => {
     vi.unstubAllEnvs()
+    vi.resetModules()
   })
 
   it('uses S3_BUCKET_IMAGES when reading from the active environment', async () => {
