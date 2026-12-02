@@ -35,9 +35,9 @@ function initializeFixtureRepository(root: string): void {
 
 describe('native localization CLI', () => {
   it('validates the tiny supplied catalog through --validate', async () => {
-    const enUsRows = [{ id: 'copy.common.save', value: 'Save {name}' }]
+    const catalogRows = [{ id: 'copy.common.save', value: 'Save {name}' }]
     await expect(
-      runNativeLocalizationCli(['--validate'], { manifest, catalogs, enUsRows }, true),
+      runNativeLocalizationCli(['--validate'], { manifest, catalogs, catalogRows }, true),
     ).resolves.toBeUndefined()
     await expect(
       runNativeLocalizationCli(
@@ -45,26 +45,33 @@ describe('native localization CLI', () => {
         {
           manifest,
           catalogs: { ...catalogs, es: { common: { save: 'Guardar {value}' } } },
-          enUsRows,
+          catalogRows,
         },
         true,
       ),
     ).rejects.toThrow('Placeholder mismatch for "common.save" in es')
   })
 
-  it('rejects an en-US string with an em-dash and names its id', async () => {
-    const enUsRows = [{ id: 'copy.common.save', value: 'Save — now' }]
+  it('rejects a string with an em-dash and names its id', async () => {
+    const catalogRows = [{ id: 'copy.common.save', value: 'Save — now' }]
     await expect(
-      runNativeLocalizationCli(['--validate'], { manifest, catalogs, enUsRows }, true),
+      runNativeLocalizationCli(['--validate'], { manifest, catalogs, catalogRows }, true),
     ).rejects.toThrow(/voucha-brand[\s\S]*copy\.common\.save/)
   })
 
+  it('rejects an es, fr or pt string with an em-dash and names its locale and id', async () => {
+    const catalogRows = [{ id: 'fr:copy.common.save', value: 'Enregistrer — maintenant' }]
+    await expect(
+      runNativeLocalizationCli(['--validate'], { manifest, catalogs, catalogRows }, true),
+    ).rejects.toThrow(/voucha-brand[\s\S]*fr:copy\.common\.save/)
+  })
+
   it('rejects an em-dash inside a plural form and names its id', async () => {
-    const enUsRows = [
+    const catalogRows = [
       { id: 'copy.common.save', value: { one: 'One — item', other: '{count} items' } },
     ]
     await expect(
-      runNativeLocalizationCli(['--validate'], { manifest, catalogs, enUsRows }, true),
+      runNativeLocalizationCli(['--validate'], { manifest, catalogs, catalogRows }, true),
     ).rejects.toThrow(/voucha-brand[\s\S]*copy\.common\.save/)
   })
 
