@@ -182025,6 +182025,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX idx_users__public_username ON public.users USING btree (lower(username) COLLATE \"C\", id) WHERE ((deleted_at IS NULL) AND (username IS NOT NULL))",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": "pg_catalog.\"C\"",

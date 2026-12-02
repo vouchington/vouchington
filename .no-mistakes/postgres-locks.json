@@ -3369,11 +3369,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/notifications/hydrate-notifications.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/notifications/membership-visibility-writes.mts",
       "reason": "executor SQL could not be resolved",
       "count": 3
