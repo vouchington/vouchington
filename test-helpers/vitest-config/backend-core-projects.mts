@@ -111,6 +111,7 @@ export const backendCoreProjects: TestProjectConfiguration[] = [
       name: 'backend-email-templates',
       include: ['email-templates/**/*.test.{tsx,mts}'],
       exclude: ['**/node_modules/**', '**/.git/**'],
+      setupFiles: ['./email-templates/test-helpers/vitest.setup.fixed-copyright-year.mts'],
       environment: 'node',
       testTimeout: 5_000,
       hookTimeout: 5_000,
