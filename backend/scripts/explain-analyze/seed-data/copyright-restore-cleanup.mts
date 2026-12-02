@@ -4,14 +4,13 @@ export async function cleanupCopyrightRestoreFixtures(
   notices: string[],
   placements: string[],
   imageId: string,
-  options: { analyzeSql: string; hasLegalHoldAssessments: boolean },
+  analyzeSql: string,
 ): Promise<void> {
   await using transaction = await beginTransaction()
   await transaction(
     `/* cleanupCopyrightRestoreFixtures:scope */
-      SELECT set_config('app.explain_copyright_restore_notice_ids', $1::uuid[]::text, true),
-        set_config('app.explain_copyright_restore_has_assessments', $2::boolean::text, true)`,
-    [notices, options.hasLegalHoldAssessments],
+      SELECT set_config('app.explain_copyright_restore_notice_ids', $1::uuid[]::text, true)`,
+    [notices],
   )
   // The purge guards require a separate case and table scope for each delete.
   await transaction(`/* cleanupCopyrightRestoreFixtures:cases */
@@ -24,10 +23,6 @@ export async function cleanupCopyrightRestoreFixtures(
         DELETE FROM copyright_notice_action_work_items WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_restrictions', true);
         DELETE FROM copyright_restrictions WHERE copyright_notice_id = notice_id;
-        IF current_setting('app.explain_copyright_restore_has_assessments')::boolean THEN
-          PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_legal_hold_assessments', true);
-          DELETE FROM copyright_notice_legal_hold_assessments WHERE copyright_notice_id = notice_id;
-        END IF;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true);
         DELETE FROM copyright_notice_submissions WHERE copyright_notice_id = notice_id;
         PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_targets', true);
@@ -52,6 +47,6 @@ export async function cleanupCopyrightRestoreFixtures(
       DELETE FROM retained_image_identities WHERE id = $1::uuid`,
     [imageId],
   )
-  await transaction(options.analyzeSql)
+  await transaction(analyzeSql)
   await transaction.commit()
 }

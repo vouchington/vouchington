@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { DATA_RETENTION_MAX_VALUES } from '@services/data-retention/config'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
@@ -9,9 +9,8 @@ export const conversationRetentionPageSize = DATA_RETENTION_MAX_VALUES.batch_siz
 const participantCap = 50
 const backgroundConversations = 60
 
-export async function seedDeletedConversationRetentionCapacity() {
+export async function seedDeletedConversationRetentionCapacity(query: TransactionQuery) {
   const prefix = `retention-capacity-${randomUUID()}`
-  await using query = await beginTransaction()
   const { rows: conversations } = await query<{ id: string; title: string }>(sql`
     /* seedConversationRetentionCapacity:conversations */
     INSERT INTO conversations (title, created_by_id, deleted_at)
@@ -83,7 +82,6 @@ export async function seedDeletedConversationRetentionCapacity() {
       WITH ORDINALITY AS subscriptions(subscription_id, endpoint, n)
     WHERE ordinal = 1 OR n <= 100
   `)
-  await query.commit()
   const backgroundId = otherConversations[0]!
   return {
     receiptConversation,
@@ -110,17 +108,6 @@ export async function seedDeletedConversationRetentionCapacity() {
       conversation_participants: participants.length,
       notification_push_intent_subscription_receipts:
         subscriptions.length + backgroundConversations * 100,
-    },
-    async cleanup() {
-      await write(sql`/* cleanupConversationRetentionCapacity:conversations */
-        DELETE FROM conversations WHERE id = ANY(${conversations.map(row => row.id)}::uuid[])`)
-      await write(sql`/* cleanupConversationRetentionCapacity:subscriptions */
-        DELETE FROM web_push_subscriptions WHERE user_id = ${seedUser.id}
-          AND id = ANY(${subscriptions.map(row => row.id)}::uuid[])`)
-      // Use FULL because plain VACUUM cannot shrink the bloated index before conversation-messages-at-cap.
-      await write(
-        '/* restoreConversationRetentionStats */ VACUUM (FULL, ANALYZE) conversations, conversation_messages, conversation_participants',
-      )
     },
   }
 }

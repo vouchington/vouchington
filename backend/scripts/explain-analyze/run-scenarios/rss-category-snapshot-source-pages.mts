@@ -1,32 +1,37 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { getRssFeedItemCategorySnapshotPage } from '@services/rss-feed-items/source-category-union'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import type { RssWriteCapacityFixture } from './rss-write-capacity-fixture.mts'
 
-export async function runRssCategorySnapshotSourcePages(fixture: RssWriteCapacityFixture) {
+export async function runRssCategorySnapshotSourcePages(
+  fixture: RssWriteCapacityFixture,
+  transaction: TransactionQuery,
+) {
   const limit = getRssFeedItemsWorkLimit('category_snapshot_reconciliation_batch_size')
   const itemId = fixture.itemIds.at(-1)!
-  const tailFeedId = await seedSourcePages(fixture, itemId, limit)
-  try {
-    await captureSourcePage('rss-category-source-first-at-cap', itemId, null, [], {
+  await seedSourcePages(fixture, itemId, limit, transaction)
+  await captureSourcePage(
+    'rss-category-source-first-at-cap',
+    itemId,
+    null,
+    [],
+    {
       categories: ['first alpha', 'first beta'],
       afterFeedId: fixture.feedId,
-    })
-    await captureSourcePage(
-      'rss-category-source-after-at-cap',
-      itemId,
-      fixture.feedId,
-      ['first alpha', 'first beta'],
-      { categories: ['first alpha', 'first beta', 'tail only'], afterFeedId: null },
-    )
-  } finally {
-    await write('/* cleanupRssCategorySourceTail */ DELETE FROM rss_feeds WHERE id = $1', [
-      tailFeedId,
-    ])
-  }
+    },
+    transaction,
+  )
+  await captureSourcePage(
+    'rss-category-source-after-at-cap',
+    itemId,
+    fixture.feedId,
+    ['first alpha', 'first beta'],
+    { categories: ['first alpha', 'first beta', 'tail only'], afterFeedId: null },
+    transaction,
+  )
 }
 
 async function captureSourcePage(
@@ -35,22 +40,30 @@ async function captureSourcePage(
   afterFeedId: string | null,
   accumulated: readonly string[],
   expected: Awaited<ReturnType<typeof getRssFeedItemCategorySnapshotPage>>,
+  transaction: TransactionQuery,
 ) {
   registerScenarioContract(scenario, { expectations: [] })
   await runAndCapture(
     scenario,
     async () =>
       assert.deepEqual(
-        await getRssFeedItemCategorySnapshotPage(itemId, afterFeedId, accumulated),
+        await getRssFeedItemCategorySnapshotPage(itemId, afterFeedId, accumulated, {
+          query: transaction,
+        }),
         expected,
       ),
     undefined,
     'getRssFeedItemCategorySnapshotPage',
+    { transaction },
   )
 }
 
-async function seedSourcePages(fixture: RssWriteCapacityFixture, itemId: string, limit: number) {
-  await using query = await beginTransaction()
+async function seedSourcePages(
+  fixture: RssWriteCapacityFixture,
+  itemId: string,
+  limit: number,
+  query: TransactionQuery,
+) {
   const { rows: head } = await query<{ id: string }>(
     `/* selectRssCategorySourceHead */ SELECT id FROM rss_feeds
      WHERE id < $1 AND deleted_at IS NULL ORDER BY id LIMIT $2`,
@@ -88,6 +101,4 @@ async function seedSourcePages(fixture: RssWriteCapacityFixture, itemId: string,
       ],
     ],
   )
-  await query.commit()
-  return tailId
 }

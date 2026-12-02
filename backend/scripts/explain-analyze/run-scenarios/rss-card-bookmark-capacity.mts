@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { beginTransaction, read, type TransactionQuery } from '@data-stores/psql'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
 import { paginationMaxima } from '@services/pagination/config'
 import sql from 'sql-template-strings'
@@ -13,9 +13,9 @@ async function seedRssBookmarkViewer(
   followedIds: string[],
   deletedItemId: string,
   deletedFeedId: string,
+  query: TransactionQuery,
 ) {
   const username = `explain-rss-card-bookmarks-${randomUUID()}`
-  await using query = await beginTransaction()
   const { rows } = await query<{ id: string }>(sql`
     /* seedRssBookmarkViewer */ INSERT INTO users (username) VALUES (${username}) RETURNING id
   `)
@@ -40,7 +40,6 @@ async function seedRssBookmarkViewer(
       CASE WHEN object_id = ${deletedFeedId} THEN CURRENT_TIMESTAMP END
     FROM unnest(${[...followedIds, deletedFeedId]}::uuid[]) AS fixture(object_id)
   `)
-  await query.commit()
   return viewer
 }
 
@@ -64,34 +63,36 @@ export async function runRssCardBookmarkCapacityScenario(): Promise<void> {
   const savedIds = itemIds.slice(0, 100)
   const hiddenIds = itemIds.slice(75, 125)
   const followedIds = feedIds.slice(0, 80)
+  await using transaction = await beginTransaction()
   const viewer = await seedRssBookmarkViewer(
     [...savedIds, itemIds[limit]!],
     hiddenIds,
     [...followedIds, feedIds[limit]!],
     itemIds[125]!,
     feedIds[80]!,
+    transaction,
   )
-  try {
-    const expectedItems = Object.fromEntries([
-      ...savedIds.slice(0, 75).map(id => [id, { save: true }]),
-      ...savedIds.slice(75).map(id => [id, { save: true, hide: true }]),
-      ...hiddenIds.slice(25).map(id => [id, { hide: true }]),
-    ])
-    const expectedFeeds = Object.fromEntries(followedIds.map(id => [id, { follow: true }]))
-    await runAndCapture(
-      'rss-item-and-feed-bookmarks-at-cap',
-      async () => {
-        const maps = await getBookmarkMapsForEntityGroups(viewer, [
+  const expectedItems = Object.fromEntries([
+    ...savedIds.slice(0, 75).map(id => [id, { save: true }]),
+    ...savedIds.slice(75).map(id => [id, { save: true, hide: true }]),
+    ...hiddenIds.slice(25).map(id => [id, { hide: true }]),
+  ])
+  const expectedFeeds = Object.fromEntries(followedIds.map(id => [id, { follow: true }]))
+  await runAndCapture(
+    'rss-item-and-feed-bookmarks-at-cap',
+    async () => {
+      const maps = await getBookmarkMapsForEntityGroups(
+        viewer,
+        [
           { entityTypeName: 'rss_feed_item', entities: itemIds.slice(0, limit) },
           { entityTypeName: 'rss_feed', entities: feedIds.slice(0, limit) },
-        ])
-        assert.deepEqual(maps, [expectedItems, expectedFeeds])
-      },
-      undefined,
-      'queryEntityBookmarksForRelations',
-      { exactCapturedNames: ['queryEntityBookmarksForRelations'] },
-    )
-  } finally {
-    await write(sql`/* deleteRssCardBookmarkViewer */ DELETE FROM users WHERE id = ${viewer.id}`)
-  }
+        ],
+        { query: transaction },
+      )
+      assert.deepEqual(maps, [expectedItems, expectedFeeds])
+    },
+    undefined,
+    'queryEntityBookmarksForRelations',
+    { exactCapturedNames: ['queryEntityBookmarksForRelations'], transaction },
+  )
 }

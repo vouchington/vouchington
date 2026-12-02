@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import sql from 'sql-template-strings'
 
@@ -33,6 +33,7 @@ export type PostModerationContextTier = 'staff' | 'public'
 export async function getPostModerationContextBatch(
   postIds: string[],
   tier: PostModerationContextTier = 'public',
+  options: QueryOptions = {},
 ): Promise<Map<string, PostModerationContext>> {
   if (postIds.length === 0) return new Map()
 
@@ -101,9 +102,9 @@ export async function getPostModerationContextBatch(
   `)
 
   const [postsResult, agentResult, tagsResult] = await Promise.all([
-    read(postsQuery),
-    read(agentQuery),
-    read(tagsQuery),
+    read(postsQuery, options),
+    read(agentQuery, options),
+    read(tagsQuery, options),
   ])
 
   // Build agent_added_tags map

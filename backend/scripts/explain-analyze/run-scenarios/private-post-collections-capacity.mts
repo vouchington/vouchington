@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { decodeScopedTimestampUuidCursor } from '@modules/pagination'
 import { getUserPostsCollection } from '@services/entity-fetch/profile-collections'
 import { PRIVATE_POST_COLLECTION_CURSOR_ORDER_SCOPE } from '@services/posts/private-collection-pagination'
@@ -7,7 +7,6 @@ import { POST_LIST_TABLES } from '@services/users/profile-collection-tables'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
-  cleanPrivatePostCollectionsCapacity,
   COLLECTION_TYPES,
   seedPrivatePostCollectionsCapacity,
 } from '../seed-data/private-post-collections-capacity.mts'
@@ -18,11 +17,13 @@ const HYDRATION_QUERY = 'getPostsByAnyBatch'
 const QUERY_NAMES = [PAGE_QUERY, HYDRATION_QUERY]
 
 export async function runPrivatePostCollectionsCapacityScenarios(): Promise<void> {
-  const { viewer, userIds, postIds, expectedPosts } = await seedPrivatePostCollectionsCapacity()
   try {
-    await write(`/* analyzePrivatePostCollectionsCapacity */ ANALYZE posts, post_slugs,
+    await using transaction = await beginTransaction()
+    const { viewer, userIds, postIds, expectedPosts } =
+      await seedPrivatePostCollectionsCapacity(transaction)
+    await transaction(`/* analyzePrivatePostCollectionsCapacity */ ANALYZE posts, post_slugs,
       relation__user__hide__post, relation__user__follow__post, relation__user__subscribe__post`)
-    const { rows } = await write<{ post_slugs: number; subscriptions: number }>(
+    const { rows } = await transaction<{ post_slugs: number; subscriptions: number }>(
       `/* countPrivatePostCollectionsRows */
        SELECT (SELECT count(*)::int FROM post_slugs) AS post_slugs,
               (SELECT count(*)::int FROM relation__user__subscribe__post) AS subscriptions`,
@@ -72,10 +73,16 @@ export async function runPrivatePostCollectionsCapacityScenarios(): Promise<void
           let after: string | undefined
           for (const offset of [0, PAGE_SIZE, PAGE_SIZE * 2]) {
             const expected = expectedPosts.slice(offset, offset + PAGE_SIZE)
-            const page = await getUserPostsCollection(viewer, viewer.id, type, {
-              limit: PAGE_SIZE,
-              after,
-            })
+            const page = await getUserPostsCollection(
+              viewer,
+              viewer.id,
+              type,
+              {
+                limit: PAGE_SIZE,
+                after,
+              },
+              { query: transaction },
+            )
             assert.deepEqual(
               page.results.map(post => post.id),
               expected.map(post => post.id),
@@ -96,11 +103,12 @@ export async function runPrivatePostCollectionsCapacityScenarios(): Promise<void
         },
         undefined,
         undefined,
-        { exactCapturedNames: [...QUERY_NAMES, ...QUERY_NAMES, ...QUERY_NAMES] },
+        { exactCapturedNames: [...QUERY_NAMES, ...QUERY_NAMES, ...QUERY_NAMES], transaction },
       )
     }
   } finally {
-    await cleanPrivatePostCollectionsCapacity(userIds, postIds)
+    await write(`/* restorePrivatePostCollectionsStats */ ANALYZE posts, post_slugs,
+      relation__user__hide__post, relation__user__follow__post, relation__user__subscribe__post`)
   }
 }
 

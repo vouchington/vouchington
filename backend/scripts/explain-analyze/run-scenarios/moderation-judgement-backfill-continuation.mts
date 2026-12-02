@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { listMissingReportJudgementPage } from '@services/moderation-reports/judgement-backfill-page'
 import { getModerationReportsWorkLimit } from '@services/moderation-reports/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -12,11 +12,12 @@ const QUERY = 'listMissingReportJudgementPage'
 const FIXTURE_TIME = Date.UTC(2024, 3, 26)
 
 async function seedJudgementBackfillPosts(
+  transaction: TransactionQuery,
   ids: readonly string[],
   reporter: string,
   continuationAfter: string,
 ): Promise<string[]> {
-  const { rows } = await write<{ id: string }>(
+  const { rows } = await transaction<{ id: string }>(
     `/* seedJudgementBackfillPosts */
     WITH seeded_posts AS (
       INSERT INTO posts (
@@ -53,14 +54,15 @@ export async function runModerationJudgementBackfillContinuationScenario(): Prom
   )
   const after = ids[capacity - 1]!
   const before = seedUuidAtTimestamp(FIXTURE_TIME, 41_000_000 + ids.length)
-  const { rows } = await write<{ id: string }>(
-    '/* seedJudgementBackfillReporter */ INSERT INTO users (username) VALUES ($1) RETURNING id',
-    [`explain-backfill-${randomUUID()}`],
-  )
-  const reporterId = rows[0]!.id
   try {
-    const reportIds = await seedJudgementBackfillPosts(ids, reporterId, after)
-    await write(
+    await using transaction = await beginTransaction()
+    const { rows } = await transaction<{ id: string }>(
+      '/* seedJudgementBackfillReporter */ INSERT INTO users (username) VALUES ($1) RETURNING id',
+      [`explain-backfill-${randomUUID()}`],
+    )
+    const reporterId = rows[0]!.id
+    const reportIds = await seedJudgementBackfillPosts(transaction, ids, reporterId, after)
+    await transaction(
       '/* analyzeJudgementBackfillContinuation */ ANALYZE moderation_report_clusters, moderation_reports, moderation_report_judgements, posts',
     )
     registerScenarioContract(SCENARIO, {
@@ -83,7 +85,9 @@ export async function runModerationJudgementBackfillContinuationScenario(): Prom
     await runAndCapture(
       SCENARIO,
       async () => {
-        const page = await listMissingReportJudgementPage('post', after, before, capacity)
+        const page = await listMissingReportJudgementPage('post', after, before, capacity, {
+          query: transaction,
+        })
         assert.deepEqual(page, {
           entities: ids.slice(capacity, -1).map((entityId, i) => ({
             entityType: 'post',
@@ -95,18 +99,11 @@ export async function runModerationJudgementBackfillContinuationScenario(): Prom
       },
       undefined,
       QUERY,
-      { exactCapturedNames: [QUERY] },
+      { exactCapturedNames: [QUERY], transaction },
     )
   } finally {
     await write(
-      '/* cleanupJudgementBackfillContinuation */ DELETE FROM posts WHERE id = ANY($1::uuid[])',
-      [ids],
-    )
-    await write(
-      `/* cleanupJudgementBackfillReporter */
-      WITH removed AS (DELETE FROM users WHERE id = $1 RETURNING id)
-      DELETE FROM retained_user_identities WHERE id IN (SELECT id FROM removed)`,
-      [reporterId],
+      '/* restoreJudgementBackfillContinuationStats */ ANALYZE moderation_report_clusters, moderation_reports, moderation_report_judgements, posts',
     )
   }
 }

@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { buildPublicPostEligibilityFilter } from '@modules/feed-query-builders'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { getPostsWorkLimit } from '@services/posts/work-limits'
@@ -29,7 +29,7 @@ export const POST_TOPIC_SEMI_JOIN_FIXTURE = {
   ),
 } as const
 
-export async function seedPostTopicSemiJoinFixture(): Promise<void> {
+export async function seedPostTopicSemiJoinFixture(transaction: TransactionQuery): Promise<void> {
   const topicIds = [
     POST_TOPIC_SEMI_JOIN_FIXTURE.sparseTopicId,
     POST_TOPIC_SEMI_JOIN_FIXTURE.denseTopicId,
@@ -57,7 +57,6 @@ export async function seedPostTopicSemiJoinFixture(): Promise<void> {
     ),
   ]
 
-  await using transaction = await beginTransaction()
   const feedCap = getPostsWorkLimit('feed_inspected_row_cap')
   const lowerCutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
   const { rows: sharedDeliveries } = await transaction<{ count: number }>(
@@ -183,5 +182,4 @@ export async function seedPostTopicSemiJoinFixture(): Promise<void> {
   await transaction(
     '/* seedPostTopicSemiJoinFixture:analyze */ ANALYZE topic_aliases, relation__post__category__topic_alias, posts',
   )
-  await transaction.commit()
 }

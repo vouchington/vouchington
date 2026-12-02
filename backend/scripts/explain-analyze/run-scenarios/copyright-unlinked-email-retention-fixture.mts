@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
@@ -32,8 +32,7 @@ export const emailChildDeleteSetting = 'app.copyright_operational_retention'
 export const enableEmailChildDelete = `/* enableUnlinkedEmailChildFixtureRetention */ SET LOCAL ${emailChildDeleteSetting} = 'on'`
 
 /** Durable receipt and storage anchors remain reusable on repeat runs of the disposable harness. */
-export async function seedCopyrightUnlinkedEmailRetention(): Promise<void> {
-  await using query = await beginTransaction()
+export async function seedCopyrightUnlinkedEmailRetention(query: TransactionQuery): Promise<void> {
   await query(
     `/* seedCopyrightUnlinkedEmailRetentionReceipts */
      INSERT INTO copyright_notice_email_intake_receipts
@@ -68,15 +67,4 @@ export async function seedCopyrightUnlinkedEmailRetention(): Promise<void> {
      FROM unnest($1::uuid[], $2::uuid[]) AS input(id, owner_id)`,
     [attachmentIds, attachmentOwners],
   )
-  await query.commit()
-}
-
-export async function cleanupCopyrightUnlinkedEmailRetention(): Promise<void> {
-  await using query = await beginTransaction()
-  await query(enableEmailChildDelete)
-  await query(
-    `/* cleanupCopyrightUnlinkedEmailRetention */ DELETE FROM ${attachmentRelation} WHERE id = ANY($1::uuid[])`,
-    [attachmentIds],
-  )
-  await query.commit()
 }

@@ -5,7 +5,7 @@ import {
   type CopyrightSweepIdPage,
   type CopyrightSweepPageOptions,
 } from './sweep-id-pages.mts'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockCopyrightActionGenerationsForWrite } from './action-delivery-generation.mts'
 
@@ -15,16 +15,17 @@ import { lockCopyrightActionGenerationsForWrite } from './action-delivery-genera
  */
 export async function recoverMissingDecisionAssessments(
   options: CopyrightSweepPageOptions = {},
+  query?: TransactionQuery,
 ): Promise<CopyrightSweepIdPage> {
   const { limit, afterId } = parseCopyrightSweepPageOptions(
     { ...options, limit: options.limit ?? getCopyrightSweepLimits().batchSize },
     'Invalid decision assessment cursor',
   )
-  await using transaction = await beginTransaction()
-  // LATERAL LIMIT 1 guarantees at most one match per submission per arm and preserves the ID walk.
-  // Group the merged rows in ID order to avoid a priority sort. An approved email receipt always
-  // has a reviewer, so its reviewer takes precedence when both arms match.
-  const candidateQuery = sql`/* recoverMissingCopyrightDecisionAssessments */
+  const recover = async (transaction: TransactionQuery): Promise<CopyrightSweepIdPage> => {
+    // LATERAL LIMIT 1 guarantees at most one match per submission per arm and preserves the ID walk.
+    // Group the merged rows in ID order to avoid a priority sort. An approved email receipt always
+    // has a reviewer, so its reviewer takes precedence when both arms match.
+    const candidateQuery = sql`/* recoverMissingCopyrightDecisionAssessments */
     SELECT submission_id AS id, any_value(copyright_notice_id) AS copyright_notice_id,
       COALESCE(
         any_value(assessed_by_id) FILTER (WHERE is_email),
@@ -46,10 +47,10 @@ export async function recoverMissingDecisionAssessments(
           LIMIT 1
         ) matched
         WHERE submission.current_assessment_identity_id IS NULL`
-  if (afterId !== null) candidateQuery.append(sql` AND submission.id > ${afterId}::uuid`)
-  if (options.ids !== undefined)
-    candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
-  candidateQuery.append(sql`
+    if (afterId !== null) candidateQuery.append(sql` AND submission.id > ${afterId}::uuid`)
+    if (options.ids !== undefined)
+      candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
+    candidateQuery.append(sql`
         ORDER BY submission.id ASC
         LIMIT ${limit + 1}
       )
@@ -70,10 +71,10 @@ export async function recoverMissingDecisionAssessments(
         ) matched
         WHERE submission.kind = 'notice'
           AND submission.current_assessment_identity_id IS NULL`)
-  if (afterId !== null) candidateQuery.append(sql` AND submission.id > ${afterId}::uuid`)
-  if (options.ids !== undefined)
-    candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
-  candidateQuery.append(sql`
+    if (afterId !== null) candidateQuery.append(sql` AND submission.id > ${afterId}::uuid`)
+    if (options.ids !== undefined)
+      candidateQuery.append(sql` AND submission.id = ANY(${options.ids}::uuid[])`)
+    candidateQuery.append(sql`
         ORDER BY submission.id ASC
         LIMIT ${limit + 1}
       )
@@ -82,26 +83,26 @@ export async function recoverMissingDecisionAssessments(
     ORDER BY submission_id
     LIMIT ${limit + 1}
   `)
-  const { rows } = await transaction<{
-    id: string
-    copyright_notice_id: string
-    assessed_by_id: string
-    screening_id: string | null
-  }>(candidateQuery)
-  const page = rows.slice(0, limit)
-  // Own the generations this page writes first, in case-id order like every other writer, then
-  // lock only the submissions it updates. The separate insert statement observes their commits.
-  // ast-grep-ignore: no-three-sequential-awaits -- The generation lock must be held before the submission row lock, and the insert must observe both; all run on one transaction client, so they cannot be parallelized.
-  await lockCopyrightActionGenerationsForWrite(
-    [...new Set(page.map(row => row.copyright_notice_id))].toSorted(),
-    transaction,
-  )
-  await transaction(sql`/* recoverMissingCopyrightDecisionAssessments:lock */
+    const { rows } = await transaction<{
+      id: string
+      copyright_notice_id: string
+      assessed_by_id: string
+      screening_id: string | null
+    }>(candidateQuery)
+    const page = rows.slice(0, limit)
+    // Own the generations this page writes first, in case-id order like every other writer, then
+    // lock only the submissions it updates. The separate insert statement observes their commits.
+    // ast-grep-ignore: no-three-sequential-awaits -- The generation lock must be held before the submission row lock, and the insert must observe both; all run on one transaction client, so they cannot be parallelized.
+    await lockCopyrightActionGenerationsForWrite(
+      [...new Set(page.map(row => row.copyright_notice_id))].toSorted(),
+      transaction,
+    )
+    await transaction(sql`/* recoverMissingCopyrightDecisionAssessments:lock */
     SELECT id FROM copyright_notice_submissions
     WHERE id = ANY(${page.map(row => row.id)}::uuid[])
     ORDER BY id FOR NO KEY UPDATE
   `)
-  await transaction(sql`/* recoverMissingCopyrightDecisionAssessments:insert */
+    await transaction(sql`/* recoverMissingCopyrightDecisionAssessments:insert */
     WITH candidates AS (
       SELECT * FROM unnest(${page.map(row => row.id)}::uuid[],
         ${page.map(row => row.assessed_by_id)}::uuid[], ${page.map(row => row.screening_id)}::uuid[])
@@ -150,12 +151,18 @@ export async function recoverMissingDecisionAssessments(
     FROM current_results
     LIMIT ${limit}
   `)
-  await transaction.commit()
-  return {
-    results: page.map(row => row.id),
-    page_info: buildPageInfo(page, {
-      hasNextPage: rows.length > limit,
-      getCursor: row => ({ id: row.id }),
-    }),
+    return {
+      results: page.map(row => row.id),
+      page_info: buildPageInfo(page, {
+        hasNextPage: rows.length > limit,
+        getCursor: row => ({ id: row.id }),
+      }),
+    }
   }
+
+  if (query) return recover(query)
+  await using transaction = await beginTransaction()
+  const page = await recover(transaction)
+  await transaction.commit()
+  return page
 }

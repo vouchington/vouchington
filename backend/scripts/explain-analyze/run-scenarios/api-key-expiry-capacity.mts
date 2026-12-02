@@ -9,6 +9,7 @@ import {
 } from '@services/api-keys/expiry-reminders'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
   API_KEY_EXPIRY_FIXTURE_LABEL,
@@ -37,10 +38,10 @@ function inspectKeys(query: TransactionQuery, ids: readonly string[]) {
   `)
 }
 
-async function capturePages({
-  dueKeys,
-  ids,
-}: Awaited<ReturnType<typeof seedApiKeyExpiryCapacity>>) {
+async function capturePages(
+  query: TransactionQuery,
+  { dueKeys, ids }: Awaited<ReturnType<typeof seedApiKeyExpiryCapacity>>,
+) {
   const cursor: { after?: string } = {}
   const names = ['api-key-expiry-reminder-first-page', 'api-key-expiry-reminder-continuation']
   for (const [index, scenario] of names.entries()) {
@@ -61,7 +62,7 @@ async function capturePages({
       async () => {
         if (index > 0)
           assert.ok(cursor.after, 'The first expiry reminder page must provide a cursor')
-        const page = await getApiKeysDueForExpiryReminder(cursor.after, batchSize)
+        const page = await getApiKeysDueForExpiryReminder(cursor.after, batchSize, { query })
         assert.deepEqual(page, {
           ids: expected.map(key => key.id),
           nextCursor: encodeScopedPreciseTimestampCursor(
@@ -74,12 +75,15 @@ async function capturePages({
       },
       undefined,
       duePoll,
-      { exactCapturedNames: [duePoll], useWallClock: true },
+      { exactCapturedNames: [duePoll], useWallClock: true, transaction: query },
     )
   }
 }
 
-async function capturePoints(fixture: Awaited<ReturnType<typeof seedApiKeyExpiryCapacity>>) {
+async function capturePoints(
+  query: TransactionQuery,
+  fixture: Awaited<ReturnType<typeof seedApiKeyExpiryCapacity>>,
+) {
   const { ids, firstDueIndex, firstSentIndex } = fixture
   const fixtureSize = ids.length
   const eligible = ids[firstDueIndex]!
@@ -100,7 +104,6 @@ async function capturePoints(fixture: Awaited<ReturnType<typeof seedApiKeyExpiry
   await runAndCapture(
     details,
     async () => {
-      await using query = await beginTransaction()
       const {
         rows: [row],
       } = await inspectKeys(query, [eligible])
@@ -111,39 +114,38 @@ async function capturePoints(fixture: Awaited<ReturnType<typeof seedApiKeyExpiry
         expires_at: row.expires_at,
       })
       assert.equal(await getApiKeyExpiryReminderDetails(sent, { query }), null)
-      await query.rollback()
     },
     undefined,
     detailsQuery,
     {
       exactCapturedNames: ['inspectExplainApiKeyExpiry', detailsQuery, detailsQuery],
       useWallClock: true,
+      transaction: query,
     },
   )
   await runAndCapture(
     claim,
-    async () => {
-      await using query = await beginTransaction()
-      const { rows: before } = await inspectKeys(query, ids)
-      assert.equal(before.length, fixtureSize)
-      assert.equal(before[firstDueIndex]?.expiry_reminder_sent_at, null)
-      assert.ok(before[firstSentIndex]?.expiry_reminder_sent_at)
-      assert.equal(await claimApiKeyExpiryReminder(eligible, { query }), true)
-      assert.equal(await claimApiKeyExpiryReminder(sent, { query }), false)
-      const { rows: after } = await inspectKeys(query, ids)
-      const claimed = after[firstDueIndex]
-      assert.ok(claimed?.expiry_reminder_sent_at)
-      assert.equal(claimed.claimed_in_transaction, true)
-      assert.deepEqual(
-        after,
-        before.with(firstDueIndex, {
-          ...before[firstDueIndex]!,
-          expiry_reminder_sent_at: claimed.expiry_reminder_sent_at,
-          claimed_in_transaction: true,
-        }),
-      )
-      await query.rollback()
-    },
+    () =>
+      withFixtureSavepoint(query, async () => {
+        const { rows: before } = await inspectKeys(query, ids)
+        assert.equal(before.length, fixtureSize)
+        assert.equal(before[firstDueIndex]?.expiry_reminder_sent_at, null)
+        assert.ok(before[firstSentIndex]?.expiry_reminder_sent_at)
+        assert.equal(await claimApiKeyExpiryReminder(eligible, { query }), true)
+        assert.equal(await claimApiKeyExpiryReminder(sent, { query }), false)
+        const { rows: after } = await inspectKeys(query, ids)
+        const claimed = after[firstDueIndex]
+        assert.ok(claimed?.expiry_reminder_sent_at)
+        assert.equal(claimed.claimed_in_transaction, true)
+        assert.deepEqual(
+          after,
+          before.with(firstDueIndex, {
+            ...before[firstDueIndex]!,
+            expiry_reminder_sent_at: claimed.expiry_reminder_sent_at,
+            claimed_in_transaction: true,
+          }),
+        )
+      }),
     undefined,
     claimQuery,
     {
@@ -154,18 +156,20 @@ async function capturePoints(fixture: Awaited<ReturnType<typeof seedApiKeyExpiry
         'inspectExplainApiKeyExpiry',
       ],
       useWallClock: true,
+      transaction: query,
     },
   )
 }
 
 export async function runApiKeyExpiryCapacityScenarios() {
   assert.equal(getApiKeyExpiryLimits().batchSize, batchSize)
-  const fixture = await seedApiKeyExpiryCapacity(seedUser.id, batchSize)
   try {
-    await write('/* analyzeExplainApiKeyExpiry */ ANALYZE api_keys')
-    await capturePages(fixture)
-    await capturePoints(fixture)
+    await using query = await beginTransaction()
+    const fixture = await seedApiKeyExpiryCapacity(query, seedUser.id, batchSize)
+    await query('/* analyzeExplainApiKeyExpiry */ ANALYZE api_keys')
+    await capturePages(query, fixture)
+    await capturePoints(query, fixture)
   } finally {
-    await fixture.cleanup()
+    await write('/* restoreApiKeyExpiryCapacityStats */ ANALYZE api_keys')
   }
 }

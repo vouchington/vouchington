@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import {
   pagePostHackerNewsFlagRepair,
   pagePostHackerNewsFlags,
@@ -15,26 +15,21 @@ const PAGE_SIZE = 100
 const BACKGROUND = 2_000
 
 export async function runHackerNewsPostFlagPages(): Promise<void> {
-  const fixture = await seedPostFlagPages(PAGE_SIZE)
   try {
-    await write(`/* analyzeHackerNewsPostFlagPages */
+    await using transaction = await beginTransaction()
+    const fixture = await seedPostFlagPages(transaction, PAGE_SIZE)
+    await transaction(`/* analyzeHackerNewsPostFlagPages */
       ANALYZE posts, relation__post__related__url`)
-    await captureUrlPage('posts', PAGE_SIZE, fixture)
-    await captureUrlPage('related', PAGE_SIZE, fixture)
-    await captureRepairPage(PAGE_SIZE, fixture.posts)
+    await captureUrlPage(transaction, 'posts', PAGE_SIZE, fixture)
+    await captureUrlPage(transaction, 'related', PAGE_SIZE, fixture)
+    await captureRepairPage(transaction, PAGE_SIZE, fixture.posts)
   } finally {
-    await using cleanup = await beginTransaction()
-    await cleanup(sql`/* cleanupHackerNewsFlagPosts */
-      DELETE FROM posts WHERE id = ANY(${fixture.posts}::uuid[])`)
-    await cleanup(sql`/* cleanupHackerNewsFlagUrls */
-      DELETE FROM urls WHERE hostname_id = ${fixture.hostnameId}`)
-    await cleanup(sql`/* cleanupHackerNewsFlagHostname */
-      DELETE FROM url_hostnames WHERE id = ${fixture.hostnameId}`)
-    await cleanup.commit()
+    await write('/* restoreHackerNewsFlagPageStats */ ANALYZE posts, relation__post__related__url')
   }
 }
 
 async function captureUrlPage(
+  transaction: TransactionQuery,
   phase: 'posts' | 'related',
   size: number,
   fixture: Awaited<ReturnType<typeof seedPostFlagPages>>,
@@ -56,18 +51,22 @@ async function captureUrlPage(
     async () => {
       const expected = fixture.posts.slice(1, size * 2 + 4).filter((_, n) => n % 2 === 1)
       assert.equal(expected.length, size + 1)
-      const first = await pagePostHackerNewsFlags(kind, fixture.urlId, after, upper, size)
+      const first = await pagePostHackerNewsFlags(kind, fixture.urlId, after, upper, size, {
+        query: transaction,
+      })
       assert.deepEqual(first, expected.slice(0, size))
-      const last = await pagePostHackerNewsFlags(kind, fixture.urlId, first.at(-1)!, upper, size)
+      const last = await pagePostHackerNewsFlags(kind, fixture.urlId, first.at(-1)!, upper, size, {
+        query: transaction,
+      })
       assert.deepEqual(last, expected.slice(size))
     },
     undefined,
     name,
-    { exactCapturedNames: [name, name] },
+    { exactCapturedNames: [name, name], transaction },
   )
 }
 
-async function captureRepairPage(size: number, posts: string[]) {
+async function captureRepairPage(transaction: TransactionQuery, size: number, posts: string[]) {
   const scenario = 'hacker-news-post-flag-repair-at-cap'
   const name = 'pageHackerNewsPostFlagRepair'
   const upper = posts[size + 1]!
@@ -80,19 +79,22 @@ async function captureRepairPage(size: number, posts: string[]) {
   await runAndCapture(
     scenario,
     async () => {
-      const first = await pagePostHackerNewsFlagRepair(posts[0]!, upper, size)
+      const first = await pagePostHackerNewsFlagRepair(posts[0]!, upper, size, {
+        query: transaction,
+      })
       assert.deepEqual(first, posts.slice(1, size + 1))
-      const last = await pagePostHackerNewsFlagRepair(first.at(-1)!, upper, size)
+      const last = await pagePostHackerNewsFlagRepair(first.at(-1)!, upper, size, {
+        query: transaction,
+      })
       assert.deepEqual(last, [upper])
     },
     undefined,
     name,
-    { exactCapturedNames: [name, name] },
+    { exactCapturedNames: [name, name], transaction },
   )
 }
 
-async function seedPostFlagPages(size: number) {
-  await using query = await beginTransaction()
+async function seedPostFlagPages(query: TransactionQuery, size: number) {
   const hostname = `hn-flag-${randomUUID()}.example.com`
   const { rows: hostnames } = await query<{ id: string }>(sql`
     /* seedHackerNewsFlagHostname */ INSERT INTO url_hostnames (hostname)
@@ -131,6 +133,5 @@ async function seedPostFlagPages(size: number) {
       CASE WHEN n % 4 = 0 THEN 0 ELSE 1 END,
       CASE WHEN n % 4 = 2 THEN CURRENT_TIMESTAMP END
     FROM unnest(${postIds}::uuid[]) WITH ORDINALITY AS fixture(id, n)`)
-  await query.commit()
-  return { hostnameId, urlId, posts: postIds }
+  return { urlId, posts: postIds }
 }

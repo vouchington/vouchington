@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import {
   pageRssHackerNewsFlagRepair,
   pageRssHackerNewsFlags,
@@ -23,44 +23,47 @@ export async function runRssHackerNewsFlagPagesCapacity(): Promise<void> {
   )
   const after = seedUuidAtTimestamp(now, 4_679_999)
   const expected = ids.filter((_, index) => index % matchingInterval === 0)
-  await write(sql`/* seedExplainRssHackerNewsFlagItems */
-    WITH fixture AS (
-      SELECT id, ordinal FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS entry(id, ordinal)
-    ), guids AS (
-      INSERT INTO rss_feed_item_guids (id, url_hostname_id, guid)
-      SELECT id, ${seedUuid(0, '02')}, ${cohort} || ':' || ordinal FROM fixture
-      RETURNING id
-    )
-    INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256)
-    SELECT fixture.id,
-      CASE WHEN (fixture.ordinal - 1) % ${matchingInterval} = 0 THEN ${urlId}::uuid ELSE ${otherUrlId}::uuid END,
-      jsonb_build_object('title', ${cohort}::text), decode(repeat('00', 32), 'hex')
-    FROM fixture JOIN guids USING (id)`)
   try {
-    await write('/* analyzeExplainRssHackerNewsFlagItems */ ANALYZE rss_feed_items')
+    await using transaction = await beginTransaction()
+    await transaction(sql`/* seedExplainRssHackerNewsFlagItems */
+      WITH fixture AS (
+        SELECT id, ordinal FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS entry(id, ordinal)
+      ), guids AS (
+        INSERT INTO rss_feed_item_guids (id, url_hostname_id, guid)
+        SELECT id, ${seedUuid(0, '02')}, ${cohort} || ':' || ordinal FROM fixture
+        RETURNING id
+      )
+      INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256)
+      SELECT fixture.id,
+        CASE WHEN (fixture.ordinal - 1) % ${matchingInterval} = 0 THEN ${urlId}::uuid ELSE ${otherUrlId}::uuid END,
+        jsonb_build_object('title', ${cohort}::text), decode(repeat('00', 32), 'hex')
+      FROM fixture JOIN guids USING (id)`)
+    await transaction('/* analyzeExplainRssHackerNewsFlagItems */ ANALYZE rss_feed_items')
     await captureFlagPage(
+      transaction,
       'rss-hacker-news-url-flag-page-at-cap',
       'pageHackerNewsUrlRssItems',
-      cursor => pageRssHackerNewsFlags(urlId, cursor, ids.at(-1)!, limit),
+      cursor => pageRssHackerNewsFlags(urlId, cursor, ids.at(-1)!, limit, { query: transaction }),
       after,
       expected,
       limit,
     )
     await captureFlagPage(
+      transaction,
       'rss-hacker-news-repair-flag-page-at-cap',
       'pageHackerNewsRssFlagRepair',
-      cursor => pageRssHackerNewsFlagRepair(cursor, ids[limit]!, limit),
+      cursor => pageRssHackerNewsFlagRepair(cursor, ids[limit]!, limit, { query: transaction }),
       after,
       ids.slice(0, limit + 1),
       limit,
     )
   } finally {
-    await write(sql`/* cleanupExplainRssHackerNewsFlagItems */
-      DELETE FROM rss_feed_item_guids WHERE id = ANY(${ids}::uuid[])`)
+    await write('/* restoreExplainRssHackerNewsFlagStats */ ANALYZE rss_feed_items')
   }
 }
 
 async function captureFlagPage(
+  transaction: TransactionQuery,
   scenario: 'rss-hacker-news-url-flag-page-at-cap' | 'rss-hacker-news-repair-flag-page-at-cap',
   queryName: string,
   readPage: (after: string) => Promise<string[]>,
@@ -85,5 +88,6 @@ async function captureFlagPage(
     },
     undefined,
     queryName,
+    { transaction },
   )
 }

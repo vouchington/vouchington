@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { contentHash, seedUuidAtTimestamp } from './common.mts'
 import { resolveSeedAnchor, SEED_ANCHOR_DATE_ENV } from './seed-anchor.mts'
 
@@ -51,21 +51,21 @@ export function moderationDigestPlanFixture() {
     targetApplications: applications.slice(-ROWS_PER_COMMUNITY),
     targetReports: reports.slice(0, ROWS_PER_COMMUNITY),
     moderatorMemberships: memberships.filter((_, index) => index % ROWS_PER_COMMUNITY === 0),
-    async seed() {
-      await write(
+    async seed(transaction: TransactionQuery) {
+      await transaction(
         `/* seedModerationDigestUsers */
         INSERT INTO users(id, username)
         SELECT id, $2 || '-' || n FROM unnest($1::uuid[]) WITH ORDINALITY users(id,n)`,
         [users, tag],
       )
-      await write(
+      await transaction(
         `/* seedModerationDigestCommunities */
         INSERT INTO communities(id,name,slug,created_by_id,created_via)
         SELECT id, $2 || '-' || n, $2 || '-' || n, $3, 'system'
         FROM unnest($1::uuid[]) WITH ORDINALITY communities(id,n)`,
         [communities, tag, moderator],
       )
-      await write(
+      await transaction(
         `/* seedModerationDigestMemberships */
         INSERT INTO community_members(id,community_id,user_id,role,removed_at)
         SELECT id, ($2::uuid[])[(n-1)/$4::int+1], ($3::uuid[])[(n-1)%$4::int+1],
@@ -81,7 +81,7 @@ export function moderationDigestPlanFixture() {
           stamp,
         ],
       )
-      await write(
+      await transaction(
         `/* seedModerationDigestRoots */
         INSERT INTO posts(id,community_id,created_by_id,post_type,created_via,title,markdown,deleted_at,
           gemini_embedding_2_content_sha256,llm_moderation_content_sha256)
@@ -90,7 +90,7 @@ export function moderationDigestPlanFixture() {
         FROM unnest($1::uuid[]) WITH ORDINALITY roots(id,n)`,
         [roots, communities, moderator, ROWS_PER_COMMUNITY, hash, targetRoots[0], stamp],
       )
-      await write(
+      await transaction(
         `/* seedModerationDigestReplies */
         INSERT INTO posts(id,community_id,created_by_id,post_type,created_via,markdown,parent_post_id,root_post_id,
           deleted_at,gemini_embedding_2_content_sha256,llm_moderation_content_sha256)
@@ -99,13 +99,13 @@ export function moderationDigestPlanFixture() {
         FROM unnest($1::uuid[]) WITH ORDINALITY replies(id,n)`,
         [replies, communityId, moderator, parentId, hash, stamp],
       )
-      await write(
+      await transaction(
         `/* seedModerationDigestSources */
         INSERT INTO community_post_reviews(community_id,post_id,submitted_by_id,escalated_at)
         SELECT community_id,id,$2,CASE WHEN id=$3 THEN $4::timestamptz END FROM posts WHERE id=ANY($1::uuid[])`,
         [roots, moderator, targetRoots[1], stamp],
       )
-      await write(
+      await transaction(
         `/* seedModerationDigestApplications */
         INSERT INTO community_applications(id,community_id,user_id,created_via,reviewed_at,rejected_at)
         SELECT id,($2::uuid[])[(n-1)/$4::int+1],($3::uuid[])[(n-1)%$4::int+1],'system',
@@ -121,7 +121,7 @@ export function moderationDigestPlanFixture() {
         ],
       )
       const otherRoots = roots.filter((_, index) => index % ROWS_PER_COMMUNITY === 0).slice(0, -1)
-      await write(
+      await transaction(
         `/* seedModerationDigestReports */
         WITH cases AS (
           INSERT INTO moderation_cases(post_id)
@@ -135,18 +135,6 @@ export function moderationDigestPlanFixture() {
           ON cases.post_id=CASE WHEN input.n<=$5::int THEN $4::uuid ELSE ($2::uuid[])[input.n-$5::int+1] END`,
         [reports, [parentId, ...otherRoots], users, parentId, ROWS_PER_COMMUNITY, stamp],
       )
-    },
-    async cleanup() {
-      await write('/* cleanupModerationDigestPosts */ DELETE FROM posts WHERE id=ANY($1::uuid[])', [
-        [...roots, ...replies],
-      ])
-      await write(
-        '/* cleanupModerationDigestCommunities */ DELETE FROM communities WHERE id=ANY($1::uuid[])',
-        [communities],
-      )
-      await write('/* cleanupModerationDigestUsers */ DELETE FROM users WHERE id=ANY($1::uuid[])', [
-        users,
-      ])
     },
   }
 }

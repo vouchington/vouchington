@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { getPendingCopyrightAgentDispatches } from '@services/copyright-notices/reconcile-agent-dispatches'
 import {
@@ -55,78 +55,74 @@ function screeningPlanCaps(first: boolean): PlanExpectation[] {
 export async function runCopyrightEmailFormDispatchCapacityScenarios() {
   // These IDs precede the shared EXPLAIN fixtures without adding a test-only IDs predicate.
   const timestamp = Date.UTC(1970, 0, 2) + randomInt(86_400_000)
-  const email = await seedCopyrightEmailDispatch(timestamp, 2 * pageSize + 1)
   try {
-    const form = await seedCopyrightFormDispatch(timestamp, 2 * pageSize + 1)
-    try {
-      await analyzeCopyrightEmailFormDispatch()
-      await runCopyrightEmailDispatchPages(email, pageSize)
-      const seededRows = { ...email.seededRows, ...form.seededRows }
-      const screeningCap = getCopyrightNoticesWorkLimit('agent_form_screening_inspected_row_cap')
-      assert.equal(screeningCap, 1_000)
-      const lastLiveScreeningId = form.intakeSubmissionIds[screeningCap - 1]!
-      const kind = 'form-screening'
-      const { batchSize } = getCopyrightAgentDispatchLimits(kind)
-      assert.equal(batchSize, pageSize)
-      const cursor: { after?: string } = {}
-      const pending = form.pendingByStage[kind]
-      const pages = [
-        { suffix: 'first', expected: [] },
-        { suffix: 'after-live-leases', expected: pending.slice(0, pageSize) },
-        { suffix: 'continuation', expected: pending.slice(pageSize, 2 * pageSize) },
-      ]
-      for (const { suffix, expected } of pages) {
-        const scenario = `copyright-agent-dispatch-${kind}-${suffix}`
-        registerScenarioContract(scenario, {
-          seededRows,
-          expectations: [
-            { kind: 'queryBinds', token: 'LIMIT' },
-            ...screeningPlanCaps(suffix === 'first'),
-          ],
-        })
-        await runAndCapture(
-          scenario,
-          async () => {
-            const page = await getPendingCopyrightAgentDispatches({
-              kind,
-              limit: batchSize,
-              after: cursor.after,
-            })
-            assert.deepEqual(
-              page.results,
-              expected.map(submissionId => ({ kind, submissionId })),
-            )
-            assert.deepEqual(page.page_info, {
-              has_next_page: true,
-              start_cursor: expected.length > 0 ? encodeCursor({ id: expected[0]! }) : null,
-              end_cursor: encodeCursor({ id: expected.at(-1) ?? lastLiveScreeningId }),
-            })
-            cursor.after = page.page_info.end_cursor!
-          },
-          `${kind}-${suffix}`,
-          operation,
-          // Screening work leases are seeded relative to the database's wall clock.
-          { exactCapturedNames: [operation], useWallClock: true },
-        )
-      }
-      await runCopyrightFormEffectPages(form, seededRows)
-      const dense = await seedCopyrightFormDispatch(timestamp + 2, 1_201, { effectsOnly: true })
-      try {
-        await analyzeCopyrightEmailFormDispatch()
-        await runCopyrightDenseFormEffectPage(dense, form.intakeSubmissionIds.at(-1)!)
-      } finally {
-        await dense.cleanup()
-      }
-    } finally {
-      await form.cleanup()
+    await using transaction = await beginTransaction()
+    const email = await seedCopyrightEmailDispatch(transaction, timestamp, 2 * pageSize + 1)
+    const form = await seedCopyrightFormDispatch(transaction, timestamp, 2 * pageSize + 1)
+    await analyzeCopyrightEmailFormDispatch(transaction)
+    await runCopyrightEmailDispatchPages(transaction, email, pageSize)
+    const seededRows = { ...email.seededRows, ...form.seededRows }
+    const screeningCap = getCopyrightNoticesWorkLimit('agent_form_screening_inspected_row_cap')
+    assert.equal(screeningCap, 1_000)
+    const lastLiveScreeningId = form.intakeSubmissionIds[screeningCap - 1]!
+    const kind = 'form-screening'
+    const { batchSize } = getCopyrightAgentDispatchLimits(kind)
+    assert.equal(batchSize, pageSize)
+    const cursor: { after?: string } = {}
+    const pending = form.pendingByStage[kind]
+    const pages = [
+      { suffix: 'first', expected: [] },
+      { suffix: 'after-live-leases', expected: pending.slice(0, pageSize) },
+      { suffix: 'continuation', expected: pending.slice(pageSize, 2 * pageSize) },
+    ]
+    for (const { suffix, expected } of pages) {
+      const scenario = `copyright-agent-dispatch-${kind}-${suffix}`
+      registerScenarioContract(scenario, {
+        seededRows,
+        expectations: [
+          { kind: 'queryBinds', token: 'LIMIT' },
+          ...screeningPlanCaps(suffix === 'first'),
+        ],
+      })
+      await runAndCapture(
+        scenario,
+        async () => {
+          const page = await getPendingCopyrightAgentDispatches({
+            kind,
+            query: transaction,
+            limit: batchSize,
+            after: cursor.after,
+          })
+          assert.deepEqual(
+            page.results,
+            expected.map(submissionId => ({ kind, submissionId })),
+          )
+          assert.deepEqual(page.page_info, {
+            has_next_page: true,
+            start_cursor: expected.length > 0 ? encodeCursor({ id: expected[0]! }) : null,
+            end_cursor: encodeCursor({ id: expected.at(-1) ?? lastLiveScreeningId }),
+          })
+          cursor.after = page.page_info.end_cursor!
+        },
+        `${kind}-${suffix}`,
+        operation,
+        // Screening work leases are seeded relative to the database's wall clock.
+        { exactCapturedNames: [operation], useWallClock: true, transaction },
+      )
     }
+    await runCopyrightFormEffectPages(transaction, form, seededRows)
+    const dense = await seedCopyrightFormDispatch(transaction, timestamp + 2, 1_201, {
+      effectsOnly: true,
+    })
+    await analyzeCopyrightEmailFormDispatch(transaction)
+    await runCopyrightDenseFormEffectPage(transaction, dense, form.intakeSubmissionIds.at(-1)!)
   } finally {
-    await email.cleanup()
+    await analyzeCopyrightEmailFormDispatch(write)
   }
 }
 
-async function analyzeCopyrightEmailFormDispatch() {
-  await write(`/* analyzeCopyrightEmailFormDispatch */
+async function analyzeCopyrightEmailFormDispatch(query: QueryExecutor) {
+  await query(`/* analyzeCopyrightEmailFormDispatch */
     ANALYZE copyright_notice_email_intake_receipts, copyright_notice_email_intakes,
       copyright_notice_email_intake_parses, copyright_notices, copyright_notice_submissions,
       copyright_notice_form_intakes, copyright_notice_form_screening_attempts,

@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { contentHash, seedUuidAtTimestamp } from './common.mts'
 
 const DAY_MS = 86_400_000
@@ -8,10 +8,6 @@ const NOTICE_TIME = CUTOFF_MS - 70 * DAY_MS
 const FIXTURE_BASE = 6_374_000
 const CAPABILITIES_PER_NOTICE = 8
 const BACKGROUND_PER_SIDE = 2_000
-const ANALYZE_FIXTURE = `/* analyzeCopyrightGuestRetentionFixtures */
-  ANALYZE copyright_notices, copyright_notice_guest_capability_identities,
-    copyright_notice_guest_capabilities, copyright_notice_submissions,
-    copyright_notice_thread_retention_activities`
 
 function capability(
   index: number,
@@ -34,7 +30,10 @@ function capability(
 }
 
 /** Populate one raw retention page and the next eligible row among older and newer capabilities. */
-export async function seedCopyrightGuestRetentionFixtures(batchSize: number) {
+export async function seedCopyrightGuestRetentionFixtures(
+  transaction: TransactionQuery,
+  batchSize: number,
+) {
   const issuedAt = CUTOFF_MS - 10 * DAY_MS
   const unexpiredIndex = Math.floor(batchSize / 2)
   const firstPage = Array.from({ length: batchSize }, (_, index) =>
@@ -82,7 +81,6 @@ export async function seedCopyrightGuestRetentionFixtures(batchSize: number) {
   const expired = firstPage.filter(
     row => row !== protectedCapability && row !== unexpiredCapability,
   )
-  await using transaction = await beginTransaction()
   await transaction(
     `/* seedCopyrightGuestRetentionNotices */
     INSERT INTO copyright_notices
@@ -129,8 +127,7 @@ export async function seedCopyrightGuestRetentionFixtures(batchSize: number) {
       submissions.map(row => row.capabilityId),
     ],
   )
-  await transaction(ANALYZE_FIXTURE)
-  await transaction.commit()
+  await analyzeCopyrightGuestRetentionFixtures(transaction)
 
   const updatedAt = inserted[0]!.updated_at
   const activitiesByNotice = new Map<string, Date>()
@@ -155,42 +152,12 @@ export async function seedCopyrightGuestRetentionFixtures(batchSize: number) {
       lastActivityAt,
     })),
     seededRows: { capabilities: allIds.length, submissions: submissions.length },
-    cleanup: () => cleanupCopyrightGuestRetentionFixtures(noticeIds),
   }
 }
 
-/** Purge only the fixture cases, honoring the existing per-case delete permits. */
-async function cleanupCopyrightGuestRetentionFixtures(noticeIds: readonly string[]): Promise<void> {
-  await using transaction = await beginTransaction()
-  await transaction(
-    `/* cleanupCopyrightGuestRetentionFixtures:ownedIds */
-    SELECT set_config('app.explain_copyright_guest_retention_notice_ids', $1::uuid[]::text, true)`,
-    [noticeIds],
-  )
-  await transaction(`/* cleanupCopyrightGuestRetentionFixtures:cases */
-    DO $cleanup$
-    DECLARE notice_id uuid;
-    BEGIN
-      FOREACH notice_id IN ARRAY
-        current_setting('app.explain_copyright_guest_retention_notice_ids')::uuid[] LOOP
-        PERFORM set_config('app.copyright_case_purge_notice_id', notice_id::text, true);
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true);
-        DELETE FROM copyright_notice_submissions WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_guest_capabilities', true);
-        DELETE FROM copyright_notice_guest_capabilities WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notice_guest_capability_identities', true);
-        DELETE FROM copyright_notice_guest_capability_identities WHERE copyright_notice_id = notice_id;
-        DELETE FROM copyright_notice_thread_retention_activities WHERE copyright_notice_id = notice_id;
-        PERFORM set_config('app.copyright_case_purge_table', 'copyright_notices', true);
-        DELETE FROM copyright_notices WHERE id = notice_id;
-      END LOOP;
-    END;
-    $cleanup$`)
-  await transaction(
-    `/* cleanupCopyrightGuestRetentionFixtures:noticeIdentities */
-    DELETE FROM retained_copyright_notice_identities WHERE id = ANY($1::uuid[])`,
-    [noticeIds],
-  )
-  await transaction(ANALYZE_FIXTURE)
-  await transaction.commit()
+export async function analyzeCopyrightGuestRetentionFixtures(query: QueryExecutor): Promise<void> {
+  await query(`/* analyzeCopyrightGuestRetentionFixtures */
+  ANALYZE copyright_notices, copyright_notice_guest_capability_identities,
+    copyright_notice_guest_capabilities, copyright_notice_submissions,
+    copyright_notice_thread_retention_activities`)
 }

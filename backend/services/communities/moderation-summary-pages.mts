@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql'
 import type { CommunityModerationSummaryEmailProps } from '@email-templates/core'
 import {
   MODERATION_SUMMARY_ZERO_ID,
@@ -18,6 +19,7 @@ export type ModerationSummaryStageArgs = {
   collection: ModerationSummaryCollection
   communities: readonly ModerationSummaryCard[]
   limits?: ModerationSummaryPageSizeOverride
+  queryOptions?: QueryOptions
 }
 /** The state a stage hands to the job it enqueues next. */
 export type ModerationSummaryStageResult = {

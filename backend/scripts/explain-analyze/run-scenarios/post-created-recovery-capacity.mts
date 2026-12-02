@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { getPostRelatedUrlIds } from '@services/posts/create/source-url-relation'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -11,9 +11,12 @@ import { contentHash } from '../seed-data/common.mts'
 const ACTIVE_LINKS = 1_000
 
 export async function runPostCreatedRecoveryCapacity(): Promise<void> {
-  const fixture = await seedRecoveryLinks()
   try {
-    await write('/* analyzePostCreatedRecoveryCapacity */ ANALYZE relation__post__related__url')
+    await using transaction = await beginTransaction()
+    const fixture = await seedRecoveryLinks(transaction)
+    await transaction(
+      '/* analyzePostCreatedRecoveryCapacity */ ANALYZE relation__post__related__url',
+    )
     const scenario = 'post-created-recovery-related-urls-at-cap'
     const queryName = 'getPostRelatedUrlIds'
     registerScenarioContract(scenario, {
@@ -29,30 +32,24 @@ export async function runPostCreatedRecoveryCapacity(): Promise<void> {
       scenario,
       async () => {
         assert.equal(fixture.activeUrls.length, ACTIVE_LINKS)
-        const urlIds = await getPostRelatedUrlIds(fixture.postId, { readOnly: false })
+        const urlIds = await getPostRelatedUrlIds(fixture.postId, {
+          readOnly: false,
+          query: transaction,
+        })
         assert.deepEqual(urlIds.toSorted(), fixture.activeUrls)
       },
       undefined,
       queryName,
-      { exactCapturedNames: [queryName] },
+      { exactCapturedNames: [queryName], transaction },
     )
   } finally {
-    await using cleanup = await beginTransaction()
-    await cleanup(sql`/* cleanupPostCreatedRecoveryStories */
-      DELETE FROM posts WHERE id = ANY(${fixture.postIds}::uuid[])`)
-    await cleanup(sql`/* cleanupPostCreatedRecoveryUrls */
-      DELETE FROM urls WHERE hostname_id = ${fixture.hostnameId}`)
-    await cleanup(sql`/* cleanupPostCreatedRecoveryHostname */
-      DELETE FROM url_hostnames WHERE id = ${fixture.hostnameId}`)
-    await cleanup.commit()
     await write(
-      '/* analyzePostCreatedRecoveryCapacityCleanup */ ANALYZE relation__post__related__url',
+      '/* restorePostCreatedRecoveryCapacityStats */ ANALYZE relation__post__related__url',
     )
   }
 }
 
-async function seedRecoveryLinks() {
-  await using query = await beginTransaction()
+async function seedRecoveryLinks(query: TransactionQuery) {
   const hostname = `story-recovery-${randomUUID()}.example.com`
   const { rows: hostnames } = await query<{ id: string }>(sql`
     /* seedPostCreatedRecoveryHostname */
@@ -86,6 +83,5 @@ async function seedRecoveryLinks() {
       CASE WHEN n > ${ACTIVE_LINKS} AND n <= ${ACTIVE_LINKS * 2} AND n % 2 = 0 THEN 0 ELSE 1 END,
       CASE WHEN n > ${ACTIVE_LINKS} AND n <= ${ACTIVE_LINKS * 2} AND n % 2 = 1 THEN CURRENT_TIMESTAMP END
     FROM unnest(${urlIds}::uuid[]) WITH ORDINALITY AS fixture(url_id, n)`)
-  await query.commit()
-  return { postId, postIds, hostnameId, activeUrls: urlIds.slice(0, ACTIVE_LINKS).toSorted() }
+  return { postId, activeUrls: urlIds.slice(0, ACTIVE_LINKS).toSorted() }
 }

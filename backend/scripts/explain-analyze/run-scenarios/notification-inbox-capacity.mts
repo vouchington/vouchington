@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { background } from '@queues/background/queues'
 import { listNotifications } from '@services/notifications/list'
 import { markAllNotificationsRead } from '@services/notifications/mutations'
@@ -11,7 +11,10 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { withNotificationInbox } from '../seed-data/notification-inbox.mts'
+import {
+  seedNotificationInbox,
+  withCommittedNotificationInbox,
+} from '../seed-data/notification-inbox.mts'
 
 export async function runNotificationInboxCapacityScenario(): Promise<void> {
   const scenario = 'notifications-inbox-at-cap'
@@ -22,23 +25,24 @@ export async function runNotificationInboxCapacityScenario(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'notifications', max: limit + 1 },
     ],
   })
-  await withNotificationInbox(
-    { unread: 2_000, backgroundRecipients: 0 },
-    async ({ recipientId, notifications }) => {
-      await runAndCapture(
-        scenario,
-        async () => {
-          const page = await listNotifications(recipientId, { limit })
-          assert.deepEqual(
-            page.results.map(row => row.id),
-            notifications.slice(0, limit).map(row => row.id),
-          )
-          assert.equal(page.page_info.has_next_page, true)
-        },
-        undefined,
-        'listNotifications',
+  await using transaction = await beginTransaction()
+  const { recipientId, notifications } = await seedNotificationInbox(transaction, {
+    unread: 2_000,
+    backgroundRecipients: 0,
+  })
+  await runAndCapture(
+    scenario,
+    async () => {
+      const page = await listNotifications(recipientId, { limit, query: transaction })
+      assert.deepEqual(
+        page.results.map(row => row.id),
+        notifications.slice(0, limit).map(row => row.id),
       )
+      assert.equal(page.page_info.has_next_page, true)
     },
+    undefined,
+    'listNotifications',
+    { transaction },
   )
 }
 
@@ -47,7 +51,7 @@ export async function runMarkNotificationInboxCapacityScenario(): Promise<void> 
   const pageSize = notificationsWorkMaxValues.mark_all_read_page_size
   await notificationsWorkConfig.waitForInitialization()
   // Give the target a newer already-read tail and keep other recipients in the same partition.
-  await withNotificationInbox(
+  await withCommittedNotificationInbox(
     { unread: pageSize + 1, read: pageSize, backgroundRecipients: 40 },
     async ({ recipientId: userId, notifications: rows, latePostId }) => {
       let continuationJobId: string | undefined

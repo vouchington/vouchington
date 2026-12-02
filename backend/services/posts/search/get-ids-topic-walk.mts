@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import type { BasicUser } from '@services/users/types'
 import { buildPostSearchQuery } from './query-builder.mts'
 import { getTopicWalkRowCap, usesCappedTopicWalk } from './query-builder/topic-walk.mts'
@@ -11,11 +12,13 @@ export async function readInspectedTail(
   options: PostSearchOptions,
   sort: PostSearchSort,
   hasSemanticSearch: boolean,
+  database: Pick<QueryOptions, 'query'>,
 ): Promise<PostSearchRow | undefined> {
   if (!usesCappedTopicWalk(options, sort)) return undefined
   const { rows } = await executePostSearchQuery<PostSearchRow & { walk_rows: string | number }>(
     buildPostSearchQuery(currentUser, { ...options, inspectedTail: true }),
     hasSemanticSearch,
+    database,
   )
   const [tail] = rows
   return tail && Number(tail.walk_rows) >= getTopicWalkRowCap() ? tail : undefined

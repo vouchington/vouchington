@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import {
   EXPOSURE_BREAK_THRESHOLD,
   EXPOSURE_COOLDOWN_MINUTES,
@@ -17,8 +17,8 @@ const QUERY = 'getExposureState'
 const RECENT_REVEALS = EXPOSURE_COUNT_DISPLAY_CAP_MAX + 65
 const EXPIRED_REVEALS = 150
 
-async function seedExposureReveals(moderatorIds: string[]) {
-  const { rows } = await write<{ threshold_at: Date }>(
+async function seedExposureReveals(transaction: TransactionQuery, moderatorIds: string[]) {
+  const { rows } = await transaction<{ threshold_at: Date }>(
     `/* seedModerationExposureCapacity */
     WITH moderators AS (
       INSERT INTO users (id, username)
@@ -60,52 +60,40 @@ export async function runModerationExposureCapacity(): Promise<void> {
   const moderatorIds = [randomUUID(), randomUUID(), randomUUID()]
   const [targetId, , expiredOnlyId] = moderatorIds
   assert.ok(targetId && expiredOnlyId)
-  try {
-    const thresholdAt = await seedExposureReveals(moderatorIds)
-    assert.ok(thresholdAt)
-    const cooldownEndsAt = new Date(
-      thresholdAt.getTime() + EXPOSURE_COOLDOWN_MINUTES * 60_000,
-    ).toISOString()
-    registerScenarioContract(SCENARIO, {
-      expectations: [
-        // The hard ceiling applies after sorting recent rows and deduplicated entities.
-        // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192362525
-        { kind: 'maxProcessedRows', relation: 'moderation_media_reveals', max: RECENT_REVEALS },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: 2_095 },
-      ],
-    })
-    await runAndCapture(
-      SCENARIO,
-      async () => {
-        assert.deepEqual(await getExposureState(targetId), {
-          count: getExposureCountDisplayCap(),
-          count_capped: true,
-          threshold: EXPOSURE_BREAK_THRESHOLD,
-          in_cooldown: true,
-          cooldown_ends_at: cooldownEndsAt,
-        })
-        assert.deepEqual(await getExposureState(expiredOnlyId), {
-          count: 0,
-          count_capped: false,
-          threshold: EXPOSURE_BREAK_THRESHOLD,
-          in_cooldown: false,
-          cooldown_ends_at: null,
-        })
-      },
-      undefined,
-      QUERY,
-      { exactCapturedNames: [QUERY, QUERY] },
-    )
-  } finally {
-    await using query = await beginTransaction()
-    await query(
-      '/* cleanupModerationExposureCapacityReveals */ DELETE FROM moderation_media_reveals WHERE moderator_user_id = ANY($1::uuid[])',
-      [moderatorIds],
-    )
-    await query(
-      '/* cleanupModerationExposureCapacityModerators */ DELETE FROM users WHERE id = ANY($1::uuid[])',
-      [moderatorIds],
-    )
-    await query.commit()
-  }
+  await using transaction = await beginTransaction()
+  const thresholdAt = await seedExposureReveals(transaction, moderatorIds)
+  assert.ok(thresholdAt)
+  const cooldownEndsAt = new Date(
+    thresholdAt.getTime() + EXPOSURE_COOLDOWN_MINUTES * 60_000,
+  ).toISOString()
+  registerScenarioContract(SCENARIO, {
+    expectations: [
+      // The hard ceiling applies after sorting recent rows and deduplicated entities.
+      // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192362525
+      { kind: 'maxProcessedRows', relation: 'moderation_media_reveals', max: RECENT_REVEALS },
+      { kind: 'maxInputRows', nodeType: 'Sort', max: 2_095 },
+    ],
+  })
+  await runAndCapture(
+    SCENARIO,
+    async () => {
+      assert.deepEqual(await getExposureState(targetId, { query: transaction }), {
+        count: getExposureCountDisplayCap(),
+        count_capped: true,
+        threshold: EXPOSURE_BREAK_THRESHOLD,
+        in_cooldown: true,
+        cooldown_ends_at: cooldownEndsAt,
+      })
+      assert.deepEqual(await getExposureState(expiredOnlyId, { query: transaction }), {
+        count: 0,
+        count_capped: false,
+        threshold: EXPOSURE_BREAK_THRESHOLD,
+        in_cooldown: false,
+        cooldown_ends_at: null,
+      })
+    },
+    undefined,
+    QUERY,
+    { exactCapturedNames: [QUERY, QUERY], transaction },
+  )
 }

@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import type { TopicAliasUnlinkPage } from '@queues/rss-feed-maintenance/types'
 import { getPostPublicationWorkLimit } from '@services/post-publication/work-limits'
 
@@ -19,6 +19,7 @@ export type StagedTopicAliasUnlinkChildPage = Exclude<
 /** Reads one bounded child page from the primary before its mutation transaction starts. */
 export async function stageTopicAliasUnlinkPage(
   page: TopicAliasUnlinkPage,
+  options: QueryOptions = {},
 ): Promise<StagedTopicAliasUnlinkPage> {
   const limit = getPostPublicationWorkLimit('topic_alias_unlink_page_size')
   switch (page.phase) {
@@ -29,6 +30,7 @@ export async function stageTopicAliasUnlinkPage(
          WHERE topic_alias_id = $1::uuid
          ORDER BY post_id DESC, id DESC LIMIT $2`,
         [page.topicAliasId, limit],
+        options,
       )
       return { phase: page.phase, rows }
     }
@@ -39,6 +41,7 @@ export async function stageTopicAliasUnlinkPage(
          WHERE object_id = $1::uuid
          ORDER BY subject_id LIMIT $2`,
         [page.topicAliasId, limit],
+        options,
       )
       return { phase: page.phase, rows }
     }
@@ -49,6 +52,7 @@ export async function stageTopicAliasUnlinkPage(
          WHERE object_id = $1::uuid
          ORDER BY subject_id LIMIT $2`,
         [page.topicAliasId, limit],
+        options,
       )
       return { phase: page.phase, rows }
     }
@@ -60,6 +64,7 @@ export async function stageTopicAliasUnlinkPage(
          WHERE topic_alias_id = ANY(ARRAY[$1::uuid])
          ORDER BY topic_alias_id, rss_feed_item_id DESC, category_identity_id DESC LIMIT $2`,
         [page.topicAliasId, limit],
+        options,
       )
       return { phase: page.phase, rows }
     }

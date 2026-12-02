@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 const PARTICIPANTS = 50
 
-export async function seedAccountMessagingFixture() {
-  await using query = await beginTransaction()
+export async function seedAccountMessagingFixture(query: TransactionQuery) {
   const tag = `explain-msg-${randomUUID().slice(0, 8)}`
   const { rows: users } = await query<{ id: string }>(sql`/* seedAccountMessagingUsers */
     INSERT INTO users (username) SELECT ${tag} || '-' || n FROM generate_series(1, 70) n
@@ -100,11 +99,7 @@ export async function seedAccountMessagingFixture() {
     CROSS JOIN unnest(${userIds.slice(0, PARTICIPANTS)}::uuid[]) WITH ORDINALITY AS users(user_id, slot)
     WHERE conversation_id = ${participantConversationId} OR slot <= 12
     RETURNING id, conversation_id, user_id`)
-  await query.commit()
   return {
-    userIds,
-    communityIds,
-    conversationIds: [...threadIds, ...directIds],
     subjectId,
     communityId,
     transcriptId,
@@ -118,23 +113,4 @@ export async function seedAccountMessagingFixture() {
       .filter(row => row.conversation_id === participantConversationId)
       .toSorted((left, right) => left.id.localeCompare(right.id)),
   }
-}
-
-export async function deleteAccountMessagingFixture(
-  fixture: Awaited<ReturnType<typeof seedAccountMessagingFixture>>,
-) {
-  await using query = await beginTransaction()
-  await query(sql`/* deleteAccountMessagingConversations */ DELETE FROM conversations
-    WHERE id = ANY(${fixture.conversationIds}::uuid[])`)
-  await query(sql`/* deleteAccountMessagingCommunities */ DELETE FROM communities
-    WHERE id = ANY(${fixture.communityIds}::uuid[])`)
-  await query(
-    sql`/* deleteAccountMessagingUsers */ DELETE FROM users WHERE id = ANY(${fixture.userIds}::uuid[])`,
-  )
-  await query(sql`/* deleteAccountMessagingUserIdentities */ DELETE FROM retained_user_identities
-    WHERE id = ANY(${fixture.userIds}::uuid[])`)
-  await query.commit()
-  await write(
-    '/* restoreAccountMessagingStats */ VACUUM (ANALYZE) conversations, conversation_messages, conversation_participants',
-  )
 }

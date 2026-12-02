@@ -1,13 +1,15 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 /** Upsert one notification per distinct recipient and return the ids used for push dispatch. */
 export async function createDirectMessageNotifications(
   userIds: string[],
   conversationId: string,
+  options: QueryOptions = {},
 ): Promise<Array<{ user_id: string; id: string }>> {
   if (userIds.length === 0) return []
-  const { rows } = await write(sql`/* createDirectMessageNotifications */
+  const { rows } = await write(
+    sql`/* createDirectMessageNotifications */
     INSERT INTO notifications (
       user_id,
       entity_type,
@@ -29,7 +31,9 @@ export async function createDirectMessageNotifications(
       read_at = NULL,
       pushed_at = NULL
     RETURNING user_id, id
-  `)
+  `,
+    options,
+  )
 
   return rows as Array<{ user_id: string; id: string }>
 }

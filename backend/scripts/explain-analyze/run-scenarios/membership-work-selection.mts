@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { getElapsedMembershipUserIdsBatch } from '@services/memberships/grants/expire-elapsed-batch'
 import { dispatchDuePauseCollectionWork } from '@services/memberships/pause-collection/dispatch'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -6,14 +6,15 @@ import { runAndCapture } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
 
 export async function runMembershipWorkSelectionScenarios(): Promise<void> {
-  await write(
-    `/* seedExplainMembershipExpiry */ UPDATE memberships
+  try {
+    await using transaction = await beginTransaction()
+    await transaction(
+      `/* seedExplainMembershipExpiry */ UPDATE memberships
      SET expires_at = NOW() - INTERVAL '1 day'
      WHERE id >= $1::uuid AND id < $2::uuid`,
-    [seedUuid(0, '31'), seedUuid(100, '31')],
-  )
-  try {
-    await write(`/* seedExplainMembershipExpiry:analyze */ ANALYZE memberships`)
+      [seedUuid(0, '31'), seedUuid(100, '31')],
+    )
+    await transaction(`/* seedExplainMembershipExpiry:analyze */ ANALYZE memberships`)
     registerScenarioContract('membership-grant-expiry-candidates', {
       expectations: [
         { kind: 'usesIndexes', indexes: ['idx_memberships__expires_at'] },
@@ -23,23 +24,21 @@ export async function runMembershipWorkSelectionScenarios(): Promise<void> {
     })
     await runAndCapture(
       'membership-grant-expiry-candidates',
-      () => getElapsedMembershipUserIdsBatch(10),
+      () => getElapsedMembershipUserIdsBatch(10, { query: transaction }),
       undefined,
       'expireElapsedMembershipsBatch: candidates',
+      { transaction },
     )
   } finally {
-    await write(
-      `/* seedExplainMembershipExpiry:reset */ UPDATE memberships SET expires_at = NULL
-       WHERE id >= $1::uuid AND id < $2::uuid`,
-      [seedUuid(0, '31'), seedUuid(100, '31')],
-    )
+    await write('/* restoreExplainMembershipExpiryStats */ ANALYZE memberships')
   }
 
   const lowerUserId = seedUuid(1000, '01')
   const upperUserId = seedUuid(4000, '01')
   try {
-    await resetPauseCollectionWork(lowerUserId, upperUserId)
-    await write(
+    await using transaction = await beginTransaction()
+    await seedPauseCollectionWork(lowerUserId, upperUserId, transaction)
+    await transaction(
       `/* seedExplainPauseCollectionWork:analyze */ ANALYZE membership_pause_collection_work_items`,
     )
     registerScenarioContract('membership-pause-collection-due', {
@@ -62,29 +61,33 @@ export async function runMembershipWorkSelectionScenarios(): Promise<void> {
     })
     await runAndCapture(
       'membership-pause-collection-due',
-      () => dispatchDuePauseCollectionWork(20),
+      () => dispatchDuePauseCollectionWork(20, { query: transaction }),
       undefined,
       ['claimExpiredPauseCollection', 'claimUnleasedPauseCollection'],
-      { afterCapture: () => resetPauseCollectionWork(lowerUserId, upperUserId) },
+      {
+        transaction,
+        afterCapture: () => seedPauseCollectionWork(lowerUserId, upperUserId, transaction),
+      },
     )
   } finally {
     await write(
-      `/* seedExplainPauseCollectionWork:remove */
-       DELETE FROM membership_pause_collection_work_items
-       WHERE user_id >= $1::uuid AND user_id < $2::uuid`,
-      [lowerUserId, upperUserId],
+      '/* restoreExplainPauseCollectionStats */ ANALYZE membership_pause_collection_work_items',
     )
   }
 }
 
-async function resetPauseCollectionWork(lowerUserId: string, upperUserId: string): Promise<void> {
-  await write(
+async function seedPauseCollectionWork(
+  lowerUserId: string,
+  upperUserId: string,
+  transaction: TransactionQuery,
+): Promise<void> {
+  await transaction(
     `/* resetExplainPauseCollectionWork */
     DELETE FROM membership_pause_collection_work_items
     WHERE user_id >= $1::uuid AND user_id < $2::uuid`,
     [lowerUserId, upperUserId],
   )
-  await write(
+  await transaction(
     `/* seedExplainPauseCollectionWork */
      INSERT INTO membership_pause_collection_work_items
        (user_id, requested_at, available_at, lease_token, leased_at, lease_expires_at)

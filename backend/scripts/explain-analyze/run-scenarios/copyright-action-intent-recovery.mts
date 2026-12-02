@@ -1,10 +1,14 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { searchRecoverableCopyrightActionIntentIds } from '@services/copyright-notices/action-delivery-state'
 import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedCopyrightActionIntentRecovery } from '../seed-data/copyright-action-intent-recovery.mts'
+import {
+  analyzeCopyrightActionIntentRecovery,
+  seedCopyrightActionIntentRecovery,
+} from '../seed-data/copyright-action-intent-recovery.mts'
 
 const operation = 'searchRecoverableCopyrightActionIntentIds'
 const pageSize = 100
@@ -12,8 +16,9 @@ const pageSize = 100
 export async function runCopyrightActionIntentRecoveryCapacityScenarios(): Promise<void> {
   const { batchSize } = getCopyrightSweepLimits('actions')
   assert.equal(batchSize, pageSize)
-  const fixture = await seedCopyrightActionIntentRecovery()
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightActionIntentRecovery(transaction)
     assert.equal(fixture.eligibleIds.length, 240)
     let after: string | undefined
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
@@ -44,6 +49,7 @@ export async function runCopyrightActionIntentRecoveryCapacityScenarios(): Promi
             now: fixture.evaluatedAt,
             limit: batchSize,
             after: cursor.after,
+            query: transaction,
           })
           assert.deepEqual(page, {
             results: ids,
@@ -57,12 +63,12 @@ export async function runCopyrightActionIntentRecoveryCapacityScenarios(): Promi
         },
         suffix,
         operation,
-        { exactCapturedNames: [operation] },
+        { exactCapturedNames: [operation], transaction },
       )
       assert.ok(cursor.next)
       after = cursor.next
     }
   } finally {
-    await fixture.cleanup()
+    await analyzeCopyrightActionIntentRecovery(write)
   }
 }

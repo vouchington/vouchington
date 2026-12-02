@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { seedUuid } from '../seed-data/common.mts'
 
 const OWNER_HISTORY = 175
 const BACKGROUND_OWNERS = 320
 
-export async function seedAccountMembershipHistory() {
+export async function seedAccountMembershipHistory(query: TransactionQuery) {
   // Membership ledger entries cannot be deleted. These identities make the late-run fixture idempotent.
   const userIds = Array.from({ length: BACKGROUND_OWNERS + 1 }, (_, n) =>
     seedUuid(850_000 + n, '01'),
@@ -14,7 +14,6 @@ export async function seedAccountMembershipHistory() {
   const membershipIds = userIds.map((_, n) => seedUuid(850_000 + n, '32'))
   const products = [seedUuid(850_000, '30'), seedUuid(850_001, '30')]
   const ownerId = userIds[0]!
-  await using query = await beginTransaction()
   await query(sql`/* seedAccountMembershipOwners */
     INSERT INTO users (id, username)
     SELECT id, 'explain-history-' || n FROM unnest(${userIds}::uuid[]) WITH ORDINALITY AS input(id, n)
@@ -49,14 +48,12 @@ export async function seedAccountMembershipHistory() {
     JOIN unnest(${userIds.slice(1)}::uuid[], ${membershipIds.slice(1)}::uuid[])
       WITH ORDINALITY AS owner(user_id, membership_id, slot) ON owner.slot = (change.n - 1) / 12 + 1
     ON CONFLICT (id) DO NOTHING`)
-  await query.commit()
   return { ownerId, ids: historyIds.toReversed() }
 }
 
-export async function seedAccountReferralFixture() {
+export async function seedAccountReferralFixture(query: TransactionQuery) {
   const tag = `explain-referral-${randomUUID().slice(0, 8)}`
   const hostname = `${tag}.explain.test`
-  await using query = await beginTransaction()
   const { rows: ownerRows } = await query<{ id: string }>(sql`/* seedAccountReferralUsers */
     INSERT INTO users (username) SELECT ${tag} || '-' || n FROM generate_series(0, ${BACKGROUND_OWNERS}) n
     RETURNING id`)
@@ -105,15 +102,9 @@ export async function seedAccountReferralFixture() {
     FROM unnest(${userIds}::uuid[]) AS referrers(referrer_id)
     CROSS JOIN generate_series(1, CASE WHEN referrer_id = ${ownerId} THEN ${OWNER_HISTORY} ELSE 15 END) n
     RETURNING id, referrer_user_id, user_id`)
-  await query.commit()
   return {
     ownerId,
     referredUserId,
-    userIds,
-    hostnameId,
-    urlIds,
-    programId,
-    clickIds: clicks.map(row => row.id),
     convertedClickIds: new Set(clicks.filter(row => row.user_id !== null).map(row => row.id)),
     ownerLinkIds: links
       .filter(row => row.user_id === ownerId && row.deleted_at === null)
@@ -124,35 +115,4 @@ export async function seedAccountReferralFixture() {
       .map(row => row.id)
       .toSorted((left, right) => right.localeCompare(left)),
   }
-}
-
-export async function deleteAccountReferralFixture(
-  fixture: Awaited<ReturnType<typeof seedAccountReferralFixture>>,
-) {
-  await using query = await beginTransaction()
-  await query(sql`/* deleteAccountReferralClicks */ DELETE FROM session_referral_attributions
-    WHERE id = ANY(${fixture.clickIds}::uuid[])`)
-  await query(sql`/* deleteAccountReferralLinks */ DELETE FROM user_referral_program_links
-    WHERE referral_program_topic_id = ${fixture.programId}`)
-  await query(
-    sql`/* deleteAccountReferralUrls */ DELETE FROM urls WHERE id = ANY(${fixture.urlIds}::uuid[])`,
-  )
-  await query(
-    sql`/* deleteAccountReferralHostname */ DELETE FROM url_hostnames WHERE id = ${fixture.hostnameId}`,
-  )
-  await query(
-    sql`/* deleteAccountReferralTopic */ DELETE FROM topics WHERE id = ${fixture.programId}`,
-  )
-  await query(
-    sql`/* deleteAccountReferralTopicIdentity */ DELETE FROM retained_topic_identities WHERE id = ${fixture.programId}`,
-  )
-  await query(
-    sql`/* deleteAccountReferralUsers */ DELETE FROM users WHERE id = ANY(${fixture.userIds}::uuid[])`,
-  )
-  await query(sql`/* deleteAccountReferralUserIdentities */ DELETE FROM retained_user_identities
-    WHERE id = ANY(${fixture.userIds}::uuid[])`)
-  await query.commit()
-  await write(
-    '/* restoreAccountReferralStats */ VACUUM (ANALYZE) user_referral_program_links, session_referral_attributions',
-  )
 }

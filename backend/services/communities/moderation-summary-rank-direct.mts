@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { readModerationSummarySourceUpper } from './moderation-summary-rank-upper.mts'
 import {
@@ -12,20 +12,24 @@ import type { ModerationSummaryScan } from '@queues/background/enqueues/moderati
 export async function collectRankReviewPage(
   scan: ModerationSummaryScan,
   size: number,
+  options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
-  const upperId = await readModerationSummarySourceUpper(scan, 'reviews')
+  const upperId = await readModerationSummarySourceUpper(scan, 'reviews', options)
   const { rows } = await read<{
     post_id: string
     is_live: boolean
     escalated_at: Date | null
-  }>(sql`/* collectModerationSummaryReviewPage */
+  }>(
+    sql`/* collectModerationSummaryReviewPage */
       SELECT review.post_id,review.escalated_at,
         (SELECT post.deleted_at IS NULL FROM posts post WHERE post.id=review.post_id) AS is_live
       FROM community_post_reviews review WHERE review.community_id=${scan.communityId}
         AND review.approved_at IS NULL AND review.rejected_at IS NULL AND review.unpublished_at IS NULL
         AND (review.community_id,review.post_id)>(${scan.communityId},${scan.afterId})
         AND (review.community_id,review.post_id)<=(${scan.communityId},${upperId})
-      ORDER BY review.community_id,review.post_id LIMIT ${size}`)
+      ORDER BY review.community_id,review.post_id LIMIT ${size}`,
+    options,
+  )
   let { pending_post_reviews: pending, escalated_items: escalated } = scan.metrics
   let afterId = scan.afterId
   for (const row of rows) {
@@ -48,8 +52,9 @@ export async function collectRankReviewPage(
 export async function collectRankApplicationPage(
   scan: ModerationSummaryScan,
   size: number,
+  options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
-  const upperId = await readModerationSummarySourceUpper(scan, 'applications')
+  const upperId = await readModerationSummarySourceUpper(scan, 'applications', options)
   const { rows } = await read<{
     id: string
     approved_at: Date | null
@@ -64,6 +69,7 @@ export async function collectRankApplicationPage(
       ORDER BY community_id, id
       LIMIT $4`,
     [scan.communityId, scan.afterId, upperId, size],
+    options,
   )
   const pendingRows = rows.filter(row => !row.approved_at && !row.rejected_at).length
   const pending = Math.min(100, scan.metrics.pending_applications + pendingRows)
@@ -80,12 +86,16 @@ export async function collectRankApplicationPage(
 
 export async function collectRankEvaders(
   scan: ModerationSummaryScan,
+  options: QueryOptions = {},
 ): Promise<ModerationSummaryScan> {
   // Every predicate is supplied by the existing suspected-evasion partial index.
-  const { rows } = await read<{ count: number }>(sql`/* countModerationSummaryEvaders */
+  const { rows } = await read<{ count: number }>(
+    sql`/* countModerationSummaryEvaders */
       SELECT count(*)::int AS count FROM (SELECT 1 FROM community_members
         WHERE community_id=${scan.communityId} AND removed_at IS NULL AND suspected_ban_evader_at IS NOT NULL
           AND suspected_ban_evader_dismissed_at IS NULL
-        ORDER BY suspected_ban_evader_at DESC LIMIT ${MODERATION_SUMMARY_EVASION_RANK_MAX}) counted`)
+        ORDER BY suspected_ban_evader_at DESC LIMIT ${MODERATION_SUMMARY_EVASION_RANK_MAX}) counted`,
+    options,
+  )
   return { ...scan, metrics: { ...scan.metrics, suspected_ban_evaders: rows[0]?.count ?? 0 } }
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
 import { copyrightEmailIntakePurpose } from '@services/copyright-notices/email-intakes'
 import { upsertMediaTypes } from '@services/urls/media-types'
@@ -10,7 +10,11 @@ export const RETAINED_EMAIL_LOOKUP_TIMESTAMP = '2000-01-01T00:00:00.123456Z'
 const backgroundCount = 6_000
 const chunkSize = 1_000
 
-export async function seedCopyrightRetainedEmailLookup(pageSize: number, senderAddress: string) {
+export async function seedCopyrightRetainedEmailLookup(
+  transaction: TransactionQuery,
+  pageSize: number,
+  senderAddress: string,
+) {
   const visibleCount = 2 * pageSize + 1
   const erasedCount = pageSize / 2
   const foregroundIds = Array.from({ length: visibleCount + erasedCount }, () =>
@@ -29,7 +33,6 @@ export async function seedCopyrightRetainedEmailLookup(pageSize: number, senderA
   const unparsed = new Set([...rawIds, ...noPointerIds, ...erasedIds])
   const noPointer = new Set([...noPointerIds, ...erasedIds])
 
-  await using transaction = await beginTransaction()
   const mediaType = await upsertMediaTypes('message/rfc822', { query: transaction })
   assert.ok(mediaType)
   for (let start = 0; start < allIds.length; start += chunkSize) {
@@ -93,7 +96,6 @@ export async function seedCopyrightRetainedEmailLookup(pageSize: number, senderA
     [[...noPointer]],
   )
   assert.equal(cleared.rowCount, noPointer.size)
-  await transaction.commit()
 
   return {
     visibleIds,
@@ -104,28 +106,6 @@ export async function seedCopyrightRetainedEmailLookup(pageSize: number, senderA
       copyright_notice_email_intake_receipts: allIds.length,
       copyright_notice_email_intake_parses: allIds.length - unparsed.size,
       copyright_notice_email_intake_notice_links: 0,
-    },
-    cleanup: async () => {
-      await using cleanup = await beginTransaction()
-      await cleanup(`/* enableRetainedEmailLookupFixtureCleanup */
-        SELECT set_config('app.copyright_operational_retention', 'on', true)`)
-      await cleanup(
-        `/* deleteRetainedEmailLookupParses */ DELETE FROM copyright_notice_email_intake_parses
-         WHERE copyright_notice_email_intake_id = ANY($1::uuid[])`,
-        [allIds],
-      )
-      await cleanup(
-        `/* deleteRetainedEmailLookupIntakes */ DELETE FROM copyright_notice_email_intakes
-         WHERE id = ANY($1::uuid[])`,
-        [allIds],
-      )
-      await cleanup(
-        `/* deleteRetainedEmailLookupStorage */ DELETE FROM copyright_notice_storage_objects
-         WHERE storage_key = ANY($1::text[])`,
-        [allIds.map(id => prefix + id)],
-      )
-      // The anti-replay receipts are immutable and stay in the disposable EXPLAIN database.
-      await cleanup.commit()
     },
   }
 }

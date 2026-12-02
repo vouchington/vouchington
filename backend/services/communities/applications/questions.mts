@@ -1,4 +1,4 @@
-import { read, beginTransaction, write } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -47,17 +47,14 @@ export async function setApplicationQuestions(
   currentUserId: string,
   communityId: string,
   questions: ApplicationQuestionInput[],
+  options: QueryOptions = {},
 ): Promise<CommunityApplicationQuestion[]> {
-  const loaded = await getCommunityWithViewer(communityId, currentUserId)
+  const loaded = await getCommunityWithViewer(communityId, currentUserId, options)
   assert(loaded, 404, 'Community not found')
   const { community, membership } = loaded
   assert(!community.archived_at, 403, 'Community is archived')
   assert(membership?.role === 'owner', 403, 'Only owners can set application questions')
   assertApplicationQuestionInputs(questions)
-
-  await using query = await beginTransaction()
-
-  const options = { query }
 
   if (questions.length === 0) {
     await write(
@@ -69,7 +66,6 @@ export async function setApplicationQuestions(
       `,
       options,
     )
-    await query.commit()
     return []
   }
   // One statement replaces the form. The insert reads the soft-delete's row count through `gate`,
@@ -102,6 +98,5 @@ export async function setApplicationQuestions(
       `,
     options,
   )
-  await query.commit()
   return (rows as CommunityApplicationQuestion[]).toSorted((a, b) => a.order_index - b.order_index)
 }

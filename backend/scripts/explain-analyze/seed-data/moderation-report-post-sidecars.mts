@@ -1,4 +1,4 @@
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import { seedTopicId, seedUser } from '../run-support.mts'
 import { contentHash, postSeedTimestampMs, seedUuidAtTimestamp } from './common.mts'
@@ -66,8 +66,10 @@ async function seedAgentSidecars(
   )
 }
 
-async function seedReportPostSidecars(postIds: string[]): Promise<ModeratorFixture> {
-  await using query = await beginTransaction()
+async function seedReportPostSidecars(
+  query: TransactionQuery,
+  postIds: string[],
+): Promise<ModeratorFixture> {
   const {
     rows: [moderator],
   } = await query<ModeratorFixture>(
@@ -106,14 +108,13 @@ async function seedReportPostSidecars(postIds: string[]): Promise<ModeratorFixtu
     FROM unnest($1::uuid[]) WITH ORDINALITY AS input(post_id, n)`,
     [postIds],
   )
-  await query.commit()
   return moderator
 }
 
-async function countReportPostSidecarCandidates() {
+async function countReportPostSidecarCandidates(query: TransactionQuery) {
   const {
     rows: [counts],
-  } = await write<{
+  } = await query<{
     version_rows: number
     tag_rows: number
     pending_flags: number
@@ -130,24 +131,15 @@ async function countReportPostSidecarCandidates() {
   return counts!
 }
 
-export async function loadReportPostSidecars() {
+export async function loadReportPostSidecars(query: TransactionQuery) {
   const start = postSeedTimestampMs(0) + 224_000
   const postIds = Array.from({ length: REPORT_POST_PAGE_CAP + OTHER_POSTS }, (_, n) =>
     seedUuidAtTimestamp(start + n, 4_600_000 + n),
   )
-  const moderator = await seedReportPostSidecars(postIds)
+  const moderator = await seedReportPostSidecars(query, postIds)
   return {
     moderator,
-    countCandidates: countReportPostSidecarCandidates,
+    counts: await countReportPostSidecarCandidates(query),
     reportPostIds: postIds.slice(0, REPORT_POST_PAGE_CAP),
-    async cleanup() {
-      await write(
-        '/* cleanupReportPostSidecarPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])',
-        [postIds],
-      )
-      await write('/* cleanupReportPostSidecarPrompt */ DELETE FROM agent_prompts WHERE id = $1', [
-        moderator.prompt_id,
-      ])
-    },
   }
 }

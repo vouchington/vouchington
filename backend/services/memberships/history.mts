@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import { buildPageInfo, decodeScopedUuidCursor } from '@modules/pagination'
 import { clampLimit } from '@services/pagination'
@@ -7,7 +8,7 @@ import type { MembershipChange } from './types.mts'
 
 export async function getMembershipHistory(
   userId: string,
-  options: { limit?: number; after?: string | null } = {},
+  options: QueryOptions & { limit?: number; after?: string | null } = {},
 ): Promise<{ results: MembershipChange[]; page_info: PageInfo }> {
   const limit = Math.floor(clampLimit(options.limit, 25, 100))
   const scope = `membership-history:user:${userId}:id-desc`
@@ -41,7 +42,7 @@ export async function getMembershipHistory(
   `
   if (cursor) query.append(sql` AND membership_change.id < ${cursor.id}::uuid`)
   query.append(sql` ORDER BY membership_change.id DESC LIMIT ${limit + 1}`)
-  const { rows } = await read<MembershipChange>(query)
+  const { rows } = await read<MembershipChange>(query, options)
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit)
   return {

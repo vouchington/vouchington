@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
@@ -7,7 +8,7 @@ import type { PublicUser } from '@voucha/types/entities/user'
 
 export async function getReferralClickLog(
   referrerId: string,
-  options?: { after?: string; limit?: number },
+  options: QueryOptions & { after?: string; limit?: number } = {},
 ): Promise<{
   results: Array<{ __entity_type: 'referral_click_log'; id: string }>
   clicks: Record<string, ReferralClickLogEntry>
@@ -55,7 +56,7 @@ export async function getReferralClickLog(
     LIMIT ${limit + 1}
   `)
 
-  const { rows } = await read(query)
+  const { rows } = await read(query, options)
   const inspectedRows = rows.slice(0, limit)
   const hasNextPage = rows.length > limit
 

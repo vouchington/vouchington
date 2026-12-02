@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import type { EntityRelationEntityType } from '@services/entity-relations/config'
 import {
   entityRelationMetadatum,
@@ -33,8 +34,9 @@ export async function queryBookmarkGroupsForRelationPlans(
   userId: string,
   plans: BookmarkRelationPlan[],
   groupCount: number,
+  options: QueryOptions = {},
 ): Promise<Array<Record<string, Record<string, boolean>>>> {
-  const rows = await queryEntityBookmarksForRelationPlans(userId, plans, true)
+  const rows = await queryEntityBookmarksForRelationPlans(userId, plans, true, options)
   const output = Array.from(
     { length: groupCount },
     () => ({}) as Record<string, Record<string, boolean>>,
@@ -79,6 +81,7 @@ async function queryEntityBookmarksForRelationPlans(
   userId: string,
   plans: BookmarkRelationPlan[],
   includeGroupIndex = false,
+  options: QueryOptions = {},
 ): Promise<BookmarkRow[]> {
   const parameters: unknown[] = [userId]
   const subqueries: string[] = []
@@ -104,6 +107,7 @@ async function queryEntityBookmarksForRelationPlans(
   const { rows } = await read(
     `/* queryEntityBookmarksForRelations */ \n      ${subqueries.join(' UNION ALL ')}`,
     parameters,
+    options,
   )
   return rows as BookmarkRow[]
 }

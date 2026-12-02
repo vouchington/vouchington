@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { MODERATION_ANALYTICS_RANGE_DAYS } from '@services/moderation-analytics/get-moderation-analytics'
 import { getModeratorWorkload } from '@services/moderation-analytics/moderation-analytics-workload'
 import { moderationAnalyticsWorkConfig } from '@services/moderation-analytics/work-limits'
@@ -28,16 +28,17 @@ const BEFORE_WINDOW_DAY = utcDay(-COMPLETED_DAYS - 1)
 const AT_COMPLETED_END_DAY = utcDay(0).toISOString().slice(0, 10)
 
 export async function runModeratorWorkloadCapacity(): Promise<void> {
-  const fixture = await seedModeratorWorkload()
   const restore = overrideDynamicConfigFieldsForTest(moderationAnalyticsWorkConfig, {
     leaderboard_page_size: LEADERBOARD_SIZE,
   })
   try {
-    await write(`/* analyzeModeratorWorkloadCapacity */
+    await using transaction = await beginTransaction()
+    const fixture = await seedModeratorWorkload(transaction)
+    await transaction(`/* analyzeModeratorWorkloadCapacity */
       ANALYZE moderator_actions, moderator_workload_daily_totals, users`)
     const scenario = 'community-moderator-workload-leaderboard-at-cap'
     const queryName = 'getModerationModeratorWorkload'
-    const { rows } = await write<{ rollups: number }>(`
+    const { rows } = await transaction<{ rollups: number }>(`
       /* countModeratorWorkloadCorpus */
       SELECT count(*)::int AS rollups FROM moderator_workload_daily_totals
     `)
@@ -68,6 +69,7 @@ export async function runModeratorWorkloadCapacity(): Promise<void> {
           START,
           { type: 'community', communityId: fixture.communityIds[0]! },
           NOW,
+          { query: transaction },
         )
         assert.deepEqual(
           result.moderators.map(row => ({
@@ -80,23 +82,17 @@ export async function runModeratorWorkloadCapacity(): Promise<void> {
       },
       undefined,
       queryName,
-      { exactCapturedNames: [queryName] },
+      { exactCapturedNames: [queryName], transaction },
     )
   } finally {
     restore()
-    await using cleanup = await beginTransaction()
-    await cleanup(sql`/* cleanupModeratorWorkloadCapacityActions */
-      DELETE FROM moderator_actions WHERE id = ANY(${fixture.actionIds}::uuid[])`)
-    await cleanup(sql`/* cleanupModeratorWorkloadCapacityCommunities */
-      DELETE FROM communities WHERE id = ANY(${fixture.communityIds}::uuid[])`)
-    await cleanup(sql`/* cleanupModeratorWorkloadCapacityUsers */
-      DELETE FROM users WHERE id = ANY(${fixture.actorIds}::uuid[])`)
-    await cleanup.commit()
+    await write(
+      '/* restoreModeratorWorkloadStats */ ANALYZE moderator_actions, moderator_workload_daily_totals, users',
+    )
   }
 }
 
-async function seedModeratorWorkload() {
-  await using query = await beginTransaction()
+async function seedModeratorWorkload(query: TransactionQuery) {
   const slug = `workload-${randomUUID()}`
   const { rows: communities } = await query<{ id: string }>(sql`
     /* seedModeratorWorkloadCapacityCommunities */
@@ -134,7 +130,6 @@ async function seedModeratorWorkload() {
       return seedUuidAtTimestamp(instantMs, 95_000 + i)
     },
   )
-  const actionIds = [...liveActionIds, ...preWindowActionIds]
   await query(sql`
     /* seedModeratorWorkloadCapacityLiveActions */
     INSERT INTO moderator_actions (id, community_id, actor_user_id, target_user_id, action_type, reason)
@@ -150,7 +145,6 @@ async function seedModeratorWorkload() {
     CROSS JOIN generate_series(0, ${PRE_WINDOW_ACTION_DAYS - 1}) day_slot(n)
     JOIN unnest(${preWindowActionIds}::uuid[]) WITH ORDINALITY action(id, ordinal)
       ON action.ordinal = (community.community_number - 1) * ${preWindowPerCommunity} + day_slot.n * ${ACTORS} + actor.member_number`)
-  await query.commit()
   const expected = actorIds
     .map((id, index) => {
       const warn = COMPLETED_DAYS * (Math.floor((index + 1) / 2) + 1)
@@ -158,5 +152,5 @@ async function seedModeratorWorkload() {
     })
     .toSorted((a, b) => b.total - a.total || a.id.localeCompare(b.id))
     .slice(0, LEADERBOARD_SIZE)
-  return { actorIds, communityIds, actionIds, expected }
+  return { communityIds, expected }
 }

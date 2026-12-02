@@ -1,3 +1,4 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { searchRecoverableCopyrightDeliveryIntentIds } from '@services/copyright-notices/delivery-intent-recovery'
@@ -5,6 +6,7 @@ import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedCopyrightDeliveryIntentRecovery } from '../seed-data/copyright-delivery-intent-recovery.mts'
+import { analyzeCopyrightDeliveryErasedSources } from '../seed-data/copyright-delivery-erased-sources.mts'
 import { runCopyrightDeliveryErasedSourceScenarios } from './copyright-delivery-erased-sources.mts'
 
 const operation = 'searchRecoverableCopyrightDeliveryIntentIds'
@@ -13,8 +15,9 @@ const pageSize = 100
 export async function runCopyrightDeliveryIntentRecoveryCapacityScenarios(): Promise<void> {
   const { batchSize } = getCopyrightSweepLimits()
   assert.equal(batchSize, pageSize)
-  const fixture = await seedCopyrightDeliveryIntentRecovery()
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightDeliveryIntentRecovery(transaction)
     for (const channel of ['email', 'in_app'] as const) {
       const eligibleIds = fixture.eligibleIds[channel]
       assert.equal(eligibleIds.length, 240)
@@ -52,6 +55,7 @@ export async function runCopyrightDeliveryIntentRecoveryCapacityScenarios(): Pro
               channel,
               limit: batchSize,
               after: cursor.after,
+              query: transaction,
             })
             assert.deepEqual(page, {
               results: ids,
@@ -65,14 +69,14 @@ export async function runCopyrightDeliveryIntentRecoveryCapacityScenarios(): Pro
           },
           `${channel} ${suffix}`,
           operation,
-          { exactCapturedNames: [operation] },
+          { exactCapturedNames: [operation], transaction },
         )
         assert.ok(cursor.next)
         after = cursor.next
       }
     }
-    await runCopyrightDeliveryErasedSourceScenarios(fixture.intentCount)
+    await runCopyrightDeliveryErasedSourceScenarios(transaction, fixture.intentCount)
   } finally {
-    await fixture.cleanup()
+    await analyzeCopyrightDeliveryErasedSources(write)
   }
 }

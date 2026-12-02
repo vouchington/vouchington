@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import {
   createModerationSummaryCollection,
   createModerationSummaryScan,
@@ -17,23 +17,27 @@ type Fixture = ReturnType<typeof moderationDigestPlanFixture>
 export async function runModerationDigestPageScenarios(): Promise<void> {
   const fixture = moderationDigestPlanFixture()
   try {
-    await fixture.seed()
-    await write(
+    await using transaction = await beginTransaction()
+    await fixture.seed(transaction)
+    await transaction(
       '/* analyzeModerationDigestPageFixture */ ANALYZE community_members, community_applications, community_post_reviews, posts, moderation_reports, users',
     )
-    await captureMemberships(fixture)
-    await captureRankSources(fixture)
-    await captureActivitySources(fixture)
+    await captureMemberships(transaction, fixture)
+    await captureRankSources(transaction, fixture)
+    await captureActivitySources(transaction, fixture)
   } finally {
-    await fixture.cleanup()
+    await write(
+      '/* restoreModerationDigestFixtureStats */ ANALYZE community_members, community_applications, community_post_reviews, posts, moderation_reports, users',
+    )
   }
 }
 
-function args(fixture: Fixture): ModerationSummaryStageArgs {
+function args(transaction: TransactionQuery, fixture: Fixture): ModerationSummaryStageArgs {
   const window = moderationDigestWindow()
   return {
     ...window,
     userId: fixture.moderator,
+    queryOptions: { query: transaction },
     collection: {
       ...createModerationSummaryCollection(),
       scan: createModerationSummaryScan(fixture.communityId),
@@ -43,9 +47,10 @@ function args(fixture: Fixture): ModerationSummaryStageArgs {
   }
 }
 
-async function captureMemberships(fixture: Fixture) {
-  const initial = args(fixture)
+async function captureMemberships(transaction: TransactionQuery, fixture: Fixture) {
+  const initial = args(transaction, fixture)
   await captureModerationDigestPages(
+    transaction,
     'memberships',
     { ...initial, collection: { ...initial.collection, scan: null } },
     ['moderationSummaryMembershipUpper', 'collectModerationSummaryMembershipPage'],
@@ -60,10 +65,11 @@ async function captureMemberships(fixture: Fixture) {
   )
 }
 
-async function captureRankSources(fixture: Fixture) {
+async function captureRankSources(transaction: TransactionQuery, fixture: Fixture) {
   await captureModerationDigestPages(
+    transaction,
     'reviews',
-    args(fixture),
+    args(transaction, fixture),
     ['moderationSummaryReviewUpper', 'collectModerationSummaryReviewPage'],
     (first, last) => {
       const scan = first.collection.scan!
@@ -77,8 +83,9 @@ async function captureRankSources(fixture: Fixture) {
     },
   )
   await captureModerationDigestPages(
+    transaction,
     'applications',
-    args(fixture),
+    args(transaction, fixture),
     ['moderationSummaryApplicationUpper', 'collectModerationSummaryApplicationPage'],
     (first, last) => {
       assert.equal(first.collection.scan!.afterId, fixture.targetApplications[24])
@@ -90,8 +97,9 @@ async function captureRankSources(fixture: Fixture) {
     },
   )
   await captureModerationDigestPages(
+    transaction,
     'reportPosts',
-    args(fixture),
+    args(transaction, fixture),
     ['moderationSummaryReportPostUpper', 'collectModerationSummaryReportPostPage'],
     (first, last) => {
       assert.equal(first.collection.scan!.afterId, fixture.targetRoots[24])
@@ -102,9 +110,10 @@ async function captureRankSources(fixture: Fixture) {
       assert.equal(last.collection.scan!.afterId, fixture.parentId)
     },
   )
-  const initial = args(fixture)
+  const initial = args(transaction, fixture)
   initial.collection.scan!.parentId = fixture.parentId
   await captureModerationDigestPages(
+    transaction,
     'reports',
     initial,
     ['moderationSummaryReportUpper', 'collectModerationSummaryReportPage'],
@@ -121,10 +130,11 @@ async function captureRankSources(fixture: Fixture) {
   )
 }
 
-async function captureActivitySources(fixture: Fixture) {
+async function captureActivitySources(transaction: TransactionQuery, fixture: Fixture) {
   await captureModerationDigestPages(
+    transaction,
     'members',
-    args(fixture),
+    args(transaction, fixture),
     ['moderationSummaryCommunityMemberUpper', 'collectModerationSummaryMemberPage'],
     (first, last) => {
       const scan = first.collection.scan!
@@ -140,8 +150,9 @@ async function captureActivitySources(fixture: Fixture) {
     },
   )
   await captureModerationDigestPages(
+    transaction,
     'activityPosts',
-    args(fixture),
+    args(transaction, fixture),
     ['collectModerationSummaryActivityPostPage'],
     (first, last) => {
       assert.equal(first.collection.scan!.afterId, fixture.targetRoots[24])
@@ -155,9 +166,10 @@ async function captureActivitySources(fixture: Fixture) {
       assert.equal(last.collection.scan!.metrics.new_discussion_posts, 25)
     },
   )
-  const initial = args(fixture)
+  const initial = args(transaction, fixture)
   initial.collection.scan!.parentId = fixture.parentId
   await captureModerationDigestPages(
+    transaction,
     'replies',
     initial,
     ['collectModerationSummaryReplyPage'],

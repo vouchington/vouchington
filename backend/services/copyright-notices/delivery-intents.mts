@@ -1,6 +1,6 @@
 import { getCopyrightNoticesWorkLimit, getCopyrightSweepLimits } from './work-limits.mts'
 import { beginTransaction, createAsyncGeneratorFromCursor, write } from '@data-stores/psql'
-import type { TransactionQuery } from '@data-stores/psql/types'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import assert from 'http-assert'
 import { createCopyrightDeliveryIntents } from './delivery-intent-batch.mts'
@@ -36,6 +36,7 @@ export async function createCopyrightDeliveryIntent(
 
 export async function claimCopyrightDeliveryIntent(
   intentId: string,
+  options: QueryOptions = {},
 ): Promise<ClaimedCopyrightDeliveryIntent | null> {
   const leaseMinutes = getCopyrightNoticesWorkLimit('delivery_lease_minutes')
   const { rows } = await write<ClaimedCopyrightDeliveryIntent>(
@@ -68,6 +69,7 @@ export async function claimCopyrightDeliveryIntent(
       copyright_notice_submission_id, copyright_notice_correspondence_message_id, recipient_user_id,
       recipient_role, delivery_kind, target_path, channel, state, amazon_ses_message_id, attempt_count, body_ciphertext
   `),
+    options,
   )
   return rows[0] ?? null
 }

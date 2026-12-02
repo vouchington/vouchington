@@ -6,7 +6,7 @@ import {
   type CopyrightSweepIdPage,
   type CopyrightSweepPageOptions,
 } from './sweep-id-pages.mts'
-import type { TransactionQuery } from '@data-stores/psql/types'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 export {
   completeCopyrightActionIntentInTransaction,
   hasCopyrightActionBlocker,
@@ -24,7 +24,7 @@ export {
 
 /** Pages the action intents that are due for delivery or whose claim lease expired at `now`. */
 export function searchRecoverableCopyrightActionIntentIds(
-  options: CopyrightSweepPageOptions & { now: Date },
+  options: CopyrightSweepPageOptions & { now: Date } & QueryOptions,
 ): Promise<CopyrightSweepIdPage> {
   // `completed_at IS NULL` lets the planner prove the partial pending-intent index predicate.
   return queryCopyrightSweepIdPage(
@@ -41,7 +41,7 @@ export function searchRecoverableCopyrightActionIntentIds(
           OR (state = 'claimed'
             AND lease_expires_at <= ${options.now})
         )`,
-    statement => read(statement),
+    statement => read(statement, options),
   )
 }
 

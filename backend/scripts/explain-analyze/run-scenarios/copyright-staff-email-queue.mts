@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import {
   copyrightEmailIntakeQueueParser,
@@ -23,14 +23,17 @@ const queryName = 'searchCopyrightStaffEmailIntakes'
 const intakeRelation = 'copyright_notice_email_intakes'
 
 export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
-  const { eligibleIds, replyId, seededRows, cleanup } = await seedCopyrightStaffEmailQueue(
-    2 * PAGE_SIZE + 1,
-  )
+  // Later delivery captures use the queue projection of the shared intake corpus.
+  await projectCopyrightStaffEmailQueueFixtures(null)
   try {
-    await projectCopyrightStaffEmailQueueFixtures(null)
-    await write(`/* analyzeCopyrightStaffEmailQueue */
-      ANALYZE copyright_notice_email_intake_queue_states, copyright_notice_email_intakes, copyright_notice_email_intake_receipts,
-        copyright_notice_email_thread_references, copyright_notice_email_message_ancestors`)
+    await using transaction = await beginTransaction()
+    const { eligibleIds, replyId, intakeIds } = await seedCopyrightStaffEmailQueue(
+      transaction,
+      2 * PAGE_SIZE + 1,
+    )
+    await projectCopyrightStaffEmailQueueFixtures(intakeIds, transaction)
+    await analyzeCopyrightStaffEmailQueue(transaction)
+    const seededRows = intakeIds.length
     registerScenarioContract(scenario, {
       seededRows: {
         copyright_notice_email_intake_queue_states: seededRows + PURGE_EVIDENCE_SEEDED_ROWS,
@@ -87,7 +90,9 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
       async () => {
         const initial = copyrightEmailIntakeQueueParser.parse({})
         assert.equal(initial.limit, PAGE_SIZE)
-        const first = await listCopyrightStaffEmailIntakePage(moderator, initial)
+        const first = await listCopyrightStaffEmailIntakePage(moderator, initial, {
+          query: transaction,
+        })
         assert.deepEqual(
           first.copyright_email_intakes.map(intake => intake.id),
           firstIds,
@@ -105,7 +110,9 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
           after: first.page_info.end_cursor!,
           limit: String(PAGE_SIZE),
         })
-        const next = await listCopyrightStaffEmailIntakePage(moderator, continuation)
+        const next = await listCopyrightStaffEmailIntakePage(moderator, continuation, {
+          query: transaction,
+        })
         assert.deepEqual(
           next.copyright_email_intakes.map(intake => intake.id),
           nextIds,
@@ -119,6 +126,7 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
       undefined,
       queryName,
       {
+        transaction,
         exactCapturedNames: [queryName, queryName],
         afterCapture: async () => {
           const [first, next] = getCapturedQueries()
@@ -137,6 +145,12 @@ export async function runCopyrightStaffEmailQueueScenario(): Promise<void> {
       },
     )
   } finally {
-    await cleanup()
+    await analyzeCopyrightStaffEmailQueue(write)
   }
+}
+
+async function analyzeCopyrightStaffEmailQueue(query: QueryExecutor): Promise<void> {
+  await query(`/* analyzeCopyrightStaffEmailQueue */
+      ANALYZE copyright_notice_email_intake_queue_states, copyright_notice_email_intakes, copyright_notice_email_intake_receipts,
+        copyright_notice_email_thread_references, copyright_notice_email_message_ancestors`)
 }

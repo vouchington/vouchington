@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { beginTransaction, read } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { CopyrightDeliveryIntentRecord } from './delivery-types.mts'
@@ -14,7 +15,9 @@ import {
  * the retry cap stay listed: `claimCopyrightDeliveryIntent` fails them when their job runs.
  */
 export function searchRecoverableCopyrightDeliveryIntentIds(
-  options: CopyrightSweepPageOptions & { channel: CopyrightDeliveryIntentRecord['channel'] },
+  options: CopyrightSweepPageOptions & {
+    channel: CopyrightDeliveryIntentRecord['channel']
+  } & QueryOptions,
 ): Promise<CopyrightSweepIdPage> {
   return queryCopyrightSweepIdPage(
     options,
@@ -29,7 +32,7 @@ export function searchRecoverableCopyrightDeliveryIntentIds(
           (state = 'pending' AND available_at <= CURRENT_TIMESTAMP)
           OR (state = 'claimed' AND lease_expires_at <= clock_timestamp())
         ) AND `.append(COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE),
-    statement => read(statement),
+    statement => read(statement, options),
   )
 }
 

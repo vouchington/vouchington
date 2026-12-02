@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 /** Upsert one modmail notification per distinct recipient in one statement. */
@@ -6,9 +6,11 @@ export async function createModmailNotifications(
   userIds: string[],
   conversationId: string,
   targetPath: string,
+  options: QueryOptions = {},
 ): Promise<Array<{ user_id: string; id: string }>> {
   if (userIds.length === 0) return []
-  const { rows } = await write(sql`/* createModmailNotifications */
+  const { rows } = await write(
+    sql`/* createModmailNotifications */
     INSERT INTO notifications (
       user_id,
       entity_type,
@@ -31,7 +33,9 @@ export async function createModmailNotifications(
       pushed_at = NULL,
       target_path = EXCLUDED.target_path
     RETURNING user_id, id
-  `)
+  `,
+    options,
+  )
 
   return rows as Array<{ user_id: string; id: string }>
 }

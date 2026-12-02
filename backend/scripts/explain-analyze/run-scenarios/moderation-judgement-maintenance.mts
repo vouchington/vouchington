@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { getUndispatchedJudgements } from '@services/moderation-reports/dispatch-state'
 import { moderationReportsWorkConfig } from '@services/moderation-reports/work-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -20,23 +20,28 @@ export async function runModerationJudgementMaintenanceScenarios(): Promise<void
     dispatch_max_age_seconds: 1800,
   })
   try {
-    const { dispatchTargets, dispatchIds } = await seedJudgementMaintenanceFixture(fixtureTag)
-    await write(
+    await using transaction = await beginTransaction()
+    const { dispatchTargets, dispatchIds } = await seedJudgementMaintenanceFixture(
+      transaction,
+      fixtureTag,
+    )
+    await transaction(
       '/* analyzeJudgementMaintenance */ ANALYZE moderation_reports, moderation_report_judgements, users',
     )
-    await captureDispatch(dispatchTargets, dispatchIds)
+    await captureDispatch(transaction, dispatchTargets, dispatchIds)
   } finally {
     restore()
     await write(
-      `/* cleanupJudgementMaintenanceUsers */
-      WITH removed AS (DELETE FROM users WHERE username LIKE $1 RETURNING id)
-      DELETE FROM retained_user_identities WHERE id IN (SELECT id FROM removed)`,
-      [`${fixtureTag}-%`],
+      '/* restoreJudgementMaintenanceStats */ ANALYZE moderation_reports, moderation_report_judgements, users',
     )
   }
 }
 
-async function captureDispatch(dispatchTargets: string[], dispatchIds: string[]) {
+async function captureDispatch(
+  transaction: TransactionQuery,
+  dispatchTargets: string[],
+  dispatchIds: string[],
+) {
   const scenario = 'moderation-undispatched-judgements-at-cap'
   const query = 'getUndispatchedJudgements'
   registerScenarioContract(scenario, {
@@ -50,7 +55,7 @@ async function captureDispatch(dispatchTargets: string[], dispatchIds: string[])
     scenario,
     async () => {
       assert.deepEqual(
-        await getUndispatchedJudgements(),
+        await getUndispatchedJudgements({ query: transaction }),
         dispatchIds.slice(0, DISPATCH).map((judgement_id, index) => ({
           judgement_id,
           entity_type: 'user',
@@ -61,6 +66,6 @@ async function captureDispatch(dispatchTargets: string[], dispatchIds: string[])
     },
     undefined,
     query,
-    { decisionInstant: DECISION_INSTANT, exactCapturedNames: [query] },
+    { decisionInstant: DECISION_INSTANT, exactCapturedNames: [query], transaction },
   )
 }

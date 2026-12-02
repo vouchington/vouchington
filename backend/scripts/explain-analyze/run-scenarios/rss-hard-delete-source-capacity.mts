@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import {
   postPublicationWorkConfig,
   postPublicationWorkMaxValues,
@@ -9,7 +9,6 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
-  cleanupRssHardDeleteSourceCapacity,
   restoreRssHardDeleteSourceCapacity,
   seedRssHardDeleteSourceCapacity,
 } from './rss-hard-delete-source-capacity-fixture.mts'
@@ -24,7 +23,8 @@ const markers = [
 export async function runRssHardDeleteSourceCapacityScenario(): Promise<void> {
   const scenario = 'rss-hard-delete-sources-at-cap'
   const limit = postPublicationWorkMaxValues.rss_feed_hard_delete_capture_batch_size
-  const fixture = await seedRssHardDeleteSourceCapacity(limit)
+  await using transaction = await beginTransaction()
+  const fixture = await seedRssHardDeleteSourceCapacity(limit, transaction)
   const restoreWorkLimit = overrideDynamicConfigFieldsForTest(postPublicationWorkConfig, {
     rss_feed_hard_delete_capture_batch_size: limit,
   })
@@ -33,7 +33,7 @@ export async function runRssHardDeleteSourceCapacityScenario(): Promise<void> {
   const postKey = { kind: 'impact_post', uuidValue: fixture.post_id }
 
   try {
-    const { rows } = await write<{ story_posts: number }>(
+    const { rows } = await transaction<{ story_posts: number }>(
       '/* countRssHardDeleteSourceCapacityStoryPosts */ SELECT COUNT(*)::int AS story_posts FROM story_posts',
     )
     registerScenarioContract(scenario, {
@@ -47,7 +47,9 @@ export async function runRssHardDeleteSourceCapacityScenario(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const page = await hardDeleteRssFeedSourcePage(fixture.target.id, first[0]!)
+        const page = await hardDeleteRssFeedSourcePage(fixture.target.id, first[0]!, {
+          query: transaction,
+        })
         assert.deepEqual(page, {
           removed: limit,
           hasMore: true,
@@ -57,6 +59,7 @@ export async function runRssHardDeleteSourceCapacityScenario(): Promise<void> {
       undefined,
       markers,
       {
+        transaction,
         exactCapturedNames: [
           'hardDeleteRssFeedSourcePage:feed',
           'enqueueNextHardDeleteRssFeedPages',
@@ -67,17 +70,25 @@ export async function runRssHardDeleteSourceCapacityScenario(): Promise<void> {
           markers[3],
         ],
         afterCapture: async () => {
-          assert.deepEqual(await remainingSourceIds(fixture.target.id), [last])
-          assert.deepEqual(await remainingSourceIds(fixture.other.id), fixture.otherIds)
-          const continuation = await hardDeleteRssFeedSourcePage(fixture.target.id, last)
+          assert.deepEqual(await remainingSourceIds(fixture.target.id, transaction), [last])
+          assert.deepEqual(
+            await remainingSourceIds(fixture.other.id, transaction),
+            fixture.otherIds,
+          )
+          const continuation = await hardDeleteRssFeedSourcePage(fixture.target.id, last, {
+            query: transaction,
+          })
           assert.deepEqual(continuation, {
             removed: 1,
             hasMore: false,
             keys: [{ kind: 'impact_rss_feed_item', uuidValue: last }, postKey],
           })
-          assert.deepEqual(await remainingSourceIds(fixture.target.id), [])
-          assert.deepEqual(await remainingSourceIds(fixture.other.id), fixture.otherIds)
-          const { rows: linked } = await write<{ id: string }>(
+          assert.deepEqual(await remainingSourceIds(fixture.target.id, transaction), [])
+          assert.deepEqual(
+            await remainingSourceIds(fixture.other.id, transaction),
+            fixture.otherIds,
+          )
+          const { rows: linked } = await transaction<{ id: string }>(
             `/* checkRssHardDeleteSourceCapacityStory */
              SELECT item.id FROM story_posts
              JOIN rss_feed_items item ON item.story_id = story_posts.story_id
@@ -89,18 +100,17 @@ export async function runRssHardDeleteSourceCapacityScenario(): Promise<void> {
             [first[0]!, last],
           )
           // Each EXPLAIN starts with all target edges present and rolls back its mutation.
-          await restoreRssHardDeleteSourceCapacity(fixture)
+          await restoreRssHardDeleteSourceCapacity(fixture, transaction)
         },
       },
     )
   } finally {
     restoreWorkLimit()
-    await cleanupRssHardDeleteSourceCapacity(fixture)
   }
 }
 
-async function remainingSourceIds(feedId: string): Promise<string[]> {
-  const { rows } = await write<{ rss_feed_item_id: string; categories: string[] | null }>(
+async function remainingSourceIds(feedId: string, query: TransactionQuery): Promise<string[]> {
+  const { rows } = await query<{ rss_feed_item_id: string; categories: string[] | null }>(
     `/* checkRssHardDeleteSourceCapacitySurvivors */
      SELECT source.rss_feed_item_id, snapshot.categories FROM rss_feed_item_sources source
      LEFT JOIN rss_feed_item_source_category_snapshots snapshot USING (rss_feed_id, rss_feed_item_id)

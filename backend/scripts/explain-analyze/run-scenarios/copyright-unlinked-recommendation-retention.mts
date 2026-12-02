@@ -4,7 +4,6 @@ import { deleteChildPage } from '@services/copyright-notices/operational-retenti
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
-  cleanupCopyrightUnlinkedRecommendations,
   crossMonthReceipt,
   crossMonthRecommendations,
   enableRecommendationRetention,
@@ -25,11 +24,12 @@ const identityRelation = 'copyright_notice_email_intake_recommendation_identitie
 const scenario = 'copyright-unlinked-email-recommendation-retention-at-cap'
 
 export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Promise<void> {
-  await seedCopyrightUnlinkedRecommendations()
   try {
-    await write(`/* analyzeCopyrightUnlinkedRecommendationRetention */
+    await using query = await beginTransaction()
+    await seedCopyrightUnlinkedRecommendations(query)
+    await query(`/* analyzeCopyrightUnlinkedRecommendationRetention */
       ANALYZE ${recommendationRelation}, ${identityRelation}, ${reviewRelation}`)
-    const { rows } = await write<{ recommendations: number }>(
+    const { rows } = await query<{ recommendations: number }>(
       `/* countCopyrightUnlinkedRecommendationRetention */
        SELECT COUNT(*)::int AS recommendations FROM ${recommendationRelation}`,
     )
@@ -51,11 +51,13 @@ export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Pro
         { kind: 'maxInputRows', nodeType: 'Sort', max: recommendationPageSize * 2 + 2 },
       ],
     })
-    await using query = await beginTransaction()
     await query(enableRecommendationRetention)
     await runAndCapture(
       scenario,
       async () => {
+        await query.client.query(
+          '/* beginCopyrightUnlinkedRecommendationRetentionWrite */ SAVEPOINT observed_unlinked_recommendation',
+        )
         assert.equal(
           await deleteChildPage(
             query,
@@ -70,6 +72,7 @@ export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Pro
       marker,
       {
         exactCapturedNames: [marker],
+        transaction: query,
         localSettings: { [recommendationRetentionSetting]: 'on' },
         afterCapture: async () => {
           await checkSurvivors(query, targetRecommendations.slice(-2))
@@ -93,12 +96,19 @@ export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Pro
             0,
           )
           await checkCrossMonthHistory(query)
-          await query.rollback()
+          await query.client.query(
+            '/* rollbackCopyrightUnlinkedRecommendationRetentionWrite */ ROLLBACK TO SAVEPOINT observed_unlinked_recommendation',
+          )
+          await query.client.query(
+            '/* releaseCopyrightUnlinkedRecommendationRetentionWrite */ RELEASE SAVEPOINT observed_unlinked_recommendation',
+          )
         },
       },
     )
   } finally {
-    await cleanupCopyrightUnlinkedRecommendations()
+    await write(
+      `/* restoreCopyrightUnlinkedRecommendationRetentionStats */ ANALYZE ${recommendationRelation}, ${identityRelation}, ${reviewRelation}`,
+    )
   }
 }
 

@@ -1,5 +1,6 @@
 import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import { getPostsWorkLimit } from '../work-limits.mts'
 import {
@@ -17,6 +18,7 @@ import {
 export async function getPostIdsByUrlIds(
   currentUser: PrivateUser | null,
   urlIds: string[],
+  options: QueryOptions = {},
 ): Promise<Record<string, string[]>> {
   if (urlIds.length === 0) return {}
 
@@ -109,7 +111,7 @@ export async function getPostIdsByUrlIds(
     WHERE rn <= ${getPostsWorkLimit('max_posts_per_url')}
   `)
 
-  const { rows } = await read(query)
+  const { rows } = await read(query, options)
 
   const result: Record<string, string[]> = {}
   for (const row of rows) {

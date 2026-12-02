@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import type { QueryExecutor } from '@data-stores/psql/types'
 import { paginationMaxima } from '@services/pagination/config'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
@@ -59,10 +59,9 @@ async function seedPosts(
   return { posts: rows, aliasRelatedPostId }
 }
 
-async function seedFixture() {
+async function seedFixture(query: TransactionQuery) {
   const directUrlCount = URL_COUNT - ALIAS_URL_COUNT
   const prefix = `related-post-capacity-${randomUUID()}`
-  await using query = await beginTransaction()
   const { rows: rootRows } = await query<{ id: string }>(
     `/* seedRelatedPostUrlCapacityRoots */ INSERT INTO urls (url, hostname_id, pathname, search_params)
     SELECT 'https://seed-host-0.example.com/' || $1::text || '/r/' || serial,
@@ -89,48 +88,28 @@ async function seedFixture() {
   const aliasIds = aliasRows.map(row => row.id)
   const aliasUrls = aliasIds.slice(0, ALIAS_URL_COUNT)
   const { posts, aliasRelatedPostId } = await seedPosts(query, directUrls, aliasTargets)
-  await query.commit()
   return {
     urlIds: [...directUrls, ...aliasUrls],
     directUrls,
     aliasUrls,
     aliasTargets,
-    rootIds,
-    aliasIds,
     posts,
     aliasRelatedPostId,
   }
 }
 
-async function deleteFixture(fixture: Awaited<ReturnType<typeof seedFixture>>): Promise<void> {
-  await using query = await beginTransaction()
-  // Deleting the owned posts also cascades to the fixture's related-URL rows.
-  await query(
-    `/* deleteRelatedPostUrlCapacityPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])`,
-    [fixture.posts.map(post => post.id)],
-  )
-  await query(
-    `/* deleteRelatedPostUrlCapacityAliases */ DELETE FROM urls WHERE id = ANY($1::uuid[])`,
-    [fixture.aliasIds],
-  )
-  await query(
-    `/* deleteRelatedPostUrlCapacityRoots */ DELETE FROM urls WHERE id = ANY($1::uuid[])`,
-    [fixture.rootIds],
-  )
-  await query.commit()
-}
-
 export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
   const scenario = 'related-posts-by-url-at-cap'
   await postsWorkConfig.waitForInitialization()
-  const fixture = await seedFixture()
   const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
     max_posts_per_url: POSTS_PER_URL,
   })
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedFixture(transaction)
     // Refresh selectivity so Postgres sees both the background aliases and positive-vote links
     // instead of treating the 2 base-seeded positive links as a 1-row outer loop over 400 URLs.
-    await write(
+    await transaction(
       '/* analyzeRelatedPostUrlCapacity */ ANALYZE urls, posts, relation__post__related__url',
     )
     const hotUrlId = fixture.directUrls[0]!
@@ -173,7 +152,9 @@ export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const actual = await getPostIdsByUrlIds(heavyFollowUser, fixture.urlIds)
+        const actual = await getPostIdsByUrlIds(heavyFollowUser, fixture.urlIds, {
+          query: transaction,
+        })
         assert.equal(Object.keys(actual).length, URL_COUNT)
         assert.equal(actual[hotUrlId]?.length, POSTS_PER_URL)
         for (const [urlId, postIds] of Object.entries(expected)) {
@@ -182,11 +163,10 @@ export async function runRelatedPostUrlCapacityScenario(): Promise<void> {
       },
       undefined,
       'getPostIdsByUrlIds',
-      { exactCapturedNames: ['getPostIdsByUrlIds'] },
+      { exactCapturedNames: ['getPostIdsByUrlIds'], transaction },
     )
   } finally {
     restore()
-    await deleteFixture(fixture)
     await write(
       '/* analyzeRelatedPostUrlCapacityCleanup */ ANALYZE urls, posts, relation__post__related__url',
     )

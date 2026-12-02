@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { seedUuid } from './common.mts'
-import {
-  loadReportContextEntities,
-  type ReportContextEntity,
-} from './moderation-report-contexts.mts'
+import type { ReportContextEntity } from './moderation-report-contexts.mts'
 
 export const DETAIL_HISTORY_PER_KIND = 1_000
 const REPORTER_ID = seedUuid(1_000, '01')
@@ -19,12 +16,13 @@ export type DetailCase = ReportContextEntity & { reportId: string }
 export type DetailFixture = {
   cases: DetailCase[]
   noJudgementCase: DetailCase
-  insertedJudgementIds: string[]
 }
 
-/** Reuse the hot report corpus; add exact owned judgement histories and clean them by returned id. */
-export async function seedModerationReportDetailFixture(): Promise<DetailFixture> {
-  const entities = await loadReportContextEntities()
+/** Reuse the hot report corpus; add exact owned judgement histories inside the scenario transaction. */
+export async function seedModerationReportDetailFixture(
+  transaction: TransactionQuery,
+  entities: readonly ReportContextEntity[],
+): Promise<DetailFixture> {
   const entityByKind = new Map(entities.map(entity => [entity.entityType, entity]))
   const selected = (Object.keys(FK_BY_KIND) as Array<keyof typeof FK_BY_KIND>).map(kind => {
     const entity = entityByKind.get(kind)
@@ -36,7 +34,7 @@ export async function seedModerationReportDetailFixture(): Promise<DetailFixture
   )
   assert(sparePost, 'Expected a second seeded post report target')
   const targets = [...selected, sparePost]
-  const reportIds = await lookupReportIds(targets)
+  const reportIds = await lookupReportIds(transaction, targets)
   const details = targets.map(entity => {
     const reportId = reportIds.get(entity.entityId)
     assert(reportId, `Expected a seeded report for ${entity.entityType}`)
@@ -45,7 +43,6 @@ export async function seedModerationReportDetailFixture(): Promise<DetailFixture
   const cases = details.slice(0, selected.length)
   const noJudgementCase = details[selected.length]!
 
-  await using transaction = await beginTransaction()
   const { rows } = await transaction<{ id: string }>(
     `/* seedModerationReportDetailFixture */
      INSERT INTO moderation_report_judgements
@@ -67,30 +64,23 @@ export async function seedModerationReportDetailFixture(): Promise<DetailFixture
     ],
   )
   assert.equal(rows.length, DETAIL_HISTORY_PER_KIND * cases.length)
-  await transaction.commit()
-  await write(
-    '/* analyzeModerationReportDetailFixture */ ANALYZE moderation_reports, moderation_report_judgements, posts, users, url_hostnames, rss_feed_items',
-  )
-  return { cases, noJudgementCase, insertedJudgementIds: rows.map(row => row.id) }
+  await analyzeModerationReportDetailFixture(transaction)
+  return { cases, noJudgementCase }
 }
 
-export async function cleanupModerationReportDetailFixture(ids: readonly string[]): Promise<void> {
-  if (ids.length === 0) return
-  await write(
-    '/* cleanupModerationReportDetailFixture */ DELETE FROM moderation_report_judgements WHERE id = ANY($1::uuid[])',
-    [ids],
-  )
-  await write(
-    '/* analyzeModerationReportDetailCleanup */ ANALYZE moderation_reports, moderation_report_judgements, posts, users, url_hostnames, rss_feed_items',
+export async function analyzeModerationReportDetailFixture(query: QueryExecutor): Promise<void> {
+  await query(
+    '/* analyzeModerationReportDetailFixture */ ANALYZE moderation_reports, moderation_report_judgements, posts, users, url_hostnames, rss_feed_items',
   )
 }
 
 async function lookupReportIds(
+  transaction: TransactionQuery,
   entities: readonly ReportContextEntity[],
 ): Promise<Map<string, string>> {
   const idsFor = (kind: ReportContextEntity['entityType']) =>
     entities.filter(entity => entity.entityType === kind).map(entity => entity.entityId)
-  const { rows } = await write<{ id: string; entity_id: string }>(
+  const { rows } = await transaction<{ id: string; entity_id: string }>(
     `/* lookupModerationReportDetailFixture */
      SELECT id, COALESCE(post_id, reported_user_id, hostname_id, rss_feed_item_id) AS entity_id
      FROM moderation_reports

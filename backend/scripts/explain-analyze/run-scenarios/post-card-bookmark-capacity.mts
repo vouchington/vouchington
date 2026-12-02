@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
 import { paginationMaxima } from '@services/pagination/config'
 import sql from 'sql-template-strings'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
 
-async function seedViewerBookmarks(postIds: string[], creatorIds: string[]) {
+async function seedViewerBookmarks(
+  postIds: string[],
+  creatorIds: string[],
+  transaction: TransactionQuery,
+) {
   const username = `explain-post-card-bookmarks-${randomUUID()}`
-  await using transaction = await beginTransaction()
   const { rows } = await transaction<{ id: string }>(sql`
     /* seedPostCardBookmarkViewer */
     INSERT INTO users (username) VALUES (${username}) RETURNING id
@@ -39,7 +42,6 @@ async function seedViewerBookmarks(postIds: string[], creatorIds: string[]) {
       CASE WHEN object_id = ANY(${deletedCreatorIds}::uuid[]) THEN CURRENT_TIMESTAMP END
     FROM unnest(${creatorIds.slice(0, 20).concat(deletedCreatorIds)}::uuid[]) AS fixture(object_id)
   `)
-  await transaction.commit()
   return viewer
 }
 
@@ -50,32 +52,31 @@ export async function runPostCardBookmarkCapacityScenario(): Promise<void> {
   const indices = Array.from({ length: limit }, (_, offset) => 3_000 + offset)
   const postIds = indices.map(index => seedUuid(index, '05'))
   const creatorIds = indices.map(index => seedUuid(index, '01'))
-  // A fresh viewer has no populated bookmark Bloom filter, so the production call queries all IDs.
-  const viewer = await seedViewerBookmarks(postIds, creatorIds)
-  try {
-    const expectedPostBookmarks = Object.fromEntries([
-      ...postIds.slice(0, 20).map(id => [id, { save: true }]),
-      ...postIds.slice(20, 30).map(id => [id, { save: true, follow: true }]),
-      ...postIds.slice(30, 40).map(id => [id, { follow: true }]),
-    ])
-    const expectedCreatorBookmarks = Object.fromEntries(
-      creatorIds.slice(0, 20).map(id => [id, { follow: true }]),
-    )
-    await runAndCapture(
-      'post-and-creator-bookmarks-at-cap',
-      async () => {
-        const maps = await getBookmarkMapsForEntityGroups(viewer, [
+  await using transaction = await beginTransaction()
+  const viewer = await seedViewerBookmarks(postIds, creatorIds, transaction)
+  const expectedPostBookmarks = Object.fromEntries([
+    ...postIds.slice(0, 20).map(id => [id, { save: true }]),
+    ...postIds.slice(20, 30).map(id => [id, { save: true, follow: true }]),
+    ...postIds.slice(30, 40).map(id => [id, { follow: true }]),
+  ])
+  const expectedCreatorBookmarks = Object.fromEntries(
+    creatorIds.slice(0, 20).map(id => [id, { follow: true }]),
+  )
+  await runAndCapture(
+    'post-and-creator-bookmarks-at-cap',
+    async () => {
+      const maps = await getBookmarkMapsForEntityGroups(
+        viewer,
+        [
           { entityTypeName: 'post', entities: postIds },
           { entityTypeName: 'user', entities: creatorIds },
-        ])
-        assert.deepEqual(maps, [expectedPostBookmarks, expectedCreatorBookmarks])
-      },
-      undefined,
-      'queryEntityBookmarksForRelations',
-      { exactCapturedNames: ['queryEntityBookmarksForRelations'] },
-    )
-  } finally {
-    // The relation rows cascade by subject ID.
-    await write(sql`/* deletePostCardBookmarkViewer */ DELETE FROM users WHERE id = ${viewer.id}`)
-  }
+        ],
+        { query: transaction },
+      )
+      assert.deepEqual(maps, [expectedPostBookmarks, expectedCreatorBookmarks])
+    },
+    undefined,
+    'queryEntityBookmarksForRelations',
+    { exactCapturedNames: ['queryEntityBookmarksForRelations'], transaction },
+  )
 }

@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import {
   advanceCopyrightLastLegalActivityAt,
   lockCopyrightNoticeForRestriction,
@@ -123,7 +124,7 @@ async function insertDsaStatementSubmissionInTransaction(
  * and the attempt ledger is never read.
  */
 export function searchRecoverableDsaStatementSubmissionIds(
-  options: CopyrightSweepPageOptions & { from: Date },
+  options: CopyrightSweepPageOptions & { from: Date } & QueryOptions,
 ): Promise<CopyrightSweepIdPage> {
   return queryCopyrightSweepIdPage(
     options,
@@ -143,6 +144,6 @@ export function searchRecoverableDsaStatementSubmissionIds(
           AND (submission.lease_token IS NULL OR submission.lease_expires_at <= CURRENT_TIMESTAMP)
           AND restriction.imposed_at >= ${options.from}
       ) due WHERE TRUE`,
-    statement => read(statement),
+    statement => read(statement, options),
   )
 }

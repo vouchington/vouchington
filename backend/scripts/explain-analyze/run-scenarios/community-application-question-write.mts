@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   getApplicationQuestions,
@@ -18,26 +18,28 @@ import { runAndCapture, seedUser } from '../run-support.mts'
 export async function runApplicationQuestions(): Promise<void> {
   const scenario = 'community-application-questions-write-at-cap'
   const cap = COMMUNITY_APPLICATION_LIMIT_MAX_VALUES.questions_per_community
-  const { rows: communities } = await write<{
-    id: string
-  }>(sql`/* seedApplicationQuestionWriteCommunities */
+  try {
+    await using transaction = await beginTransaction()
+    const { rows: communities } = await transaction<{
+      id: string
+    }>(sql`/* seedApplicationQuestionWriteCommunities */
     INSERT INTO communities (name, slug, created_by_id, created_via)
     SELECT 'Explain form replacement', ${`explain-form-${randomUUID()}`} || '-' || n, ${seedUser.id}, 'system'
     FROM generate_series(0, 4) AS series(n)
     RETURNING id
   `)
-  const communityIds = communities.map(community => community.id)
-  const [communityId] = communityIds
-  assert.equal(communityIds.length, 5)
-  assert(communityId)
+    const communityIds = communities.map(community => community.id)
+    const [communityId] = communityIds
+    assert.equal(communityIds.length, 5)
+    assert(communityId)
 
-  try {
-    await write(sql`/* seedApplicationQuestionWriteOwner */
+    await transaction(sql`/* seedApplicationQuestionWriteOwner */
       INSERT INTO community_members (community_id, user_id, role)
       VALUES (${communityId}, ${seedUser.id}, 'owner')
       ON CONFLICT DO NOTHING
     `)
-    const { rows: before } = await write<QuestionRow>(sql`/* seedApplicationQuestionWriteHistory */
+    const { rows: before } =
+      await transaction<QuestionRow>(sql`/* seedApplicationQuestionWriteHistory */
       INSERT INTO community_application_questions (community_id, question, order_index, deleted_at)
       SELECT community_id, 'Prior version ' || version || ' question ' || position, position,
         CASE WHEN version <> 0 THEN CURRENT_TIMESTAMP END
@@ -59,7 +61,7 @@ export async function runApplicationQuestions(): Promise<void> {
       row => row.community_id !== communityId || row.deleted_at !== null,
     )
     const replacementIds: string[] = []
-    await write(
+    await transaction(
       '/* analyzeApplicationQuestionWriteCorpus */ ANALYZE community_application_questions',
     )
     registerScenarioContract(scenario, {
@@ -77,7 +79,12 @@ export async function runApplicationQuestions(): Promise<void> {
       await runAndCapture(
         scenario,
         async () => {
-          const result = await setApplicationQuestions(seedUser.id, communityId, replacement)
+          await transaction.client.query(
+            '/* beginObservedApplicationQuestionWrite */ SAVEPOINT application_question_write',
+          )
+          const result = await setApplicationQuestions(seedUser.id, communityId, replacement, {
+            query: transaction,
+          })
           assert.equal(result.length, cap)
           assert.equal(new Set(result.map(row => row.id)).size, cap)
           result.forEach((row, position) => {
@@ -91,14 +98,20 @@ export async function runApplicationQuestions(): Promise<void> {
         undefined,
         'setApplicationQuestions',
         {
+          transaction,
           afterCapture: async () => {
-            const current = await getApplicationQuestions(communityId)
+            const current = await getApplicationQuestions(communityId, { query: transaction })
             assert.deepEqual(
               current.map(row => row.id),
               replacementIds,
             )
-            await assertQuestionHistory(communityIds, retiredIds, survivors)
-            await restoreQuestionWriteStart(communityId, retiredIds, replacementIds)
+            await assertQuestionHistory(transaction, communityIds, retiredIds, survivors)
+            await transaction.client.query(
+              '/* rollbackObservedApplicationQuestionWrite */ ROLLBACK TO SAVEPOINT application_question_write',
+            )
+            await transaction.client.query(
+              '/* releaseObservedApplicationQuestionWrite */ RELEASE SAVEPOINT application_question_write',
+            )
           },
         },
       )
@@ -106,20 +119,21 @@ export async function runApplicationQuestions(): Promise<void> {
       restore()
     }
   } finally {
-    await write(sql`/* deleteApplicationQuestionWriteCommunities */
-      DELETE FROM communities WHERE id = ANY(${communityIds}::uuid[])
-    `)
+    await write(
+      '/* restoreApplicationQuestionWriteStats */ ANALYZE community_application_questions',
+    )
   }
 }
 
 type QuestionRow = { id: string; community_id: string; deleted_at: Date | null }
 
 async function assertQuestionHistory(
+  transaction: TransactionQuery,
   communityIds: string[],
   retiredIds: string[],
   survivors: QuestionRow[],
 ): Promise<void> {
-  const { rows } = await write<QuestionRow>(sql`/* assertApplicationQuestionWriteHistory */
+  const { rows } = await transaction<QuestionRow>(sql`/* assertApplicationQuestionWriteHistory */
     SELECT id, community_id, deleted_at FROM community_application_questions
     WHERE community_id = ANY(${communityIds}::uuid[])
       AND id = ANY(${[...retiredIds, ...survivors.map(row => row.id)]}::uuid[])
@@ -129,19 +143,4 @@ async function assertQuestionHistory(
   assert.equal(rows.length, retiredIds.length + survivors.length)
   retiredIds.forEach(id => assert(byId.get(id)?.deleted_at))
   survivors.forEach(row => assert.deepEqual(byId.get(row.id), row))
-}
-
-async function restoreQuestionWriteStart(
-  communityId: string,
-  retiredIds: string[],
-  replacementIds: string[],
-): Promise<void> {
-  await write(sql`/* deleteApplicationQuestionWriteReplacements */
-    DELETE FROM community_application_questions
-    WHERE community_id = ${communityId} AND id = ANY(${replacementIds}::uuid[])
-  `)
-  await write(sql`/* restoreApplicationQuestionWriteHistory */
-    UPDATE community_application_questions SET deleted_at = NULL
-    WHERE community_id = ${communityId} AND id = ANY(${retiredIds}::uuid[])
-  `)
 }

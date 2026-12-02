@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import {
   insertMissingCategories,
   insertMissingHashtagAliases,
@@ -15,9 +15,13 @@ import {
   rssWriteItemCategoryCapacity,
   type RssWriteCapacityFixture,
 } from './rss-write-capacity-fixture.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
+
+type ItemCategory = { rss_feed_item_id: string; category: string; hashtag_alias: string }
 
 export async function runRssItemCategoryWriteScenarios(
   fixture: RssWriteCapacityFixture,
+  transaction: TransactionQuery,
 ): Promise<void> {
   const rows = fixture.itemIds.flatMap((id, itemIndex) =>
     Array.from({ length: RSS_FEED_ITEM_MAX_CATEGORIES }, (_, categoryIndex) => {
@@ -28,11 +32,11 @@ export async function runRssItemCategoryWriteScenarios(
   assert.equal(rows.length, rssWriteItemCategoryCapacity)
   const half = rows.length / 2
   const aliases = rows.map(row => row.hashtag_alias)
-  await runHashtagWrite(aliases)
+  await runHashtagWrite(transaction, aliases)
   // The measured insert follows the registration statement even when replayed by itself.
   await registerRssCategoryIdentities(
     rows.map(row => row.category),
-    write,
+    transaction,
   )
 
   const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
@@ -40,25 +44,22 @@ export async function runRssItemCategoryWriteScenarios(
   })
   const unmapped = rows.map(row => ({ ...row, hashtag_alias: null, topicId: null }))
   try {
-    await insertCategoryBaseline(unmapped.slice(0, half))
-    await runCategoryInsert(fixture, rows)
-    await insertCategoryBaseline(unmapped.slice(half))
-    await runCategoryUpdate(fixture, rows)
+    await insertCategoryBaseline(transaction, unmapped.slice(0, half))
+    await runCategoryInsert(transaction, fixture, rows)
+    await insertCategoryBaseline(transaction, unmapped.slice(half))
+    await runCategoryUpdate(transaction, fixture, rows)
   } finally {
     restore()
   }
 }
 
-type ItemCategory = { rss_feed_item_id: string; category: string; hashtag_alias: string }
-
-async function runHashtagWrite(aliases: string[]): Promise<void> {
+async function runHashtagWrite(transaction: TransactionQuery, aliases: string[]) {
   const scenario = 'rss-item-category-hashtag-aliases-at-cap'
   const marker = 'insertMissingHashtagAliases'
   const half = aliases.length / 2
-  await insertMissingHashtagAliases(aliases.slice(0, half))
-  const baseline = new Map(
-    (await readAliases(aliases.slice(0, half))).map(row => [row.alias, row.id]),
-  )
+  await insertMissingHashtagAliases(aliases.slice(0, half), { query: transaction })
+  const existing = await readAliases(transaction, aliases.slice(0, half))
+  const baseline = new Map(existing.map(row => [row.alias, row.id]))
   assert.equal(baseline.size, half)
   registerScenarioContract(scenario, {
     allowEmptyResult: true,
@@ -69,46 +70,45 @@ async function runHashtagWrite(aliases: string[]): Promise<void> {
   })
   await runAndCapture(
     scenario,
-    async () => {
-      await insertMissingHashtagAliases(aliases)
-      const rows = await readAliases(aliases)
-      assert.deepEqual(rows.map(row => row.alias).toSorted(), aliases.toSorted())
-      assert.ok(rows.every(row => !baseline.has(row.alias) || baseline.get(row.alias) === row.id))
-    },
+    () =>
+      withFixtureSavepoint(transaction, async () => {
+        await insertMissingHashtagAliases(aliases, { query: transaction })
+        const rows = await readAliases(transaction, aliases)
+        assert.deepEqual(rows.map(row => row.alias).toSorted(), aliases.toSorted())
+        assert.ok(rows.every(row => !baseline.has(row.alias) || baseline.get(row.alias) === row.id))
+      }),
     undefined,
     marker,
-    {
-      exactCapturedNames: [marker, 'checkRssWriteCapacityAliases'],
-      afterCapture: async () => {
-        await write(
-          '/* restoreRssWriteCapacityAliases */ DELETE FROM topic_aliases WHERE alias = ANY($1::text[])',
-          [aliases.slice(half)],
-        )
-      },
-    },
+    { exactCapturedNames: [marker, 'checkRssWriteCapacityAliases'], transaction },
   )
   // Item-category inserts must resolve every hashtag alias used below.
-  await insertMissingHashtagAliases(aliases.slice(half))
+  await insertMissingHashtagAliases(aliases.slice(half), { query: transaction })
 }
 
-async function readAliases(aliases: string[]) {
-  const { rows } = await write<{ id: string; alias: string }>(
+async function readAliases(transaction: TransactionQuery, aliases: string[]) {
+  const { rows } = await transaction<{ id: string; alias: string }>(
     '/* checkRssWriteCapacityAliases */ SELECT id, alias FROM topic_aliases WHERE alias = ANY($1::text[])',
     [aliases],
   )
   return rows
 }
 
-async function insertCategoryBaseline(rows: Parameters<typeof insertMissingCategories>[0]) {
-  await using query = await beginTransaction()
-  const inserted = await insertMissingCategories(rows, query)
+async function insertCategoryBaseline(
+  transaction: TransactionQuery,
+  rows: Parameters<typeof insertMissingCategories>[0],
+) {
+  const inserted = await insertMissingCategories(rows, transaction)
   assert.equal(inserted.length, rows.length)
-  await query.commit()
 }
 
-async function runCategoryInsert(fixture: RssWriteCapacityFixture, rows: ItemCategory[]) {
+async function runCategoryInsert(
+  transaction: TransactionQuery,
+  fixture: RssWriteCapacityFixture,
+  rows: ItemCategory[],
+) {
   const scenario = 'rss-item-category-insert-at-cap'
   const marker = 'insertMissingCategories'
+  const verify = 'checkRssWriteCapacityCategoryInsert'
   const half = rows.length / 2
   registerScenarioContract(scenario, {
     expectations: [
@@ -122,47 +122,47 @@ async function runCategoryInsert(fixture: RssWriteCapacityFixture, rows: ItemCat
   })
   await runAndCapture(
     scenario,
-    async () => {
-      await using query = await beginTransaction()
-      const inserted = await insertMissingCategories(
-        rows.map(row => ({ ...row, topicId: fixture.topicId })),
-        query,
-      )
-      const insertedIds = inserted.map(row => row.rss_feed_item_id).toSorted()
-      const expectedIds = rows.slice(half).map(row => row.rss_feed_item_id)
-      assert.deepEqual(insertedIds, expectedIds.toSorted())
-      assert.ok(
-        inserted.every(row => row.topic_id === fixture.topicId && row.topic_alias_id !== null),
-      )
-      const { rows: counts } = await query<{ kept_unmapped: number; mapped: number }>(
-        `/* checkRssWriteCapacityCategoryInsert */
+    () =>
+      withFixtureSavepoint(transaction, async () => {
+        const inserted = await insertMissingCategories(
+          rows.map(row => ({ ...row, topicId: fixture.topicId })),
+          transaction,
+        )
+        const insertedIds = inserted.map(row => row.rss_feed_item_id).toSorted()
+        const expectedIds = rows.slice(half).map(row => row.rss_feed_item_id)
+        assert.deepEqual(insertedIds, expectedIds.toSorted())
+        assert.ok(
+          inserted.every(row => row.topic_id === fixture.topicId && row.topic_alias_id !== null),
+        )
+        const { rows: counts } = await transaction<{ kept_unmapped: number; mapped: number }>(
+          `/* checkRssWriteCapacityCategoryInsert */
          SELECT
            COUNT(*) FILTER (WHERE rss_feed_item_id = ANY($1::uuid[]) AND topic_id IS NULL AND topic_alias_id IS NULL)::int AS kept_unmapped,
            COUNT(*) FILTER (WHERE rss_feed_item_id = ANY($2::uuid[]) AND topic_id = $3::uuid AND topic_alias_id IS NOT NULL)::int AS mapped
          FROM rss_feed_item_categories
          WHERE rss_feed_item_id = ANY($1::uuid[]) OR rss_feed_item_id = ANY($2::uuid[])`,
-        [
-          fixture.itemIds.slice(0, fixture.itemIds.length / 2),
-          fixture.itemIds.slice(fixture.itemIds.length / 2),
-          fixture.topicId,
-        ],
-      )
-      assert.deepEqual(counts, [{ kept_unmapped: half, mapped: half }])
-      await query.rollback()
-    },
+          [
+            fixture.itemIds.slice(0, fixture.itemIds.length / 2),
+            fixture.itemIds.slice(fixture.itemIds.length / 2),
+            fixture.topicId,
+          ],
+        )
+        assert.deepEqual(counts, [{ kept_unmapped: half, mapped: half }])
+      }),
     undefined,
     marker,
     {
-      exactCapturedNames: [
-        'registerRssCategoryIdentities',
-        marker,
-        'checkRssWriteCapacityCategoryInsert',
-      ],
+      transaction,
+      exactCapturedNames: ['registerRssCategoryIdentities', marker, verify],
     },
   )
 }
 
-async function runCategoryUpdate(fixture: RssWriteCapacityFixture, rows: ItemCategory[]) {
+async function runCategoryUpdate(
+  transaction: TransactionQuery,
+  fixture: RssWriteCapacityFixture,
+  rows: ItemCategory[],
+) {
   const scenario = 'rss-item-category-update-at-cap'
   const marker = 'updateMatchedCategories'
   registerScenarioContract(scenario, {
@@ -177,23 +177,22 @@ async function runCategoryUpdate(fixture: RssWriteCapacityFixture, rows: ItemCat
   })
   await runAndCapture(
     scenario,
-    async () => {
-      await using query = await beginTransaction()
-      const updated = await updateMatchedCategories(
-        rows.map(row => ({ ...row, topicId: fixture.topicId })),
-        query,
-      )
-      assert.deepEqual(
-        updated.map(row => row.rss_feed_item_id).toSorted(),
-        rows.map(row => row.rss_feed_item_id).toSorted(),
-      )
-      assert.ok(
-        updated.every(row => row.previous_topic_id === null && row.topic_id === fixture.topicId),
-      )
-      await query.rollback()
-    },
+    () =>
+      withFixtureSavepoint(transaction, async () => {
+        const updated = await updateMatchedCategories(
+          rows.map(row => ({ ...row, topicId: fixture.topicId })),
+          transaction,
+        )
+        assert.deepEqual(
+          updated.map(row => row.rss_feed_item_id).toSorted(),
+          rows.map(row => row.rss_feed_item_id).toSorted(),
+        )
+        assert.ok(
+          updated.every(row => row.previous_topic_id === null && row.topic_id === fixture.topicId),
+        )
+      }),
     undefined,
     marker,
-    { exactCapturedNames: [marker] },
+    { exactCapturedNames: [marker], transaction },
   )
 }

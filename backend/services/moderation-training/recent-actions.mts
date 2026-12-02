@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type {
@@ -16,7 +17,7 @@ export { parseAutomodActionSourceKey } from './recent-actions-utils.mts'
 
 export async function searchRecentAutomodActions(
   communityId: string,
-  options: SearchRecentAutomodActionsOptions = {},
+  options: SearchRecentAutomodActionsOptions & QueryOptions = {},
 ): Promise<SearchRecentAutomodActionsResult> {
   const limit = Math.min(Math.max(Math.floor(options.limit ?? 25), 1), 100)
   const baseQuery = buildRecentAutomodActionsQuery(communityId, options, 'unreviewed')
@@ -62,7 +63,10 @@ export async function searchRecentAutomodActions(
     LIMIT ${limit + 1}
   `)
 
-  const [{ rows }, { rows: statsRows }] = await Promise.all([read(query), read(statsQuery)])
+  const [{ rows }, { rows: statsRows }] = await Promise.all([
+    read(query, options),
+    read(statsQuery, options),
+  ])
   const rawActions = rows as RawRecentAutomodAction[]
   const stats = statsRows[0] as RawRecentAutomodAction | undefined
   const hasNextPage = rawActions.length > limit

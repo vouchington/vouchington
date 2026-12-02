@@ -1,8 +1,7 @@
 import { randomInt } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
-import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cleanup.mts'
 
 const caseCount = 25
 const eligibleTargets = 120
@@ -11,10 +10,8 @@ const targetsPerCase = 40
 const intentsPerTarget = 5
 const targetCount = caseCount * targetsPerCase
 const intentCount = targetCount * intentsPerTarget
-const analyzeSql = `/* analyzeCopyrightActionIntentRecovery */ ANALYZE
-  copyright_notice_targets, copyright_restrictions, copyright_notice_action_work_items`
 
-export async function seedCopyrightActionIntentRecovery() {
+export async function seedCopyrightActionIntentRecovery(transaction: TransactionQuery) {
   const timestamp = Date.UTC(1970, 0, 4) + randomInt(86_400_000)
   const ids = (count: number, offset: number) =>
     Array.from({ length: count }, (_, index) => seedUuidAtTimestamp(timestamp + offset, index))
@@ -30,7 +27,6 @@ export async function seedCopyrightActionIntentRecovery() {
   const targetPlacements = notices.flatMap(() => placements)
   const intentRestrictions = restrictions.flatMap(id => Array<string>(intentsPerTarget).fill(id))
 
-  await using transaction = await beginTransaction()
   await transaction(
     `/* seedCopyrightActionIntentRecovery:notices */ INSERT INTO copyright_notices
       (id, jurisdiction, legal_basis, received_at, accepted_at, claimant_contact_ciphertext,
@@ -102,8 +98,7 @@ export async function seedCopyrightActionIntentRecovery() {
       evaluatedAt,
     ],
   )
-  await transaction(analyzeSql)
-  await transaction.commit()
+  await analyzeCopyrightActionIntentRecovery(transaction)
 
   return {
     eligibleIds: intents
@@ -113,17 +108,10 @@ export async function seedCopyrightActionIntentRecovery() {
     intentCount,
     caseCount,
     evaluatedAt,
-    cleanup: () => cleanupCopyrightActionIntentRecovery(notices, placements, imageId!),
   }
 }
 
-async function cleanupCopyrightActionIntentRecovery(
-  notices: string[],
-  placements: string[],
-  imageId: string,
-): Promise<void> {
-  await using transaction = await beginTransaction()
-  await cleanupCopyrightRecoveryFixture(transaction, notices, { id: imageId, placements })
-  await transaction(analyzeSql)
-  await transaction.commit()
+export async function analyzeCopyrightActionIntentRecovery(query: QueryExecutor): Promise<void> {
+  await query(`/* analyzeCopyrightActionIntentRecovery */ ANALYZE
+  copyright_notice_targets, copyright_restrictions, copyright_notice_action_work_items`)
 }

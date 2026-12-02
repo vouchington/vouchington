@@ -1,3 +1,4 @@
+import type { TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { getPendingCopyrightAgentDispatches } from '@services/copyright-notices/reconcile-agent-dispatches'
@@ -9,6 +10,7 @@ import type { seedCopyrightEmailDispatch } from '../seed-data/copyright-email-di
 const operation = 'getPendingCopyrightAgentDispatches'
 
 export async function runCopyrightEmailDispatchPages(
+  transaction: TransactionQuery,
   email: Awaited<ReturnType<typeof seedCopyrightEmailDispatch>>,
   pageSize: number,
 ) {
@@ -62,6 +64,7 @@ export async function runCopyrightEmailDispatchPages(
       async () => {
         const page = await getPendingCopyrightAgentDispatches({
           kind: 'email',
+          query: transaction,
           limit: batchSize,
           after: cursor.after,
         })
@@ -78,7 +81,7 @@ export async function runCopyrightEmailDispatchPages(
       },
       `email-${suffix}`,
       operation,
-      { exactCapturedNames: [operation] },
+      { exactCapturedNames: [operation], transaction },
     )
   }
 }

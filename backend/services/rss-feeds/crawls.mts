@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import { invalidate } from '@services/entity-cache/invalidate'
 import sql from 'sql-template-strings'
@@ -25,7 +26,7 @@ export function toPaidSafeRssFeedCrawl(crawl: RssFeedCrawlSummary): PaidSafeRssF
 
 export async function getLatestRssFeedCrawlForFeedWithOptions(
   rss_feed_id: string,
-  options: { includeFeedData: boolean },
+  options: QueryOptions & { includeFeedData: boolean },
 ): Promise<{
   feed_data: Record<string, unknown> | null
   feed_data_sha256: Buffer | null
@@ -46,6 +47,7 @@ export async function getLatestRssFeedCrawlForFeedWithOptions(
           AND feed_data IS NOT NULL
         ORDER BY rss_feed_id ASC, id DESC
         LIMIT 1`),
+    options,
   )
   const row = rows[0]
   return row
@@ -152,7 +154,7 @@ export async function getRssFeedCrawlSummaryById(
 
 export async function searchRssFeedCrawls(
   rss_feed_id: string,
-  options: { after?: string; limit?: number } = {},
+  options: { after?: string; limit?: number } & QueryOptions = {},
 ): Promise<{ results: RssFeedCrawlSummary[]; page_info: PageInfo }> {
   const limit = options.limit ?? 10
   const cursorScope = `rss-feed:${rss_feed_id}:crawls`
@@ -169,7 +171,7 @@ export async function searchRssFeedCrawls(
   // This lets the partition scans merge in index order and stop at the lookahead row.
   query.append(sql`
     ORDER BY rss_feed_id ASC, id DESC LIMIT (SELECT ${limit + 1}::bigint)`)
-  const { rows } = await read<RssFeedCrawlSummary>(query)
+  const { rows } = await read<RssFeedCrawlSummary>(query, options)
   const results = rows.slice(0, limit)
   return {
     results,

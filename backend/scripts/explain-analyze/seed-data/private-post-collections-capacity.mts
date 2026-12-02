@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { assertWhitelistedSqlIdentifier, beginTransaction, write } from '@data-stores/psql'
+import { assertWhitelistedSqlIdentifier, type TransactionQuery } from '@data-stores/psql'
 import { POST_LIST_TABLES } from '@services/users/profile-collection-tables'
 import { seedUser } from '../run-support.mts'
 
@@ -11,8 +11,7 @@ const DELETED_RELATIONS = 20
 const TOTAL_POSTS = ELIGIBLE_POSTS + DELETED_POSTS + DELETED_RELATIONS
 const OTHER_USERS = 6
 
-export async function seedPrivatePostCollectionsCapacity() {
-  await using query = await beginTransaction()
+export async function seedPrivatePostCollectionsCapacity(query: TransactionQuery) {
   const usernamePrefix = `explain-private-posts-${randomUUID()}`
   const { rows: users } = await query<{ id: string; username: string }>(
     `/* seedPrivatePostCollectionsUsers */
@@ -83,7 +82,6 @@ export async function seedPrivatePostCollectionsCapacity() {
      FROM unnest($1::uuid[]) WITH ORDINALITY AS target(post_id, n)`,
     [postIds, usernamePrefix],
   )
-  await query.commit()
 
   const expectedPosts = postIds
     .slice(0, ELIGIBLE_POSTS)
@@ -94,15 +92,4 @@ export async function seedPrivatePostCollectionsCapacity() {
     .toSorted((a, b) => b.timestamp - a.timestamp || b.id.localeCompare(a.id))
 
   return { viewer, userIds, postIds: relationIds, expectedPosts }
-}
-
-export async function cleanPrivatePostCollectionsCapacity(userIds: string[], postIds: string[]) {
-  await write(
-    '/* cleanupPrivatePostCollectionsPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])',
-    [postIds],
-  )
-  await write(
-    '/* cleanupPrivatePostCollectionsUsers */ DELETE FROM users WHERE id = ANY($1::uuid[])',
-    [userIds],
-  )
 }

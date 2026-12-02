@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import { INVALID_INPUT } from '@modules/on-error/error-codes'
@@ -20,7 +20,7 @@ export type AvailableNotificationPushIntent = {
 
 export async function listAvailableNotificationPushIntents(
   limit: number,
-  page: {
+  page: QueryOptions & {
     scanBefore?: string
     after?: NotificationPushIntentRecoveryCursor
     notificationIds?: readonly string[]
@@ -65,6 +65,6 @@ export async function listAvailableNotificationPushIntents(
     ORDER BY intent.updated_at, intent.user_id, intent.notification_id
     LIMIT LEAST(${limit}::bigint, ${notificationsWorkMaxValues.push_intent_recovery_page_size}::bigint)
   `)
-  const { rows } = await write<AvailableNotificationPushIntent>(query)
+  const { rows } = await write<AvailableNotificationPushIntent>(query, page)
   return rows
 }

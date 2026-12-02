@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { getUnmappedRssFeedItemCategories } from '@services/rss-feed-items/unmapped-categories'
 import sql from 'sql-template-strings'
@@ -25,20 +25,18 @@ export async function runRssUnmappedCategoryCapacityScenario(): Promise<void> {
   )
   const categories = [...ranked, ...background]
   try {
-    await capturePendingCategories(limit, ranked, background, categories)
-    await captureAllCategories(limit, ranked, background)
+    await using transaction = await beginTransaction()
+    await capturePendingCategories(transaction, limit, ranked, background, categories)
+    await captureAllCategories(transaction, limit, ranked, background)
   } finally {
-    const { rows } = await write<{ id: string }>(sql`/* readExplainUnmappedCategoryIdentities */
-      SELECT id FROM rss_category_identities WHERE category_text = ANY(${categories}::text[])`)
-    const ids = rows.map(row => row.id)
-    await write(sql`/* cleanupExplainUnmappedCategoryCounts */
-      DELETE FROM rss_feed_item_unmapped_category_counts WHERE category_identity_id = ANY(${ids}::uuid[])`)
-    await write(sql`/* cleanupExplainUnmappedCategoryIdentities */
-      DELETE FROM rss_category_identities WHERE id = ANY(${ids}::uuid[])`)
+    await write(
+      '/* restoreExplainUnmappedCategoryStats */ ANALYZE rss_feed_item_unmapped_category_counts',
+    )
   }
 }
 
 async function capturePendingCategories(
+  transaction: TransactionQuery,
   limit: number,
   ranked: string[],
   background: string[],
@@ -54,7 +52,7 @@ async function capturePendingCategories(
     ...background.slice(0, rejectedBackgroundCount),
     ...background.slice(rejectedRunStart, rejectedRunEnd),
   ]
-  await write(sql`/* seedExplainUnmappedCategoryCounts */
+  await transaction(sql`/* seedExplainUnmappedCategoryCounts */
     WITH identities AS (
       INSERT INTO rss_category_identities (category_text)
       SELECT category_text FROM unnest(${categories}::text[]) AS source(category_text)
@@ -70,12 +68,12 @@ async function capturePendingCategories(
     FROM identities identity
     JOIN unnest(${categories}::text[]) WITH ORDINALITY AS fixture(category_text, ordinal)
       USING (category_text)`)
-  await write(
+  await transaction(
     '/* analyzeExplainUnmappedCategoryCounts */ ANALYZE rss_feed_item_unmapped_category_counts',
   )
   const {
     rows: [corpus],
-  } = await write<{ counts: number }>(sql`/* countExplainUnmappedCategoryCorpus */
+  } = await transaction<{ counts: number }>(sql`/* countExplainUnmappedCategoryCorpus */
     SELECT count(*)::int AS counts FROM rss_feed_item_unmapped_category_counts`)
   assert.ok(corpus)
   const expected = ranked.filter((_, index) => index !== 7)
@@ -110,7 +108,11 @@ async function capturePendingCategories(
   await runAndCapture(
     scenario,
     async () => {
-      const first = await getUnmappedRssFeedItemCategories({ status: 'pending', limit })
+      const first = await getUnmappedRssFeedItemCategories({
+        status: 'pending',
+        limit,
+        query: transaction,
+      })
       assert.deepEqual(
         first.results.map(category => category.category_text),
         expected.slice(0, limit),
@@ -119,6 +121,7 @@ async function capturePendingCategories(
       assert.ok(first.page_info.end_cursor)
       const second = await getUnmappedRssFeedItemCategories({
         status: 'pending',
+        query: transaction,
         limit,
         after: first.page_info.end_cursor,
       })
@@ -130,6 +133,7 @@ async function capturePendingCategories(
       assert.ok(second.page_info.end_cursor)
       const deep = await getUnmappedRssFeedItemCategories({
         status: 'pending',
+        query: transaction,
         limit,
         after: encodeCursor({ score: 1, id: deepCursorCategory }),
       })
@@ -145,6 +149,7 @@ async function capturePendingCategories(
       assert.ok(deep.page_info.end_cursor)
       const afterRejectedRun = await getUnmappedRssFeedItemCategories({
         status: 'pending',
+        query: transaction,
         limit,
         after: encodeCursor({ score: 1, id: background[rejectedRunCursorIndex]! }),
       })
@@ -165,6 +170,7 @@ async function capturePendingCategories(
     undefined,
     'getUnmappedRssFeedItemCategories',
     {
+      transaction,
       exactCapturedNames: Array<string>(4).fill('getUnmappedRssFeedItemCategories'),
     },
   )

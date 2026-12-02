@@ -1,6 +1,6 @@
 import { getTopicSearchTermLimit } from './config.mts'
 import { createSearchCache } from '@services/entity-cache/search-cache'
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { maskHashtagBearingUrls } from '@modules/utils'
 import { normalizeHashtag } from '@ts-shared/utils'
 import { parseStringArray } from '@ts-shared/utils/query'
@@ -19,11 +19,9 @@ type HashtagTopicSearchResult = {
   topicIds: string[]
 }
 
-const getHashtagTopicsCached = createSearchCache(
-  'hashtag_topics_anon',
-  async ({ keys }: { keys: string[] }) => {
-    const { rows } = await read<{ id: string | null; alias: string; topic_id: string | null }>(
-      `/* resolveHashtagTopicSearch */
+async function readHashtagTopics({ keys }: { keys: string[] }, options: QueryOptions = {}) {
+  const { rows } = await read<{ id: string | null; alias: string; topic_id: string | null }>(
+    `/* resolveHashtagTopicSearch */
     SELECT keys.alias,
       CASE WHEN alias_topic.id IS NOT NULL THEN topic_aliases.id
            WHEN direct_topic.id IS NOT NULL THEN NULL
@@ -39,11 +37,13 @@ const getHashtagTopicsCached = createSearchCache(
       ON direct_topic.slug = keys.alias
       AND direct_topic.deleted_at IS NULL
       AND direct_topic.merged_into_topic_id IS NULL`,
-      [keys],
-    )
-    return rows
-  },
-)
+    [keys],
+    options,
+  )
+  return rows
+}
+
+const getHashtagTopicsCached = createSearchCache('hashtag_topics_anon', readHashtagTopics)
 
 /** Bounds raw topic inputs before deduplication or reference resolution. */
 export function validateTopicSearchTerms(
@@ -69,7 +69,7 @@ function assertHashtagCount(count: number, maxMentions: number, status: 400 | 42
 
 export async function resolveHashtagTopicSearch(
   rawQuery: unknown,
-  options: { maxMentions?: number; limitStatus?: 400 | 422 } = {},
+  options: { maxMentions?: number; limitStatus?: 400 | 422 } & QueryOptions = {},
 ): Promise<HashtagTopicSearchResult> {
   if (typeof rawQuery !== 'string' || rawQuery.trim().length === 0) {
     return { filters: [], hasUnknown: false, topicIds: [] }
@@ -86,7 +86,10 @@ export async function resolveHashtagTopicSearch(
     return normalized
   })
   const keys = [...new Set(tags.map(tag => tag.key))].toSorted()
-  const rows = await getHashtagTopicsCached({ keys })
+  const rows =
+    options.query || options.client || options.readOnly === false
+      ? await readHashtagTopics({ keys }, options)
+      : await getHashtagTopicsCached({ keys })
   const aliases = new Map(rows.map(row => [row.alias, row]))
   const filters: HashtagSearchFilter[] = []
   let hasUnknown = false

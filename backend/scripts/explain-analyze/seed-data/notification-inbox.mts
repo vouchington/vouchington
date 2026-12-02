@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+
+type InboxCounts = { unread: number; read?: number; backgroundRecipients: number }
 
 type Inbox = {
   recipientId: string
@@ -8,17 +10,11 @@ type Inbox = {
   latePostId: string
 }
 
-export async function withNotificationInbox(
-  counts: { unread: number; read?: number; backgroundRecipients: number },
+export async function withCommittedNotificationInbox(
+  counts: InboxCounts,
   run: (inbox: Inbox) => Promise<void>,
 ): Promise<void> {
-  const tag = `explain-notification-inbox-${randomUUID()}`
-  const { recipientId, userIds, postIds, notifications } = await seedInbox(
-    tag,
-    counts.unread,
-    counts.read ?? 0,
-    counts.backgroundRecipients,
-  )
+  const { recipientId, userIds, postIds, notifications } = await commitInbox(counts)
   try {
     await run({ recipientId, notifications, latePostId: postIds.at(-1)! })
   } finally {
@@ -37,14 +33,19 @@ export async function withNotificationInbox(
   }
 }
 
-async function seedInbox(
-  tag: string,
-  unreadCount: number,
-  readCount: number,
-  backgroundRecipients: number,
-) {
-  const backgroundNotifications = 500
+async function commitInbox(counts: InboxCounts) {
   await using query = await beginTransaction()
+  const fixture = await seedNotificationInbox(query, counts)
+  await query.commit()
+  return fixture
+}
+
+export async function seedNotificationInbox(
+  query: TransactionQuery,
+  { unread: unreadCount, read: readCount = 0, backgroundRecipients }: InboxCounts,
+) {
+  const tag = `explain-notification-inbox-${randomUUID()}`
+  const backgroundNotifications = 500
   const { rows: users } = await query<{
     id: string
     username: string
@@ -81,6 +82,5 @@ async function seedInbox(
       RETURNING id, user_id, read_at
     )
     SELECT id, read_at FROM seeded WHERE user_id = ${recipientId} ORDER BY id DESC`)
-  await query.commit()
   return { recipientId, userIds, postIds, notifications }
 }

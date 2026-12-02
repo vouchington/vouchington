@@ -1,5 +1,10 @@
 import { recordModeratorAction } from '@services/moderator-actions'
-import { read, runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import {
+  read,
+  runWithTransaction,
+  type QueryOptions,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { decodeCursor, buildPageInfo, isScoreCursor } from '@modules/pagination'
@@ -17,7 +22,7 @@ type UnmappedCategory = {
   rejected: boolean
 }
 
-export type GetUnmappedCategoriesOptions = {
+export type GetUnmappedCategoriesOptions = QueryOptions & {
   status?: UnmappedCategoryStatus
   limit?: number
   after?: string
@@ -70,7 +75,7 @@ export async function getUnmappedRssFeedItemCategories(
         ORDER BY (-item_count) ASC, category_text ASC LIMIT ${limit + 1}`)
       : sql`/* getUnmappedRssFeedItemCategories */ `.append(bucket(status === 'rejected'))
 
-  const { rows } = await read(query)
+  const { rows } = await read(query, options)
   const hasNextPage = rows.length > limit
   const results = (rows as UnmappedCategory[]).slice(0, limit)
 

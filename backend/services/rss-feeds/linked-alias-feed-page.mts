@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 
 import createHttpError from 'http-errors'
 
@@ -14,10 +14,11 @@ export async function backfillLinkedAliasFeedPage(
   alias: string,
   topicId: string,
   rows: ReadonlyArray<{ rss_feed_id: string; category_identity_id: string }>,
+  query?: TransactionQuery,
 ): Promise<number> {
   if (rows.length === 0) return 0
-  await using transaction = await beginTransaction()
-  const candidateSql = `/* backfillLinkedAliasFeedPage candidates */
+  return runWithTransaction(query, async transaction => {
+    const candidateSql = `/* backfillLinkedAliasFeedPage candidates */
      SELECT category.rss_feed_id, category.category_identity_id,
        category.topic_id AS previous_topic_id
      FROM UNNEST($2::uuid[], $3::uuid[]) AS raw(rss_feed_id, category_identity_id)
@@ -28,33 +29,27 @@ export async function backfillLinkedAliasFeedPage(
      WHERE identity.category_text = LOWER($4::text)
        AND category.topic_id IS DISTINCT FROM $1::uuid
      ORDER BY category.rss_feed_id, category.category_identity_id`
-  const candidateParameters = [
-    topicId,
-    rows.map(row => row.rss_feed_id),
-    rows.map(row => row.category_identity_id),
-    alias,
-  ]
-  const { rows: candidates } = await transaction<LinkedAliasFeedCandidate>(
-    candidateSql,
-    candidateParameters,
-  )
-  if (candidates.length === 0) {
-    await transaction.commit()
-    return 0
-  }
-  const { rows: owner } = await transaction<{ id: string }>(
-    `/* backfillLinkedAliasFeedPage currentOwner */
+    const candidateParameters = [
+      topicId,
+      rows.map(row => row.rss_feed_id),
+      rows.map(row => row.category_identity_id),
+      alias,
+    ]
+    const { rows: candidates } = await transaction<LinkedAliasFeedCandidate>(
+      candidateSql,
+      candidateParameters,
+    )
+    if (candidates.length === 0) return 0
+    const { rows: owner } = await transaction<{ id: string }>(
+      `/* backfillLinkedAliasFeedPage currentOwner */
      SELECT id FROM topic_aliases
      WHERE id = $1::uuid AND alias = LOWER($2::text) AND topic_id = $3::uuid
        AND unlink_requested_at IS NULL`,
-    [aliasId, alias, topicId],
-  )
-  if (owner.length === 0) {
-    await transaction.commit()
-    return 0
-  }
-  const { rowCount } = await transaction(
-    `/* backfillLinkedAliasFeedPage update */
+      [aliasId, alias, topicId],
+    )
+    if (owner.length === 0) return 0
+    const { rowCount } = await transaction(
+      `/* backfillLinkedAliasFeedPage update */
      UPDATE rss_feed_categories category SET topic_id = $1::uuid
      FROM UNNEST($2::uuid[], $3::uuid[], $4::uuid[])
        AS raw(rss_feed_id, category_identity_id, previous_topic_id)
@@ -67,17 +62,17 @@ export async function backfillLinkedAliasFeedPage(
          WHERE id = $5::uuid AND alias = LOWER($6::text) AND topic_id = $1::uuid
            AND unlink_requested_at IS NULL
        )`,
-    [
-      topicId,
-      candidates.map(row => row.rss_feed_id),
-      candidates.map(row => row.category_identity_id),
-      candidates.map(row => row.previous_topic_id),
-      aliasId,
-      alias,
-    ],
-  )
-  if (rowCount !== candidates.length)
-    throw createHttpError(409, 'RSS feed category mapping changed before backfill')
-  await transaction.commit()
-  return rowCount ?? 0
+      [
+        topicId,
+        candidates.map(row => row.rss_feed_id),
+        candidates.map(row => row.category_identity_id),
+        candidates.map(row => row.previous_topic_id),
+        aliasId,
+        alias,
+      ],
+    )
+    if (rowCount !== candidates.length)
+      throw createHttpError(409, 'RSS feed category mapping changed before backfill')
+    return rowCount ?? 0
+  })
 }

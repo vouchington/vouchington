@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { getLatestRssFeedCrawlForFeedWithOptions } from '@services/rss-feeds/crawls'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -22,19 +22,20 @@ export async function runRssLatestCrawlCapacityScenario(): Promise<void> {
   const expectedSha = Buffer.alloc(32, 11)
   const expectedPayload = { sequence: 2 }
   const ids = [...successIds, ...failedIds, ...unrelated.map(row => row.id)]
-  await write(sql`/* seedExplainLatestRssFeedCrawl */
-    INSERT INTO rss_feed_crawls (id, rss_feed_id, response_code, feed_data, feed_data_sha256)
-    SELECT entry.id, entry.feed, CASE WHEN entry.id = ANY(${failedIds}::uuid[]) THEN 503 ELSE 200 END,
-      CASE WHEN entry.id = ${successIds[1]!}::uuid THEN ${JSON.stringify(expectedPayload)}::jsonb
-        WHEN NOT (entry.id = ANY(${failedIds}::uuid[])) THEN jsonb_build_object('sequence', 1) END,
-      CASE WHEN entry.id = ${successIds[1]!}::uuid THEN ${expectedSha}::bytea
-        WHEN NOT (entry.id = ANY(${failedIds}::uuid[])) THEN decode(repeat('01', 32), 'hex') END
-    FROM unnest(
-      ${ids}::uuid[],
-      ${[...successIds, ...failedIds].map(() => feedId).concat(unrelated.map(row => row.feed))}::uuid[]
-    ) AS entry(id, feed)`)
   try {
-    await write('/* analyzeExplainLatestRssFeedCrawl */ ANALYZE rss_feed_crawls')
+    await using transaction = await beginTransaction()
+    await transaction(sql`/* seedExplainLatestRssFeedCrawl */
+      INSERT INTO rss_feed_crawls (id, rss_feed_id, response_code, feed_data, feed_data_sha256)
+      SELECT entry.id, entry.feed, CASE WHEN entry.id = ANY(${failedIds}::uuid[]) THEN 503 ELSE 200 END,
+        CASE WHEN entry.id = ${successIds[1]!}::uuid THEN ${JSON.stringify(expectedPayload)}::jsonb
+          WHEN NOT (entry.id = ANY(${failedIds}::uuid[])) THEN jsonb_build_object('sequence', 1) END,
+        CASE WHEN entry.id = ${successIds[1]!}::uuid THEN ${expectedSha}::bytea
+          WHEN NOT (entry.id = ANY(${failedIds}::uuid[])) THEN decode(repeat('01', 32), 'hex') END
+      FROM unnest(
+        ${ids}::uuid[],
+        ${[...successIds, ...failedIds].map(() => feedId).concat(unrelated.map(row => row.feed))}::uuid[]
+      ) AS entry(id, feed)`)
+    await transaction('/* analyzeExplainLatestRssFeedCrawl */ ANALYZE rss_feed_crawls')
     registerScenarioContract(scenario, {
       seededRows: { rss_feed_crawls: ids.length },
       forbidSequentialScans: ['rss_feed_crawls'],
@@ -49,18 +50,22 @@ export async function runRssLatestCrawlCapacityScenario(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const [summary, payload] = await Promise.all([
-          getLatestRssFeedCrawlForFeedWithOptions(feedId, { includeFeedData: false }),
-          getLatestRssFeedCrawlForFeedWithOptions(feedId, { includeFeedData: true }),
-        ])
+        const summary = await getLatestRssFeedCrawlForFeedWithOptions(feedId, {
+          includeFeedData: false,
+          query: transaction,
+        })
+        const payload = await getLatestRssFeedCrawlForFeedWithOptions(feedId, {
+          includeFeedData: true,
+          query: transaction,
+        })
         assert.deepEqual(summary, { feed_data: null, feed_data_sha256: expectedSha })
         assert.deepEqual(payload, { feed_data: expectedPayload, feed_data_sha256: expectedSha })
       },
       undefined,
       'getLatestRssFeedCrawlForFeed',
+      { transaction },
     )
   } finally {
-    await write(sql`/* cleanupExplainLatestRssFeedCrawl */
-      DELETE FROM rss_feed_crawls WHERE id = ANY(${ids}::uuid[])`)
+    await write('/* restoreExplainLatestRssFeedCrawlStats */ ANALYZE rss_feed_crawls')
   }
 }

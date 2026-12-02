@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import type { BackfillReportJudgementsJobData } from '@queues/ai-agents/types'
 import sql, { type SQLStatement } from 'sql-template-strings'
@@ -53,6 +54,7 @@ export async function listMissingReportJudgementPage(
   after: string | null,
   before: string,
   batchSize: number,
+  options: QueryOptions = {},
 ): Promise<{ entities: Entity[]; nextTargetId: string | null }> {
   const hardBatchSize = moderationReportsWorkMaxValues.backfill_batch_size
   const limit = Math.min(batchSize, hardBatchSize)
@@ -81,7 +83,7 @@ export async function listMissingReportJudgementPage(
     .append(`j.${foreignKey} = c.target_id`).append(sql` LIMIT 1
     ) existing ON TRUE
     ORDER BY c.target_id`)
-  const { rows } = await read<PageRow>(statement)
+  const { rows } = await read<PageRow>(statement, options)
   return {
     entities: rows.flatMap(row =>
       row.entity_type && row.triggering_report_id

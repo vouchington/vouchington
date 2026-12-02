@@ -1,9 +1,11 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { getModerationReportDetail } from '@services/moderation-reports/detail'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
+import { loadReportContextEntities } from '../seed-data/moderation-report-contexts.mts'
 import {
-  cleanupModerationReportDetailFixture,
+  analyzeModerationReportDetailFixture,
   DETAIL_HISTORY_PER_KIND,
   seedModerationReportDetailFixture,
 } from '../seed-data/moderation-report-detail.mts'
@@ -19,8 +21,10 @@ const TARGET_RELATIONS = ['posts', 'users', 'url_hostnames', 'rss_feed_items'] a
 
 /** One report PK probe plus one latest judgement index probe, even with dense history. */
 export async function runModerationReportDetailScenarios(): Promise<void> {
-  const fixture = await seedModerationReportDetailFixture()
+  const entities = await loadReportContextEntities()
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedModerationReportDetailFixture(transaction, entities)
     for (const target of fixture.cases) {
       const reportId = `moderation-report-detail-${target.entityType}-report`
       registerScenarioContract(reportId, {
@@ -39,7 +43,7 @@ export async function runModerationReportDetailScenarios(): Promise<void> {
       await runAndCapture(
         reportId,
         async () => {
-          const detail = await getModerationReportDetail(target.reportId)
+          const detail = await getModerationReportDetail(target.reportId, { query: transaction })
           assert(detail)
           assert.equal(detail.report.id, target.reportId)
           assert.equal(detail.report.entity_id, target.entityId)
@@ -47,6 +51,7 @@ export async function runModerationReportDetailScenarios(): Promise<void> {
         },
         undefined,
         'getModerationReportDetail:report',
+        { transaction },
       )
 
       const judgementId = `moderation-report-detail-${target.entityType}-judgement`
@@ -65,11 +70,12 @@ export async function runModerationReportDetailScenarios(): Promise<void> {
       await runAndCapture(
         judgementId,
         async () => {
-          const detail = await getModerationReportDetail(target.reportId)
+          const detail = await getModerationReportDetail(target.reportId, { query: transaction })
           assert.ok(detail?.judgement?.id)
         },
         undefined,
         'getModerationReportDetail:judgement',
+        { transaction },
       )
     }
 
@@ -84,10 +90,16 @@ export async function runModerationReportDetailScenarios(): Promise<void> {
     await runAndCapture(
       'moderation-report-detail-missing-report',
       async () => {
-        assert.equal(await getModerationReportDetail('019e0000-ffff-7000-8000-000000000001'), null)
+        assert.equal(
+          await getModerationReportDetail('019e0000-ffff-7000-8000-000000000001', {
+            query: transaction,
+          }),
+          null,
+        )
       },
       undefined,
       'getModerationReportDetail:report',
+      { transaction },
     )
 
     registerScenarioContract('moderation-report-detail-no-judgement', {
@@ -106,15 +118,18 @@ export async function runModerationReportDetailScenarios(): Promise<void> {
     await runAndCapture(
       'moderation-report-detail-no-judgement',
       async () => {
-        const detail = await getModerationReportDetail(fixture.noJudgementCase.reportId)
+        const detail = await getModerationReportDetail(fixture.noJudgementCase.reportId, {
+          query: transaction,
+        })
         assert(detail)
         assert.equal(detail.report.id, fixture.noJudgementCase.reportId)
         assert.equal(detail.judgement, null)
       },
       undefined,
       'getModerationReportDetail:judgement',
+      { transaction },
     )
   } finally {
-    await cleanupModerationReportDetailFixture(fixture.insertedJudgementIds)
+    await analyzeModerationReportDetailFixture(write)
   }
 }

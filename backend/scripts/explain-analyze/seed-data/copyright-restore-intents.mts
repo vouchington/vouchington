@@ -95,10 +95,6 @@ export async function seedCopyrightRestoreIntents() {
       .filter((_, index) => [1, 3, 4].includes(index % intentsPerTarget)),
     targetCount,
     intentCount,
-    cleanup: () =>
-      cleanupCopyrightRestoreFixtures(notices, placements, imageId!, {
-        analyzeSql,
-        hasLegalHoldAssessments: false,
-      }),
+    cleanup: () => cleanupCopyrightRestoreFixtures(notices, placements, imageId!, analyzeSql),
   }
 }

@@ -1,9 +1,13 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { searchRecoverableDsaStatementSubmissionIds } from '@services/copyright-notices/dsa-statement-submission-sweep'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedCopyrightDsaRecovery } from '../seed-data/copyright-dsa-recovery.mts'
+import {
+  analyzeCopyrightDsaRecovery,
+  seedCopyrightDsaRecovery,
+} from '../seed-data/copyright-dsa-recovery.mts'
 
 // The scheduled reconciler uses the copyright sweep default, which is also the SQL pager maximum.
 const pageSize = 100
@@ -17,8 +21,9 @@ export async function runCopyrightDsaRecoveryCapacityScenarios(): Promise<void> 
     [],
     'DSA recovery fixture needs an empty due set before seeding',
   )
-  const fixture = await seedCopyrightDsaRecovery(from, pageSize + 1)
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightDsaRecovery(transaction, from, pageSize + 1)
     const firstIds = fixture.eligible.slice(0, pageSize)
     const remainingIds = fixture.eligible.slice(pageSize)
     assert.equal(firstIds.length, pageSize)
@@ -54,7 +59,12 @@ export async function runCopyrightDsaRecoveryCapacityScenarios(): Promise<void> 
         scenario,
         async () => {
           assert.deepEqual(
-            await searchRecoverableDsaStatementSubmissionIds({ from, limit: pageSize, after }),
+            await searchRecoverableDsaStatementSubmissionIds({
+              from,
+              limit: pageSize,
+              after,
+              query: transaction,
+            }),
             {
               results: ids,
               page_info: {
@@ -67,12 +77,12 @@ export async function runCopyrightDsaRecoveryCapacityScenarios(): Promise<void> 
         },
         after ? 'continuation' : 'first',
         operation,
-        { exactCapturedNames: [operation], useWallClock: true },
+        { exactCapturedNames: [operation], useWallClock: true, transaction },
       )
     }
     await capture('copyright-dsa-recovery-first-page', firstIds, true)
     await capture('copyright-dsa-recovery-continuation', remainingIds, false, firstEnd)
   } finally {
-    await fixture.retireFixtures()
+    await analyzeCopyrightDsaRecovery(write)
   }
 }

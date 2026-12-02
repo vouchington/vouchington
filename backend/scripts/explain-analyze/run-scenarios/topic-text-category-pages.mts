@@ -1,49 +1,49 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import { getRssFeedsWorkLimit } from '@services/rss-feeds/work-limits'
 import { readTopicTextCategoryRawPage } from '@services/rss-feeds/topic-text-category-raw-page'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { cleanupRssWriteCapacity, seedRssWriteCapacity } from './rss-write-capacity-fixture.mts'
+import { seedRssWriteCapacity } from './rss-write-capacity-fixture.mts'
 
 type CategoryRelation = 'rss_feed_categories' | 'rss_feed_item_categories'
 
 export async function runTopicTextCategoryPageScenarios(): Promise<void> {
-  const fixture = await seedRssWriteCapacity()
+  await using transaction = await beginTransaction()
+  const fixture = await seedRssWriteCapacity(transaction)
   const name = `${fixture.prefix} canonical`
-  try {
-    await write('/* seedCanonicalRssCategoryTopic */ UPDATE topics SET name = $2 WHERE id = $1', [
-      fixture.feedTopicId,
-      name,
-    ])
-    const { rows } = await write<{ id: string; category_text: string }>(
-      `/* seedCanonicalRssCategoryIdentity */ INSERT INTO rss_category_identities (category_text)
-       VALUES ($1), ($2) RETURNING id, category_text`,
-      [name, fixture.prefix],
-    )
-    const nameId = rows.find(row => row.category_text === name)!.id
-    const slugId = rows.find(row => row.category_text === fixture.prefix)!.id
-    await captureTopicTextPage(
-      fixture.feedTopicId,
-      'rss_feed_item_categories',
-      name,
-      nameId,
-      slugId,
-    )
-    await captureTopicTextPage(fixture.feedTopicId, 'rss_feed_categories', name, nameId, slugId)
-  } finally {
-    await write(
-      `/* cleanupCanonicalRssItemCategories */ DELETE FROM rss_feed_item_categories category
-        USING rss_category_identities identity
-        WHERE category.category_identity_id = identity.id AND identity.category_text = ANY($1::text[])`,
-      [[name, fixture.prefix]],
-    )
-    await cleanupRssWriteCapacity(fixture)
-  }
+  await transaction(
+    '/* seedCanonicalRssCategoryTopic */ UPDATE topics SET name = $2 WHERE id = $1',
+    [fixture.feedTopicId, name],
+  )
+  const { rows } = await transaction<{ id: string; category_text: string }>(
+    `/* seedCanonicalRssCategoryIdentity */ INSERT INTO rss_category_identities (category_text)
+     VALUES ($1), ($2) RETURNING id, category_text`,
+    [name, fixture.prefix],
+  )
+  const nameId = rows.find(row => row.category_text === name)!.id
+  const slugId = rows.find(row => row.category_text === fixture.prefix)!.id
+  await captureTopicTextPage(
+    transaction,
+    fixture.feedTopicId,
+    'rss_feed_item_categories',
+    name,
+    nameId,
+    slugId,
+  )
+  await captureTopicTextPage(
+    transaction,
+    fixture.feedTopicId,
+    'rss_feed_categories',
+    name,
+    nameId,
+    slugId,
+  )
 }
 
 async function captureTopicTextPage(
+  transaction: TransactionQuery,
   topicId: string,
   relation: CategoryRelation,
   name: string,
@@ -63,7 +63,7 @@ async function captureTopicTextPage(
     ? `${key}, category_identity_id, category_text`
     : `${key}, category_identity_id`
   const insertValues = itemPage ? 'id, $1, $3' : 'id, $1'
-  const { rows } = await write<{ content_id: string; category_identity_id: string }>(
+  const { rows } = await transaction<{ content_id: string; category_identity_id: string }>(
     `/* seedCanonicalRssCategoryPage */ INSERT INTO ${relation} (${insertColumns})
       SELECT ${insertValues} FROM ${source} WHERE deleted_at IS NULL ORDER BY id LIMIT $2
       RETURNING ${key} AS content_id, category_identity_id`,
@@ -74,7 +74,7 @@ async function captureTopicTextPage(
   const slugValues = itemPage
     ? '$1, $2, (SELECT category_text FROM rss_category_identities WHERE id = $2)'
     : '$1, $2'
-  await write(
+  await transaction(
     `/* seedCanonicalRssCategorySlug */ INSERT INTO ${relation} (${insertColumns}) VALUES (${slugValues})`,
     [expected[0]!.content_id, slugId],
   )
@@ -82,18 +82,29 @@ async function captureTopicTextPage(
   await runAndCapture(
     label,
     async () => {
-      await using query = await beginTransaction()
-      const page = await readTopicTextCategoryRawPage(query, topicId, relation, null, size)
+      const page = await readTopicTextCategoryRawPage(transaction, topicId, relation, null, size)
       assert.deepEqual(page.rows, expected.slice(0, size))
       assert.equal(page.sourcePhase, 0)
       assert.equal(page.hasMore, true)
       assert.equal(page.cursor?.afterId, expected[size - 1]!.content_id)
       assert.ok(page.cursor)
-      const tail = await readTopicTextCategoryRawPage(query, topicId, relation, page.cursor, size)
+      const tail = await readTopicTextCategoryRawPage(
+        transaction,
+        topicId,
+        relation,
+        page.cursor,
+        size,
+      )
       assert.deepEqual(tail.rows, expected.slice(size))
       assert.equal(tail.cursor?.phase, 1)
       assert.ok(tail.cursor)
-      const slug = await readTopicTextCategoryRawPage(query, topicId, relation, tail.cursor, size)
+      const slug = await readTopicTextCategoryRawPage(
+        transaction,
+        topicId,
+        relation,
+        tail.cursor,
+        size,
+      )
       assert.deepEqual(slug.rows, [
         { content_id: expected[0]!.content_id, category_identity_id: slugId },
       ])
@@ -101,5 +112,6 @@ async function captureTopicTextPage(
     },
     undefined,
     'readTopicTextCategoryRawPage rows',
+    { transaction },
   )
 }

@@ -1,4 +1,5 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
+import { runWithTransaction } from '@data-stores/psql/run-with-transaction'
 import sql from 'sql-template-strings'
 import { getMembershipWorkLimit } from '../work-limits.mts'
 
@@ -17,10 +18,12 @@ type ClaimRow = { userId: string; requestedAt: Date; leaseToken: string }
  */
 export async function dispatchDuePauseCollectionWork(
   limit = getMembershipWorkLimit('pending_operations_page_size'),
+  options: { query?: TransactionQuery } = {},
 ): Promise<PauseCollectionDispatch[]> {
-  const expired = await claimExpiredPauseCollection(Math.ceil(limit / 2))
+  const expired = await claimExpiredPauseCollection(Math.ceil(limit / 2), options.query)
   const unleasedCap = limit - expired.length
-  const unleased = unleasedCap > 0 ? await claimUnleasedPauseCollection(unleasedCap) : []
+  const unleased =
+    unleasedCap > 0 ? await claimUnleasedPauseCollection(unleasedCap, options.query) : []
   return [...expired, ...unleased].map(publish)
 }
 
@@ -32,10 +35,13 @@ function publish(row: ClaimRow): PauseCollectionDispatch {
   }
 }
 
-async function claimUnleasedPauseCollection(limit: number): Promise<ClaimRow[]> {
-  await using transaction = await beginTransaction()
-  // lock-reason: prevents: overlapping dispatches from claiming the same unleased pause-collection request; writer: claimUnleasedPauseCollection
-  const { rows } = await transaction<ClaimRow>(sql`/* claimUnleasedPauseCollection */
+async function claimUnleasedPauseCollection(
+  limit: number,
+  query?: TransactionQuery,
+): Promise<ClaimRow[]> {
+  return runWithTransaction(query, async (transaction: TransactionQuery) => {
+    // lock-reason: prevents: overlapping dispatches from claiming the same unleased pause-collection request; writer: claimUnleasedPauseCollection
+    const { rows } = await transaction<ClaimRow>(sql`/* claimUnleasedPauseCollection */
     WITH due AS (
       SELECT user_id FROM membership_pause_collection_work_items
       WHERE lease_token IS NULL AND available_at <= clock_timestamp()
@@ -53,14 +59,17 @@ async function claimUnleasedPauseCollection(limit: number): Promise<ClaimRow[]> 
     RETURNING work.user_id AS "userId", work.requested_at AS "requestedAt",
       work.lease_token AS "leaseToken"
   `)
-  await transaction.commit()
-  return rows
+    return rows
+  })
 }
 
-async function claimExpiredPauseCollection(limit: number): Promise<ClaimRow[]> {
-  await using transaction = await beginTransaction()
-  // lock-reason: prevents: overlapping recovery runs from taking over the same expired pause-collection lease; writer: claimExpiredPauseCollection
-  const { rows } = await transaction<ClaimRow>(sql`/* claimExpiredPauseCollection */
+async function claimExpiredPauseCollection(
+  limit: number,
+  query?: TransactionQuery,
+): Promise<ClaimRow[]> {
+  return runWithTransaction(query, async (transaction: TransactionQuery) => {
+    // lock-reason: prevents: overlapping recovery runs from taking over the same expired pause-collection lease; writer: claimExpiredPauseCollection
+    const { rows } = await transaction<ClaimRow>(sql`/* claimExpiredPauseCollection */
     WITH due AS (
       SELECT user_id FROM membership_pause_collection_work_items
       WHERE lease_token IS NOT NULL AND lease_expires_at <= clock_timestamp()
@@ -80,6 +89,6 @@ async function claimExpiredPauseCollection(limit: number): Promise<ClaimRow[]> {
     RETURNING work.user_id AS "userId", work.requested_at AS "requestedAt",
       work.lease_token AS "leaseToken"
   `)
-  await transaction.commit()
-  return rows
+    return rows
+  })
 }

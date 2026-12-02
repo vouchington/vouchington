@@ -3,6 +3,7 @@ import { beginTransaction, write, type TransactionQuery } from '@data-stores/psq
 import { cleanupDeletedConversationPage } from '@services/data-retention/cleanup-deleted-conversations'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
   conversationRetentionPageSize as pageSize,
@@ -10,16 +11,23 @@ import {
 } from './deleted-conversation-retention-fixture.mts'
 
 export async function runDeletedConversationRetentionCapacityScenarios() {
-  const fixture = await seedDeletedConversationRetentionCapacity()
   try {
-    await write(`/* analyzeConversationRetentionCapacity */
+    await using query = await beginTransaction()
+    const fixture = await seedDeletedConversationRetentionCapacity(query)
+    await query(`/* analyzeConversationRetentionCapacity */
       ANALYZE conversations, conversation_messages, conversation_participants,
         notification_push_intent_subscription_receipts`)
-    await runReceiptPage(fixture)
-    await runMessagePage(fixture)
-    await runParticipantPage(fixture)
+    await runReceiptPage(query, fixture)
+    await runMessagePage(query, fixture)
+    await runParticipantPage(query, fixture)
   } finally {
-    await fixture.cleanup()
+    // Shrink the indexes before conversation-messages-at-cap, including the aborted inserts.
+    await write(
+      '/* restoreConversationRetentionStats */ VACUUM (FULL, ANALYZE) conversations, conversation_messages, conversation_participants',
+    )
+    await write(
+      '/* restoreConversationReceiptRetentionStats */ ANALYZE notification_push_intent_subscription_receipts',
+    )
   }
 }
 
@@ -36,7 +44,7 @@ async function advanceAfter(query: TransactionQuery, previousId: string | null) 
   `)
 }
 
-async function runReceiptPage(fixture: Fixture) {
+async function runReceiptPage(query: TransactionQuery, fixture: Fixture) {
   const scenario = 'deleted-conversation-receipt-retention-at-cap'
   const name = 'deleteDeletedConversationNotificationReceiptPage'
   registerScenarioContract(scenario, {
@@ -57,22 +65,22 @@ async function runReceiptPage(fixture: Fixture) {
   })
   await runAndCapture(
     scenario,
-    async () => {
-      await using query = await beginTransaction()
-      await advanceAfter(query, null)
-      assert.equal((await cleanupDeletedConversationPage(query, pageSize, {})).hasMore, true)
-      assert.deepEqual(
-        await remainingReceipts(query, fixture.notificationId),
-        fixture.receiptIds.slice(pageSize),
-      )
-      assert.deepEqual(
-        await remainingReceipts(query, fixture.backgroundNotification),
-        fixture.otherReceiptIds,
-      )
-      await query.rollback()
-    },
+    () =>
+      withFixtureSavepoint(query, async () => {
+        await advanceAfter(query, null)
+        assert.equal((await cleanupDeletedConversationPage(query, pageSize, {})).hasMore, true)
+        assert.deepEqual(
+          await remainingReceipts(query, fixture.notificationId),
+          fixture.receiptIds.slice(pageSize),
+        )
+        assert.deepEqual(
+          await remainingReceipts(query, fixture.backgroundNotification),
+          fixture.otherReceiptIds,
+        )
+      }),
     undefined,
     name,
+    { transaction: query },
   )
 }
 
@@ -86,7 +94,7 @@ async function remainingReceipts(query: TransactionQuery, notificationId: string
   return rows.map(row => row.subscription_id)
 }
 
-async function runMessagePage(fixture: Fixture) {
+async function runMessagePage(query: TransactionQuery, fixture: Fixture) {
   const scenario = 'deleted-conversation-message-retention-at-cap'
   const name = 'deleteConversationMessagePage'
   registerScenarioContract(scenario, {
@@ -100,32 +108,32 @@ async function runMessagePage(fixture: Fixture) {
   })
   await runAndCapture(
     scenario,
-    async () => {
-      await using query = await beginTransaction()
-      await advanceAfter(query, fixture.receiptConversation)
-      assert.equal((await cleanupDeletedConversationPage(query, pageSize, {})).hasMore, true)
-      const { rows } = await query<{ id: string }>(sql`
+    () =>
+      withFixtureSavepoint(query, async () => {
+        await advanceAfter(query, fixture.receiptConversation)
+        assert.equal((await cleanupDeletedConversationPage(query, pageSize, {})).hasMore, true)
+        const { rows } = await query<{ id: string }>(sql`
         /* inspectConversationRetentionCapacity:messages */
         SELECT id FROM conversation_messages
         WHERE conversation_id IN (${fixture.messageConversation}, ${fixture.backgroundId})
         ORDER BY id
       `)
-      const expected = [
-        ...fixture.messageIds.slice(pageSize),
-        ...fixture.otherMessageIds,
-      ].toSorted()
-      assert.deepEqual(
-        rows.map(row => row.id),
-        expected,
-      )
-      await query.rollback()
-    },
+        const expected = [
+          ...fixture.messageIds.slice(pageSize),
+          ...fixture.otherMessageIds,
+        ].toSorted()
+        assert.deepEqual(
+          rows.map(row => row.id),
+          expected,
+        )
+      }),
     undefined,
     name,
+    { transaction: query },
   )
 }
 
-async function runParticipantPage(fixture: Fixture) {
+async function runParticipantPage(query: TransactionQuery, fixture: Fixture) {
   const scenario = 'deleted-conversation-participant-retention-at-cap'
   const name = 'deleteConversationParticipantPage'
   registerScenarioContract(scenario, {
@@ -142,24 +150,24 @@ async function runParticipantPage(fixture: Fixture) {
   })
   await runAndCapture(
     scenario,
-    async () => {
-      await using query = await beginTransaction()
-      await advanceAfter(query, fixture.messageConversation)
-      assert.equal(fixture.participantIds.length, 50)
-      assert.equal((await cleanupDeletedConversationPage(query, pageSize, {})).hasMore, true)
-      const { rows } = await query<{ id: string }>(sql`
+    () =>
+      withFixtureSavepoint(query, async () => {
+        await advanceAfter(query, fixture.messageConversation)
+        assert.equal(fixture.participantIds.length, 50)
+        assert.equal((await cleanupDeletedConversationPage(query, pageSize, {})).hasMore, true)
+        const { rows } = await query<{ id: string }>(sql`
         /* inspectConversationRetentionCapacity:participants */
         SELECT id FROM conversation_participants
         WHERE conversation_id = ANY(${[fixture.participantConversation, ...fixture.otherConversationIds]}::uuid[])
         ORDER BY id
       `)
-      assert.deepEqual(
-        rows.map(row => row.id),
-        fixture.otherParticipantIds,
-      )
-      await query.rollback()
-    },
+        assert.deepEqual(
+          rows.map(row => row.id),
+          fixture.otherParticipantIds,
+        )
+      }),
     undefined,
     name,
+    { transaction: query },
   )
 }

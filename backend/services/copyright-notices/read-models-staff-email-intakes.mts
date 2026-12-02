@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import { sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 import type { PrivateUser } from '@services/users/types'
@@ -35,7 +35,7 @@ export const copyrightStaffEmailIntakeQueueCursorScope =
 
 export async function searchCopyrightStaffEmailIntakes(
   currentUser: PrivateUser,
-  options: {
+  options: QueryOptions & {
     limit: number
     after?: { timestamp: string; id: string }
     intakeIds?: readonly string[]
@@ -60,7 +60,7 @@ export async function searchCopyrightStaffEmailIntakes(
   const identity = Symbol('searchCopyrightStaffEmailIntakes')
   const scope = sharedDbIdsScope(options.intakeIds)
   // Diagnose the values of the actual query before allocating a transaction. The same query is
-  // executed below; completion describes its actual rows only after COMMIT succeeds.
+  // executed below; completion describes the rows it returned.
   observeSharedDbScope('searchCopyrightStaffEmailIntakes', scope, {
     phase: 'start',
     identity,
@@ -74,8 +74,7 @@ export async function searchCopyrightStaffEmailIntakes(
     limit: options.limit,
     sqlLimit: query.values.at(-1),
   })
-  await using transaction = await beginTransaction()
-  const { rows } = await transaction<{
+  const { rows } = await write<{
     id: string
     received_at: Date
     parse_status: 'succeeded' | 'failed' | 'unparsed'
@@ -88,8 +87,7 @@ export async function searchCopyrightStaffEmailIntakes(
     has_duplicate_message_id: boolean
     has_ancestor_notice_conflict: boolean
     has_reply_reference: boolean
-  }>(query)
-  await transaction.commit()
+  }>(query, options)
   observeSharedDbScope('searchCopyrightStaffEmailIntakes', scope, {
     phase: 'completed',
     identity,

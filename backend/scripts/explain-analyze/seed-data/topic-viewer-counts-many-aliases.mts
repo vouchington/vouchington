@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { buildViewerPostDiscoveryEligibilityFilter } from '@modules/feed-query-builders'
 import { getProfileCountCap } from '@services/users/profile-count-cap'
 import { getTopicsWorkLimit, topicsWorkMaxValues } from '@services/topics/work-limits'
@@ -21,7 +21,7 @@ export function manyAliasViewerInputCounts(): { aliasCount: number; positiveCoun
   return { aliasCount: inputCap + 1, positiveCount }
 }
 
-export async function seedManyAliasTopicViewerCounts(): Promise<void> {
+export async function seedManyAliasTopicViewerCounts(transaction: TransactionQuery): Promise<void> {
   const { aliasCount, positiveCount } = manyAliasViewerInputCounts()
   const zeroCount = aliasCount - positiveCount
   const aliasIds = Array.from({ length: aliasCount }, (_, index) =>
@@ -53,7 +53,6 @@ export async function seedManyAliasTopicViewerCounts(): Promise<void> {
     .append(eligibility)
     .append(sql` ORDER BY candidate_post.id DESC LIMIT ${positiveCount}`)
 
-  await using transaction = await beginTransaction()
   const { rows: eligiblePosts } = await transaction<{ id: string; created_by_id: string }>(
     eligiblePostsQuery,
   )
@@ -93,27 +92,4 @@ export async function seedManyAliasTopicViewerCounts(): Promise<void> {
   await transaction(
     '/* seedManyAliasTopicViewerCounts:analyze */ ANALYZE topic_aliases, relation__post__category__topic_alias, posts',
   )
-  await transaction.commit()
-}
-
-/** Remove only identities and memberships owned by this deterministic fixture. */
-export async function cleanupManyAliasTopicViewerCounts(): Promise<void> {
-  const aliasIds = Array.from(
-    { length: topicsWorkMaxValues.viewer_count_input_cap + 1 },
-    (_, index) => seedUuid(FIXTURE_ID_START + index, 'e3'),
-  )
-  await using transaction = await beginTransaction()
-  await transaction(
-    '/* cleanupManyAliasTopicViewerCounts:memberships */ DELETE FROM relation__post__category__topic_alias WHERE object_id = ANY($1::uuid[])',
-    [aliasIds],
-  )
-  await transaction(
-    '/* cleanupManyAliasTopicViewerCounts:aliases */ DELETE FROM topic_aliases WHERE id = ANY($1::uuid[])',
-    [aliasIds],
-  )
-  await transaction(
-    '/* cleanupManyAliasTopicViewerCounts:topic */ DELETE FROM topics WHERE id = $1::uuid',
-    [MANY_ALIAS_VIEWER_TOPIC_ID],
-  )
-  await transaction.commit()
 }

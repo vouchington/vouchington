@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { resolveEmailDomainHostnameId } from '@services/email-address-validator/email-domain-context'
 import sql from 'sql-template-strings'
 
@@ -9,8 +9,7 @@ const GRANTS_PER_APP = 3
 // USER_EMAIL_ADDRESSES_MAX in backend/services/user-product-limits/config.mts.
 export const EMAIL_STORAGE_CAP = 25
 
-export async function seedAccountListFixture() {
-  await using transaction = await beginTransaction()
+export async function seedAccountListFixture(transaction: TransactionQuery) {
   const tag = `explain-account-${randomUUID().slice(0, 8)}`
   const hostnameId = await resolveEmailDomainHostnameId('explain-account@example.com', {
     query: transaction,
@@ -96,13 +95,8 @@ export async function seedAccountListFixture() {
     FROM oauth_grants oauth_grant
     CROSS JOIN generate_series(1, 3) n
     WHERE oauth_grant.id = ANY(${grants.map(grant => grant.id)}::uuid[])`)
-  await transaction.commit()
   return {
     ownerId: owner.id,
-    userIds,
-    clientIds: clients.map(client => client.id),
-    keyIds: keys.map(key => key.id),
-    grantIds: grants.map(grant => grant.id),
     emailIds: emailRows
       .filter(row => row.user_id === owner.id)
       .toSorted(
@@ -128,23 +122,4 @@ export async function seedAccountListFixture() {
       .map(grant => grant.id)
       .toSorted((left, right) => right.localeCompare(left)),
   }
-}
-
-export async function deleteAccountListFixture(
-  fixture: Awaited<ReturnType<typeof seedAccountListFixture>>,
-) {
-  await using transaction = await beginTransaction()
-  await transaction(sql`/* deleteAccountListClients */ DELETE FROM oauth_clients
-    WHERE id = ANY(${fixture.clientIds}::uuid[])`)
-  await transaction(sql`/* deleteAccountListUsers */ DELETE FROM users
-    WHERE id = ANY(${fixture.userIds}::uuid[])`)
-  await transaction(sql`/* deleteAccountListGrantAnchors */ DELETE FROM oauth_grant_retention_anchors
-    WHERE id = ANY(${fixture.grantIds}::uuid[])`)
-  await transaction(sql`/* deleteAccountListKeyIdentities */ DELETE FROM retained_api_key_identities
-    WHERE id = ANY(${fixture.keyIds}::uuid[])`)
-  await transaction(sql`/* deleteAccountListUserIdentities */ DELETE FROM retained_user_identities
-    WHERE id = ANY(${fixture.userIds}::uuid[])`)
-  await transaction.commit()
-  await write(`/* analyzeAccountListRelations */ VACUUM (ANALYZE)
-    user_email_addresses, api_keys, oauth_clients, oauth_grants, oauth_access_tokens`)
 }

@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { upsertMediaTypes } from '@services/urls/media-types'
 import { v7 as uuidv7 } from 'uuid'
 import { seedUser } from '../run-support.mts'
@@ -9,7 +9,10 @@ const CHUNK_SIZE = 1000
 export const STAFF_EMAIL_QUEUE_RECEIVED_AT = '2000-01-01T00:00:00.123456Z'
 const BACKGROUND_RECEIVED_AT = '2001-01-01T00:00:00.000000Z'
 
-export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
+export async function seedCopyrightStaffEmailQueue(
+  transaction: TransactionQuery,
+  eligibleCount: number,
+) {
   const foregroundIds = Array.from({ length: eligibleCount * 2 }, () => uuidv7()).toSorted()
   const eligibleIds = foregroundIds.filter((_, index) => index % 2 === 0)
   const backgroundIds = Array.from({ length: BACKGROUND_ROWS }, () => uuidv7()).toSorted()
@@ -29,7 +32,6 @@ export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
     if (group === 2) withoutPointerIds.push(id)
   }
 
-  await using transaction = await beginTransaction()
   const mediaTypeId = await upsertMediaTypes('message/rfc822', { query: transaction })
 
   // Seed the read-only corpus in batches without intake ingestion or delivery side effects.
@@ -117,52 +119,10 @@ export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
     VALUES ($1::uuid, $2::uuid, 'in_reply_to')`,
     [replyId, ancestorId],
   )
-  await transaction.commit()
 
   return {
     eligibleIds,
     replyId,
-    seededRows: ids.length,
-    cleanup: async () => {
-      await using cleanup = await beginTransaction()
-      await cleanup(`/* permitCopyrightStaffEmailQueueCleanup */
-        SELECT set_config('app.copyright_operational_retention', 'on', true)`)
-      await cleanup(
-        `/* deleteCopyrightStaffEmailQueueThreadEdge */
-        DELETE FROM copyright_notice_email_message_ancestors WHERE reply_message_intake_receipt_id = $1::uuid`,
-        [replyId],
-      )
-      await cleanup(
-        `/* deleteCopyrightStaffEmailQueueThreadReferences */
-        DELETE FROM copyright_notice_email_thread_references WHERE token_id = $1::uuid`,
-        [tokenId],
-      )
-      await cleanup(
-        `/* deleteCopyrightStaffEmailQueueThreadToken */
-        DELETE FROM copyright_notice_email_thread_tokens WHERE id = $1::uuid`,
-        [tokenId],
-      )
-      await cleanup(
-        `/* deleteCopyrightStaffEmailQueueIntakes */
-        DELETE FROM copyright_notice_email_intakes WHERE id = ANY($1::uuid[])`,
-        [ids],
-      )
-      await cleanup(
-        `/* deleteCopyrightStaffEmailQueueStorage */
-        DELETE FROM copyright_notice_storage_objects WHERE storage_key = ANY($1::text[])`,
-        [ids.map(id => `explain-staff-email-queue/${id}`)],
-      )
-      // Replay receipts survive operational retention. Mark the owned receipts erased.
-      await cleanup(
-        `/* markCopyrightStaffEmailQueueReceiptsErased */
-        UPDATE copyright_notice_email_intake_receipts SET erased_at = CURRENT_TIMESTAMP
-        WHERE id = ANY($1::uuid[]) AND erased_at IS NULL`,
-        [ids],
-      )
-      await cleanup.commit()
-      await write(`/* analyzeCleanedCopyrightStaffEmailQueue */
-        ANALYZE copyright_notice_email_intakes, copyright_notice_email_intake_receipts,
-          copyright_notice_email_thread_references, copyright_notice_email_message_ancestors`)
-    },
+    intakeIds: ids,
   }
 }

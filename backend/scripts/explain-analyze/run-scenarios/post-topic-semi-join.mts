@@ -1,3 +1,4 @@
+import type { TransactionQuery } from '@data-stores/psql'
 import { getPostFeedIds, getPostIds } from '../run-services.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -86,21 +87,28 @@ function registerMultiTopicFeedScenario(id: string, aliasRelationLeaves: readonl
   })
 }
 
-async function page(options: PostSearchOptions) {
-  return getPostIds(seedUser, options)
+async function page(transaction: TransactionQuery, options: PostSearchOptions) {
+  return getPostIds(seedUser, options, { query: transaction })
 }
 
-async function capture(id: string, options: PostSearchOptions): Promise<void> {
-  await runAndCapture(id, () => page(options), undefined, POST_SEARCH_QUERY)
+async function capture(
+  transaction: TransactionQuery,
+  id: string,
+  options: PostSearchOptions,
+): Promise<void> {
+  await runAndCapture(id, () => page(transaction, options), undefined, POST_SEARCH_QUERY, {
+    transaction,
+  })
 }
 
 async function captureTopicPair(
+  transaction: TransactionQuery,
   topic: TopicFixture,
   aliasRelationLeaves: readonly string[],
 ): Promise<void> {
   const prefix = `post-topic-semi-join-${topic}`
   const options = optionsFor(topic)
-  const firstPage = await page(options)
+  const firstPage = await page(transaction, options)
   if (topic === 'dense' && firstPage.results.length !== PAGE_SIZE)
     throw new Error(`${prefix} dense first page must be full`)
   // Five alias members plus the direct feed post that both topics share.
@@ -112,24 +120,24 @@ async function captureTopicPair(
 
   const firstId = `${prefix}-first`
   registerTopicSemiJoinScenario(firstId, false, aliasRelationLeaves)
-  await capture(firstId, options)
+  await capture(transaction, firstId, options)
   if (topic === 'sparse') return
 
   const cursor = firstPage.page_info.end_cursor
   if (!cursor || !firstPage.page_info.has_next_page)
     throw new Error(`${prefix} first page needs a continuation cursor`)
   const continuationOptions = { ...options, after: cursor }
-  const continuationPage = await page(continuationOptions)
+  const continuationPage = await page(transaction, continuationOptions)
   if (!continuationPage.page_info.has_next_page)
     throw new Error(`${prefix} continuation must keep walking matching posts`)
   if (continuationPage.results.length === 0)
     throw new Error(`${prefix} continuation must return a matching post`)
   const continuationId = `${prefix}-continuation`
   registerTopicSemiJoinScenario(continuationId, false, aliasRelationLeaves)
-  await capture(continuationId, continuationOptions)
+  await capture(transaction, continuationId, continuationOptions)
 }
 
-export async function runPostTopicSemiJoinScenarios(): Promise<void> {
+export async function runPostTopicSemiJoinScenarios(transaction: TransactionQuery): Promise<void> {
   // Each page probes the alias relation by post id: the key-led leaves, not a topic-side read.
   const aliasRelationLeaves = await partitionIndexLeavesOf([
     'relation__post__category__topic_alias_pkey',
@@ -137,8 +145,8 @@ export async function runPostTopicSemiJoinScenarios(): Promise<void> {
     'idx_relation__post__category__topic_alias__subject__newest',
     'idx_relation__post__category__topic_alias__subject__best',
   ])
-  await captureTopicPair('sparse', aliasRelationLeaves)
-  await captureTopicPair('dense', aliasRelationLeaves)
+  await captureTopicPair(transaction, 'sparse', aliasRelationLeaves)
+  await captureTopicPair(transaction, 'dense', aliasRelationLeaves)
 
   const topicIds = [
     POST_TOPIC_SEMI_JOIN_FIXTURE.sparseTopicId,
@@ -150,7 +158,7 @@ export async function runPostTopicSemiJoinScenarios(): Promise<void> {
     time_range: 'all',
     limit: PAGE_SIZE,
   }
-  const multiTopicPage = await page(multiTopicOptions)
+  const multiTopicPage = await page(transaction, multiTopicOptions)
   if (multiTopicPage.results.length === 0)
     throw new Error('Two-topic post search omitted its seeded intersection')
   registerTopicSemiJoinScenario(
@@ -158,7 +166,7 @@ export async function runPostTopicSemiJoinScenarios(): Promise<void> {
     false,
     aliasRelationLeaves,
   )
-  await capture('post-topic-semi-join-multi-topic-search', multiTopicOptions)
+  await capture(transaction, 'post-topic-semi-join-multi-topic-search', multiTopicOptions)
 
   const multiTopicFeedOptions = {
     universal_topic_ids: topicIds,
@@ -166,7 +174,9 @@ export async function runPostTopicSemiJoinScenarios(): Promise<void> {
     time_range: '1w' as const,
     limit: PAGE_SIZE,
   }
-  const feedPage = await getPostFeedIds(seedUser, multiTopicFeedOptions)
+  const feedPage = await getPostFeedIds(seedUser, multiTopicFeedOptions, undefined, {
+    query: transaction,
+  })
   if (feedPage.results.length === 0)
     throw new Error('Two-topic post feed omitted its owned, followed-topic raw-prefix post')
   if (
@@ -182,8 +192,9 @@ export async function runPostTopicSemiJoinScenarios(): Promise<void> {
   registerMultiTopicFeedScenario('post-topic-semi-join-multi-topic-feed', aliasRelationLeaves)
   await runAndCapture(
     'post-topic-semi-join-multi-topic-feed',
-    () => getPostFeedIds(seedUser, multiTopicFeedOptions),
+    () => getPostFeedIds(seedUser, multiTopicFeedOptions, undefined, { query: transaction }),
     undefined,
     POST_FEED_QUERY,
+    { transaction },
   )
 }

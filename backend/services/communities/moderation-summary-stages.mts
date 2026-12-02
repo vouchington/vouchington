@@ -67,7 +67,7 @@ function activityRange({ collection, windowStart }: ModerationSummaryStageArgs) 
 }
 
 const runEvaders: StageRunner = async args => {
-  const scan = await collectRankEvaders(args.collection.scan!)
+  const scan = await collectRankEvaders(args.collection.scan!, args.queryOptions)
   return {
     next: 'memberships',
     collection: completeModerationSummaryRank({ ...args.collection, scan }),
@@ -78,21 +78,37 @@ const runEvaders: StageRunner = async args => {
 /** One runner per stage job. A job runs exactly one of them and enqueues the `next` it returns. */
 const stageRunners: Record<ModerationSummaryStage, StageRunner> = {
   memberships: runModerationSummaryMemberships,
-  reviews: scanStage('reviews', collectRankReviewPage),
-  applications: scanStage('applications', collectRankApplicationPage),
-  reportPosts: scanStage('reportPosts', collectRankReportPostPage),
-  reports: scanStage('reports', collectRankReportPage),
+  reviews: scanStage('reviews', (scan, size, args) =>
+    collectRankReviewPage(scan, size, args.queryOptions),
+  ),
+  applications: scanStage('applications', (scan, size, args) =>
+    collectRankApplicationPage(scan, size, args.queryOptions),
+  ),
+  reportPosts: scanStage('reportPosts', (scan, size, args) =>
+    collectRankReportPostPage(scan, size, args.queryOptions),
+  ),
+  reports: scanStage('reports', (scan, size, args) =>
+    collectRankReportPage(scan, size, args.queryOptions),
+  ),
   evaders: runEvaders,
   members: scanStage('members', (scan, size, args) => {
     const { start, end, startId, endId } = activityRange(args)
-    return collectModerationSummaryMemberPage(scan, startId, endId, start, end, size)
+    return collectModerationSummaryMemberPage(
+      scan,
+      startId,
+      endId,
+      start,
+      end,
+      size,
+      args.queryOptions,
+    )
   }),
   activityPosts: scanStage('activityPosts', (scan, size, args) => {
     const { startId, endId } = activityRange(args)
-    return collectModerationSummaryActivityPostPage(scan, startId, endId, size)
+    return collectModerationSummaryActivityPostPage(scan, startId, endId, size, args.queryOptions)
   }),
   replies: scanStage('replies', (scan, size, args) =>
-    collectModerationSummaryReplyPage(scan, activityRange(args).endId, size),
+    collectModerationSummaryReplyPage(scan, activityRange(args).endId, size, args.queryOptions),
   ),
   card: runModerationSummaryCard,
 }
