@@ -4,6 +4,7 @@ import os from 'node:os'
 import fs from 'node:fs'
 import * as analytics from '@data-stores/analytics'
 import { flush } from '@data-stores/analytics/backend-local'
+import { closeConnection } from '@data-stores/analytics/query'
 import {
   queryTestAnalyticsPgQueryTimingByAnnotation,
   queryTestAnalyticsPgQueryTimingByAnnotationRowCountAndPool,
@@ -89,6 +90,9 @@ describe('recordQueryTiming', () => {
     vi.stubEnv('ANALYTICS_LOCAL_DIR', testDir)
     vi.stubEnv('ANALYTICS_BACKEND', 'local')
     vi.stubEnv('PG_QUERY_TIMING_SAMPLE', undefined)
+    // backend-data-stores shares one module registry per worker, so an earlier file's DuckDB views
+    // can still point at its own ANALYTICS_LOCAL_DIR. Reopen the connection against this file's dir.
+    await closeConnection()
     // Warm the lazily-imported analytics barrel so the first emit's import() resolves promptly.
     await import('@data-stores/analytics')
   })
@@ -100,6 +104,8 @@ describe('recordQueryTiming', () => {
   })
 
   afterAll(async () => {
+    await flush()
+    await closeConnection()
     vi.unstubAllEnvs()
     await fs.promises.rm(testDir, { recursive: true, force: true })
   })
