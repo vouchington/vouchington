@@ -46,11 +46,10 @@ export async function runDeletedParentPageScenarios(): Promise<void> {
   const memberViewer = { id: COMMUNITY_MEMBERSHIP_CAP_USER_ID } as PrivateUser
   registerScenarioContract('deleted-parent-member-communities', {
     expectations: [
-      {
-        kind: 'usesIndexes',
-        indexes: ['idx_community_members__user_id_desc', 'idx_community_members__user_id_id'],
-        anyOf: true,
-      },
+      // Not usesIndexes: every plan reads the page through community_members_pkey, and the
+      // planner prices an ordered community_members_pkey walk with a user_id filter within 8% of
+      // the user_id indexes, so statistics noise flips it (#7168). The row caps judge the cost.
+      { kind: 'noSeqScan', relation: 'community_members' },
       { kind: 'maxProcessedRows', relation: 'community_members', max: 80 },
       { kind: 'maxProcessedRows', relation: 'communities', max: 80 },
       { kind: 'maxProcessedRows', relation: 'users', max: 32 },
