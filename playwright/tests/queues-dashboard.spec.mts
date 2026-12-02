@@ -43,10 +43,10 @@ async function clearWaitingTargetJobs(page: Page): Promise<void> {
   await Promise.all(existingIds.map(id => deleteQueueJob(page, id)))
 }
 
-async function removeQueueJobIfPresent(page: Page, jobId: string): Promise<void> {
+async function removeWaitingJobsNotIn(page: Page, beforeIds: ReadonlySet<string>): Promise<void> {
   const remainingIds = await listWaitingTargetJobIds(page)
-  if (!remainingIds.includes(jobId)) return
-  await deleteQueueJob(page, jobId)
+  const newIds = remainingIds.filter(id => !beforeIds.has(id))
+  await Promise.all(newIds.map(id => deleteQueueJob(page, id)))
 }
 
 test.describe('Queue Dashboard', () => {
@@ -75,21 +75,21 @@ test.describe('Queue Dashboard', () => {
     await row.getByTestId('queue-catalog-table-activate').click()
     await expect(page.getByRole('alertdialog')).toBeVisible()
 
-    const triggerResponse = page.waitForResponse(
-      res =>
-        res.url().endsWith(`/api/v1/mq/scheduled-jobs/${TARGET_JOB_NAME}/runs`) &&
-        res.request().method() === 'POST',
-    )
-    await page.getByTestId('scheduled-job-trigger-dialog-trigger').click()
-    const triggered = await triggerResponse
-    expect(triggered.ok()).toBe(true)
-    await expect(page.getByRole('alertdialog')).toBeHidden()
-
-    const afterIds = await listWaitingTargetJobIds(page)
-    const jobId = afterIds.find(id => !beforeIds.has(id))
-    expect(jobId).toBeDefined()
-
     try {
+      const triggerResponse = page.waitForResponse(
+        res =>
+          res.url().endsWith(`/api/v1/mq/scheduled-jobs/${TARGET_JOB_NAME}/runs`) &&
+          res.request().method() === 'POST',
+      )
+      await page.getByTestId('scheduled-job-trigger-dialog-trigger').click()
+      const triggered = await triggerResponse
+      expect(triggered.ok()).toBe(true)
+      await expect(page.getByRole('alertdialog')).toBeHidden()
+
+      const afterIds = await listWaitingTargetJobIds(page)
+      const jobId = afterIds.find(id => !beforeIds.has(id))
+      expect(jobId).toBeDefined()
+
       const dashboardPagePromise = context.waitForEvent('page')
       await page.getByTestId('glidemq-dashboard-link').click()
       const dashboardPage = await dashboardPagePromise
@@ -162,7 +162,7 @@ test.describe('Queue Dashboard', () => {
       await jobRow.getByRole('button', { name: 'Remove' }).click()
       expect((await removeResponse).ok()).toBe(true)
     } finally {
-      await removeQueueJobIfPresent(page, jobId!)
+      await removeWaitingJobsNotIn(page, beforeIds)
     }
   })
 })
