@@ -15,7 +15,7 @@ function writeExecutable(path: string, lines: readonly string[]): void {
 
 // The fake docker fails its first `failures` pulls with `pullStatus`; the fake timeout passes the
 // command through, so a 124 or 137 here stands for `timeout` itself ending the pull.
-function runStartValkey(failures: number, pullStatus: number) {
+function runStartValkey(failures: number, pullStatus: number, pullStderr = 'EOF') {
   const root = mkdtempSync(join(tmpdir(), 'start-valkey-pull-'))
   fixtures.push(root)
   const bin = join(root, 'bin')
@@ -23,6 +23,7 @@ function runStartValkey(failures: number, pullStatus: number) {
   writeExecutable(join(bin, 'docker'), [
     'if [[ "${1-}" == "pull" ]]; then',
     '  echo pull >> "$PULL_LOG"',
+    '  if [[ "$(wc -l < "$PULL_LOG")" -le "$FAKE_PULL_FAILURES" ]]; then echo "$FAKE_PULL_STDERR" >&2; fi',
     '  if [[ "$(wc -l < "$PULL_LOG")" -le "$FAKE_PULL_FAILURES" ]]; then exit "$FAKE_PULL_STATUS"; fi',
     'fi',
     'if [[ "${1-}" == "port" ]]; then echo 127.0.0.1:49152; fi',
@@ -49,6 +50,7 @@ function runStartValkey(failures: number, pullStatus: number) {
       PULL_LOG: pullLog,
       FAKE_PULL_FAILURES: String(failures),
       FAKE_PULL_STATUS: String(pullStatus),
+      FAKE_PULL_STDERR: pullStderr,
     },
   })
   const pulls = readFileSync(pullLog, 'utf8').split('\n').filter(Boolean).length
@@ -81,6 +83,21 @@ describe('start-valkey docker pull', () => {
     expect(pulls).toBe(2)
     expect(result.stdout).toContain('::error::docker pull failed on attempt 2 with exit code 1\n')
     expect(result.stdout).toContain('start-valkey timings: pull (failed)=')
+  })
+
+  it.each([
+    'Error response from daemon: unauthorized: authentication required',
+    'Error response from daemon: manifest unknown',
+    'Error response from daemon: pull access denied for dependency-valkey',
+    'Error response from daemon: not found',
+  ])('does not retry a permanent registry error and keeps its stderr visible: %s', stderr => {
+    const { result, pulls } = runStartValkey(1, 1, stderr)
+
+    expect(result.status).toBe(1)
+    expect(pulls).toBe(1)
+    expect(result.stderr).toContain(stderr)
+    expect(result.stdout).not.toContain('::warning::')
+    expect(result.stdout).toContain('::error::docker pull failed on attempt 1 with exit code 1\n')
   })
 
   it.each([124, 137])('does not retry a pull that timed out with exit code %i', status => {

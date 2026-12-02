@@ -29,6 +29,7 @@ function runScript(script: string, root: string, bin: string, env: Record<string
       ...process.env,
       ...env,
       PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`,
+      GITHUB_STEP_SUMMARY: join(root, 'github-step-summary'),
     },
   })
 }

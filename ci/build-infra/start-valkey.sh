@@ -24,6 +24,7 @@ end_step() {
   current_step=""
 }
 report_steps() {
+  rm -f "${pull_stderr:-}"
   if [ -n "$current_step" ]; then
     current_step+=" (failed)"
     end_step
@@ -49,16 +50,23 @@ trap report_steps EXIT
 # Retry once, only for a pull that failed fast (for example a ghcr.io EOF). A timeout (124, or 137
 # after the kill grace) is the #7053 stall and is never retried. The second attempt gets only what is
 # left of the same budget, so two attempts never exceed the one-attempt worst case above.
+# `docker pull` exits 1 for every failure, so the exit code carries no cause. A permanent registry
+# answer (unauthorized, denied, manifest unknown, not found) repeats on a second attempt, so the
+# pull's stderr is scanned for those and a match skips the retry. Stderr is replayed to the log.
+permanent_pull_error='unauthorized|denied|manifest unknown|not found'
+pull_stderr="$(mktemp)"
 begin_step pull
 pull_start=$SECONDS
 for attempt in 1 2; do
   remaining=$((pull_budget_seconds - (SECONDS - pull_start)))
   pull_status=0
-  timeout --kill-after=2s "${remaining}s" docker pull "$VALKEY_IMAGE" || pull_status=$?
+  timeout --kill-after=2s "${remaining}s" docker pull "$VALKEY_IMAGE" 2> "$pull_stderr" || pull_status=$?
+  cat "$pull_stderr" >&2
   if [ "$pull_status" -eq 0 ]; then
     break
   fi
   if [ "$attempt" -eq 2 ] || [ "$pull_status" -eq 124 ] || [ "$pull_status" -eq 137 ] ||
+    grep -qiE "$permanent_pull_error" "$pull_stderr" ||
     [ "$((pull_budget_seconds - (SECONDS - pull_start)))" -lt 10 ]; then
     echo "::error::docker pull failed on attempt ${attempt} with exit code ${pull_status}"
     exit "$pull_status"
