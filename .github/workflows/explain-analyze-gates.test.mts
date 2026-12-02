@@ -9,6 +9,7 @@ import { primaryPathFilters } from '../test-helpers/path-filter-test-fixtures.mt
 type Step = {
   id?: string
   if?: string
+  'continue-on-error'?: boolean
   run?: string
   uses?: string
   with?: Record<string, string>
@@ -30,7 +31,6 @@ const readWorkflow = (name: string) =>
   parse(readFileSync(`.github/workflows/${name}.yml`, 'utf8')) as Workflow
 const workflow = readWorkflow('explain-analyze')
 const gate = workflow.jobs['explain-analyze-gates']!
-const analysis = workflow.jobs['analyze-explain-results']!
 
 describe('EXPLAIN change selection and required result', () => {
   const selectsExplain = picomatch(primaryPathFilters['explain-analyze']!, { dot: true })
@@ -61,7 +61,17 @@ describe('EXPLAIN change selection and required result', () => {
     )
     expect(backend.jobs.backend?.needs).toContain('test-explain-analyze')
     expect(gate.if).toBe('${{ !cancelled() }}')
-    expect(gate.needs).toEqual(['explain-analyze', 'analyze-explain-results'])
+    expect(gate.needs).toEqual(['seed-explain', 'explain-analyze'])
+    expect(workflow.jobs).not.toHaveProperty('analyze-explain-results')
+    for (const command of [
+      'merge-shard-results.mts',
+      'analyze.mts',
+      'artifact-upload-outcome.mts',
+    ]) {
+      const requiredStep = gate.steps?.find(step => step.run?.includes(command))
+      expect(requiredStep?.run).toContain(command)
+      expect(requiredStep?.['continue-on-error']).toBeUndefined()
+    }
   })
 
   it('keeps full runs as the default and bypasses resource setup on an intentional skip', () => {
@@ -69,9 +79,10 @@ describe('EXPLAIN change selection and required result', () => {
     expect(workflow.jobs['prepare-postgres']?.if).toContain('!inputs.skip_explain')
     expect(workflow.jobs['seed-explain']?.if).toContain('!inputs.skip_explain')
     expect(workflow.jobs['explain-analyze']?.if).toContain("needs.seed-explain.result == 'success'")
-    expect(analysis.if).toContain('!inputs.skip_explain')
-    expect(analysis.if).toContain("needs.explain-analyze.result == 'success'")
-    expect(gate.steps?.every(step => step.run && !step.uses)).toBe(true)
+    expect(gate.steps?.[0]?.id).toBe('explain-prerequisites')
+    expect(gate.steps?.slice(1).map(step => step.if)).toEqual(
+      gate.steps?.slice(1).map(() => expect.stringContaining('!inputs.skip_explain')),
+    )
   })
 
   it.each([
@@ -84,14 +95,14 @@ describe('EXPLAIN change selection and required result', () => {
     ['success', 'success', 'skipped', 1],
     ['skipped', 'failure', 'skipped', 1],
   ] as const)(
-    'expects %s, receives shard result %s and analysis result %s, and exits %s',
-    (expected, shards, analysisResult, status) => {
+    'expects %s, receives seed result %s and shard result %s, and exits %s',
+    (expected, seed, shards, status) => {
       const result = spawnSync('bash', ['-e', '-c', gate.steps![0]!.run!], {
         env: {
           ...process.env,
           EXPECTED_RESULT: expected,
+          SEED_RESULT: seed,
           SHARD_RESULT: shards,
-          ANALYSIS_RESULT: analysisResult,
         },
       })
       expect(result.status).toBe(status)
@@ -100,13 +111,11 @@ describe('EXPLAIN change selection and required result', () => {
 })
 
 describe('explain-analyze gate artifact download', () => {
-  it('waits for exactly the artifacts the shard matrix uploads', () => {
+  it('waits for exactly the artifacts the shard matrix uploads on the gate runner', () => {
     const seed = workflow.jobs['seed-explain']
     const capture = workflow.jobs['explain-analyze']
     const seedStep = seed?.steps?.find(step => step.id === 'shards')
-    const download = analysis.steps?.find(
-      step => step.with?.pattern === 'explain-analyze-results-*',
-    )
+    const download = gate.steps?.find(step => step.with?.pattern === 'explain-analyze-results-*')
 
     expect(capture?.strategy?.matrix.shard).toContain('needs.seed-explain.outputs.shards')
     expect(download?.with?.['expected-names']).toBe(

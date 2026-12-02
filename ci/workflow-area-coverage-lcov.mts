@@ -6,6 +6,8 @@ import {
   type Documents,
 } from './workflow-area-coverage-model.mts'
 
+const coverageGuard = /^\$\{\{\s*inputs\.publish_coverage(?:\s*&&\s*!inputs\.skip_\w+)*\s*\}\}$/
+
 /** Preserve the upload/finalizer protocol independently of the PR-only coverage job. */
 export function areaLcovViolations(documents: Documents): string[] {
   const areas = Object.values(documents).filter(document =>
@@ -47,9 +49,15 @@ export function areaLcovViolations(documents: Documents): string[] {
       const outcome = stepsOf(documents[path]).find(
         step => step.env?.FAMILY === 'full-lcov' && step.env?.SUITE === suite,
       )
+      const initialUploads = uploads.filter(
+        upload => upload.with?.suite === suite && upload.with?.['name-suffix'] === undefined,
+      )
+      const condition = outcome?.if ?? ''
       check(
-        outcome?.if === '${{ inputs.publish_coverage }}',
-        `${path}: LCOV finalizer uses publish_coverage for ${String(suite)}`,
+        coverageGuard.test(condition) &&
+          initialUploads.length > 0 &&
+          initialUploads.every(upload => upload.if === condition),
+        `${path}: LCOV finalizer uses publish_coverage and matches the initial upload guard for ${String(suite)}`,
       )
     }
   }

@@ -9,6 +9,8 @@ const suite = (documents: Record<string, Workflow>): Step[] =>
   documents['.github/workflows/tests-backend.yml']!.jobs!.suite!.steps!
 const uploader = (documents: Record<string, Workflow>): Job =>
   documents['.github/workflows/ci-upload-codecov.yml']!.jobs!['upload-codecov']!
+const finalizerViolation =
+  '.github/workflows/tests-backend.yml: LCOV finalizer uses publish_coverage and matches the initial upload guard for backend'
 
 export const areaUploadMutations: Mutation[] = [
   {
@@ -16,14 +18,20 @@ export const areaUploadMutations: Mutation[] = [
     mutate: d => {
       suite(d)[1]!.with!['name-suffix'] = undefined
     },
-    violations: ['.github/workflows/tests-backend.yml: LCOV retry suffix matches its condition'],
+    violations: [
+      '.github/workflows/tests-backend.yml: LCOV retry suffix matches its condition',
+      finalizerViolation,
+    ],
   },
   {
     name: 'upload coverage condition',
     mutate: d => {
       suite(d)[0]!.if = '${{ true }}'
     },
-    violations: ['.github/workflows/tests-backend.yml: LCOV upload starts with publish_coverage'],
+    violations: [
+      '.github/workflows/tests-backend.yml: LCOV upload starts with publish_coverage',
+      finalizerViolation,
+    ],
   },
   {
     name: 'coverage-independent upload',
@@ -32,6 +40,7 @@ export const areaUploadMutations: Mutation[] = [
     },
     violations: [
       '.github/workflows/tests-backend.yml: LCOV upload is independent of coverage and cancellation',
+      finalizerViolation,
     ],
   },
   {
@@ -39,9 +48,22 @@ export const areaUploadMutations: Mutation[] = [
     mutate: d => {
       suite(d)[2]!.if = '${{ always() }}'
     },
-    violations: [
-      '.github/workflows/tests-backend.yml: LCOV finalizer uses publish_coverage for backend',
-    ],
+    violations: [finalizerViolation],
+  },
+  {
+    name: 'matching upload and finalizer guards that bypass publish_coverage',
+    mutate: d => {
+      suite(d)[0]!.if = '${{ inputs.publish_coverage || !inputs.skip_analyzer }}'
+      suite(d)[2]!.if = suite(d)[0]!.if
+    },
+    violations: [finalizerViolation],
+  },
+  {
+    name: 'finalizer that omits the initial upload skip guard',
+    mutate: d => {
+      suite(d)[0]!.if = '${{ inputs.publish_coverage && !inputs.skip_analyzer }}'
+    },
+    violations: [finalizerViolation],
   },
   {
     name: 'blocking credentials',
@@ -136,8 +158,6 @@ export const areaUploadMutations: Mutation[] = [
     mutate: d => {
       suite(d).pop()
     },
-    violations: [
-      '.github/workflows/tests-backend.yml: LCOV finalizer uses publish_coverage for backend',
-    ],
+    violations: [finalizerViolation],
   },
 ]

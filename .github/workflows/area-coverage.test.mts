@@ -13,6 +13,16 @@ describe('area coverage static policy', () => {
     expect(areaCoveragePolicyViolations(areaCoverageSources())).toEqual([])
   })
 
+  it('accepts matching skip guards on a producer upload and finalizer', () => {
+    const documents = areaCoverageDocuments()
+    const steps = documents['.github/workflows/tests-backend.yml']!.jobs!.suite!.steps!
+    steps[0]!.if = '${{ inputs.publish_coverage && !inputs.skip_analyzer && !inputs.skip_tests }}'
+    steps[1]!.if =
+      "${{ inputs.publish_coverage && !inputs.skip_analyzer && !inputs.skip_tests && steps.upload.outcome == 'failure' }}"
+    steps[2]!.if = steps[0]!.if
+    expect(areaCoveragePolicyViolations(areaCoverageSources(documents))).toEqual([])
+  })
+
   it.each([...areaCoverageMutations, ...areaUploadMutations])(
     'rejects $name',
     ({ mutate, violations }) => {
