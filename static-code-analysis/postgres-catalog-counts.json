@@ -4506,6 +4506,7 @@
     "users.idx_users__individual_id",
     "users.idx_users__lingua_rs_pending",
     "users.idx_users__profile_image_id",
+    "users.idx_users__public_username",
     "users.idx_users__referrer_id",
     "users.idx_users__updated_at_id",
     "users.idx_users__username",
