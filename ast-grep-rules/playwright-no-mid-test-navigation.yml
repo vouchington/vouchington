@@ -12,12 +12,6 @@ files:
   - 'playwright/tests/**/*.mts'
 # Legacy violations. This list only shrinks: fix a file's mid-test navigations, then delete it here.
 ignores:
-  - 'playwright/tests/admin/crawlers.spec.mts'
-  - 'playwright/tests/admin/domains.spec.mts'
-  - 'playwright/tests/admin/navigation-per-entity-aside.spec.mts'
-  - 'playwright/tests/admin/report-integrity.spec.mts'
-  - 'playwright/tests/admin/topics-types-consolidation.spec.mts'
-  - 'playwright/tests/admin/vote-integrity.spec.mts'
   - 'playwright/tests/auth/login.spec.mts'
   - 'playwright/tests/auth/referral-attribution.spec.mts'
   - 'playwright/tests/auth/session-persistence.spec.mts'

@@ -1,6 +1,11 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
+import { selectIntegrityPenaltyStatus } from '../../helpers/integrity-penalties.mts'
 import {
   createTestUser,
   insertTestReportAbusePenalty,
@@ -49,9 +54,9 @@ test.describe('Admin Report Integrity', () => {
     await response
     await expect(row).not.toBeAttached()
     await expect(page.getByTestId('report-integrity-penalty-reconciliation')).toHaveCount(0)
-    await navigateTo(page, '/report-integrity/penalties?status=revoked')
+    await selectIntegrityPenaltyStatus(page, '/report-integrity/penalties', 'revoked')
     await expect(row).toBeVisible()
-    await navigateTo(page, '/report-integrity/penalties?status=all')
+    await selectIntegrityPenaltyStatus(page, '/report-integrity/penalties', 'all')
     await expect(row).toBeVisible()
   })
 
@@ -131,7 +136,10 @@ test.describe('Admin Report Integrity — pagination failure', () => {
       if (new URL(route.request().url()).searchParams.has('after')) return route.abort('aborted')
       return route.continue()
     })
-    await navigateTo(page, '/report-integrity/penalties?status=revoked')
+    await navigateTo(page, '/report-integrity/penalties')
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
+    await selectIntegrityPenaltyStatus(page, '/report-integrity/penalties', 'revoked')
     const continuation = page.getByTestId('paginated-list-continuation')
     await expect(continuation).toBeVisible()
     await continuation.getByRole('button').click()

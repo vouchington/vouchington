@@ -1,5 +1,5 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 
@@ -123,8 +123,13 @@ test.describe('Topic types consolidation', () => {
     await savePersisted
 
     // Reload and confirm the toggles persisted.
-    await navigateTo(page, `/topic/${topic.id}/settings/behavior`)
-    await page.getByTestId('topic-settings-behavior').waitFor()
+    const topicId = topic.id
+    await expect(page).toHaveURL(`/topic/${topicId}/settings/behavior`)
+    await page.reload()
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
+    await expect(page).toHaveURL(`/topic/${topicId}/settings/behavior`)
+    await expect(page.getByTestId('topic-settings-behavior')).toBeVisible()
     await expect(page.getByTestId('topic-noindex')).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByTestId('topic-allow-reviews')).toHaveAttribute('aria-checked', 'false')
   })
