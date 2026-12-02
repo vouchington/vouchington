@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { v7 as uuidv7 } from 'uuid'
 import { Worker } from 'glide-mq'
 import { throwRateLimited } from '@vouchington/queue-errors'
@@ -67,6 +67,8 @@ describe('creation admission on real GlideMQ', () => {
       name: `Cooldown topic ${randomUUID()}`,
       slug: `cooldown-${randomUUID()}`,
       createdById: user.id,
+      // Own digest so a cached embedding from another test cannot satisfy the scan.
+      embeddingSha256: `\\x${randomBytes(32).toString('hex')}`,
     })
     const jobName = `projects/synthetic-project/locations/us/batchPredictionJobs/${randomUUID().replaceAll('-', '')}`
     const uploadEntered = Promise.withResolvers<void>()
@@ -130,7 +132,7 @@ describe('creation admission on real GlideMQ', () => {
         { ...topicDefinition.options, ...creationJobOptions(randomUUID()) },
       )
       if (!topic) throw new Error('Expected topic creation job')
-      await uploadEntered.promise
+      await waitForRealGlideEvent(uploadEntered.promise, 'topic upload entered')
 
       const secondWorker = await owned.createWorker(() =>
         createBackgroundCpuWorker({
@@ -149,7 +151,10 @@ describe('creation admission on real GlideMQ', () => {
         { ...imageDefinition.options, ...creationJobOptions(randomUUID()) },
       )
       if (!image) throw new Error('Expected image cooldown job')
-      await owned.waitFor(image.id, 'delay-changed')
+      await waitForRealGlideEvent(
+        owned.waitFor(image.id, 'delay-changed'),
+        'image cooldown deferral',
+      )
       expect(imageAttempts).toBe(1)
       await cooldown.witnessOwnWrite()
       expect(await getCpuProviderCooldownRemainingMs('gemini-embeddings:creation')).toBeGreaterThan(
@@ -157,7 +162,7 @@ describe('creation admission on real GlideMQ', () => {
       )
 
       releaseUpload.resolve()
-      await owned.waitFor(topic.id, 'delay-changed')
+      await waitForRealGlideEvent(owned.waitFor(topic.id, 'delay-changed'), 'topic deferral')
       expect(requests.submissions).not.toHaveBeenCalled()
       const delayedTopic = await owned.queue.getJob(topic.id)
       expect(delayedTopic?.data).toEqual({ cursor })

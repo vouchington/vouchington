@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { v7 as uuidv7 } from 'uuid'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
@@ -13,6 +13,7 @@ import { acquireEmbeddingQuotaFixture } from '@voucha/test-helpers/embedding-cre
 import { createOwnedEmbeddingQueue } from '@voucha/test-helpers/embedding-creation-events'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { setPostEmbeddingContentOnlySha256 } from '@voucha/test-helpers/entities/embeddings'
 import {
   getTestBatchIdByJobName,
   cleanupTestEmbeddingsBatches,
@@ -99,7 +100,10 @@ describe('production embedding creation on real GlideMQ', () => {
         { ...imageDefinition.options, ...creationJobOptions(randomUUID()) },
       )
       if (!image) throw new Error('Expected image job')
-      await owned.waitFor(image.id, 'delay-changed')
+      await waitForRealGlideEvent(
+        owned.waitFor(image.id, 'delay-changed'),
+        'fairness image deferral',
+      )
       const delayed = await owned.queue.getJob(image.id)
       expect(delayed?.data).toEqual({ cursor })
       expect(delayed?.opts.deduplication).toEqual(image.opts.deduplication)
@@ -111,6 +115,8 @@ describe('production embedding creation on real GlideMQ', () => {
         name: `Lease topic ${randomUUID()}`,
         slug: `lease-${randomUUID()}`,
         createdById: user.id,
+        // Own digest so a cached embedding from another test cannot satisfy the scan.
+        embeddingSha256: `\\x${randomBytes(32).toString('hex')}`,
       })
       const topic = await owned.add(
         topicDefinition.name,
@@ -174,6 +180,7 @@ describe('production embedding creation on real GlideMQ', () => {
       name: `Cap topic ${randomUUID()}`,
       slug: `cap-${randomUUID()}`,
       createdById: user.id,
+      embeddingSha256: `\\x${randomBytes(32).toString('hex')}`,
     })
     const postId = await insertTestPost({
       id: uuidv7({ msecs: 1_000 }),
@@ -194,6 +201,7 @@ describe('production embedding creation on real GlideMQ', () => {
       restore()
     })
     try {
+      await setPostEmbeddingContentOnlySha256(postId, randomBytes(32))
       const [firstWorker, secondWorker] = await Promise.all([
         owned.createWorker(() =>
           createBackgroundCpuWorker({
@@ -228,7 +236,7 @@ describe('production embedding creation on real GlideMQ', () => {
         { ...firstDefinition.options, ...creationJobOptions(randomUUID()) },
       )
       if (!first) throw new Error('Expected first creation job')
-      await firstSendEntered.promise
+      await waitForRealGlideEvent(firstSendEntered.promise, 'first batch submission')
       const cursor = ownedTextCursor
       const secondDefinition = definition('posts')
       const second = await owned.add(
@@ -237,7 +245,10 @@ describe('production embedding creation on real GlideMQ', () => {
         { ...secondDefinition.options, ...creationJobOptions(randomUUID()) },
       )
       if (!second) throw new Error('Expected second creation job')
-      await owned.waitFor(second.id, 'delay-changed')
+      await waitForRealGlideEvent(
+        owned.waitFor(second.id, 'delay-changed'),
+        'contending job deferral',
+      )
       expect(requests.submissions).toHaveBeenCalledTimes(1)
       expect(requests.uploads).toHaveBeenCalledTimes(2)
       const storedSecond = await owned.queue.getJob(second.id)
