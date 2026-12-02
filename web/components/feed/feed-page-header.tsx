@@ -30,11 +30,11 @@ export async function FeedPageHeader({
     tail: [{ name: title, path: activeFilterPath }],
   })
   return (
-    <div className='space-y-3'>
+    <div className='min-w-0 max-w-full space-y-3'>
       <Breadcrumbs items={breadcrumbItems} />
       <h1
         data-pw='feed-page-heading'
-        className='leading-none'
+        className='min-w-0 max-w-full leading-none'
       >
         <TitleRouteDropdown
           label={title}

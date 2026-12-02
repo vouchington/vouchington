@@ -77,32 +77,4 @@ export const COMMUNITY_OWNER_SETTINGS_PATTERNS = new Set([
  */
 export const KNOWN_BARE_TITLE_BUG_PATTERNS: Readonly<Record<string, string>> = {}
 
-export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>> = {
-  '/feed/podcasts': 'vouchington/vouchington#7117',
-  '/feed/podcasts/friends': 'vouchington/vouchington#7117',
-  '/feed/podcasts/sources': 'vouchington/vouchington#7117',
-  '/feed/podcasts/topics': 'vouchington/vouchington#7117',
-  '/feed/referral-links': 'vouchington/vouchington#7117',
-  '/feed/referral-links/mutual': 'vouchington/vouchington#7117',
-  '/my/channels/import-export': 'vouchington/vouchington#7117',
-  '/my/channels/viewed': 'vouchington/vouchington#7117',
-  '/my/communities/proxy-following': 'vouchington/vouchington#7117',
-  '/my/communities/proxy-muted': 'vouchington/vouchington#7117',
-  '/my/communities/saved': 'vouchington/vouchington#7117',
-  '/my/news-items/hidden': 'vouchington/vouchington#7117',
-  '/my/news-items/saved': 'vouchington/vouchington#7117',
-  '/my/news-items/viewed': 'vouchington/vouchington#7117',
-  '/my/news-sources/import-export': 'vouchington/vouchington#7117',
-  '/my/news-sources/muted': 'vouchington/vouchington#7117',
-  '/my/news-sources/viewed': 'vouchington/vouchington#7117',
-  '/my/podcast-episodes/hidden': 'vouchington/vouchington#7117',
-  '/my/podcast-episodes/saved': 'vouchington/vouchington#7117',
-  '/my/podcast-episodes/viewed': 'vouchington/vouchington#7117',
-  '/my/podcasts/import-export': 'vouchington/vouchington#7117',
-  '/my/podcasts/viewed': 'vouchington/vouchington#7117',
-  '/my/sources/import-export': 'vouchington/vouchington#7117',
-  '/my/topics/import-export': 'vouchington/vouchington#7117',
-  '/my/topics/viewed': 'vouchington/vouchington#7117',
-  '/my/users/subscribed-posts': 'vouchington/vouchington#7117',
-  '/my/videos/viewed': 'vouchington/vouchington#7117',
-}
+export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>> = {}

@@ -40,7 +40,7 @@ export function PostListTopSection({
     >
       <Breadcrumbs items={breadcrumbItems} />
 
-      <h1 className='leading-none'>
+      <h1 className='min-w-0 max-w-full leading-none'>
         <TitleRouteDropdown
           label={activeLabel}
           dataPw='post-type-title-dropdown-trigger'

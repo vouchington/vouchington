@@ -37,7 +37,7 @@ export function BookmarkPageHeader({ routeKey, actions }: BookmarkPageHeaderProp
       <div className='flex flex-wrap items-start justify-between gap-3'>
         <h1
           data-pw='bookmark-page-heading'
-          className='leading-none'
+          className='min-w-0 max-w-full leading-none'
         >
           {crossLinks.length >= 2 ? (
             <TitleRouteDropdown
@@ -46,7 +46,7 @@ export function BookmarkPageHeader({ routeKey, actions }: BookmarkPageHeaderProp
               dataPw='bookmark-title-dropdown-trigger'
             />
           ) : (
-            <span className='text-2xl font-semibold'>{title}</span>
+            <span className='block break-words text-2xl font-semibold'>{title}</span>
           )}
         </h1>
         {actions}
