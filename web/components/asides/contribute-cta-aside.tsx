@@ -14,8 +14,9 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import type { ContributionLimitAction } from '@/types/api-responses/urls-onboarding-and-trends'
 
 /**
- * `showWaits` is for the create pages, which already read these statuses; elsewhere the aside
- * stays a plain list of links and makes no status calls.
+ * `showWaits` is for the create pages. It makes one status read per action, and React `cache`
+ * shares a read the page already made. Elsewhere the aside stays a plain list of links and
+ * makes no status calls.
  */
 export async function ContributeCtaAside({ showWaits = false }: { showWaits?: boolean }) {
   const t = await getTranslations()

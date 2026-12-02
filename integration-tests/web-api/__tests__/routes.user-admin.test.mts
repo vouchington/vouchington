@@ -290,7 +290,9 @@ describe('routes — user and admin', () => {
     })
 
     it('getMyContributionStatus returns the contribution status', async () => {
-      const result = await serverRoutes.getMyContributionStatus({ headers: userCookieHeader })
+      const result = await serverRoutes.getMyContributionStatus(undefined, {
+        headers: userCookieHeader,
+      })
       expect(result.contribution_status).toBeDefined()
     })
   })
