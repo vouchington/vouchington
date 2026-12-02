@@ -5,155 +5,184 @@ import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
-  insertTestCommunityBan,
 } from '../../../backend/test-helpers/index.mts'
 
-let bannedUserId = ''
-let banReason = ''
-let communitySlug = ''
-
-test.beforeAll(async () => {
+test.beforeAll(() => {
   protectPlaywrightHookTimeouts(test.info())
-  const suffix = randomSuffix()
-
-  const owner = requireTestValue(
-    await createTestUser({ username: `bans-page-owner-${suffix}` }),
-    'Failed to create owner',
-  )
-
-  const bannedUser = requireTestValue(
-    await createTestUser({ username: `bans-page-banned-${suffix}` }),
-    'Failed to create banned user',
-  )
-  bannedUserId = bannedUser.id
-
-  communitySlug = `bans-page-test-${suffix}`
-  banReason = `E2E ban reason ${suffix}`
-
-  const community = await insertTestCommunity({
-    createdById: owner.id,
-    slug: communitySlug,
-    name: `Bans Page Test Community ${suffix}`,
-    visibility: 'public',
-  })
-
-  await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
-  await insertTestCommunityMember({
-    communityId: community.id,
-    userId: bannedUser.id,
-    role: 'member',
-  })
-
-  await insertTestCommunityBan({
-    communityId: community.id,
-    userId: bannedUser.id,
-    bannedById: owner.id,
-    reason: banReason,
-  })
 })
 
 test.describe('My Bans — /my/bans page', () => {
-  test('shows bans list with date, reason, community, and appeal button', async ({ page }) => {
-    await loginAsUser(page, bannedUserId)
+  test('owner bans a member with reason and 7-day duration; banned member sees ban on /my/bans, files an appeal, and verifies it on /my/appeals', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+
+    const owner = requireTestValue(
+      await createTestUser({ username: `bans-page-owner-${suffix}` }),
+      'Failed to create owner',
+    )
+    const member = requireTestValue(
+      await createTestUser({ username: `bans-page-member-${suffix}` }),
+      'Failed to create member',
+    )
+
+    const communitySlug = `bans-page-test-${suffix}`
+    const banReason = `E2E ban reason ${suffix}`
+    const community = await insertTestCommunity({
+      createdById: owner.id,
+      slug: communitySlug,
+      name: `Bans Page Test Community ${suffix}`,
+      visibility: 'public',
+    })
+
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: owner.id,
+      role: 'owner',
+    })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: member.id,
+      role: 'member',
+    })
+
+    await loginAsUser(page, owner.id)
+    await navigateTo(page, `/communities/${communitySlug}/members`)
+
+    const banButton = page.getByTestId('community-ban-button').first()
+    await expect(banButton).toBeVisible()
+    await banButton.click()
+
+    const reasonInput = page.getByTestId('community-ban-reason')
+    await expect(reasonInput).toBeVisible()
+    await reasonInput.pressSequentially(banReason)
+
+    await page.getByTestId('community-ban-duration').click()
+    await page.getByRole('listbox').getByRole('option', { name: '7 days' }).click()
+
+    const banResponsePromise = page.waitForResponse(
+      resp => resp.url().includes('/bans') && resp.request().method() === 'POST',
+    )
+    await page.getByTestId('community-ban-confirm').click()
+    const banResponse = await banResponsePromise
+    expect(banResponse.ok()).toBe(true)
+
+    await loginAsUser(page, member.id)
+    // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from community owner to banned member persona to view and appeal the ban on /my/bans
     await navigateTo(page, '/my/bans')
 
     await expect(page.getByTestId('my-bans-page')).toBeVisible()
     await expect(page.getByTestId('my-bans-list')).toBeVisible()
+    await expect(page.getByTestId('my-bans-load-more')).toBeHidden()
 
-    const items = page.getByTestId('my-ban-item')
-    await expect(items).not.toHaveCount(0)
+    const banItem = page.getByTestId('my-ban-item').first()
+    await expect(banItem).toBeVisible()
+    await expect(banItem.getByTestId('my-ban-date')).toBeVisible()
+    await expect(banItem.getByTestId('my-ban-reason')).toContainText(banReason)
+    await expect(banItem.getByTestId('my-ban-expires')).toBeVisible()
+    await expect(banItem.getByRole('link', { name: communitySlug })).toBeVisible()
 
-    await expect(page.getByTestId('my-ban-date').first()).toBeVisible()
-    await expect(page.getByTestId('my-ban-reason').first()).toBeVisible()
+    await banItem.getByTestId('appeal-dialog-trigger').click()
+    await expect(page.getByTestId('appeal-form')).toBeVisible()
 
-    // The appeal dialog trigger should be present
-    const appealTrigger = page.getByTestId('appeal-dialog-trigger').first()
-    await expect(appealTrigger).toBeVisible()
+    await page.getByRole('combobox').click()
+    await page.getByRole('listbox').getByTestId('appeal-reason-option-incorrect_facts').click()
+    await expect(page.getByRole('listbox')).toBeHidden()
 
-    // Verify community link is rendered
-    const communityLink = page.getByRole('link', { name: communitySlug })
-    await expect(communityLink).toBeVisible()
-  })
+    const statement = page.getByRole('textbox', { name: 'Statement' })
+    await statement.click()
+    await statement.pressSequentially('I was not violating the community rules when I was banned.')
 
-  test('shows empty state for a user with no bans', async ({ page }) => {
-    const cleanUser = requireTestValue(await createTestUser(), 'Failed to create clean user')
+    const submitButton = page.getByTestId('appeal-submit-button')
+    await expect(submitButton).toBeEnabled()
 
-    await loginAsUser(page, cleanUser.id)
-    await navigateTo(page, '/my/bans')
-
-    await expect(page.getByTestId('my-bans-empty')).toBeVisible()
-  })
-
-  test('shows expiry date when ban has an expires_at date', async ({ page }) => {
-    const suffix = randomSuffix()
-    const owner = requireTestValue(
-      await createTestUser({ username: `bans-expires-owner-${suffix}` }),
-      'Failed to create owner',
+    const appealResponsePromise = page.waitForResponse(
+      resp => resp.url().includes('/api/v1/appeals') && resp.request().method() === 'POST',
     )
-    const user = requireTestValue(
-      await createTestUser({ username: `bans-expires-user-${suffix}` }),
-      'Failed to create user',
-    )
+    await submitButton.click()
+    const appealResponse = await appealResponsePromise
+    expect(appealResponse.ok()).toBe(true)
+    await expect(page.getByTestId('appeal-form')).toBeHidden()
 
-    const community = await insertTestCommunity({
-      createdById: owner.id,
-      slug: `bans-expires-${suffix}`,
-      name: `Expires Ban Test ${suffix}`,
-      visibility: 'public',
-    })
-    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
-    await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'member' })
-    await insertTestCommunityBan({
-      communityId: community.id,
-      userId: user.id,
-      bannedById: owner.id,
-      reason: 'Temporary ban',
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
-    })
+    await page.getByTestId('settings-nav-moderation-tab').click()
+    await page.getByTestId('settings-nav-dropdown-appeals').click()
 
-    await loginAsUser(page, user.id)
-    await navigateTo(page, '/my/bans')
-
-    await expect(page.getByTestId('my-ban-expires').first()).toBeVisible()
+    await expect(page).toHaveURL('/my/appeals')
+    await expect(page.getByTestId('appeals-list')).toBeVisible()
+    await expect(page.getByTestId('member-appeal-row').first()).toBeVisible()
   })
 
-  test('shows "no reason" placeholder when ban has no reason', async ({ page }) => {
+  test('owner bans a member without a reason; banned member sees "no reason" placeholder on /my/bans and clicks community link', async ({
+    page,
+  }) => {
     const suffix = randomSuffix()
+
     const owner = requireTestValue(
       await createTestUser({ username: `bans-noreason-owner-${suffix}` }),
       'Failed to create owner',
     )
-    const user = requireTestValue(
+    const member = requireTestValue(
       await createTestUser({ username: `bans-noreason-user-${suffix}` }),
       'Failed to create user',
     )
 
+    const communitySlug = `bans-noreason-${suffix}`
     const community = await insertTestCommunity({
       createdById: owner.id,
-      slug: `bans-noreason-${suffix}`,
+      slug: communitySlug,
       name: `No Reason Ban Test ${suffix}`,
       visibility: 'public',
     })
-    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
-    await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'member' })
-    await insertTestCommunityBan({
+    await insertTestCommunityMember({
       communityId: community.id,
-      userId: user.id,
-      bannedById: owner.id,
-      reason: null,
+      userId: owner.id,
+      role: 'owner',
+    })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: member.id,
+      role: 'member',
     })
 
-    await loginAsUser(page, user.id)
+    await loginAsUser(page, owner.id)
+    await navigateTo(page, `/communities/${communitySlug}/members`)
+
+    const banButton = page.getByTestId('community-ban-button').first()
+    await expect(banButton).toBeVisible()
+    await banButton.click()
+
+    await expect(page.getByTestId('community-ban-confirm')).toBeVisible()
+    const banResponsePromise = page.waitForResponse(
+      resp => resp.url().includes('/bans') && resp.request().method() === 'POST',
+    )
+    await page.getByTestId('community-ban-confirm').click()
+    const banResponse = await banResponsePromise
+    expect(banResponse.ok()).toBe(true)
+
+    await loginAsUser(page, member.id)
+    // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from community owner to banned member persona to verify reasonless ban display on /my/bans
     await navigateTo(page, '/my/bans')
 
     await expect(page.getByTestId('my-ban-no-reason').first()).toBeVisible()
+
+    await page.getByRole('link', { name: communitySlug }).click()
+    await expect(page).toHaveURL(`/communities/${communitySlug}`)
   })
 
-  test('does not show load-more button when user has only one ban', async ({ page }) => {
-    await loginAsUser(page, bannedUserId)
-    await navigateTo(page, '/my/bans')
+  test('clean user navigates via Moderation settings menu to /my/bans and sees empty state', async ({
+    page,
+  }) => {
+    const cleanUser = requireTestValue(await createTestUser(), 'Failed to create clean user')
 
-    await expect(page.getByTestId('my-bans-list')).toBeVisible()
-    await expect(page.getByTestId('my-bans-load-more')).toBeHidden()
+    await loginAsUser(page, cleanUser.id)
+    await navigateTo(page, '/my/account-status')
+
+    await expect(page.getByTestId('my-account-status-page')).toBeVisible()
+
+    await page.getByTestId('settings-nav-moderation-tab').click()
+    await page.getByTestId('settings-nav-dropdown-bans').click()
+
+    await expect(page).toHaveURL('/my/bans')
+    await expect(page.getByTestId('my-bans-empty')).toBeVisible()
   })
 })

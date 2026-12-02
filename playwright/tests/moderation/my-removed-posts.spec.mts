@@ -1,5 +1,10 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
   createTestUser,
@@ -7,11 +12,14 @@ import {
   insertTestCommunityMember,
   insertTestPost,
   insertTestCommunityPostReview,
-  updateTestCommunityPostReviewState,
 } from '../../../backend/test-helpers/index.mts'
 
-let removedUserId = ''
+let moderatorUserId = ''
+let authorUserId = ''
 let communitySlug = ''
+let postId = ''
+let postSlug = ''
+let postTitle = ''
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
@@ -21,15 +29,19 @@ test.beforeAll(async () => {
     await createTestUser({ username: `removed-posts-owner-${suffix}` }),
     'Failed to create owner',
   )
-
-  const removedUser = requireTestValue(
-    await createTestUser({ username: `removed-posts-user-${suffix}` }),
-    'Failed to create user',
+  const moderator = requireTestValue(
+    await createTestUser({ username: `removed-posts-mod-${suffix}` }),
+    'Failed to create moderator',
   )
-  removedUserId = removedUser.id
+  moderatorUserId = moderator.id
+
+  const author = requireTestValue(
+    await createTestUser({ username: `removed-posts-user-${suffix}` }),
+    'Failed to create author',
+  )
+  authorUserId = author.id
 
   communitySlug = `removed-posts-test-${suffix}`
-
   const community = await insertTestCommunity({
     createdById: owner.id,
     slug: communitySlug,
@@ -40,14 +52,21 @@ test.beforeAll(async () => {
   await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
   await insertTestCommunityMember({
     communityId: community.id,
-    userId: removedUser.id,
+    userId: moderator.id,
+    role: 'moderator',
+  })
+  await insertTestCommunityMember({
+    communityId: community.id,
+    userId: author.id,
     role: 'member',
   })
 
-  const postId = await insertTestPost({
-    title: `Removed post title ${suffix}`,
-    slug: `removed-post-${suffix}`,
-    createdById: removedUser.id,
+  postTitle = `Removed post title ${suffix}`
+  postSlug = `removed-post-${suffix}`
+  postId = await insertTestPost({
+    title: postTitle,
+    slug: postSlug,
+    createdById: author.id,
     markdown: 'Test post content.',
     communityId: community.id,
   })
@@ -55,55 +74,73 @@ test.beforeAll(async () => {
   await insertTestCommunityPostReview({
     communityId: community.id,
     postId,
-    submittedById: removedUser.id,
-  })
-
-  await updateTestCommunityPostReviewState({
-    communityId: community.id,
-    postId,
-    unpublishedAt: new Date(),
+    submittedById: author.id,
   })
 })
 
 test.describe('My Removed Posts — /my/removed-posts page', () => {
-  test('shows removed posts list with title, date, community, and appeal button', async ({
+  test('community moderator unpublishes a member post; author sees it on /my/removed-posts, opens appeal dialog, and follows community link', async ({
     page,
   }) => {
-    await loginAsUser(page, removedUserId)
+    await loginAsUser(page, moderatorUserId)
+    await navigateTo(page, `/discussion/${postSlug}`)
+
+    await waitForBelowFoldHydration(page)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(postTitle)
+
+    await page.getByTestId('post-detail-overflow-trigger').click()
+    await page.getByTestId('post-unpublish-from-community-trigger').click()
+    await expect(page.getByTestId('post-unpublish-from-community-dialog')).toBeVisible()
+
+    const unpublishPromise = page.waitForResponse(
+      resp =>
+        resp.url().includes(`/api/v1/communities/${communitySlug}/posts/${postId}`) &&
+        resp.request().method() === 'PATCH',
+    )
+    await page.getByTestId('post-unpublish-from-community-confirm').click()
+    const unpublishResponse = await unpublishPromise
+    expect(unpublishResponse.ok()).toBe(true)
+    await expect(page.getByTestId('post-unpublish-from-community-trigger')).not.toBeAttached()
+
+    await loginAsUser(page, authorUserId)
+    // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from community moderator to post author persona to verify removed post appears on /my/removed-posts
     await navigateTo(page, '/my/removed-posts')
 
     await expect(page.getByTestId('my-removed-posts-page')).toBeVisible()
     await expect(page.getByTestId('my-removed-posts-list')).toBeVisible()
+    await expect(page.getByTestId('my-removed-posts-load-more')).toBeHidden()
 
-    const items = page.getByTestId('my-removed-post-item')
-    await expect(items).not.toHaveCount(0)
+    const removedItem = page.getByTestId('my-removed-post-item').filter({ hasText: postTitle })
+    await expect(removedItem).toBeVisible()
+    await expect(removedItem.getByTestId('my-removed-post-title')).toContainText(postTitle)
+    await expect(removedItem.getByTestId('my-removed-post-date')).toBeVisible()
 
-    await expect(page.getByTestId('my-removed-post-title').first()).toBeVisible()
-    await expect(page.getByTestId('my-removed-post-date').first()).toBeVisible()
-
-    // Appeal dialog trigger should be present
-    const appealTrigger = page.getByTestId('appeal-dialog-trigger').first()
+    const appealTrigger = removedItem.getByTestId('appeal-dialog-trigger')
     await expect(appealTrigger).toBeVisible()
+    await appealTrigger.click()
+    await expect(page.getByTestId('appeal-form')).toBeVisible()
 
-    // Community link should render
-    const communityLink = page.getByRole('link', { name: communitySlug })
-    await expect(communityLink).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('appeal-form')).toBeHidden()
+
+    await removedItem.getByRole('link', { name: communitySlug }).click()
+    await expect(page).toHaveURL(`/communities/${communitySlug}`)
   })
 
-  test('shows empty state for a user with no removed posts', async ({ page }) => {
+  test('clean user navigates via Moderation settings menu to /my/removed-posts and sees empty state', async ({
+    page,
+  }) => {
     const cleanUser = requireTestValue(await createTestUser(), 'Failed to create clean user')
 
     await loginAsUser(page, cleanUser.id)
-    await navigateTo(page, '/my/removed-posts')
+    await navigateTo(page, '/my/account-status')
 
+    await expect(page.getByTestId('my-account-status-page')).toBeVisible()
+
+    await page.getByTestId('settings-nav-moderation-tab').click()
+    await page.getByTestId('settings-nav-dropdown-removed-posts').click()
+
+    await expect(page).toHaveURL('/my/removed-posts')
     await expect(page.getByTestId('my-removed-posts-empty')).toBeVisible()
-  })
-
-  test('does not show load-more button when user has only one removed post', async ({ page }) => {
-    await loginAsUser(page, removedUserId)
-    await navigateTo(page, '/my/removed-posts')
-
-    await expect(page.getByTestId('my-removed-posts-list')).toBeVisible()
-    await expect(page.getByTestId('my-removed-posts-load-more')).toBeHidden()
   })
 })
