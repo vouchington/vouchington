@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
@@ -8,10 +8,11 @@ describe('email preference suspension guard', () => {
   const suspendedUserIds: string[] = []
 
   beforeEach(() => {
-    process.env.VOUCHA_STORED_SECRET_ENCRYPTION_KEYS = 'test:raw32:this fake test key is not secret'
+    vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', 'test:raw32:this fake test key is not secret')
   })
 
   afterEach(async () => {
+    vi.unstubAllEnvs()
     await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
   })
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import {
@@ -17,11 +17,17 @@ function emailUnsubscribeToken(userId: string, category: EmailUnsubscribeCategor
   return token
 }
 
+// Every describe in this file stubs the stored-secret keys; restore them so later files in the
+// worker keep the setup key their rows are encrypted under.
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 describe('GET /api/v1/my/email-preferences', () => {
   let user: PrivateUser
 
   beforeEach(async () => {
-    process.env.VOUCHA_STORED_SECRET_ENCRYPTION_KEYS = ENCRYPTION_KEYS
+    vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', ENCRYPTION_KEYS)
     user = await createTestUser()
   })
 
@@ -43,7 +49,7 @@ describe('PATCH /api/v1/my/email-preferences', () => {
   let user: PrivateUser
 
   beforeEach(async () => {
-    process.env.VOUCHA_STORED_SECRET_ENCRYPTION_KEYS = ENCRYPTION_KEYS
+    vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', ENCRYPTION_KEYS)
     user = await createTestUser()
   })
 
@@ -90,7 +96,7 @@ describe('PATCH /api/v1/my/email-preferences', () => {
 
 describe('POST /api/v1/email-unsubscribe', () => {
   beforeEach(() => {
-    process.env.VOUCHA_STORED_SECRET_ENCRYPTION_KEYS = ENCRYPTION_KEYS
+    vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', ENCRYPTION_KEYS)
   })
 
   it('does not require login to unsubscribe from outcome emails', async () => {
