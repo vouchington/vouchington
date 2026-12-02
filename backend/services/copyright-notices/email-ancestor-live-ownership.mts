@@ -17,6 +17,8 @@ export async function drainCopyrightEmailAncestorOwnership(
   if (!Number.isInteger(limit) || limit < 1 || limit > 5000)
     throw new Error('Invalid copyright ancestry page size')
   const [liveColumn, neighborColumn] = COPYRIGHT_EMAIL_ANCESTOR_LIVE_PATHS[direction]
+  // ANY supplies the tuple-ID scan when a bounded IN alone plans a whole-table join.
+  // Both predicates read the same materialized page and the IN makes each write's bound explicit.
   const page = sql`/* drainCopyrightEmailAncestorOwnership */
     WITH page AS MATERIALIZED (
       SELECT edge.ctid AS edge_tid, edge.`
@@ -41,10 +43,12 @@ export async function drainCopyrightEmailAncestorOwnership(
       UPDATE copyright_notice_email_message_ancestors edge
       SET `)
     .append(liveColumn).append(sql` = NULL
-      WHERE edge.ctid IN (SELECT edge_tid FROM page WHERE retain LIMIT ${limit})
+      WHERE edge.ctid = ANY(ARRAY(SELECT edge_tid FROM page WHERE retain))
+        AND edge.ctid IN (SELECT edge_tid FROM page WHERE retain LIMIT ${limit})
     ), removed AS (
       DELETE FROM copyright_notice_email_message_ancestors edge
-      WHERE edge.ctid IN (SELECT edge_tid FROM page WHERE NOT retain LIMIT ${limit})
+      WHERE edge.ctid = ANY(ARRAY(SELECT edge_tid FROM page WHERE NOT retain))
+        AND edge.ctid IN (SELECT edge_tid FROM page WHERE NOT retain LIMIT ${limit})
     ) SELECT neighbor_id FROM page`)
   const { rows } = await query(page)
   return rows.length
