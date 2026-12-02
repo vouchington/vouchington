@@ -1,9 +1,53 @@
-import { test, expect } from '../helpers/test.mts'
+import { test, expect, type Page } from '../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../helpers/auth-state.mts'
 import { navigateTo } from 'vouchington-tooling/playwright'
 
 const TARGET_QUEUE_NAME = 'find-your-friends'
 const TARGET_JOB_NAME = 'dispatchGithubFriends'
+
+async function listWaitingTargetJobIds(page: Page): Promise<string[]> {
+  return page.evaluate(
+    async ({ queueName, jobName }) => {
+      const params = new URLSearchParams({ name: jobName, state: 'waiting' })
+      const response = await fetch(
+        `/admin/mq-dashboard/api/queues/${queueName}/search?${params.toString()}`,
+        { credentials: 'include' },
+      )
+      if (!response.ok) {
+        throw new Error(`Failed to list jobs: ${response.status}`)
+      }
+      const jobs = (await response.json()) as Array<{ id: string | number }>
+      return jobs.map(job => String(job.id))
+    },
+    { queueName: TARGET_QUEUE_NAME, jobName: TARGET_JOB_NAME },
+  )
+}
+
+async function deleteQueueJob(page: Page, jobId: string): Promise<void> {
+  await page.evaluate(
+    async ({ queueName, id }) => {
+      const response = await fetch(
+        `/admin/mq-dashboard/api/queues/${queueName}/jobs/${encodeURIComponent(id)}`,
+        { method: 'DELETE', credentials: 'include' },
+      )
+      if (!response.ok && response.status !== 404) {
+        throw new Error(`Failed to delete job ${id}: ${response.status}`)
+      }
+    },
+    { queueName: TARGET_QUEUE_NAME, id: jobId },
+  )
+}
+
+async function clearWaitingTargetJobs(page: Page): Promise<void> {
+  const existingIds = await listWaitingTargetJobIds(page)
+  await Promise.all(existingIds.map(id => deleteQueueJob(page, id)))
+}
+
+async function removeQueueJobIfPresent(page: Page, jobId: string): Promise<void> {
+  const remainingIds = await listWaitingTargetJobIds(page)
+  if (!remainingIds.includes(jobId)) return
+  await deleteQueueJob(page, jobId)
+}
 
 test.describe('Queue Dashboard', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
@@ -18,6 +62,9 @@ test.describe('Queue Dashboard', () => {
 
     await navigateTo(page, '/admin/queues')
     await expect(page.getByTestId('queues-heading')).toBeVisible()
+
+    await clearWaitingTargetJobs(page)
+    const beforeIds = new Set(await listWaitingTargetJobIds(page))
 
     const table = page.getByTestId('scheduled-jobs-table')
     await expect(table).toBeVisible()
@@ -38,76 +85,84 @@ test.describe('Queue Dashboard', () => {
     expect(triggered.ok()).toBe(true)
     await expect(page.getByRole('alertdialog')).toBeHidden()
 
-    const dashboardPagePromise = context.waitForEvent('page')
-    await page.getByTestId('glidemq-dashboard-link').click()
-    const dashboardPage = await dashboardPagePromise
-    await dashboardPage.waitForLoadState('load')
-    await expect(dashboardPage).toHaveURL(/\/admin\/mq-dashboard/)
-    await expect(dashboardPage).toHaveTitle(/glide-mq dashboard/i)
+    const afterIds = await listWaitingTargetJobIds(page)
+    const jobId = afterIds.find(id => !beforeIds.has(id))
+    expect(jobId).toBeDefined()
 
-    const queueCell = dashboardPage.getByRole('cell', { name: TARGET_QUEUE_NAME, exact: true })
-    await expect(queueCell).toBeVisible()
-    await queueCell.click()
+    try {
+      const dashboardPagePromise = context.waitForEvent('page')
+      await page.getByTestId('glidemq-dashboard-link').click()
+      const dashboardPage = await dashboardPagePromise
+      await dashboardPage.waitForLoadState('load')
+      await expect(dashboardPage).toHaveURL(/\/admin\/mq-dashboard/)
+      await expect(dashboardPage).toHaveTitle(/glide-mq dashboard/i)
 
-    await expect(
-      dashboardPage
-        .getByRole('heading', { name: TARGET_QUEUE_NAME })
-        .or(dashboardPage.getByText(TARGET_QUEUE_NAME).first()),
-    ).toBeVisible()
-    await expect(dashboardPage.getByRole('columnheader', { name: 'State' })).toBeVisible()
+      const queueCell = dashboardPage.getByRole('cell', { name: TARGET_QUEUE_NAME, exact: true })
+      await expect(queueCell).toBeVisible()
+      await queueCell.click()
 
-    const searchInput = dashboardPage.getByPlaceholder('Search by job name...')
-    await searchInput.fill(TARGET_JOB_NAME)
-    const searchResponse = dashboardPage.waitForResponse(
-      res =>
-        res.url().includes(`/admin/mq-dashboard/api/queues/${TARGET_QUEUE_NAME}/search`) &&
-        res.request().method() === 'GET',
-    )
-    await dashboardPage.getByRole('button', { name: 'Search', exact: true }).click()
-    expect((await searchResponse).ok()).toBe(true)
+      await expect(
+        dashboardPage
+          .getByRole('heading', { name: TARGET_QUEUE_NAME })
+          .or(dashboardPage.getByText(TARGET_QUEUE_NAME).first()),
+      ).toBeVisible()
+      await expect(dashboardPage.getByRole('columnheader', { name: 'State' })).toBeVisible()
 
-    const jobRow = dashboardPage
-      .getByRole('table')
-      .getByRole('row')
-      .filter({ hasText: TARGET_JOB_NAME })
-      .first()
-    await expect(jobRow).toBeVisible()
-    const jobId = (await jobRow.getByRole('cell').first().innerText()).trim()
-    expect(jobId).not.toBe('')
+      const searchInput = dashboardPage.getByPlaceholder('Search by job name...')
+      await searchInput.fill(TARGET_JOB_NAME)
+      const searchResponse = dashboardPage.waitForResponse(
+        res =>
+          res.url().includes(`/admin/mq-dashboard/api/queues/${TARGET_QUEUE_NAME}/search`) &&
+          res.request().method() === 'GET',
+      )
+      await dashboardPage.getByRole('button', { name: 'Search', exact: true }).click()
+      expect((await searchResponse).ok()).toBe(true)
 
-    const jobDetailResponse = dashboardPage.waitForResponse(
-      res =>
-        res
-          .url()
-          .endsWith(
-            `/admin/mq-dashboard/api/queues/${TARGET_QUEUE_NAME}/job/${encodeURIComponent(jobId)}`,
-          ) && res.request().method() === 'GET',
-    )
-    await jobRow.getByRole('cell').first().click()
-    const jobDetail = await jobDetailResponse
-    expect(jobDetail.ok()).toBe(true)
-    expect(await jobDetail.json()).toMatchObject({ id: jobId, name: TARGET_JOB_NAME })
+      const jobRow = dashboardPage
+        .getByRole('table')
+        .getByRole('row')
+        .filter({ hasText: jobId! })
+        .filter({ hasText: TARGET_JOB_NAME })
+      await expect(jobRow).toBeVisible()
 
-    const inspector = dashboardPage.getByRole('complementary').filter({ hasText: `Job #${jobId}` })
-    await expect(inspector).toBeVisible()
-    await expect(inspector.getByText('Job Data')).toBeVisible()
+      const jobDetailResponse = dashboardPage.waitForResponse(
+        res =>
+          res
+            .url()
+            .endsWith(
+              `/admin/mq-dashboard/api/queues/${TARGET_QUEUE_NAME}/job/${encodeURIComponent(jobId!)}`,
+            ) && res.request().method() === 'GET',
+      )
+      await jobRow.getByRole('cell').first().click()
+      const jobDetail = await jobDetailResponse
+      expect(jobDetail.ok()).toBe(true)
+      expect(await jobDetail.json()).toMatchObject({ id: jobId, name: TARGET_JOB_NAME })
 
-    await inspector.getByText('Details', { exact: true }).click()
-    await expect(inspector.getByText('State', { exact: true })).toBeVisible()
-    await expect(inspector.getByText('Attempts', { exact: true })).toBeVisible()
+      const inspector = dashboardPage
+        .getByRole('complementary')
+        .filter({ hasText: `Job #${jobId}` })
+      await expect(inspector).toBeVisible()
+      await expect(inspector.getByText('Job Data')).toBeVisible()
 
-    await inspector.getByRole('button', { name: '×' }).click()
-    await expect(inspector).not.toBeInViewport()
+      await inspector.getByText('Details', { exact: true }).click()
+      await expect(inspector.getByText('State', { exact: true })).toBeVisible()
+      await expect(inspector.getByText('Attempts', { exact: true })).toBeVisible()
 
-    const removeResponse = dashboardPage.waitForResponse(
-      res =>
-        res
-          .url()
-          .endsWith(
-            `/admin/mq-dashboard/api/queues/${TARGET_QUEUE_NAME}/jobs/${encodeURIComponent(jobId)}`,
-          ) && res.request().method() === 'DELETE',
-    )
-    await jobRow.getByRole('button', { name: 'Remove' }).click()
-    expect((await removeResponse).ok()).toBe(true)
+      await inspector.getByRole('button', { name: '×' }).click()
+      await expect(inspector).not.toBeInViewport()
+
+      const removeResponse = dashboardPage.waitForResponse(
+        res =>
+          res
+            .url()
+            .endsWith(
+              `/admin/mq-dashboard/api/queues/${TARGET_QUEUE_NAME}/jobs/${encodeURIComponent(jobId!)}`,
+            ) && res.request().method() === 'DELETE',
+      )
+      await jobRow.getByRole('button', { name: 'Remove' }).click()
+      expect((await removeResponse).ok()).toBe(true)
+    } finally {
+      await removeQueueJobIfPresent(page, jobId!)
+    }
   })
 })
