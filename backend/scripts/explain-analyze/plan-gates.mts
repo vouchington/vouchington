@@ -13,6 +13,7 @@ import { assertCustomPlanCheck } from './plan-custom-checks.mts'
 import { assertFunctionCallCap } from './plan-function-calls.mts'
 import { assertMaxInputRows, assertSortedRowsWithinBound } from './plan-max-input-rows.mts'
 import { assertMaxProcessedRows } from './plan-max-processed-rows.mts'
+import { summarizePlan } from './plan-summary.mts'
 import { assertUniversalPlanShape } from './plan-universal-shape.mts'
 export { assertScenarioFunctionCalls } from './plan-function-calls.mts'
 
@@ -34,7 +35,15 @@ export function assertRequiredPlanShape(result: ExplainResult): void {
     (typeof root?.['Actual Rows'] !== 'number' || root['Actual Rows'] <= 0)
   )
     throw new Error(`${result.name} (${scenarioId}) produced no analyzable plan with real rows`)
-  for (const expectation of contract.expectations) evaluateExpectation(result, nodes, expectation)
+  for (const expectation of contract.expectations) {
+    try {
+      evaluateExpectation(result, nodes, expectation)
+    } catch (error) {
+      if (error instanceof Error)
+        error.message += `\nPlan it got:\n${summarizePlan(result.plan)}`
+      throw error
+    }
+  }
   if (result.query_text.includes('view_rss_feed_current_states'))
     assertCustomPlanCheck('rssStateProjection', result)
   assertUniversalPlanShape(result, nodes, contract)
