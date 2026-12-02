@@ -6,9 +6,16 @@ import {
   matchesClassifierPartitionBound,
 } from './classifier-partition-range.mts'
 
-export const CLASSIFIER_RESULT_TABLES = CLASSIFIER_RESULT_PARTITION_TABLES.map(table =>
-  assertSafeSqlIdentifier(table),
-)
+export type ClassifierResultTable =
+  | 'topic_classifier_results'
+  | 'story_classifier_results'
+  | 'community_prompt_classifier_results'
+  | 'classifier_decision_batch_candidates'
+
+export const CLASSIFIER_RESULT_TABLES: readonly ClassifierResultTable[] =
+  CLASSIFIER_RESULT_PARTITION_TABLES.map(
+    table => assertSafeSqlIdentifier(table) as ClassifierResultTable,
+  )
 
 export type ClassifierChild = {
   parent_table: string | null
@@ -89,7 +96,9 @@ export function assertEveryDefaultAttached(children: readonly ClassifierChild[])
 
 export async function lockClassifierResultParents(query: QueryExecutor): Promise<void> {
   await query(`/* lockClassifierResultParents */
-    LOCK TABLE ${CLASSIFIER_RESULT_TABLES.join(', ')} IN ACCESS EXCLUSIVE MODE NOWAIT`)
+    LOCK TABLE topic_classifier_results, story_classifier_results,
+      community_prompt_classifier_results, classifier_decision_batch_candidates
+    IN ACCESS EXCLUSIVE MODE NOWAIT`)
 }
 
 /** ATTACH recreates result-child FKs; acquire their referenced tables without a wait edge. */
@@ -109,15 +118,23 @@ export async function assertDefaultsFitRange(
   toId: string,
   maxDefaultRows: number,
 ): Promise<void> {
-  const samples = CLASSIFIER_RESULT_TABLES.map(
-    table => `
-    SELECT '${table}'::text AS parent_table, batch_id,
-      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
-    FROM (SELECT batch_id FROM ONLY ${table}__default
-      ORDER BY batch_id LIMIT $1) AS sample`,
-  )
   const { rows } = await query<DefaultRow>(
-    `/* assertDefaultsFitRange */ ${samples.join(' UNION ALL ')}`,
+    `/* assertDefaultsFitRange */
+    SELECT 'topic_classifier_results'::text AS parent_table, batch_id,
+      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
+    FROM (SELECT batch_id FROM ONLY topic_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
+    UNION ALL
+    SELECT 'story_classifier_results'::text AS parent_table, batch_id,
+      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
+    FROM (SELECT batch_id FROM ONLY story_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
+    UNION ALL
+    SELECT 'community_prompt_classifier_results'::text AS parent_table, batch_id,
+      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
+    FROM (SELECT batch_id FROM ONLY community_prompt_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
+    UNION ALL
+    SELECT 'classifier_decision_batch_candidates'::text AS parent_table, batch_id,
+      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
+    FROM (SELECT batch_id FROM ONLY classifier_decision_batch_candidates__default ORDER BY batch_id LIMIT $1) AS sample`,
     [maxDefaultRows + 1, fromId, toId],
   )
   if (rows.length > CLASSIFIER_PARTITION_MAX_TOTAL_ROWS) {
