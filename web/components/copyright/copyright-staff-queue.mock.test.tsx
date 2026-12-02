@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   listCopyrightReviewQueue,
   replayCopyrightActionIntent,
@@ -19,7 +19,6 @@ vi.mock(import('@/lib/api/client/copyright-notices'), () => ({
 const mockReplayAction = vi.mocked(replayCopyrightActionIntent)
 const mockReplayDelivery = vi.mocked(replayCopyrightDeliveryIntent)
 const mockList = vi.mocked(listCopyrightReviewQueue)
-const originalWindowLocationDescriptor = Object.getOwnPropertyDescriptor(window, 'location')
 
 describe('CopyrightStaffQueue recovery actions', () => {
   const observer = setupInfiniteScrollObserverHarness()
@@ -28,11 +27,10 @@ describe('CopyrightStaffQueue recovery actions', () => {
     vi.clearAllMocks()
     mockReplayAction.mockResolvedValue(undefined)
     mockReplayDelivery.mockResolvedValue(undefined)
-    setLocationMethod('reload', vi.fn<VitestLooseMock>())
-  })
-
-  afterEach(() => {
-    restoreWindowLocation()
+    mockList.mockResolvedValue({
+      copyright_notices: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
   })
 
   // Each retry renders its own queue: a retry keeps every Retry button disabled until its transition
@@ -175,19 +173,6 @@ describe('CopyrightStaffQueue recovery actions', () => {
     expect(await screen.findByText('Original photograph.')).toBeVisible()
   })
 })
-
-function setLocationMethod(method: 'reload', implementation: typeof window.location.reload) {
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    value: { [method]: implementation },
-  })
-}
-
-function restoreWindowLocation() {
-  if (originalWindowLocationDescriptor) {
-    Object.defineProperty(window, 'location', originalWindowLocationDescriptor)
-  }
-}
 
 function makeNotice(): CopyrightStaffQueueItem {
   return {
