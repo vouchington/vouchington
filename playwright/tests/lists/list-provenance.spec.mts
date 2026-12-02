@@ -2,7 +2,7 @@ import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../he
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
-import { createTestUser, insertTestList } from '../../../backend/test-helpers/index.mts'
+import { insertTestList } from '../../../backend/test-helpers/index.mts'
 import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
 import {
   renameTestOAuthClient,
@@ -19,9 +19,6 @@ let suffix = ''
 let clientName = ''
 let verifiedClientId = ''
 let unverifiedClientId = ''
-let mcpList: SeededList
-let apiList: SeededList
-let webList: SeededList
 let staffOwnedMcpList: SeededList
 let staffOwnedApiList: SeededList
 let staffOwnedWebList: SeededList
@@ -49,24 +46,21 @@ const header = (page: Page) => page.getByTestId('list-header')
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
-  // Fresh per entry: users.username is globally unique.
   suffix = randomSuffix()
   clientName = `Provenance Agent ${suffix}`
-  const author = await createTestUser({ username: `pw-provenance-${suffix}` })
   verifiedClientId = await insertContentProvenanceOAuthClient()
   await renameTestOAuthClient(verifiedClientId, clientName)
   await setTestOAuthClientVerified(verifiedClientId, STAFF_USER_ID)
   unverifiedClientId = await insertContentProvenanceOAuthClient()
-  mcpList = await seedList('mcp', author.id, 'detail')
-  apiList = await seedList('api', author.id, 'detail')
-  webList = await seedList('web', author.id, 'detail')
   staffOwnedMcpList = await seedList('mcp', STAFF_USER_ID, 'staff')
   staffOwnedApiList = await seedList('api', STAFF_USER_ID, 'staff')
   staffOwnedWebList = await seedList('web', STAFF_USER_ID, 'staff')
 })
 
 test.describe('List provenance — public viewers', () => {
-  test('my lists rows label API and MCP lists and leave web lists unlabeled', async ({ page }) => {
+  test('my lists rows and list detail show public provenance without staff fields', async ({
+    page,
+  }) => {
     const owner = await withCleanUser(page)
     const ownMcpList = await seedList('mcp', owner.id, 'own')
     const ownApiList = await seedList('api', owner.id, 'own')
@@ -81,21 +75,20 @@ test.describe('List provenance — public viewers', () => {
     await expect(row(page, ownWebList)).toBeVisible()
     await expect(row(page, ownWebList).getByTestId('list-provenance-badge')).toHaveCount(0)
     await expect(page.getByTestId('list-provenance-channel')).toHaveCount(0)
-  })
 
-  test('list detail shows the label and no staff-only provenance', async ({ page }) => {
-    await navigateTo(page, `/list/${apiList.id}`)
-
+    await row(page, ownApiList).getByTestId('my-list-item').click()
+    await expect(page).toHaveURL(new RegExp(`/list/${ownApiList.id}$`))
     await expect(header(page).getByTestId('list-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('list-provenance-channel')).toHaveCount(0)
     await expect(header(page).getByTestId('list-provenance-client')).toHaveCount(0)
     await expect(header(page).getByTestId('list-provenance-client-verification')).toHaveCount(0)
-  })
 
-  test('list detail for a web list has no provenance badge', async ({ page }) => {
-    await navigateTo(page, `/list/${webList.id}`)
+    await page.getByTestId('sidebar-nav-my-lists').first().click()
+    await expect(page).toHaveURL(/\/my\/lists$/)
 
-    await expect(page.getByTestId('list-name')).toHaveText(webList.name)
+    await row(page, ownWebList).getByTestId('my-list-item').click()
+    await expect(page).toHaveURL(new RegExp(`/list/${ownWebList.id}$`))
+    await expect(page.getByTestId('list-name')).toHaveText(ownWebList.name)
     await expect(header(page).getByTestId('list-provenance-badge')).toHaveCount(0)
   })
 })
@@ -103,7 +96,9 @@ test.describe('List provenance — public viewers', () => {
 test.describe('List provenance — staff viewers', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('my lists rows show the raw channel of every list but not the client', async ({ page }) => {
+  test('my lists rows and list detail show raw channel and client verification for staff', async ({
+    page,
+  }) => {
     await navigateTo(page, '/my/lists')
 
     await expect(row(page, staffOwnedMcpList).getByTestId('list-provenance-channel')).toHaveText(
@@ -117,11 +112,9 @@ test.describe('List provenance — staff viewers', () => {
     )
     await expect(row(page, staffOwnedWebList).getByTestId('list-provenance-badge')).toHaveCount(0)
     await expect(page.getByTestId('list-provenance-client')).toHaveCount(0)
-  })
 
-  test('list detail names a verified OAuth client for staff', async ({ page }) => {
-    await navigateTo(page, `/list/${mcpList.id}`)
-
+    await row(page, staffOwnedMcpList).getByTestId('my-list-item').click()
+    await expect(page).toHaveURL(new RegExp(`/list/${staffOwnedMcpList.id}$`))
     await expect(header(page).getByTestId('list-provenance-badge')).toHaveText(`via ${clientName}`)
     await expect(header(page).getByTestId('list-provenance-channel')).toHaveText('Channel: mcp')
     await expect(header(page).getByTestId('list-provenance-client')).toContainText(
@@ -130,11 +123,12 @@ test.describe('List provenance — staff viewers', () => {
     await expect(header(page).getByTestId('list-provenance-client-verification')).toHaveText(
       'Verified',
     )
-  })
 
-  test('list detail marks an unverified OAuth client for staff', async ({ page }) => {
-    await navigateTo(page, `/list/${apiList.id}`)
+    await page.getByTestId('sidebar-nav-my-lists').first().click()
+    await expect(page).toHaveURL(/\/my\/lists$/)
 
+    await row(page, staffOwnedApiList).getByTestId('my-list-item').click()
+    await expect(page).toHaveURL(new RegExp(`/list/${staffOwnedApiList.id}$`))
     await expect(header(page).getByTestId('list-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('list-provenance-client-verification')).toHaveText(
       'Unverified',
