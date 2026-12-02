@@ -1,12 +1,11 @@
-import {
-  test,
-  expect,
-  withMonitoredPage,
-  protectPlaywrightHookTimeouts,
-} from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { searchCommunities } from '../../helpers/search-communities.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -15,99 +14,120 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 
 /**
- * Tests for the pending application state UI:
- * - join-button-application-pending
- * - apply-page-pending-button
- * - community-card-joined-badge (member card on community list)
+ * End-to-end community application review (approve / reject) and resulting member state tests.
  */
 
-let communitySlug = ''
-let communityId = ''
-let applicantUserId = ''
-
-test.beforeAll(async () => {
-  protectPlaywrightHookTimeouts(test.info())
+async function seedPrivateCommunityWithApplication(options: { prefix: string; message: string }) {
   const suffix = randomSuffix()
-  communitySlug = `pw-apply-pending-${suffix}`
-
   const owner = requireTestValue(
-    await createTestUser({ username: `apply-owner-${suffix}` }),
+    await createTestUser({ username: `${options.prefix}-owner-${suffix}` }),
     'Failed to create owner',
   )
-
-  const community = await insertTestCommunity({
-    createdById: owner.id,
-    slug: communitySlug,
-    name: `PW Apply Pending ${suffix}`,
-    visibility: 'private',
-  })
-  communityId = community.id
-  await insertTestCommunityMember({ communityId, userId: owner.id, role: 'owner' })
-
   const applicant = requireTestValue(
-    await createTestUser({ username: `apply-applicant-${suffix}` }),
+    await createTestUser({ username: `${options.prefix}-applicant-${suffix}` }),
     'Failed to create applicant',
   )
-  applicantUserId = applicant.id
+  const slug = `pw-${options.prefix}-${suffix}`
+  const communityName = `PW ${options.prefix} ${suffix}`
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug,
+    name: communityName,
+    visibility: 'private',
+  })
+  await insertTestCommunityMember({
+    communityId: community.id,
+    userId: owner.id,
+    role: 'owner',
+  })
+  await insertTestCommunityApplication({
+    communityId: community.id,
+    userId: applicant.id,
+    message: options.message,
+  })
+  return { owner, applicant, slug, communityName }
+}
 
-  await insertTestCommunityApplication({ communityId, userId: applicantUserId })
-})
-
-test.describe('Application Pending State', () => {
-  test('shows disabled Application Pending button on community detail page after applying', async ({
+test.describe('Community Application Review', () => {
+  test('owner reviews details and approves a pending application; applicant sees joined state', async ({
     page,
   }) => {
-    await loginAsUser(page, applicantUserId)
-    await navigateTo(page, `/communities/${communitySlug}`)
-    await expect(page.getByTestId('join-button-application-pending')).toBeVisible()
-    await expect(page.getByTestId('join-button-application-pending')).toBeDisabled()
-    await expect(page.getByTestId('community-feed-application-pending')).toBeVisible()
+    const { owner, applicant, slug, communityName } = await seedPrivateCommunityWithApplication({
+      prefix: 'apply-approve',
+      message: 'Looking forward to participating.',
+    })
+
+    await loginAsUser(page, owner.id)
+    await navigateTo(page, `/communities/${slug}/settings/applications`)
+    await expect(page.getByTestId('community-applications-heading')).toBeVisible()
+
+    await page.getByTestId('application-review-view-details').click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+
+    const approveResponse = page.waitForResponse(
+      response =>
+        response.url().includes(`/api/v1/communities/${slug}/applications/`) &&
+        response.request().method() === 'PATCH',
+    )
+    await page.getByTestId('application-review-approve').click()
+    expect((await approveResponse).ok()).toBe(true)
+    await expect(page.getByText('Approved', { exact: true })).toBeVisible()
+
+    await loginAsUser(page, applicant.id)
+    // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from community owner to approved applicant persona to verify joined state on community directory
+    await navigateTo(page, '/communities')
+    const main = page.getByRole('main')
+    const searchInput = main.getByRole('combobox', { name: 'Search communities by text or topic' })
+    await expect(searchInput).toBeVisible()
+    await waitForBelowFoldHydration(page)
+
+    await searchInput.fill(communityName)
+    await main.getByRole('button', { name: 'Search', exact: true }).click()
+    await expect(page).toHaveURL(
+      url => url.pathname === '/communities' && url.searchParams.get('q') === communityName,
+    )
+
+    const communityCard = page
+      .getByTestId('community-card')
+      .filter({ has: page.getByTestId(`community-card-link-${slug}`) })
+    await expect(communityCard.getByTestId('community-card-joined-badge')).toBeVisible()
+
+    await page.getByTestId(`community-card-link-${slug}`).click()
+    await expect(page).toHaveURL(`/communities/${slug}`)
+    await expect(page.getByTestId('join-button-leave')).toBeVisible()
+
+    await page.getByTestId('community-nav-members').click()
+    await expect(page).toHaveURL(`/communities/${slug}/members`)
+    await expect(page.getByRole('link', { name: `@${applicant.username}` })).toBeVisible()
   })
 
-  test('apply page shows pending state after application is submitted', async ({ page }) => {
-    await loginAsUser(page, applicantUserId)
-    await navigateTo(page, `/communities/${communitySlug}/apply`)
-    await expect(page.getByTestId('apply-page-pending-button')).toBeVisible()
-    await expect(page.getByTestId('apply-page-pending-button')).toBeDisabled()
-  })
-})
+  test('owner rejects a pending application with a reason and rejection persists across reload', async ({
+    page,
+  }) => {
+    const { owner, slug } = await seedPrivateCommunityWithApplication({
+      prefix: 'apply-reject',
+      message: 'Please let me join.',
+    })
 
-test.describe('Community Card Joined Badge', () => {
-  test('shows Joined badge on community card when user is a member', async ({
-    browser,
-  }, testInfo) => {
-    const suffix = randomSuffix()
-    const slug = `pw-joined-badge-${suffix}`
+    await loginAsUser(page, owner.id)
+    await navigateTo(page, `/communities/${slug}/settings/applications`)
+    await expect(page.getByTestId('community-applications-heading')).toBeVisible()
 
-    const owner = requireTestValue(
-      await createTestUser({ username: `joined-owner-${suffix}` }),
-      'Failed to create owner',
+    await page.getByTestId('application-review-reject').click()
+    await page.getByRole('textbox').pressSequentially('Community is currently full.')
+
+    const rejectResponse = page.waitForResponse(
+      response =>
+        response.url().includes(`/api/v1/communities/${slug}/applications/`) &&
+        response.request().method() === 'PATCH',
     )
-    const member = requireTestValue(
-      await createTestUser({ username: `joined-member-${suffix}` }),
-      'Failed to create member',
-    )
+    await page.getByTestId('application-review-confirm-reject').click()
+    expect((await rejectResponse).ok()).toBe(true)
+    await expect(page.getByText('Rejected', { exact: true })).toBeVisible()
 
-    const communityName = `PW Joined Badge ${suffix}`
-    const community = await insertTestCommunity({
-      createdById: owner.id,
-      slug,
-      name: communityName,
-      visibility: 'public',
-    })
-    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
-    await insertTestCommunityMember({
-      communityId: community.id,
-      userId: member.id,
-      role: 'member',
-    })
-
-    await withMonitoredPage(browser, testInfo, async page => {
-      await loginAsUser(page, member.id)
-      await navigateTo(page, '/communities')
-      await searchCommunities(page, communityName)
-      await expect(page.getByTestId(`community-card-link-${slug}`)).toBeVisible()
-      await expect(page.getByTestId('community-card-joined-badge').first()).toBeVisible()
-    })
+    await page.reload()
+    await expect(page.getByText('Rejected', { exact: true })).toBeVisible()
   })
 })
