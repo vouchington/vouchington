@@ -177,21 +177,24 @@ test.describe('Instance Detail Routes', () => {
     await expect(page.getByTestId('manage-tags-current-section')).toContainText(targetName)
   })
 
-  test('referral-links tab saves a referral link', async ({ page }) => {
+  test('referral-links tab saves an official referral link', async ({ page }) => {
     await navigateTo(page, `/instance/${referralTopicId}/referral-links`)
     await expect(page).toHaveURL(`/instance/${referralTopicId}/referral-links`)
     await expect(page.getByTestId('referral-links-page-heading')).toBeVisible()
-    const urlInput = page.getByTestId('referral-link-form-url')
+    const urlInput = page.getByTestId('official-referral-link-url-input')
     await urlInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
+    await expect(urlInput).toBeEnabled()
     await urlInput.pressSequentially(referralProgram.url)
-    await page.getByTestId('referral-link-form-label').pressSequentially('Instance Referral')
-    const saveLink = page.getByTestId('referral-link-form-save-link')
-    await expect(saveLink).toBeEnabled()
-    await saveLink.click()
+    await page
+      .getByTestId('official-referral-link-label-input')
+      .pressSequentially('Instance Referral')
+    const submitButton = page.getByTestId('official-referral-link-submit')
+    await expect(submitButton).toBeEnabled()
+    await submitButton.click()
+    await expect(page.getByTestId('official-referral-link-delete').first()).toBeVisible()
     await expect(
-      page.locator('[data-sonner-toast]').filter({ hasText: 'Referral link saved' }),
+      page.getByTestId('official-referral-links-table-external-link').first(),
     ).toBeVisible()
-    await expect(page.getByTestId('referral-link-form-delete')).toBeVisible()
   })
 })

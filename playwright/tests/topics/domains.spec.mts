@@ -6,7 +6,7 @@ import {
   waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { chooseVote, voteTrigger } from '../../helpers/semantic-vote.mts'
+import { voteChoice, voteTrigger } from '../../helpers/semantic-vote.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
@@ -89,7 +89,8 @@ test.describe('Domains Page', () => {
         /\/api\/v1\/hostnames\/[^/]+\/vote$/.test(new URL(r.url()).pathname) &&
         r.ok(),
     )
-    await chooseVote(card, 'hostname-vouch-disavow-vote', 'vouch')
+    await trigger.click()
+    await voteChoice(page, 'hostname-vouch-disavow-vote', 'vouch').click()
     await voteResponse
 
     await expect(trigger).toContainText('Vouch')

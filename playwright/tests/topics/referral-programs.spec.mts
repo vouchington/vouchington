@@ -2,7 +2,7 @@ import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.
 import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { chooseVote, voteTrigger } from '../../helpers/semantic-vote.mts'
+import { voteChoice, voteTrigger } from '../../helpers/semantic-vote.mts'
 import { insertSemanticTopicLikeVote } from '../../helpers/topic-fixtures.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
@@ -43,7 +43,7 @@ test.describe('Referral Programs Page', () => {
       .getByRole('link', { name: 'Chase Sapphire Referral', exact: true })
       .click()
 
-    await expect(page).toHaveURL(/\/referral-program\/.+\/posts$/)
+    await expect(page).toHaveURL(/\/referral-program\/.+\/referral-links$/)
     await expect(page.getByTestId('topic-detail-header')).toBeVisible()
   })
 
@@ -71,7 +71,7 @@ test.describe('Referral Programs Page', () => {
       .getByRole('link', { name: 'Chase Sapphire Referral', exact: true })
       .click()
 
-    await expect(page).toHaveURL(/\/referral-program\/.+\/posts$/)
+    await expect(page).toHaveURL(/\/referral-program\/.+\/referral-links$/)
     await expect(page.getByTestId('signed-out-follow-link')).toBeVisible()
   })
 
@@ -106,13 +106,15 @@ test.describe('Referral Programs Page', () => {
     await expect(trigger).toBeVisible()
     await expect(trigger).toContainText('Like')
 
+    await expect(trigger).toBeEnabled()
     const voteResponse = page.waitForResponse(
       r =>
         r.request().method() === 'PUT' &&
         r.url().includes(`/api/v1/topics/${topicId}/vote`) &&
         r.ok(),
     )
-    await chooseVote(card, 'score-vote', 'vouch')
+    await trigger.click()
+    await voteChoice(page, 'score-vote', 'vouch').click()
     await voteResponse
 
     await expect(trigger).toContainText('Vouch')
