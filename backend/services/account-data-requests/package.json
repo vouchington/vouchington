@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@queues/background": "workspace:^",
-    "@types/node": "^26.6.7",
+    "@types/node": "^26.6.10",
     "@types/yauzl": "^3.4.0",
     "@types/yazl": "^3.3.1",
     "@voucha/test-helpers": "workspace:^",
