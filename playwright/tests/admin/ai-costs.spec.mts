@@ -1,38 +1,72 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
-import { insertTestAiUsageRecord } from '../../../backend/test-helpers/index.mts'
+import {
+  createTestUser,
+  insertTestAiUsageRecord,
+  insertTestCommunity,
+} from '../../../backend/test-helpers/index.mts'
 
-// Seeded playwright community owned by the test admin user.
-const PLAYWRIGHT_COMMUNITY_ID = '019c0000-0000-7000-8000-000000000010'
+const COMMUNITY_COUNT = 26
 
 test.describe('Admin AI Costs', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
+  let topSlug = ''
+
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
-    await insertTestAiUsageRecord({
-      communityId: PLAYWRIGHT_COMMUNITY_ID,
-      agentSlug: 'ai-costs-spec',
-      inputTokens: 200,
-      outputTokens: 80,
-      // 0.000042 USD expressed in microunits (the ledger's cost_microunits scale).
-      costMicrounits: 42,
-    })
+    const suffix = randomSuffix()
+    const owner = requireTestValue(
+      await createTestUser({ username: `ai-costs-${suffix}` }),
+      'Failed to create AI costs test user',
+    )
+    topSlug = `ai-cost-${suffix}-0`
+
+    await Promise.all(
+      Array.from({ length: COMMUNITY_COUNT }, async (_, index) => {
+        const community = await insertTestCommunity({
+          createdById: owner.id,
+          visibility: 'private',
+          slug: `ai-cost-${suffix}-${index}`,
+        })
+        await insertTestAiUsageRecord({
+          communityId: community.id,
+          agentSlug: 'ai-costs-spec',
+          inputTokens: index === 0 ? 1234 : 100,
+          outputTokens: index === 0 ? 567 : 50,
+          costMicrounits: index === 0 ? 999_000_000 : 1000 + index,
+        })
+      }),
+    )
   })
 
-  test('shows AI costs page container', async ({ page }) => {
+  test('admin views community AI cost totals and paginates through results', async ({ page }) => {
     await navigateTo(page, '/admin/ai-costs')
+
     await expect(page.getByTestId('admin-ai-costs')).toBeVisible()
-  })
-
-  test('shows cost row when usage data is present', async ({ page }) => {
-    await navigateTo(page, '/admin/ai-costs')
-    await expect(page.getByTestId('admin-ai-costs-row').first()).toBeVisible()
-  })
-
-  test('hides empty state when usage data is present', async ({ page }) => {
-    await navigateTo(page, '/admin/ai-costs')
     await expect(page.getByTestId('admin-ai-costs-empty')).toHaveCount(0)
+
+    const rows = page.getByTestId('admin-ai-costs-row')
+    const topRow = rows.filter({ hasText: topSlug })
+    await expect(topRow).toBeVisible()
+    await expect(topRow).toContainText('1,234')
+    await expect(topRow).toContainText('567')
+    await expect(topRow).toContainText('$999.00')
+
+    const nextLink = page.getByTestId('admin-pagination-next')
+    await expect(nextLink).toBeVisible()
+    await nextLink.click()
+
+    await expect(page).toHaveURL(/\/admin\/ai-costs\?after=/)
+    await expect(rows.first()).toBeVisible()
+    await expect(topRow).toHaveCount(0)
+
+    const previousLink = page.getByTestId('admin-pagination-previous')
+    await expect(previousLink).toBeVisible()
+    await previousLink.click()
+
+    await expect(page).toHaveURL('/admin/ai-costs')
+    await expect(topRow).toBeVisible()
   })
 })
