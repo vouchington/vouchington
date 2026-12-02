@@ -1,11 +1,11 @@
-import type { QueryExecutor } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
 import { firstVisibleRssTextField, visibleRssText } from '@modules/utils'
 import sql from 'sql-template-strings'
 import { truncateText } from './shared.mts'
 import type { NotificationRssFeedItem } from './types.mts'
 
-export async function readRssFeedItems(ids: string[], execute: QueryExecutor) {
+export async function readRssFeedItems(ids: string[], options: QueryOptions) {
   if (ids.length === 0) return []
   const query = sql`/* hydrateNotificationRssFeedItems */
     SELECT DISTINCT ON (item.id) item.id, item.data,
@@ -19,11 +19,11 @@ export async function readRssFeedItems(ids: string[], execute: QueryExecutor) {
     ORDER BY item.id, source.created_at ASC
     LIMIT ${ids.length}
   `)
-  const { rows } = await execute<{
+  const { rows } = await read<{
     id: string
     data: Record<string, string | undefined> | null
     feed_name: string
-  }>(query)
+  }>(query, undefined, options)
   return rows.map((row): NotificationRssFeedItem => {
     const data = row.data ?? {}
     const text = firstVisibleRssTextField([

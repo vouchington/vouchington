@@ -1,4 +1,4 @@
-import type { QueryExecutor } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import type { Notification } from './types.mts'
@@ -24,7 +24,7 @@ function ids(rows: TextSource[], pick: (row: TextSource) => string | null): stri
 export async function hydratePublicTexts(
   userId: string,
   notifications: TextSource[],
-  execute: QueryExecutor,
+  options: QueryOptions,
 ): Promise<Record<string, string>> {
   const disputeIds = ids(notifications, n =>
     n.kind === 'review_dispute_resolved' ? n.review_dispute_id : null,
@@ -46,10 +46,11 @@ export async function hydratePublicTexts(
     return {}
   }
 
-  const { rows } = await execute<{
+  const { rows } = await read<{
     id: string
     text: string
-  }>(sql`/* hydrateNotificationPublicTexts */
+  }>(
+    sql`/* hydrateNotificationPublicTexts */
     SELECT id, public_response AS text FROM review_disputes
     WHERE id = ANY(${disputeIds}::uuid[]) AND disputant_user_id = ${userId}
       AND sent_at IS NOT NULL AND public_response IS NOT NULL
@@ -64,21 +65,28 @@ export async function hydratePublicTexts(
     SELECT id, rejection_reason FROM community_applications
     WHERE id = ANY(${applicationIds}::uuid[]) AND user_id = ${userId}
       AND rejected_at IS NOT NULL AND rejection_reason IS NOT NULL
-  `)
+  `,
+    undefined,
+    options,
+  )
   const texts = Object.fromEntries(rows.map(row => [row.id, row.text]))
 
   if (deliveryIds.length > 0) {
-    const { rows: copyrightRows } = await execute<{
+    const { rows: copyrightRows } = await read<{
       id: string
       message_id: string
       body_ciphertext: string
-    }>(sql`/* hydrateNotificationCopyrightSummaries */
+    }>(
+      sql`/* hydrateNotificationCopyrightSummaries */
       SELECT work_item.id, message.id AS message_id, message.body_ciphertext
       FROM copyright_notice_delivery_work_items work_item
       JOIN copyright_notice_correspondence_messages message
         ON message.id = work_item.copyright_notice_correspondence_message_id
       WHERE work_item.id = ANY(${deliveryIds}::uuid[])
-    `)
+    `,
+      undefined,
+      options,
+    )
     for (const row of copyrightRows) {
       // The first paragraph is the builder's stored summary; the rest is the email-only letter.
       texts[row.id] = decryptSecret(
