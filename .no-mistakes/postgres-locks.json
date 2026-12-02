@@ -482,11 +482,6 @@
       "category": "for-update"
     },
     {
-      "key": "b189cc7430c983200cb0b956ddfb4908#1",
-      "file": "backend/services/report-integrity/revoke-penalty.mts",
-      "category": "for-update"
-    },
-    {
       "key": "b54e2552cbbbc29f05a3183dbd619eb0#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
