@@ -22,7 +22,15 @@ test.describe('Signed-out to signed-in caching', () => {
     )
 
     await context.clearCookies()
+    const signedOutDocumentPromise = page.waitForResponse(
+      response =>
+        response.request().resourceType() === 'document' &&
+        response.url().includes(`/discussion/${SEEDED_IDS.discussion}`),
+    )
     await navigateTo(page, `/discussion/${SEEDED_IDS.discussion}`)
+    const signedOutDocument = await signedOutDocumentPromise
+    expect(signedOutDocument.status()).toBe(200)
+    expect(signedOutDocument.headers()['x-voucha-cache']).toBe('DISPATCHED')
 
     await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
     const voteSignInLink = page.getByTestId('score-vote-sign-in')
