@@ -25,8 +25,14 @@ async function createDiscussionWithLanguage(
   await page.getByTestId('post-form-content-textarea').fill(opts.markdown)
   await page.getByTestId('post-form-advanced-toggle').click()
 
-  await openRadixDropdown(page.getByRole('combobox', { name: 'Language' }))
-  await page.getByRole('option', { name: opts.languageOption, exact: true }).click()
+  const languageCombobox = page.getByRole('combobox', { name: 'Language' })
+  await openRadixDropdown(languageCombobox)
+  await expect(page.getByRole('listbox')).toBeVisible()
+  const option = page.getByRole('option', { name: opts.languageOption, exact: true })
+  await page.keyboard.type(opts.languageOption)
+  await expect(option).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(languageCombobox).toContainText(opts.languageOption)
 
   const createPromise = page.waitForResponse(
     r => r.request().method() === 'POST' && r.url().includes('/api/v1/posts') && r.status() < 400,

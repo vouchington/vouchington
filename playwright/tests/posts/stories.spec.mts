@@ -20,7 +20,7 @@ test.describe('Stories Page', () => {
       title,
       slug,
       createdById: TEST_USER_ID,
-      markdown: 'Story body for playwright flow test.',
+      markdown: '',
       postType: 'story',
     })
 

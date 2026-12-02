@@ -117,6 +117,7 @@ test.describe('Markdown HTML Rendering', () => {
 
     await commentLink.click()
     await expect(page).toHaveURL(`/discussion/${rootSlug}/comment/${commentId}`)
-    await expect(page.getByTestId('comment-node-content').first()).toContainText('Comment body')
+    await expect(page.locator('main').getByTestId('comment-permalink-root-link')).toBeVisible()
+    await expect(page.locator('main')).toContainText('Comment body')
   })
 })

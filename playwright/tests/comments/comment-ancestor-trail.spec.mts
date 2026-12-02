@@ -94,12 +94,13 @@ test('replying in a deep thread and opening the reply permalink renders its ance
   const replyNode = page
     .getByTestId('comment-node')
     .filter({ has: page.getByTestId('comment-node-content').filter({ hasText: replyText }) })
-    .first()
+    .last()
   await expect(replyNode).toBeVisible()
   await replyNode.getByTestId('comment-permalink-link').first().click()
 
   await expect(page).toHaveURL(/\/discussion\/[^/]+\/comment\/[^/]+$/)
   await waitForBelowFoldHydration(page)
+  await expect(page.locator('main')).toContainText(replyText)
   await expect(page.getByText('Thread level 5')).toBeVisible()
 
   const showEarlierButton = page.getByTestId('comment-ancestor-trail-retry')
