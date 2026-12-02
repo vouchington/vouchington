@@ -15,7 +15,7 @@ async function openStory(page: Parameters<typeof navigateTo>[0], id: string) {
   await navigateTo(page, `/storybook/iframe.html?id=${id}&viewMode=story`)
 }
 
-test.describe('Storybook pure component stories', () => {
+test.describe('Storybook pure component stories', { tag: '@smoke' }, () => {
   test('renders shared pure badges, links, search shell, and separator', async ({ page }) => {
     await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-pure-components--shared-badges-and-links')

@@ -16,7 +16,7 @@ async function openStory(page: Parameters<typeof navigateTo>[0], id: string) {
   await navigateTo(page, `/storybook/iframe.html?id=${id}&viewMode=story`, { waitUntil: 'load' })
 }
 
-test.describe('Storybook design system component stories', () => {
+test.describe('Storybook design system component stories', { tag: '@smoke' }, () => {
   test('renders alert components', async ({ page }) => {
     await requireCurrentStorybookBundle(page)
     await openStory(page, 'design-system-components-alert--variants')

@@ -21,7 +21,7 @@ function expectedCspAssetSource(pageOrigin: string): string {
   return `'self'`
 }
 
-test.describe('Cloudflare Worker', () => {
+test.describe('Cloudflare Worker', { tag: '@smoke' }, () => {
   test('preserves OAuth popup messaging across a committed cross-origin provider page', async ({
     context,
     page,
