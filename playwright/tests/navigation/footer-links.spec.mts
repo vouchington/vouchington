@@ -1,19 +1,67 @@
-import { test, expect } from '../../helpers/test.mts'
-import { MOBILE_VIEWPORTS, navigateTo } from 'vouchington-tooling/playwright'
+import { copyFile, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, navigateTo } from 'vouchington-tooling/playwright'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
+import { syncLocalArticles } from '../../../backend/services/articles/sync.mts'
+import { createTestUser } from '../../../backend/test-helpers/index.mts'
+
+const FOOTER_ARTICLE_FILES = ['about.md', 'terms-of-service.md', 'privacy-policy.md'] as const
+const ARTICLES_DIR = join(import.meta.dirname, '..', '..', '..', 'articles')
+
+test.beforeAll(async () => {
+  protectPlaywrightHookTimeouts(test.info())
+  const tempArticlesDir = await mkdtemp(join(tmpdir(), 'pw-footer-articles-'))
+  try {
+    await Promise.all(
+      FOOTER_ARTICLE_FILES.map(filename =>
+        copyFile(join(ARTICLES_DIR, filename), join(tempArticlesDir, filename)),
+      ),
+    )
+    const admin = await createTestUser({ administrator: true })
+    const firstSync = await syncLocalArticles(admin, tempArticlesDir)
+    if (firstSync.summary.errored > 0) {
+      // Concurrent worker beforeAll may create the slug first; re-sync skips existing rows.
+      const retrySync = await syncLocalArticles(admin, tempArticlesDir)
+      if (retrySync.summary.errored > 0) {
+        throw new Error(`Footer article sync failed: ${JSON.stringify(retrySync.summary)}`)
+      }
+    }
+  } finally {
+    await rm(tempArticlesDir, { force: true, recursive: true })
+  }
+})
 
 test.describe('Footer links', () => {
-  test('About, Terms, and Privacy links point to article routes', async ({ page }) => {
+  test('About, Terms, Privacy, and Copyright links navigate to their pages', async ({ page }) => {
+    await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/')
+    await ensureSidebarOpen(page)
 
-    const aboutLink = page.getByTestId('footer-site-link-about')
-    const termsLink = page.getByTestId('footer-site-link-terms')
-    const privacyLink = page.getByTestId('footer-site-link-privacy')
-    const copyrightLink = page.getByTestId('footer-site-link-copyright')
+    const links = [
+      { testId: 'footer-site-link-about', url: /\/article\/about$/, heading: 'About' },
+      {
+        testId: 'footer-site-link-terms',
+        url: /\/article\/terms-of-service$/,
+        heading: 'Terms of Service',
+      },
+      {
+        testId: 'footer-site-link-privacy',
+        url: /\/article\/privacy-policy$/,
+        heading: 'Privacy Policy',
+      },
+      { testId: 'footer-site-link-copyright', url: /\/copyright$/, heading: 'Copyright' },
+    ] as const
 
-    await expect(aboutLink).toHaveAttribute('href', '/article/about')
-    await expect(termsLink).toHaveAttribute('href', '/article/terms-of-service')
-    await expect(privacyLink).toHaveAttribute('href', '/article/privacy-policy')
-    await expect(copyrightLink).toHaveAttribute('href', '/copyright')
+    for (const target of links) {
+      await page.getByTestId(target.testId).click()
+      await expect(page).toHaveURL(target.url)
+      const h1 = page.getByRole('heading', { level: 1 })
+      await expect(h1).toBeVisible()
+      await expect(h1).toContainText(target.heading)
+    }
   })
 
   test('Copyright footer link remains usable on mobile', async ({ page }) => {
@@ -23,8 +71,9 @@ test.describe('Footer links', () => {
     await page.getByTestId('sidebar-trigger').click()
 
     const copyrightLink = page.getByTestId('footer-site-link-copyright')
-    await expect(copyrightLink).toHaveAttribute('href', '/copyright')
+    await expect(copyrightLink).toBeVisible()
     await copyrightLink.click()
     await expect(page).toHaveURL(/\/copyright$/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 })

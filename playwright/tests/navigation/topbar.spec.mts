@@ -6,6 +6,7 @@ import {
   requireTestValue,
 } from 'vouchington-tooling/playwright'
 import { collapseSidebar } from '../../helpers/layout-collapse.mts'
+import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
 async function getRoundedHeight(locator: Locator) {
   const box = await locator.boundingBox()
@@ -14,17 +15,7 @@ async function getRoundedHeight(locator: Locator) {
 }
 
 test.describe('Topbar', () => {
-  test('should display topbar with logo and search', async ({ page }) => {
-    await navigateTo(page, '/')
-    await expect(page.getByTestId('navbar-logo')).toHaveAttribute('href', '/')
-    await expect(page.getByTestId('navbar-search-button')).toHaveAttribute(
-      'aria-label',
-      /Search\.\.\. (?:⌘|Ctrl) K, Open search/,
-    )
-    await expect(page.locator('[data-sidebar="trigger"]')).toBeAttached()
-  })
-
-  test('logo is left-aligned next to sidebar trigger', async ({ page }) => {
+  test('logo is left-aligned next to sidebar trigger', { tag: '@smoke' }, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await navigateTo(page, '/')
     await collapseSidebar(page)
@@ -40,36 +31,64 @@ test.describe('Topbar', () => {
     expect(logo.x + logo.width).toBeLessThan(1280 / 4)
   })
 
-  test('should open search dialog on CMD+K', async ({ page }) => {
+  test('CMD+K opens search dialog and navigates to selected page shortcut', async ({ page }) => {
     await navigateTo(page, '/')
     await page.keyboard.press('ControlOrMeta+k')
     await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(page.getByTestId('search-input')).toBeVisible()
     await expect(page.getByTestId('dialog-overlay')).toBeVisible()
+
+    const searchInput = page.getByTestId('search-input')
+    await expect(searchInput).toBeVisible()
+    await searchInput.pressSequentially('Sources')
+
+    const sourcesShortcut = page.getByTestId('search-page-shortcut-sources')
+    await expect(sourcesShortcut).toBeVisible({ timeout: SHORT_WAIT_TIMEOUT_MS })
+    await sourcesShortcut.click()
+
+    await expect(page).toHaveURL('/sources')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 
-  test('should open search dialog on button click', async ({ page }) => {
+  test('search button click opens search dialog and navigates to Discussions', async ({ page }) => {
     await navigateTo(page, '/')
-    await page.getByTestId('navbar-search-button').click()
+    const searchButton = page.getByTestId('navbar-search-button')
+    await expect(searchButton).toHaveAttribute(
+      'aria-label',
+      /Search\.\.\. (?:⌘|Ctrl) K, Open search/,
+    )
+    await searchButton.click()
+
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByTestId('dialog-overlay')).toBeVisible()
+
+    const searchInput = page.getByTestId('search-input')
+    await searchInput.pressSequentially('Discussions')
+
+    const discussionsShortcut = page.getByTestId('search-page-shortcut-discussions')
+    await expect(discussionsShortcut).toBeVisible({ timeout: SHORT_WAIT_TIMEOUT_MS })
+    await discussionsShortcut.click()
+
+    await expect(page).toHaveURL('/discussions')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 
-  test('search control keeps visible text and compact visual height on mobile and desktop', async ({
-    page,
-  }) => {
-    await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
-    await navigateTo(page, '/')
-    const mobileSearchButton = page.getByTestId('navbar-search-button')
-    await expect(mobileSearchButton).toContainText('Search...')
-    const mobileButtonBox = await mobileSearchButton.boundingBox()
-    expect(mobileButtonBox).not.toBeNull()
-    expect(mobileButtonBox!.height).toBeGreaterThanOrEqual(44)
-    expect(await getRoundedHeight(page.getByTestId('navbar-search-shell'))).toBe(32)
-    await page.setViewportSize(DESKTOP_VIEWPORT)
-    await expect(page.getByTestId('navbar-search-button')).toContainText('Search...')
-    expect(await getRoundedHeight(page.getByTestId('navbar-search-shell'))).toBe(32)
-  })
+  test(
+    'search control keeps visible text and compact visual height on mobile and desktop',
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
+      await navigateTo(page, '/')
+      const mobileSearchButton = page.getByTestId('navbar-search-button')
+      await expect(mobileSearchButton).toContainText('Search...')
+      const mobileButtonBox = await mobileSearchButton.boundingBox()
+      expect(mobileButtonBox).not.toBeNull()
+      expect(mobileButtonBox!.height).toBeGreaterThanOrEqual(44)
+      expect(await getRoundedHeight(page.getByTestId('navbar-search-shell'))).toBe(32)
+      await page.setViewportSize(DESKTOP_VIEWPORT)
+      await expect(page.getByTestId('navbar-search-button')).toContainText('Search...')
+      expect(await getRoundedHeight(page.getByTestId('navbar-search-shell'))).toBe(32)
+    },
+  )
 
   test('search collapses to a 44px icon-only button at 390px and opens search', async ({
     page,
@@ -87,13 +106,25 @@ test.describe('Topbar', () => {
     await expect(page.getByTestId('search-input')).toBeVisible()
   })
 
-  test('shows Sign In button for unauthenticated users', async ({ page }) => {
-    await navigateTo(page, '/')
-    await expect(page.getByTestId('navbar-signin-link')).toHaveAttribute('href', '/login')
-  })
-
-  test('shows no profile avatar for unauthenticated users', async ({ page }) => {
+  test('Sign In button navigates to /login for unauthenticated users', async ({ page }) => {
     await navigateTo(page, '/')
     await expect(page.getByTestId('navbar-profile-menu-button')).toHaveCount(0)
+
+    const signInLink = page.getByTestId('navbar-signin-link')
+    await expect(signInLink).toHaveAttribute('href', '/login')
+    await signInLink.click()
+
+    await expect(page).toHaveURL('/login')
+    await expect(page.getByTestId('login-form-heading')).toBeVisible()
+  })
+
+  test('navbar logo navigates from /discussions to home', async ({ page }) => {
+    await navigateTo(page, '/discussions')
+    const logo = page.getByTestId('navbar-logo')
+    await expect(logo).toHaveAttribute('href', '/')
+    await logo.click()
+
+    await expect(page).toHaveURL('/')
+    await expect(page.getByTestId('landing-hero-heading')).toBeVisible()
   })
 })
