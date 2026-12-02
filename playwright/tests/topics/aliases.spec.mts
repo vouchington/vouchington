@@ -8,6 +8,7 @@ import {
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 
 // Seeded topic for read-only tests
 const SEEDED_TOPIC_ID = '019c64e6-f710-74cb-b36d-130af8ff1067'
@@ -51,7 +52,7 @@ test.describe('Topic Aliases', () => {
       page.locator('[data-sonner-toast]').filter({ hasText: 'Aliases added' }),
     ).toBeVisible()
 
-    await navigateTo(page, '/topics/aliases')
+    await openTopicAliasesFromSidebar(page)
     const searchInput = page.getByTestId('client-search-input')
     await searchInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
@@ -144,7 +145,7 @@ test.describe('Topic Aliases', () => {
     ).toBeVisible()
 
     // Search for the alias and click "Edit Aliases"
-    await navigateTo(page, '/topics/aliases')
+    await openTopicAliasesFromSidebar(page)
     const searchInput = page.getByTestId('client-search-input')
     await searchInput.scrollIntoViewIfNeeded()
     await waitForBelowFoldHydration(page)
@@ -182,4 +183,13 @@ async function clickAfterHydration(page: Page, locator: Locator) {
   await locator.scrollIntoViewIfNeeded()
   await waitForBelowFoldHydration(page)
   await locator.click()
+}
+
+async function openTopicAliasesFromSidebar(page: Page) {
+  const sidebarPeer = await ensureSidebarOpen(page)
+  const aliasesLink = sidebarPeer.getByTestId('sidebar-nav-topic-aliases')
+  await expect(aliasesLink).toBeVisible()
+  await aliasesLink.click()
+  await expect(page).toHaveURL(/\/topics\/aliases$/)
+  await expect(page.getByTestId('topic-aliases-search-heading')).toBeVisible()
 }

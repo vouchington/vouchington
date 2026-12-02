@@ -1,6 +1,11 @@
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  randomSuffix,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestTopic } from '../../../backend/test-helpers/index.mts'
 import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
 import {
@@ -11,7 +16,7 @@ import {
 // The shared seeded administrator that owns the AUTH_STATE session.
 const STAFF_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
-type SeededTopic = { id: string; name: string }
+type SeededTopic = { id: string; slug: string; name: string }
 
 let suffix = ''
 let clientName = ''
@@ -25,20 +30,50 @@ async function seedTopic(
   oauthClientId: string | null,
 ): Promise<SeededTopic> {
   const name = `PW Provenance ${suffix} ${channel}`
+  const slug = `pw-provenance-${channel}-${suffix}`
   const id = await insertTestTopic({
     name,
-    slug: `pw-provenance-${channel}-${suffix}`,
+    slug,
     createdById,
     provenance:
       channel === 'web'
         ? { createdVia: 'web', oauthClientId: null }
         : { createdVia: channel, oauthClientId },
   })
-  return { id, name }
+  return { id, slug, name }
 }
 
-const search = (page: Page) =>
-  navigateTo(page, `/topics?q=${encodeURIComponent(`PW Provenance ${suffix}`)}&sort=new`)
+async function filterTopics(page: Page) {
+  await page.waitForLoadState('load')
+  await waitForBelowFoldHydration(page)
+
+  const query = `PW Provenance ${suffix}`
+  const searchInput = page.getByRole('searchbox', { name: 'Search list' })
+  await searchInput.fill(query)
+  await searchInput.press('Enter')
+  await expect(page).toHaveURL(
+    url => url.pathname === '/topics' && url.searchParams.get('q') === query,
+  )
+
+  const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
+  await expect(sortTrigger).toBeVisible()
+  await openRadixDropdown(sortTrigger)
+  const newOption = page.getByRole('option', { name: 'New', exact: true })
+  await expect(newOption).toBeAttached()
+  await newOption.click()
+  await expect(page).toHaveURL(
+    url =>
+      url.pathname === '/topics' &&
+      url.searchParams.get('q') === query &&
+      url.searchParams.get('sort') === 'new',
+  )
+  await expect(page.getByTestId('topic-card')).toHaveCount(3)
+}
+
+async function search(page: Page) {
+  await navigateTo(page, '/topics')
+  await filterTopics(page)
+}
 
 const card = (page: Page, { name }: SeededTopic) =>
   page.getByTestId('topic-card').filter({ hasText: name })
@@ -127,7 +162,16 @@ test.describe('Topic provenance — staff viewers', () => {
       'Verified',
     )
 
-    await navigateTo(page, `/topic/${apiTopic.id}/posts`)
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: 'Topics' })
+      .click()
+    await expect(page).toHaveURL('/topics')
+
+    await filterTopics(page)
+    await card(page, apiTopic).getByRole('link', { name: apiTopic.name }).click()
+    await expect(page).toHaveURL(`/topic/${apiTopic.slug}/posts`)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(apiTopic.name)
 
     await expect(header(page).getByTestId('topic-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('topic-provenance-client-verification')).toHaveText(

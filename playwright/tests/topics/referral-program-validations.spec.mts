@@ -23,11 +23,9 @@ test.describe('Referral Program Validations', () => {
   })
 
   test('shows validations list with new button and table', async ({ page }) => {
-    // Filter by the seeded validation's slug via ?search= so the assertion stays
-    // deterministic as the shared validation pool grows (the list is not program-scoped).
     await navigateTo(
       page,
-      `/referral-program/${referralProgram.referralProgramTopicSlug}/validations?search=${referralProgram.validationSlug}`,
+      `/referral-program/${referralProgram.referralProgramTopicSlug}/validations`,
     )
 
     await expect(page.getByTestId('referral-link-validations-new-button')).toBeVisible()

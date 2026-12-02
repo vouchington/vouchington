@@ -53,13 +53,6 @@ ignores:
   - 'playwright/tests/storybook/pure-components.spec.mts'
   - 'playwright/tests/topic-recommendations-admin.spec.mts'
   - 'playwright/tests/topic-recommendations.spec.mts'
-  - 'playwright/tests/topics/domains-compare.spec.mts'
-  - 'playwright/tests/topics/instances.spec.mts'
-  - 'playwright/tests/topics/referral-program-validations.spec.mts'
-  - 'playwright/tests/topics/referral-programs.spec.mts'
-  - 'playwright/tests/topics/sort-filters.spec.mts'
-  - 'playwright/tests/topics/topic-provenance.spec.mts'
-  - 'playwright/tests/topics/web-search.spec.mts'
   - 'playwright/tests/users/user-mute.spec.mts'
   - 'playwright/tests/ux-fixes.spec.mts'
 rule:

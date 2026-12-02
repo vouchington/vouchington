@@ -30,9 +30,19 @@ test.describe('Fediverse Instances Page', () => {
     })
 
     await setFeatureFlags(page, { fediverse: true })
-    await navigateTo(page, `/instances?q=${encodeURIComponent(hostname)}&sort=new`)
+    await navigateTo(page, '/instances')
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Fediverse Instances')
+
+    const searchInput = page.getByRole('searchbox', { name: 'Search list' })
+    await searchInput.fill(hostname)
+    await searchInput.press('Enter')
+    await expect(page).toHaveURL(new RegExp(`q=${hostname.replace(/\./g, '\\.')}`))
+    await expect(page).toHaveURL(/sort=relevance/)
+
+    await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
+    await page.getByRole('option', { name: 'New' }).click()
+    await expect(page).toHaveURL(/sort=new/)
 
     const item = page.getByTestId('topic-card').filter({ hasText: hostname })
     await expect(item).toBeVisible()

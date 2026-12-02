@@ -157,7 +157,9 @@ test.describe('Topic Detail Pages', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page).toHaveURL(/\/rewards-program\/.+\/reviews/)
 
-    await navigateTo(page, `/rewards-program/${id}/data-points`)
+    const dataPointsTab = page.getByTestId('topic-detail-tab-data-points')
+    await expect(dataPointsTab).toBeVisible()
+    await dataPointsTab.click()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page).toHaveURL(/\/rewards-program\/.+\/data-points/)
   })
@@ -253,7 +255,10 @@ test.describe('Topic Detail Pages', () => {
     await expect(followedUserLinks.first()).toBeVisible()
     await expect(unfollowedUserLinks).toHaveCount(0)
 
-    await navigateTo(page, `/topic/${fixture.topicId}/reviews`)
+    const reviewsTab = page.getByTestId('topic-detail-tab-reviews')
+    await expect(reviewsTab).toBeVisible()
+    await reviewsTab.click()
+    await expect(page).toHaveURL(/\/topic\/.+\/reviews$/)
     const reviewTitles = page.getByTestId('post-card-title-link')
     // hasText is a case-insensitive substring match, so 'Followed Review X' also matches
     // 'Unfollowed Review X'. Anchor each title so a locator matches exactly one card.
