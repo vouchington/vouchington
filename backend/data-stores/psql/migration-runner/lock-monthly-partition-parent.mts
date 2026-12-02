@@ -1,6 +1,7 @@
 import type { QueryExecutor } from '../types.mts'
+import { lockCopyrightMonthlyParent } from './lock-copyright-partition-parent.mts'
 
-async function lockCoreMonthlyParent(
+async function lockCrawlMonthlyParent(
   transaction: QueryExecutor,
   table: string,
   useNowait: boolean,
@@ -34,6 +35,17 @@ async function lockCoreMonthlyParent(
           : '/* cleanupPartitions:lockParent */ LOCK TABLE post_revisions IN ACCESS EXCLUSIVE MODE',
       )
       return true
+    default:
+      return false
+  }
+}
+
+async function lockModerationMonthlyParent(
+  transaction: QueryExecutor,
+  table: string,
+  useNowait: boolean,
+): Promise<boolean> {
+  switch (table) {
     case 'topic_revisions':
       await transaction(
         useNowait
@@ -55,6 +67,13 @@ async function lockCoreMonthlyParent(
           : '/* cleanupPartitions:lockParent */ LOCK TABLE community_post_review_changes IN ACCESS EXCLUSIVE MODE',
       )
       return true
+    case 'review_dispute_lifecycle_changes':
+      await transaction(
+        useNowait
+          ? '/* cleanupPartitions:lockParent */ LOCK TABLE review_dispute_lifecycle_changes IN ACCESS EXCLUSIVE MODE NOWAIT'
+          : '/* cleanupPartitions:lockParent */ LOCK TABLE review_dispute_lifecycle_changes IN ACCESS EXCLUSIVE MODE',
+      )
+      return true
     default:
       return false
   }
@@ -66,13 +85,6 @@ async function lockOperationalMonthlyParent(
   useNowait: boolean,
 ): Promise<boolean> {
   switch (table) {
-    case 'review_dispute_lifecycle_changes':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE review_dispute_lifecycle_changes IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE review_dispute_lifecycle_changes IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
     case 'mcp_call_audit_events':
       await transaction(
         useNowait
@@ -101,87 +113,6 @@ async function lockOperationalMonthlyParent(
           : '/* cleanupPartitions:lockParent */ LOCK TABLE session_referral_attributions IN ACCESS EXCLUSIVE MODE',
       )
       return true
-    case 'copyright_notice_lifecycle_changes':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_lifecycle_changes IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_lifecycle_changes IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'copyright_territorial_decisions':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_territorial_decisions IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_territorial_decisions IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'copyright_territorial_redress_decisions':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_territorial_redress_decisions IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_territorial_redress_decisions IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    default:
-      return false
-  }
-}
-
-async function lockCopyrightMonthlyParent(
-  transaction: QueryExecutor,
-  table: string,
-  useNowait: boolean,
-): Promise<boolean> {
-  switch (table) {
-    case 'copyright_notice_submission_assessments':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_submission_assessments IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_submission_assessments IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'copyright_notice_email_intake_recommendations':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_intake_recommendations IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_intake_recommendations IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'copyright_notice_email_intake_reviews':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_intake_reviews IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_intake_reviews IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'copyright_notice_email_correspondence_reviews':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_correspondence_reviews IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_correspondence_reviews IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'copyright_restriction_administrator_lifts':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_restriction_administrator_lifts IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_restriction_administrator_lifts IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'copyright_repeat_infringer_dispositions':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_repeat_infringer_dispositions IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_repeat_infringer_dispositions IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    case 'copyright_repeat_infringer_reviews':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_repeat_infringer_reviews IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_repeat_infringer_reviews IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
     default:
       return false
   }
@@ -192,7 +123,8 @@ export async function lockMonthlyPartitionParent(
   table: string,
   useNowait: boolean,
 ): Promise<void> {
-  if (await lockCoreMonthlyParent(transaction, table, useNowait)) return
+  if (await lockCrawlMonthlyParent(transaction, table, useNowait)) return
+  if (await lockModerationMonthlyParent(transaction, table, useNowait)) return
   if (await lockOperationalMonthlyParent(transaction, table, useNowait)) return
   if (await lockCopyrightMonthlyParent(transaction, table, useNowait)) return
   throw new Error(`Unsupported monthly partition parent table: ${table}`)
