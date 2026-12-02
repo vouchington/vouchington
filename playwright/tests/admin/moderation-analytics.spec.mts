@@ -1,21 +1,31 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  randomSuffix,
+  requireTestValue,
+} from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import {
   createTestUser,
   insertTestCommunity,
   insertTestCommunityMember,
+  insertTestModerationReport,
+  insertTestPost,
 } from '../../../backend/test-helpers/index.mts'
 
 test.describe('Moderation Analytics — site (SA)', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
-  test('admin can view the site moderation analytics dashboard', async ({ page }) => {
+  test('admin changes moderation analytics date range and sees period update', async ({ page }) => {
     await navigateTo(page, '/admin/moderation-analytics')
 
-    await expect(page.getByTestId('moderation-analytics-dashboard')).toBeVisible()
-    await expect(page.getByTestId('moderation-analytics-range')).toBeVisible()
+    const dashboard = page.getByTestId('moderation-analytics-dashboard')
+    const rangeTrigger = page.getByTestId('moderation-analytics-range')
+    await expect(dashboard).toBeVisible()
+    await expect(rangeTrigger).toBeVisible()
+    await expect(rangeTrigger).toContainText('Last 30 days')
     await expect(page.getByTestId('moderation-analytics-card-reports')).toBeVisible()
     await expect(page.getByTestId('moderation-analytics-card-automod-actions')).toBeVisible()
     await expect(page.getByTestId('moderation-analytics-card-appeal-success')).toBeVisible()
@@ -30,6 +40,31 @@ test.describe('Moderation Analytics — site (SA)', () => {
     await expect(page.getByTestId('moderation-analytics-list-automod-sources')).toBeVisible()
     await expect(page.getByTestId('moderation-analytics-list-confidence')).toBeVisible()
     await expect(page.getByTestId('moderation-analytics-workload')).toBeVisible()
+
+    const periodText = dashboard.getByText(/\w{3} \d{1,2}, \d{4} to \w{3} \d{1,2}, \d{4}/)
+    await expect(periodText).toBeVisible()
+    const thirtyDayPeriod = requireTestValue(
+      await periodText.textContent(),
+      'Expected 30-day period range text',
+    )
+
+    await openRadixDropdown(rangeTrigger)
+    await page.getByRole('option', { name: 'Last 7 days', exact: true }).click()
+
+    await expect(page).toHaveURL('/admin/moderation-analytics?range=7d')
+    await expect(rangeTrigger).toContainText('Last 7 days')
+    await expect(periodText).not.toHaveText(thirtyDayPeriod)
+    const sevenDayPeriod = requireTestValue(
+      await periodText.textContent(),
+      'Expected 7-day period range text',
+    )
+
+    await openRadixDropdown(rangeTrigger)
+    await page.getByRole('option', { name: 'Last 90 days', exact: true }).click()
+
+    await expect(page).toHaveURL('/admin/moderation-analytics?range=90d')
+    await expect(rangeTrigger).toContainText('Last 90 days')
+    await expect(periodText).not.toHaveText(sevenDayPeriod)
   })
 })
 
@@ -42,13 +77,26 @@ test.describe('Moderation Analytics — community (CO/CM)', () => {
     protectPlaywrightHookTimeouts(test.info())
     const suffix = randomSuffix()
 
-    const owner = await createTestUser({ username: `analytics-owner-${suffix}` })
-    if (!owner) throw new Error('Failed to create owner')
+    const owner = requireTestValue(
+      await createTestUser({ username: `analytics-owner-${suffix}` }),
+      'Failed to create owner',
+    )
     ownerUserId = owner.id
 
-    const moderator = await createTestUser({ username: `analytics-mod-${suffix}` })
-    if (!moderator) throw new Error('Failed to create moderator')
+    const moderator = requireTestValue(
+      await createTestUser({ username: `analytics-mod-${suffix}` }),
+      'Failed to create moderator',
+    )
     moderatorUserId = moderator.id
+
+    const author = requireTestValue(
+      await createTestUser({ username: `analytics-author-${suffix}` }),
+      'Failed to create author',
+    )
+    const reporter = requireTestValue(
+      await createTestUser({ username: `analytics-reporter-${suffix}` }),
+      'Failed to create reporter',
+    )
 
     communitySlug = `analytics-community-${suffix}`
     const community = await insertTestCommunity({
@@ -62,23 +110,76 @@ test.describe('Moderation Analytics — community (CO/CM)', () => {
       userId: moderator.id,
       role: 'moderator',
     })
+
+    const daysAgoOffsets = [2, 15, 50]
+    await Promise.all(
+      daysAgoOffsets.map(async (daysAgo, index) => {
+        const createdAt = new Date(Date.now() - daysAgo * 86_400_000)
+        const postId = await insertTestPost({
+          title: `Analytics reported post ${suffix}-${index}`,
+          slug: `analytics-post-${suffix}-${index}`,
+          createdById: author.id,
+          markdown: `Seeded analytics report post ${index}.`,
+          communityId: community.id,
+          createdAt,
+        })
+        await insertTestModerationReport({
+          reporterUserId: reporter.id,
+          entityType: 'post',
+          entityId: postId,
+          communityId: community.id,
+          reason: 'spam',
+          createdAt,
+        })
+      }),
+    )
   })
 
-  test('community owner can view the community moderation analytics dashboard', async ({
+  test('community owner changes analytics date range and sees report count update', async ({
     page,
   }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation/analytics`)
 
     await expect(page.getByTestId('moderation-analytics-dashboard')).toBeVisible()
+    const reportsCard = page.getByTestId('moderation-analytics-card-reports')
+    const rangeTrigger = page.getByTestId('moderation-analytics-range')
+    await expect(reportsCard.getByText('2', { exact: true })).toBeVisible()
+
+    await openRadixDropdown(rangeTrigger)
+    await page.getByRole('option', { name: 'Last 7 days', exact: true }).click()
+
+    await expect(page).toHaveURL(
+      `/communities/${communitySlug}/settings/moderation/analytics?range=7d`,
+    )
+    await expect(reportsCard.getByText('1', { exact: true })).toBeVisible()
+
+    await openRadixDropdown(rangeTrigger)
+    await page.getByRole('option', { name: 'Last 90 days', exact: true }).click()
+
+    await expect(page).toHaveURL(
+      `/communities/${communitySlug}/settings/moderation/analytics?range=90d`,
+    )
+    await expect(reportsCard.getByText('3', { exact: true })).toBeVisible()
   })
 
-  test('community moderator can view the community moderation analytics dashboard', async ({
+  test('community moderator changes analytics date range and sees report count update', async ({
     page,
   }) => {
     await loginAsUser(page, moderatorUserId)
     await navigateTo(page, `/communities/${communitySlug}/settings/moderation/analytics`)
 
     await expect(page.getByTestId('moderation-analytics-dashboard')).toBeVisible()
+    const reportsCard = page.getByTestId('moderation-analytics-card-reports')
+    const rangeTrigger = page.getByTestId('moderation-analytics-range')
+    await expect(reportsCard.getByText('2', { exact: true })).toBeVisible()
+
+    await openRadixDropdown(rangeTrigger)
+    await page.getByRole('option', { name: 'Last 7 days', exact: true }).click()
+
+    await expect(page).toHaveURL(
+      `/communities/${communitySlug}/settings/moderation/analytics?range=7d`,
+    )
+    await expect(reportsCard.getByText('1', { exact: true })).toBeVisible()
   })
 })
