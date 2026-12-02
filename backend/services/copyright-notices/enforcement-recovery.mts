@@ -5,7 +5,7 @@ import {
   type CopyrightSweepIdPage,
   type CopyrightSweepPageOptions,
 } from './sweep-id-pages.mts'
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockCopyrightActionGenerationsForWrite } from './action-delivery-generation.mts'
 
@@ -21,7 +21,7 @@ export async function recoverMissingDecisionAssessments(
     { ...options, limit: options.limit ?? getCopyrightSweepLimits().batchSize },
     'Invalid decision assessment cursor',
   )
-  return runWithTransaction(query, async transaction => {
+  const recover = async (transaction: TransactionQuery): Promise<CopyrightSweepIdPage> => {
     // LATERAL LIMIT 1 guarantees at most one match per submission per arm and preserves the ID walk.
     // Group the merged rows in ID order to avoid a priority sort. An approved email receipt always
     // has a reviewer, so its reviewer takes precedence when both arms match.
@@ -158,5 +158,11 @@ export async function recoverMissingDecisionAssessments(
         getCursor: row => ({ id: row.id }),
       }),
     }
-  })
+  }
+
+  if (query) return recover(query)
+  await using transaction = await beginTransaction()
+  const page = await recover(transaction)
+  await transaction.commit()
+  return page
 }
