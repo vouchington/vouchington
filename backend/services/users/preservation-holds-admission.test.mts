@@ -29,7 +29,7 @@ describe('preservation hold admission outcomes', () => {
     const user = await createTestUser()
 
     const before = await readCopyrightCasePurgeFixtureAccountClock(user.id)
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
     const placed = await placeUserPreservationHold(admin, user.id.toUpperCase(), 'matter-uppercase')
     expect(placed.account_user_id).toBe(user.id)
     const placedAccountIds = (await listUserPreservationHolds(admin, user.id)).map(
@@ -50,7 +50,7 @@ describe('preservation hold admission outcomes', () => {
       )
 
       const before = await readCopyrightCasePurgeFixtureAccountClock(user.id)
-      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
+      onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
       await placeUserPreservationHold(admin, user.id, secret)
       expect(await listUserPreservationHolds(admin, user.id)).toEqual([
         expect.objectContaining({ account_user_id: user.id, reference: secret, released_at: null }),

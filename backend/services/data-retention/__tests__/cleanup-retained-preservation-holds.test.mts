@@ -36,7 +36,7 @@ describe('legal preservation holds and final user purge', () => {
     const admin = await createTestUser({ administrator: true })
     const user = await createTestUser()
     await softDeleteUserAt(user.id, window.firstEligibleDate)
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
     await placeUserPreservationHold(admin, user.id, 'matter-purge-pause')
 
     await expect(
@@ -64,7 +64,7 @@ describe('legal preservation holds and final user purge', () => {
       softDeleteUserAt(held.id, window.firstEligibleDate),
       softDeleteUserAt(sibling.id, window.firstEligibleDate),
     ])
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(held.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([held.id], admin.id))
     await placeUserPreservationHold(admin, held.id, 'matter-purge-batch')
 
     await cleanupSoftDeletedUserBatch(
@@ -122,7 +122,7 @@ describe('legal preservation holds and final user purge', () => {
     const auditBefore = await getModeratorActionRowsForTest({ targetUserId: user.id })
     const purge = () => cleanupSoftDeletedUser(user.id, window.upperBoundDate)
     const reference = 'synthetic concurrent preservation'
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
     const admission = await placeUserPreservationHold(admin, user.id, reference)
     const attempt = await Promise.allSettled([purge()]).then(([settled]) => settled)
     // A purge that sees the committed hold stops at its eligibility read.

@@ -14,7 +14,7 @@ export async function runRetentionWithPendingHoldForTest(
   retainedId: string,
   cleanup: () => Promise<unknown>,
 ) {
-  onTestFinished(() => releaseOpenPreservationHoldsForTest(accountId, admin.id))
+  onTestFinished(() => releaseOpenPreservationHoldsForTest([accountId], admin.id))
   const accountLocked = Promise.withResolvers<number>()
   const allowHoldCommit = Promise.withResolvers<void>()
   const restoreHold = afterPostgresTransactionQueryForTest(

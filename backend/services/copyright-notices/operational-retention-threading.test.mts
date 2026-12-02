@@ -195,7 +195,7 @@ describe('copyright operational thread retention', () => {
     await sweepCopyrightCaseThreads(options)
 
     const claimantId = notice.claimantId!
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(claimantId, notice.moderator.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([claimantId], notice.moderator.id))
     const holdId = await insertPreservationHoldForTest(claimantId, notice.moderator.id)
     await releasePreservationHoldAtForTest(holdId, notice.moderator.id, future(181))
     await sweepCopyrightCaseThreads({ ...options, maxBatches: 100 })
@@ -218,7 +218,7 @@ describe('copyright operational thread retention', () => {
     await linkTestCopyrightEmailIntake(intake.id, notice.noticeId)
     const before = await readCopyrightThreadReferenceState(intake.id)
     const party = await createTestUserDirect()
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(party.id, notice.moderator.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([party.id], notice.moderator.id))
     await insertPreservationHoldForTest(party.id, notice.moderator.id)
     onTestFinished(() => releaseOpenPreservationHoldsForTest([party.id], notice.moderator.id))
     await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)

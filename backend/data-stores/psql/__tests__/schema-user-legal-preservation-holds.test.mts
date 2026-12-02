@@ -20,7 +20,7 @@ describe('user_legal_preservation_holds schema', () => {
 
   it('allows one open hold per account and a new hold after release', async () => {
     const [admin, account] = await Promise.all([createTestUser(), createTestUser()])
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(account.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([account.id], admin.id))
     const holdId = await insertPreservationHoldForTest(account.id, admin.id)
 
     await expect(insertPreservationHoldForTest(account.id, admin.id)).rejects.toMatchObject({
@@ -35,7 +35,7 @@ describe('user_legal_preservation_holds schema', () => {
 
   it('never deletes a hold and freezes everything except one release', async () => {
     const [admin, account] = await Promise.all([createTestUser(), createTestUser()])
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(account.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([account.id], admin.id))
     const holdId = await insertPreservationHoldForTest(account.id, admin.id)
 
     await expect(deletePreservationHoldForTest(holdId)).rejects.toThrow(RETAINED)
@@ -47,7 +47,7 @@ describe('user_legal_preservation_holds schema', () => {
 
   it('requires released_at and released_by_id together and a non-empty reference', async () => {
     const [admin, account] = await Promise.all([createTestUser(), createTestUser()])
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(account.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([account.id], admin.id))
     const holdId = await insertPreservationHoldForTest(account.id, admin.id)
 
     await expect(stampPreservationHoldReleasedAtOnlyForTest(holdId)).rejects.toMatchObject({

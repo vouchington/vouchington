@@ -251,7 +251,7 @@ describe('security record cleanup', () => {
       user.id,
       new Date(now.getTime() - 10 * 86_400_000),
     )
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, user.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], user.id))
     const holdId = await insertPreservationHoldForTest(user.id, user.id)
 
     await expect(deleteTestNativeMintAudit(recentMintId)).rejects.toThrow(

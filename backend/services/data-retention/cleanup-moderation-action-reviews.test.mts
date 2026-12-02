@@ -87,7 +87,7 @@ describe('annual integrity review action retention', () => {
       occurredAt: window.secondEligibleDate,
       occurredAtSequence: 1,
     })
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(heldTarget.id, staff.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([heldTarget.id], staff.id))
     const holdId = await insertPreservationHoldForTest(heldTarget.id, staff.id)
     onTestFinished(() => deleteTestModeratorActions([oldReview.id, oldOrdinary.id, heldReview.id]))
 

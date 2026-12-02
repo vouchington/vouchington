@@ -14,7 +14,7 @@ import { sourcePlan } from '../data-retention/security-record-plans.mts'
 describe('copyright rationale retention preservation', () => {
   it('rechecks a newly held party before deleting the selected rationale page', async () => {
     const [actor, party] = await Promise.all([createTestUserDirect(), createTestUserDirect()])
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(party.id, party.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([party.id], party.id))
     let protectedId: string | undefined
     let noticeId: string | undefined
     let committedParty = false

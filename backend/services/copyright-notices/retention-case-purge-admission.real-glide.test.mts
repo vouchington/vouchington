@@ -97,7 +97,7 @@ describe('copyright purge admission and clock sync', () => {
       addCopyrightCasePurgeFixtureParty(secondCase.noticeId, secondCase.posterId),
     ])
     for (const accountId of accountIds) {
-      onTestFinished(() => releaseOpenPreservationHoldsForTest(accountId, admin.id))
+      onTestFinished(() => releaseOpenPreservationHoldsForTest([accountId], admin.id))
       await createTestPreservationHold(accountId, admin.id, `admission-${v7()}`)
     }
     onTestFinished(async () => {
@@ -163,7 +163,7 @@ describe('copyright purge admission and clock sync', () => {
     await Promise.all(
       noticeIds.map(noticeId => addCopyrightCasePurgeFixtureParty(noticeId, account.id)),
     )
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(account.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([account.id], admin.id))
     const hold = await createTestPreservationHold(account.id, admin.id, `clock-sync-${v7()}`)
     expect((await readCopyrightCasePurgeFixtureAccountClock(account.id)).pending).toBe(true)
 

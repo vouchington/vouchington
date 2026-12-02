@@ -97,7 +97,7 @@ describe('placing a legal preservation hold against the final purge', () => {
     const before = await readTestPurgeAccountState(user.id)
     expect(before.notifications.notifications).toBe(1)
 
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
     let placement: Awaited<ReturnType<typeof placeUserPreservationHold>> | undefined
     const restore = afterPostgresTransactionQueryForTest(
       'cleanupSoftDeletedUserBatch: check target',

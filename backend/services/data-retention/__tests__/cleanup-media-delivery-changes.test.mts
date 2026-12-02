@@ -279,7 +279,7 @@ describe('media delivery transition retention', () => {
     }
 
     if (releasedDaysAgo !== 'never-held') {
-      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
+      onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
       const holdId = await insertPreservationHoldForTest(user.id, admin.id)
       if (releasedDaysAgo !== null) {
         await releasePreservationHoldAtForTest(holdId, admin.id, at(releasedDaysAgo))

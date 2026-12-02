@@ -55,7 +55,7 @@ describe('copyright case purge holds placed mid-purge', () => {
     const first = await runIsolatedCopyrightCasePurgePage(firstPage(entry.noticeId), PURGE_NOW)
     expect(first.hasMore).toBe(true)
 
-    onTestFinished(() => releaseOpenPreservationHoldsForTest(entry.posterId, admin.id))
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([entry.posterId], admin.id))
     await placeUserPreservationHold(admin, entry.posterId, 'party-hold-during-purge')
     onTestFinished(() => releaseOpenPreservationHoldsForTest([entry.posterId], admin.id))
     const deferred = await runIsolatedCopyrightCasePurgePage(first.data, PURGE_NOW)
