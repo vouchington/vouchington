@@ -11,6 +11,7 @@ import { createRetentionEmailCase } from '@voucha/test-helpers/services/copyrigh
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import {
   addCopyrightCasePurgeFixtureParty,
+  eraseCopyrightCasePurgeFixtureEvidence,
   publishCopyrightCasePurgeCoverage,
   readCopyrightCasePurgeFixture,
   settleCopyrightCasePurgeFixtureActions,
@@ -104,12 +105,14 @@ describe('copyright case purge holds placed mid-purge', () => {
     expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({ live: true })
   }, 30_000)
 
-  // no-mistakes-timeout-reason: real email case traverses bounded purge proof and evidence pages
+  // no-mistakes-timeout-reason: reviewed email fixture, bounded proof pages, and a real correspondence race
   it('commits concurrent case correspondence and cuts the pointer only when the purge page commits', async () => {
-    await setPageSize(100)
+    const pageSize = 100
+    await setPageSize(pageSize)
     const entry = await createRetentionEmailCase()
     await settleCopyrightCasePurgeFixtureActions(entry.noticeId)
     await publishCopyrightCasePurgeCoverage(entry.noticeId)
+    await eraseCopyrightCasePurgeFixtureEvidence(entry.noticeId, pageSize)
     let data = firstPage(entry.noticeId)
     for (
       let step = 0;
