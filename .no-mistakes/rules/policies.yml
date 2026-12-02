@@ -4347,6 +4347,19 @@
     strictSequencing: true
     skipAnnotationScope: line
 
+- name: Required-check workflows run on every pull request
+  rule: github-actions-no-required-pr-path-filters
+  scope: repository
+  options:
+    workflows:
+      - .github/workflows/backend.yml
+      - .github/workflows/cloudflare-worker.yml
+      - .github/workflows/gitleaks.yml
+      - .github/workflows/lambdas.yml
+      - .github/workflows/static.yml
+      - .github/workflows/tooling.yml
+      - .github/workflows/web.yml
+
 - name: checkouts are never sparse
   rule: no-sparse-checkout
   scope: repository
