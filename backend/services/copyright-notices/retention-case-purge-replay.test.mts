@@ -8,6 +8,7 @@ import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/service
 import { createRetentionEmailCase } from '@voucha/test-helpers/services/copyright-notices/retention-email-case'
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import {
+  eraseCopyrightCasePurgeFixtureEvidence,
   isCopyrightRationaleRetentionEligibleNow,
   publishCopyrightCasePurgeCoverage,
   readExistingCopyrightRationaleIds,
@@ -95,7 +96,8 @@ describe('initial copyright submission replay during case purge', () => {
 
   // no-mistakes-timeout-reason: reviewed email fixture, versioned evidence deletion, and bounded case purge pages
   it('replays the original email before evidence deletion and rejects the same SES message after erasure', async () => {
-    await setPageSize(20)
+    const pageSize = 20
+    await setPageSize(pageSize)
     const email = await createRetentionEmailCase()
     const reviewedRecommendation = await readCurrentCopyrightEmailRecommendation(email.intakeId)
     expect(reviewedRecommendation).toMatchObject({
@@ -122,6 +124,7 @@ describe('initial copyright submission replay during case purge', () => {
     const input = await readReplayableCopyrightCasePurgeEmail(email.intakeId)
     await expect(createCopyrightEmailIntake(input)).resolves.toMatchObject({ isNew: false })
 
+    await eraseCopyrightCasePurgeFixtureEvidence(email.noticeId, pageSize)
     const pointer = await runToPointerCut(email.noticeId)
     const during = await runIsolatedCopyrightCasePurgePage(pointer, PURGE_NOW)
     expect(during.data.phase).toBe('pointers')

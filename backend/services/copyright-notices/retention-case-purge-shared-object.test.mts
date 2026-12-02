@@ -10,6 +10,7 @@ import {
 } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import {
+  eraseCopyrightCasePurgeFixtureEvidence,
   publishCopyrightCasePurgeCoverage,
   readCopyrightCasePurgeFixture,
   readCopyrightCasePurgeFixtureObject,
@@ -68,7 +69,8 @@ describe('copyright case purge shared evidence ownership', () => {
 
   // no-mistakes-timeout-reason: two reviewed email cases and their bounded PostgreSQL and S3 pages
   it('keeps a shared object for its other owner, then resumes a claimed deletion after a page boundary', async () => {
-    await setPageSize(2)
+    const pageSize = 2
+    await setPageSize(pageSize)
     const sharedKey = `copyright-inbound/${randomUUID()}.pdf`
     const [first, second] = await Promise.all([
       createRetentionEmailCase(),
@@ -78,10 +80,11 @@ describe('copyright case purge shared evidence ownership', () => {
       const aggregate = await getCopyrightNoticePrivateAggregate(entry.noticeId)
       const submissionId = aggregate?.submissions[0]?.id
       if (!submissionId) throw new Error('Email purge fixture submission is missing')
-      await addRetentionArtifact(submissionId, sharedKey)
       await settleCopyrightCasePurgeFixtureActions(entry.noticeId)
       await publishCopyrightCasePurgeCoverage(entry.noticeId)
       for (const key of entry.evidenceKeys) await bucket.put(key)
+      await eraseCopyrightCasePurgeFixtureEvidence(entry.noticeId, pageSize)
+      await addRetentionArtifact(submissionId, sharedKey)
     }
     await bucket.put(sharedKey, { versions: 3, deleteMarker: true })
     const originalGeneration = (await readCopyrightCasePurgeFixtureObject(sharedKey))?.generation
