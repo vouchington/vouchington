@@ -134,7 +134,7 @@ async function deleteModerationOperationBatch(
 
 async function listCandidates(
   query: TransactionQuery,
-  source: string,
+  source: (typeof TABLES)[ModerationOperation]['source'],
   cutoffId: string,
   batchSize: number,
   cursorId?: string | null,

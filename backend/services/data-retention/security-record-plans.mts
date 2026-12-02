@@ -27,8 +27,20 @@ export const SOURCES: readonly Source[] = [
   'copyright_rationales_attempts',
 ]
 
+export type SecurityRetentionTable =
+  | 'oauth_native_session_token_mints'
+  | 'oauth_authorization_server_events'
+  | 'oauth_grants'
+  | 'oauth_grant_retention_anchors'
+  | 'oauth_clients'
+  | 'api_keys'
+  | 'facebook_friends'
+  | 'github_friends'
+  | 'x_friends'
+  | 'copyright_decision_rationales'
+
 export type SourcePlan = {
-  table: string
+  table: SecurityRetentionTable
   keyAt: string
   predicate: string
   deletePredicate?: string

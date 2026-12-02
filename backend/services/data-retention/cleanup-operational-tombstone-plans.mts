@@ -8,8 +8,13 @@ export type Family =
   | 'deleted_conversations'
   | 'app_attestation_keys'
 export type GenericFamily = Exclude<Family, 'deleted_conversations'>
+export type OperationalTombstoneTable =
+  | 'activitypub_post_likes'
+  | 'remote_actors'
+  | 'url_hostname_blocks'
+  | 'app_attestation_keys'
 export type Plan = {
-  table: string
+  table: OperationalTombstoneTable
   timestamp: string
   predicate: string
   candidatePredicate?: string

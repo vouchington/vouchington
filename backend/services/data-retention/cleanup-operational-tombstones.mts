@@ -5,6 +5,7 @@ import { cleanupDeletedConversationPage } from './cleanup-deleted-conversations.
 import {
   deleteUnreferencedTombstonePage,
   listCandidates,
+  type CursoredOperationalTombstoneFamily,
 } from './cleanup-operational-tombstone-candidates.mts'
 import {
   detachHostnameBlockReferences,
@@ -93,7 +94,7 @@ export async function cleanupOperationalTombstonePage(
   const cutoff = cursor.sweep_cutoff_at ?? getPlanCutoffDate(plan, options.now)
   // One root at a time: the same page budget first detaches its FK dependents.
   const pageSize = hostnameBlocks ? 1 : batchSize
-  const page = await listCandidates(query, plan, cutoff, pageSize, cursor)
+  const page = await listCandidates(query, family, cutoff, pageSize, cursor)
   // Only a full page has a final budget slot. An empty follow-up clears the cursor.
   const last = page[pageSize - 1]
   const continuation = last ? { at: last.position_at, id: last.id } : null
@@ -111,23 +112,58 @@ export async function cleanupOperationalTombstonePage(
         stalled: !references.progressed,
       }
   }
-  const { rowCount } = page.length
-    ? await query(
-        `/* deleteOperationalTombstonePage */
-         DELETE FROM ${plan.table} source
-         WHERE source.id = ANY($1::uuid[])
-           AND ${plan.timestamp} < $2::timestamptz
-           AND ${plan.predicate}`,
-        [page.map(candidate => candidate.id), cutoff],
+  const deleted = page.length
+    ? await deleteOperationalTombstonePage(
+        query,
+        family,
+        page.map(candidate => candidate.id),
+        cutoff,
       )
-    : { rowCount: 0 }
+    : 0
   await checkpointTombstoneCursor(query, family, continuation, cutoff)
   return {
-    deleted: rowCount ?? 0,
+    deleted,
     hasMore: continuation !== null,
     continuation,
     stalled: false,
   }
+}
+
+async function deleteOperationalTombstonePage(
+  query: TransactionQuery,
+  family: CursoredOperationalTombstoneFamily,
+  ids: readonly string[],
+  cutoff: Date,
+): Promise<number> {
+  if (family === 'remote_actors') {
+    const { rowCount } = await query(
+      `/* deleteOperationalTombstonePage */
+       DELETE FROM remote_actors source
+       WHERE source.id = ANY($1::uuid[]) AND source.fetched_at < $2::timestamptz AND source.deleted_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM relation__remote_actor__follow__user relation WHERE relation.subject_id = source.id)
+         AND NOT EXISTS (SELECT 1 FROM activitypub_post_likes like_row WHERE like_row.remote_actor_id = source.id)`,
+      [ids, cutoff],
+    )
+    return rowCount ?? 0
+  }
+  if (family === 'feed_hostname_blocks') {
+    const { rowCount } = await query(
+      `/* deleteOperationalTombstonePage */
+       DELETE FROM url_hostname_blocks source
+       WHERE source.id = ANY($1::uuid[]) AND source.lifted_at < $2::timestamptz
+         AND source.lifted_at IS NOT NULL AND source.domain_blocklist_source_id IS NOT NULL`,
+      [ids, cutoff],
+    )
+    return rowCount ?? 0
+  }
+  const { rowCount } = await query(
+    `/* deleteOperationalTombstonePage */
+     DELETE FROM url_hostname_blocks source
+     WHERE source.id = ANY($1::uuid[]) AND source.lifted_at < $2::timestamptz
+       AND source.lifted_at IS NOT NULL AND source.domain_blocklist_source_id IS NULL`,
+    [ids, cutoff],
+  )
+  return rowCount ?? 0
 }
 
 async function checkpointTombstoneCursor(
