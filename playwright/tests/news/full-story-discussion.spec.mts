@@ -1,6 +1,7 @@
 import { test, expect } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { searchNews } from '../../helpers/search-news.mts'
 import {
   insertTestStory,
   setTestItemStoryId,
@@ -48,9 +49,7 @@ test.describe('News full-story discussion CTA', () => {
 
     const query = `Playwright Full Story Article ${suffix}`
     await navigateTo(page, '/news')
-    await page.getByRole('combobox', { name: 'Search news' }).fill(query)
-    await page.getByRole('button', { name: 'Search', exact: true }).click()
-    await expect(page).toHaveURL(url => url.searchParams.get('q') === query)
+    await searchNews(page, query)
 
     const cluster = page
       .getByTestId('news-item-cluster')

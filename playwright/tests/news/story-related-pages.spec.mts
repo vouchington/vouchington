@@ -1,5 +1,6 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { searchNews } from '../../helpers/search-news.mts'
 import {
   createTestStoryMembers,
   setTestStoryMemberTitle,
@@ -21,12 +22,7 @@ test.describe('bounded related story articles', () => {
     page,
   }) => {
     await navigateTo(page, '/news')
-    const searchInput = page.getByRole('combobox', { name: 'Search news' })
-    await searchInput.fill(searchTitle)
-    await page.getByRole('button', { name: 'Search', exact: true }).click()
-    await expect(page).toHaveURL(
-      url => url.pathname === '/news' && url.searchParams.get('q') === searchTitle,
-    )
+    await searchNews(page, searchTitle)
     const cluster = page.getByTestId('news-item-cluster').filter({ hasText: searchTitle })
     const toggle = cluster.getByTestId('news-item-cluster-related-toggle')
     await expect(toggle).toBeVisible()

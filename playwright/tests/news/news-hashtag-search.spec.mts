@@ -1,5 +1,6 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { searchNews } from '../../helpers/search-news.mts'
 import {
   insertTestRssFeedItem,
   addCategoryToRssFeedItem,
@@ -70,9 +71,7 @@ test.describe('News Hashtag Search', () => {
     // item's feed is owned by a different topic (feedOwnerTopicId), so results
     // can only appear via the category branch of the hashtag_topic_ids union filter.
     await navigateTo(page, '/news')
-    await page.getByRole('combobox', { name: 'Search news' }).fill(`#${contentTopicSlug}`)
-    await page.getByRole('button', { name: 'Search', exact: true }).click()
-    await expect(page).toHaveURL(url => url.searchParams.get('q') === `#${contentTopicSlug}`)
+    await searchNews(page, `#${contentTopicSlug}`)
 
     await expect(
       page.getByTestId('news-item-card').filter({ hasText: articleTitle }).first(),
@@ -81,9 +80,7 @@ test.describe('News Hashtag Search', () => {
 
   test('clear button on /news search removes query from URL', async ({ page }) => {
     await navigateTo(page, '/news')
-    await page.getByRole('combobox', { name: 'Search news' }).fill(`#${contentTopicSlug}`)
-    await page.getByRole('button', { name: 'Search', exact: true }).click()
-    await expect(page).toHaveURL(url => url.searchParams.get('q') === `#${contentTopicSlug}`)
+    await searchNews(page, `#${contentTopicSlug}`)
 
     const clearButton = page.getByTestId('search-input-clear')
     await expect(clearButton).toBeVisible()

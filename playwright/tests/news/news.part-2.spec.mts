@@ -1,6 +1,7 @@
-import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { searchNews } from '../../helpers/search-news.mts'
 
 import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts'
 
@@ -22,13 +23,6 @@ const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 // URL ID of `test-item-1` seeded in playwright-test-data.mts.
 // The RSS item's url_id links it to https://example.com/article1.
 const TEST_ITEM_1_URL_ID = '019c64e6-f8b0-7000-b000-000000000003'
-
-async function searchNews(page: Page, query: string): Promise<void> {
-  const main = page.getByRole('main')
-  await main.getByRole('combobox', { name: 'Search news' }).fill(query)
-  await main.getByRole('button', { name: 'Search', exact: true }).click()
-  await expect(page).toHaveURL(url => url.searchParams.get('q') === query)
-}
 
 test.describe('News Page', () => {
   test.use({ storageState: AUTH_STATE })
