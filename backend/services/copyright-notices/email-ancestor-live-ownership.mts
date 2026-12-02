@@ -15,7 +15,6 @@ export async function drainCopyrightEmailAncestorOwnership(
   const neighborColumn =
     direction === 'reply' ? 'ancestor_message_intake_receipt_id' : 'reply_message_intake_receipt_id'
   const page = sql`/* drainCopyrightEmailAncestorOwnership */
-    -- no-mistakes-bound postgres-bounded-statements rows<=5000: Both writes take their tuple IDs from the same materialized LIMIT page, within the validated retention batch cap.
     WITH page AS MATERIALIZED (
       SELECT edge.ctid AS edge_tid, edge.`
     .append(neighborColumn)
@@ -39,10 +38,10 @@ export async function drainCopyrightEmailAncestorOwnership(
       UPDATE copyright_notice_email_message_ancestors edge
       SET `)
     .append(liveColumn).append(sql` = NULL
-      WHERE edge.ctid = ANY(ARRAY(SELECT edge_tid FROM page WHERE retain))
+      WHERE edge.ctid IN (SELECT edge_tid FROM page WHERE retain LIMIT ${limit})
     ), removed AS (
       DELETE FROM copyright_notice_email_message_ancestors edge
-      WHERE edge.ctid = ANY(ARRAY(SELECT edge_tid FROM page WHERE NOT retain))
+      WHERE edge.ctid IN (SELECT edge_tid FROM page WHERE NOT retain LIMIT ${limit})
     ) SELECT neighbor_id FROM page`)
   const { rows } = await query(page)
   return rows.length
