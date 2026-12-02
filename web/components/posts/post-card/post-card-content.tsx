@@ -5,6 +5,7 @@ import { MARKDOWN_CONTENT_FEATURES_UTM } from '@/components/shared/markdown-cont
 import { MarkdownContent } from '@/components/shared/markdown-content'
 import { PostContentText } from '@/components/posts/post-content-text'
 import { generateExcerpt } from '@ts-shared/utils/format'
+import { ContentPendingReviewNotice } from '@/components/moderation/notices/content-pending-review-notice'
 import { ContentRemovedNotice } from '@/components/moderation/notices/content-removed-notice'
 import { ContentUnavailableNotice } from '@/components/moderation/notices/content-unavailable-notice'
 import type { Post } from '@/types/posts'
@@ -33,8 +34,12 @@ export function PostCardContent({
       content={{ text: generateExcerpt(post.markdown, 200), declared_language: contentLanguage }}
     />
   )
+  const isOwner = currentUserId !== null && currentUserId === post.created_by_id
+  const isPendingReview =
+    post.clearance_status === 'pending' || post.clearance_status === 'in_review'
+
   if (post.clearance_status !== 'rejected') {
-    return html ? (
+    const content = html ? (
       <MarkdownContent
         html={html}
         className='line-clamp-3 text-sm text-muted-foreground'
@@ -45,9 +50,18 @@ export function PostCardContent({
     ) : (
       renderPlainTextExcerpt()
     )
+    if (isPendingReview && isOwner) {
+      return (
+        <>
+          <ContentPendingReviewNotice />
+          {content}
+        </>
+      )
+    }
+    return content
   }
 
-  if (currentUserId !== null && currentUserId === post.created_by_id) {
+  if (isOwner) {
     return <ContentRemovedNotice reason={post.clearance_reason} />
   }
 

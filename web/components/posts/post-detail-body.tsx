@@ -5,6 +5,7 @@ import { PostImage } from '@/components/shared/post-image'
 import type { DataPointVertical } from '@voucha/types/entities/data-point'
 import type { Post } from '@/types/posts'
 import type { PostResponseBody } from '@/types/api-responses'
+import { ContentPendingReviewNotice } from '@/components/moderation/notices/content-pending-review-notice'
 import { ContentRemovedNotice } from '@/components/moderation/notices/content-removed-notice'
 import { ContentUnavailableNotice } from '@/components/moderation/notices/content-unavailable-notice'
 import { DataPointDetail } from './data-point-detail'
@@ -36,10 +37,13 @@ export function PostDetailBody({
 }) {
   const { heading, contentLanguage } = getPostDetailTitle(post)
   const isRejected = post.clearance_status === 'rejected'
+  const isPendingReview =
+    post.clearance_status === 'pending' || post.clearance_status === 'in_review'
   const isStaffViewer = isAdmin || !!isModerator || isCommunityMod === true
 
   return (
     <>
+      {isPendingReview && isOwner && <ContentPendingReviewNotice />}
       {/* Data point details */}
       {post.post_type === 'data_point' &&
         post.data_point_vertical &&

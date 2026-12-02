@@ -3839,6 +3839,8 @@
 {"id":"copy.moderation.exposureCooldownModal.reviewedCount","value":"Contenus sensibles révélés cette heure : {count}"},
 {"id":"copy.moderation.exposureCooldownModal.reviewedCountCapped","value":"Contenus sensibles révélés cette heure : {count}+"},
 {"id":"copy.moderation.modlog.unknownModerator","value":"Modérateur inconnu"},
+{"id":"copy.moderation.notices.contentPendingReview.description","value":"Cette publication est en attente d'examen. Vous seul pouvez la voir jusqu'à son approbation."},
+{"id":"copy.moderation.notices.contentPendingReview.title","value":"En attente d'examen"},
 {"id":"copy.moderation.penaltyReviews.confirm","value":"Confirmer le maintien de la pénalité"},
 {"id":"copy.moderation.penaltyReviews.description","value":"Les sanctions actives restent en vigueur après leur examen jusqu’à leur révocation par le personnel."},
 {"id":"copy.moderation.penaltyReviews.due","value":"Révision prévue"},

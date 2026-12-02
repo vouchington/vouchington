@@ -3839,6 +3839,8 @@
 {"id":"copy.moderation.exposureCooldownModal.reviewedCount","value":"Conteúdos sensíveis revelados nesta hora: {count}"},
 {"id":"copy.moderation.exposureCooldownModal.reviewedCountCapped","value":"Conteúdos sensíveis revelados nesta hora: {count}+"},
 {"id":"copy.moderation.modlog.unknownModerator","value":"Moderador desconhecido"},
+{"id":"copy.moderation.notices.contentPendingReview.description","value":"Esta publicação está aguardando revisão. Só você pode vê-la até ser aprovada."},
+{"id":"copy.moderation.notices.contentPendingReview.title","value":"Aguardando revisão"},
 {"id":"copy.moderation.penaltyReviews.confirm","value":"Confirmar a continuidade da penalidade"},
 {"id":"copy.moderation.penaltyReviews.description","value":"As penalizações ativas mantêm-se após a revisão até que a equipa as revogue."},
 {"id":"copy.moderation.penaltyReviews.due","value":"Revisão pendente"},

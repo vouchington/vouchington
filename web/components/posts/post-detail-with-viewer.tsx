@@ -55,7 +55,7 @@ export function PostDetailWithViewer({
       hideDownCount={hideDownCount}
       initialSaved={initialSaved}
       initialHidden={initialHidden}
-      isOwner={currentUser?.id === post.created_by_id}
+      isOwner={currentUser?.id != null && currentUser.id === post.created_by_id}
       isAdmin={currentUser?.roles.includes('administrator') ?? false}
       isModerator={isModerationStaff(currentUser) || isCommunityMod === true}
       currentUserId={currentUser?.id ?? null}

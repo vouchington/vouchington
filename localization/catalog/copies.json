@@ -3845,6 +3845,8 @@
 {"descriptor":null,"id":"copy.moderation.exposureCooldownModal.reviewedCount"},
 {"descriptor":null,"id":"copy.moderation.exposureCooldownModal.reviewedCountCapped"},
 {"descriptor":null,"id":"copy.moderation.modlog.unknownModerator"},
+{"descriptor":null,"id":"copy.moderation.notices.contentPendingReview.description"},
+{"descriptor":null,"id":"copy.moderation.notices.contentPendingReview.title"},
 {"descriptor":null,"id":"copy.moderation.penaltyReviews.confirm"},
 {"descriptor":null,"id":"copy.moderation.penaltyReviews.description"},
 {"descriptor":null,"id":"copy.moderation.penaltyReviews.due"},
