@@ -105,5 +105,4 @@ export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>>
   '/my/topics/viewed': 'vouchington/vouchington#7117',
   '/my/users/subscribed-posts': 'vouchington/vouchington#7117',
   '/my/videos/viewed': 'vouchington/vouchington#7117',
-  '/topic-recommendations': 'vouchington/vouchington#7120',
 }
