@@ -94,6 +94,10 @@ export async function readRemainingHistoryIds(kind: HistoryKind, ids: string[]):
       result = await write<{ id: string }>(sql`/* readRemainingTrustedFlaggerHistoryIds */
         SELECT id FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
       break
+    case 'membership_change_replay_keys':
+      result = await write<{ id: string }>(sql`/* readRemainingMembershipChangeReplayKeys */
+        SELECT id FROM membership_change_replay_keys WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
+      break
   }
   return result.rows.map(row => row.id)
 }

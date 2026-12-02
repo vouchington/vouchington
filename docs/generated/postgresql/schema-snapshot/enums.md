@@ -832,6 +832,7 @@
 - `followed_user_import_requests`
 - `pending_user_import_requests`
 - `copyright_trusted_flagger_changes`
+- `membership_change_replay_keys`
 
 ## `identity_verification_attempt_sources`
 

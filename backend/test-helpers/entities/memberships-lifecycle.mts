@@ -20,7 +20,7 @@ export async function recordTestMembershipChange(options: {
   toProductId: string
   query: QueryExecutor
 }): Promise<void> {
-  await options.query(sql`/* recordTestMembershipChange */
+  const { rows } = await options.query<{ id: string }>(sql`/* recordTestMembershipChange */
     INSERT INTO membership_changes (
       membership_id,
       user_id,
@@ -33,8 +33,10 @@ export async function recordTestMembershipChange(options: {
       (SELECT membership_source_id FROM memberships WHERE id = ${options.membershipId}),
       'source_observed',
       ${options.toProductId}
-    )
+    ) RETURNING id
   `)
+  await options.query(sql`/* recordTestMembershipRefundAttributions */
+    SELECT fn_record_membership_refund_attributions(ARRAY[${rows[0]!.id}]::uuid[])`)
 }
 
 export function getLifecycleFields(

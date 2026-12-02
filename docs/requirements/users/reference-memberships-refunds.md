@@ -19,6 +19,8 @@ Administrators can issue Stripe refunds against a member's most recent paid invo
 
 The `charge.refunded` event records each Stripe `Refund` object in `membership_refunds` as accounting-only (source `stripe_dashboard`, `has_revoked_access = false`). It never revokes access because intent cannot be inferred from an event.
 
+Stripe refunds follow the subscription binding at the time of the charge. Refund attribution stays with that binding so a delayed refund can still reach the original membership after the subscription is rebound or its audit history expires.
+
 ### Idempotency
 
 - Event receipt rows: `ON CONFLICT (stripe_refund_id) DO NOTHING` — dashboard refunds are recorded once and never overwritten.

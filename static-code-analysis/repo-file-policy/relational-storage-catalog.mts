@@ -52,6 +52,7 @@ const ALLOWED_OPAQUE_JSON = new Set([
 const ALLOWED_NONRELATION_UUID = new Set([
   // Idempotency and replay keys survive expiration of the matching audit events.
   'membership_entitlement_effects.membership_change_id',
+  'membership_refund_attributions.latest_change_id',
   'media_delivery_registry_projection_work_items.failed_change_id',
   // Durable keyset positions can outlive their scanned rows.
   'copyright_notice_operational_retention_cursors.cursor_record_id',
@@ -140,6 +141,8 @@ const ALLOWED_NONRELATION_UUID = new Set([
 // roots, publication bridges that mint their own id, and the session JWT sid are their own identity.
 // A shared primary key that points at its parent keeps that foreign key instead of joining this set.
 const ALLOWED_OWN_PRIMARY_UUID = new Set([
+  // The audit row references its key. The key can survive the partition drop while replay is pending.
+  'membership_change_replay_keys.id',
   'oauth_grant_retention_anchors.id',
   'post_publication_community_identities.id',
   'retained_api_key_identities.id',

@@ -19,6 +19,8 @@ export type PartitionDropPolicy = {
   minimumRetentionDays: number | null
   /** Calendar-month minimum for monthly legal history; overrides approximate day windows. */
   minimumRetentionMonths?: number
+  /** Full UTC calendar years after the year containing the last row in the range. */
+  minimumRetentionCalendarYears?: number
   legalBasis?: string
   /** A partition-column FK to the held account's retained user identity. */
   legalHoldAccountColumn?: string
@@ -39,6 +41,7 @@ export type PartitionDropPolicy = {
 type PolicyEntry = [string, PartitionDropPolicy]
 
 export const REVIEW_DISPUTE_HISTORY = 'review_dispute_lifecycle_changes'
+export const MEMBERSHIP_HISTORY_RETENTION_YEARS = 7
 export const REVIEW_DISPUTE_HISTORY_RETENTION = { minimum: 6, default: 36, maximum: 120 } as const
 export const MCP_CALL_AUDIT = 'mcp_call_audit_events'
 // 365-day ("up to 12 months") ceiling - 31-day max month - 1-day daily cleanup cadence = 333.
@@ -172,6 +175,15 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
     },
   ],
   ...TRANSITION_HISTORY_POLICIES,
+  [
+    'membership_changes',
+    {
+      minimumRetentionDays: null,
+      minimumRetentionCalendarYears: MEMBERSHIP_HISTORY_RETENTION_YEARS,
+      legalBasis: 'articles/privacy-policy.md',
+      legalHoldAccountColumn: 'user_id',
+    },
+  ],
   [
     REVIEW_DISPUTE_HISTORY,
     {

@@ -1,6 +1,10 @@
 /* v8 ignore start -- declarative schema-test allowlists have no executable branches */
 export const ALLOWED_MEMBERSHIP_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
   [
+    'membership_refund_attributions.latest_change_id',
+    'Orders Stripe refund targets after the audit partition expires. Target identity comes from the binding, membership and user foreign keys.',
+  ],
+  [
     'membership_entitlement_effects.membership_change_id',
     'Originating idempotency key; the effect can be delivered after its audit event retires.',
   ],

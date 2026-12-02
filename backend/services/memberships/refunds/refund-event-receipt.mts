@@ -46,10 +46,12 @@ export async function recordMembershipRefundEvent(options: {
         AND (
           source.user_id = ${options.userId}
           OR EXISTS (
-            SELECT 1 FROM membership_changes membership_change
-            WHERE membership_change.membership_source_id = source.id
-              AND membership_change.membership_id = ${options.membershipId}
-              AND membership_change.user_id = ${options.userId}
+            SELECT 1 FROM membership_refund_attributions attribution
+            JOIN membership_lineage_bindings binding ON binding.id = attribution.membership_lineage_binding_id
+            WHERE binding.membership_provider_lineage_id = source.membership_provider_lineage_id
+              AND source.source_kind = 'direct'
+              AND attribution.membership_id = ${options.membershipId}
+              AND attribution.user_id = ${options.userId}
           )
         )
       ON CONFLICT (stripe_refund_id) DO NOTHING
@@ -74,10 +76,12 @@ export async function recordMembershipRefundEvent(options: {
         source.user_id = ${options.userId}
         OR EXISTS (
           SELECT 1
-          FROM membership_changes membership_change
-          WHERE membership_change.membership_source_id = source.id
-            AND membership_change.membership_id = ${options.membershipId}
-            AND membership_change.user_id = ${options.userId}
+          FROM membership_refund_attributions attribution
+          JOIN membership_lineage_bindings binding ON binding.id = attribution.membership_lineage_binding_id
+          WHERE binding.membership_provider_lineage_id = source.membership_provider_lineage_id
+            AND source.source_kind = 'direct'
+            AND attribution.membership_id = ${options.membershipId}
+            AND attribution.user_id = ${options.userId}
         )
       )
     ORDER BY stripe_refund_id ASC NULLS LAST

@@ -94,6 +94,21 @@ export async function mutatePage(
       )
       return result.rowCount ?? 0
     }
+    case 'membership_change_replay_keys': {
+      const result = await query(
+        `/* deleteExpiredMembershipChangeReplayKeys */
+         DELETE FROM membership_change_replay_keys AS replay
+         WHERE replay.id = ANY($1::uuid[])
+           AND NOT EXISTS (SELECT 1 FROM membership_changes change WHERE change.id = replay.id)
+           AND NOT EXISTS (
+             SELECT 1 FROM stripe_events event
+             JOIN stripe_event_processing_work_items work ON work.stripe_event_id = event.id
+             WHERE event.stripe_event_id = replay.stripe_event_id
+           )`,
+        [ids],
+      )
+      return result.rowCount ?? 0
+    }
     case 'copyright_trusted_flagger_changes': {
       const result = await query(
         `/* deleteOldTrustedFlaggerHistoryPage */

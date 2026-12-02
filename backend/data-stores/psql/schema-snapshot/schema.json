@@ -584,7 +584,8 @@
         "community_agent_prompt_revisions",
         "followed_user_import_requests",
         "pending_user_import_requests",
-        "copyright_trusted_flagger_changes"
+        "copyright_trusted_flagger_changes",
+        "membership_change_replay_keys"
       ]
     },
     "identity_verification_attempt_sources": {
@@ -1705,6 +1706,9 @@
     },
     "fn_project_user_profile_link_image_placement": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_project_user_profile_link_image_placement()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'INSERT' OR NEW.image_id IS DISTINCT FROM OLD.image_id THEN\n    PERFORM fn_sync_image_surface_placement('user-profile-link-image', NEW.image_id, NULL, NULL, NULL, NEW.id);\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+    },
+    "fn_record_membership_refund_attributions(change_ids uuid[])": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_record_membership_refund_attributions(change_ids uuid[])\n RETURNS void\n LANGUAGE sql\nAS $function$\n  INSERT INTO membership_refund_attributions (\n    membership_lineage_binding_id, membership_id, user_id, latest_change_id\n  )\n  SELECT DISTINCT ON (binding.id, change.membership_id)\n    binding.id, change.membership_id, change.user_id, change.id\n  FROM membership_changes change\n  JOIN membership_sources source ON source.id = change.membership_source_id\n  JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id\n  JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id\n  JOIN membership_lineage_bindings binding\n    ON binding.membership_provider_lineage_id = lineage.id AND binding.source_kind = 'direct'\n  WHERE change.id = ANY(change_ids) AND source.source_kind = 'direct' AND context.provider = 'stripe'\n    AND uuid_extract_timestamp(change.id) >= binding.bound_at\n    AND (binding.released_at IS NULL OR uuid_extract_timestamp(change.id) < binding.released_at)\n    AND (binding.user_id IS NULL OR binding.user_id = change.user_id)\n  ORDER BY binding.id, change.membership_id, change.id DESC\n  ON CONFLICT (membership_lineage_binding_id, membership_id) DO UPDATE\n    SET latest_change_id = EXCLUDED.latest_change_id\n    WHERE membership_refund_attributions.latest_change_id < EXCLUDED.latest_change_id\n$function$\n"
     },
     "fn_register_agent_moderation_retention_post_hash": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_register_agent_moderation_retention_post_hash()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  -- A current-hash change can wake only rows already blocked on that hash.\n  -- The partial post-work index makes this existence probe stop at one row.\n  IF NOT EXISTS (\n    SELECT 1 FROM agent_moderations\n    WHERE post_id = NEW.id AND retention_blocked_reason = 'hash'\n    LIMIT 1\n  ) THEN RETURN NULL; END IF;\n  INSERT INTO agent_moderation_retention_post_work_items (post_id)\n  VALUES (NEW.id)\n  ON CONFLICT (post_id) DO UPDATE\n    SET cursor_moderation_record_id = '00000000-0000-0000-0000-000000000000',\n        changed_at = CURRENT_TIMESTAMP;\n  RETURN NULL;\nEND $function$\n"
@@ -62763,8 +62767,135 @@
       },
       "uniqueConstraints": {}
     },
+    "membership_change_replay_keys": {
+      "checkConstraints": {
+        "chk_membership_change_replay_keys__key": "CHECK ((num_nonnulls(stripe_event_id, membership_provider_evidence_record_id) >= 1))"
+      },
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": "UUIDv7 shared with the audit row for a keyed change.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1,
+          "type": "uuid"
+        },
+        "membership_provider_evidence_record_id": {
+          "collation": null,
+          "comment": "Verified provider evidence allowed to produce one membership change.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 3,
+          "type": "uuid"
+        },
+        "stripe_event_id": {
+          "collation": null,
+          "comment": "Stripe protocol event whose replay must not append a second change.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2,
+          "type": "text"
+        }
+      },
+      "comment": "Global replay keys for provider-backed membership changes across monthly audit partitions.\nRetention window: A bounded sweep removes keys after the seven-year fiscal audit window once the audit row has expired and no Stripe processing work remains. Keys survive while their audit row remains attached.\nRetention owner: runDataRetentionCleanup (Payments).",
+      "foreignKeys": {
+        "membership_change_replay_keys_membership_provider_evidence_fkey": {
+          "columns": ["membership_provider_evidence_record_id"],
+          "definition": "FOREIGN KEY (membership_provider_evidence_record_id) REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "membership_provider_evidence_records",
+          "validated": true
+        }
+      },
+      "growth": "bounded",
+      "indexes": {
+        "pk_membership_change_replay_keys": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_membership_change_replay_keys ON public.membership_change_replay_keys USING btree (id)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_membership_change_replay_keys__evidence_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX uq_membership_change_replay_keys__evidence_id ON public.membership_change_replay_keys USING btree (membership_provider_evidence_record_id) WHERE (membership_provider_evidence_record_id IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "membership_provider_evidence_record_id",
+              "descending": false,
+              "expression": "membership_provider_evidence_record_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(membership_provider_evidence_record_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_membership_change_replay_keys__stripe_event_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX uq_membership_change_replay_keys__stripe_event_id ON public.membership_change_replay_keys USING btree (stripe_event_id) WHERE (stripe_event_id IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "stripe_event_id",
+              "descending": false,
+              "expression": "stripe_event_id",
+              "nullsFirst": false,
+              "opclass": "text_ops"
+            }
+          ],
+          "predicate": "(stripe_event_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "partition": null,
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "triggers": {
+        "trigger_membership_change_replay_keys_immutable": "CREATE TRIGGER trigger_membership_change_replay_keys_immutable BEFORE UPDATE ON public.membership_change_replay_keys FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
+      },
+      "uniqueConstraints": {}
+    },
     "membership_changes": {
       "checkConstraints": {
+        "chk_membership_changes__own_replay_key": "CHECK ((membership_change_replay_key_id = id))",
         "membership_changes_lifecycle_mutually_exclusive": "CHECK ((num_nonnulls(cancelled_at, expired_at, past_due_at, paused_at) <= 1))",
         "membership_changes_note_check": "CHECK (((note IS NULL) OR (char_length(note) <= 1000)))"
       },
@@ -62777,7 +62908,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13,
+          "ordinalPosition": 12,
           "type": "timestamp with time zone"
         },
         "change_type": {
@@ -62810,7 +62941,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18,
+          "ordinalPosition": 17,
           "type": "timestamp with time zone"
         },
         "expired_at": {
@@ -62821,7 +62952,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14,
+          "ordinalPosition": 13,
           "type": "timestamp with time zone"
         },
         "from_membership_product_id": {
@@ -62846,6 +62977,17 @@
           "ordinalPosition": 1,
           "type": "uuid"
         },
+        "membership_change_replay_key_id": {
+          "collation": null,
+          "comment": "Globally unique provider replay keys for this change, when applicable.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 11,
+          "type": "uuid"
+        },
         "membership_grant_id": {
           "collation": null,
           "comment": "Administrator grant responsible for this change, when applicable.",
@@ -62866,17 +63008,6 @@
           "identity": null,
           "nullable": false,
           "ordinalPosition": 2,
-          "type": "uuid"
-        },
-        "membership_provider_evidence_record_id": {
-          "collation": null,
-          "comment": "Verified provider evidence responsible for this change, when applicable.",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 11,
           "type": "uuid"
         },
         "membership_source_id": {
@@ -62909,7 +63040,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15,
+          "ordinalPosition": 14,
           "type": "timestamp with time zone"
         },
         "paused_at": {
@@ -62920,7 +63051,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 16,
+          "ordinalPosition": 15,
           "type": "timestamp with time zone"
         },
         "should_cancel_at_period_end": {
@@ -62931,19 +63062,8 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 17,
+          "ordinalPosition": 16,
           "type": "boolean"
-        },
-        "stripe_event_id": {
-          "collation": null,
-          "comment": "Temporary Stripe adapter event identity used for replay protection.",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 12,
-          "type": "text"
         },
         "to_membership_product_id": {
           "collation": null,
@@ -62968,7 +63088,7 @@
           "type": "uuid"
         }
       },
-      "comment": "Append-only audit log for membership projection changes.",
+      "comment": "Append-only audit log for member account history and billing review.\nRetention window: Whole monthly partitions expire seven full calendar years after the end of the UTC calendar year of their events. Active preservation holds on the member defer retirement.\nRetention owner: cleanupPartitions (Payments).",
       "foreignKeys": {
         "membership_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -62988,6 +63108,15 @@
           "referencedTable": "membership_products",
           "validated": true
         },
+        "membership_changes_membership_change_replay_key_id_fkey": {
+          "columns": ["membership_change_replay_key_id"],
+          "definition": "FOREIGN KEY (membership_change_replay_key_id) REFERENCES membership_change_replay_keys(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "membership_change_replay_keys",
+          "validated": true
+        },
         "membership_changes_membership_grant_id_fkey": {
           "columns": ["membership_grant_id"],
           "definition": "FOREIGN KEY (membership_grant_id) REFERENCES membership_grants(id) ON DELETE RESTRICT",
@@ -63004,15 +63133,6 @@
           "onUpdate": "no action",
           "referencedColumns": ["id"],
           "referencedTable": "retained_membership_identities",
-          "validated": true
-        },
-        "membership_changes_membership_provider_evidence_record_id_fkey": {
-          "columns": ["membership_provider_evidence_record_id"],
-          "definition": "FOREIGN KEY (membership_provider_evidence_record_id) REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT",
-          "onDelete": "restrict",
-          "onUpdate": "no action",
-          "referencedColumns": ["id"],
-          "referencedTable": "membership_provider_evidence_records",
           "validated": true
         },
         "membership_changes_membership_source_id_fkey": {
@@ -63048,7 +63168,7 @@
         "idx_membership_changes__changed_by_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__changed_by_id ON public.membership_changes USING btree (changed_by_id) WHERE (changed_by_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__changed_by_id ON ONLY public.membership_changes USING btree (changed_by_id) WHERE (changed_by_id IS NOT NULL)",
           "includedColumns": [],
           "keys": [
             {
@@ -63065,30 +63185,10 @@
           "unique": false,
           "valid": true
         },
-        "idx_membership_changes__evidence_id": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX idx_membership_changes__evidence_id ON public.membership_changes USING btree (membership_provider_evidence_record_id) WHERE (membership_provider_evidence_record_id IS NOT NULL)",
-          "includedColumns": [],
-          "keys": [
-            {
-              "column": "membership_provider_evidence_record_id",
-              "descending": false,
-              "expression": "membership_provider_evidence_record_id",
-              "nullsFirst": false,
-              "opclass": "uuid_ops"
-            }
-          ],
-          "predicate": "(membership_provider_evidence_record_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
         "idx_membership_changes__from_product_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__from_product_id ON public.membership_changes USING btree (from_membership_product_id) WHERE (from_membership_product_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__from_product_id ON ONLY public.membership_changes USING btree (from_membership_product_id) WHERE (from_membership_product_id IS NOT NULL)",
           "includedColumns": [],
           "keys": [
             {
@@ -63108,7 +63208,7 @@
         "idx_membership_changes__grant_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__grant_id ON public.membership_changes USING btree (membership_grant_id, id DESC) WHERE (membership_grant_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__grant_id ON ONLY public.membership_changes USING btree (membership_grant_id, id DESC) WHERE (membership_grant_id IS NOT NULL)",
           "includedColumns": [],
           "keys": [
             {
@@ -63135,7 +63235,7 @@
         "idx_membership_changes__membership_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__membership_id ON public.membership_changes USING btree (membership_id, id DESC)",
+          "definition": "CREATE INDEX idx_membership_changes__membership_id ON ONLY public.membership_changes USING btree (membership_id, id DESC)",
           "includedColumns": [],
           "keys": [
             {
@@ -63159,10 +63259,30 @@
           "unique": false,
           "valid": true
         },
+        "idx_membership_changes__replay_key_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_membership_changes__replay_key_id ON ONLY public.membership_changes USING btree (membership_change_replay_key_id) WHERE (membership_change_replay_key_id IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "membership_change_replay_key_id",
+              "descending": false,
+              "expression": "membership_change_replay_key_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(membership_change_replay_key_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_membership_changes__source_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__source_id ON public.membership_changes USING btree (membership_source_id, id DESC) WHERE (membership_source_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__source_id ON ONLY public.membership_changes USING btree (membership_source_id, id DESC) WHERE (membership_source_id IS NOT NULL)",
           "includedColumns": [],
           "keys": [
             {
@@ -63186,30 +63306,10 @@
           "unique": false,
           "valid": true
         },
-        "idx_membership_changes__stripe_event": {
-          "accessMethod": "btree",
-          "constraintBacked": false,
-          "definition": "CREATE UNIQUE INDEX idx_membership_changes__stripe_event ON public.membership_changes USING btree (stripe_event_id) WHERE (stripe_event_id IS NOT NULL)",
-          "includedColumns": [],
-          "keys": [
-            {
-              "column": "stripe_event_id",
-              "descending": false,
-              "expression": "stripe_event_id",
-              "nullsFirst": false,
-              "opclass": "text_ops"
-            }
-          ],
-          "predicate": "(stripe_event_id IS NOT NULL)",
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
         "idx_membership_changes__to_product_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__to_product_id ON public.membership_changes USING btree (to_membership_product_id) WHERE (to_membership_product_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_membership_changes__to_product_id ON ONLY public.membership_changes USING btree (to_membership_product_id) WHERE (to_membership_product_id IS NOT NULL)",
           "includedColumns": [],
           "keys": [
             {
@@ -63229,7 +63329,7 @@
         "idx_membership_changes__user_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_changes__user_id ON public.membership_changes USING btree (user_id, id DESC)",
+          "definition": "CREATE INDEX idx_membership_changes__user_id ON ONLY public.membership_changes USING btree (user_id, id DESC)",
           "includedColumns": [],
           "keys": [
             {
@@ -63256,7 +63356,7 @@
         "membership_changes_pkey": {
           "accessMethod": "btree",
           "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX membership_changes_pkey ON public.membership_changes USING btree (id)",
+          "definition": "CREATE UNIQUE INDEX membership_changes_pkey ON ONLY public.membership_changes USING btree (id)",
           "includedColumns": [],
           "keys": [
             {
@@ -63274,13 +63374,22 @@
           "valid": true
         }
       },
-      "partition": null,
-      "physicalPartition": null,
+      "partition": {
+        "accessClass": "retention-window",
+        "children": "monthly",
+        "key": "id",
+        "retentionOwner": "cleanupPartitions",
+        "strategy": "RANGE"
+      },
+      "physicalPartition": {
+        "key": "RANGE (id)",
+        "strategy": "range"
+      },
       "primaryKey": {
         "columns": ["id"],
         "definition": "PRIMARY KEY (id)"
       },
-      "relationKind": "table",
+      "relationKind": "partitioned table",
       "triggers": {
         "trigger_ensure_membership_changes_actor": "CREATE TRIGGER trigger_ensure_membership_changes_actor BEFORE INSERT ON public.membership_changes FOR EACH ROW EXECUTE FUNCTION fn_ensure_retained_actor_identity('changed_by_id')",
         "trigger_membership_changes_append_only": "CREATE TRIGGER trigger_membership_changes_append_only BEFORE DELETE OR UPDATE ON public.membership_changes FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation()"
@@ -70387,6 +70496,191 @@
       "triggers": {
         "trigger_membership_queued_grant_repair_cursors_updated_at": "CREATE TRIGGER trigger_membership_queued_grant_repair_cursors_updated_at BEFORE UPDATE ON public.membership_queued_grant_repair_cursors FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
       },
+      "uniqueConstraints": {}
+    },
+    "membership_refund_attributions": {
+      "checkConstraints": {},
+      "columns": {
+        "latest_change_id": {
+          "collation": null,
+          "comment": "Opaque recency key from the latest attribution-qualifying change. The audit log can expire without changing refund routing.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 4,
+          "type": "uuid"
+        },
+        "membership_id": {
+          "collation": null,
+          "comment": "Membership projection identity originally associated with the charge owner.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2,
+          "type": "uuid"
+        },
+        "membership_lineage_binding_id": {
+          "collation": null,
+          "comment": "Ownership interval selected using the Stripe charge creation time.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1,
+          "type": "uuid"
+        },
+        "user_id": {
+          "collation": null,
+          "comment": "Original refund recipient identity, including after account purge.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 3,
+          "type": "uuid"
+        }
+      },
+      "comment": "Minimal attribution for Stripe refunds to an account that held a subscription before it was rebound. Refund intake reads one row per billing binding and membership.\nRetention window: Follows the billing lineage binding while that binding can route provider refunds. Attribution cascades when the binding is removed.\nRetention owner: Payments.",
+      "foreignKeys": {
+        "membership_refund_attribution_membership_lineage_binding_i_fkey": {
+          "columns": ["membership_lineage_binding_id"],
+          "definition": "FOREIGN KEY (membership_lineage_binding_id) REFERENCES membership_lineage_bindings(id) ON DELETE CASCADE",
+          "onDelete": "cascade",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "membership_lineage_bindings",
+          "validated": true
+        },
+        "membership_refund_attributions_membership_id_fkey": {
+          "columns": ["membership_id"],
+          "definition": "FOREIGN KEY (membership_id) REFERENCES retained_membership_identities(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "retained_membership_identities",
+          "validated": true
+        },
+        "membership_refund_attributions_user_id_fkey": {
+          "columns": ["user_id"],
+          "definition": "FOREIGN KEY (user_id) REFERENCES retained_user_identities(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "retained_user_identities",
+          "validated": true
+        }
+      },
+      "growth": "unbounded",
+      "indexes": {
+        "idx_membership_refund_attributions__binding_recency": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_membership_refund_attributions__binding_recency ON public.membership_refund_attributions USING btree (membership_lineage_binding_id, latest_change_id DESC)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "membership_lineage_binding_id",
+              "descending": false,
+              "expression": "membership_lineage_binding_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            },
+            {
+              "column": "latest_change_id",
+              "descending": true,
+              "expression": "latest_change_id",
+              "nullsFirst": true,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_membership_refund_attributions__membership_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_membership_refund_attributions__membership_id ON public.membership_refund_attributions USING btree (membership_id)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "membership_id",
+              "descending": false,
+              "expression": "membership_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_membership_refund_attributions__user_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_membership_refund_attributions__user_id ON public.membership_refund_attributions USING btree (user_id)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "user_id",
+              "descending": false,
+              "expression": "user_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "pk_membership_refund_attributions": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX pk_membership_refund_attributions ON public.membership_refund_attributions USING btree (membership_lineage_binding_id, membership_id)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "membership_lineage_binding_id",
+              "descending": false,
+              "expression": "membership_lineage_binding_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            },
+            {
+              "column": "membership_id",
+              "descending": false,
+              "expression": "membership_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "partition": null,
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": ["membership_lineage_binding_id", "membership_id"],
+        "definition": "PRIMARY KEY (membership_lineage_binding_id, membership_id)"
+      },
+      "relationKind": "table",
+      "triggers": {},
       "uniqueConstraints": {}
     },
     "membership_refund_operation_attempt_metadata_scans": {

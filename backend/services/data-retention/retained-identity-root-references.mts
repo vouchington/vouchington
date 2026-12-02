@@ -29,6 +29,7 @@ export const ROOT_FAMILIES = {
     references: [
       ['memberships', 'id'],
       ['membership_changes', 'membership_id'],
+      ['membership_refund_attributions', 'membership_id'],
       ['membership_refunds', 'membership_id'],
       ['membership_administrator_refund_operation_requests', 'membership_id'],
     ],

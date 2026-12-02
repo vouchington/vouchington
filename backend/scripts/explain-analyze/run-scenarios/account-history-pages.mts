@@ -56,6 +56,9 @@ export async function runAccountHistoryScenarios(): Promise<void> {
       '/* analyzeAccountMembershipHistory */ ANALYZE membership_changes, membership_products',
     )
     registerScenarioContract('account-membership-history-at-cap', {
+      crossPartition: {
+        membership_changes: 'The account history page includes changes from all retained months.',
+      },
       expectations: [
         { kind: 'noSeqScan', relation: 'membership_changes' },
         { kind: 'maxProcessedRows', relation: 'membership_changes', max: LIMIT + 1 },

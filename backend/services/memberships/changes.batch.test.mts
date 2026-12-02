@@ -138,6 +138,17 @@ describe('recordMembershipChanges', () => {
       should_cancel_at_period_end: false,
     })
 
+    await expect(
+      recordMembershipChange({
+        membershipId: grant.id,
+        userId: member.id,
+        changeType: 'renewal',
+        membershipProviderEvidenceId: evidence.membership_provider_evidence_record_id,
+        stripeEventId: `evt_batch_${randomUUID()}`,
+        ignoreDuplicateStripeEvent: true,
+      }),
+    ).rejects.toMatchObject({ code: '23505' })
+
     const firstChange = memberChanges.find(change => change.note === notes[0])!
     const secondChange = memberChanges.find(change => change.note === notes[1])!
     const [firstReferences, secondReferences] = await Promise.all([
