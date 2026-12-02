@@ -57,6 +57,7 @@ export const ACCOUNT_DECLARATIONS = [
     'native.users.data-request.default',
     nativeUsersDataRequestDefault,
     context => context.client.users.getUserDataRequest('user-abc'),
+    [context => context.server.users.getUserDataRequestServer('user-abc')],
   ),
   defineWebApiFixture<CreateOrConflictDataRequestResponse>()(
     'native.users.data-request.create.default',

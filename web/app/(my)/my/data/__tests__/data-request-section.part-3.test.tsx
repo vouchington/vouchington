@@ -37,14 +37,6 @@ describe('DataRequestSection', () => {
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(200, {
         id: 'request-terminal-stale-rest',
-        status: 'processing',
-        created_at: '2026-01-01T00:00:00.000Z',
-        expires_at: null,
-      }),
-    )
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-terminal-stale-rest',
         status: 'ready',
         created_at: '2026-01-01T00:00:00.000Z',
         expires_at: createFutureExpiresAt(),
@@ -52,9 +44,22 @@ describe('DataRequestSection', () => {
       }),
     )
 
-    render(<DataRequestSection userId='user-terminal-stale-rest' />)
+    render(
+      <DataRequestSection
+        userId='user-terminal-stale-rest'
+        initialRequest={{
+          id: 'request-terminal-stale-rest',
+          status: 'processing',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+          download_url: null,
+        }}
+      />,
+    )
 
-    await screen.findByText('Your export is being prepared. This may take a few minutes.')
+    expect(
+      screen.getByText('Your export is being prepared. This may take a few minutes.'),
+    ).toBeInTheDocument()
     await waitFor(() => expect(MockEventSource.instances[0]).toBeDefined())
     vi.useFakeTimers()
     const es = MockEventSource.instances[0]!
@@ -78,12 +83,15 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' }))
     fetchMock.mockResolvedValueOnce(createJsonResponse(200, { error: 'Export is disabled' }))
 
-    render(<DataRequestSection userId='user-disabled' />)
+    render(
+      <DataRequestSection
+        userId='user-disabled'
+        initialRequest={null}
+      />,
+    )
 
-    await screen.findByRole('button', { name: 'Request Data Export' })
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     expect(await screen.findByText('Export is disabled')).toBeInTheDocument()
@@ -98,7 +106,6 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' }))
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(409, {
         id: 'request-conflict',
@@ -108,9 +115,13 @@ describe('DataRequestSection', () => {
       }),
     )
 
-    render(<DataRequestSection userId='user-conflict-body' />)
+    render(
+      <DataRequestSection
+        userId='user-conflict-body'
+        initialRequest={null}
+      />,
+    )
 
-    await screen.findByRole('button', { name: 'Request Data Export' })
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     expect(
@@ -124,7 +135,6 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' }))
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(409, {
         error: 'A data export is already in progress',
@@ -139,9 +149,13 @@ describe('DataRequestSection', () => {
       }),
     )
 
-    render(<DataRequestSection userId='user-conflict-no-body' />)
+    render(
+      <DataRequestSection
+        userId='user-conflict-no-body'
+        initialRequest={null}
+      />,
+    )
 
-    await screen.findByRole('button', { name: 'Request Data Export' })
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     expect(
@@ -150,7 +164,7 @@ describe('DataRequestSection', () => {
     expect(mockOnSuccess).toHaveBeenCalledWith('Data export request already in progress')
     await waitFor(() => expect(MockEventSource.instances).toHaveLength(1))
     expect(fetchMock).toHaveBeenNthCalledWith(
-      3,
+      2,
       '/api/v1/users/user-conflict-no-body/data-request',
       undefined,
     )
@@ -161,16 +175,19 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' }))
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(500, {
         error: 'Data export service is unavailable',
       }),
     )
 
-    render(<DataRequestSection userId='user-request-error' />)
+    render(
+      <DataRequestSection
+        userId='user-request-error'
+        initialRequest={null}
+      />,
+    )
 
-    await screen.findByRole('button', { name: 'Request Data Export' })
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     expect(await screen.findByText('Data export service is unavailable')).toBeInTheDocument()

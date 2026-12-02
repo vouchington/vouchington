@@ -20,78 +20,86 @@ describe('DataRequestSection', () => {
   afterEach(() => {
     resetDataRequestDoubles()
   })
-  it('starts the mount status fetch without queueMicrotask deferral', () => {
-    const fetchMock = vi.fn<VitestLooseMock>().mockReturnValue(new Promise(() => {}))
+  it('renders the request button without fetching on mount when initialRequest is null', () => {
+    const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
-    const queueMicrotaskSpy = vi.spyOn(globalThis, 'queueMicrotask')
 
-    render(<DataRequestSection userId='user-immediate' />)
+    render(
+      <DataRequestSection
+        userId='user-no-export'
+        initialRequest={null}
+      />,
+    )
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/users/user-immediate/data-request', undefined)
-    expect(queueMicrotaskSpy).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Request Data Export' })).toBeVisible()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('shows the load error without fetching on mount when initialLoadError is true', () => {
+    const fetchMock = vi.fn<VitestLooseMock>()
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(
+      <DataRequestSection
+        userId='user-load-error'
+        initialRequest={null}
+        initialLoadError
+      />,
+    )
+
+    expect(screen.getByText('Failed to load export status. Please refresh.')).toBeVisible()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('renders the export section as a level-two heading under the settings title', () => {
-    vi.stubGlobal('fetch', vi.fn<VitestLooseMock>().mockReturnValue(new Promise(() => {})))
-
-    render(<DataRequestSection userId='user-heading' />)
+    render(
+      <DataRequestSection
+        userId='user-heading'
+        initialRequest={null}
+      />,
+    )
 
     expect(screen.getByRole('heading', { level: 2, name: 'Data Export' })).toBeVisible()
   })
 
-  it('clears stale failed error when a later fetch returns non-failed status', async () => {
-    const fetchMock = vi.fn<VitestLooseMock>()
-    vi.stubGlobal('fetch', fetchMock)
-
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-failed',
-        status: 'failed',
-        created_at: '2026-01-01T00:00:00.000Z',
-        expires_at: null,
-      }),
+  it('clears stale failed error when switching to an account with a ready export', async () => {
+    const { rerender } = render(
+      <DataRequestSection
+        userId='user-1'
+        initialRequest={{
+          id: 'request-failed',
+          status: 'failed',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+          download_url: null,
+        }}
+      />,
     )
 
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-ready',
-        status: 'ready',
-        created_at: '2026-01-02T00:00:00.000Z',
-        expires_at: createFutureExpiresAt(),
-        download_url: 'https://s3.example.com/export.zip?X-Amz-Signature=abc',
-      }),
+    expect(screen.getByText('Your data export failed. Please try again.')).toBeInTheDocument()
+
+    rerender(
+      <DataRequestSection
+        userId='user-2'
+        initialRequest={{
+          id: 'request-ready',
+          status: 'ready',
+          created_at: '2026-01-02T00:00:00.000Z',
+          expires_at: createFutureExpiresAt(),
+          download_url: 'https://s3.example.com/export.zip?X-Amz-Signature=abc',
+        }}
+      />,
     )
-
-    const { rerender } = render(<DataRequestSection userId='user-1' />)
-
-    expect(
-      await screen.findByText('Your data export failed. Please try again.'),
-    ).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/users/user-1/data-request', undefined)
-
-    rerender(<DataRequestSection userId='user-2' />)
 
     await screen.findByRole('link', { name: 'Download export' })
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/users/user-2/data-request', undefined)
-
-    await waitFor(() => {
-      expect(screen.queryByText('Your data export failed. Please try again.')).toBeNull()
-    })
+    expect(screen.queryByText('Your data export failed. Please try again.')).toBeNull()
   })
 
   it('opens an SSE stream when request is pending and closes it on unmount', async () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-pending',
-        status: 'pending',
-        created_at: '2026-01-01T00:00:00.000Z',
-        expires_at: null,
-      }),
-    )
-    // Second fetch triggered by the SSE status event resolves to completed.
+    // Fetch triggered by the SSE status event resolves to completed.
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(200, {
         id: 'request-pending',
@@ -102,9 +110,22 @@ describe('DataRequestSection', () => {
       }),
     )
 
-    const { unmount } = render(<DataRequestSection userId='user-sse-pending' />)
+    const { unmount } = render(
+      <DataRequestSection
+        userId='user-sse-pending'
+        initialRequest={{
+          id: 'request-pending',
+          status: 'pending',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+          download_url: null,
+        }}
+      />,
+    )
 
-    await screen.findByText('Your export is being prepared. This may take a few minutes.')
+    expect(
+      screen.getByText('Your export is being prepared. This may take a few minutes.'),
+    ).toBeInTheDocument()
     await waitFor(() => expect(MockEventSource.instances[0]).toBeDefined())
 
     const es = MockEventSource.instances[0]!
@@ -127,14 +148,6 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-pending-rest-fail',
-        status: 'pending',
-        created_at: '2026-01-01T00:00:00.000Z',
-        expires_at: null,
-      }),
-    )
     // REST refresh after SSE status event fails
     fetchMock.mockRejectedValueOnce(new Error('network error'))
     fetchMock.mockResolvedValueOnce(
@@ -147,9 +160,22 @@ describe('DataRequestSection', () => {
       }),
     )
 
-    render(<DataRequestSection userId='user-sse-rest-fail' />)
+    render(
+      <DataRequestSection
+        userId='user-sse-rest-fail'
+        initialRequest={{
+          id: 'request-pending-rest-fail',
+          status: 'pending',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+          download_url: null,
+        }}
+      />,
+    )
 
-    await screen.findByText('Your export is being prepared. This may take a few minutes.')
+    expect(
+      screen.getByText('Your export is being prepared. This may take a few minutes.'),
+    ).toBeInTheDocument()
     await waitFor(() => expect(MockEventSource.instances[0]).toBeDefined())
     vi.useFakeTimers()
 

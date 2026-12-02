@@ -9,12 +9,15 @@ import {
   returnNullForMissingEntity,
 } from '@vouchington/api-client'
 import type {
+  DataRequest,
+  DataRequestStatus,
   UserResponseBody,
   UsersListResponseBody,
   UsersSearchResponseBody,
   UserModerationContextResponse,
   UserModNote,
 } from '@/types/api-responses'
+export type { DataRequest, DataRequestStatus }
 import type { UpdateUserBody } from '@/types/user'
 
 export function fetchUser(
@@ -70,16 +73,6 @@ export function updateMyUser(
 export function deleteUser(userId: string): Promise<{ logout: boolean }> {
   const safeId = assertPathIdentifier(userId)
   return clientApi.delete<{ logout: boolean }>(`/api/v1/users/${encodeURIComponent(safeId)}`)
-}
-
-export type DataRequestStatus = 'pending' | 'processing' | 'ready' | 'failed' | 'expired'
-
-export interface DataRequest {
-  id: string
-  status: DataRequestStatus
-  expires_at: string | null
-  created_at: string
-  download_url: string | null
 }
 
 export interface CreateOrConflictDataRequestResponse {

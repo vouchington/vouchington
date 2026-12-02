@@ -173,3 +173,13 @@ export type WebPushSubscriptionsResponseBody = ListResponse<WebPushSubscription>
 export interface WebPushSubscriptionResponseBody {
   web_push_subscription: WebPushSubscription
 }
+
+export type DataRequestStatus = 'pending' | 'processing' | 'ready' | 'failed' | 'expired'
+
+export interface DataRequest {
+  id: string
+  status: DataRequestStatus
+  expires_at: string | null
+  created_at: string
+  download_url: string | null
+}

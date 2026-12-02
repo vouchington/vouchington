@@ -33,46 +33,59 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' }))
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(500, {
         message: 'Export queue is paused',
       }),
     )
 
-    render(<DataRequestSection userId='user-request-message-error' />)
+    render(
+      <DataRequestSection
+        userId='user-request-message-error'
+        initialRequest={null}
+      />,
+    )
 
-    await screen.findByRole('button', { name: 'Request Data Export' })
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     expect(await screen.findByText('Export queue is paused')).toBeInTheDocument()
   })
 
-  it('uses a neutral server snapshot before transitioning from valid to expired', async () => {
+  it('uses a neutral server snapshot before transitioning from valid to expired', () => {
     mockNow.mockReturnValue(null)
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<VitestLooseMock>().mockResolvedValue(
-        createJsonResponse(200, {
-          id: 'request-expiry-transition',
-          status: 'ready',
-          created_at: '2026-01-01T00:00:00.000Z',
-          expires_at: '2026-01-02T00:00:00.000Z',
-          download_url: 'https://s3.example.com/export.zip',
-        }),
-      ),
-    )
+    const initialRequest = {
+      id: 'request-expiry-transition',
+      status: 'ready' as const,
+      created_at: '2026-01-01T00:00:00.000Z',
+      expires_at: '2026-01-02T00:00:00.000Z',
+      download_url: 'https://s3.example.com/export.zip',
+    }
 
-    const { rerender } = render(<DataRequestSection userId='user-expiry-transition' />)
-    await screen.findByText('Loading…')
+    const { rerender } = render(
+      <DataRequestSection
+        userId='user-expiry-transition'
+        initialRequest={initialRequest}
+      />,
+    )
+    expect(screen.getByText('Loading…')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Download export' })).toBeNull()
 
     mockNow.mockReturnValue(Date.parse('2026-01-01T12:00:00.000Z'))
-    rerender(<DataRequestSection userId='user-expiry-transition' />)
+    rerender(
+      <DataRequestSection
+        userId='user-expiry-transition'
+        initialRequest={initialRequest}
+      />,
+    )
     expect(screen.getByRole('link', { name: 'Download export' })).toBeInTheDocument()
 
     mockNow.mockReturnValue(Date.parse('2026-01-02T00:00:00.000Z'))
-    rerender(<DataRequestSection userId='user-expiry-transition' />)
+    rerender(
+      <DataRequestSection
+        userId='user-expiry-transition'
+        initialRequest={initialRequest}
+      />,
+    )
     expect(screen.getByText(/Your previous export expired/)).toBeInTheDocument()
   })
 
@@ -80,20 +93,25 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-refresh-forbidden',
-        status: 'pending',
-        created_at: '2026-01-01T00:00:00.000Z',
-        expires_at: null,
-      }),
-    )
     // Reconnect fetch triggered by the SSE error: a non-retryable client error (not 429/5xx).
     fetchMock.mockResolvedValueOnce(createJsonResponse(403, { error: 'Forbidden' }))
 
-    render(<DataRequestSection userId='user-sse-refresh-forbidden' />)
+    render(
+      <DataRequestSection
+        userId='user-sse-refresh-forbidden'
+        initialRequest={{
+          id: 'request-refresh-forbidden',
+          status: 'pending',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+          download_url: null,
+        }}
+      />,
+    )
 
-    await screen.findByText('Your export is being prepared. This may take a few minutes.')
+    expect(
+      screen.getByText('Your export is being prepared. This may take a few minutes.'),
+    ).toBeInTheDocument()
     await waitFor(() => expect(MockEventSource.instances[0]).toBeDefined())
     const es = MockEventSource.instances[0]!
 

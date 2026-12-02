@@ -2,6 +2,7 @@ import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo } from 'vouchington-tooling/playwright'
+import { createDataRequest } from '../../../backend/services/account-data-requests/create.mts'
 import { invalidate } from '../../../backend/services/entity-cache/invalidate.mts'
 import { setUserVerificationFields } from '../../../backend/test-helpers/entities/identity-verification.mts'
 
@@ -12,10 +13,21 @@ test.describe('My foundation test ids', () => {
 
   test('a ready data export exposes its download link', async ({ page }) => {
     const now = Date.now()
+    const user = await withCleanUser(page)
+    const request = await createDataRequest(user.id, user.id)
+    // Intercept the live SSE completion and refresh so the ready download link renders
+    // without requiring live S3 signing credentials in the uncredentialed Playwright stack.
+    await page.route('**/api/v1/users/*/data-request/stream*', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: `event: status\ndata: ${JSON.stringify({ status: 'ready', download_url: '/exports/export.zip' })}\n\n`,
+      }),
+    )
     await page.route('**/api/v1/users/*/data-request', route =>
       route.fulfill({
         json: {
-          id: 'pw-foundation-export',
+          id: request.id,
           status: 'ready',
           created_at: new Date(now).toISOString(),
           expires_at: new Date(now + 7 * DAY_MS).toISOString(),

@@ -94,14 +94,6 @@ async function renderReadyWithoutDownloadLink(input: {
   fetchMock.mockResolvedValueOnce(
     createJsonResponse(200, {
       id: input.requestId,
-      status: 'pending',
-      created_at: createdAt,
-      expires_at: null,
-    }),
-  )
-  fetchMock.mockResolvedValueOnce(
-    createJsonResponse(200, {
-      id: input.requestId,
       status: 'ready',
       created_at: createdAt,
       expires_at: input.refreshExpiresAt,
@@ -118,7 +110,18 @@ async function renderReadyWithoutDownloadLink(input: {
     }),
   )
 
-  render(createElement(DataRequestSection, { userId: input.userId }))
+  render(
+    createElement(DataRequestSection, {
+      userId: input.userId,
+      initialRequest: {
+        id: input.requestId,
+        status: 'pending',
+        created_at: createdAt,
+        expires_at: null,
+        download_url: null,
+      },
+    }),
+  )
   await screen.findByText('Your export is being prepared. This may take a few minutes.')
   await waitFor(() => expect(MockEventSource.instances[0]).toBeDefined())
   vi.useFakeTimers()

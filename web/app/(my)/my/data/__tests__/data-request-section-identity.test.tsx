@@ -12,69 +12,65 @@ describe('DataRequestSection account changes', () => {
   beforeEach(() => installDataRequestDoubles())
   afterEach(() => resetDataRequestDoubles())
 
-  it('hides the previous account download while loading the next account', async () => {
-    const nextLoad = Promise.withResolvers<Response>()
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn<typeof fetch>()
-        .mockResolvedValueOnce(
-          createJsonResponse(200, {
-            id: 'old-export',
-            status: 'ready',
-            created_at: '2026-01-01T00:00:00.000Z',
-            expires_at: createFutureExpiresAt(),
-            download_url: 'https://example.com/old-export.zip',
-          }),
-        )
-        .mockReturnValueOnce(nextLoad.promise),
+  it('replaces the previous account download with the next account server state immediately', async () => {
+    const { rerender } = render(
+      <DataRequestSection
+        userId='old-user'
+        initialRequest={{
+          id: 'old-export',
+          status: 'ready',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: createFutureExpiresAt(),
+          download_url: 'https://example.com/old-export.zip',
+        }}
+      />,
     )
-    const { rerender } = render(<DataRequestSection userId='old-user' />)
     await screen.findByRole('link', { name: 'Download export' })
 
-    rerender(<DataRequestSection userId='next-user' />)
+    rerender(
+      <DataRequestSection
+        userId='next-user'
+        initialRequest={null}
+      />,
+    )
 
     expect(screen.queryByRole('link', { name: 'Download export' })).toBeNull()
-    expect(screen.getByText('Loading…')).toBeInTheDocument()
-    await act(async () => nextLoad.resolve(createJsonResponse(404, { error: 'No request' })))
     expect(screen.getByRole('button', { name: 'Request Data Export' })).toBeEnabled()
   })
 
-  it.each(['success', 'failure'])(
-    'ignores an old account initial load %s after the next account loads',
-    async outcome => {
-      const oldLoad = Promise.withResolvers<Response>()
-      vi.stubGlobal(
-        'fetch',
-        vi
-          .fn<typeof fetch>()
-          .mockReturnValueOnce(oldLoad.promise)
-          .mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' })),
+  it('ignores an in-flight POST from an old account after switching accounts', async () => {
+    const oldPost = Promise.withResolvers<Response>()
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockReturnValueOnce(oldPost.promise))
+    const { rerender } = render(
+      <DataRequestSection
+        userId='old-user'
+        initialRequest={null}
+      />,
+    )
+    screen.getByRole('button', { name: 'Request Data Export' }).click()
+
+    rerender(
+      <DataRequestSection
+        userId='next-user'
+        initialRequest={null}
+      />,
+    )
+
+    await act(async () => {
+      oldPost.resolve(
+        createJsonResponse(201, {
+          id: 'old-export',
+          status: 'pending',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+        }),
       )
-      const { rerender } = render(<DataRequestSection userId='old-user' />)
-      rerender(<DataRequestSection userId='next-user' />)
-      await screen.findByRole('button', { name: 'Request Data Export' })
+      await oldPost.promise
+    })
 
-      await act(async () => {
-        if (outcome === 'success') {
-          oldLoad.resolve(
-            createJsonResponse(200, {
-              id: 'old-export',
-              status: 'failed',
-              created_at: '2026-01-01T00:00:00.000Z',
-              expires_at: null,
-              download_url: null,
-            }),
-          )
-        } else {
-          oldLoad.reject(new Error('Old account load failed'))
-        }
-        await oldLoad.promise.catch(() => undefined)
-      })
-
-      expect(screen.queryByText('Your data export failed. Please try again.')).toBeNull()
-      expect(screen.queryByText('Failed to load export status. Please refresh.')).toBeNull()
-      expect(screen.getByRole('button', { name: 'Request Data Export' })).toBeEnabled()
-    },
-  )
+    expect(
+      screen.queryByText('Your export is being prepared. This may take a few minutes.'),
+    ).toBeNull()
+    expect(screen.getByRole('button', { name: 'Request Data Export' })).toBeEnabled()
+  })
 })
