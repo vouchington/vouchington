@@ -1,25 +1,77 @@
-import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
-import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { createHash } from 'node:crypto'
+import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { withCleanUser } from '../../helpers/auth.mts'
+import { searchNews } from '../../helpers/search-news.mts'
+import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
+import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
+import {
+  cleanupTestRssFeedFixture,
+  upsertTestArticleUrl,
+} from '../../helpers/rss-article-fixture.mts'
+import { insertTestRssFeedItem } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
 
-/**
- * Regression test: loading /news must not fire individual
- * GET /api/v1/bookmarks/rss_feed/:id requests.
- *
- * Previously each NewsItemCard independently fetched bookmark status
- * for its source RSS feed, causing N requests per page load. The fix
- * batches these into the existing /api/v1/rss-feed-items response via
- * the `rss_feed_bookmarks` field.
- */
+let articleTitle = ''
+let feedId = ''
+let rssItemId = ''
+let topicId = ''
+let urlId = ''
+
 test.describe('News page RSS feed bookmark batching', () => {
-  test.use({ storageState: AUTH_STATE })
+  test.beforeAll(async () => {
+    protectPlaywrightHookTimeouts(test.info())
+    const suffix = randomSuffix()
+    articleTitle = `PW Bookmark Batch Article ${suffix}`
 
-  test('does not fire individual /api/v1/bookmarks/rss_feed/ requests when logged in', async ({
+    const topic = await insertTestTopic(
+      `Bookmark Batch Topic ${suffix}`,
+      `pw-bookmark-batch-${suffix}`,
+    )
+    topicId = topic.id
+
+    const feed = await insertTestRssFeed(topic.id, suffix)
+    feedId = feed.id
+
+    const guid = `pw-bookmark-batch-${suffix}`
+    const articleUrl = `https://${feed.hostname}/${guid}`
+    urlId = await upsertTestArticleUrl({
+      url: articleUrl,
+      hostnameId: feed.hostnameId,
+      pathname: `/${guid}`,
+    })
+
+    rssItemId = await insertTestRssFeedItem({
+      rssFeedId: feed.id,
+      urlId,
+      guid,
+      itemData: {
+        title: articleTitle,
+        link: articleUrl,
+        guid,
+        isoDate: new Date().toISOString(),
+      },
+      contentSha256: createHash('sha256').update(guid).digest(),
+    })
+  })
+
+  test.afterAll(async () => {
+    protectPlaywrightHookTimeouts(test.info())
+    await cleanupTestRssFeedFixture({
+      feedId,
+      rssItemId,
+      topicId,
+      urlId,
+      deleteItemSource: true,
+      errorContext: 'rss-feed-bookmark-batching cleanup failed',
+    })
+  })
+
+  test('batches feed bookmarks on /news and persists saving and unsaving an article', async ({
     page,
   }) => {
-    const individualBookmarkRequests: string[] = []
+    await withCleanUser(page)
 
-    // Intercept before navigation so we catch everything
+    const individualBookmarkRequests: string[] = []
     await page.route('**/api/v1/bookmarks/rss_feed/**', route => {
       individualBookmarkRequests.push(route.request().url())
       return route.continue()
@@ -27,16 +79,8 @@ test.describe('News page RSS feed bookmark batching', () => {
 
     await navigateTo(page, '/news')
 
-    expect(
-      individualBookmarkRequests,
-      `Expected zero individual /api/v1/bookmarks/rss_feed/ calls but got:\n${individualBookmarkRequests.join('\n')}`,
-    ).toHaveLength(0)
-  })
-
-  test('/news keeps source subscription state batched with no card subscribe buttons', async ({
-    page,
-  }) => {
-    await navigateTo(page, '/news')
+    await expect(page.getByTestId('news-item-card').first()).toBeVisible()
+    await expect(page.getByTestId('source-subscribe-news')).toHaveCount(0)
 
     const apiBody = (await page.evaluate(async () => {
       const response = await fetch('/api/v1/rss-feed-items')
@@ -44,7 +88,45 @@ test.describe('News page RSS feed bookmark batching', () => {
     })) as { rss_feed_bookmarks?: unknown }
     expect(apiBody.rss_feed_bookmarks).toBeDefined()
 
-    const subscribeButtons = page.getByTestId('source-subscribe-news')
-    await expect(subscribeButtons).toHaveCount(0)
+    await searchNews(page, articleTitle)
+
+    expect(
+      individualBookmarkRequests,
+      `Expected zero individual /api/v1/bookmarks/rss_feed/ calls but got:\n${individualBookmarkRequests.join('\n')}`,
+    ).toHaveLength(0)
+
+    const card = page.getByTestId('news-item-card').filter({ hasText: articleTitle }).first()
+    await expect(card).toBeVisible()
+
+    const saveButton = card.getByTestId('save-button')
+    const saveResponse = page.waitForResponse(
+      response =>
+        response.request().method() === 'PUT' &&
+        /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()) &&
+        response.status() < 400,
+    )
+    await saveButton.click()
+    await saveResponse
+    await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
+
+    await page.getByTestId('sidebar-nav-my-news-items-saved').click()
+    await expect(page).toHaveURL('/my/news-items/saved')
+    await expect(page.getByTestId('my-news-items-saved-page')).toBeVisible()
+
+    const savedCard = page.getByTestId('news-item-card').filter({ hasText: articleTitle })
+    await expect(savedCard).toBeVisible()
+
+    await page.reload()
+    await expect(savedCard).toBeVisible()
+
+    const unsaveResponse = page.waitForResponse(
+      response =>
+        response.request().method() === 'DELETE' &&
+        /\/api\/v1\/bookmarks\/rss_feed_item\/[^/]+\/save/.test(response.url()) &&
+        response.status() < 400,
+    )
+    await page.getByTestId('relation-management-action').first().click()
+    await unsaveResponse
+    await expect(savedCard).toHaveCount(0)
   })
 })
