@@ -106,7 +106,7 @@ export default async function DomainDetailPage({ params }: PageProps) {
           <div className='space-y-2'>
             <div className='flex flex-wrap items-center gap-3'>
               <h1
-                className='text-2xl font-bold tracking-tight'
+                className='min-w-0 break-all text-2xl font-bold tracking-tight'
                 data-pw='domain-detail-heading'
               >
                 {hostname.hostname}

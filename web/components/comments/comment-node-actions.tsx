@@ -53,7 +53,7 @@ export function CommentNodeActions({
   const ReplyIcon = EntityActionIcons.reply
   /* c8 ignore stop */
   return (
-    <div className='mb-2 flex items-center gap-3'>
+    <div className='mb-2 flex flex-wrap items-center gap-x-3 gap-y-1'>
       {election && (
         <ScoreVote
           entityType='comment'

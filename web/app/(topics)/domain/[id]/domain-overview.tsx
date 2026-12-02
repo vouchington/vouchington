@@ -25,13 +25,13 @@ export async function DomainOverview({ rss_feeds, top_urls }: DomainOverviewProp
                 className='rounded-md border bg-card p-4'
               >
                 <div className='flex items-center justify-between gap-3'>
-                  <div>
-                    <p className='font-medium'>{feed.title}</p>
-                    <p className='text-sm text-muted-foreground'>
+                  <div className='min-w-0 flex-1'>
+                    <p className='font-medium [overflow-wrap:anywhere]'>{feed.title}</p>
+                    <p className='break-all text-sm text-muted-foreground'>
                       <ExternalLink
                         data-pw='domain-rss-feed-url'
                         href={feed.rss_feed_url.url}
-                        className='hover:underline'
+                        className='break-all hover:underline'
                       >
                         {feed.rss_feed_url.url}
                       </ExternalLink>
@@ -39,7 +39,7 @@ export async function DomainOverview({ rss_feeds, top_urls }: DomainOverviewProp
                   </div>
                   <Link
                     href={topicHref(feed.topic, 'latest')}
-                    className='text-sm text-primary hover:underline'
+                    className='shrink-0 text-sm text-primary hover:underline'
                   >
                     {t('extracted.id.domainOverview.openFeed_6b535fbe')}
                   </Link>
@@ -66,16 +66,16 @@ export async function DomainOverview({ rss_feeds, top_urls }: DomainOverviewProp
               {top_urls.map(url => (
                 <li
                   key={url.id}
-                  className='p-4'
+                  className='min-w-0 p-4'
                 >
                   <ExternalLink
                     data-pw='domain-url-link'
                     href={url.url}
-                    className='font-medium hover:underline'
+                    className='break-all font-medium hover:underline'
                   >
                     {url.pathname || url.url}
                   </ExternalLink>
-                  <p className='mt-1 text-sm text-muted-foreground'>{url.url}</p>
+                  <p className='mt-1 break-all text-sm text-muted-foreground'>{url.url}</p>
                 </li>
               ))}
             </ul>

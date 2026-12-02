@@ -42,7 +42,7 @@ export function CommentNodeHeader(props: CommentNodeHeaderProps) {
   const { election, post } = props.node
   const toggleComment = () => props.onToggleCollapse(post.id)
   return (
-    <div className='relative mb-1 flex select-none items-center gap-2 text-xs text-muted-foreground'>
+    <div className='relative mb-1 flex flex-wrap select-none items-center gap-x-2 gap-y-1 text-xs text-muted-foreground'>
       <Button
         data-pw='comment-node-header-toggle-thread'
         type='button'
