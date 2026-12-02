@@ -30,8 +30,7 @@ test.describe('PostgreSQL Dashboard', () => {
     await expect(refreshButton).toBeEnabled()
     const responsePromise = page.waitForResponse(
       response =>
-        response.url().includes('/api/v1/admin/postgresql/migrations') &&
-        response.request().method() === 'GET',
+        response.url().includes('/api/v1/psql/migrations') && response.request().method() === 'GET',
     )
     await refreshButton.click()
     const response = await responsePromise
@@ -103,7 +102,7 @@ test.describe('PostgreSQL loading spinner', () => {
     page,
   }) => {
     const gate = Promise.withResolvers<void>()
-    await page.route('**/api/v1/admin/postgresql/migrations', async route => {
+    await page.route('**/api/v1/psql/migrations', async route => {
       await gate.promise
       await route.continue()
     })
@@ -119,13 +118,12 @@ test.describe('PostgreSQL loading spinner', () => {
     await expect(page.getByTestId('migration-status-title')).toBeVisible()
     await expect(page.getByTestId('spinner')).toBeHidden()
 
-    await page.unroute('**/api/v1/admin/postgresql/migrations')
+    await page.unroute('**/api/v1/psql/migrations')
     await page.unroute('**/api/v1/admin/postgresql/stream')
 
     const refreshPromise = page.waitForResponse(
       response =>
-        response.url().includes('/api/v1/admin/postgresql/migrations') &&
-        response.request().method() === 'GET',
+        response.url().includes('/api/v1/psql/migrations') && response.request().method() === 'GET',
     )
     await page.getByTestId('postgresql-header-refresh').click()
     const refreshResponse = await refreshPromise

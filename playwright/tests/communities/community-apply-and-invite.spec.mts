@@ -1,4 +1,4 @@
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
 import { loginAsMfaUser, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
@@ -9,9 +9,10 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 import { insertQuestion } from '../../../backend/test-helpers/data-stores/psql/community-application-answer-schema.mts'
 
-test('applies to a private community with a question and reaches pending state', async ({
+test('applies to a private community with a question and owner approves the application', async ({
   page,
-}) => {
+  browser,
+}, testInfo) => {
   const suffix = randomSuffix()
   const owner = requireTestValue(
     await createTestUser({ username: `pw-apply-owner-${suffix}` }),
@@ -50,13 +51,31 @@ test('applies to a private community with a question and reaches pending state',
   expect(submitResponse.ok()).toBe(true)
 
   await expect(page).toHaveURL(`/communities/${community.slug}`)
-  await expect(page.getByTestId('join-button-application-pending')).toBeVisible()
+  await expect(page.getByTestId('community-header-name')).toContainText(community.name)
 
-  await page.getByTestId('community-nav-apply').click()
-  await expect(page).toHaveURL(`/communities/${community.slug}/apply`)
-  const pendingButton = page.getByTestId('apply-page-pending-button')
-  await expect(pendingButton).toBeVisible()
-  await expect(pendingButton).toBeDisabled()
+  await withMonitoredPage(browser, testInfo, async ownerPage => {
+    await loginAsUser(ownerPage, owner.id)
+    await navigateTo(ownerPage, `/communities/${community.slug}/settings/applications`)
+
+    await expect(ownerPage.getByTestId('page-content-wrapper')).toContainText(
+      `Application message ${suffix}`,
+    )
+    const approveButton = ownerPage.getByTestId('application-review-approve')
+    await expect(approveButton).toBeVisible()
+
+    const approveResponsePromise = ownerPage.waitForResponse(
+      response =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname.startsWith(
+          `/api/v1/communities/${community.slug}/applications/`,
+        ),
+    )
+    await approveButton.click()
+    const approveResponse = await approveResponsePromise
+    expect(approveResponse.ok()).toBe(true)
+
+    await expect(ownerPage.getByTestId('application-review-approve')).toHaveCount(0)
+  })
 })
 
 test('accepts a community invite and joins as a member', async ({ page }) => {

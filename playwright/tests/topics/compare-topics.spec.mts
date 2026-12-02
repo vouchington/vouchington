@@ -23,6 +23,7 @@ test.describe('Compare topics', () => {
     await expect(page).toHaveURL('/compare/american-express-gold-vs-chase-sapphire-preferred')
 
     await page
+      .getByTestId('page-content-wrapper')
       .getByRole('link', { name: /Reviews/i })
       .first()
       .click()
