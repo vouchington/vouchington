@@ -12,6 +12,7 @@ export async function signInOnLoginPage(page: Page, emailAddress: string): Promi
   const token = createLoginToken()
   await insertEmailAddressLoginToken(emailAddress, token)
 
+  // Stub the send-token endpoint so no real email is dispatched; the token is seeded above.
   const tokensRoutePattern = '**/api/v1/auth/email-address/tokens'
   await page.route(tokensRoutePattern, route =>
     route.fulfill({
