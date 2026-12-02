@@ -84336,7 +84336,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Append-only audit log of state transitions for moderation appeals.",
+      "comment": "Append-only audit log of state transitions for staff reviewing moderation appeals.\nRetention window: Retained until 24 months after the later of resolution or delivery of the public response. The bounded appeal deletion sweep cascades to its audit history. Pending appeals and appeals with an unsent response can retain evidence from any event month, so an age-based partition drop would remove records still in use.\nRetention owner: runDataRetentionCleanup (Moderation).",
       "foreignKeys": {
         "moderation_appeal_lifecycle_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -144087,7 +144087,7 @@
           "ordinalPosition": 2
         }
       },
-      "comment": "Append-only staff review dispute audit. Owner: Moderation. Scheduled monthly retirement uses review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes are excluded from scheduled retirement. When a legal hold keeps a past-retention month, the retirement run rebuilds that month around the held and open rows (up to the max_held_rows cap), so rows no hold protects leave on schedule; the month is dropped once the hold ends.",
+      "comment": "Append-only staff review dispute audit. Owner: Moderation. Retention owner: cleanupPartitions (Moderation). Scheduled monthly retirement uses review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes and disputes within six months of resolution or delivery are excluded from scheduled retirement. When a legal hold keeps a past-retention month, the retirement run rebuilds that month around the held and open rows (up to the max_held_rows cap), so rows no hold protects leave on schedule; the month is dropped once the hold ends.",
       "foreignKeys": {
         "review_dispute_lifecycle_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],

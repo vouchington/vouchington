@@ -369,7 +369,9 @@ COMMENT ON COLUMN moderation_appeals.resolution_action IS 'Final action taken: a
 COMMENT ON COLUMN moderation_appeals.lifecycle_revision_token IS 'Opaque current lifecycle revision exposed to staff clients; its value survives retirement of the matching audit event.';
 COMMENT ON COLUMN moderation_appeals.case_id IS 'The moderation case this appeal belongs to.';
 
-COMMENT ON TABLE moderation_appeal_lifecycle_changes IS 'Append-only audit log of state transitions for moderation appeals.';
+COMMENT ON TABLE moderation_appeal_lifecycle_changes IS 'Append-only audit log of state transitions for staff reviewing moderation appeals.
+Retention window: Retained until 24 months after the later of resolution or delivery of the public response. The bounded appeal deletion sweep cascades to its audit history. Pending appeals and appeals with an unsent response can retain evidence from any event month, so an age-based partition drop would remove records still in use.
+Retention owner: runDataRetentionCleanup (Moderation).';
 COMMENT ON COLUMN moderation_appeal_lifecycle_changes.moderation_appeal_id IS 'The appeal this lifecycle change belongs to.';
 COMMENT ON COLUMN moderation_appeal_lifecycle_changes.change_type IS 'The type of state transition recorded by this change row.';
 COMMENT ON COLUMN moderation_appeal_lifecycle_changes.changed_by_id IS 'The user who performed the action; NULL for system/AI actions.';

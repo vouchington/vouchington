@@ -14,6 +14,7 @@ import { approveModerationAppeal } from '@services/moderation-appeals/approve-ap
 import { sendApprovedModerationAppealResolution } from '@services/moderation-appeals/send-appeal-resolution'
 import { isModerationAppealVisibleToAppellant } from '@services/moderation-appeals/visibility'
 import { testModerationRetentionWrite } from '@voucha/test-helpers/entities/moderation-retention'
+import { readAdminWorkflowLifecycle } from '@voucha/test-helpers/admin-workflow-fixtures'
 import { deleteExpiredModerationHistory } from './cleanup-moderation-delete-history.mts'
 
 describe('appeal cleanup window', () => {
@@ -61,6 +62,13 @@ describe('appeal cleanup window', () => {
     expect(isModerationAppealVisibleToAppellant(survivor!, now)).toBe(true)
     expect(await getModerationAppealById(appeals[1]!.id)).toBeNull()
     expect(await getModerationAppealById(appeals[2]!.id)).not.toBeNull()
+    expect(await readAdminWorkflowLifecycle('appeal', appeals[0]!.id)).toMatchObject([
+      { change_type: 'create' },
+    ])
+    expect(await readAdminWorkflowLifecycle('appeal', appeals[1]!.id)).toEqual([])
+    expect(await readAdminWorkflowLifecycle('appeal', appeals[2]!.id)).toMatchObject([
+      { change_type: 'create' },
+    ])
   })
 
   it('preserves a late public response and its lifecycle event after the resolution expires', async () => {
