@@ -1,5 +1,5 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 test.describe('PostgreSQL Dashboard', () => {
@@ -56,5 +56,34 @@ test.describe('PostgreSQL Dashboard', () => {
     await expect(buttons.filter({ hasText: 'Run Migrations' })).toBeVisible()
     await buttons.filter({ hasText: 'Cleanup Partitions' }).click()
     await expect(page.getByRole('alertdialog')).toBeVisible()
+  })
+
+  test('triggers Sync Articles and displays completion summary', async ({ page }) => {
+    const syncButton = page.getByTestId('sync-articles-button')
+    await expect(syncButton).toBeVisible()
+    await waitForBelowFoldHydration(page)
+    await syncButton.scrollIntoViewIfNeeded()
+
+    await page.route('**/api/v1/admin/article-syncs/*/stream', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/event-stream',
+        body: 'event: status\ndata: {"status":"completed","result":{"summary":{"created":1,"updated":2,"skipped":3,"errored":0}}}\n\n',
+      }),
+    )
+
+    const syncResponse = page.waitForResponse(
+      res => res.url().endsWith('/api/v1/article-syncs') && res.request().method() === 'POST',
+    )
+    await syncButton.click()
+    expect((await syncResponse).status()).toBe(202)
+
+    await expect(
+      page
+        .locator('[data-sonner-toast]')
+        .filter({ hasText: 'Articles synced: 1 created, 2 updated, 3 skipped' }),
+    ).toBeVisible()
+    await expect(page.getByText('1 created, 2 updated, 3 unchanged, 0 errors')).toBeVisible()
+    await expect(syncButton).toBeEnabled()
   })
 })
