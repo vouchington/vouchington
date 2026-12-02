@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { findIdleShellTab } from './herdr-spare-tab.mts'
 import { acquireLock } from './launch-lock.mts'
 import {
   field,
@@ -70,6 +71,8 @@ type Workspace = {
   created: boolean
   /** Tab and root pane of a workspace this launcher just created, reusable for the first server. */
   spare?: { tabId: string; paneId: string }
+  /** Already open when `worktree list` ran, not opened concurrently by someone else. */
+  listed?: boolean
 }
 
 function resolveWorkspace(herdr: HerdrRun, root: string): Workspace {
@@ -82,7 +85,7 @@ function resolveWorkspace(herdr: HerdrRun, root: string): Workspace {
       })
     : undefined
   const open = field(entry, 'open_workspace_id')
-  if (typeof open === 'string' && open !== '') return { id: open, created: false }
+  if (typeof open === 'string' && open !== '') return { id: open, created: false, listed: true }
 
   // Never pass --label: for an already-open path it would rename the existing workspace.
   // A linked worktree cannot open workspaces itself; they start from the repo's primary workspace.
@@ -128,7 +131,9 @@ export function launchServers({ herdr, root, focus, verbose, log }: LaunchOption
         tabs: {},
         panes: {},
       }
-      spare = workspace.spare
+      spare =
+        workspace.spare ??
+        (workspace.listed ? findIdleShellTab(herdr, workspace.id, root) : undefined)
       log(
         workspace.created
           ? `Opened workspace ${workspace.id} for this worktree`

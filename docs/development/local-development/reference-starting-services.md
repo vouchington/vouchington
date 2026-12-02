@@ -16,9 +16,14 @@ data. herdr commands need the herdr socket, which agent sandboxes block; run the
 makes the worker exit at startup). Pass `--focus` to focus the first tab and `-v` to run the servers
 with `DEV_SERVERS_LOG_LEVEL=info`.
 
-- **Which workspace.** The launcher reads `herdr worktree list`. A worktree that already has a
-  workspace (the main checkout, or a herdr worktree workspace with agents in it) gets the tabs added
-  there; that workspace is never renamed or closed. Otherwise the launcher runs
+- **Which workspace.** `./dev/servers` refuses in the main checkout, so dev servers never add tabs
+  to the primary workspace; create a herdr worktree (`herdr worktree create --workspace <primary id>
+  --branch <name> --base origin/main --label <label> --no-focus`) and run `./dev/initialize web` and
+  `./dev/servers` there. The launcher reads `herdr worktree list`. A herdr worktree workspace that
+  already exists gets the tabs added there; that workspace is never renamed or closed. When its only
+  tab is the idle default shell tab (label `1`, one pane at the worktree root, nothing running),
+  that tab becomes the first server's tab so no spare tab is left over; the workspace still counts
+  as not created by the launcher. Otherwise the launcher runs
   `herdr worktree open --no-focus`, which groups a new workspace under the repository's primary
   workspace, and uses its root pane as the first server's tab so no spare tab is left over. It never
   passes `--label`, because that renames a workspace that is already open; if `worktree open` reports

@@ -258,6 +258,21 @@ Promise.all(Array.from({ length: count }, () => openPort()))
 "
 }
 
+# Host port of the existing main Valkey container, running or stopped. Main's container is
+# never recreated, so a lost .env must adopt its port instead of allocating a new one.
+existing_main_valkey_container_port() {
+    local port
+
+    command -v docker >/dev/null 2>&1 || return 0
+    port=$(docker inspect -f '{{with (index .NetworkSettings.Ports "6379/tcp")}}{{with index . 0}}{{.HostPort}}{{end}}{{end}}' "$VALKEY_CONTAINER" 2>/dev/null || true)
+    if ! is_valid_port "$port"; then
+        port=$(docker inspect -f '{{with (index .HostConfig.PortBindings "6379/tcp")}}{{with index . 0}}{{.HostPort}}{{end}}{{end}}' "$VALKEY_CONTAINER" 2>/dev/null || true)
+    fi
+    if is_valid_port "$port"; then
+        printf '%s' "$port"
+    fi
+}
+
 assign_worktree_ports() {
     local existing_backend_port existing_next_port existing_valkey_port existing_worker_port
     local existing_image_lambda_port existing_valkey_url existing_inspector_port existing_storybook_port reused_ports allocated_ports
@@ -296,6 +311,11 @@ assign_worktree_ports() {
         existing_storybook_port=""
     fi
 
+    local container_valkey_port=""
+    if $IS_MAIN && ! is_valid_port "$existing_valkey_port"; then
+        container_valkey_port=$(existing_main_valkey_container_port)
+    fi
+
     reused_ports=false
 
     if $IS_MAIN; then
@@ -319,6 +339,11 @@ assign_worktree_ports() {
                     break
                 fi
             done
+        fi
+
+        if ! $reused_ports && is_allocatable_worktree_port "$container_valkey_port"; then
+            VALKEY_PORT=$container_valkey_port
+            echo -e "${GREEN}Adopted Valkey port $VALKEY_PORT from container $VALKEY_CONTAINER${NC}"
         fi
 
         if [ -z "${BACKEND_PORT:-}" ] || [ -z "${NEXT_PORT:-}" ] || [ -z "${VALKEY_PORT:-}" ] || [ -z "${IMAGE_LAMBDA_PORT:-}" ]; then
@@ -1319,7 +1344,11 @@ print_lower_mode_next_steps() {
         web)
             echo "  Web capability remains available after this $requested_mode refresh."
             echo "  Load env:       source .env"
-            echo "  Start services: ./dev/servers"
+            if [ "${IS_MAIN:-false}" = true ]; then
+                echo "  Dev servers do not run in the main checkout; use a herdr worktree (herdr worktree create ... --no-focus)."
+            else
+                echo "  Start services: ./dev/servers"
+            fi
             return
             ;;
         backend)
@@ -1365,13 +1394,20 @@ print_mode_summary() {
 
             echo -e "${BLUE}Next Steps:${NC}"
             echo "  1. Load env:       source .env     (this shell; DB/Valkey-backed tests need it)"
-            echo "  2. Start services: ./dev/servers"
-            if [ -f "dev/certs/localhost.pem" ] && [ -f "dev/certs/localhost-key.pem" ]; then
-                echo "  3. Open browser:   https://localhost:$WORKER_PORT"
+            if [ "${IS_MAIN:-false}" = true ]; then
+                echo "  2. Dev servers do not run in the main checkout. Use a herdr worktree:"
+                echo "       herdr worktree create --workspace <primary workspace id> --branch <name> --base origin/main --label <label> --no-focus"
+                echo "       then ./dev/initialize web and ./dev/servers in that worktree"
+                echo "  3. Check status:   ./dev/status"
             else
-                echo "  3. Open browser:   http://localhost:$WORKER_PORT  (install mkcert for HTTPS)"
+                echo "  2. Start services: ./dev/servers"
+                if [ -f "dev/certs/localhost.pem" ] && [ -f "dev/certs/localhost-key.pem" ]; then
+                    echo "  3. Open browser:   https://localhost:$WORKER_PORT"
+                else
+                    echo "  3. Open browser:   http://localhost:$WORKER_PORT  (install mkcert for HTTPS)"
+                fi
+                echo "  4. Check status:   ./dev/status"
             fi
-            echo "  4. Check status:   ./dev/status"
             echo ""
             ;;
         backend)

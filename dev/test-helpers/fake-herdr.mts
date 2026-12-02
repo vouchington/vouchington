@@ -1,6 +1,6 @@
 import { HerdrError, type HerdrRun } from '../herdr-client.mts'
 
-type FakeTab = { label: string; workspaceId: string; paneId: string }
+type FakeTab = { label: string; workspaceId: string; paneId: string; cwd: string }
 
 /** In-memory stand-in for the herdr commands the dev server launcher uses. */
 export function createFakeHerdr(options: {
@@ -9,6 +9,8 @@ export function createFakeHerdr(options: {
   openWorkspaceId?: string
   /** `worktree open` reports `already_open` even though `worktree list` showed no workspace. */
   alreadyOpenOnOpen?: boolean
+  /** Label of the tab in the pre-existing workspace; herdr names a fresh worktree's tab "1". */
+  existingTabLabel?: string
 }) {
   const calls: string[][] = []
   const tabs = new Map<string, FakeTab>()
@@ -21,14 +23,14 @@ export function createFakeHerdr(options: {
 
   const newTab = (workspaceId: string, label: string) => {
     const id = nextId++
-    const tab = { label, workspaceId, paneId: `p${id}` }
+    const tab = { label, workspaceId, paneId: `p${id}`, cwd: options.root }
     tabs.set(`t${id}`, tab)
     return { tab_id: `t${id}`, ...tab }
   }
 
   if (openWorkspaceId) {
     workspaces.add(openWorkspaceId)
-    newTab(openWorkspaceId, 'agent')
+    newTab(openWorkspaceId, options.existingTabLabel ?? 'agent')
   }
 
   const fail = (code: string): never => {
@@ -83,6 +85,22 @@ export function createFakeHerdr(options: {
         const created = newTab(flag('--workspace')!, flag('--label')!)
         return { tab: { tab_id: created.tab_id }, root_pane: { pane_id: created.paneId } }
       }
+      case 'tab list':
+        return {
+          tabs: [...tabs.entries()].flatMap(([tabId, tab]) =>
+            tab.workspaceId === flag('--workspace')
+              ? [{ tab_id: tabId, label: tab.label, pane_count: 1 }]
+              : [],
+          ),
+        }
+      case 'pane list':
+        return {
+          panes: [...tabs.entries()].flatMap(([tabId, tab]) =>
+            tab.workspaceId === flag('--workspace')
+              ? [{ pane_id: tab.paneId, tab_id: tabId, cwd: tab.cwd, foreground_cwd: tab.cwd }]
+              : [],
+          ),
+        }
       case 'tab get': {
         const tab = tabs.get(rest[0]!) ?? fail('tab_not_found')
         return { tab: { tab_id: rest[0], label: tab.label, workspace_id: tab.workspaceId } }

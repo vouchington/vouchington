@@ -89,6 +89,11 @@ if [ "$*" = "-eo pid=,command=" ]; then printf '%b' "\${FAKE_PS_OUTPUT:-}"; fi
 `,
       git: `#!/usr/bin/env bash
 if [ "$1" = "-C" ] && [ "$3" = "rev-parse" ] && [ "$4" = "--show-toplevel" ]; then printf '%s' "$2"; exit 0; fi
+if [ "$1" = "-C" ] && [ "$3" = "worktree" ] && [ "$4" = "list" ] && [ "$5" = "--porcelain" ]; then
+  printf 'worktree %s\\n' "$2"
+  for other in \${FAKE_GIT_OTHER_WORKTREES:-}; do printf 'worktree %s\\n' "$other"; done
+  exit 0
+fi
 printf 'unexpected git invocation: %s\\n' "$*" >&2
 exit 1
 `,

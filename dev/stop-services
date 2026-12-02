@@ -97,9 +97,27 @@ process_cwd_matches_repo() {
     repo_physical=$(cd "$REPO_ROOT" && pwd -P)
 
     case "$cwd" in
-        "$REPO_ROOT"|"$REPO_ROOT"/*|"$repo_physical"|"$repo_physical"/*) return 0 ;;
+        "$REPO_ROOT"|"$REPO_ROOT"/*|"$repo_physical"|"$repo_physical"/*) ;;
         *) return 1 ;;
     esac
+
+    # A worktree can live inside another (the main checkout holds .claude/worktrees/*), so a cwd
+    # under this root still belongs to someone else when it is inside any other worktree.
+    local other
+    while IFS= read -r other; do
+        [ -n "$other" ] || continue
+        # Only worktrees nested below this root can claim a cwd from it; this worktree itself and
+        # its ancestors (main, when this is a nested worktree) never disqualify.
+        case "$other" in
+            "$REPO_ROOT"/*|"$repo_physical"/*) ;;
+            *) continue ;;
+        esac
+        case "$cwd" in
+            "$other"|"$other"/*) return 1 ;;
+        esac
+    done < <(git -C "$REPO_ROOT" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+
+    return 0
 }
 
 find_pids_for_entrypoint() {

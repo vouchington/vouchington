@@ -196,4 +196,50 @@ describe('initialize Valkey container helpers', () => {
 
     expect(output).toBe('rm:voucha-valkey\nrun:voucha-valkey')
   })
+
+  it('adopts the existing main Valkey container port when .env is missing', async () => {
+    const cwd = await makeWorktreeDir('main-checkout')
+
+    const output = await runHelper({
+      cwd,
+      script: `
+    IS_MAIN=true
+    WORKTREE_DIR=main
+    VALKEY_CONTAINER=voucha-valkey
+    docker() {
+      case "$*" in
+        *NetworkSettings*) printf '57967' ;;
+        *) return 1 ;;
+      esac
+    }
+    assign_worktree_ports >/dev/null
+    printf '%s' "$VALKEY_PORT"
+    `,
+    })
+
+    expect(output).toBe('57967')
+  })
+
+  it('adopts a stopped main Valkey container port from its port bindings', async () => {
+    const cwd = await makeWorktreeDir('main-checkout-stopped')
+
+    const output = await runHelper({
+      cwd,
+      script: `
+    IS_MAIN=true
+    WORKTREE_DIR=main
+    VALKEY_CONTAINER=voucha-valkey
+    docker() {
+      case "$*" in
+        *HostConfig*) printf '57968' ;;
+        *) return 0 ;;
+      esac
+    }
+    assign_worktree_ports >/dev/null
+    printf '%s' "$VALKEY_PORT"
+    `,
+    })
+
+    expect(output).toBe('57968')
+  })
 })

@@ -7,10 +7,19 @@ import { launchServers } from './herdr-servers.mts'
 const worktreeRoot = resolve(import.meta.dirname, '..')
 const usage = 'Usage: ./dev/servers [--focus] [-v|--verbose]\n'
 
+const mainRefusal = `./dev/servers does not run in the main checkout: it would add server tabs to your primary herdr workspace.
+Run the dev servers from a herdr worktree instead:
+  herdr worktree create --workspace <primary workspace id> --branch <name> --base origin/main --label <label> --no-focus
+  cd <the new worktree>
+  ./dev/initialize web
+  ./dev/servers
+`
+
 export type LaunchCliDeps = {
   env?: NodeJS.ProcessEnv
   herdr?: HerdrRun
   prepare?: () => number
+  isMain?: () => boolean
   root?: string
   out?: (text: string) => void
   err?: (text: string) => void
@@ -39,6 +48,10 @@ export function launchCli(args: readonly string[], deps: LaunchCliDeps = {}): nu
     err('Dev servers run as herdr tabs. Run ./dev/servers from a herdr pane.\n')
     return 1
   }
+  if ((deps.isMain ?? (() => isMainCheckout(root)))()) {
+    err(mainRefusal)
+    return 1
+  }
   const preparation = (deps.prepare ?? (() => prepareServices(root)))()
   if (preparation !== 0) return preparation
   try {
@@ -55,6 +68,22 @@ export function launchCli(args: readonly string[], deps: LaunchCliDeps = {}): nu
   }
   out(`Worker: ${workerUrl(root)}\n`)
   return 0
+}
+
+/** Same test as dev/initialize (worktree_resource_is_main): a real .git directory, not a disposable clone. */
+function isMainCheckout(root: string): boolean {
+  return (
+    spawnSync(
+      'bash',
+      [
+        '-c',
+        'source "$1/dev/lib/refuse-on-main.sh" && [ -d "$1/.git" ] && ! is_disposable_checkout_path "$1"',
+        'bash',
+        root,
+      ],
+      { stdio: 'ignore' },
+    ).status === 0
+  )
 }
 
 function prepareServices(root: string): number {

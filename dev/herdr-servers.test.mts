@@ -46,6 +46,26 @@ describe('herdr dev servers', () => {
       expect(readState(root)).toBeUndefined()
     })
 
+    it('reuses the idle default tab of a herdr worktree workspace for the first server', () => {
+      const fake = createFakeHerdr({ root, openWorkspaceId: 'wMain', existingTabLabel: '1' })
+      launch(fake)
+
+      expect(fake.tabLabels('wMain')).toEqual([...servers])
+      expect(fake.commandsNamed('tab', 'create')).toHaveLength(servers.length - 1)
+      expect(readState(root)).toMatchObject({ workspaceId: 'wMain', createdWorkspace: false })
+
+      stop(fake)
+      expect(fake.commandsNamed('workspace', 'close')).toEqual([])
+    })
+
+    it('does not reuse a default tab that has something running', () => {
+      const fake = createFakeHerdr({ root, openWorkspaceId: 'wMain', existingTabLabel: '1' })
+      fake.herdr(['pane', 'run', 'p1', 'claude'])
+      launch(fake)
+
+      expect(fake.tabLabels('wMain')).toEqual(['1', ...servers])
+    })
+
     it('passes the log level and focuses the first tab on request', () => {
       const fake = createFakeHerdr({ root, openWorkspaceId: 'wMain' })
       launch(fake, { focus: true, verbose: true })

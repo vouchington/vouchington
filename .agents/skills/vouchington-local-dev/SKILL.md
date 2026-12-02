@@ -39,7 +39,16 @@ Confirm local state with:
 
 ## Start Services
 
-Servers run as herdr tabs, so start them from a herdr pane (the launcher fails outside herdr):
+Servers run as herdr tabs, so start them from a herdr pane (the launcher fails outside herdr).
+Never run them from the main checkout: `./dev/servers` refuses there. Create a herdr worktree and
+run both commands in it:
+
+```bash
+herdr worktree create --workspace <primary workspace id> --branch <name> --base origin/main --label <label> --no-focus
+./dev/initialize web   # in the new worktree
+```
+
+Then start the servers:
 
 ```bash
 ./dev/servers
