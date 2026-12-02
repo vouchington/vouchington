@@ -66,7 +66,7 @@ describe('generated managed views', () => {
 
   it('surfaces the failing file and cause when view retries are disabled', async () => {
     const cause = new Error('View writer failed')
-    const writer = vi.fn<QueryExecutor>().mockRejectedValue(cause)
+    const writer = vi.fn<() => Promise<never>>().mockRejectedValue(cause)
     const logger = { error: vi.fn<() => void>(), log: vi.fn<() => void>() }
 
     await expect(
@@ -89,7 +89,9 @@ describe('generated managed views', () => {
     const fragment = vi
       .spyOn(verifiedDisplayName, 'verifiedDisplayNameSql')
       .mockReturnValue(boundFragment)
-    const writer = vi.fn<QueryExecutor>()
+    const writer = vi
+      .fn<() => Promise<never>>()
+      .mockRejectedValue(new Error('Unexpected migration write'))
     try {
       await expect(runViews({ writer })).rejects.toThrow(
         'User view definitions cannot have parameters',
