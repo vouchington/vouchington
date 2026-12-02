@@ -123,7 +123,7 @@ runs:
         package-manager-cache: false
     - name: Resolve pnpm version
       id: pnpm-version
-      uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@90e878e740edd47d19dae5d0dd28866afd719a01 # v0.85.3
+      uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
     - uses: pnpm/setup@a0881977cd8ea73b1ed212236c99ca10dcc80cf4 # v3.1.1
       with:
         node-version-file: 'false'
