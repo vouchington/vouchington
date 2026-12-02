@@ -59,15 +59,14 @@ test.describe('My Membership', () => {
     await expect(page.getByTestId('free-plan-card-current-plan')).toBeVisible()
   })
 
-  test('shows active Plus membership after invoice.paid activation and opens billing portal', async ({
-    page,
-  }) => {
+  test('shows an active Plus membership and opens the billing portal', async ({ page }) => {
     const user = await withCleanUser(page)
     await navigateTo(page, '/my/membership')
 
     await expect(page.getByTestId('membership-view-plans')).toBeVisible()
 
     // Pending (#7199): once /my/membership?checkout=success renders the activating state, verify "Payment received, activating" before activation completes.
+    // invoice.paid processing is covered by backend/workers/memberships/processors/__tests__/stripe-event.mock.test.mts (ensureMembershipFromStripeSubscription calls Stripe via getStripeClient(), which has no STRIPE_SECRET_KEY in CI Playwright).
     const membership = await createTestMembership({
       user_id: user.id,
       plan: 'plus',
