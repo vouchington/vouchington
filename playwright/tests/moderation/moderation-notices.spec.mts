@@ -5,6 +5,7 @@ import {
   suspendTestUser,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 
 // ---------------------------------------------------------------------------
@@ -77,7 +78,8 @@ test.describe('Suspension banner', () => {
 test.describe('Content-removed notice in post card', () => {
   test('author sees content-removed notice on their rejected post card', async ({ page }) => {
     await loginAsUser(page, authorUserId)
-    await navigateTo(page, '/discussions?sort=new')
+    await navigateTo(page, '/discussions')
+    await selectNewSort(page)
 
     await expect(page.getByTestId('content-removed-notice').first()).toBeVisible()
     await expect(page.getByTestId('content-removed-notice').first()).toContainText(
@@ -87,7 +89,8 @@ test.describe('Content-removed notice in post card', () => {
 
   test('content-removed notice links to /my/appeals', async ({ page }) => {
     await loginAsUser(page, authorUserId)
-    await navigateTo(page, '/discussions?sort=new')
+    await navigateTo(page, '/discussions')
+    await selectNewSort(page)
 
     const notice = page.getByTestId('content-removed-notice').first()
     await expect(notice).toBeVisible()
@@ -104,7 +107,8 @@ test.describe('Content-removed notice in post card', () => {
 test.describe('Staff reviewer sees Under review badge', () => {
   test('admin user sees review-status-badge on rejected post card', async ({ page }) => {
     await loginAsMfaUser(page, adminUserId)
-    await navigateTo(page, '/discussions?sort=new')
+    await navigateTo(page, '/discussions')
+    await selectNewSort(page)
 
     await expect(page.getByTestId('post-card-review-badge').first()).toBeVisible()
     await expect(page.getByTestId('post-card-review-badge').first()).toContainText('Under review')

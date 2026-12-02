@@ -9,23 +9,27 @@ test('accepted case links retain poster scope in appeal and statutory counter-no
   page,
 }) => {
   const fixture = await createCopyrightCaseFixture()
+  const { noticeId } = fixture
   await loginAsUser(page, fixture.poster.id)
   await navigateTo(page, '/copyright/notices')
   const caseLink = page
     .getByRole('link')
-    .and(page.locator(`[href="/copyright/notices/${fixture.noticeId}"]`))
+    .and(page.locator(`[href="/copyright/notices/${noticeId}"]`))
   await expect(caseLink).toBeVisible()
   await expect(caseLink).toContainText(fixture.publicClaimantName)
-  await expect(caseLink).not.toContainText(fixture.noticeId)
+  await expect(caseLink).not.toContainText(noticeId)
   await caseLink.click()
+  await expect(page).toHaveURL(`/copyright/notices/${noticeId}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Copyright notice')
-  await navigateTo(page, `/copyright/notices/${fixture.noticeId}`)
   await expect(
     page.getByRole('link', { name: fixture.publicClaimantName, exact: true }),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Appeal', exact: true })).toBeVisible()
+  const appealLink = page.getByRole('link', { name: 'Appeal', exact: true })
+  await expect(appealLink).toBeVisible()
 
-  await navigateTo(page, `/copyright/notices/${fixture.noticeId}/appeal`)
+  await appealLink.click()
+  await expect(page).toHaveURL(`/copyright/notices/${noticeId}/appeal`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Appeal copyright action')
   const reason = page.getByLabel('Why should this action be changed?')
   await reason.pressSequentially('This is my owned photograph and placement.')
   await expect(reason).toHaveValue('This is my owned photograph and placement.')
@@ -38,7 +42,13 @@ test('accepted case links retain poster scope in appeal and statutory counter-no
   await target.click()
   await expect(target).toBeChecked()
 
-  await navigateTo(page, `/copyright/notices/${fixture.noticeId}/counter-notice`)
+  await page.goBack()
+  await expect(page).toHaveURL(`/copyright/notices/${noticeId}`)
+  const counterNoticeLink = page.getByRole('link', { name: 'Counter-notice', exact: true })
+  await expect(counterNoticeLink).toBeVisible()
+  await counterNoticeLink.click()
+  await expect(page).toHaveURL(`/copyright/notices/${noticeId}/counter-notice`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Counter-notice')
   await page
     .getByLabel('Full legal name', { exact: true })
     .pressSequentially('Owned Material Poster')
