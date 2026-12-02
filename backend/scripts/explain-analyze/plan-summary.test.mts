@@ -82,7 +82,7 @@ describe('plan gate failure message', () => {
     const result: ExplainResult = {
       name: 'listUserMemberCommunities:force_custom_plan',
       scenario_id: 'deleted-parent-member-communities',
-      query_text: 'SELECT 1',
+      query_text: '/* listUserMemberCommunities */',
       plan: pkeyWalkPlan,
       execution_time_ms: 1,
       planning_time_ms: 1,
