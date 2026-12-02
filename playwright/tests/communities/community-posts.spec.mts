@@ -107,9 +107,11 @@ test.describe('Community Posts', () => {
 
   test('community owner can unpublish a community post', async ({ page }) => {
     const suffix = randomSuffix()
+    const postTitle = `Unpublish Test ${suffix}`
+    const postSlug = `pw-unpublish-${suffix}`
     const postId = await insertTestPost({
-      title: `Unpublish Test ${suffix}`,
-      slug: `pw-unpublish-${suffix}`,
+      title: postTitle,
+      slug: postSlug,
       createdById: TEST_USER_ID,
       markdown: 'Test unpublish from community.',
       communityId: COMMUNITY_ID,
@@ -117,12 +119,15 @@ test.describe('Community Posts', () => {
     await insertTestCommunityPostReview({ communityId: COMMUNITY_ID, postId })
 
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    expect(await communityHasPost(page, `Unpublish Test ${suffix}`)).toBe(true)
+    await waitForBelowFoldHydration(page)
+    expect(await communityHasPost(page, postTitle)).toBe(true)
     const communityLabel = page.getByTestId('post-card-community-label').first()
     await expect(communityLabel).toBeVisible()
     await expect(communityLabel).toHaveAttribute('href', `/communities/${COMMUNITY_SLUG}`)
 
-    await navigateTo(page, `/discussion/${postId}`)
+    await page.getByRole('link', { name: postTitle }).click()
+    await expect(page).toHaveURL(`/discussion/${postSlug}`)
+    await expect(page.getByTestId('post-detail-heading')).toContainText(postTitle)
     await waitForBelowFoldHydration(page)
 
     // Open the overflow kebab to reveal the unpublish trigger
@@ -137,8 +142,14 @@ test.describe('Community Posts', () => {
     await page.getByTestId('post-unpublish-from-community-confirm').click()
     await expect(dialog).toBeHidden()
 
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    expect(await communityHasPost(page, `Unpublish Test ${suffix}`)).toBe(false)
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: COMMUNITY_NAME })
+      .click()
+    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(COMMUNITY_NAME)
+    await expect(page.getByRole('link', { name: postTitle })).toHaveCount(0)
+    expect(await communityHasPost(page, postTitle)).toBe(false)
   })
 
   test('shows Hot and New sort options on the community posts page', async ({ page }) => {

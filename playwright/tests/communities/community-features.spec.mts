@@ -19,7 +19,10 @@ import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.m
  */
 
 let COMMUNITY_SLUG = ''
+let COMMUNITY_NAME = ''
 let POST_ID = ''
+let POST_SLUG = ''
+let POST_TITLE = ''
 
 test.describe('Community features', () => {
   test.use({ storageState: AUTH_STATE })
@@ -28,10 +31,11 @@ test.describe('Community features', () => {
     protectPlaywrightHookTimeouts(test.info())
     const suffix = randomSuffix()
     COMMUNITY_SLUG = `pw-community-features-${suffix}`
+    COMMUNITY_NAME = `PW Community Features ${suffix}`
 
     const community = await insertTestCommunity({
       createdById: TEST_USER_ID,
-      name: `PW Community Features ${suffix}`,
+      name: COMMUNITY_NAME,
       slug: COMMUNITY_SLUG,
     })
     await insertTestCommunityMember({
@@ -40,12 +44,14 @@ test.describe('Community features', () => {
       userId: TEST_USER_ID,
     })
 
+    POST_SLUG = `pw-features-post-${suffix}`
+    POST_TITLE = `PW Features Post ${suffix}`
     POST_ID = await insertTestPost({
       communityId: community.id,
       createdById: TEST_USER_ID,
-      title: `PW Features Post ${suffix}`,
+      title: POST_TITLE,
       markdown: 'Test post for community features.',
-      slug: `pw-features-post-${suffix}`,
+      slug: POST_SLUG,
     })
     await insertTestCommunityPostReview({
       communityId: community.id,
@@ -105,13 +111,19 @@ test.describe('Community features', () => {
     )
     await pinItem.click()
     await pinnedResponse
+    await page.keyboard.press('Escape')
 
-    // Navigate to community feed and confirm pinned badge
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
+    // Navigate to community feed via the breadcrumb link and confirm pinned badge
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: COMMUNITY_NAME, exact: true })
+      .click()
+    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
     await expect(page.getByTestId('community-feed-pinned-badge').first()).toBeVisible()
 
-    // Unpin for cleanup — navigate back to post
-    await navigateTo(page, `/discussion/${POST_ID}`)
+    // Unpin for cleanup — navigate back to post via its feed card link
+    await page.getByRole('link', { name: POST_TITLE, exact: true }).click()
+    await expect(page).toHaveURL(`/discussion/${POST_SLUG}`)
     await page.getByTestId('post-detail-overflow-trigger').click()
     const unpinResponse = page.waitForResponse(
       resp => resp.url().includes('/pinned-posts') && resp.request().method() === 'PUT',

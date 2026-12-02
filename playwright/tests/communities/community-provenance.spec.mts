@@ -1,5 +1,6 @@
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { searchCommunities } from '../../helpers/search-communities.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
@@ -38,8 +39,12 @@ async function seedCommunity(
   return { slug, name }
 }
 
-const search = (page: Page) =>
-  navigateTo(page, `/communities?q=${encodeURIComponent(`PW Provenance ${suffix}`)}`)
+const submitSearch = (page: Page) => searchCommunities(page, `PW Provenance ${suffix}`)
+
+async function search(page: Page) {
+  await navigateTo(page, '/communities')
+  await submitSearch(page)
+}
 
 const card = (page: Page, { slug }: SeededCommunity) =>
   page
@@ -142,7 +147,16 @@ test.describe('Community provenance — staff viewers', () => {
       'Verified',
     )
 
-    await navigateTo(page, `/communities/${apiCommunity.slug}`)
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: 'Communities' })
+      .click()
+    await expect(page).toHaveURL('/communities')
+    await submitSearch(page)
+
+    const apiSlug = apiCommunity.slug
+    await card(page, apiCommunity).getByRole('link', { name: apiCommunity.name }).click()
+    await expect(page).toHaveURL(`/communities/${apiSlug}`)
 
     await expect(header(page).getByTestId('community-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('community-provenance-client-verification')).toHaveText(

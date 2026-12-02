@@ -5,6 +5,7 @@ import {
   protectPlaywrightHookTimeouts,
 } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
+import { searchCommunities } from '../../helpers/search-communities.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
@@ -87,10 +88,11 @@ test.describe('Community Card Joined Badge', () => {
       'Failed to create member',
     )
 
+    const communityName = `PW Joined Badge ${suffix}`
     const community = await insertTestCommunity({
       createdById: owner.id,
       slug,
-      name: `PW Joined Badge ${suffix}`,
+      name: communityName,
       visibility: 'public',
     })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
@@ -102,7 +104,9 @@ test.describe('Community Card Joined Badge', () => {
 
     await withMonitoredPage(browser, testInfo, async page => {
       await loginAsUser(page, member.id)
-      await navigateTo(page, `/communities?q=${encodeURIComponent(`PW Joined Badge ${suffix}`)}`)
+      await navigateTo(page, '/communities')
+      await searchCommunities(page, communityName)
+      await expect(page.getByTestId(`community-card-link-${slug}`)).toBeVisible()
       await expect(page.getByTestId('community-card-joined-badge').first()).toBeVisible()
     })
   })

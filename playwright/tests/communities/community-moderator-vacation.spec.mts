@@ -1,6 +1,6 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -73,7 +73,9 @@ function registerDigestSuppressionTest(title: string, getUserId: () => string) {
     )
     await suppression.click()
     await patchOn
-    await navigateTo(page, `/communities/${communitySlug}/settings/moderation`)
+    await expect(page).toHaveURL(`/communities/${communitySlug}/settings/moderation`)
+    await page.reload()
+    await waitForBelowFoldHydration(page)
     await expect(suppression).toBeChecked()
 
     const vacation = page.getByTestId('mod-vacation-toggle')
@@ -105,7 +107,9 @@ function registerDigestSuppressionTest(title: string, getUserId: () => string) {
     )
     await suppression.click()
     await patchOff
-    await navigateTo(page, `/communities/${communitySlug}/settings/moderation`)
+    await expect(page).toHaveURL(`/communities/${communitySlug}/settings/moderation`)
+    await page.reload()
+    await waitForBelowFoldHydration(page)
     await expect(suppression).not.toBeChecked()
   })
 }

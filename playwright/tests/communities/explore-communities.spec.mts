@@ -7,6 +7,7 @@ import {
 import { apiRequest } from '../../helpers/api-request.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsTestUser } from '../../helpers/auth.mts'
+import { searchCommunities } from '../../helpers/search-communities.mts'
 import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 /**
@@ -73,8 +74,9 @@ test.describe('Explore Communities Page', () => {
     })
 
     test('search input filters communities', async ({ page }) => {
-      await navigateTo(page, `/communities?q=${encodeURIComponent(COMMUNITY_NAME)}`)
+      await navigateTo(page, '/communities')
       await expect(page.getByTestId('communities-page-heading')).toBeVisible()
+      await searchCommunities(page, COMMUNITY_NAME)
       await expect(page.getByTestId(`community-card-link-${COMMUNITY_SLUG}`)).toContainText(
         COMMUNITY_NAME,
       )
