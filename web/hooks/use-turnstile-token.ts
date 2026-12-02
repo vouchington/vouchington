@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useTurnstileAction } from './use-turnstile-action'
+import { useTurnstileAction, type TurnstileAppearance } from './use-turnstile-action'
 import {
   TURNSTILE_ALWAYS_APPROVE_TOKEN,
   useTurnstileAlwaysApprove,
@@ -21,13 +21,6 @@ export interface UseTurnstileTokenReturn {
   /** True when staging Turnstile always-approve is active. */
   alwaysApprove: boolean
 }
-
-/**
- * Cloudflare widget appearance. `interaction-only` shows the widget only when the visitor must
- * act, so a form with a passive challenge has no empty gap where the widget would sit. Omit it
- * to always show the widget.
- */
-export type TurnstileAppearance = 'always' | 'execute' | 'interaction-only'
 
 /**
  * Wraps {@link useTurnstileAction} with the token-state + reset bookkeeping that every
