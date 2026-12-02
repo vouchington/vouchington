@@ -7532,9 +7532,6 @@ importers:
       '@modules/pagination':
         specifier: workspace:^
         version: link:../../modules/pagination
-      '@modules/utils':
-        specifier: workspace:^
-        version: link:../../modules/utils
       '@services/pagination':
         specifier: workspace:^
         version: link:../pagination
