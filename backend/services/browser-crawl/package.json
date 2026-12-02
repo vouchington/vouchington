@@ -31,6 +31,6 @@
     "ssrf-guard": "^2.2.0"
   },
   "devDependencies": {
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
