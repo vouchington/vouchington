@@ -127,7 +127,3 @@ export const KNOWN_390PX_OVERFLOW_BUG_PATTERNS: Readonly<Record<string, string>>
   '/topic-recommendations': 'vouchington/vouchington#7120',
   '/user/[idOrUsername]/rss-feeds/viewed': 'vouchington/vouchington#7118',
 }
-
-export const KNOWN_404_CONSOLE_ERROR_BUG_PATTERNS: Readonly<Record<string, string>> = {
-  '/my/data': 'vouchington/vouchington#7119',
-}
