@@ -1,6 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { expect, test } from '../../helpers/test.mts'
 
 const USER_MCP_RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource/api/v1/mcp'
@@ -49,12 +53,19 @@ test.describe('OAuth consent', () => {
     await page.route(`${redirectUri}*`, route =>
       route.fulfill({ status: 200, contentType: 'text/html', body: '<main>OAuth callback</main>' }),
     )
+    // ast-grep-ignore: playwright-no-query-string-navigation -- OAuth authorization URL (/authorize?...) is the deep-link entry point under test
     await navigateTo(page, `/authorize?${authorize.toString()}`)
 
     await expect(page).toHaveURL(/\/oauth\/consent\?request_id=/)
-    const requestId = new URL(page.url()).searchParams.get('request_id')
-    expect(requestId).toBeTruthy()
-    await navigateTo(page, `/oauth/consent?request_id=${requestId}`)
+    const requestId = requireTestValue(
+      new URL(page.url()).searchParams.get('request_id'),
+      'OAuth authorize redirect must include request_id',
+    )
+    await expect(page).toHaveURL(`/oauth/consent?request_id=${requestId}`)
+    await page.reload()
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
+    await expect(page).toHaveURL(`/oauth/consent?request_id=${requestId}`)
     await expect(page.getByTestId('oauth-consent-card')).toBeVisible()
     await expect(page.getByTestId('oauth-consent-title')).toContainText(client.client_name)
     await expect(page.getByTestId('oauth-consent-client-hostname')).toHaveText(
@@ -138,6 +149,7 @@ test.describe('OAuth consent', () => {
     await page.route(`${redirectUri}*`, route =>
       route.fulfill({ status: 200, contentType: 'text/html', body: '<main>OAuth callback</main>' }),
     )
+    // ast-grep-ignore: playwright-no-query-string-navigation -- OAuth authorization URL (/authorize?...) is the deep-link entry point under test
     await navigateTo(page, `/authorize?${authorize.toString()}`)
 
     await expect(page.getByTestId('oauth-consent-sensitive-scopes')).toHaveCount(0)

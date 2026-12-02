@@ -30,17 +30,22 @@ test.describe('Session Persistence', () => {
 
     // Refresh the page — session should persist
     await page.reload()
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL(/\/feed\/news/)
 
-    await navigateTo(page, '/discussions/create')
+    await page.getByTestId('navbar-write-button').click()
+    await expect(page.getByTestId('write-dialog-link-discussions-create')).toBeVisible()
+    await page.getByTestId('write-dialog-link-discussions-create').click()
     await expect(page).toHaveURL('/discussions/create')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('New Discussion')
 
     // Refresh on create page — should stay authenticated, not redirect to login
     await page.reload()
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL('/discussions/create')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('New Discussion')
-    await waitForBelowFoldHydration(page)
 
     // Create a discussion with a title and content
     const title = `Test Discussion ${randomSuffix()}`
@@ -65,6 +70,7 @@ test.describe('Session Persistence', () => {
     })
 
     test('returns to an interactive protected form after coordinated renewal', async ({ page }) => {
+      // ast-grep-ignore: playwright-no-query-string-navigation -- /session-renewal?next=... trampoline redirect deep link is the feature under test
       await navigateTo(page, '/session-renewal?next=%2Fdiscussions%2Fcreate')
       await expect(page).toHaveURL('/discussions/create')
       await expect(page.getByRole('heading', { level: 1 })).toContainText('New Discussion')

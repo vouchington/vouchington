@@ -1,6 +1,10 @@
 import { test, expect, type Locator } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 
 // Seeded by backend/test-helpers/playwright-seed-account-labels.mts: one discussion,
 // one comment and one share per account. Every comment and share targets the member's
@@ -27,26 +31,36 @@ async function expectAccountLabel(scope: Locator, username: string, label: strin
 }
 
 test.describe('Author account labels outside the profile header', () => {
-  test('shows the label on post cards in a profile discussion list', async ({ page }) => {
-    for (const { username, label } of ACCOUNTS) {
-      await navigateTo(page, `/user/${username}/discussions?time_range=all`)
-      const card = page
-        .getByTestId('post-card-root')
-        .filter({ hasText: `Account label discussion by ${username}` })
-      await expect(card.getByTestId('post-card-title-link')).toBeVisible()
-      await expectAccountLabel(card, username, label)
-    }
-  })
+  for (const { username, label, postId } of ACCOUNTS) {
+    test.describe(username, () => {
+      test('shows the label on post cards in a profile discussion list', async ({ page }) => {
+        await navigateTo(page, `/user/${username}/discussions`)
+        await waitForBelowFoldHydration(page)
 
-  test('shows the label in the post detail byline', async ({ page }) => {
-    for (const { username, label, postId } of ACCOUNTS) {
-      await navigateTo(page, `/discussion/${postId}`)
-      const byline = page.getByTestId('post-detail-byline-link')
-      await expect(byline).toBeVisible()
-      await expect(byline).toHaveAttribute('href', `/user/${username}`)
-      await expectAccountLabel(byline.locator('..'), username, label)
-    }
-  })
+        const timeRangeTrigger = page.getByTestId('post-time-range-trigger')
+        await expect(timeRangeTrigger).toBeVisible()
+        await openRadixDropdown(timeRangeTrigger)
+        const allTimeOption = page.getByTestId('post-time-range-option-all')
+        await expect(allTimeOption).toBeAttached()
+        await allTimeOption.click()
+        await expect(page).toHaveURL(`/user/${username}/discussions?time_range=all`)
+
+        const card = page
+          .getByTestId('post-card-root')
+          .filter({ hasText: `Account label discussion by ${username}` })
+        await expect(card.getByTestId('post-card-title-link')).toBeVisible()
+        await expectAccountLabel(card, username, label)
+      })
+
+      test('shows the label in the post detail byline', async ({ page }) => {
+        await navigateTo(page, `/discussion/${postId}`)
+        const byline = page.getByTestId('post-detail-byline-link')
+        await expect(byline).toBeVisible()
+        await expect(byline).toHaveAttribute('href', `/user/${username}`)
+        await expectAccountLabel(byline.locator('..'), username, label)
+      })
+    })
+  }
 
   test('shows the label in each comment header', async ({ page }) => {
     await navigateTo(page, `/discussion/${MEMBER_POST_ID}`)

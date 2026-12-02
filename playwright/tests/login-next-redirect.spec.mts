@@ -46,7 +46,9 @@ test.describe('?next= return URL on signed-out CTAs', () => {
       'Community card must link to its community page',
     )
 
-    await navigateTo(page, communityHref)
+    await firstCommunityLink.click()
+    await expect(page).toHaveURL(communityHref)
+    await expect(page.getByTestId('community-header')).toBeVisible()
 
     // Should see a Join link pointing to /login?next=... (not null)
     const joinLink = page.getByTestId('join-button-signed-out')
@@ -60,6 +62,7 @@ test.describe('?next= return URL on signed-out CTAs', () => {
 
 test.describe('/login page — ?next= handling', () => {
   test('login page loads with ?next= param without error', async ({ page }) => {
+    // ast-grep-ignore: playwright-no-query-string-navigation -- /login?next= redirect deep link is the feature under test
     const response = await page.goto('/login?next=%2Ftopics%2Fcredit-cards')
     expect(response?.status()).toBe(200)
 
@@ -68,6 +71,7 @@ test.describe('/login page — ?next= handling', () => {
 
   test('login page loads with unsafe next without error (safe fallback)', async ({ page }) => {
     // An unsafe next (non-relative) should not crash the page
+    // ast-grep-ignore: playwright-no-query-string-navigation -- unsafe external /login?next= deep link is the security fallback under test; no UI control produces an external ?next= URL
     const response = await page.goto('/login?next=https%3A%2F%2Fevil.example.com')
     expect(response?.status()).toBe(200)
 
