@@ -73,11 +73,21 @@ test.describe('reviews/create — IDENTITY_REQUIRED gate', () => {
       `Here is a third sentence to make sure we have enough sentences for validation.`
     await page.getByTestId('post-form-content-textarea').pressSequentially(longContent)
 
-    // Submit — should trigger the IDENTITY_REQUIRED 403
-    await page.getByTestId('post-form-submit').click()
+    // Submit — should trigger the IDENTITY_REQUIRED 403 before any post is written
+    const submitButton = page.getByTestId('post-form-submit')
+    await expect(submitButton).toBeEnabled()
+    const identityResponsePromise = page.waitForResponse(
+      response =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/v1/posts',
+    )
+    await submitButton.click()
+    expect((await identityResponsePromise).status()).toBe(403)
 
-    // Dialog should appear instead of a toast
+    // Dialog should appear instead of a toast, and the Post button must not stay on "Saving..."
     await expect(page.getByTestId('username-required-dialog')).toBeVisible()
+    await expect(submitButton).toBeEnabled()
+    await expect(submitButton).not.toContainText(/saving/i)
 
     // Enter a username and confirm
     const username = `identity-test-${suffix}`
@@ -89,7 +99,9 @@ test.describe('reviews/create — IDENTITY_REQUIRED gate', () => {
     await expect(page.getByTestId('post-detail-heading')).toContainText(/identity test review/i)
   })
 
-  test('dismissing the username dialog re-enables the Post button', async ({ page }) => {
+  test('dismissing the username dialog leaves the Post button enabled and not Saving', async ({
+    page,
+  }) => {
     await loginAsUser(page, userId)
     await navigateTo(page, '/reviews/create')
 
@@ -111,13 +123,54 @@ test.describe('reviews/create — IDENTITY_REQUIRED gate', () => {
       `This third sentence ensures we meet the minimum sentence and word count required by validation.`
     await page.getByTestId('post-form-content-textarea').pressSequentially(content)
 
-    await page.getByTestId('post-form-submit').click()
+    const submitButton = page.getByTestId('post-form-submit')
+    await expect(submitButton).toBeEnabled()
+    await submitButton.click()
     await expect(page.getByTestId('username-required-dialog')).toBeVisible()
+    await expect(submitButton).toBeEnabled()
+    await expect(submitButton).not.toContainText(/saving/i)
 
     // Dismiss the dialog
     await page.getByTestId('username-required-dialog-cancel').click()
 
-    // Post button must be re-enabled
-    await expect(page.getByTestId('post-form-submit')).toBeEnabled()
+    // Post button must stay enabled and not stuck on "Saving..."
+    await expect(submitButton).toBeEnabled()
+    await expect(submitButton).not.toContainText(/saving/i)
+  })
+
+  test('discussions/create shows username dialog before writing and keeps Post button usable', async ({
+    page,
+  }) => {
+    await loginAsUser(page, userId)
+    await navigateTo(page, '/discussions/create')
+
+    const suffix = randomSuffix()
+    await page
+      .getByTestId('post-form-title-input')
+      .pressSequentially(`Identity Discussion ${suffix}`)
+    await page
+      .getByTestId('post-form-content-textarea')
+      .pressSequentially(
+        'Testing username prompt and non-stuck submit button on discussion create.',
+      )
+
+    const submitButton = page.getByTestId('post-form-submit')
+    await expect(submitButton).toBeEnabled()
+    const identityResponsePromise = page.waitForResponse(
+      response =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/v1/posts',
+    )
+    await submitButton.click()
+    expect((await identityResponsePromise).status()).toBe(403)
+
+    await expect(page.getByTestId('username-required-dialog')).toBeVisible()
+    await expect(submitButton).toBeEnabled()
+    await expect(submitButton).not.toContainText(/saving/i)
+
+    await page.getByTestId('username-required-dialog-cancel').click()
+    await expect(page.getByTestId('username-required-dialog')).toBeHidden()
+    await expect(submitButton).toBeEnabled()
+    await expect(submitButton).not.toContainText(/saving/i)
   })
 })

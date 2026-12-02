@@ -157,3 +157,82 @@ test.describe('Selected post image previews', () => {
     expect(uploads.publicImageRequests).toStrictEqual([])
   })
 })
+
+async function mockFailingUpload(page: Page) {
+  const origin = new URL(page.url()).origin
+  const postCreateRequests: string[] = []
+  let markUploadStarted = () => {}
+  const uploadStarted = new Promise<void>(resolve => {
+    markUploadStarted = resolve
+  })
+  let releaseUploadFailure = () => {}
+  const uploadGate = new Promise<void>(resolve => {
+    releaseUploadFailure = resolve
+  })
+  await page.route('**/mock-s3-upload-fail/*', async route => {
+    markUploadStarted()
+    await uploadGate
+    await route.fulfill({ status: 403, body: 'Forbidden' })
+  })
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/posts') {
+      postCreateRequests.push(request.url())
+    }
+  })
+  await page.route('**/api/v1/images/upload-url', async route => {
+    const id = crypto.randomUUID()
+    await route.fulfill({
+      json: {
+        upload: {
+          image_id: id,
+          upload_url: `${origin}/mock-s3-upload-fail/${id}`,
+          content_type: route.request().postDataJSON().content_type,
+          expires_at: new Date(Date.now() + 60_000).toISOString(),
+        },
+      },
+    })
+  })
+  return { postCreateRequests, uploadStarted, releaseUploadFailure: () => releaseUploadFailure() }
+}
+
+test.describe('Failed post image upload', () => {
+  test.use({
+    storageState: AUTH_STATE,
+    allowErrorToasts: 'Asserts the error toast shown when a route-mocked image upload fails',
+  })
+
+  test('disables submit while failing upload runs, shows an error toast, and leaves post uncreated', async ({
+    page,
+  }) => {
+    await navigateTo(page, '/discussions/create')
+    const { postCreateRequests, uploadStarted, releaseUploadFailure } =
+      await mockFailingUpload(page)
+
+    const titleInput = page.getByTestId('post-form-title-input')
+    await expect(titleInput).toBeEnabled()
+    await titleInput.pressSequentially('Upload failure test')
+    await page
+      .getByTestId('post-form-content-textarea')
+      .pressSequentially('Post body that should not be silently submitted without its image.')
+
+    const submitButton = page.getByTestId('post-form-submit')
+    const [pngFile] = await selectedPngFiles(page)
+    const uploadFailureResponse = page.waitForResponse(response =>
+      new URL(response.url()).pathname.startsWith('/mock-s3-upload-fail/'),
+    )
+    await page.getByTestId('post-image-upload').setInputFiles(pngFile!)
+    await uploadStarted
+    await expect(submitButton).toBeDisabled()
+    releaseUploadFailure()
+    expect((await uploadFailureResponse).status()).toBe(403)
+
+    const errorToast = page
+      .locator('[data-sonner-toast][data-type="error"]')
+      .filter({ hasText: /failed to upload image/i })
+    await expect(errorToast).toBeVisible()
+    await expect(page.getByTestId('upload-image-preview')).toHaveCount(0)
+    await expect(page.getByTestId('post-form-image-caption-input')).toHaveCount(0)
+    await expect(page).toHaveURL('/discussions/create')
+    expect(postCreateRequests).toStrictEqual([])
+  })
+})

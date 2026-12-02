@@ -40,11 +40,26 @@ test.beforeAll(async () => {
 })
 
 test.describe('contribution gating — account_too_new', () => {
-  test('discussions/create shows CTA, hides form', async ({ page }) => {
+  test('community page shows the new-account wait before the user clicks Start Discussion', async ({
+    page,
+  }) => {
+    await loginAsUser(page, tooNewUserId)
+    await navigateTo(page, `/communities/${communitySlug}`)
+
+    await expect(page.getByTestId('community-feed-start-discussion')).toBeVisible()
+    const waitNotice = page.getByTestId('community-contribute-wait')
+    await expect(waitNotice).toBeVisible()
+    await expect(waitNotice).toContainText(/new accounts can post in \d+ days?/i)
+  })
+
+  test('discussions/create shows CTA with wait, hides form', async ({ page }) => {
     await loginAsUser(page, tooNewUserId)
     await navigateTo(page, '/discussions/create')
 
     await expect(page.getByTestId('contribution-gated-cta')).toBeVisible()
+    await expect(page.getByTestId('contribution-gated-cta-description')).toContainText(
+      /try again in \d+ days?/i,
+    )
     await expect(page.getByTestId('contribution-gated-cta-primary')).toHaveAttribute(
       'href',
       '/plans',
@@ -52,27 +67,36 @@ test.describe('contribution gating — account_too_new', () => {
     await expect(page.getByTestId('post-form')).not.toBeAttached()
   })
 
-  test('reviews/create shows CTA, hides form', async ({ page }) => {
+  test('reviews/create shows CTA with wait, hides form', async ({ page }) => {
     await loginAsUser(page, tooNewUserId)
     await navigateTo(page, '/reviews/create')
 
     await expect(page.getByTestId('contribution-gated-cta')).toBeVisible()
+    await expect(page.getByTestId('contribution-gated-cta-description')).toContainText(
+      /try again in \d+ days?/i,
+    )
     await expect(page.getByTestId('post-form')).not.toBeAttached()
   })
 
-  test('data-points/create shows CTA, hides form', async ({ page }) => {
+  test('data-points/create shows CTA with wait, hides form', async ({ page }) => {
     await loginAsUser(page, tooNewUserId)
     await navigateTo(page, '/data-points/create')
 
     await expect(page.getByTestId('contribution-gated-cta')).toBeVisible()
+    await expect(page.getByTestId('contribution-gated-cta-description')).toContainText(
+      /try again in \d+ days?/i,
+    )
     await expect(page.getByTestId('post-form')).not.toBeAttached()
   })
 
-  test('community posts/create shows CTA, hides form', async ({ page }) => {
+  test('community posts/create shows CTA with wait, hides form', async ({ page }) => {
     await loginAsUser(page, tooNewUserId)
     await navigateTo(page, `/communities/${communitySlug}/posts/create`)
 
     await expect(page.getByTestId('contribution-gated-cta')).toBeVisible()
+    await expect(page.getByTestId('contribution-gated-cta-description')).toContainText(
+      /try again in \d+ days?/i,
+    )
     await expect(page.getByTestId('post-form')).not.toBeAttached()
   })
 })

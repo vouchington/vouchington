@@ -81,7 +81,10 @@ export function CommunityContributeActions({
         )}
       </div>
       {contributionWait && (
-        <p className='text-sm text-muted-foreground'>
+        <p
+          className='text-sm text-muted-foreground'
+          data-pw='community-contribute-wait'
+        >
           {contributionWait.kind === 'account'
             ? t('shared.contributionAccountWaitPosting', {
                 wait: formatContributionWait(uiLocale, contributionWait.seconds),
