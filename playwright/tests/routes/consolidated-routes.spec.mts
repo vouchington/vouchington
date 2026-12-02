@@ -20,7 +20,7 @@ function captureRemovedEndpointRequests(page: Page) {
   return removedEndpointRequests
 }
 
-test.describe('Consolidated routes browser requests', () => {
+test.describe('Consolidated routes browser requests', { tag: '@smoke' }, () => {
   test('topic detail pages do not request removed metrics or election detail endpoints in the browser', async ({
     page,
   }) => {

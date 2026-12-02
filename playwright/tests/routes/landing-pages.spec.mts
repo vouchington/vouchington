@@ -1,23 +1,39 @@
 import { expect, test } from '../../helpers/test.mts'
-import { loginAsTestUser, loginAsUser, TEST_USER_USERNAME } from '../../helpers/auth.mts'
-import { navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
-import { createTestUser } from '../../../backend/test-helpers/index.mts'
+import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { TEST_USER_USERNAME, withCleanUser } from '../../helpers/auth.mts'
+import {
+  MOBILE_VIEWPORTS,
+  assertNoHorizontalScroll,
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+} from 'vouchington-tooling/playwright'
 
 test.describe('Landing pages', () => {
-  test('renders the default public landing page', async ({ page }) => {
+  test('renders the default public landing page and navigates to a featured review', async ({
+    page,
+  }) => {
     await navigateTo(page, `/@${TEST_USER_USERNAME}`)
 
     await expect(page.getByTestId('landing-page-title')).toContainText('Test landing page')
     await expect(page.getByTestId('landing-page-profile-link')).toContainText('Test profile link')
+    await expect(page.getByTestId('landing-page-profile-link')).toHaveAttribute(
+      'href',
+      /example\.com\/tests-profile/,
+    )
     await expect(page.getByTestId('landing-page-topic-group-name')).toContainText(
       'Chase Sapphire Referral Picks',
     )
 
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
     expect(canonical).toContain(`/@${TEST_USER_USERNAME}`)
+
+    await page.getByRole('link', { name: /My referral review/ }).click()
+    await expect(page).toHaveURL(/\/review\/019c64e6-b540-7000-b000-000000000001/)
+    await expect(page.getByTestId('post-detail-heading')).toContainText('My referral review')
   })
 
-  test('renders the slug landing page', async ({ page }) => {
+  test('renders the slug landing page', { tag: '@smoke' }, async ({ page }) => {
     await navigateTo(page, `/@${TEST_USER_USERNAME}/bonus`)
 
     await expect(page.getByTestId('landing-page-title')).toContainText('Bonus page')
@@ -26,35 +42,77 @@ test.describe('Landing pages', () => {
     )
   })
 
-  test('public landing page has no site chrome (linktree layout)', async ({ page }) => {
+  test('public landing page has no site chrome and CTA navigates to login', async ({ page }) => {
     await navigateTo(page, `/@${TEST_USER_USERNAME}`)
 
-    // No sidebar, navbar, tabs, breadcrumbs, or asides
     await expect(page.getByTestId('app-sidebar')).toHaveCount(0)
     await expect(page.getByRole('navigation', { name: /profile/i })).toHaveCount(0)
     await expect(page.getByLabel('Breadcrumb', { exact: true })).toHaveCount(0)
-    // No profile tab bar (About/Activity/Posts)
     await expect(page.getByRole('tab', { name: /About|Activity|Posts/i })).toHaveCount(0)
-    // The linktree header and Voucha footer CTA should be present
     await expect(page.getByTestId('landing-page-title')).toBeVisible()
     await expect(page.getByTestId('landing-page-voucha-cta')).toBeVisible()
     await expect(page.getByTestId('landing-page-voucha-cta')).toHaveAttribute('href', '/login')
+
+    await page.getByTestId('landing-page-voucha-cta').click()
+    await expect(page).toHaveURL(/\/login/)
+    await expect(page.getByTestId('login-form-heading')).toBeVisible()
   })
 
-  test('shows empty state when user has no landing pages', async ({ page }) => {
-    // createTestUser uses a direct SQL update for username and does NOT call
-    // ensureDefaultLandingPage, so this user has a username but no pages.
-    const user = requireTestValue(await createTestUser(), 'Failed to create test user')
-
-    await loginAsUser(page, user.id)
+  test('clean user sees empty state and can create a landing page', async ({ page }) => {
+    await withCleanUser(page)
     await navigateTo(page, '/my/landing-pages')
 
     await expect(page.getByTestId('landing-pages-empty-state')).toBeVisible()
     await expect(page.getByTestId('landing-pages-create-button')).toBeVisible()
+
+    const suffix = randomSuffix()
+    const slug = `pw-lp-${suffix}`
+    const title = `Landing Page ${suffix}`
+    await page.getByLabel('Title', { exact: true }).pressSequentially(title)
+    await page.getByLabel('Slug', { exact: true }).pressSequentially(slug)
+    await page.getByTestId('landing-pages-create-button').click()
+
+    await expect(page).toHaveURL(new RegExp(`/my/landing-page/${slug}$`))
+    await expect(page.getByTestId('landing-page-editor')).toBeVisible()
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue(title)
   })
 
-  test('shows landing pages in settings index', async ({ page }) => {
-    await loginAsTestUser(page)
+  test(
+    'og:image meta tag points to dynamic OG image route',
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await navigateTo(page, `/@${TEST_USER_USERNAME}`)
+
+      const ogImage = page.locator('meta[property="og:image"]')
+      await expect(ogImage).toHaveAttribute('content', /\/og\/[A-Za-z0-9_-]+\?sig=/)
+    },
+  )
+
+  test(
+    'no horizontal overflow or small touch targets on mobile viewport',
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
+      await navigateTo(page, `/@${TEST_USER_USERNAME}`)
+
+      await assertNoHorizontalScroll(page)
+
+      const landingPageLinks = page.locator('a[data-item-id]')
+      await expect(landingPageLinks).not.toHaveCount(0)
+      const links = await landingPageLinks.all()
+      const boxes = await Promise.all(links.map(link => link.boundingBox()))
+      const linkBoxes = boxes.map(box =>
+        requireTestValue(box, 'Landing-page CTA must have a layout box'),
+      )
+      for (const box of linkBoxes) expect(box.height).toBeGreaterThanOrEqual(44)
+    },
+  )
+})
+
+test.describe('Landing pages settings', () => {
+  test.use({ storageState: AUTH_STATE })
+
+  test('navigates from settings index to bonus editor and back', async ({ page }) => {
     await navigateTo(page, '/my/landing-pages')
 
     await expect(page.getByTestId('settings-page-header-title')).toContainText('Landing Pages')
@@ -64,44 +122,22 @@ test.describe('Landing pages', () => {
     await expect(page.getByTestId('landing-pages-settings-page-title').first()).toContainText(
       'Test landing page',
     )
-    await expect(page.getByTestId('landing-pages-settings-page-button-bonus')).toBeVisible()
     await expect(page.getByTestId('landing-pages-view-live-link').first()).toBeVisible()
-  })
 
-  test('editor page shows back link and preview link', async ({ page }) => {
-    await loginAsTestUser(page)
-    await navigateTo(page, '/my/landing-page/bonus')
+    const editBonusButton = page.getByTestId('landing-pages-settings-page-button-bonus')
+    await expect(editBonusButton).toBeVisible()
+    await editBonusButton.click()
 
+    await expect(page).toHaveURL(/\/my\/landing-page\/bonus$/)
     await expect(page.getByTestId('landing-page-editor')).toBeVisible()
-    await expect(page.getByTestId('landing-page-editor-back')).toBeVisible()
     await expect(page.getByTestId('landing-page-editor-preview')).toBeVisible()
-    const previewHref = await page.getByTestId('landing-page-editor-preview').getAttribute('href')
-    expect(previewHref).toContain(`/@${TEST_USER_USERNAME}/bonus`)
-  })
-
-  test('og:image meta tag points to dynamic OG image route', async ({ page }) => {
-    await navigateTo(page, `/@${TEST_USER_USERNAME}`)
-
-    const ogImage = page.locator('meta[property="og:image"]')
-    await expect(ogImage).toHaveAttribute('content', /\/og\/[A-Za-z0-9_-]+\?sig=/)
-  })
-
-  test('no horizontal overflow on mobile viewport', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
-    await navigateTo(page, `/@${TEST_USER_USERNAME}`)
-
-    const hasHorizontalScroll = await page.evaluate(() => {
-      return document.documentElement.scrollWidth > document.documentElement.clientWidth
-    })
-    expect(hasHorizontalScroll).toBe(false)
-
-    const landingPageLinks = page.locator('a[data-item-id]')
-    await expect(landingPageLinks).not.toHaveCount(0)
-    const links = await landingPageLinks.all()
-    const boxes = await Promise.all(links.map(link => link.boundingBox()))
-    const linkBoxes = boxes.map(box =>
-      requireTestValue(box, 'Landing-page CTA must have a layout box'),
+    await expect(page.getByTestId('landing-page-editor-preview')).toHaveAttribute(
+      'href',
+      new RegExp(`/@${TEST_USER_USERNAME}/bonus$`),
     )
-    for (const box of linkBoxes) expect(box.height).toBeGreaterThanOrEqual(44)
+
+    await page.getByTestId('landing-page-editor-back').click()
+    await expect(page).toHaveURL(/\/my\/landing-pages$/)
+    await expect(page.getByTestId('settings-page-header-title')).toContainText('Landing Pages')
   })
 })
