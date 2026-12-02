@@ -1,8 +1,8 @@
 import { expect, test } from '../../helpers/test.mts'
-import { apiRequest } from '../../helpers/api-request.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
+import { searchCommunities } from '../../helpers/search-communities.mts'
 import { followTopicById, insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 
 const LG_VIEWPORT = { width: 1024, height: 768 }
@@ -137,36 +137,52 @@ test.describe('Per-page aside content — fresh user', () => {
     await expect(page.getByTestId('communities-page-heading')).toBeVisible()
   })
 
-  test(
-    '/feed/news rail is titled Popular Communities before joining and hides once the viewer joins a community',
-    { tag: '@smoke' },
-    async ({ page }) => {
-      await page.setViewportSize(LG_VIEWPORT)
-      const freshUser = await withCleanUser(page)
-      await navigateTo(page, '/feed/news')
+  test('/feed/news rail is titled Popular Communities before joining and hides once the viewer joins a community', async ({
+    page,
+  }) => {
+    await page.setViewportSize(LG_VIEWPORT)
+    const freshUser = await withCleanUser(page)
+    const suffix = randomSuffix()
+    const name = `Feed Rail Joined ${suffix}`
+    const slug = `pw-feed-rail-${suffix}`
+    await insertTestCommunity({
+      name,
+      slug,
+      createdById: freshUser.id,
+    })
 
-      const aside = page.locator('main aside')
-      const trigger = aside.getByTestId('aside-accordion-communities-trigger')
-      await expect(trigger).toBeVisible()
-      await expect(trigger).toContainText('Popular Communities')
-      await expect(trigger).not.toContainText('Your Communities')
+    await navigateTo(page, '/feed/news')
 
-      const suffix = randomSuffix()
-      const slug = `pw-feed-rail-${suffix}`
-      await insertTestCommunity({
-        name: `Feed Rail Joined ${suffix}`,
-        slug,
-        createdById: freshUser.id,
-      })
+    const aside = page.locator('main aside')
+    const trigger = aside.getByTestId('aside-accordion-communities-trigger')
+    await expect(trigger).toBeVisible()
+    await expect(trigger).toContainText('Popular Communities')
+    await expect(trigger).not.toContainText('Your Communities')
 
-      // Join through the API so the backend invalidates the user's membership cache.
-      const joinResponse = await apiRequest(page, 'POST', `/api/v1/communities/${slug}/members`)
-      expect(joinResponse.status()).toBe(201)
+    await aside.getByTestId('popular-communities-browse-link').click()
+    await expect(page).toHaveURL('/communities')
+    await searchCommunities(page, name)
 
-      await page.reload()
-      await expect(aside.getByTestId('aside-accordion-communities')).toHaveCount(0)
-    },
-  )
+    await page.getByTestId(`community-card-link-${slug}`).click()
+    await expect(page).toHaveURL(`/communities/${slug}`)
+
+    const joinButton = page.getByTestId('community-join-button')
+    await expect(joinButton).toBeEnabled()
+    const joinRequest = page.waitForResponse(
+      res =>
+        res.url().includes(`/api/v1/communities/${slug}/members`) &&
+        res.request().method() === 'POST',
+    )
+    await joinButton.click()
+    const joinResponse = await joinRequest
+    expect(joinResponse.status()).toBe(201)
+    await expect(page.getByTestId('join-button-leave')).toBeVisible()
+
+    await page.getByTestId('navbar').getByTestId('intent-switcher-trigger').click()
+    await page.getByTestId('intent-switcher-item-news').click()
+    await expect(page).toHaveURL('/feed/news')
+    await expect(aside.getByTestId('aside-accordion-communities')).toHaveCount(0)
+  })
 
   test('/topics recommends American Express Gold to a user following Chase Sapphire Preferred', async ({
     page,

@@ -11,6 +11,7 @@ import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.m
 const SEEDED_DISCUSSION_ID = '019c64e6-f720-7001-a001-000000000001'
 
 let topicId: string
+let sourceTopicName: string
 let feedHostname: string
 let feedUrl: string
 
@@ -22,8 +23,9 @@ test.beforeAll(async () => {
     slug: `pw-foundation-topic-${suffix}`,
     createdById: TEST_USER_ID,
   })
+  sourceTopicName = `PW Foundation Source ${suffix}`
   const sourceTopic = await insertTestSourceTopic(
-    `PW Foundation Source ${suffix}`,
+    sourceTopicName,
     `pw-foundation-source-${suffix}`,
     'rss_feed',
   )
@@ -43,10 +45,23 @@ test.describe('Signed-out foundation test ids', () => {
     await expect(page.getByTestId('login-form-heading')).toBeVisible()
   })
 
-  test('videos page exposes the PeerTube search action', { tag: '@smoke' }, async ({ page }) => {
+  test('videos page exposes the PeerTube search action', async ({ page }) => {
     await setFeatureFlags(page, { fediverse: true })
     await navigateTo(page, '/videos')
-    await expect(page.getByTestId('videos-search-peertube')).toBeVisible()
+    const peertubeLink = page.getByTestId('videos-search-peertube')
+    await expect(peertubeLink).toBeVisible()
+    await peertubeLink.click()
+
+    await expect(page).toHaveURL(/\/fediverse\?provider=peertube/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fediverse')
+
+    const searchInput = page.getByLabel('Search Fediverse')
+    await searchInput.pressSequentially('voucha')
+    await page.getByTestId('fediverse-submit').click()
+
+    await expect(page).toHaveURL(/\/fediverse\?q=voucha&provider=peertube/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fediverse')
+    await expect(searchInput).toHaveValue('voucha')
   })
 
   test('referral visitors see the sign up aside on topic pages', async ({ page }) => {
@@ -61,19 +76,36 @@ test.describe('Signed-out foundation test ids', () => {
     await expect(referralLink).toBeHidden()
   })
 
-  test('domain overview exposes the source and url links', { tag: '@smoke' }, async ({ page }) => {
+  test('domain overview exposes the source and url links', async ({ page }) => {
     await navigateTo(page, `/domain/${feedHostname}`)
-    await expect(page.getByTestId('domain-rss-feed-url').first()).toBeAttached()
-    await expect(page.getByTestId('domain-url-link').first()).toBeAttached()
+    const rssFeedUrlLink = page.getByTestId('domain-rss-feed-url').first()
+    const domainUrlLink = page.getByTestId('domain-url-link').first()
+    await expect(rssFeedUrlLink).toHaveAttribute('href', feedUrl)
+    await expect(rssFeedUrlLink).toHaveAttribute('target', '_blank')
+    await expect(domainUrlLink).toHaveAttribute('target', '_blank')
+
+    await page.locator('main').getByRole('link', { name: 'Open feed' }).first().click()
+    await expect(page).toHaveURL(/\/source\/.+\/latest$/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(sourceTopicName)
   })
 })
 
 test.describe('Signed-in foundation test ids', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('url detail exposes the source link', { tag: '@smoke' }, async ({ page }) => {
+  test('url detail exposes the source link', async ({ page }) => {
     await navigateTo(page, `/url/${encodeURIComponent(feedUrl)}`)
-    await expect(page.getByTestId('url-page-source-link')).toBeAttached()
+    const sourceLink = page.getByTestId('url-page-source-link')
+    await expect(sourceLink).toHaveAttribute('href', feedUrl)
+    await expect(sourceLink).toHaveAttribute('target', '_blank')
+
+    await page.locator('main aside').getByRole('link', { name: feedHostname }).click()
+    await expect(page).toHaveURL(new RegExp(`/domain/${feedHostname}$`))
+    await expect(page.getByTestId('domain-detail-heading')).toHaveText(feedHostname)
+
+    await page.locator('main').getByRole('link', { name: 'Open feed' }).first().click()
+    await expect(page).toHaveURL(/\/source\/.+\/latest$/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(sourceTopicName)
   })
 
   test('post detail asides invite readers to contribute', async ({ page }) => {
