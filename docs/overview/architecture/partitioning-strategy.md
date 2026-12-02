@@ -29,18 +29,19 @@ unbounded-table policies, with their rationale and reconsideration triggers, liv
   unfinished work. A refusal leaves other eligible partitions available for retirement. The
   admin status preview caps row probes and marks unchecked children `check-pending`; cleanup
   always performs its own locked check before detach.
-- A hold keeps a past-retention child whole only for the tables whose INSERT triggers leave a
-  historical row unchanged (`REBUILDABLE_HELD_TABLES` in `held-row-sources.mts`: the review dispute history,
-  and the MCP call audit once it is monthly). For those, the same locked transaction rebuilds the
+- A hold keeps a past-retention child whole except for the tables whose INSERT triggers leave a
+  historical row unchanged (`REBUILDABLE_HELD_TABLES` in `held-row-sources.mts`: the review
+  dispute history and the MCP call audit). For those, the same locked transaction rebuilds the
   child instead: the rows an active hold protects (and, for disputes, rows of a dispute still
   inside its complaint window) go to a transaction-local temporary table, the child retires
   through the ordinary path, and a new child with the same name and bounds receives them. Rows no
   hold protects therefore leave on the retirement schedule. The hold predicates are the same
   definitions the refusal uses (`held-row-sources.mts`). A child with more protected rows than
-  the `max_held_rows` cap (default 5,000, maximum 50,000) stays whole, so the ACCESS EXCLUSIVE
-  window stays short. Once no hold remains the ordinary drop retires the child. Post clearance
-  and community post review history stay whole under a hold: their INSERT triggers reproject the
-  post author and transparency community from the current post, which would rewrite a held row.
+  the `max_held_rows` cap in `partition-cleanup-config.mts` stays whole, so the ACCESS EXCLUSIVE
+  window stays short, and the `held_rebuild_enabled` switch in the same config turns the rebuild
+  off at runtime. Once no hold remains the ordinary drop retires the child. Post clearance and
+  community post review history stay whole under a hold: their INSERT triggers reproject the post
+  author and transparency community from the current post, which would rewrite a held row.
 - An unpartitioned table classified as unbounded must record both its rationale and the condition
   that would trigger reconsideration.
 

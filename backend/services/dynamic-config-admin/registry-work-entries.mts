@@ -50,6 +50,10 @@ export const workDynamicConfigRegistryEntries = [
         maxValue: PARTITION_CLEANUP_MAX_HELD_ROWS,
         integer: true,
       },
+      held_rebuild_enabled: {
+        description:
+          'Rebuild past-retention partitions kept by a legal hold so unheld rows leave on schedule; off keeps every held partition whole.',
+      },
     },
   }),
   defineDynamicConfigNamespace({
