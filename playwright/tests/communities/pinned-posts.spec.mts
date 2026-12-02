@@ -152,11 +152,21 @@ test.describe('Community Pinned Posts', () => {
     await expect(page.getByTestId('post-card-root').nth(0)).toContainText(secondPinnedTitle)
     await expect(page.getByTestId('post-card-root').nth(1)).toContainText(firstPinnedTitle)
 
-    // Return to pinned-posts settings, unpin the first pinned post, and verify only the other remains pinned
+    // Return to pinned-posts settings, move #1 back down via move-down, unpin #1, and verify only the other remains pinned
     await page.getByTestId('community-nav-moderation').click()
     await page.getByTestId('community-nav-pinned-posts').click()
     await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}/settings/pinned-posts`)
     await expect(page.getByTestId('pinned-posts-page-heading')).toBeVisible()
+
+    const moveDownButton = page.getByTestId('pinned-posts-manager-move-down').first()
+    await expect(moveDownButton).toBeEnabled()
+    const moveDownPromise = page.waitForResponse(
+      resp => resp.url().includes('/pinned-posts') && resp.request().method() === 'PUT',
+    )
+    await moveDownButton.click()
+    const moveDownResponse = await moveDownPromise
+    expect(moveDownResponse.ok()).toBe(true)
+    await expect(moveDownButton).toBeEnabled()
 
     const unpinPromise = page.waitForResponse(
       resp => resp.url().includes('/pinned-posts') && resp.request().method() === 'PUT',
@@ -169,6 +179,6 @@ test.describe('Community Pinned Posts', () => {
     await page.getByTestId('community-nav-posts').click()
     await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
     await expect(page.getByTestId('community-feed-pinned-badge')).toHaveCount(1)
-    await expect(page.getByTestId('post-card-root').first()).toContainText(firstPinnedTitle)
+    await expect(page.getByTestId('post-card-root').first()).toContainText(secondPinnedTitle)
   })
 })

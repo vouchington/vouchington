@@ -93,4 +93,13 @@ test.describe('Community Detail Page', () => {
     await page.getByTestId('status-page-home-link').click()
     await expect(page).toHaveURL('/')
   })
+
+  test('/posts redirects to community index and navigates to members', async ({ page }) => {
+    await navigateTo(page, `/communities/${COMMUNITY_SLUG}/posts`)
+    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}`)
+
+    await page.getByTestId('community-nav-members').click()
+    await expect(page).toHaveURL(`/communities/${COMMUNITY_SLUG}/members`)
+    await expect(page.getByRole('heading', { level: 2, name: /Members/ })).toBeVisible()
+  })
 })
