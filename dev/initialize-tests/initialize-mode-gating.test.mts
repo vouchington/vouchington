@@ -18,6 +18,7 @@ const WEB_ONLY_CALLS = [
   'configure_turnstile_keys',
   'configure_web_push_keys',
   'configure_cf_worker_secret',
+  'ensure_https_certificates',
   'write_worker_env',
   'write_web_env_local',
 ]
@@ -116,6 +117,14 @@ describe('dev/initialize mode gating', () => {
       const [valkeyLine] = findCallLines(lines, 'ensure_valkey_container')
 
       expect(s3Line).toBeLessThan(valkeyLine as number)
+    })
+
+    it('ensures HTTPS certificates before writing worktree .env', async () => {
+      const lines = (await readFile(initializePath, 'utf8')).split('\n')
+      const [certLine] = findCallLines(lines, 'ensure_https_certificates')
+      const [envLine] = findCallLines(lines, 'write_worktree_env')
+
+      expect(certLine).toBeLessThan(envLine as number)
     })
   })
 })
