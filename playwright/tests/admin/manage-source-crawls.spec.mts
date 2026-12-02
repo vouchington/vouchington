@@ -3,55 +3,82 @@ import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestRssFeedCrawl } from '../../helpers/insert-test-rss-feed-crawl.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('Admin Source Crawl Pages', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
-  test.describe.configure({ mode: 'serial' })
 
   let sourceTopicId: string
+  let sourceTopicSlug: string
+  let rssFeedId: string
   let crawlId: string
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
     const suffix = randomSuffix()
+    sourceTopicSlug = `source-crawl-test-${suffix}`
     const topic = await insertTestTopic(
       `Source Crawl Test Topic ${suffix}`,
-      `source-crawl-test-${suffix}`,
+      sourceTopicSlug,
       'rss_feed',
     )
     sourceTopicId = topic.id
     const feed = await insertTestRssFeed(sourceTopicId, `source-crawl-${suffix}`)
+    rssFeedId = feed.id
     const crawl = await insertTestRssFeedCrawl(feed.id, {
       responseCode: 200,
-      feedData: { items: [{ id: 'item-1', title: 'Test Item', url: 'https://example.com/1' }] },
+      feedData: {
+        items: [{ id: 'item-1', title: 'Test Crawl Item', url: 'https://example.com/1' }],
+      },
     })
     crawlId = crawl.id
   })
 
-  test('should show crawl history section on source settings page', async ({ page }) => {
+  test('admin triggers a source crawl and sees it enqueued', async ({ page }) => {
     await navigateTo(page, `/source/${sourceTopicId}/settings/source`)
-
     await expect(page.getByTestId('crawl-history-section')).toBeVisible()
-    await expect(page.getByTestId('crawl-history-view-all-crawls')).toBeVisible()
-    await expect(page.getByTestId('crawl-history-view-ingested-items')).toBeVisible()
+    await waitForBelowFoldHydration(page)
+
+    const triggerButton = page.getByTestId('feed-actions-section-trigger-crawl')
+    await triggerButton.scrollIntoViewIfNeeded()
+
+    const refreshResponse = page.waitForResponse(
+      response =>
+        response.url().includes(`/api/v1/rss-feeds/${rssFeedId}/refreshes`) &&
+        response.request().method() === 'POST',
+    )
+    await triggerButton.click()
+    expect((await refreshResponse).status()).toBe(200)
+
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'RSS refresh enqueued' }),
+    ).toBeVisible()
+    await expect(triggerButton).toBeEnabled()
   })
 
-  test('should show source crawls list page', async ({ page }) => {
-    await navigateTo(page, `/source/${sourceTopicId}/crawls`)
+  test('admin navigates from source settings to crawl history, crawl detail, and ingested items', async ({
+    page,
+  }) => {
+    await navigateTo(page, `/source/${sourceTopicId}/settings/source`)
+    await expect(page.getByTestId('crawl-history-section')).toBeVisible()
+    await expect(page.getByTestId('crawl-history-view-ingested-items')).toBeVisible()
 
+    await page.getByTestId('crawl-history-view-all-crawls').click()
+    await expect(page).toHaveURL(`/source/${sourceTopicId}/crawls`)
     await expect(page.getByTestId('source-crawls-heading')).toBeVisible()
     await expect(page.getByTestId('source-crawls-view-items')).toBeVisible()
     await expect(page.getByTestId('source-crawls-table')).toBeVisible()
-    await expect(page.getByTestId('source-crawl-row').first()).toBeVisible()
-  })
+    const firstCrawlRow = page.getByTestId('source-crawl-row').first()
+    await expect(firstCrawlRow).toBeVisible()
 
-  test('should show source crawl detail page', async ({ page }) => {
-    await navigateTo(page, `/source/${sourceTopicId}/crawls/${crawlId}`)
-
+    await firstCrawlRow.click()
+    await expect(page).toHaveURL(`/source/${sourceTopicSlug}/crawls/${crawlId}`)
     await expect(page.getByTestId('source-crawl-detail-heading')).toBeVisible()
     await expect(page.getByTestId('source-crawl-outcome-banner')).toBeVisible()
-    await expect(page.getByTestId('source-crawl-detail-view-items')).toBeVisible()
-    await expect(page.getByTestId('source-crawl-feed-items')).toBeVisible()
+    await expect(page.getByTestId('source-crawl-feed-items')).toContainText('Test Crawl Item')
+
+    await page.getByTestId('source-crawl-detail-view-items').click()
+    await expect(page).toHaveURL(`/source/${sourceTopicSlug}/latest`)
+    await expect(page.getByTestId('topic-detail-header')).toBeVisible()
   })
 })

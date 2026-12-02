@@ -1,34 +1,62 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
-import { createTestLandingPage } from '../../../backend/test-helpers/index.mts'
+import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  createTestLandingPage,
+  createTestLandingPageLinkItem,
+  createTestUser,
+} from '../../../backend/test-helpers/index.mts'
 
-const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
+const LANDING_PAGE_TITLE = 'Playwright Admin Analytics Test'
 
 test.describe('Admin landing page analytics', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
+  let username = ''
   let landingPageSlug = ''
+  let linkLabel = ''
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
-    const { slug } = await createTestLandingPage(TEST_USER_ID, 'Playwright Admin Analytics Test')
+    const suffix = randomSuffix()
+    username = `landing-analytics-${suffix}`
+    const user = requireTestValue(
+      await createTestUser({ username }),
+      'Failed to create landing page analytics user',
+    )
+    const { landingPageId, slug } = await createTestLandingPage(user.id, LANDING_PAGE_TITLE)
     landingPageSlug = slug
+    linkLabel = `Analytics Link ${suffix}`
+    await createTestLandingPageLinkItem(
+      landingPageId,
+      linkLabel,
+      `https://example.com/analytics-${suffix}`,
+    )
   })
 
-  test('admin can view a target landing page analytics dashboard', async ({ page }) => {
-    await navigateTo(page, `/landing/tests/${landingPageSlug}/analytics`)
+  test('admin opens a user landing page analytics dashboard from user admin and returns to the landing page', async ({
+    page,
+  }) => {
+    await navigateTo(page, `/user/${username}/admin`)
 
-    await expect(page).toHaveURL(new RegExp(`/landing/tests/${landingPageSlug}/analytics$`))
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  })
+    await expect(page.getByTestId('user-administration-title')).toBeVisible()
+    await expect(page.getByTestId('admin-user-landing-page')).toBeVisible()
 
-  test('analytics page links back to the landing page', async ({ page }) => {
-    await navigateTo(page, `/landing/tests/${landingPageSlug}/analytics`)
+    const analyticsLink = page.getByTestId('admin-user-landing-page-analytics-link')
+    await expect(analyticsLink).toBeVisible()
+    await analyticsLink.click()
+
+    await expect(page).toHaveURL(`/landing/${username}/${landingPageSlug}/analytics`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Analytics' })).toBeVisible()
+    await expect(page.getByText('Unique Visitors (30 days)')).toBeVisible()
+    await expect(page.getByText('Conversion Funnel')).toBeVisible()
 
     const backLink = page.getByTestId('admin-landing-analytics-back-link')
-    await expect(backLink).toHaveAttribute('href', `/@tests/${landingPageSlug}`)
+    await expect(backLink).toBeVisible()
     await backLink.click()
-    await expect(page).toHaveURL(`/@tests/${landingPageSlug}`)
+
+    await expect(page).toHaveURL(`/@${username}/${landingPageSlug}`)
+    await expect(page.getByTestId('landing-page-title')).toHaveText(LANDING_PAGE_TITLE)
+    await expect(page.getByTestId('landing-page-link')).toHaveText(linkLabel)
   })
 })
