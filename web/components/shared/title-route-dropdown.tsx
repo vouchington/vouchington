@@ -16,6 +16,7 @@ export interface TitleRouteDropdownItem {
   label: string
   href: string
   active?: boolean
+  dataPw?: string
 }
 
 interface TitleRouteDropdownProps {
@@ -65,6 +66,8 @@ export function TitleRouteDropdown({
               href={item.href}
               prefetch={false}
               aria-current={item.active ? 'page' : undefined}
+              // oxlint-disable-next-line no-mistakes/playwright-literals -- route item IDs come from caller-provided item config; literals live on callers
+              data-pw={item.dataPw}
               className={cn('whitespace-normal', item.active && 'font-semibold')}
             >
               {item.label}

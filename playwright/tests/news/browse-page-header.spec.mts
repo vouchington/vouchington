@@ -18,11 +18,8 @@ test.describe('BrowsePageHeader', () => {
 
     await trigger.click()
     await expect(page.getByRole('menu')).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: 'News' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-    const videosItem = page.getByRole('menuitem', { name: 'Videos' })
+    await expect(page.getByTestId('browse-route-item-news')).toHaveAttribute('aria-current', 'page')
+    const videosItem = page.getByTestId('browse-route-item-videos')
     await expect(videosItem).toBeVisible()
     await videosItem.click()
     await expect(page).toHaveURL('/videos')
@@ -32,7 +29,7 @@ test.describe('BrowsePageHeader', () => {
     await expect(trigger).toBeEnabled()
     await trigger.click()
     await expect(page.getByRole('menu')).toBeVisible()
-    const podcastEpisodesItem = page.getByRole('menuitem', { name: 'Podcast Episodes' })
+    const podcastEpisodesItem = page.getByTestId('browse-route-item-podcast-episodes')
     await expect(podcastEpisodesItem).toBeVisible()
     await podcastEpisodesItem.click()
     await expect(page).toHaveURL('/podcast-episodes')
@@ -55,11 +52,11 @@ test.describe('BrowsePageHeader', () => {
 
     await trigger.click()
     await expect(page.getByRole('menu')).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: 'News Sources' })).toHaveAttribute(
+    await expect(page.getByTestId('browse-route-item-news-sources')).toHaveAttribute(
       'aria-current',
       'page',
     )
-    const channelsItem = page.getByRole('menuitem', { name: 'Channels' })
+    const channelsItem = page.getByTestId('browse-route-item-channels')
     await expect(channelsItem).toBeVisible()
     await channelsItem.click()
     await expect(page).toHaveURL('/channels')
@@ -69,7 +66,7 @@ test.describe('BrowsePageHeader', () => {
     await expect(trigger).toBeEnabled()
     await trigger.click()
     await expect(page.getByRole('menu')).toBeVisible()
-    const podcastsItem = page.getByRole('menuitem', { name: 'Podcasts' })
+    const podcastsItem = page.getByTestId('browse-route-item-podcasts')
     await expect(podcastsItem).toBeVisible()
     await podcastsItem.click()
     await expect(page).toHaveURL('/podcasts')

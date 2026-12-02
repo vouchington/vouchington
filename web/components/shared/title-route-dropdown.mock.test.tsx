@@ -15,16 +15,19 @@ vi.mock(
         children,
         href,
         'aria-current': ariaCurrent,
+        'data-pw': dataPw,
         className,
       }: {
         children: ReactNode
         href: string
         'aria-current'?: 'page'
+        'data-pw'?: string
         className?: string
       }) => (
         <a
           href={href}
           aria-current={ariaCurrent}
+          data-pw={dataPw}
           className={className}
         >
           {children}
@@ -56,9 +59,14 @@ vi.mock(
 )
 
 const ITEMS = [
-  { label: 'News Sources', href: '/news-sources', active: true },
-  { label: 'Channels', href: '/channels' },
-  { label: 'Podcasts', href: '/podcasts' },
+  {
+    label: 'News Sources',
+    href: '/news-sources',
+    active: true,
+    dataPw: 'browse-route-item-news-sources',
+  },
+  { label: 'Channels', href: '/channels', dataPw: 'browse-route-item-channels' },
+  { label: 'Podcasts', href: '/podcasts', dataPw: 'browse-route-item-podcasts' },
 ]
 
 describe('TitleRouteDropdown', () => {
@@ -101,10 +109,9 @@ describe('TitleRouteDropdown', () => {
       />,
     )
 
-    expect(screen.getByRole('link', { name: 'News Sources' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    const newsSourcesLink = screen.getByRole('link', { name: 'News Sources' })
+    expect(newsSourcesLink).toHaveAttribute('aria-current', 'page')
+    expect(newsSourcesLink).toHaveAttribute('data-pw', 'browse-route-item-news-sources')
     expect(screen.getByRole('link', { name: 'Channels' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Podcasts' })).toHaveAttribute('href', '/podcasts')
   })

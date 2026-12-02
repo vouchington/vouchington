@@ -8,6 +8,7 @@ type BrowseRouteConfig = {
   title: MessageKey
   description: MessageKey
   path: string
+  dataPw: string
   family: 'all-items' | 'all-sources'
 }
 
@@ -15,36 +16,42 @@ const browseRouteConfigs = {
   news: {
     family: 'all-items' as const,
     path: '/news',
+    dataPw: 'browse-route-item-news',
     title: 'extracted.shared.browsePageHeader.news_69752f23',
     description: 'extracted.shared.browsePageHeader.latestNewsFromAcrossTheWeb_64c5c26e',
   },
   'podcast-episodes': {
     family: 'all-items' as const,
     path: '/podcast-episodes',
+    dataPw: 'browse-route-item-podcast-episodes',
     title: 'extracted.shared.browsePageHeader.podcastEpisodes_093bc80f',
     description: 'extracted.shared.browsePageHeader.latestPodcastEpisodesFromTheSources_c768349d',
   },
   videos: {
     family: 'all-items' as const,
     path: '/videos',
+    dataPw: 'browse-route-item-videos',
     title: 'extracted.shared.browsePageHeader.videos_c9a96394',
     description: 'extracted.shared.browsePageHeader.latestVideosFromTheChannelsYou_0b44ed38',
   },
   'news-sources': {
     family: 'all-sources' as const,
     path: '/news-sources',
+    dataPw: 'browse-route-item-news-sources',
     title: 'extracted.shared.browsePageHeader.newsSources_238ad263',
     description: 'extracted.shared.browsePageHeader.discoverNewsSourcesAndRssFeeds_fd6e3f70',
   },
   podcasts: {
     family: 'all-sources' as const,
     path: '/podcasts',
+    dataPw: 'browse-route-item-podcasts',
     title: 'extracted.shared.browsePageHeader.podcasts_6ac749b3',
     description: 'extracted.shared.browsePageHeader.discoverAndListenToPodcastEpisodes_57612c76',
   },
   channels: {
     family: 'all-sources' as const,
     path: '/channels',
+    dataPw: 'browse-route-item-channels',
     title: 'extracted.shared.browsePageHeader.channels_4c8906cf',
     description: 'extracted.shared.browsePageHeader.discoverVideoChannelsOnVoucha_f665db5e',
   },
@@ -70,6 +77,7 @@ export function BrowsePageHeader({ routeKey, titleClassName }: BrowsePageHeaderP
     label: t(browseRouteConfigs[key].title),
     href: browseRouteConfigs[key].path,
     active: key === routeKey,
+    dataPw: browseRouteConfigs[key].dataPw,
   }))
 
   return (
