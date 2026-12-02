@@ -84,6 +84,6 @@ test.describe('Landing Page Analytics', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Analytics')
     await expect(itemRow).toBeVisible()
-    await expect(itemRow).toContainText('1')
+    await expect(itemRow.getByRole('cell').last()).toHaveText('1')
   })
 })
