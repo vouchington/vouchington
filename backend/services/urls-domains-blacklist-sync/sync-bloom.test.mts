@@ -1,13 +1,36 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  blocklistBloomRebuildFollowUpJobId,
+  bloomFilterRebuildJobId,
+} from '@queues/bloom-filters/config'
 import * as bloomEnqueues from '@queues/bloom-filters/enqueues'
+import { bloomFilters } from '@queues/bloom-filters/queues'
 import * as urlBloomFilter from '@services/urls-domains-blacklist/bloom-filter'
 import * as emailBloomFilter from '@services/urls-domains-blacklist/email-bloom-filter'
 import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { rebuildBloomForSource } from './sync-bloom.mts'
 
+const blocklistRebuildJobIds = [
+  bloomFilterRebuildJobId('url-blocklist'),
+  blocklistBloomRebuildFollowUpJobId('url-blocklist'),
+  bloomFilterRebuildJobId('email-blocklist'),
+  blocklistBloomRebuildFollowUpJobId('email-blocklist'),
+]
+
+async function removeQueuedBlocklistRebuilds(): Promise<void> {
+  await Promise.all(
+    blocklistRebuildJobIds.map(async jobId => {
+      await (await bloomFilters.getJob(jobId))?.remove()
+    }),
+  )
+}
+
 describe('rebuildBloomForSource', () => {
-  afterEach(() => {
+  beforeEach(removeQueuedBlocklistRebuilds)
+
+  afterEach(async () => {
     vi.restoreAllMocks()
+    await removeQueuedBlocklistRebuilds()
   })
 
   it.each(['url', 'email'] as const)(
