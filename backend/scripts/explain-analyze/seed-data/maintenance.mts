@@ -75,6 +75,7 @@ export const SEEDED_ROW_COUNT_TARGETS: readonly TableInfo[] = [
   { table: 'github_accounts', column: 'github_user_id', pattern: 'explain-ingestion-github-%' },
   { table: 'gemini_embedding_batches', column: 'id' },
   { table: 'facebook_friends', column: 'facebook_friend_id', pattern: 'seed-fb-user-%' },
+  { table: 'copyright_notices', column: 'id' },
 ]
 
 export const ANALYZE_TARGETS = [
@@ -119,6 +120,7 @@ export const ANALYZE_TARGETS = [
     'community_list_posts',
     'community_list_url_hostnames',
     'community_list_urls',
+    'retained_copyright_notice_identities',
   ]),
 ]
 

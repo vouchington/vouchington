@@ -1523,6 +1523,10 @@ CREATE INDEX idx_copyright_notices__legal_activity ON copyright_notices(jurisdic
 CREATE INDEX IF NOT EXISTS idx_copyright_notices__received_id
   ON copyright_notices (received_at, id);
 
+CREATE INDEX idx_copyright_notices__accepted_id
+  ON copyright_notices (accepted_at DESC, id DESC)
+  WHERE accepted_at IS NOT NULL;
+
 COMMENT ON COLUMN copyright_notice_action_work_items.lease_token IS 'Opaque worker ownership token rotated on each claim or reclaim; completion and failure compare it for equality. It identifies no durable row.';
 
 CREATE TRIGGER trigger_ensure_copyright_notice_lifecycle_changes_actor BEFORE INSERT ON copyright_notice_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_ensure_retained_actor_identity('changed_by_id');

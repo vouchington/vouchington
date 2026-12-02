@@ -12,10 +12,10 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
   ADMIN_REVIEW_FIXTURE_IDS,
-  ASSOCIATION_FIXTURE_COUNT,
   ASSOCIATION_FIXTURE_IDS,
   ASSOCIATION_MATCH_IDS,
   ASSOCIATION_QUERY,
+  ASSOCIATION_SEEDED_NOTICE_COUNT,
   ASSOCIATION_TERMINAL_CURSOR_ID,
   ASSOCIATION_TERMINAL_NOTICE_ID,
   GUEST_CAPABILITY_FIXTURE_IDS,
@@ -85,7 +85,7 @@ async function runAssociationSearchAtHardCap(): Promise<void> {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'copyright_notices', max: candidateLimit + 1 },
     ],
-    seededRows: { copyright_notices: ASSOCIATION_FIXTURE_COUNT },
+    seededRows: { copyright_notices: ASSOCIATION_SEEDED_NOTICE_COUNT },
   })
   // Exercise the supported hard maximum (the live default is 100).
   const restore = overrideDynamicConfigFieldsForTest(copyrightSweepConfig, {
