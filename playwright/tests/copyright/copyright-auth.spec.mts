@@ -19,7 +19,7 @@ import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts
 async function fillCopyrightNoticeFields(page: Page, suffix: string) {
   await page.getByLabel('Full legal name').pressSequentially(`Rights Holder ${suffix}`)
   await page.getByLabel('Mailing address').pressSequentially('1 Example Street, Springfield')
-  await page.getByLabel('Email address').pressSequentially(`tests+${suffix}@voucha.ai`)
+  await page.getByLabel('Email address').pressSequentially(`tests+${suffix}@example.test`)
   await page.getByLabel('Copyrighted work').pressSequentially(`Photograph ${suffix}`)
   await page.getByLabel(/good-faith belief/).check()
   await page.getByLabel(/penalty of perjury/).check()
