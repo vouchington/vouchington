@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { assertNoEmDash, readEnUsRows } from './no-em-dash.mts'
+import { assertNoEmDash, readCatalogRows } from './no-em-dash.mts'
 
-describe('checked-in en-US catalog', () => {
-  it('has no em-dash in any string', () => {
-    expect(() => assertNoEmDash(readEnUsRows())).not.toThrow()
+describe('checked-in catalogs', () => {
+  it('have no em-dash in any en-US, es, fr or pt string', () => {
+    expect(() => assertNoEmDash(readCatalogRows())).not.toThrow()
   })
 })
