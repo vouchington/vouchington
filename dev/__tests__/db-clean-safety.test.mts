@@ -133,4 +133,31 @@ describe('dev/db-clean non-local safety', () => {
     expect(log).toContain('dropdb env PGHOST=dbhost args=--if-exists -- voucha-test')
     expect(log).toContain('createdb env PGHOST=dbhost args=-- voucha-test')
   })
+
+  it('refuses before flushing or dropping while the database has open connections', async () => {
+    const cwd = await makeRepo('postgres://localhost:15432/voucha-test')
+    const binDir = await makeFakeBin()
+    await writeFile(join(binDir, 'psql'), '#!/usr/bin/env bash\nprintf "3\\n"\n')
+    await chmod(join(binDir, 'psql'), 0o755)
+    const { logPath, run } = await runDbClean(cwd, binDir, {
+      VOUCHA_ALLOW_NON_LOCAL_DB_CLEAN: '1',
+    })
+
+    await expect(run).rejects.toMatchObject({
+      stderr: expect.stringContaining('./dev/stop-services first'),
+    })
+    await expect(readFile(logPath, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('says the recreated database needs migrating', async () => {
+    const cwd = await makeRepo('postgres://localhost:15432/voucha-test')
+    const binDir = await makeFakeBin()
+    await writeFile(join(binDir, 'psql'), '#!/usr/bin/env bash\nprintf "0\\n"\n')
+    await chmod(join(binDir, 'psql'), 0o755)
+    const { run } = await runDbClean(cwd, binDir, { VOUCHA_ALLOW_NON_LOCAL_DB_CLEAN: '1' })
+
+    const { stdout } = await run
+    expect(stdout).toContain('pnpm run db:migrate')
+    expect(stdout).toContain('./dev/reset')
+  })
 })

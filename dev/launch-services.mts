@@ -7,6 +7,14 @@ import { launchServers } from './herdr-servers.mts'
 const worktreeRoot = resolve(import.meta.dirname, '..')
 const usage = 'Usage: ./dev/servers [--focus] [-v|--verbose]\n'
 
+const mainRefusal = `./dev/servers does not run in the main checkout: it would add server tabs to your primary herdr workspace.
+Run the dev servers from a herdr worktree instead:
+  herdr worktree create --workspace <primary workspace id> --branch <name> --base origin/main --label <label> --no-focus
+  cd <the new worktree>
+  ./dev/initialize web
+  ./dev/servers
+`
+
 export type LaunchCliDeps = {
   env?: NodeJS.ProcessEnv
   herdr?: HerdrRun
@@ -61,14 +69,6 @@ export function launchCli(args: readonly string[], deps: LaunchCliDeps = {}): nu
   out(`Worker: ${workerUrl(root)}\n`)
   return 0
 }
-
-const mainRefusal = `./dev/servers does not run in the main checkout: it would add server tabs to your primary herdr workspace.
-Run the dev servers from a herdr worktree instead:
-  herdr worktree create --workspace <primary workspace id> --branch <name> --base origin/main --label <label> --no-focus
-  cd <the new worktree>
-  ./dev/initialize web
-  ./dev/servers
-`
 
 /** Same test as dev/initialize (worktree_resource_is_main): a real .git directory, not a disposable clone. */
 function isMainCheckout(root: string): boolean {
