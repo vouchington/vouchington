@@ -15,26 +15,22 @@ const CARD_TOPIC = {
 }
 
 test.describe('Mobile responsiveness', () => {
-  test.describe('P0 Landing page', () => {
+  test.describe('P0 Landing page', { tag: '@smoke' }, () => {
     for (const [viewportName, viewport] of Object.entries(MOBILE_VIEWPORTS)) {
       test.describe(viewportName, () => {
         test('no horizontal scroll', async ({ page }) => {
           await page.setViewportSize(viewport)
-          const response = await page.goto(`/@${TEST_USER_USERNAME}`)
-          expect(requireTestValue(response, 'Expected landing-page response').status()).toBe(200)
+          await navigateTo(page, `/@${TEST_USER_USERNAME}`)
 
-          const hasHorizontalScroll = await page.evaluate(
-            () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-          )
-          expect(hasHorizontalScroll).toBe(false)
+          await expect(page.getByTestId('landing-page-title')).toBeVisible()
+          await assertNoHorizontalScroll(page)
         })
       })
     }
 
     test('touch targets meet 44px minimum at 375px', async ({ page }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
-      const response = await page.goto(`/@${TEST_USER_USERNAME}`)
-      expect(requireTestValue(response, 'Expected landing-page response').status()).toBe(200)
+      await navigateTo(page, `/@${TEST_USER_USERNAME}`)
 
       // Check landing page CTA links only (profile links, referral cards, topic group entries).
       // Scoped to [data-item-id] to exclude inline markdown text links and icon utility buttons
@@ -64,15 +60,10 @@ test.describe('Mobile responsiveness', () => {
 
     test('slug variant renders correctly at 375px', async ({ page }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
-      const response = await page.goto(`/@${TEST_USER_USERNAME}/bonus`)
-      expect(requireTestValue(response, 'Expected landing-page response').status()).toBe(200)
+      await navigateTo(page, `/@${TEST_USER_USERNAME}/bonus`)
 
       await expect(page.getByTestId('landing-page-title')).toContainText('Bonus page')
-
-      const hasHorizontalScroll = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      )
-      expect(hasHorizontalScroll).toBe(false)
+      await assertNoHorizontalScroll(page)
     })
   })
 
@@ -82,25 +73,17 @@ test.describe('Mobile responsiveness', () => {
       { name: 'smallest', ...MOBILE_VIEWPORTS.smallest },
     ]) {
       test.describe(viewport.name, () => {
-        test('card topic', async ({ page }) => {
+        test('card topic fits viewport and switches tabs', async ({ page }) => {
           await page.setViewportSize({ width: viewport.width, height: viewport.height })
           await navigateTo(page, `/${CARD_TOPIC.slug}/${CARD_TOPIC.id}/discussions`)
 
-          // h1 visible
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+          await assertNoHorizontalScroll(page)
 
-          // No horizontal scroll
-          const hasHorizontalScroll = await page.evaluate(
-            () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-          )
-          expect(hasHorizontalScroll).toBe(false)
-
-          // Aside hidden on mobile (hidden below lg breakpoint)
           const aside = page.locator('aside')
           await expect(aside).toHaveCount(1)
           await expect(aside).toBeHidden()
 
-          // Menubar navigation is visible and within viewport (seeded card topic always has items)
           const menubar = page.getByTestId('entity-menubar-nav')
           await expect(menubar, 'Expected topic menubar navigation to be rendered').toBeVisible()
           const menubarBox = requireTestValue(
@@ -109,18 +92,23 @@ test.describe('Mobile responsiveness', () => {
           )
           expect(menubarBox.x).toBeGreaterThanOrEqual(0)
           expect(menubarBox.x + menubarBox.width).toBeLessThanOrEqual(viewport.width + 1)
+
+          await page.getByTestId('topic-detail-tab-reviews').click()
+          await expect(page).toHaveURL(/\/card\/[^/]+\/reviews/)
+          await assertNoHorizontalScroll(page)
         })
       })
     }
   })
 
-  test.describe('P2 Post form page', () => {
+  test.describe('P2 Post form page', { tag: '@smoke' }, () => {
     test.use({ storageState: AUTH_STATE })
 
     test('no horizontal scroll at iphone-se on /data-points/create', async ({ page }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
       await navigateTo(page, '/data-points/create')
 
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await assertNoHorizontalScroll(page)
     })
 
@@ -128,25 +116,28 @@ test.describe('Mobile responsiveness', () => {
       await page.setViewportSize(MOBILE_VIEWPORTS.smallest)
       await navigateTo(page, '/data-points/create')
 
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await assertNoHorizontalScroll(page)
     })
   })
 
-  test.describe('P3 News feed page', () => {
+  test.describe('P3 News feed page', { tag: '@smoke' }, () => {
     test('no horizontal scroll at iphone-se on /discussions', async ({ page }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
       await navigateTo(page, '/discussions')
 
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await assertNoHorizontalScroll(page)
     })
   })
 
   test.describe('P4 Search palette', () => {
-    test('dialog within viewport bounds at iphone-se', async ({ page }) => {
+    test('dialog within viewport bounds and navigates to shortcut at iphone-se', async ({
+      page,
+    }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
       await navigateTo(page, '/')
 
-      // Open search palette via keyboard shortcut (cross-platform: Cmd on Mac, Ctrl on Linux/Windows)
       await page.keyboard.press('ControlOrMeta+k')
 
       const dialog = page.getByRole('dialog')
@@ -160,25 +151,38 @@ test.describe('Mobile responsiveness', () => {
       expect(dialogBox.x + dialogBox.width, 'Dialog must not overflow right').toBeLessThanOrEqual(
         MOBILE_VIEWPORTS['iphone-se'].width + 1,
       )
+
+      const input = page.getByTestId('search-input')
+      await expect(input).toBeVisible()
+      await input.pressSequentially('Sources')
+
+      const sourcesShortcut = page.getByTestId('search-page-shortcut-sources')
+      await expect(sourcesShortcut).toBeVisible()
+      await sourcesShortcut.click()
+
+      await expect(page).toHaveURL(/\/sources$/)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     })
   })
 
-  test.describe('P5 Settings page', () => {
+  test.describe('P5 Settings page', { tag: '@smoke' }, () => {
     test.use({ storageState: AUTH_STATE })
 
     test('no horizontal scroll at iphone-se on /my/preferences', async ({ page }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
       await navigateTo(page, '/my/preferences')
 
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await assertNoHorizontalScroll(page)
     })
   })
 
-  test.describe('P6 Post list page', () => {
+  test.describe('P6 Post list page', { tag: '@smoke' }, () => {
     test('no horizontal scroll at smallest on /discussions', async ({ page }) => {
       await page.setViewportSize(MOBILE_VIEWPORTS.smallest)
       await navigateTo(page, '/discussions')
 
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await assertNoHorizontalScroll(page)
     })
   })
