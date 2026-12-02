@@ -22,3 +22,17 @@ error in `pg_query_timing`.
 Upstream `pg`'s own tests run a follow-up `SELECT 1` before asserting `E`. Do not swap the
 SAVEPOINT probes for the getter until upstream documents and tests a safe immediate `E`, and do not
 patch `pg`.
+
+## Lock scope
+
+See [`ratchet-backend:postgres-locking`](https://github.com/jongleberry/ratchet-stack/blob/main/plugins/ratchet-backend/skills/postgres-locking/SKILL.md)
+for the locking rules and the [Vouchington PostgreSQL skill](../../../.agents/skills/vouchington-postgres/SKILL.md)
+for repository-specific rules.
+
+Account deletion uses the `users` row as a privacy fence. The existing
+[`fn_lock_active_user_for_mutation`](../../../backend/data-stores/psql/migrations/0621-00-00-user-deletion-requests.sql)
+protocol keeps an in-flight user-owned write ahead of deletion or rejects it once deletion starts.
+The PostgreSQL lock check records reviewed sites in
+[`.no-mistakes/postgres-locks.json`](../../../.no-mistakes/postgres-locks.json).
+The `lock-reason:` annotation beside a lock identifies the conflicting writers and what the lock
+prevents.

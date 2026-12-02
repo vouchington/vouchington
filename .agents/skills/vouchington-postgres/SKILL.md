@@ -13,10 +13,11 @@ Schema and migration rules live in [`backend/data-stores/psql/AGENTS.md`](../../
 
 - Use `read()` (replica), `write()` (primary), and `beginTransaction()` from `@data-stores/psql`; services never own a pool. Read-after-write and locking reads use `write()` or the active transaction.
 - Newly owned transactions use `await using` from `@vouchington/postgres`; `withTransactionOptions` only joins a client already in a transaction. A **borrowed** client is probed with raw `client.query` `SAVEPOINT`, never `getTransactionStatus()`; `ratchet-backend:node-postgres-transactions` has the probe, and the [repo rules](../../../docs/development/postgresql/reference-transactions.md) add what is local.
-- Locking follows `ratchet-backend:postgres-locking`. A membership-grant cap counts committed grants; return a conflict only when an activation or effective-membership uniqueness invariant rejects a write.
+- Use the lock-free write patterns in `ratchet-backend:postgres-locking`. Advisory locks are prohibited. See [Lock scope](../../../docs/development/postgresql/reference-transactions.md#lock-scope) for the local privacy fence and lock annotations.
+- A membership-grant cap counts committed grants. Return a conflict only when an activation or effective-membership uniqueness invariant rejects a write.
 - The aggregate root for privacy, legal, and irreversible-side-effect races is `users`.
 - After relaxing a single-row assumption, audit stale `LIMIT 1` sites.
-- A writer-side reconciliation on an identity-backed lookup table uses `MERGE` or an advisory lock plus a primary re-check.
+- A writer-side reconciliation on an identity-backed lookup table uses `MERGE` or a conditional write.
 
 ## Query shape
 
