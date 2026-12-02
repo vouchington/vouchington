@@ -4,10 +4,10 @@ import os from 'node:os'
 import fs from 'node:fs'
 import * as analytics from '@data-stores/analytics'
 import { flush } from '@data-stores/analytics/backend-local'
-import { closeConnection } from '@data-stores/analytics/query'
 import {
   queryTestAnalyticsPgQueryTimingByAnnotation,
   queryTestAnalyticsPgQueryTimingByAnnotationRowCountAndPool,
+  closeConnection,
 } from '@voucha/test-helpers/data-stores/analytics/queries'
 import { recordQueryTiming } from './query-timing.mts'
 
