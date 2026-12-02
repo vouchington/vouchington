@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@services/users": "workspace:^",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.7",
     "@voucha/test-helpers": "workspace:^"
   }
 }
