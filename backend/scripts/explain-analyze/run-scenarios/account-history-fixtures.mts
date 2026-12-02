@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { seedUuid } from '../seed-data/common.mts'
+import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 
-const OWNER_HISTORY = 175
+export const OWNER_HISTORY = 175
 const BACKGROUND_OWNERS = 320
 
 export async function seedAccountMembershipHistory(query: TransactionQuery) {
-  // Membership ledger entries cannot be deleted. These identities make the late-run fixture idempotent.
   const userIds = Array.from({ length: BACKGROUND_OWNERS + 1 }, (_, n) =>
     seedUuid(850_000 + n, '01'),
   )
@@ -27,7 +26,11 @@ export async function seedAccountMembershipHistory(query: TransactionQuery) {
     VALUES (${products[0]}, 'plus', 'monthly', CURRENT_TIMESTAMP),
       (${products[1]}, 'pro', 'yearly', CURRENT_TIMESTAMP)
     ON CONFLICT (id) DO NOTHING`)
-  const historyIds = Array.from({ length: OWNER_HISTORY }, (_, n) => seedUuid(850_000 + n, '34'))
+  // The newest event is in a monthly child. The fixed seed IDs also cover historical paging.
+  const historyIds = Array.from({ length: OWNER_HISTORY - 1 }, (_, n) =>
+    seedUuid(850_000 + n, '34'),
+  )
+  historyIds.push(seedUuidAtTimestamp(postSeedTimestampMs(0), 850_000))
   await query(sql`/* seedAccountMembershipChanges */
     INSERT INTO membership_changes (id, membership_id, user_id, change_type,
       from_membership_product_id, to_membership_product_id)
@@ -48,7 +51,11 @@ export async function seedAccountMembershipHistory(query: TransactionQuery) {
     JOIN unnest(${userIds.slice(1)}::uuid[], ${membershipIds.slice(1)}::uuid[])
       WITH ORDINALITY AS owner(user_id, membership_id, slot) ON owner.slot = (change.n - 1) / 12 + 1
     ON CONFLICT (id) DO NOTHING`)
-  return { ownerId, ids: historyIds.toReversed() }
+  return {
+    ownerId,
+    ids: historyIds.toReversed(),
+    seededChanges: historyIds.length + backgroundChangeIds.length,
+  }
 }
 
 export async function seedAccountReferralFixture(query: TransactionQuery) {
