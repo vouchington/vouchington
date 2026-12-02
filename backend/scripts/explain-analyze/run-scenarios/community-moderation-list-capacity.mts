@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { encodeCursor, encodeScopedUuidCursor } from '@modules/pagination'
 import { searchApplications } from '@services/communities/applications/get'
 import { searchInvites } from '@services/communities/invites/get'
 import { searchCommunityRestrictions } from '@services/communities/restrictions/search'
-import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedCommunityModerationListCapacity } from './community-moderation-list-capacity-fixture.mts'
@@ -16,30 +15,35 @@ function idCursor(id: string): string {
 }
 
 export async function runCommunityModerationListCapacityScenarios(): Promise<void> {
-  const fixture = await seedCommunityModerationListCapacity()
-  const { communityId, communityIds, pendingApplicationIds, inviteIds, pastRestrictionIds } =
-    fixture
   try {
-    await write(`/* analyzeCommunityModerationListCapacity */
+    // Disposal rolls the fixture back, so no cascading delete runs afterwards.
+    await using transaction = await beginTransaction()
+    const fixture = await seedCommunityModerationListCapacity(transaction)
+    const { communityId, pendingApplicationIds, inviteIds, pastRestrictionIds } = fixture
+    await transaction(`/* analyzeCommunityModerationListCapacity */
       ANALYZE community_applications, community_application_answers, community_invites, community_restrictions`)
     await runApplicationCapacityScenario(
+      transaction,
       communityId,
       pendingApplicationIds,
       fixture.seededApplicationCount,
     )
-    await runInviteCapacityScenario(communityId, inviteIds, fixture.seededInviteCount)
+    await runInviteCapacityScenario(transaction, communityId, inviteIds, fixture.seededInviteCount)
     await runRestrictionCapacityScenario(
+      transaction,
       communityId,
       pastRestrictionIds,
       fixture.seededRestrictionCount,
     )
   } finally {
-    await write(sql`/* deleteCommunityModerationListCapacity */
-      DELETE FROM communities WHERE id = ANY(${communityIds}::uuid[])`)
+    // The rollback restores the statistics rows but not the in-place relation tuple counts.
+    await write(`/* analyzeCommunityModerationListCapacityRestoreStats */
+      ANALYZE community_applications, community_application_answers, community_invites, community_restrictions`)
   }
 }
 
 async function runApplicationCapacityScenario(
+  transaction: TransactionQuery,
   communityId: string,
   pendingIds: readonly string[],
   seededRows: number,
@@ -57,6 +61,7 @@ async function runApplicationCapacityScenario(
         status: 'pending',
         limit,
         after: idCursor(pendingIds[0]!),
+        query: transaction,
       })
       assert.equal(page.results.length, limit)
       assert.deepEqual(
@@ -72,11 +77,12 @@ async function runApplicationCapacityScenario(
     },
     undefined,
     'searchApplications',
-    { exactCapturedNames: ['searchApplications'] },
+    { exactCapturedNames: ['searchApplications'], transaction },
   )
 }
 
 async function runInviteCapacityScenario(
+  transaction: TransactionQuery,
   communityId: string,
   inviteIds: readonly string[],
   seededRows: number,
@@ -101,6 +107,7 @@ async function runInviteCapacityScenario(
       const page = await searchInvites(communityId, {
         limit,
         after: idCursor(inviteIds[start - 1]!),
+        query: transaction,
       })
       assert.equal(page.results.length, limit)
       assert.deepEqual(
@@ -115,11 +122,12 @@ async function runInviteCapacityScenario(
     },
     undefined,
     'searchInvites',
-    { exactCapturedNames: ['searchInvites'] },
+    { exactCapturedNames: ['searchInvites'], transaction },
   )
 }
 
 async function runRestrictionCapacityScenario(
+  transaction: TransactionQuery,
   communityId: string,
   pastIds: readonly string[],
   seededRows: number,
@@ -147,6 +155,7 @@ async function runRestrictionCapacityScenario(
         status: 'past',
         limit,
         after: cursor(pastIds[0]!),
+        query: transaction,
       })
       assert.equal(page.results.length, limit)
       assert.deepEqual(
@@ -161,6 +170,6 @@ async function runRestrictionCapacityScenario(
     },
     undefined,
     'searchCommunityRestrictions',
-    { exactCapturedNames: ['searchCommunityRestrictions'], useWallClock: true },
+    { exactCapturedNames: ['searchCommunityRestrictions'], useWallClock: true, transaction },
   )
 }

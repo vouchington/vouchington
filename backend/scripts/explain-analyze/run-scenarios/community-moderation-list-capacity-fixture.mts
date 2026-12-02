@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
@@ -9,9 +9,9 @@ const targetApplicationCount = 576
 const targetInviteCount = 1_000
 const restrictionCount = 162
 
-export async function seedCommunityModerationListCapacity() {
+/** Writes the fixture through the caller's transaction; the caller's rollback removes it. */
+export async function seedCommunityModerationListCapacity(transaction: TransactionQuery) {
   const prefix = `explain-moderation-list-${randomUUID()}`
-  await using transaction = await beginTransaction()
   const { rows: communities } = await transaction<{ id: string }>(sql`
     /* seedCommunityModerationListCapacityCommunities */
     INSERT INTO communities (id, name, slug, created_by_id, created_via)
@@ -99,7 +99,6 @@ export async function seedCommunityModerationListCapacity() {
     ORDER BY n, ordinal
     RETURNING id, community_id, expires_at, lifted_at
   `)
-  await transaction.commit()
 
   return {
     communityId,
