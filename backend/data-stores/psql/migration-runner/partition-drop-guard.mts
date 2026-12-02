@@ -4,8 +4,7 @@ import {
 } from '@vouchington/postgres/partitions'
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
-import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
-import { legalHoldAccountProbe } from './held-row-sources.mts'
+import { copyrightHistoryHoldProbe, legalHoldAccountProbe } from './held-row-sources.mts'
 import {
   reviewDisputeHistoryHoldProbe,
   reviewDisputeHistoryPendingProbe,

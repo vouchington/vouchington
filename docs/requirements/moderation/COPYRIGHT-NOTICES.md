@@ -225,7 +225,10 @@ stale release cannot clear a later hold. Release restarts the legal-record windo
 Final case and redress outcomes remain on their owners while those owners exist. The six-year policy includes EU and UK lifecycle and staff-review history and
 records advisor review with owner approval.
 Detailed lifecycle, assessment, recommendation, and review history expires through guarded monthly partition
-retirement after the owner-approved six-year window. Recommendation history also expires when
+retirement after the owner-approved six-year window. An active hold preserves the history rows
+it protects. Retirement rebuilds a mixed month around those rows without advancing the case's
+legal activity clock. If the protected rows exceed the rebuild cap, the whole month stays until
+a later sweep can rebuild or retire it. Recommendation history also expires when
 its private intake was erased earlier; retained review provenance cannot keep the full agent
 output indefinitely. Retained identities preserve protocol
 references without authorizing deleted records. Form intakes are created with a required notice

@@ -18,13 +18,13 @@ type Party =
   | 'placement'
   | 'repeat'
 
-async function insertActor(query: TransactionQuery): Promise<string> {
+export async function insertCopyrightHistoryActor(query: TransactionQuery): Promise<string> {
   const { rows } = await query<{ id: string }>(sql`/* copyrightHistoryHoldSceneActor */
     INSERT INTO users DEFAULT VALUES RETURNING id`)
   return rows[0]!.id
 }
 
-async function insertNotice(
+export async function insertCopyrightHistoryNotice(
   query: TransactionQuery,
   at: Date,
   claimantId: string | null,
@@ -81,10 +81,14 @@ export async function withCopyrightHistoryHoldScene(
     'placement',
     'repeat',
   ] as const)
-    parties[party] = await insertActor(query)
+    parties[party] = await insertCopyrightHistoryActor(query)
 
   for (const party of ['claimant', 'submitter', 'incident', 'placement'] as const) {
-    const noticeId = await insertNotice(query, at, party === 'claimant' ? parties.claimant : null)
+    const noticeId = await insertCopyrightHistoryNotice(
+      query,
+      at,
+      party === 'claimant' ? parties.claimant : null,
+    )
     if (party === 'submitter')
       await query(sql`/* copyrightHistoryHoldSceneSubmission */
         INSERT INTO copyright_notice_submissions

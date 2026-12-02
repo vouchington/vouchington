@@ -29,19 +29,17 @@ unbounded-table policies, with their rationale and reconsideration triggers, liv
   unfinished work. A refusal leaves other eligible partitions available for retirement. The
   admin status preview caps row probes and marks unchecked children `check-pending`; cleanup
   always performs its own locked check before detach.
-- A hold keeps a past-retention child whole except for the tables whose INSERT triggers leave a
-  historical row unchanged (`REBUILDABLE_HELD_TABLES` in `held-row-sources.mts`: the review
-  dispute history and the MCP call audit). For those, the same locked transaction rebuilds the
-  child instead: the rows an active hold protects (and, for disputes, rows of a dispute still
-  inside its complaint window) go to a transaction-local temporary table, the child retires
-  through the ordinary path, and a new child with the same name and bounds receives them. Rows no
-  hold protects therefore leave on the retirement schedule. The hold predicates are the same
-  definitions the refusal uses (`held-row-sources.mts`). A child with more protected rows than
-  the `max_held_rows` cap in `partition-cleanup-config.mts` stays whole, so the ACCESS EXCLUSIVE
-  window stays short, and the `held_rebuild_enabled` switch in the same config turns the rebuild
-  off at runtime. Once no hold remains the ordinary drop retires the child. Post clearance and
-  community post review history stay whole under a hold: their INSERT triggers reproject the post
-  author and transparency community from the current post, which would rewrite a held row.
+- Review dispute history, MCP call audit, and copyright history rebuild past-retention children
+  around the rows under an active hold. Review dispute history also keeps rows of disputes still
+  inside their complaint window. The transaction copies protected rows to a temporary table,
+  retires the old child, loads a detached replacement, then attaches it under the same name and
+  bounds. Loading before attachment avoids firing the parent's insert triggers on historical
+  rows. The refusal and copy use the same hold predicates in `held-row-sources.mts`.
+  The rebuild verifies the restored rows and the live case legal clock for copyright lifecycle
+  events. A difference rolls back retirement, leaving the child whole for a later sweep.
+  The child also stays whole above the `max_held_rows` cap or when `held_rebuild_enabled` is off.
+  Once no hold remains the ordinary drop retires the child. Post clearance and community post
+  review history continue to use whole-child refusal under a hold.
 - An unpartitioned table classified as unbounded must record both its rationale and the condition
   that would trigger reconsideration.
 
