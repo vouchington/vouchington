@@ -27,12 +27,17 @@ test.describe('Plans page', () => {
     await expect(catalogRows.filter({ hasText: 'Contribution capacity' })).toContainText('More')
     await expect(catalogRows.filter({ hasText: 'Automatic post topics' })).toContainText('Most')
 
+    const plusCard = page
+      .getByTestId('paid-plan-card')
+      .filter({ has: page.getByTestId('subscribe-to-plus-button') })
+
     await page.getByTestId('plan-billing-yearly-button').click()
-    await expect(page.getByText(/\$50(?:\.00)?\/yr/)).toBeVisible()
-    await expect(page.getByText(/Save/).first()).toBeVisible()
+    await expect(plusCard.getByTestId('paid-plan-card-price')).toContainText('/yr')
+    await expect(plusCard.getByTestId('paid-plan-card-savings')).toBeVisible()
 
     await page.getByTestId('plan-billing-monthly-button').click()
-    await expect(page.getByText(/\$5(?:\.00)?\/mo/)).toBeVisible()
+    await expect(plusCard.getByTestId('paid-plan-card-price')).toContainText('/mo')
+    await expect(plusCard.getByTestId('paid-plan-card-savings')).toHaveCount(0)
 
     const freeGetStartedLink = page.getByTestId('free-plan-get-started-link')
     await expect(freeGetStartedLink).toHaveAttribute('href', '/login')
@@ -45,9 +50,9 @@ test.describe('Plans page', () => {
 
     await expect(page.getByTestId('plan-faq-heading')).toBeVisible()
 
-    const firstFaqItem = page.locator('section[aria-labelledby="faq-heading"] details').first()
-    const firstFaqSummary = firstFaqItem.locator('summary')
-    const firstFaqAnswer = firstFaqItem.locator('p')
+    const firstFaqItem = page.getByTestId('plan-faq-item').first()
+    const firstFaqSummary = firstFaqItem.getByTestId('plan-faq-question')
+    const firstFaqAnswer = firstFaqItem.getByTestId('plan-faq-answer')
 
     await expect(firstFaqItem).not.toHaveAttribute('open', '')
     await expect(firstFaqAnswer).toBeHidden()

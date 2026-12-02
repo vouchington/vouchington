@@ -58,6 +58,7 @@ export function PaidPlanCard({
 
   return (
     <Card
+      data-pw='paid-plan-card'
       className={cn(
         'relative flex flex-col p-4',
         isMostPopular && 'border-primary ring-1 ring-primary',
@@ -69,7 +70,10 @@ export function PaidPlanCard({
       />
       <h2 className='mb-2 text-xl font-semibold capitalize'>{planSlug}</h2>
       <div className='mb-4 flex items-baseline gap-2'>
-        <p className='text-3xl font-bold'>
+        <p
+          data-pw='paid-plan-card-price'
+          className='text-3xl font-bold'
+        >
           {formatMoney(sku.price, uiLocale)}
           <span className='text-sm font-normal text-muted-foreground'>
             /
@@ -79,7 +83,10 @@ export function PaidPlanCard({
           </span>
         </p>
         {savingsPct !== null && (
-          <span className='text-sm font-semibold text-emerald-600'>
+          <span
+            data-pw='paid-plan-card-savings'
+            className='text-sm font-semibold text-emerald-600'
+          >
             {t('extracted.memberships.paidPlanCard.savePct_4a65e352', { pct: savingsPct })}
           </span>
         )}
