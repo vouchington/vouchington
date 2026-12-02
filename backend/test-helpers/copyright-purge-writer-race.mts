@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 import sql from 'sql-template-strings'
 import { psql, read, type QueryExecutor } from '@data-stores/psql'
 import { createOutboundCopyrightCorrespondence } from '../services/copyright-notices/correspondence.mts'
+import { writeThreadRaceCorrespondence } from './copyright-thread-race-correspondence.mts'
 import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
 import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
 
@@ -81,6 +82,19 @@ async function raceCopyrightRetentionWithCorrespondence<Page>(
     .catch(ready.reject)
   try {
     const holderProcessId = await ready.promise
+    const input = {
+      noticeId,
+      submissionId: null,
+      correspondenceKind: 'status_update',
+      compositionKind: 'staff',
+      bodyCiphertext: `purge-race-${crypto.randomUUID()}`,
+      draftedById: null,
+    } satisfies Parameters<typeof createOutboundCopyrightCorrespondence>[0]
+    if (kind === 'thread') {
+      const message = await writeThreadRaceCorrespondence(input, holderProcessId, release.resolve)
+      const [pageOutcome] = await pageSettled
+      return { pageOutcome, message }
+    }
     return await withTestOwnedPostgresWait(
       {
         holderProcessId,
@@ -94,14 +108,7 @@ async function raceCopyrightRetentionWithCorrespondence<Page>(
         },
       },
       async waitForWrite => {
-        const writer = createOutboundCopyrightCorrespondence({
-          noticeId,
-          submissionId: null,
-          correspondenceKind: 'status_update',
-          compositionKind: 'staff',
-          bodyCiphertext: `purge-race-${crypto.randomUUID()}`,
-          draftedById: null,
-        })
+        const writer = createOutboundCopyrightCorrespondence(input)
         const writerSettled = Promise.allSettled([writer])
         await waitForWrite(writer)
         release.resolve()
