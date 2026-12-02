@@ -82,6 +82,14 @@ test.describe('Explore Communities Page', () => {
       )
     })
 
+    test('search with no matches shows empty state', async ({ page }) => {
+      await navigateTo(page, '/communities')
+      await expect(page.getByTestId('communities-page-heading')).toBeVisible()
+      await searchCommunities(page, `nonexistent-community-${randomSuffix()}`)
+      await expect(page.getByTestId('empty-state-title')).toContainText(/No communities found/i)
+      await expect(page.getByTestId('empty-state-description')).toContainText(/Check back later/i)
+    })
+
     test('unauthenticated user can browse communities', async ({ page }) => {
       await navigateTo(page, '/communities')
       await expect(page.getByTestId('communities-page-heading')).toBeVisible()
