@@ -19,6 +19,8 @@ const VALID_RSS_FEED_CRAWL_FIELDS = {
   capacity_budget: 100,
   raw_read_budget: 1_000,
   page_raw_read_multiplier: 4,
+  discovery_max_response_size_bytes: 256 * 1024,
+  youtube_discovery_max_response_size_bytes: 4 * 1024 * 1024,
 }
 
 describe('dynamic-config-admin registry validators', () => {
@@ -180,6 +182,20 @@ describe('dynamic-config-admin registry validators', () => {
         page_raw_read_multiplier: RSS_FEED_CRAWL_MAX_VALUES.page_raw_read_multiplier + 1,
       }),
     ).toThrow('Field page_raw_read_multiplier must be less than or equal to 100')
+    expect(() =>
+      validateRssFeedCrawl({
+        discovery_max_response_size_bytes:
+          RSS_FEED_CRAWL_MAX_VALUES.discovery_max_response_size_bytes + 1,
+      }),
+    ).toThrow('Field discovery_max_response_size_bytes must be less than or equal to 4194304')
+    expect(() =>
+      validateRssFeedCrawl({
+        youtube_discovery_max_response_size_bytes:
+          RSS_FEED_CRAWL_MAX_VALUES.youtube_discovery_max_response_size_bytes + 1,
+      }),
+    ).toThrow(
+      'Field youtube_discovery_max_response_size_bytes must be less than or equal to 4194304',
+    )
   })
 
   it('rejects non-number RSS feed crawl numeric fields', () => {

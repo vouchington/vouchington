@@ -11,11 +11,6 @@ import {
   FETCH_RETRY_INTERVAL_MIN_MS,
   fetchRetryConfig,
 } from '@services/crawlers/fetch-retry-config'
-import {
-  RSS_FEED_CRAWL_MAX_VALUES,
-  RSS_FEED_CRAWL_MIN_VALUES,
-  rssFeedCrawlConfig,
-} from '@services/rss-feeds/crawl-config'
 import { rssFeedDiscoverabilityConfig } from '@services/rss-feeds/discoverability-config'
 import { webRiskConfig } from '@services/web-risk/config'
 import {
@@ -29,12 +24,10 @@ import { moderationExposureRegistryEntry } from './registry-moderation-exposure-
 import { commentPlaceholderRegistryEntry } from './registry-comment-placeholder-entry.mts'
 import { dataRetentionRegistryEntry } from './registry-data-retention-entry.mts'
 import { postRelatedUrlDisplayRegistryEntries } from './registry-post-related-url-entries.mts'
+import { rssFeedCrawlRegistryEntry } from './registry-rss-feed-crawl-entry.mts'
 import { storyRelatedItemsRegistryEntry } from './registry-story-related-items-entry.mts'
 import { userImportExportRegistryEntry } from './registry-user-import-export-entry.mts'
-import {
-  validateRssFeedCrawlConfig,
-  validateRssFeedDiscoverabilityConfig,
-} from './product-config-validators.mts'
+import { validateRssFeedDiscoverabilityConfig } from './product-config-validators.mts'
 
 export const operationalDynamicConfigRegistryEntries = [
   ...moderationDiagnosticsRegistryEntries,
@@ -87,37 +80,7 @@ export const operationalDynamicConfigRegistryEntries = [
     },
     validate: validateRssFeedDiscoverabilityConfig,
   }),
-  defineDynamicConfigNamespace({
-    namespace: 'rss-feed-crawl-config',
-    label: 'RSS Feed Crawl',
-    description: 'Tiered RSS feed crawl scheduling controls.',
-    config: rssFeedCrawlConfig,
-    access: { update_roles: ['developer'] },
-    fields: {
-      should_ignore_robots_txt: {
-        description:
-          'Ignore robots.txt allow/disallow rules for all RSS feed fetches. Operator kill-switch; hard-blocks (blocked/crawlable=FALSE/blacklists) still apply.',
-      },
-      tier1_sla_ms: rssFeedCrawlField('Tier 1 fetch SLA in milliseconds.', 'tier1_sla_ms'),
-      tier2_sla_ms: rssFeedCrawlField('Tier 2 fetch SLA in milliseconds.', 'tier2_sla_ms'),
-      tier3_sla_ms: rssFeedCrawlField('Tier 3 fetch SLA in milliseconds.', 'tier3_sla_ms'),
-      tier4_sla_ms: rssFeedCrawlField('Tier 4 fetch SLA in milliseconds.', 'tier4_sla_ms'),
-      tier5_sla_ms: rssFeedCrawlField('Tier 5 fetch SLA in milliseconds.', 'tier5_sla_ms'),
-      capacity_budget: rssFeedCrawlField(
-        'Maximum RSS feeds dispatched per scheduler run.',
-        'capacity_budget',
-      ),
-      raw_read_budget: rssFeedCrawlField(
-        'Maximum raw RSS feed state rows scanned per scheduler sweep.',
-        'raw_read_budget',
-      ),
-      page_raw_read_multiplier: rssFeedCrawlField(
-        'Multiplier applied to page size to bound raw RSS feed state rows scanned per page.',
-        'page_raw_read_multiplier',
-      ),
-    },
-    validate: validateRssFeedCrawlConfig,
-  }),
+  rssFeedCrawlRegistryEntry,
   defineDynamicConfigNamespace({
     namespace: 'fetch-retry-config',
     label: 'Fetch Retry',
@@ -185,12 +148,3 @@ export const operationalDynamicConfigRegistryEntries = [
     },
   }),
 ]
-
-function rssFeedCrawlField(description: string, key: keyof typeof RSS_FEED_CRAWL_MIN_VALUES) {
-  return {
-    description,
-    minValue: RSS_FEED_CRAWL_MIN_VALUES[key],
-    maxValue: RSS_FEED_CRAWL_MAX_VALUES[key],
-    integer: true,
-  }
-}

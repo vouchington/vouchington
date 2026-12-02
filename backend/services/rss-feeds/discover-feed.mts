@@ -2,7 +2,12 @@ import { enqueueBulkCrawlUrls } from '@queues/crawler/enqueues'
 import { getOrCreateCrawlerForHostname } from '@services/crawlers'
 import { getLatestHtmlSnapshotCrawlBefore } from '@services/crawls/get-latest-html-snapshot-before'
 import { getCrawlById } from '@services/crawls/get'
-import { isRobotsTxtIgnoredForFeeds } from './crawl-config.mts'
+import {
+  getFeedDiscoveryMaxResponseSizeBytes,
+  getYouTubeFeedDiscoveryMaxResponseSizeBytes,
+  isRobotsTxtIgnoredForFeeds,
+} from './crawl-config.mts'
+import { isYouTubeChannelPageUrl } from './youtube-channel-url.mts'
 import type {
   CrawlerHtmlStructuredObject,
   CrawlerHtmlStructuredValue,
@@ -88,7 +93,9 @@ export async function discoverFeedUrlFromHtml(
           crawlTimeoutMs: 10_000,
           ensureCrawlerForRedirects: true,
           ignoreRobotsTxt: isRobotsTxtIgnoredForFeeds(),
-          maxResponseSizeBytes: 256 * 1024,
+          maxResponseSizeBytes: isYouTubeChannelPageUrl(pageUrl)
+            ? getYouTubeFeedDiscoveryMaxResponseSizeBytes()
+            : getFeedDiscoveryMaxResponseSizeBytes(),
           preserveHttpRedirects: preserveHttp,
           skipCanonicalUrl: true,
           skipChunks: true,

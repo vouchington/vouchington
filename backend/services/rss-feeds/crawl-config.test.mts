@@ -4,7 +4,9 @@ import {
   getCrawlCapacityBudget,
   getCrawlPageRawReadMultiplier,
   getCrawlRawReadBudget,
+  getFeedDiscoveryMaxResponseSizeBytes,
   getTierSlaMs,
+  getYouTubeFeedDiscoveryMaxResponseSizeBytes,
   isRobotsTxtIgnoredForFeeds,
   rssFeedCrawlConfig,
 } from './crawl-config.mts'
@@ -123,6 +125,66 @@ describe('crawl-config', () => {
       })
       try {
         expect(getCrawlPageRawReadMultiplier()).toBe(4)
+      } finally {
+        restoreHigh()
+      }
+    })
+  })
+
+  describe('getFeedDiscoveryMaxResponseSizeBytes', () => {
+    it('returns 256 KiB by default and respects valid overrides within hard max', () => {
+      expect(getFeedDiscoveryMaxResponseSizeBytes()).toBe(256 * 1024)
+      const restoreValid = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        discovery_max_response_size_bytes: 512 * 1024,
+      })
+      try {
+        expect(getFeedDiscoveryMaxResponseSizeBytes()).toBe(512 * 1024)
+      } finally {
+        restoreValid()
+      }
+      const restoreLow = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        discovery_max_response_size_bytes: 0,
+      })
+      try {
+        expect(getFeedDiscoveryMaxResponseSizeBytes()).toBe(256 * 1024)
+      } finally {
+        restoreLow()
+      }
+      const restoreHigh = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        discovery_max_response_size_bytes: 4 * 1024 * 1024 + 1,
+      })
+      try {
+        expect(getFeedDiscoveryMaxResponseSizeBytes()).toBe(256 * 1024)
+      } finally {
+        restoreHigh()
+      }
+    })
+  })
+
+  describe('getYouTubeFeedDiscoveryMaxResponseSizeBytes', () => {
+    it('returns 4 MiB by default and respects valid overrides within hard max', () => {
+      expect(getYouTubeFeedDiscoveryMaxResponseSizeBytes()).toBe(4 * 1024 * 1024)
+      const restoreValid = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        youtube_discovery_max_response_size_bytes: 2 * 1024 * 1024,
+      })
+      try {
+        expect(getYouTubeFeedDiscoveryMaxResponseSizeBytes()).toBe(2 * 1024 * 1024)
+      } finally {
+        restoreValid()
+      }
+      const restoreLow = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        youtube_discovery_max_response_size_bytes: -1,
+      })
+      try {
+        expect(getYouTubeFeedDiscoveryMaxResponseSizeBytes()).toBe(4 * 1024 * 1024)
+      } finally {
+        restoreLow()
+      }
+      const restoreHigh = overrideDynamicConfigFieldsForTest(rssFeedCrawlConfig, {
+        youtube_discovery_max_response_size_bytes: 4 * 1024 * 1024 + 1,
+      })
+      try {
+        expect(getYouTubeFeedDiscoveryMaxResponseSizeBytes()).toBe(4 * 1024 * 1024)
       } finally {
         restoreHigh()
       }
