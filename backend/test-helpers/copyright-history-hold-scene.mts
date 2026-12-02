@@ -38,12 +38,7 @@ async function insertNotice(
   return rows[0]!.id
 }
 
-/**
- * The scene's history rows are copied into two transaction-local tables, and the guard checks those
- * copies. The shared database can hold other tests' active holds and current-month history rows, and
- * the guard answers for a whole child, so checking the real child would report their holds.
- * The transaction rolls back all fixture DML and both copies.
- */
+/** Every history row uses an existing monthly child; the transaction rolls back all fixture DML. */
 export async function withCopyrightHistoryHoldScene(
   run: (scene: {
     placeHold: (party: Party) => Promise<string>
@@ -61,23 +56,16 @@ export async function withCopyrightHistoryHoldScene(
   const year = now.getUTCFullYear()
   const month = now.getUTCMonth() + 1
   const childUpper = new Date(Date.UTC(year, month, 1))
-  const lifecycleChild = buildMonthlyPartitionName(
-    'copyright_notice_lifecycle_changes',
-    year,
-    month,
-  )
-  const repeatChild = buildMonthlyPartitionName('copyright_repeat_infringer_reviews', year, month)
   const lifecycle = {
     table: 'copyright_notice_lifecycle_changes',
-    partition: 'scene_copyright_notice_lifecycle_changes',
+    partition: buildMonthlyPartitionName('copyright_notice_lifecycle_changes', year, month),
     upperBound: childUpper,
   }
   const repeat = {
     table: 'copyright_repeat_infringer_reviews',
-    partition: 'scene_copyright_repeat_infringer_reviews',
+    partition: buildMonthlyPartitionName('copyright_repeat_infringer_reviews', year, month),
     upperBound: childUpper,
   }
-  const noticeIds: string[] = []
   const at = new Date(Date.UTC(year, month - 1, 15))
   const referenceDate = new Date(
     Date.UTC(childUpper.getUTCFullYear() + 6, childUpper.getUTCMonth(), 1),
@@ -97,7 +85,6 @@ export async function withCopyrightHistoryHoldScene(
 
   for (const party of ['claimant', 'submitter', 'incident', 'placement'] as const) {
     const noticeId = await insertNotice(query, at, party === 'claimant' ? parties.claimant : null)
-    noticeIds.push(noticeId)
     if (party === 'submitter')
       await query(sql`/* copyrightHistoryHoldSceneSubmission */
         INSERT INTO copyright_notice_submissions
@@ -143,19 +130,6 @@ export async function withCopyrightHistoryHoldScene(
        opened_at, outcome, outcome_at, outcome_by_id, rationale_ciphertext)
     VALUES (${uuidv7({ msecs: at.getTime() })}, ${parties.repeat}, ${reviewIdentityId},
       ${at}, 'no_action', ${at}, ${parties.reviewer}, 'review')`)
-
-  await query(
-    `/* copyrightHistoryHoldSceneLifecycleCopy */
-    CREATE TEMP TABLE ${lifecycle.partition} AS
-      SELECT * FROM ${lifecycleChild} WHERE copyright_notice_id = ANY($1::uuid[])`,
-    [noticeIds],
-  )
-  await query(
-    `/* copyrightHistoryHoldSceneReviewCopy */
-    CREATE TEMP TABLE ${repeat.partition} AS
-      SELECT * FROM ${repeatChild} WHERE account_user_id = $1::uuid`,
-    [parties.repeat],
-  )
 
   async function placeHold(party: Party): Promise<string> {
     const { rows } = await query<{ id: string }>(sql`/* copyrightHistoryHoldScenePlace */
