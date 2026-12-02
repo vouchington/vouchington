@@ -20,7 +20,7 @@ const issuedApiKeyBody = {
     created_at: timestamp,
     last_used_at: null,
     revoked_at: null,
-    expires_at: '2026-11-30T12:00:00.000Z',
+    expires_at: '2099-11-30T12:00:00.000Z',
     replaced_by_api_key_id: null,
     expiry_reminder_sent_at: null,
     updated_at: timestamp,
