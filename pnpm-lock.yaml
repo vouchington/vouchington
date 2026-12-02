@@ -6205,9 +6205,6 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
-      '@vouchington/uuid-v7':
-        specifier: ^0.0.0
-        version: 0.0.0
 
   backend/services/domain-blacklist-check:
     dependencies:
@@ -15048,9 +15045,6 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
-      '@vouchington/uuid-v7':
-        specifier: ^0.0.0
-        version: 0.0.0
 
   backend/workers/rss-feed-maintenance:
     dependencies:
