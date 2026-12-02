@@ -26,9 +26,7 @@ export async function lockRetirementReferenceTables(
   transaction: QueryExecutor,
   referenceTables: readonly string[],
 ): Promise<void> {
-  const key = referenceTables
-    .map(referenceTable => assertSafeSqlIdentifier(referenceTable))
-    .join(', ')
+  const key = referenceTables.map(assertSafeSqlIdentifier).join(', ')
   switch (key) {
     case 'moderation_training_feedbacks, posts, retained_user_identities':
       await transaction(
@@ -149,6 +147,13 @@ async function lockOperationalMonthlyParent(
   useNowait: boolean,
 ): Promise<boolean> {
   switch (table) {
+    case 'membership_changes':
+      await transaction(
+        useNowait
+          ? '/* cleanupPartitions:lockParent */ LOCK TABLE membership_changes IN ACCESS EXCLUSIVE MODE NOWAIT'
+          : '/* cleanupPartitions:lockParent */ LOCK TABLE membership_changes IN ACCESS EXCLUSIVE MODE',
+      )
+      return true
     case 'mcp_call_audit_events':
       await transaction(
         useNowait
