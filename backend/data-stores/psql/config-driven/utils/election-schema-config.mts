@@ -1,8 +1,54 @@
+export const ENTITY_VOTE_TABLES = [
+  'post_votes',
+  'topic_votes',
+  'hostname_votes',
+  'rss_feed_item_votes',
+  'agent_moderation_votes',
+  'user_vouch_votes',
+] as const
+
+export const ELECTED_RELATION_TABLES = [
+  'relation__user__category__topic',
+  'relation__post__category__topic',
+  'relation__post__category__topic_alias',
+  'relation__post__related__post',
+  'relation__post__related__url',
+  'relation__topic__related__topic',
+  'relation__topic__category__topic',
+  'relation__topic__publisher_type__topic',
+  'relation__topic__faq__post',
+  'relation__topic__related__post',
+  'relation__topic__related__url',
+  'relation__topic__faq__url',
+  'relation__topic__guide__url',
+  'relation__topic__landing_page__url',
+  'relation__topic__terms_of_service__url',
+  'relation__rss_feed_item__category__topic',
+  'relation__rss_feed_item__category__topic_alias',
+] as const
+
+export const ELECTED_RELATION_SUBJECT_FAMILIES = ['user', 'post', 'topic', 'rss_feed_item'] as const
+
+export const VOTE_BALLOT_ENTITY_COLUMNS = [
+  'post_id',
+  'topic_id',
+  'hostname_id',
+  'rss_feed_item_id',
+  'agent_moderation_id',
+  'target_user_id',
+  'entity_relation_id',
+] as const
+
+export type ElectedRelationTable = (typeof ELECTED_RELATION_TABLES)[number]
+export type ElectedRelationSubjectFamily = (typeof ELECTED_RELATION_SUBJECT_FAMILIES)[number]
+export type VoteBallotTable = (typeof ENTITY_VOTE_TABLES)[number] | `${ElectedRelationTable}__votes`
+export type VoteBallotEntityColumn = (typeof VOTE_BALLOT_ENTITY_COLUMNS)[number]
+
 export type VoteSchemaConfig = {
   entityType: string
   entityTable: string
-  voteTable: string
-  entityIdColumn: string // the FK column name in the vote table (simple FK case)
+  voteTable: (typeof ENTITY_VOTE_TABLES)[number]
+  entityIdColumn: Exclude<VoteBallotEntityColumn, 'entity_relation_id'> // the FK column name in the vote table (simple FK case)
   entityKeyColumns: string[] // PK/unique columns of entity used for FK reference
   entitySortColumns?: string[] // columns after votes_score_sort in sort index; defaults to entityKeyColumns
   voteAdditionalColumnComments?: Record<string, string>
