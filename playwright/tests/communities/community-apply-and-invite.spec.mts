@@ -1,0 +1,136 @@
+import { test, expect } from '../../helpers/test.mts'
+import { loginAsMfaUser, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
+import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityInvite,
+  insertTestCommunityMember,
+} from '../../../backend/test-helpers/index.mts'
+import { insertQuestion } from '../../../backend/test-helpers/data-stores/psql/community-application-answer-schema.mts'
+
+test('applies to a private community with a question and reaches pending state', async ({
+  page,
+}) => {
+  const suffix = randomSuffix()
+  const owner = requireTestValue(
+    await createTestUser({ username: `pw-apply-owner-${suffix}` }),
+    'Failed to create owner',
+  )
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug: `pw-apply-form-${suffix}`,
+    name: `PW Apply Form ${suffix}`,
+    visibility: 'private',
+  })
+  await insertTestCommunityMember({
+    communityId: community.id,
+    userId: owner.id,
+    role: 'owner',
+  })
+  await insertQuestion(community.id)
+
+  const applicant = requireTestValue(
+    await createTestUser({ username: `pw-apply-user-${suffix}`, administrator: true }),
+    'Failed to create applicant',
+  )
+  await loginAsMfaUser(page, applicant.id)
+  await navigateTo(page, `/communities/${community.slug}/apply`)
+
+  await page.getByLabel('Question').fill(`Why I want to join ${suffix}`)
+  await page.getByLabel('Message (optional)').fill(`Application message ${suffix}`)
+
+  const submitResponsePromise = page.waitForResponse(
+    response =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === `/api/v1/communities/${community.slug}/applications`,
+  )
+  await page.getByTestId('application-form-submit-application').click()
+  const submitResponse = await submitResponsePromise
+  expect(submitResponse.ok()).toBe(true)
+
+  await expect(page).toHaveURL(`/communities/${community.slug}`)
+  await expect(page.getByTestId('join-button-application-pending')).toBeVisible()
+
+  await page.getByTestId('community-nav-apply').click()
+  await expect(page).toHaveURL(`/communities/${community.slug}/apply`)
+  const pendingButton = page.getByTestId('apply-page-pending-button')
+  await expect(pendingButton).toBeVisible()
+  await expect(pendingButton).toBeDisabled()
+})
+
+test('accepts a community invite and joins as a member', async ({ page }) => {
+  const suffix = randomSuffix()
+  const owner = requireTestValue(
+    await createTestUser({ username: `pw-invite-owner-${suffix}` }),
+    'Failed to create owner',
+  )
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug: `pw-invite-${suffix}`,
+    name: `PW Invite ${suffix}`,
+    visibility: 'private',
+  })
+  await insertTestCommunityMember({
+    communityId: community.id,
+    userId: owner.id,
+    role: 'owner',
+  })
+  const invitee = requireTestValue(
+    await createTestUser({ username: `pw-invitee-${suffix}` }),
+    'Failed to create invitee',
+  )
+  const invite = await insertTestCommunityInvite({
+    communityId: community.id,
+    invitedById: owner.id,
+    invitedUserId: invitee.id,
+  })
+
+  await loginAsUser(page, invitee.id)
+  await navigateTo(page, `/communities/invite/${invite.code}`)
+
+  const redeemButton = page.getByTestId('invite-redemption-redeem')
+  await expect(redeemButton).toBeEnabled()
+
+  const redeemResponsePromise = page.waitForResponse(
+    response =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname === '/api/v1/communities/invite-redemptions',
+  )
+  await redeemButton.click()
+  const redeemResponse = await redeemResponsePromise
+  expect(redeemResponse.ok()).toBe(true)
+
+  await expect(page).toHaveURL(`/communities/${community.id}`)
+  await expect(page.getByTestId('community-header-name')).toContainText(community.name)
+
+  await page.reload()
+  await expect(page.getByTestId('community-header-name')).toContainText(community.name)
+})
+
+test.describe('invalid invite error handling', () => {
+  test.use({ allowErrorToasts: 'invalid invite code displays an error toast' })
+
+  test('keeps user on invite page when redeeming an unknown code', async ({ page }) => {
+    const suffix = randomSuffix()
+    await withCleanUser(page)
+    const invitePath = `/communities/invite/does-not-exist-${suffix}`
+    await navigateTo(page, invitePath)
+
+    const redeemButton = page.getByTestId('invite-redemption-redeem')
+    await expect(redeemButton).toBeEnabled()
+
+    const redeemResponsePromise = page.waitForResponse(
+      response =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/v1/communities/invite-redemptions',
+    )
+    await redeemButton.click()
+    const redeemResponse = await redeemResponsePromise
+    expect(redeemResponse.ok()).toBe(false)
+
+    await expect(page).toHaveURL(invitePath)
+    await expect(redeemButton).toBeVisible()
+    await expect(redeemButton).toBeEnabled()
+  })
+})
