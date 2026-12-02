@@ -14,8 +14,12 @@ test.describe('Fediverse search', () => {
       page.getByTestId('page-content-wrapper').getByRole('heading', { name: 'Fediverse' }),
     ).toBeVisible()
 
-    await page.getByRole('searchbox', { name: 'Search Fediverse' }).fill('privacy')
-    await page.getByTestId('fediverse-submit').click()
+    const searchBox = page.getByRole('searchbox', { name: 'Search Fediverse' })
+    await expect(searchBox).toBeEnabled()
+    await searchBox.fill('privacy')
+    const submitButton = page.getByTestId('fediverse-submit')
+    await expect(submitButton).toBeEnabled()
+    await submitButton.click()
 
     await expect(page).toHaveURL(/\/fediverse\?.*q=privacy/)
     await expect(page.getByTestId('fediverse-filter-link').first()).toBeVisible()
@@ -70,9 +74,15 @@ test.describe('Fediverse search', () => {
 
     await navigateTo(page, '/fediverse')
 
-    await page.getByTestId('navbar-search-button').click()
-    await page.getByTestId('search-tab-fediverse').click()
-    await page.getByTestId('search-input').pressSequentially('peertube')
+    const navbarSearchButton = page.getByTestId('navbar-search-button')
+    await expect(navbarSearchButton).toBeEnabled()
+    await navbarSearchButton.click()
+    const fediverseTab = page.getByTestId('search-tab-fediverse')
+    await expect(fediverseTab).toBeEnabled()
+    await fediverseTab.click()
+    const searchInput = page.getByTestId('search-input')
+    await expect(searchInput).toBeEnabled()
+    await searchInput.pressSequentially('peertube')
 
     const fediverseGroup = page.getByTestId('search-group-fediverse')
     await expect(fediverseGroup).toBeVisible()

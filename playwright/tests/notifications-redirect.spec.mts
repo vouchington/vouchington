@@ -34,10 +34,14 @@ test.describe('Notifications redirect', () => {
     await expect(page).toHaveURL(/\/discussion\//)
     await expect(page.getByTestId('post-detail-heading')).toContainText(post.title ?? '')
 
-    const notification = await getNotificationById(notificationId)
-    expect(notification?.read_at).not.toBeNull()
+    const notification = requireTestValue(
+      await getNotificationById(notificationId),
+      'Expected notification row to exist after redirect',
+    )
+    expect(notification.read_at).not.toBeNull()
 
     const saveButton = page.getByTestId('post-save-button')
+    await expect(saveButton).toBeEnabled()
     await saveButton.click()
     await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
   })

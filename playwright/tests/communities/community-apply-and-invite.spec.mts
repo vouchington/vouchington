@@ -1,5 +1,5 @@
 import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
-import { loginAsMfaUser, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
+import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
@@ -31,22 +31,24 @@ test('applies to a private community with a question and owner approves the appl
   })
   await insertQuestion(community.id)
 
-  const applicant = requireTestValue(
-    await createTestUser({ username: `pw-apply-user-${suffix}`, administrator: true }),
-    'Failed to create applicant',
-  )
-  await loginAsMfaUser(page, applicant.id)
+  await withCleanUser(page)
   await navigateTo(page, `/communities/${community.slug}/apply`)
 
-  await page.getByLabel('Question').fill(`Why I want to join ${suffix}`)
-  await page.getByLabel('Message (optional)').fill(`Application message ${suffix}`)
+  const questionInput = page.getByLabel('Question')
+  await expect(questionInput).toBeEnabled()
+  await questionInput.fill(`Why I want to join ${suffix}`)
+  const messageInput = page.getByLabel('Message (optional)')
+  await expect(messageInput).toBeEnabled()
+  await messageInput.fill(`Application message ${suffix}`)
 
+  const submitButton = page.getByTestId('application-form-submit-application')
+  await expect(submitButton).toBeEnabled()
   const submitResponsePromise = page.waitForResponse(
     response =>
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === `/api/v1/communities/${community.slug}/applications`,
   )
-  await page.getByTestId('application-form-submit-application').click()
+  await submitButton.click()
   const submitResponse = await submitResponsePromise
   expect(submitResponse.ok()).toBe(true)
 
@@ -146,8 +148,11 @@ test.describe('invalid invite error handling', () => {
     )
     await redeemButton.click()
     const redeemResponse = await redeemResponsePromise
-    expect(redeemResponse.ok()).toBe(false)
+    expect(redeemResponse.status()).toBe(404)
 
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Invite not found or has expired' }),
+    ).toBeVisible()
     await expect(page).toHaveURL(invitePath)
     await expect(redeemButton).toBeVisible()
     await expect(redeemButton).toBeEnabled()
