@@ -194,7 +194,11 @@ jobs:
         # slow runners clustered at 233s to 240s. Runs 42595278183 and 42597072815 were killed by
         # the 4 minute limit at 243s after "Seed complete." printed. Six minutes is about 1.5
         # times the slow-runner time. This job seeds once; each shard starts on a copy of its data
-        # directory.
+        # directory. Run 46779967653 seeded in 152s, and run 46781813445 hit this cap at the last
+        # phase on a runner about 2.4 times slower. The HNSW indexes on topics and RSS items are now
+        # built once after VACUUM, in parallel with the posts index, which took about a third off the
+        # seed (143s to 90s locally). The cap stays at six minutes: a slow runner now has about
+        # 3.5 times the typical seed time.
         timeout-minutes: 6
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
