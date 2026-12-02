@@ -193,6 +193,7 @@ test.describe('Post Detail Pages', () => {
     await expect(followContext).toBeVisible()
     await expect(followedUserLinks.first()).toBeVisible()
     await expect(unfollowedUserLinks).toHaveCount(0)
+    await expect(page.getByTestId('review-referral-links-heading')).toHaveCount(0)
 
     await followedUserLinks.first().click()
     await expect(page).toHaveURL(new RegExp(`/user/${fixture.followedUsername}`))
