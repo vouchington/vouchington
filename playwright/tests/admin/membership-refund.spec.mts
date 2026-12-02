@@ -104,7 +104,9 @@ test.describe('Membership Refund Panel — Admin', () => {
     })
 
     await navigateTo(page, `/user/${testUserId}/admin`)
+    await expect(page.getByTestId('membership-refund-title')).toBeVisible()
     await expect(page.getByTestId('membership-refund-form')).toBeVisible()
+    await expect(page.getByTestId('membership-refund-charge-list')).toBeVisible()
     await expect(page.getByTestId('membership-refund-submit-button')).toContainText('Issue Refund')
 
     await openRadixDropdown(page.getByTestId('membership-refund-reason-select'))
