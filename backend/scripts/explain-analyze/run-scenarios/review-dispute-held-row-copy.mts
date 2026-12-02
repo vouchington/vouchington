@@ -44,7 +44,7 @@ export async function captureHeldRowCopy(disputeId: string): Promise<void> {
     const text = `/* copyHeldReviewDisputeHistoryRows */ ${protectedRowsSelectSql(
       partition,
       columns.map(column => column.name),
-      legalHoldSources(reviewDisputeHistoryDropPolicy(36)),
+      legalHoldSources(LIFECYCLE_HISTORY, reviewDisputeHistoryDropPolicy(36)),
     )}`
     const scenario = 'review-dispute-held-row-copy'
     registerScenarioContract(scenario, {

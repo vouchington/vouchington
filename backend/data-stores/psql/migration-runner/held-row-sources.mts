@@ -8,6 +8,7 @@ import {
   REVIEW_DISPUTE_HOLD_KEY_SOURCES,
   reviewDisputePendingKeys,
 } from './review-dispute-history-retirement.mts'
+import { copyrightCaseHoldSources } from './copyright-history-hold-sources.mts'
 
 /**
  * One way a history row is protected: its `column` value appears among the `keys`, a query
@@ -22,7 +23,7 @@ export const ACCOUNT_HOLD_KEYS = `SELECT hold.account_user_id AS key
     WHERE hold.released_at IS NULL`
 
 /** Every active-hold source the policy declares; each makes retirement refuse as `legal-hold`. */
-export function legalHoldSources(policy: PartitionDropPolicy): ProtectionSource[] {
+export function legalHoldSources(table: string, policy: PartitionDropPolicy): ProtectionSource[] {
   return [
     ...(policy.legalHoldAccountColumn
       ? [
@@ -35,7 +36,27 @@ export function legalHoldSources(policy: PartitionDropPolicy): ProtectionSource[
     ...(policy.reviewDisputeHistory
       ? REVIEW_DISPUTE_HOLD_KEY_SOURCES.map(keys => ({ column: 'review_dispute_id', keys }))
       : []),
+    ...(policy.copyrightHistory ? copyrightHistoryHoldSources(table) : []),
   ]
+}
+
+function copyrightHistoryHoldSources(table: string): ProtectionSource[] {
+  return table === 'copyright_repeat_infringer_reviews'
+    ? [{ column: 'account_user_id', keys: ACCOUNT_HOLD_KEYS }]
+    : copyrightCaseHoldSources(table)
+}
+
+/** The status and retirement checks use the same keys as the held-row copy. */
+export function copyrightHistoryHoldProbe(table: string, partitionName: string): string {
+  const partition = assertSafeSqlIdentifier(partitionName)
+  return copyrightHistoryHoldSources(table)
+    .map(
+      source => `EXISTS (
+      SELECT 1 FROM (${source.keys}) AS source
+      JOIN ${partition} AS candidate_row ON candidate_row.${source.column} = source.key
+      LIMIT 1)`,
+    )
+    .join(' OR ')
 }
 
 /** Sources that keep rows without a hold (refused on as `in-flight`); a rebuild keeps them too. */
@@ -75,8 +96,8 @@ const REBUILDABLE_HELD_TABLES: ReadonlySet<string> = new Set([
 export function canRebuildHeldPartition(table: string, policy: PartitionDropPolicy | undefined) {
   return Boolean(
     policy &&
-    REBUILDABLE_HELD_TABLES.has(table) &&
-    policy.legalHoldAccountColumn &&
+    (policy.copyrightHistory ||
+      (REBUILDABLE_HELD_TABLES.has(table) && policy.legalHoldAccountColumn)) &&
     !policy.mustBeEmpty &&
     !(policy.inFlightPredicates?.length ?? 0),
   )
