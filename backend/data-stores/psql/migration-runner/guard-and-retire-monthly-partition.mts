@@ -24,7 +24,7 @@ export async function guardAndRetireMonthlyPartition(
   feedbackBatchSize: number,
   /** Most protected rows a held partition may carry into its rebuild; absent keeps it whole. */
   maxHeldRows?: number,
-): Promise<PartitionDropRefusal | 'compacted' | null> {
+): Promise<PartitionDropRefusal | 'compacted' | 'held-rows-over-cap' | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   // Common case first: a child that still holds rows (for example protected replay usage) cannot be
