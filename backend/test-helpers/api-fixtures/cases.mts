@@ -36,6 +36,7 @@ import { nativeMembershipApiFixtureCases } from './native-membership-cases.mts'
 import { nativeImportExportApiFixtureCases } from './native-import-export-cases.mts'
 import { nativeRelationLimitApiFixtureCases } from './native-relation-limit-cases.mts'
 import { nativeModerationApiFixtureCases } from './native-moderation-cases.mts'
+import { nativeTopicFollowContextApiFixtureCases } from './native-topic-follow-context-cases.mts'
 import { nativeTagsBookmarksApiFixtureCases } from './native-tags-bookmarks-cases.mts'
 import { nativeUserAccountDataApiFixtureCases } from './native-user-account-data-cases.mts'
 import { nativeUserProfileApiFixtureCases } from './native-user-profile-cases.mts'
@@ -197,4 +198,8 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
     webCopyrightEmailIntakeApiFixtureCases,
   ),
   ...fromCaseFile(`${caseRoot}engineering-ops-cases.mts`, engineeringOpsApiFixtureCases),
+  ...fromCaseFile(
+    `${caseRoot}native-topic-follow-context-cases.mts`,
+    nativeTopicFollowContextApiFixtureCases,
+  ),
 ]

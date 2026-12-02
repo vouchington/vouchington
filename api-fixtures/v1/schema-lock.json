@@ -1014,6 +1014,14 @@
       "fixtureIds": ["native.topic-claims.page"],
       "hash": "f4c16d24e5edbed14e30293c023203487298ad2eaa29dc8efb83b9d82f10bf7d"
     },
+    "GET:/api/v1/topics/:idOrSlug/follow-context": {
+      "fixtureIds": [
+        "native.topics.follow-context.continuation-page",
+        "native.topics.follow-context.exact-page",
+        "native.topics.follow-context.lower-bound-page"
+      ],
+      "hash": "9127f9bea77d820679fb76185ff8aca23772821f82f86027a6d5c862e2d78db8"
+    },
     "GET:/api/v1/topics/:sourceIdOrSlug/merges/:operationId": {
       "fixtureIds": [
         "native.topics.merge.status.completed",
@@ -3303,6 +3311,18 @@
     "native.topic-recommendations.top-hashtags.default": {
       "fixtureIds": ["native.topic-recommendations.top-hashtags.default"],
       "hash": "659dae7d79084999f7b8816b818877117eb27cf8dfbf2867fe7dc5754388d947"
+    },
+    "native.topics.follow-context.continuation-page": {
+      "fixtureIds": ["native.topics.follow-context.continuation-page"],
+      "hash": "d109360135a6089bb92ca143a85b94b3608014b6b3db53b7047abb4b7e8afc5b"
+    },
+    "native.topics.follow-context.exact-page": {
+      "fixtureIds": ["native.topics.follow-context.exact-page"],
+      "hash": "ca68137141ba763b59accc74d15d2b34c71e686b1ce127484db5fa349d979c3a"
+    },
+    "native.topics.follow-context.lower-bound-page": {
+      "fixtureIds": ["native.topics.follow-context.lower-bound-page"],
+      "hash": "7604997c9a2bea43c228fe800543668e0aa87f7bb6e46ed5a28cd3dbf45253cc"
     },
     "native.topics.merge.accepted": {
       "fixtureIds": ["native.topics.merge.accepted"],

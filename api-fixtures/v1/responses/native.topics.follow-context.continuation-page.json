@@ -1,0 +1,33 @@
+{
+  "following_topic_followers": {
+    "next_cursor": null,
+    "total": 2,
+    "total_is_exact": true,
+    "users": [
+      {
+        "__entity_type": "user",
+        "account_type": null,
+        "id": "00000000-0000-7000-8000-000000000802",
+        "profile_image_id": null,
+        "roles": [],
+        "username": "grace"
+      },
+      {
+        "__entity_type": "user",
+        "account_type": null,
+        "id": "00000000-0000-7000-8000-000000000803",
+        "profile_image_id": null,
+        "roles": [],
+        "username": "linus"
+      }
+    ]
+  },
+  "negative_by_following": {
+    "total": 0,
+    "users": []
+  },
+  "positive_by_following": {
+    "total": 0,
+    "users": []
+  }
+}

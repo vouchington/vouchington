@@ -58944,6 +58944,449 @@
       "source": "backend/api/v1/topics/claims.mts",
       "statusKnowledge": "default"
     },
+    "GET:/api/v1/topics/:idOrSlug/follow-context": {
+      "bodyKind": "content",
+      "hash": "9127f9bea77d820679fb76185ff8aca23772821f82f86027a6d5c862e2d78db8",
+      "mediaType": "application/json",
+      "mediaTypeKnowledge": "known",
+      "method": "GET",
+      "routeTemplate": "/api/v1/topics/:idOrSlug/follow-context",
+      "schema": {
+        "definitions": {
+          "AccountType": {
+            "type": "union",
+            "variants": [
+              {
+                "type": "literal",
+                "value": "ai_agent"
+              },
+              {
+                "type": "literal",
+                "value": "official"
+              },
+              {
+                "type": "literal",
+                "value": "system"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "FollowContextUsers": {
+            "additionalProperties": false,
+            "properties": {
+              "total": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "users": {
+                "required": true,
+                "schema": {
+                  "items": {
+                    "name": "PublicUser",
+                    "type": "ref"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "ImagePlacementTuple": {
+            "additionalProperties": false,
+            "properties": {
+              "image_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "placement_id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "placement_revision": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              }
+            },
+            "type": "object"
+          },
+          "Omit<BasicUser,individual_id>": {
+            "additionalProperties": false,
+            "properties": {
+              "__entity_type": {
+                "required": true,
+                "schema": {
+                  "type": "literal",
+                  "value": "user"
+                }
+              },
+              "account_type": {
+                "required": true,
+                "schema": {
+                  "name": "AccountType",
+                  "type": "ref"
+                }
+              },
+              "id": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "is_verified_badge_visible": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "literal",
+                      "value": false
+                    },
+                    {
+                      "type": "literal",
+                      "value": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "markdown": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "profile_image_id": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "profile_image_placement": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "name": "ImagePlacementTuple",
+                      "type": "ref"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "roles": {
+                "required": true,
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "use_display_name_from": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "literal",
+                      "value": "apple"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "facebook"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "github"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "google"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "linkedin"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "microsoft"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "username"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "x"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "username": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "verification_status": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "literal",
+                      "value": "duplicate_id"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "failed"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "identity_pending"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "payment_pending"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "unverified"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "verified"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "verified_display_name": {
+                "required": false,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          },
+          "PublicDisplayAccount": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          },
+          "PublicUser": {
+            "type": "intersection",
+            "variants": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "display_account": {
+                    "required": false,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "name": "PublicDisplayAccount",
+                          "type": "ref"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "lingua_rs_detected_language": {
+                    "required": false,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "public_verified_name_display": {
+                    "required": false,
+                    "schema": {
+                      "type": "union",
+                      "variants": [
+                        {
+                          "type": "literal",
+                          "value": "first_name_last_initial"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "first_name"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "full_name"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "hidden"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "type": "object"
+              },
+              {
+                "name": "Omit<BasicUser,individual_id>",
+                "type": "ref"
+              }
+            ]
+          },
+          "TopicFollowerContext": {
+            "additionalProperties": false,
+            "properties": {
+              "next_cursor": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "total": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "total_is_exact": {
+                "required": true,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "users": {
+                "required": true,
+                "schema": {
+                  "items": {
+                    "name": "PublicUser",
+                    "type": "ref"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "type": "object"
+          }
+        },
+        "root": {
+          "additionalProperties": false,
+          "properties": {
+            "following_topic_followers": {
+              "required": true,
+              "schema": {
+                "name": "TopicFollowerContext",
+                "type": "ref"
+              }
+            },
+            "negative_by_following": {
+              "required": true,
+              "schema": {
+                "name": "FollowContextUsers",
+                "type": "ref"
+              }
+            },
+            "positive_by_following": {
+              "required": true,
+              "schema": {
+                "name": "FollowContextUsers",
+                "type": "ref"
+              }
+            }
+          },
+          "type": "object"
+        }
+      },
+      "source": "backend/api/v1/topics/topic-routes/follow-context-route.mts",
+      "statusKnowledge": "default"
+    },
     "GET:/api/v1/topics/:sourceIdOrSlug/merges/:operationId": {
       "bodyKind": "content",
       "hash": "a55022103a94f7ba88a279276fe9b67fa9493f5789047aa1680f02ec0fabe700",
@@ -117182,6 +117625,81 @@
       },
       "source": {
         "caseFile": "backend/test-helpers/api-fixtures/engineering-ops-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/topics/:idOrSlug/follow-context",
+      "bodyFile": "responses/native.topics.follow-context.exact-page.json",
+      "consumers": ["web", "swift-core", "dotnet-core"],
+      "id": "native.topics.follow-context.exact-page",
+      "method": "GET",
+      "migratedFrom": [],
+      "path": "/api/v1/topics/follow-context-exact/follow-context",
+      "responseSchema": {
+        "hash": "ca68137141ba763b59accc74d15d2b34c71e686b1ce127484db5fa349d979c3a",
+        "key": "native.topics.follow-context.exact-page"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "follow-context-exact"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug/follow-context"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-topic-follow-context-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/topics/:idOrSlug/follow-context",
+      "bodyFile": "responses/native.topics.follow-context.lower-bound-page.json",
+      "consumers": ["web", "swift-core", "dotnet-core"],
+      "id": "native.topics.follow-context.lower-bound-page",
+      "method": "GET",
+      "migratedFrom": [],
+      "path": "/api/v1/topics/follow-context-lower-bound/follow-context",
+      "responseSchema": {
+        "hash": "7604997c9a2bea43c228fe800543668e0aa87f7bb6e46ed5a28cd3dbf45253cc",
+        "key": "native.topics.follow-context.lower-bound-page"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "follow-context-lower-bound"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug/follow-context"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-topic-follow-context-cases.mts"
+      },
+      "status": 200
+    },
+    {
+      "auth": "fixture-user",
+      "backendResponseContractKey": "GET:/api/v1/topics/:idOrSlug/follow-context",
+      "bodyFile": "responses/native.topics.follow-context.continuation-page.json",
+      "consumers": ["web", "swift-core", "dotnet-core"],
+      "id": "native.topics.follow-context.continuation-page",
+      "method": "GET",
+      "migratedFrom": [],
+      "path": "/api/v1/topics/follow-context-lower-bound/follow-context",
+      "query": {
+        "after": "fixture-topic-follower-cursor"
+      },
+      "responseSchema": {
+        "hash": "d109360135a6089bb92ca143a85b94b3608014b6b3db53b7047abb4b7e8afc5b",
+        "key": "native.topics.follow-context.continuation-page"
+      },
+      "route": {
+        "pathParams": {
+          "idOrSlug": "follow-context-lower-bound"
+        },
+        "routeTemplate": "/api/v1/topics/:idOrSlug/follow-context"
+      },
+      "source": {
+        "caseFile": "backend/test-helpers/api-fixtures/native-topic-follow-context-cases.mts"
       },
       "status": 200
     }

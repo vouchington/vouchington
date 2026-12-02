@@ -162,7 +162,10 @@ export interface WebFixtureClientEndpointContext {
     'getCommunityPendingModerationReportsClient'
   >
   readonly stories: Pick<typeof import('@/lib/api/client/stories'), 'getStoryMemberPage'>
-  readonly topics: Pick<TopicClient, 'createTopic' | 'fetchTopic' | 'fetchTopics'>
+  readonly topics: Pick<
+    TopicClient,
+    'createTopic' | 'fetchTopic' | 'fetchTopicFollowContext' | 'fetchTopics'
+  >
   readonly valkey: Pick<
     typeof import('@/lib/api/client/valkey'),
     'clearCache' | 'fetchCacheGroups' | 'flushValkey' | 'rebuildBloomFilter'
