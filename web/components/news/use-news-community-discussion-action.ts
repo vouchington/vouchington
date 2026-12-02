@@ -9,6 +9,11 @@ import { ApiError } from '@vouchington/api-client'
 import onError from '@/lib/on-error'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import {
+  readContributionQuotaError,
+  type ContributionQuotaError,
+} from '@/lib/api/contribution-limit-message'
 import {
   createLinkedCommunityDiscussion,
   loadAvailableCommunities,
@@ -36,6 +41,7 @@ export function useNewsCommunityDiscussionAction({
   relatedUrls,
 }: UseNewsCommunityDiscussionActionProps) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const { push } = useRouter()
   const [open, setOpen] = useState(false)
   const [communities, setCommunities] = useState<NewsCommunityDiscussionTarget[]>(
@@ -45,6 +51,7 @@ export function useNewsCommunityDiscussionAction({
   const [communitySlug, setCommunitySlug] = useState(fixedCommunity?.slug ?? '')
   const [isLoadingCommunities, setIsLoadingCommunities] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
   const turnstile = useTurnstileToken('communities.create-post')
   const recaptcha = useRecaptchaToken()
@@ -85,6 +92,7 @@ export function useNewsCommunityDiscussionAction({
     const selectedCommunity = communities.find(community => community.slug === communitySlug)
     if (!selectedCommunity) return
     const isPrivateCommunity = selectedCommunity.visibility === 'private'
+    setQuotaError(null)
     setIsSubmitting(true)
     try {
       const recaptchaToken = await recaptcha.execute('create_post')
@@ -118,6 +126,12 @@ export function useNewsCommunityDiscussionAction({
         return
       }
       turnstile.reset()
+      const quota = readContributionQuotaError(t, uiLocale, err, 'post')
+      if (quota) {
+        setQuotaError(quota)
+        setIsSubmitting(false)
+        return
+      }
       onError(err, {
         fallback: t(
           'extracted.news.newsCommunityDiscussionAction.couldNotStartDiscussion_6132b3d7',
@@ -128,11 +142,13 @@ export function useNewsCommunityDiscussionAction({
   }
 
   function openDialog() {
+    setQuotaError(null)
     setOpen(true)
     void loadCommunities()
   }
 
   function handleOpenChange(nextOpen: boolean) {
+    setQuotaError(null)
     setOpen(nextOpen)
     if (nextOpen) void loadCommunities()
   }
@@ -155,6 +171,7 @@ export function useNewsCommunityDiscussionAction({
     setCommunitySlug,
     isLoadingCommunities,
     isSubmitting,
+    quotaError,
     usernameDialogOpen,
     turnstile,
     openDialog,

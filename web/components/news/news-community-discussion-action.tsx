@@ -37,6 +37,7 @@ export function NewsCommunityDiscussionAction({
     setCommunitySlug,
     isLoadingCommunities,
     isSubmitting,
+    quotaError,
     usernameDialogOpen,
     turnstile,
     openDialog,
@@ -66,6 +67,7 @@ export function NewsCommunityDiscussionAction({
       communitySlug={communitySlug}
       isLoadingCommunities={isLoadingCommunities}
       isSubmitting={isSubmitting}
+      quotaError={quotaError}
       turnstile={turnstile}
       onOpenChange={handleOpenChange}
       onCommunitySlugChange={setCommunitySlug}

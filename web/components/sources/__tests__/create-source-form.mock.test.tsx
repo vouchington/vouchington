@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 import type { ReactNode } from 'react'
 import * as clientApi from '@/lib/api/client'
 import * as importExportApi from '@/lib/api/client/import-export'
@@ -218,5 +219,26 @@ describe('CreateSourceForm', () => {
       expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
     })
     expect(screen.getByText(/Processing|Done/)).toBeInTheDocument()
+  })
+
+  it('shows inline retry time and /plans link when single-source submission hits quota', async () => {
+    vi.mocked(clientApi.createSource).mockRejectedValueOnce(
+      new ApiError('Contribution limit exceeded. Please try again later.', 429, {
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: 1_800,
+        can_upgrade: true,
+      }),
+    )
+
+    render(<CreateSourceForm />)
+    const textarea = screen.getByRole('textbox', { name: /RSS Feed URLs/i })
+    fireEvent.change(textarea, { target: { value: 'https://example.com/feed.xml' } })
+    fireEvent.submit(textarea.closest('form')!)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      'You have reached the source limit. You can try again in 30 minutes.',
+    )
+    expect(screen.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plans')
   })
 })

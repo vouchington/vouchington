@@ -5,6 +5,7 @@ import {
   getContributionLimitDisplayMessages,
   getContributionWait,
   getContributionWaitSeconds,
+  readContributionQuotaError,
 } from './contribution-limit-message'
 
 const NOW = Date.parse('2026-12-01T00:00:00Z')
@@ -94,6 +95,8 @@ describe('getContributionLimitDisplayMessages', () => {
   const english: Record<string, string> = {
     'shared.contributionLimitPost': 'You have reached the posting limit.',
     'shared.contributionLimitComment': 'You have reached the commenting limit.',
+    'shared.contributionLimitSource': 'You have reached the source limit.',
+    'shared.contributionLimitCommunity': 'You have reached the community creation limit.',
     'shared.contributionRetryAfter': 'You can try again {wait}.',
     'shared.contributionRetryLater': 'Please try again later.',
   }
@@ -129,5 +132,68 @@ describe('getContributionLimitDisplayMessages', () => {
 
   it('leaves other errors alone', () => {
     expect(getContributionLimitDisplayMessages(t, 'en-US', new Error('x'), 'post')).toEqual({})
+  })
+})
+
+describe('readContributionQuotaError', () => {
+  const english: Record<string, string> = {
+    'shared.contributionLimitPost': 'You have reached the posting limit.',
+    'shared.contributionLimitComment': 'You have reached the commenting limit.',
+    'shared.contributionLimitSource': 'You have reached the source limit.',
+    'shared.contributionLimitCommunity': 'You have reached the community creation limit.',
+    'shared.contributionRetryAfter': 'You can try again {wait}.',
+    'shared.contributionRetryLater': 'Please try again later.',
+  }
+  const t = ((key: string, params?: Record<string, string>) =>
+    (english[key] ?? key).replace('{wait}', params?.wait ?? '')) as unknown as Parameters<
+    typeof readContributionQuotaError
+  >[0]
+
+  it('reads source and community limits with retry_after fallback and can_upgrade', () => {
+    expect(
+      readContributionQuotaError(
+        t,
+        'en-US',
+        new ApiError('Contribution limit exceeded.', 429, {
+          code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+          retry_after: 3_600,
+          can_upgrade: true,
+        }),
+        'source',
+      ),
+    ).toEqual({
+      message: 'You have reached the source limit. You can try again in 1 hour.',
+      canUpgrade: true,
+    })
+
+    expect(
+      readContributionQuotaError(
+        t,
+        'en-US',
+        new ApiError('Contribution limit exceeded.', 429, {
+          code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+          retry_after_seconds: 1_800,
+          can_upgrade: false,
+        }),
+        'community',
+      ),
+    ).toEqual({
+      message: 'You have reached the community creation limit. You can try again in 30 minutes.',
+      canUpgrade: false,
+    })
+  })
+
+  it('maps async source import CONTRIBUTION_LIMIT_EXCEEDED to source limit copy', () => {
+    expect(
+      readContributionQuotaError(
+        t,
+        'en-US',
+        new ApiError('Source import failed', 422, { code: 'CONTRIBUTION_LIMIT_EXCEEDED' }),
+        'source',
+      ),
+    ).toEqual({
+      message: 'You have reached the source limit. Please try again later.',
+      canUpgrade: false,
+    })
   })
 })

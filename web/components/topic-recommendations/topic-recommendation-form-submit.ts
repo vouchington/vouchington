@@ -7,11 +7,19 @@ import {
 } from '@/lib/api/client/topic-recommendations'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
+import {
+  readContributionQuotaError,
+  type ContributionQuotaError,
+} from '@/lib/api/contribution-limit-message'
+import type { useTranslations } from '@/lib/i18n/use-translations'
 
 interface SubmitCallbacks {
   isEdit: boolean
   recommendationId?: string
   turnstileToken: string | null
+  t: ReturnType<typeof useTranslations>
+  uiLocale: string
+  onQuotaError?: (error: ContributionQuotaError) => void
   onTurnstileReset: () => void
   onIdentityRequired: () => void
   onNavigate: () => void
@@ -24,6 +32,9 @@ export async function submitTopicRecommendation(
     isEdit,
     recommendationId,
     turnstileToken,
+    t,
+    uiLocale,
+    onQuotaError,
     onTurnstileReset,
     onIdentityRequired,
     onNavigate,
@@ -73,6 +84,12 @@ export async function submitTopicRecommendation(
         return
       }
       if (!isEdit) onTurnstileReset()
+      const quota = readContributionQuotaError(t, uiLocale, err, 'post')
+      if (quota && onQuotaError) {
+        onQuotaError(quota)
+        onSetSubmitting(false)
+        return
+      }
       onError(err, { fallback: 'Failed to save recommendation' })
       onSetSubmitting(false)
       return

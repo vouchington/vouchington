@@ -13,13 +13,21 @@ import { streamImportProgress, type ImportProgress } from '@/lib/api/client/impo
 import { ApiError } from '@vouchington/api-client'
 import { topicHref } from '@/lib/links/entity-href'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { onSuccess as onSuccessToast } from '@/lib/on-error'
+import {
+  readContributionQuotaError,
+  type ContributionQuotaError,
+} from '@/lib/api/contribution-limit-message'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
 
 export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const { push } = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const [urls, setUrls] = useState('')
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -39,6 +47,7 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
     if (parsedUrls.length === 0) return
 
     setError(null)
+    setQuotaError(null)
     setImportProgress(null)
     setLoading(true)
 
@@ -97,6 +106,12 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
       }
     } catch (err) {
       if (abortControllerRef.current?.signal.aborted) return
+      const quota = readContributionQuotaError(t, uiLocale, err, 'source')
+      if (quota) {
+        setQuotaError(quota)
+        setLoading(false)
+        return
+      }
       /* c8 ignore next 2 -- error path requires injecting a submission failure */
       setError(
         err instanceof ApiError
@@ -112,8 +127,15 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
       onSubmit={handleSubmit}
       className='space-y-6'
     >
-      {error && (
-        <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>
+      {quotaError ? (
+        <ContributionQuotaAlert
+          quotaError={quotaError}
+          dataPw='create-source-quota-error'
+        />
+      ) : (
+        error && (
+          <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>
+        )
       )}
 
       <div className='space-y-2'>
@@ -123,7 +145,10 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
         <Textarea
           id='rss_feed_urls'
           value={urls}
-          onChange={e => setUrls(e.target.value)}
+          onChange={e => {
+            setUrls(e.target.value)
+            if (quotaError) setQuotaError(null)
+          }}
           placeholder={t('extracted.sources.createSourceForm.httpsExampleComFeedXmlHttps_97cf52c2')}
           rows={4}
           data-pw='create-source-form-urls'

@@ -1,6 +1,10 @@
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { getMyContributionStatus } from '@/lib/api/server'
 import { SubmitLinkForm } from '@/components/posts/submit-link-form'
+import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
+import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { PageWithAside } from '@/components/page-with-aside'
@@ -15,6 +19,10 @@ export default async function CreateLinkPage() {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
+  const contributionData = await getMyContributionStatus({ action: 'discussion' }).catch(() => null)
+  const isGated = isContributionGated(contributionData)
+  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
+
   return (
     <PageWithAside
       aside={<PostsDiscoveryAside showContributionWaits />}
@@ -22,7 +30,17 @@ export default async function CreateLinkPage() {
     >
       <div className='max-w-2xl space-y-4'>
         <h1 className='text-2xl font-bold'>{t('extracted.create.page.submitALink_633b60d7')}</h1>
-        <SubmitLinkForm />
+        {isGated ? (
+          <ContributionGatedCta
+            status={contributionData.contribution_status}
+            admission={contributionData.admission}
+            canUpgrade={contributionData.can_upgrade}
+            waitSeconds={contributionWaitSeconds}
+            actionNoun={t('shared.contributionActionSubmitLink')}
+          />
+        ) : (
+          <SubmitLinkForm />
+        )}
       </div>
     </PageWithAside>
   )

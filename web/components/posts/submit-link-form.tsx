@@ -10,6 +10,12 @@ import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { createLinkPost } from '@/lib/api/client/post-mutations'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import {
+  readContributionQuotaError,
+  type ContributionQuotaError,
+} from '@/lib/api/contribution-limit-message'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
 import {
   isEmailVerificationRequired,
   useEmailVerificationRecovery,
@@ -17,11 +23,13 @@ import {
 
 export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => void }) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const router = useRouter()
   const [url, setUrl] = useState('')
   const [title, setTitle] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const turnstile = useTurnstileToken('posts.create')
   const emailRecovery = useEmailVerificationRecovery()
 
@@ -30,6 +38,7 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
     if (!url.trim()) return
     setIsSubmitting(true)
     setError(null)
+    setQuotaError(null)
     try {
       const result = await createLinkPost({
         url: url.trim(),
@@ -45,6 +54,12 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
     } catch (err) {
       if (isEmailVerificationRequired(err)) {
         emailRecovery?.openEmailVerificationRecovery()
+        turnstile.reset()
+        return
+      }
+      const quota = readContributionQuotaError(t, uiLocale, err, 'post')
+      if (quota) {
+        setQuotaError(quota)
         turnstile.reset()
         return
       }
@@ -96,14 +111,21 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
         />
       </div>
       <TurnstileField turnstile={turnstile} />
-      {error && (
-        <p
-          role='alert'
-          className='text-sm text-destructive'
-          data-pw='submit-link-error'
-        >
-          {error}
-        </p>
+      {quotaError ? (
+        <ContributionQuotaAlert
+          quotaError={quotaError}
+          dataPw='submit-link-error'
+        />
+      ) : (
+        error && (
+          <p
+            role='alert'
+            className='text-sm text-destructive'
+            data-pw='submit-link-error'
+          >
+            {error}
+          </p>
+        )
       )}
       <Button
         type='submit'

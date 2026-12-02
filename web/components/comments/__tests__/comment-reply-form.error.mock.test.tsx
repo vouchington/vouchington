@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { ApiError } from '@vouchington/api-client'
 
 vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   createPost: vi.fn<VitestLooseMock>(),
@@ -48,9 +49,14 @@ vi.mock(
 )
 
 vi.mock(import('@/lib/on-error'), () => ({
-  default: (_err: unknown, options: { fallback: string }) => {
-    toastMock.error(options.fallback)
-    return options.fallback
+  default: (
+    err: unknown,
+    options: { fallback: string; displayMessageByCode?: Readonly<Record<string, string>> },
+  ) => {
+    const code = err instanceof ApiError ? err.code : undefined
+    const msg = (code ? options.displayMessageByCode?.[code] : undefined) ?? options.fallback
+    toastMock.error(msg)
+    return msg
   },
   onSuccess: (message: string) => {
     toastMock.success(message)
@@ -85,5 +91,28 @@ describe('CommentReplyForm — error path', () => {
     await waitFor(() => {
       expect(toastMock.error).toHaveBeenCalledWith('Failed to post comment')
     })
+  })
+
+  it('shows inline retry time and /plans link on 429 CONTRIBUTION_QUOTA_EXCEEDED', async () => {
+    mockCreatePost.mockRejectedValueOnce(
+      new ApiError('Contribution limit exceeded. Please try again later.', 429, {
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: 540,
+        can_upgrade: true,
+      }),
+    )
+
+    render(<CommentReplyForm {...baseProps} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'reply body' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      'You have reached the commenting limit. You can try again in 9 minutes.',
+    )
+    expect(screen.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plans')
+    expect(toastMock.error).toHaveBeenCalledWith(
+      'You have reached the commenting limit. You can try again in 9 minutes.',
+    )
   })
 })

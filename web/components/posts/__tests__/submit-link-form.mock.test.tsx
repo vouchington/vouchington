@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@vouchington/api-client'
 import { createLinkPost } from '@/lib/api/client/post-mutations'
 import { SubmitLinkForm } from '../submit-link-form'
 
@@ -107,5 +108,49 @@ describe('SubmitLinkForm', () => {
     expect(urlInput).toHaveValue('https://example.com/article')
     expect(mockPush).not.toHaveBeenCalled()
     expect(mockTurnstileReset).toHaveBeenCalled()
+  })
+
+  it('shows inline retry time and /plans link on 429 quota error when can_upgrade is true', async () => {
+    mockCreateLinkPost.mockRejectedValueOnce(
+      new ApiError('Contribution limit exceeded. Please try again later.', 429, {
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: 1_723,
+        can_upgrade: true,
+      }),
+    )
+    render(<SubmitLinkForm />)
+    fireEvent.change(screen.getByRole('textbox', { name: /url/i }), {
+      target: { value: 'https://example.com/article' },
+    })
+    fireEvent.submit(document.querySelector('[data-pw="submit-link-form"]')!)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveAttribute('data-pw', 'submit-link-error')
+    expect(alert).toHaveTextContent(
+      'You have reached the posting limit. You can try again in 29 minutes.',
+    )
+    expect(screen.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plans')
+    expect(mockTurnstileReset).toHaveBeenCalled()
+  })
+
+  it('omits /plans link on 429 quota error when can_upgrade is false', async () => {
+    mockCreateLinkPost.mockRejectedValueOnce(
+      new ApiError('Contribution limit exceeded. Please try again later.', 429, {
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: 1_723,
+        can_upgrade: false,
+      }),
+    )
+    render(<SubmitLinkForm />)
+    fireEvent.change(screen.getByRole('textbox', { name: /url/i }), {
+      target: { value: 'https://example.com/article' },
+    })
+    fireEvent.submit(document.querySelector('[data-pw="submit-link-form"]')!)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      'You have reached the posting limit. You can try again in 29 minutes.',
+    )
+    expect(screen.queryByRole('link', { name: 'View plans' })).toBeNull()
   })
 })
