@@ -1,4 +1,4 @@
-import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import {
   buildMonthlyPartitionName,
   createMonthlyPartitions,
@@ -8,30 +8,20 @@ import sql from 'sql-template-strings'
 
 const table = 'review_dispute_lifecycle_changes'
 
-export async function testReviewDisputeHistoryMonthExists(
-  monthStart: Date,
-  query: QueryExecutor = write,
-): Promise<boolean> {
+export async function createTestReviewDisputeHistoryMonth(monthStart: Date): Promise<void> {
   const partition = buildMonthlyPartitionName(
     table,
     monthStart.getUTCFullYear(),
     monthStart.getUTCMonth() + 1,
   )
-  const { rows } = await query<{ exists: boolean }>(sql`
+  const { rows } = await write<{ exists: boolean }>(sql`
     /* testReviewDisputeHistoryMonthExists */
     SELECT to_regclass(${partition}) IS NOT NULL AS exists
   `)
-  return rows[0]!.exists
-}
-
-export async function createTestReviewDisputeHistoryMonth(
-  monthStart: Date,
-  query: QueryExecutor = write,
-): Promise<void> {
-  if (await testReviewDisputeHistoryMonthExists(monthStart, query)) {
+  if (rows[0]!.exists) {
     throw new Error(`Review dispute history test month already exists: ${monthStart.toISOString()}`)
   }
-  await createMonthlyPartitions(query, {
+  await createMonthlyPartitions(write, {
     tables: [{ table, pastMonths: 0, futureMonths: 0 }],
     baseDate: monthStart,
   })

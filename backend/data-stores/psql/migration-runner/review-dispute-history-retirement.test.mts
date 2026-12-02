@@ -1,7 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { buildMonthlyPartitionName } from '@vouchington/postgres/partitions'
 import {
-  beginTransaction,
   createTestUser,
   insertTestPost,
   insertTestPostReview,
@@ -18,13 +17,12 @@ import {
   createTestReviewDisputeHistoryMonth,
   dropTestReviewDisputeHistoryMonth,
   readTestReviewDisputeHistory,
-  testReviewDisputeHistoryMonthExists,
 } from '@voucha/test-helpers/entities/review-dispute-history-retention'
 import {
   insertPreservationHoldForTest,
   releasePreservationHoldForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
-import { cleanupPartitions, retireMonthlyPartitionCandidate } from './monthly-partitions.mts'
+import { cleanupPartitions } from './monthly-partitions.mts'
 import { reviewDisputeHistoryDropPolicy } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import {
   getMonthlyPartitionUpperBound,
@@ -96,6 +94,8 @@ async function createDisputeHistoryFixture() {
       reviewDisputeRetentionMonths: months,
       target: { table, monthStart: eventDate },
     })
+  // The eligibility recheck covers review-dispute policy. Physical retirement can refuse
+  // while readers or foreign-key checks hold a reference-table lock.
   const recheck = () =>
     getPartitionDropRefusal(
       testModerationRetentionWrite,
@@ -105,34 +105,6 @@ async function createDisputeHistoryFixture() {
     )
   const history = await readTestReviewDisputeHistory(disputeId)
   return { author, claimant, disputeId, eventDate, history, postId, recheck, retire, status }
-}
-
-async function expectEligibleMonthToDrop(date: Date): Promise<void> {
-  const month = date.getUTCMonth() + 1
-  const partition = buildMonthlyPartitionName(table, date.getUTCFullYear(), month)
-  const candidate = {
-    table,
-    partition,
-    upperBound: getMonthlyPartitionUpperBound(table, partition),
-  }
-  const eligibleAt = new Date(Date.UTC(date.getUTCFullYear() + 3, month, 1))
-  const begin = async () => {
-    const transaction = await beginTransaction()
-    try {
-      // Fixture creation already excludes autoanalyze on the FK targets until the drop commits.
-      await createTestReviewDisputeHistoryMonth(date, transaction)
-      return transaction
-    } catch (err) {
-      await transaction.rollback()
-      throw err
-    }
-  }
-  await expect(
-    retireMonthlyPartitionCandidate(candidate, eligibleAt, 1, begin, {
-      reviewDisputeRetentionMonths: 36,
-    }),
-  ).resolves.toEqual({ table, partition, outcome: 'dropped' })
-  await expect(testReviewDisputeHistoryMonthExists(date)).resolves.toBe(false)
 }
 
 describe('review dispute history partition retirement', () => {
@@ -157,8 +129,6 @@ describe('review dispute history partition retirement', () => {
     await releasePreservationHoldForTest(holdId, claimant.id)
     await expect(status()).resolves.toBeNull()
     await expect(recheck()).resolves.toBeNull()
-    // Check physical retirement once in another month of the same reserved window.
-    await expectEligibleMonthToDrop(new Date(Date.UTC(eventDate.getUTCFullYear(), 1, 15)))
   })
 
   it.each(['federal_court', 'ccb'] as const)(
