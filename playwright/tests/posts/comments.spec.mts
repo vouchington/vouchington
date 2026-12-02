@@ -1,4 +1,4 @@
-import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsCollapsingUser } from '../../helpers/collapsing-user.mts'
@@ -26,6 +26,15 @@ import {
 const DISCUSSION_ID = '019c64e6-f720-7001-a001-000000000001'
 const COMMENT_A_ID = '019c64e6-f730-7001-8001-000000000001'
 const REPLY_B_ID = '019c64e6-f730-7001-8001-000000000002'
+
+function commentANode(page: Page) {
+  return page
+    .getByTestId('comment-node')
+    .filter({
+      has: page.getByTestId('comment-node-content').filter({ hasText: 'This is Comment A' }),
+    })
+    .first()
+}
 
 test.describe('Comments', () => {
   test.use({ storageState: AUTH_STATE })
@@ -65,12 +74,7 @@ test.describe('Comments', () => {
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
     await waitForBelowFoldHydration(page)
 
-    const commentA = page
-      .getByTestId('comment-node')
-      .filter({
-        has: page.getByTestId('comment-node-content').filter({ hasText: 'This is Comment A' }),
-      })
-      .first()
+    const commentA = commentANode(page)
     await commentA.getByTestId('comment-collapse-button').first().click()
 
     // Children should be hidden
@@ -162,12 +166,7 @@ test.describe('Comments', () => {
     const commentBodies = page.getByTestId('comment-node-content')
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
 
-    const commentA = page
-      .getByTestId('comment-node')
-      .filter({
-        has: page.getByTestId('comment-node-content').filter({ hasText: 'This is Comment A' }),
-      })
-      .first()
+    const commentA = commentANode(page)
     await commentA.getByTestId('comment-permalink-link').first().click()
 
     // Should navigate to the comment permalink page
@@ -208,12 +207,7 @@ test.describe('Comments', () => {
     await waitForBelowFoldHydration(page)
 
     // Click the full-row metadata collapse target, not the chevron button or a link.
-    const commentA = page
-      .getByTestId('comment-node')
-      .filter({
-        has: page.getByTestId('comment-node-content').filter({ hasText: 'This is Comment A' }),
-      })
-      .first()
+    const commentA = commentANode(page)
     const toggle = commentA.getByTestId('comment-node-header-toggle-thread').first()
     await expect(toggle).toBeVisible()
     await toggle.click()
@@ -230,12 +224,7 @@ test.describe('Comments', () => {
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeVisible()
     await waitForBelowFoldHydration(page)
 
-    const commentA = page
-      .getByTestId('comment-node')
-      .filter({
-        has: page.getByTestId('comment-node-content').filter({ hasText: 'This is Comment A' }),
-      })
-      .first()
+    const commentA = commentANode(page)
     const hideWrite = page.waitForResponse(
       r =>
         r.request().method() === 'PUT' && /\/api\/v1\/bookmarks\/post\/[^/]+\/hide$/.test(r.url()),
@@ -243,7 +232,9 @@ test.describe('Comments', () => {
     await commentA.getByTestId('comment-collapse-button').first().click()
     expect((await hideWrite).ok()).toBe(true)
     await expect(commentBodies.filter({ hasText: 'This is Reply B' })).toBeHidden()
-    await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
+    await page.reload()
+    await waitForBelowFoldHydration(page)
+    await expect(page.getByTestId('comments-heading')).toBeVisible()
     await expect(commentBodies.filter({ hasText: 'This is Reply B' })).toBeHidden()
   })
 

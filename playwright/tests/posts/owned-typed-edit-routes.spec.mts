@@ -1,7 +1,12 @@
-import { expect, test } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { createTestPost } from '../../../backend/test-helpers/entities/create-test-entities.mts'
+
+async function openPostEditFromDetail(page: Page) {
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+}
 
 test.describe('Owned typed post edit routes', () => {
   test('data-point cancel discards the hydrated edit without changing the real post', async ({
@@ -10,9 +15,11 @@ test.describe('Owned typed post edit routes', () => {
     const user = await withCleanUser(page)
     const title = `Owned data-point ${randomSuffix()}`
     const post = await createTestPost({ user, title, post_type: 'data_point' })
+    const postIdentifier = post.slug ?? post.id
     await navigateTo(page, `/data-point/${post.id}`)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
-    await navigateTo(page, `/data-point/${post.id}/edit`)
+    await openPostEditFromDetail(page)
+    await expect(page).toHaveURL(`/data-point/${postIdentifier}/edit`)
     await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Data Point')
     const input = page.getByTestId('post-form-title-input')
     await expect(input).toHaveValue(title)
@@ -21,7 +28,9 @@ test.describe('Owned typed post edit routes', () => {
     await expect(input).toHaveValue(`${title} discarded edit`)
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
-    await navigateTo(page, `/data-point/${post.id}/edit`)
+    await openPostEditFromDetail(page)
+    await expect(page).toHaveURL(`/data-point/${postIdentifier}/edit`)
+    await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Data Point')
     await expect(input).toHaveValue(title)
   })
 
@@ -31,9 +40,11 @@ test.describe('Owned typed post edit routes', () => {
     const user = await withCleanUser(page)
     const title = `Owned review ${randomSuffix()}`
     const post = await createTestPost({ user, title, post_type: 'review' })
+    const postIdentifier = post.slug ?? post.id
     await navigateTo(page, `/review/${post.id}`)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
-    await navigateTo(page, `/review/${post.id}/edit`)
+    await openPostEditFromDetail(page)
+    await expect(page).toHaveURL(`/review/${postIdentifier}/edit`)
     await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Review')
     const input = page.getByTestId('post-form-title-input')
     await expect(input).toHaveValue(title)
@@ -42,7 +53,9 @@ test.describe('Owned typed post edit routes', () => {
     await expect(input).toHaveValue(`${title} discarded edit`)
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
-    await navigateTo(page, `/review/${post.id}/edit`)
+    await openPostEditFromDetail(page)
+    await expect(page).toHaveURL(`/review/${postIdentifier}/edit`)
+    await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Review')
     await expect(input).toHaveValue(title)
   })
 })

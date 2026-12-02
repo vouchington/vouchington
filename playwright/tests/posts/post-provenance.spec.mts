@@ -114,7 +114,13 @@ test.describe('Post provenance — staff viewers', () => {
     await expect(page.getByTestId('post-provenance-client')).toContainText(`Client: ${clientName}`)
     await expect(page.getByTestId('post-provenance-client-verification')).toHaveText('Verified')
 
-    await navigateTo(page, `/discussion/${apiPost.id}`)
+    await page.getByRole('complementary').getByRole('link', { name: username }).click()
+    await expect(page).toHaveURL(`/user/${username}/discussions`)
+
+    await card(page, apiPost)
+      .getByRole('link', { name: `Provenance api ${suffix}` })
+      .click()
+    await expect(page).toHaveURL(`/discussion/${apiPost.slug}`)
 
     await expect(page.getByTestId('post-provenance-badge')).toHaveText('via API')
     await expect(page.getByTestId('post-provenance-client-verification')).toHaveText('Unverified')

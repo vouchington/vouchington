@@ -1,6 +1,12 @@
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   getPostArchivedFields,
@@ -22,6 +28,24 @@ function waitForArchiveResponse(page: Page, postId: string, slug: string, archiv
   })
 }
 
+async function filterDiscussionsByNewestQuery(page: Page, query: string) {
+  await page.waitForLoadState('load')
+  await waitForBelowFoldHydration(page)
+  const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
+  await expect(sortTrigger).toBeVisible()
+  await openRadixDropdown(sortTrigger)
+  const newOption = page.getByRole('option', { name: 'New', exact: true })
+  await expect(newOption).toBeAttached()
+  await newOption.click()
+  await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'new')
+
+  await page.getByLabel('Search list').fill(query)
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page).toHaveURL(
+    url => url.searchParams.get('sort') === 'new' && url.searchParams.get('q') === query,
+  )
+}
+
 test.describe('Post Archive', () => {
   test('owner can archive and unarchive from the edit page Advanced section', async ({ page }) => {
     const suffix = randomSuffix()
@@ -35,12 +59,17 @@ test.describe('Post Archive', () => {
       postType: 'discussion',
     })
 
-    const feedRoute = `/discussions?sort=new&q=${encodeURIComponent(suffix)}`
     const card = page.getByTestId('post-card-root').and(page.locator(`[data-post-slug="${slug}"]`))
     await loginAsTestUser(page)
-    await navigateTo(page, feedRoute)
+    await navigateTo(page, '/discussions')
+    await filterDiscussionsByNewestQuery(page, suffix)
     await expect(card).toBeVisible()
-    await navigateTo(page, `/discussion/${postId}/edit`)
+
+    await card.getByRole('link', { name: title }).click()
+    await expect(page.getByTestId('post-detail-heading')).toContainText(title)
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
+    await expect(page.getByTestId('edit-post-page-heading')).toHaveText('Edit Discussion')
 
     await page.getByTestId('post-form-advanced-toggle').click()
     const archiveButton = page.getByTestId('post-archive-button')
@@ -53,10 +82,20 @@ test.describe('Post Archive', () => {
     await expect(archiveButton).toHaveText('Unarchive')
     expect((await getPostArchivedFields(postId))?.archived_at).not.toBeNull()
 
-    await navigateTo(page, `/discussion/${postId}`)
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(page).toHaveURL(`/discussion/${slug}`)
+    await page.reload()
+    await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
 
-    await navigateTo(page, feedRoute)
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: 'Discussions', exact: true })
+      .click()
+    await expect(page).toHaveURL('/discussions')
+    await expect(page.getByRole('heading', { level: 1, name: 'Discussions' })).toBeVisible()
+    await filterDiscussionsByNewestQuery(page, suffix)
+    await expect(page.getByTestId('empty-state-title')).toHaveText('No results found')
     await expect(card).toHaveCount(0)
 
     await navigateTo(page, `/discussion/${postId}/edit`)

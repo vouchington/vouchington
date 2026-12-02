@@ -86,9 +86,8 @@ test.describe('Post Broadcast & Privacy', () => {
     await expect(page.getByTestId('post-detail-badge-private')).toBeVisible()
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/i)
 
-    const postUrl = page.url()
     await logout(page)
-    await navigateTo(page, postUrl)
+    await page.reload()
 
     await expect(page.getByTestId('status-page-title')).toContainText('Page not found')
   })
@@ -112,9 +111,8 @@ test.describe('Post Broadcast & Privacy', () => {
 
     await expect(page.getByTestId('post-detail-byline')).toContainText('Posted by tests')
 
-    const postUrl = page.url()
     await logout(page)
-    await navigateTo(page, postUrl)
+    await page.reload()
 
     await expect(page.getByTestId('post-detail-byline')).toContainText('Posted by Anonymous')
   })
@@ -141,10 +139,10 @@ test.describe('Post Broadcast & Privacy', () => {
     await expect(page.getByTestId('post-detail-broadcast-badge')).toContainText('Signed In')
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/i)
 
-    const postUrl = page.url()
     await logout(page)
-    await navigateTo(page, postUrl)
+    await page.reload()
 
+    await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
     await expect(page.locator('body')).toContainText(title)
   })
 
@@ -172,9 +170,8 @@ test.describe('Post Broadcast & Privacy', () => {
     await expect(page.getByTestId('post-detail-broadcast-badge')).toContainText('Signed In')
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/i)
 
-    const postUrl = page.url()
     await logout(page)
-    await navigateTo(page, postUrl)
+    await page.reload()
 
     await expect(page.getByTestId('status-page-title')).toContainText('Page not found')
   })
