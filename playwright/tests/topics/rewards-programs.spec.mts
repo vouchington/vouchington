@@ -21,6 +21,7 @@ test.describe('Rewards Programs Page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Rewards Programs')
     const searchInput = page.getByTestId('list-filters-search-input')
     await expect(searchInput).toBeVisible()
+    await expect(searchInput).toBeEnabled()
 
     await searchInput.fill(topicName)
     await searchInput.press('Enter')

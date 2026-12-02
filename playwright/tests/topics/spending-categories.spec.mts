@@ -9,6 +9,7 @@ test.describe('Spending Categories Page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Spending Categories')
     const searchInput = page.getByTestId('list-filters-search-input')
     await expect(searchInput).toBeVisible()
+    await expect(searchInput).toBeEnabled()
 
     await searchInput.fill('Groceries')
     await searchInput.press('Enter')

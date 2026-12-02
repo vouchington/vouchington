@@ -22,6 +22,7 @@ test.describe('Topics Browse Page', () => {
     await expect(page.getByTestId('topic-card').first()).toBeVisible()
 
     const searchInput = page.getByTestId('list-filters-search-input')
+    await expect(searchInput).toBeEnabled()
     await searchInput.fill(topicName)
     await searchInput.press('Enter')
 

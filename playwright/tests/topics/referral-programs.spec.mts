@@ -30,6 +30,7 @@ test.describe('Referral Programs Page', () => {
     await expect(page.getByTestId('page-header-title')).toContainText('Referral Programs')
     const searchInput = page.getByTestId('list-filters-search-input')
     await expect(searchInput).toBeVisible()
+    await expect(searchInput).toBeEnabled()
 
     await searchInput.fill('Chase Sapphire Referral')
     await page.getByTestId('list-filters-search-submit').click()
@@ -56,6 +57,7 @@ test.describe('Referral Programs Page', () => {
     await expect(voteTrigger(page, 'score-vote')).toHaveCount(0)
 
     const searchInput = page.getByTestId('list-filters-search-input')
+    await expect(searchInput).toBeEnabled()
     await searchInput.fill('Chase Sapphire Referral')
     await searchInput.press('Enter')
 
@@ -92,7 +94,9 @@ test.describe('Referral Programs Page', () => {
     await waitForBelowFoldHydration(page)
 
     const main = page.getByRole('main')
-    await main.getByTestId('list-filters-search-input').fill(topicName)
+    const searchInput = main.getByTestId('list-filters-search-input')
+    await expect(searchInput).toBeEnabled()
+    await searchInput.fill(topicName)
     await main.getByTestId('list-filters-search-submit').click()
 
     await expect(page).toHaveURL(url => url.searchParams.get('q') === topicName)
