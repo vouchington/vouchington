@@ -74,7 +74,7 @@ export async function rebuildHeldMonthlyPartition(
   if (table === AI_USAGE_RECORDS)
     await prepareAiUsagePartitionRetirement(
       transaction,
-      candidate,
+      partition,
       referenceDate,
       PROTECTED_ROWS_TABLE,
     )

@@ -4,13 +4,12 @@ import {
   parseMonthlyPartitionName,
 } from '@vouchington/postgres/partitions'
 import type { QueryExecutor } from '../types.mts'
-import type { PartitionDropCandidate } from './partition-drop-guard.mts'
 
 const SAVED_RESPONSE_KEYS = 'rebuild_ai_usage_response_keys'
 const REPLAY_RETENTION_DAYS = 90
 
-function usageMonth(candidate: PartitionDropCandidate) {
-  const parsed = parseMonthlyPartitionName(candidate.partition)!
+function usageMonth(partition: string) {
+  const parsed = parseMonthlyPartitionName(partition)!
   const start = new Date(Date.UTC(parsed.year, parsed.month - 1, 1))
   return {
     startOn: start.toISOString().slice(0, 10),
@@ -20,11 +19,8 @@ function usageMonth(candidate: PartitionDropCandidate) {
 }
 
 /** The key's age, independent of its backdated usage record, controls replay protection. */
-export function aiUsageReplayKeysSql(
-  candidate: PartitionDropCandidate,
-  referenceDate: Date,
-): string {
-  const { lower, upper } = usageMonth(candidate)
+export function aiUsageReplayKeysSql(partition: string, referenceDate: Date): string {
+  const { lower, upper } = usageMonth(partition)
   const cutoff = getMinUuidv7ForDate(
     new Date(referenceDate.getTime() - REPLAY_RETENTION_DAYS * 86_400_000),
   )
@@ -36,12 +32,12 @@ export function aiUsageReplayKeysSql(
 /** Fold only facts that will leave the parent, then clear the inbound FK before detach. */
 export async function prepareAiUsagePartitionRetirement(
   query: QueryExecutor,
-  candidate: PartitionDropCandidate,
+  partitionName: string,
   referenceDate: Date,
   protectedRowsTable?: string,
 ): Promise<void> {
-  const partition = assertSafeSqlIdentifier(candidate.partition)
-  const { startOn, lower, upper } = usageMonth(candidate)
+  const partition = assertSafeSqlIdentifier(partitionName)
+  const { startOn, lower, upper } = usageMonth(partition)
   const protectedRows = protectedRowsTable && assertSafeSqlIdentifier(protectedRowsTable)
   if (protectedRows) {
     await query(`/* retireAiUsagePartition:saveReplayKeys */
@@ -62,7 +58,7 @@ export async function prepareAiUsagePartitionRetirement(
         coalesce(sum(record.cost_microunits), 0)::bigint AS cost_microunits
       FROM ${partition} AS record
       WHERE NOT EXISTS (
-        SELECT 1 FROM (${aiUsageReplayKeysSql(candidate, referenceDate)}) AS protected
+        SELECT 1 FROM (${aiUsageReplayKeysSql(partition, referenceDate)}) AS protected
         WHERE protected.key = record.id
       )
       GROUP BY GROUPING SETS ((record.community_id), ())

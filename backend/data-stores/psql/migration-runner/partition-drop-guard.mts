@@ -110,7 +110,7 @@ export async function getPartitionDropStatusRefusals(
       predicate => `EXISTS (SELECT 1 FROM ${partition} WHERE ${predicate} LIMIT 1)`,
     )
     if (candidate.table === AI_USAGE_RECORDS)
-      inFlightChecks.push(`EXISTS (${aiUsageReplayKeysSql(candidate, referenceDate)} LIMIT 1)`)
+      inFlightChecks.push(`EXISTS (${aiUsageReplayKeysSql(partition, referenceDate)} LIMIT 1)`)
     if (inFlightChecks.length > 0) {
       checks.push(`WHEN ${inFlightChecks.join(' OR ')} THEN 'in-flight'`)
     }
@@ -180,7 +180,7 @@ export async function getPartitionDropRefusal(
   if (await hasInFlightAt(0)) return 'in-flight'
   if (candidate.table === AI_USAGE_RECORDS) {
     const { rows } = await query(`/* getPartitionDropRefusal:aiUsageReplay */
-      SELECT 1 WHERE EXISTS (${aiUsageReplayKeysSql(candidate, referenceDate)} LIMIT 1)`)
+      SELECT 1 WHERE EXISTS (${aiUsageReplayKeysSql(partition, referenceDate)} LIMIT 1)`)
     if (rows.length > 0) return 'in-flight'
   }
   return null

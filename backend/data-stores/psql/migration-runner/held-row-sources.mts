@@ -6,7 +6,6 @@ import {
   type PartitionDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
 import { aiUsageReplayKeysSql } from './ai-usage-partition-retirement.mts'
-import type { PartitionDropCandidate } from './partition-drop-guard.mts'
 import {
   REVIEW_DISPUTE_HOLD_KEY_SOURCES,
   reviewDisputePendingKeys,
@@ -45,10 +44,10 @@ export function legalHoldSources(policy: PartitionDropPolicy): ProtectionSource[
 export function inFlightSources(
   policy: PartitionDropPolicy,
   referenceDate: Date,
-  candidate?: PartitionDropCandidate,
+  candidate: { table: string; partition: string },
 ): ProtectionSource[] {
-  if (candidate?.table === AI_USAGE_RECORDS) {
-    return [{ column: 'id', keys: aiUsageReplayKeysSql(candidate, referenceDate) }]
+  if (candidate.table === AI_USAGE_RECORDS) {
+    return [{ column: 'id', keys: aiUsageReplayKeysSql(candidate.partition, referenceDate) }]
   }
   return policy.reviewDisputeHistory
     ? [{ column: 'review_dispute_id', keys: reviewDisputePendingKeys(referenceDate) }]

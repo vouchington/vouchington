@@ -98,7 +98,7 @@ export async function guardAndRetireMonthlyPartition(
     if (feedbackPending) return 'feedback-references-pending'
   }
   if (candidate.table === AI_USAGE_RECORDS)
-    await prepareAiUsagePartitionRetirement(transaction, candidate, referenceDate)
+    await prepareAiUsagePartitionRetirement(transaction, partition, referenceDate)
   const parsed = parseMonthlyPartitionName(candidate.partition)!
   await retireMonthlyPartition(
     transaction,
