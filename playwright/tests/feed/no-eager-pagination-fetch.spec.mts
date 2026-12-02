@@ -9,12 +9,13 @@
  * after the user has scrolled at least once.
  */
 import { createHash } from 'node:crypto'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
   forceMainScrollableBeforeHydration,
   navigateTo,
   randomSuffix,
+  scrollToLoadMore,
   waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
@@ -29,6 +30,35 @@ import {
 
 // Must exceed FEED_PAGE_LIMIT (25) to ensure has_next_page is true
 const ITEM_COUNT = 30
+
+function isFollowRssFeedsNextPageUrl(rawUrl: string): boolean {
+  const url = new URL(rawUrl)
+  return (
+    url.pathname === '/api/v1/feeds/rss_feed_items/follow_rss_feeds' &&
+    url.searchParams.has('after')
+  )
+}
+
+async function setupSourcesFeedPaginationSpy(page: Page, userId: string): Promise<string[]> {
+  await forceMainScrollableBeforeHydration(page)
+  await loginAsUser(page, userId)
+
+  const paginatedRequests: string[] = []
+  await page.route('**/api/v1/feeds/rss_feed_items/**', route => {
+    const requestUrl = route.request().url()
+    if (isFollowRssFeedsNextPageUrl(requestUrl)) {
+      paginatedRequests.push(requestUrl)
+    }
+    return route.continue()
+  })
+  return paginatedRequests
+}
+
+function waitForFollowRssFeedsNextPage(page: Page) {
+  return page.waitForResponse(
+    response => isFollowRssFeedsNextPageUrl(response.url()) && response.status() === 200,
+  )
+}
 
 test.describe('InfiniteScroll — no eager second-page fetch on initial load', () => {
   let testUserId: string
@@ -80,26 +110,13 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
     expect(seededPage.page_info.end_cursor).not.toBeNull()
   })
 
-  test('does not fetch the second page on initial navigation', async ({ page }) => {
-    await forceMainScrollableBeforeHydration(page)
-
-    await loginAsUser(page, testUserId)
-
-    const paginatedRequests: string[] = []
-    await page.route('**/api/v1/feeds/rss_feed_items/**', route => {
-      const url = new URL(route.request().url())
-      if (
-        url.pathname === '/api/v1/feeds/rss_feed_items/follow_rss_feeds' &&
-        url.searchParams.has('after')
-      ) {
-        paginatedRequests.push(url.toString())
-      }
-      return route.continue()
-    })
+  test('does not fetch page 2 on initial load, then loads page 2 on scroll', async ({ page }) => {
+    const paginatedRequests = await setupSourcesFeedPaginationSpy(page, testUserId)
 
     await navigateTo(page, '/feed/news/sources')
 
-    await expect(page.getByTestId('news-item-card').first()).toBeVisible()
+    const cards = page.getByTestId('news-item-card')
+    await expect(cards.first()).toBeVisible()
     // Sentinel being present confirms has_next_page=true (30 items > FEED_PAGE_LIMIT)
     await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
     // requestIdleCallback fires after all pending microtasks and RAF callbacks
@@ -109,5 +126,42 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
       paginatedRequests,
       `Expected no second-page fetches on initial load, but got:\n${paginatedRequests.join('\n')}`,
     ).toHaveLength(0)
+
+    const initialCount = await cards.count()
+    expect(initialCount).toBeGreaterThan(0)
+    expect(initialCount).toBeLessThan(ITEM_COUNT)
+
+    const nextPageResponse = waitForFollowRssFeedsNextPage(page)
+    await scrollToLoadMore(page)
+    await nextPageResponse
+
+    expect(paginatedRequests).toHaveLength(1)
+    await expect(cards.nth(initialCount)).toBeVisible()
+    await expect(cards).toHaveCount(ITEM_COUNT)
+    await expect(page.getByTestId('infinite-scroll-sentinel')).toBeHidden()
+  })
+
+  test('clicking Load more fetches page 2 after initial load stays on page 1', async ({ page }) => {
+    const paginatedRequests = await setupSourcesFeedPaginationSpy(page, testUserId)
+
+    await navigateTo(page, '/feed/news/sources')
+
+    const cards = page.getByTestId('news-item-card')
+    await expect(cards.first()).toBeVisible()
+    await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
+    await waitForBelowFoldHydration(page)
+
+    expect(
+      paginatedRequests,
+      `Expected no second-page fetches on initial load, but got:\n${paginatedRequests.join('\n')}`,
+    ).toHaveLength(0)
+
+    const loadMoreButton = page.getByTestId('paginated-list-footer-load-more')
+    const nextPageResponse = waitForFollowRssFeedsNextPage(page)
+    await loadMoreButton.click()
+    await nextPageResponse
+
+    expect(paginatedRequests).toHaveLength(1)
+    await expect(cards).toHaveCount(ITEM_COUNT)
   })
 })
