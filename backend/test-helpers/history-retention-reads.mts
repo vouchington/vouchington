@@ -184,6 +184,11 @@ export async function cleanupHistoryFixtureIds(kind: HistoryKind, ids: string[])
         sql`/* cleanTestTrustedFlaggerHistory */ DELETE FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[])`,
       )
       break
+    case 'membership_change_replay_keys':
+      await query(
+        sql`/* cleanTestMembershipChangeReplayKeys */ DELETE FROM membership_change_replay_keys WHERE id = ANY(${ids}::uuid[])`,
+      )
+      break
   }
   await query.commit()
 }
