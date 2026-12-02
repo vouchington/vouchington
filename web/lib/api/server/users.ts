@@ -1,8 +1,9 @@
 import { cache } from 'react'
 import { serverApi } from './instance'
-import { returnNullForMissingEntity } from '@vouchington/api-client'
+import { assertPathIdentifier, returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   CommunitiesListResponseBody,
+  DataRequest,
   HostnamesListResponseBody,
   PostsListResponseBody,
   PublicLandingPageResponseBody,
@@ -184,6 +185,15 @@ export const getUserCommunitiesCollection = cache(
         options?.limit ? { searchParams: { limit: options.limit } } : undefined,
       ),
       { nullStatusCodes: [401, 403, 404] },
+    )
+  },
+)
+
+export const getUserDataRequestServer = cache(
+  async (userId: string): Promise<DataRequest | null> => {
+    const safeId = assertPathIdentifier(userId)
+    return returnNullForMissingEntity(
+      serverApi.get<DataRequest>(`/api/v1/users/${encodeURIComponent(safeId)}/data-request`),
     )
   },
 )

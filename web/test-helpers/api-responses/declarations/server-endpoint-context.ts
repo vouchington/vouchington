@@ -127,6 +127,7 @@ export interface WebFixtureServerEndpointContext {
   readonly users: Pick<
     typeof import('@/lib/api/server/users'),
     | 'getUserCommunitiesCollection'
+    | 'getUserDataRequestServer'
     | 'getUserHostnamesCollection'
     | 'getUserPostsCollection'
     | 'getUserRssFeedsCollection'

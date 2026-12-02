@@ -6,11 +6,12 @@ import nativeUsersDeleteDefault from '../../../../api-fixtures/v1/responses/nati
 import nativeUsersProfileDefault from '../../../../api-fixtures/v1/responses/native.users.profile.default.json'
 import type { ApiKey } from '@/types/api-keys'
 import type {
+  DataRequest,
   ListResponse,
   UserResponseBody,
   WebPushSubscriptionsResponseBody,
 } from '@/types/api-responses'
-import type { CreateOrConflictDataRequestResponse, DataRequest } from '@/lib/api/client/users'
+import type { CreateOrConflictDataRequestResponse } from '@/lib/api/client/users'
 import { defineWebApiFixture, type WebApiFixtureDeclaration } from './declaration'
 
 export const ACCOUNT_DECLARATIONS = [
@@ -57,6 +58,7 @@ export const ACCOUNT_DECLARATIONS = [
     'native.users.data-request.default',
     nativeUsersDataRequestDefault,
     context => context.client.users.getUserDataRequest('user-abc'),
+    [context => context.server.users.getUserDataRequestServer('user-abc')],
   ),
   defineWebApiFixture<CreateOrConflictDataRequestResponse>()(
     'native.users.data-request.create.default',

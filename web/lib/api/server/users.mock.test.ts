@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@vouchington/api-client'
 import {
   getUsersSearchResults,
   getUserCommunitiesCollection,
+  getUserDataRequestServer,
   getUserHostnamesCollection,
   getUserPostsCollection,
   getUserRssFeedsCollection,
@@ -116,5 +118,25 @@ describe('user server api collection helpers', () => {
     expect(mockGet).toHaveBeenCalledWith('/api/v1/users', {
       searchParams: { q: 'ada', after: 'opaque-cursor', limit: 5 },
     })
+  })
+
+  it('fetches the user data export request and maps 404 to null', async () => {
+    const request = {
+      id: 'data-request-1',
+      status: 'ready' as const,
+      created_at: '2026-07-01T16:00:00Z',
+      expires_at: '2027-07-08T16:04:00Z',
+      download_url: 'https://exports.example.test/user-1/export.zip',
+    }
+    mockGet.mockResolvedValueOnce(request)
+
+    await expect(getUserDataRequestServer('user-1')).resolves.toBe(request)
+    expect(mockGet).toHaveBeenCalledWith('/api/v1/users/user-1/data-request')
+
+    mockGet.mockRejectedValueOnce(new ApiError('No data request found', 404))
+    await expect(getUserDataRequestServer('user-missing')).resolves.toBeNull()
+
+    mockGet.mockRejectedValueOnce(new ApiError('Internal server error', 500))
+    await expect(getUserDataRequestServer('user-error')).rejects.toMatchObject({ status: 500 })
   })
 })

@@ -3,24 +3,36 @@ import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { DeleteAccountDialog } from './delete-account-dialog'
 import { DataRequestSection } from './data-request-section'
 import type { Metadata } from 'next'
+import { getUserDataRequestServer } from '@/lib/api/server/users'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import type { DataRequest } from '@/types/api-responses'
 
 export const metadata: Metadata = createNoIndexMetadata('Your Data')
 
 export const dynamic = 'force-dynamic'
 
 export default async function DataPage() {
-  const t = await getTranslations()
-  const currentUser = await requireCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), requireCurrentUser()])
+  let initialRequest: DataRequest | null = null
+  let initialLoadError = false
+  try {
+    initialRequest = await getUserDataRequestServer(currentUser.id)
+  } catch {
+    initialLoadError = true
+  }
 
   return (
     <div className='space-y-6'>
       <SettingsPageHeader title={t('extracted.my.settingsRoutes.yourData_0fdcada4')} />
 
       <section className='space-y-4'>
-        <DataRequestSection userId={currentUser.id} />
+        <DataRequestSection
+          userId={currentUser.id}
+          initialRequest={initialRequest}
+          initialLoadError={initialLoadError}
+        />
       </section>
 
       <Separator />

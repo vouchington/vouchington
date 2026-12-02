@@ -4,6 +4,7 @@ import {
   installDataRequestDoubles,
   MockEventSource,
   mockOnSuccess,
+  mockRouterRefresh,
   renderReadyWithoutDownloadLink,
   resetDataRequestDoubles,
 } from '@/test-helpers/app/my/data-request-section.mock-support'
@@ -43,25 +44,22 @@ describe('DataRequestSection', () => {
     expect(screen.getByRole('link', { name: 'Download export' })).toBeInTheDocument()
   })
 
-  it('shows an expired export message and allows re-requesting', async () => {
-    const fetchMock = vi.fn<VitestLooseMock>()
-    vi.stubGlobal('fetch', fetchMock)
-
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-expired',
-        status: 'expired',
-        created_at: '2026-01-01T00:00:00.000Z',
-        expires_at: '2026-01-02T00:00:00.000Z',
-      }),
+  it('shows an expired export message and allows re-requesting', () => {
+    render(
+      <DataRequestSection
+        userId='user-expired'
+        initialRequest={{
+          id: 'request-expired',
+          status: 'expired',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: '2026-01-02T00:00:00.000Z',
+          download_url: null,
+        }}
+      />,
     )
 
-    render(<DataRequestSection userId='user-expired' />)
-
     expect(
-      await screen.findByText(
-        'Your previous export expired. Request a new export to download your data.',
-      ),
+      screen.getByText('Your previous export expired. Request a new export to download your data.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Request Data Export' })).toBeInTheDocument()
   })
@@ -70,7 +68,6 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' }))
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(201, {
         id: 'request-created',
@@ -80,15 +77,20 @@ describe('DataRequestSection', () => {
       }),
     )
 
-    render(<DataRequestSection userId='user-created' />)
+    render(
+      <DataRequestSection
+        userId='user-created'
+        initialRequest={null}
+      />,
+    )
 
-    await screen.findByRole('button', { name: 'Request Data Export' })
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     expect(
       await screen.findByText('Your export is being prepared. This may take a few minutes.'),
     ).toBeInTheDocument()
     expect(mockOnSuccess).toHaveBeenCalledWith('Data export requested')
+    expect(mockRouterRefresh).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(MockEventSource.instances).toHaveLength(1))
   })
 
@@ -96,7 +98,6 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' }))
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(201, {
         id: 'request-created',
@@ -107,9 +108,13 @@ describe('DataRequestSection', () => {
     )
     fetchMock.mockResolvedValueOnce(createJsonResponse(404, { error: 'No request' }))
 
-    render(<DataRequestSection userId='user-created-replica-lag' />)
+    render(
+      <DataRequestSection
+        userId='user-created-replica-lag'
+        initialRequest={null}
+      />,
+    )
 
-    await screen.findByRole('button', { name: 'Request Data Export' })
     screen.getByRole('button', { name: 'Request Data Export' }).click()
 
     await screen.findByText('Your export is being prepared. This may take a few minutes.')
@@ -129,14 +134,6 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-still-pending',
-        status: 'pending',
-        created_at: '2026-01-01T00:00:00.000Z',
-        expires_at: null,
-      }),
-    )
     // Reconnect fetch triggered by the SSE timeout error: durable status is still non-terminal.
     fetchMock.mockResolvedValueOnce(
       createJsonResponse(200, {
@@ -147,9 +144,22 @@ describe('DataRequestSection', () => {
       }),
     )
 
-    render(<DataRequestSection userId='user-sse-timeout-pending' />)
+    render(
+      <DataRequestSection
+        userId='user-sse-timeout-pending'
+        initialRequest={{
+          id: 'request-still-pending',
+          status: 'pending',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+          download_url: null,
+        }}
+      />,
+    )
 
-    await screen.findByText('Your export is being prepared. This may take a few minutes.')
+    expect(
+      screen.getByText('Your export is being prepared. This may take a few minutes.'),
+    ).toBeInTheDocument()
     await waitFor(() => expect(MockEventSource.instances[0]).toBeDefined())
     const es = MockEventSource.instances[0]!
 
@@ -167,14 +177,6 @@ describe('DataRequestSection', () => {
     const fetchMock = vi.fn<VitestLooseMock>()
     vi.stubGlobal('fetch', fetchMock)
 
-    fetchMock.mockResolvedValueOnce(
-      createJsonResponse(200, {
-        id: 'request-completed-during-gap',
-        status: 'pending',
-        created_at: '2026-01-01T00:00:00.000Z',
-        expires_at: null,
-      }),
-    )
     // Reconnect fetch triggered by the SSE timeout error: durable status turned terminal
     // while the stream was cycling.
     fetchMock.mockResolvedValueOnce(
@@ -187,9 +189,22 @@ describe('DataRequestSection', () => {
       }),
     )
 
-    render(<DataRequestSection userId='user-sse-timeout-terminal' />)
+    render(
+      <DataRequestSection
+        userId='user-sse-timeout-terminal'
+        initialRequest={{
+          id: 'request-completed-during-gap',
+          status: 'pending',
+          created_at: '2026-01-01T00:00:00.000Z',
+          expires_at: null,
+          download_url: null,
+        }}
+      />,
+    )
 
-    await screen.findByText('Your export is being prepared. This may take a few minutes.')
+    expect(
+      screen.getByText('Your export is being prepared. This may take a few minutes.'),
+    ).toBeInTheDocument()
     await waitFor(() => expect(MockEventSource.instances[0]).toBeDefined())
     const es = MockEventSource.instances[0]!
 

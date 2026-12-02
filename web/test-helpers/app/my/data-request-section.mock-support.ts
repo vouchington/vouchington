@@ -4,15 +4,26 @@ import { expect, vi } from 'vitest'
 
 import { DataRequestSection } from '@/app/(my)/my/data/data-request-section'
 
-const { mockOnError, mockOnSuccess } = vi.hoisted(() => ({
+const { mockOnError, mockOnSuccess, mockRouterRefresh } = vi.hoisted(() => ({
   mockOnError: vi.fn<VitestLooseMock>(),
   mockOnSuccess: vi.fn<VitestLooseMock>(),
+  mockRouterRefresh: vi.fn<() => void>(),
 }))
 
 vi.mock(import('@/lib/on-error'), () => ({
   default: mockOnError,
   onSuccess: mockOnSuccess,
 }))
+
+vi.mock(
+  import('next/navigation'),
+  () =>
+    ({
+      useRouter: () => ({
+        refresh: mockRouterRefresh,
+      }),
+    }) as unknown as typeof import('next/navigation'),
+)
 
 function createJsonResponse(status: number, data: unknown): Response {
   return Response.json(data, { status })
@@ -94,14 +105,6 @@ async function renderReadyWithoutDownloadLink(input: {
   fetchMock.mockResolvedValueOnce(
     createJsonResponse(200, {
       id: input.requestId,
-      status: 'pending',
-      created_at: createdAt,
-      expires_at: null,
-    }),
-  )
-  fetchMock.mockResolvedValueOnce(
-    createJsonResponse(200, {
-      id: input.requestId,
       status: 'ready',
       created_at: createdAt,
       expires_at: input.refreshExpiresAt,
@@ -118,7 +121,18 @@ async function renderReadyWithoutDownloadLink(input: {
     }),
   )
 
-  render(createElement(DataRequestSection, { userId: input.userId }))
+  render(
+    createElement(DataRequestSection, {
+      userId: input.userId,
+      initialRequest: {
+        id: input.requestId,
+        status: 'pending',
+        created_at: createdAt,
+        expires_at: null,
+        download_url: null,
+      },
+    }),
+  )
   await screen.findByText('Your export is being prepared. This may take a few minutes.')
   await waitFor(() => expect(MockEventSource.instances[0]).toBeDefined())
   vi.useFakeTimers()
@@ -143,6 +157,7 @@ export {
   MockEventSource,
   mockOnError,
   mockOnSuccess,
+  mockRouterRefresh,
   renderReadyWithoutDownloadLink,
   resetDataRequestDoubles,
 }
