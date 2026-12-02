@@ -29,8 +29,10 @@ function waitForArchiveResponse(page: Page, postId: string, slug: string, archiv
 }
 
 async function filterDiscussionsByNewestQuery(page: Page, query: string) {
+  await page.waitForLoadState('load')
   await waitForBelowFoldHydration(page)
   const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
+  await expect(sortTrigger).toBeVisible()
   await openRadixDropdown(sortTrigger)
   const newOption = page.getByRole('option', { name: 'New', exact: true })
   await expect(newOption).toBeAttached()
@@ -83,6 +85,7 @@ test.describe('Post Archive', () => {
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(page).toHaveURL(`/discussion/${slug}`)
     await page.reload()
+    await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
 
     await page
