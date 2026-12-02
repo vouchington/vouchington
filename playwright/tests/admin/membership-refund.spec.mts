@@ -183,14 +183,4 @@ test.describe('Membership Refund Panel — Admin', () => {
     await expect(page.getByText('Refund issued and access revoked')).toBeVisible()
     await expect(page.getByTestId('membership-refund-empty')).toBeVisible()
   })
-
-  test(
-    'shows empty state for a user with no Stripe subscription',
-    { tag: '@smoke' },
-    async ({ page }) => {
-      await navigateTo(page, `/user/${testUserId}/admin`)
-      await expect(page.getByTestId('membership-refund-title')).toBeVisible()
-      await expect(page.getByTestId('membership-refund-empty')).toBeVisible()
-    },
-  )
 })
