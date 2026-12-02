@@ -89,7 +89,7 @@ export function UserProfileHeader({
           size='lg'
         />
         <div className='min-w-0'>
-          <h1 className='text-3xl font-bold'>
+          <h1 className='text-3xl font-bold wrap-anywhere'>
             <Link
               href={userHref(user)}
               prefetch={false}
@@ -98,12 +98,12 @@ export function UserProfileHeader({
               {displayName}
             </Link>
           </h1>
-          <div className='flex items-center gap-1.5'>
+          <div className='flex flex-wrap items-center gap-1.5'>
             {user.username && (
               <Link
                 href={userHref(user)}
                 prefetch={false}
-                className='inline-flex min-h-7 items-center text-muted-foreground transition-colors hover:text-foreground'
+                className='inline-flex min-h-7 min-w-0 max-w-full items-center wrap-anywhere text-muted-foreground transition-colors hover:text-foreground'
               >
                 {t('extracted.users.userProfileHeader.username_6da31ba5', {
                   username: user.username,
@@ -116,7 +116,9 @@ export function UserProfileHeader({
             )}
           </div>
           {user.verified_display_name && (
-            <p className='text-sm text-muted-foreground'>{user.verified_display_name}</p>
+            <p className='wrap-anywhere text-sm text-muted-foreground'>
+              {user.verified_display_name}
+            </p>
           )}
           {summaryItems.length > 0 && (
             <p className='mt-2 text-sm text-muted-foreground'>{summaryItems.join(' • ')}</p>
@@ -165,7 +167,7 @@ export function UserProfileHeader({
         <UserBioCopy
           html={aboutHtml}
           detectedLanguage={user.lingua_rs_detected_language}
-          className='prose prose-sm mt-4 max-w-none dark:prose-invert line-clamp-4 [&_img]:hidden [&_pre]:hidden [&_table]:hidden'
+          className='prose prose-sm mt-4 max-w-none wrap-anywhere dark:prose-invert line-clamp-4 [&_img]:hidden [&_pre]:hidden [&_table]:hidden'
           features={MARKDOWN_CONTENT_FEATURES_UTM}
         />
       ) : null}
