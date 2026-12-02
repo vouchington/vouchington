@@ -71,7 +71,7 @@ describe('OAuth authorization broker callback', () => {
     const expectations = {
       facebook: { scope: 'email,user_friends', pkce: false },
       x: { scope: 'tweet.read users.read follows.read offline.access', pkce: true },
-      github: { scope: 'read:user user:email', pkce: true },
+      github: { scope: 'user:email', pkce: true },
       linkedin: { scope: 'openid profile email', pkce: false },
       microsoft: { scope: 'openid profile email User.Read', pkce: true },
       google: { scope: 'openid profile email', pkce: true },

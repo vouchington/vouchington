@@ -44,7 +44,7 @@ export function buildProviderAuthorizationUrl(options: {
       return withQuery('https://github.com/login/oauth/authorize', {
         ...shared,
         client_id: options.clientId,
-        scope: 'read:user user:email',
+        scope: 'user:email',
         code_challenge: options.codeChallenge,
         code_challenge_method: 'S256',
       })
