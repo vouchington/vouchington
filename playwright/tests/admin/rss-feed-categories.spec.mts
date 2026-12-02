@@ -6,11 +6,7 @@ import {
   waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 
-async function selectCategoryStatus(
-  page: Page,
-  label: 'Rejected' | 'All',
-  value: 'rejected' | 'all',
-): Promise<void> {
+async function selectCategoryStatus(page: Page, label: 'Rejected' | 'All'): Promise<void> {
   await waitForBelowFoldHydration(page)
   const statusFilter = page.getByRole('combobox', { name: 'Category status filter' })
   await expect(statusFilter).toBeVisible()
@@ -18,7 +14,6 @@ async function selectCategoryStatus(
   const option = page.getByRole('listbox').getByRole('option', { name: label, exact: true })
   await expect(option).toBeAttached()
   await option.click()
-  await expect(page).toHaveURL(`/rss-feed-categories?status=${value}`)
 }
 
 // Seeded by backend/test-helpers/playwright-seed-rss-categories.mts
@@ -49,7 +44,8 @@ test.describe('Admin RSS Feed Categories', () => {
   test('should show rejected category row with unreject button', async ({ page }) => {
     await loginAsAdmin(page)
     await navigateTo(page, '/rss-feed-categories')
-    await selectCategoryStatus(page, 'Rejected', 'rejected')
+    await selectCategoryStatus(page, 'Rejected')
+    await expect(page).toHaveURL('/rss-feed-categories?status=rejected')
     await expect(page.getByTestId(`rss-category-row-${REJECTED_CATEGORY}`)).toBeVisible()
     await expect(page.getByTestId(`category-unreject-${REJECTED_CATEGORY}`)).toBeVisible()
   })
@@ -57,7 +53,8 @@ test.describe('Admin RSS Feed Categories', () => {
   test('should show empty state or results on all-status view', async ({ page }) => {
     await loginAsAdmin(page)
     await navigateTo(page, '/rss-feed-categories')
-    await selectCategoryStatus(page, 'All', 'all')
+    await selectCategoryStatus(page, 'All')
+    await expect(page).toHaveURL('/rss-feed-categories?status=all')
     // Either results show or the empty state shows (depends on DB state)
     await expect(
       page

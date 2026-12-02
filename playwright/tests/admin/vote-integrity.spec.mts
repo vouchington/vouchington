@@ -57,9 +57,17 @@ test.describe('Admin Vote Integrity', () => {
     await response
     await expect(row).not.toBeAttached()
     await expect(page.getByTestId('vote-integrity-penalty-reconciliation')).toHaveCount(0)
-    await selectIntegrityPenaltyStatus(page, '/vote-integrity/penalties', 'revoked')
+    await selectIntegrityPenaltyStatus(page, 'Revoked')
+    await expect(page).toHaveURL('/vote-integrity/penalties?status=revoked')
+    await expect(page.getByRole('combobox', { name: 'Filter penalties by status' })).toContainText(
+      'Revoked',
+    )
     await expect(row).toBeVisible()
-    await selectIntegrityPenaltyStatus(page, '/vote-integrity/penalties', 'all')
+    await selectIntegrityPenaltyStatus(page, 'All')
+    await expect(page).toHaveURL('/vote-integrity/penalties?status=all')
+    await expect(page.getByRole('combobox', { name: 'Filter penalties by status' })).toContainText(
+      'All',
+    )
     await expect(row).toBeVisible()
   })
 

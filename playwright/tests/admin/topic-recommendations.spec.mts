@@ -11,16 +11,14 @@ import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 async function selectRecommendationStatus(
   page: Page,
   label: 'Pending' | 'Approved' | 'Rejected',
-  value: 'pending' | 'approved' | 'rejected',
 ): Promise<void> {
+  await waitForBelowFoldHydration(page)
   const statusFilter = page.getByRole('combobox', { name: 'Status' })
   await expect(statusFilter).toBeVisible()
   await openRadixDropdown(statusFilter)
   const option = page.getByRole('option', { name: label })
   await expect(option).toBeAttached()
   await option.click()
-  await expect(page).toHaveURL(new RegExp(`[?&]status=${value}(?:&|$)`))
-  await expect(statusFilter).toContainText(label)
 }
 
 test.describe('Topic Recommendations page', () => {
@@ -90,10 +88,11 @@ test.describe('Topic Recommendations page', () => {
   test('status filter "All" removes status param from URL', async ({ page }) => {
     await loginAsAdmin(page)
     await navigateTo(page, '/topic-recommendations')
-    await waitForBelowFoldHydration(page)
 
     // Select an explicit status first so selecting "All" produces an observable URL change
-    await selectRecommendationStatus(page, 'Pending', 'pending')
+    await selectRecommendationStatus(page, 'Pending')
+    await expect(page).toHaveURL(/[?&]status=pending(?:&|$)/)
+    await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Pending')
 
     const statusFilter = page.getByTestId('topic-recommendation-status-filter')
     await expect(statusFilter).toBeVisible()
@@ -197,8 +196,9 @@ test.describe('Topic Recommendations page', () => {
   test('approved recommendation shows approved-info in modal', async ({ page }) => {
     await loginAsAdmin(page)
     await navigateTo(page, '/topic-recommendations')
-    await waitForBelowFoldHydration(page)
-    await selectRecommendationStatus(page, 'Approved', 'approved')
+    await selectRecommendationStatus(page, 'Approved')
+    await expect(page).toHaveURL(/[?&]status=approved(?:&|$)/)
+    await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Approved')
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
@@ -217,8 +217,9 @@ test.describe('Topic Recommendations page', () => {
   test('rejected recommendation shows rejected-info in modal', async ({ page }) => {
     await loginAsAdmin(page)
     await navigateTo(page, '/topic-recommendations')
-    await waitForBelowFoldHydration(page)
-    await selectRecommendationStatus(page, 'Rejected', 'rejected')
+    await selectRecommendationStatus(page, 'Rejected')
+    await expect(page).toHaveURL(/[?&]status=rejected(?:&|$)/)
+    await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Rejected')
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
