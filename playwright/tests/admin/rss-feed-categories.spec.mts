@@ -10,6 +10,7 @@ import {
   insertTestRssFeedItem,
   insertUnmappedRssFeedItemCategory,
 } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
+import { deleteUnmappedRssFeedItemCategory } from '../../../backend/test-helpers/entities/rss-feed-item-unmapped-category-counts.mts'
 import {
   navigateTo,
   openRadixDropdown,
@@ -36,7 +37,7 @@ async function selectCategoryStatus(
   await option.click()
 }
 
-async function seedPendingCategory(categoryText: string, suffix: string): Promise<void> {
+async function seedPendingCategory(categoryText: string, suffix: string): Promise<string[]> {
   const topic = await insertTestTopic(
     `RSS Cat Source ${suffix}`,
     `rss-cat-source-${suffix}`,
@@ -44,7 +45,7 @@ async function seedPendingCategory(categoryText: string, suffix: string): Promis
   )
   const feed = await insertTestRssFeed(topic.id, `rss-cat-${suffix}`)
 
-  await Promise.all(
+  return Promise.all(
     Array.from({ length: 6 }, async (_, index) => {
       const urlId = await insertTestUrl({
         url: `https://${feed.hostname}/item-${index}`,
@@ -58,6 +59,7 @@ async function seedPendingCategory(categoryText: string, suffix: string): Promis
         contentSha256: createHash('sha256').update(`rss-cat-${suffix}-${index}`).digest(),
       })
       await insertUnmappedRssFeedItemCategory(itemId, categoryText)
+      return itemId
     }),
   )
 }
@@ -65,12 +67,25 @@ async function seedPendingCategory(categoryText: string, suffix: string): Promis
 test.describe('Admin RSS Feed Categories', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
+  const seededCategories: Array<{ categoryText: string; itemIds: string[] }> = []
+
+  test.afterEach(async () => {
+    await Promise.all(
+      seededCategories
+        .splice(0)
+        .flatMap(({ categoryText, itemIds }) =>
+          itemIds.map(itemId => deleteUnmappedRssFeedItemCategory(itemId, categoryText)),
+        ),
+    )
+  })
+
   test('admin rejects and restores an RSS feed category across status filters', async ({
     page,
   }) => {
     const suffix = randomSuffix()
     const cat = `pw-reject-${suffix}`
-    await seedPendingCategory(cat, suffix)
+    const itemIds = await seedPendingCategory(cat, suffix)
+    seededCategories.push({ categoryText: cat, itemIds })
 
     await navigateTo(page, '/rss-feed-categories')
     await expect(page.getByTestId('admin-page-header-title')).toHaveText('RSS Feed Categories')
@@ -112,7 +127,8 @@ test.describe('Admin RSS Feed Categories', () => {
     const cat = `pw-assign-${suffix}`
     const topicName = `RSS Assign ${suffix}`
     const topicSlug = `rss-assign-${suffix}`
-    await seedPendingCategory(cat, suffix)
+    const itemIds = await seedPendingCategory(cat, suffix)
+    seededCategories.push({ categoryText: cat, itemIds })
     await insertTestTopic(topicName, topicSlug)
 
     await navigateTo(page, '/rss-feed-categories')
@@ -148,7 +164,8 @@ test.describe('Admin RSS Feed Categories', () => {
   }) => {
     const suffix = randomSuffix()
     const cat = `pw-create-${suffix}`
-    await seedPendingCategory(cat, suffix)
+    const itemIds = await seedPendingCategory(cat, suffix)
+    seededCategories.push({ categoryText: cat, itemIds })
 
     await navigateTo(page, '/rss-feed-categories')
     await expect(page.getByTestId(`rss-category-row-${cat}`)).toBeVisible()
