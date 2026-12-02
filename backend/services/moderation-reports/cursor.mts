@@ -4,7 +4,9 @@ import createHttpError from 'http-errors'
 import {
   MODERATION_REPORT_ENTITY_TYPES,
   MODERATION_REPORT_STATUSES,
+  MODERATION_REPORT_STATUS_FILTERS,
   type ModerationReportStatus,
+  type ModerationReportStatusFilter,
 } from './config.mts'
 import { hasExactKeys, isPreciseTimestampString } from '@modules/pagination'
 
@@ -13,7 +15,7 @@ const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[
 type ReportCursorCommon = {
   id: string
   sort: ModerationReportSort
-  status: ModerationReportStatus
+  status: ModerationReportStatusFilter
   scope: string
 }
 
@@ -23,8 +25,9 @@ export type ParsedReportCursor =
       reportCount?: number
       severityRank?: number
     })
-  | (ReportCursorCommon & {
+  | (Omit<ReportCursorCommon, 'status'> & {
       cluster: true
+      status: ModerationReportStatus
       createdAt: string
       entityType: string
     })
@@ -65,7 +68,7 @@ type EncodedFlatReportCursor = {
   report_count?: number
   severity_rank?: number
   sort: ModerationReportSort
-  status: ModerationReportStatus
+  status: ModerationReportStatusFilter
   scope: string
 }
 
@@ -100,7 +103,7 @@ function isCommonCursor(value: unknown): value is Record<string, unknown> & Repo
       cursor.sort === 'created_at_asc' ||
       cursor.sort === 'created_at_desc') &&
     typeof cursor.status === 'string' &&
-    (MODERATION_REPORT_STATUSES as readonly string[]).includes(cursor.status)
+    (MODERATION_REPORT_STATUS_FILTERS as readonly string[]).includes(cursor.status)
   )
 }
 
@@ -116,6 +119,8 @@ function isClusterCursor(value: Record<string, unknown>): value is EncodedCluste
       'scope',
     ]) &&
     (value.sort === 'created_at_asc' || value.sort === 'created_at_desc') &&
+    typeof value.status === 'string' &&
+    (MODERATION_REPORT_STATUSES as readonly string[]).includes(value.status) &&
     typeof value.created_at === 'string' &&
     isPreciseTimestampString(value.created_at) &&
     typeof value.entity_type === 'string' &&

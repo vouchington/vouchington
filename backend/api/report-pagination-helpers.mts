@@ -2,10 +2,10 @@ import type { Context } from '@jongleberry/api-server'
 import { defineQueryContract, queryBoolean, queryEnum, queryString } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import {
-  MODERATION_REPORT_STATUSES,
-  type ModerationReportSort,
-  type ModerationReportStatus,
-} from '@services/moderation-reports'
+  MODERATION_REPORT_STATUS_FILTERS,
+  type ModerationReportStatusFilter,
+} from '@services/moderation-reports/config'
+import type { ModerationReportSort } from '@services/moderation-reports/sort-sql'
 
 const MAX_CURSOR_QUERY_LENGTH = 4096
 const REPORT_SORTS = [
@@ -25,9 +25,13 @@ export const reportsFilterQuery = defineQueryContract({
     description:
       "Staff-only with cluster=entity: only reports about a community moderator's (owner or moderator) own content.",
   }),
-  status: queryEnum(MODERATION_REPORT_STATUSES, {
+  mine: queryBoolean({
+    description: 'Return only reports submitted by the signed-in user (always true for non-staff).',
+  }),
+  status: queryEnum(MODERATION_REPORT_STATUS_FILTERS, {
     default: 'pending',
-    description: 'Report status; unknown values use pending.',
+    description:
+      'Report status filter (all includes pending and resolved reports); unknown values use pending.',
   }),
   sort: queryEnum(REPORT_SORTS, {
     description:
@@ -43,8 +47,8 @@ export const reportsFilterQuery = defineQueryContract({
 export function parseReportListFilters(
   query: Record<string, unknown>,
   isStaff: boolean,
-): { status: ModerationReportStatus; sort: ModerationReportSort } {
-  const status = MODERATION_REPORT_STATUSES.find(candidate => candidate === query.status)
+): { status: ModerationReportStatusFilter; sort: ModerationReportSort } {
+  const status = MODERATION_REPORT_STATUS_FILTERS.find(candidate => candidate === query.status)
   const sortParam = REPORT_SORTS.find(candidate => candidate === query.sort)
   const memberSort = sortParam === 'created_at_asc' ? 'created_at_asc' : 'created_at_desc'
   return { status: status ?? 'pending', sort: isStaff ? (sortParam ?? 'severity') : memberSort }

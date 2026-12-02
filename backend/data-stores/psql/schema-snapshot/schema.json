@@ -78599,10 +78599,10 @@
           "unique": false,
           "valid": true
         },
-        "idx_moderation_reports__reporter_user_id": {
+        "idx_moderation_reports__reporter_pending_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_moderation_reports__reporter_user_id ON public.moderation_reports USING btree (reporter_user_id) WHERE (reporter_user_id IS NOT NULL)",
+          "definition": "CREATE INDEX idx_moderation_reports__reporter_pending_id ON public.moderation_reports USING btree (reporter_user_id, id DESC) WHERE (reviewed_at IS NULL)",
           "includedColumns": [],
           "keys": [
             {
@@ -78611,9 +78611,77 @@
               "expression": "reporter_user_id",
               "nullsFirst": false,
               "opclass": "uuid_ops"
+            },
+            {
+              "column": "id",
+              "descending": true,
+              "expression": "id",
+              "nullsFirst": true,
+              "opclass": "uuid_ops"
             }
           ],
-          "predicate": "(reporter_user_id IS NOT NULL)",
+          "predicate": "(reviewed_at IS NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_moderation_reports__reporter_resolution_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_moderation_reports__reporter_resolution_id ON public.moderation_reports USING btree (reporter_user_id, resolution_action, id DESC) WHERE (reviewed_at IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "reporter_user_id",
+              "descending": false,
+              "expression": "reporter_user_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            },
+            {
+              "column": "resolution_action",
+              "descending": false,
+              "expression": "resolution_action",
+              "nullsFirst": false,
+              "opclass": "enum_ops"
+            },
+            {
+              "column": "id",
+              "descending": true,
+              "expression": "id",
+              "nullsFirst": true,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(reviewed_at IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_moderation_reports__reporter_user_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_moderation_reports__reporter_user_id ON public.moderation_reports USING btree (reporter_user_id, id DESC)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "reporter_user_id",
+              "descending": false,
+              "expression": "reporter_user_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            },
+            {
+              "column": "id",
+              "descending": true,
+              "expression": "id",
+              "nullsFirst": true,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": null,
           "primary": false,
           "ready": true,
           "unique": false,

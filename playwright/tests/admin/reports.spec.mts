@@ -256,6 +256,7 @@ test.describe('Admin moderation reports', () => {
     await navigateTo(page, '/my/reports')
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
+    await expect(page.getByTestId('reports-status-trigger')).toBeVisible()
     await expect(page.getByTestId('member-report-row').first()).toBeVisible()
   })
 

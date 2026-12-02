@@ -70,16 +70,23 @@ describe('GET /api/v1/reports', () => {
   })
 
   it('does not leak staff-only sort fields in non-staff cursors', async () => {
-    const reporter = await createTestUser()
-    const targetPostId = await insertTestPost({
-      createdById: user.id,
-      slug: `report-member-cursor-${crypto.randomUUID().slice(0, 8)}`,
-      title: `Report Member Cursor ${crypto.randomUUID().slice(0, 8)}`,
-      markdown: 'body',
-    })
+    const [targetPostId, secondPostId] = await Promise.all([
+      insertTestPost({
+        createdById: user.id,
+        slug: `report-member-cursor-${crypto.randomUUID().slice(0, 8)}`,
+        title: `Report Member Cursor ${crypto.randomUUID().slice(0, 8)}`,
+        markdown: 'body',
+      }),
+      insertTestPost({
+        createdById: user.id,
+        slug: `report-member-cursor-2-${crypto.randomUUID().slice(0, 8)}`,
+        title: `Report Member Cursor 2 ${crypto.randomUUID().slice(0, 8)}`,
+        markdown: 'body',
+      }),
+    ])
     const reportIds = await Promise.all([
       insertTestModerationReport({
-        reporterUserId: reporter.id,
+        reporterUserId: user.id,
         entityType: 'post',
         entityId: targetPostId,
         createdAt: new Date(Date.UTC(2602, 0, 1)),
@@ -87,9 +94,9 @@ describe('GET /api/v1/reports', () => {
       insertTestModerationReport({
         reporterUserId: user.id,
         entityType: 'post',
-        entityId: targetPostId,
+        entityId: secondPostId,
         reason: 'harassment',
-        createdAt: new Date(Date.UTC(2602, 0, 1)),
+        createdAt: new Date(Date.UTC(2602, 0, 2)),
       }),
     ])
     await insertTestReportJudgement({

@@ -13,6 +13,7 @@ import { MemberReportRow } from './member-report-row'
 import { countReporters } from './reports-bulk-operations'
 import { buildReportHotkeyItems } from './reports-hotkey-items'
 import { ReportsPagination, ReportsSortSelect } from './reports-navigation'
+import { ReportsStatusSelect } from './reports-status-select'
 import { ReportsTableHeader } from './reports-table-header'
 import type { AdminModerationReport } from './reports-client-types'
 import { useFlatReportsState, type FlatReportsClientProps } from './use-flat-reports-state'
@@ -86,6 +87,7 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
         </output>
       )}
       <div className='flex flex-wrap items-center gap-2'>
+        {viewerTier === 'member' ? <ReportsStatusSelect statusFilter={statusFilter} /> : null}
         <ReportsSortSelect
           viewerTier={viewerTier}
           sortOrder={sortOrder}
@@ -114,7 +116,9 @@ export function FlatReportsClient(props: FlatReportsClientProps) {
         emptyMessage={
           viewerTier === 'staff'
             ? t('extracted.admin.reportsClient.noPendingReports_36379210')
-            : t('extracted.reports.page.youHaveNotReportedAnythingYet_e631faff')
+            : statusFilter && statusFilter !== 'all'
+              ? t('extracted.reports.page.noReportsMatchThisStatus')
+              : t('extracted.reports.page.youHaveNotReportedAnythingYet_e631faff')
         }
       >
         <table className='min-w-full divide-y divide-border'>

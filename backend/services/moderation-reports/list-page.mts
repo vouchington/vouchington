@@ -6,13 +6,13 @@ import { listClusteredModerationReports } from './clustered.mts'
 import { buildReportPageInfo } from './pagination.mts'
 import { withoutClusterCursorMetadata, withoutCursorMetadata } from './public-shape.mts'
 import { parseReportCursor, reportCursorScope } from './cursor.mts'
-import type { ModerationReportStatus } from './config.mts'
+import type { ModerationReportStatus, ModerationReportStatusFilter } from './config.mts'
 
 export type ReportPageOptions = {
   limit?: number
   after?: string
   before?: string
-  status?: ModerationReportStatus
+  status?: ModerationReportStatusFilter
   sort?: ModerationReportSort
   cluster?: 'entity'
   /** Staff clustered queue only: reports about a community moderator's own content. */
@@ -36,7 +36,7 @@ type ClusterPage = Omit<RawClusterPage, 'results' | 'duplicate_clusters'> & {
 export function listModerationReportPage(
   audience: 'staff',
   ownerId: null,
-  args: ReportPageOptions & { cluster: 'entity' },
+  args: ReportPageOptions & { cluster: 'entity'; status?: ModerationReportStatus },
 ): Promise<ClusterPage>
 export function listModerationReportPage(
   audience: 'staff',
@@ -81,9 +81,11 @@ export async function listModerationReportPage(
   }
   if (args.cluster) {
     assert(audience === 'staff', 403, 'Forbidden')
+    assert(status !== 'all', 422, 'status=all cannot be combined with cluster=entity')
     assert(!cursor || cursor.cluster, 422, 'Invalid cursor')
     const response = await listClusteredModerationReports({
       ...options,
+      status,
       beforeCursor: cursor?.cluster ? cursor : null,
       cursorScope,
       aboutCommunityModerator: args.aboutCommunityModerator,
@@ -98,9 +100,10 @@ export async function listModerationReportPage(
     }
   }
   assert(!cursor || !cursor.cluster, 422, 'Invalid cursor')
+  if (audience === 'member') assert(ownerId, 403, 'Forbidden')
   const { reports, hasNextPage, hasPreviousPage } = await (audience === 'staff'
     ? listModerationReports(options)
-    : listRedactedModerationReports(options))
+    : listRedactedModerationReports({ ...options, reporterUserId: ownerId! }))
   return {
     results: reports.map(withoutCursorMetadata),
     page_info: buildReportPageInfo(reports, hasNextPage, hasPreviousPage, {

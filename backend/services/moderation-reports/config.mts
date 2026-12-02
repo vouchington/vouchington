@@ -17,6 +17,9 @@ export {
   type ModerationReportEntityType,
   type ModerationReportReason,
 } from '@ts-shared/utils/moderation-reports'
+export const MODERATION_REPORT_STATUS_FILTERS = ['all', ...MODERATION_REPORT_STATUSES] as const
+export type ModerationReportStatusFilter = (typeof MODERATION_REPORT_STATUS_FILTERS)[number]
+
 export {
   MODERATION_REPORT_RESOLUTION_STATUSES,
   MODERATION_REPORT_STATUSES,

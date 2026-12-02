@@ -1,5 +1,5 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import type { ModerationReportStatus } from './config.mts'
+import type { ModerationReportStatusFilter } from './config.mts'
 import type { ModerationReportStatusSqlAlias } from './target-metadata.mts'
 
 export type ModerationReportSort =
@@ -96,15 +96,32 @@ export function severityRankSql(): SQLStatement {
   END`
 }
 
+function moderationReportStatusPredicateSql(
+  alias: ModerationReportStatusSqlAlias,
+  status: ModerationReportStatusFilter,
+): SQLStatement {
+  switch (status) {
+    case 'all':
+      return sql`true`
+    case 'pending':
+      return sql``.append(`${alias}.reviewed_at IS NULL`)
+    case 'reviewed':
+    case 'actioned':
+    case 'dismissed':
+      return sql``
+        .append(`${alias}.reviewed_at IS NOT NULL AND ${alias}.resolution_action = `)
+        .append(sql`${status}::moderation_report_resolution_actions`)
+    default: {
+      const exhaustive: never = status
+      throw new Error(`Unsupported moderation report status filter: ${String(exhaustive)}`)
+    }
+  }
+}
+
 export function appendModerationReportStatusPredicate(
   query: SQLStatement,
   alias: ModerationReportStatusSqlAlias,
-  status: ModerationReportStatus,
+  status: ModerationReportStatusFilter,
 ): void {
-  if (status === 'pending') {
-    query.append(`${alias}.reviewed_at IS NULL`)
-    return
-  }
-  query.append(`${alias}.reviewed_at IS NOT NULL AND ${alias}.resolution_action = `)
-  query.append(sql`${status}::moderation_report_resolution_actions`)
+  query.append(moderationReportStatusPredicateSql(alias, status))
 }

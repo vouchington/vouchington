@@ -11,6 +11,7 @@ import {
   reviewPendingTestModerationReportsByPostSlugPrefixes,
   softDeleteUser,
   deletePostSlugForTest,
+  updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import { listRedactedModerationReports } from '../redaction.mts'
@@ -238,6 +239,55 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
         declared_language: null,
         lingua_rs_detected_language: null,
       })
+    })
+
+    it('keeps the post title visible but omits target_path when an approved public-community post is unpublished', async () => {
+      await reviewPendingTestModerationReportsByPostSlugPrefixes(['unpub-comm-post-'])
+      const suffix = crypto.randomUUID().slice(0, 8)
+      const comm = await insertTestCommunity({
+        createdById: author.id,
+        name: `Pub Unpub Comm ${suffix}`,
+        slug: `pub-unpub-comm-${suffix}`,
+        visibility: 'public',
+      })
+      const postTitle = `Unpub Comm Post ${suffix}`
+      const postId = await insertTestPost({
+        createdById: author.id,
+        slug: `unpub-comm-post-${suffix}`,
+        title: postTitle,
+        markdown: 'body',
+        communityId: comm.id,
+        broadcast: 'everyone',
+      })
+      await insertTestCommunityPostReview({ communityId: comm.id, postId })
+      await updateTestCommunityPostReviewState({
+        communityId: comm.id,
+        postId,
+        unpublishedAt: new Date(),
+      })
+      await insertTestModerationReport({
+        reporterUserId: reporter.id,
+        entityType: 'post',
+        entityId: postId,
+        reason: 'spam',
+        createdAt: new Date(Date.UTC(9999, 1, 3)),
+      })
+
+      const { reports: redacted } = await listRedactedModerationReports({
+        limit: 1000,
+        sort: 'created_at_desc',
+        reporterUserId: reporter.id,
+      })
+      const entry = redacted.find(r => r.entity_id === postId)
+      expect(entry).toBeDefined()
+      expect(entry!.target_label).toBe(postTitle)
+      expect(entry!.target_content).toEqual({
+        kind: 'post',
+        text: postTitle,
+        declared_language: null,
+        lingua_rs_detected_language: null,
+      })
+      expect(entry!.target_path).toBeNull()
     })
   })
 })

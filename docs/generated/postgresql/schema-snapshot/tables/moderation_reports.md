@@ -75,7 +75,9 @@ _none_
 - `idx_moderation_reports__pending_rss_feed_item_id_id`: `CREATE INDEX idx_moderation_reports__pending_rss_feed_item_id_id ON public.moderation_reports USING btree (rss_feed_item_id, id DESC) WHERE ((reviewed_at IS NULL) AND (resolution_action IS NULL) AND (rss_feed_item_id IS NOT NULL))`
 - `idx_moderation_reports__post_id`: `CREATE INDEX idx_moderation_reports__post_id ON public.moderation_reports USING btree (post_id, resolution_action, id DESC) WHERE (post_id IS NOT NULL)`
 - `idx_moderation_reports__reported_user_id`: `CREATE INDEX idx_moderation_reports__reported_user_id ON public.moderation_reports USING btree (reported_user_id, resolution_action, id DESC) WHERE (reported_user_id IS NOT NULL)`
-- `idx_moderation_reports__reporter_user_id`: `CREATE INDEX idx_moderation_reports__reporter_user_id ON public.moderation_reports USING btree (reporter_user_id) WHERE (reporter_user_id IS NOT NULL)`
+- `idx_moderation_reports__reporter_pending_id`: `CREATE INDEX idx_moderation_reports__reporter_pending_id ON public.moderation_reports USING btree (reporter_user_id, id DESC) WHERE (reviewed_at IS NULL)`
+- `idx_moderation_reports__reporter_resolution_id`: `CREATE INDEX idx_moderation_reports__reporter_resolution_id ON public.moderation_reports USING btree (reporter_user_id, resolution_action, id DESC) WHERE (reviewed_at IS NOT NULL)`
+- `idx_moderation_reports__reporter_user_id`: `CREATE INDEX idx_moderation_reports__reporter_user_id ON public.moderation_reports USING btree (reporter_user_id, id DESC)`
 - `idx_moderation_reports__resolution_id`: `CREATE INDEX idx_moderation_reports__resolution_id ON public.moderation_reports USING btree (resolution_action, id DESC) WHERE (reviewed_at IS NOT NULL)`
 - `idx_moderation_reports__resolved_by_id`: `CREATE INDEX idx_moderation_reports__resolved_by_id ON public.moderation_reports USING btree (resolved_by_id) WHERE (resolved_by_id IS NOT NULL)`
 - `idx_moderation_reports__rss_feed_item_id`: `CREATE INDEX idx_moderation_reports__rss_feed_item_id ON public.moderation_reports USING btree (rss_feed_item_id, resolution_action, id DESC) WHERE (rss_feed_item_id IS NOT NULL)`

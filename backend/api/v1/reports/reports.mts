@@ -45,11 +45,12 @@ app.route('/api/v1/reports').get(async (ctx: Context) => {
   const { after, before } = cursorQuery
 
   const isStaff = isModerationStaff(currentUser)
-  const { status, sort } = parseReportListFilters(ctx.query, isStaff)
+  const mine = String(ctx.query.mine) === 'true'
+  const { status, sort } = parseReportListFilters(ctx.query, isStaff && !mine)
   const clusterParam = ctx.query.cluster
   const aboutCommunityModerator = String(ctx.query.about_community_moderator) === 'true'
   ctx.assert(
-    !aboutCommunityModerator || (isStaff && clusterParam),
+    !aboutCommunityModerator || (isStaff && !mine && clusterParam),
     422,
     'about_community_moderator requires staff and cluster=entity',
   )
@@ -58,6 +59,7 @@ app.route('/api/v1/reports').get(async (ctx: Context) => {
       limit,
       status,
       sort,
+      ...(mine && { mine: true }),
       ...(clusterParam !== undefined && { cluster: clusterParam }),
       ...(aboutCommunityModerator && { about_community_moderator: true }),
       ...(after !== undefined && { after }),
@@ -68,19 +70,22 @@ app.route('/api/v1/reports').get(async (ctx: Context) => {
   const options = { limit, after, before, status, sort }
   if (clusterParam) {
     ctx.assert(isStaff, 403, 'Forbidden')
+    ctx.assert(!mine, 422, 'mine cannot be combined with cluster')
+    ctx.assert(status !== 'all', 422, 'status=all cannot be combined with cluster=entity')
     ctx.json(
       apiResponse(
         'GET:/api/v1/reports#clustered',
         await withPrimaryReads(() =>
           listModerationReportPage('staff', null, {
             ...options,
+            status,
             cluster: 'entity',
             aboutCommunityModerator,
           }),
         ),
       ),
     )
-  } else if (isStaff) {
+  } else if (isStaff && !mine) {
     ctx.json(
       apiResponse(
         'GET:/api/v1/reports#staff',
