@@ -114,18 +114,25 @@ test.describe('Topic provenance — public viewers', () => {
     await expect(page.getByTestId('topic-provenance-channel')).toHaveCount(0)
   })
 
-  test('topic detail shows the label and no staff-only provenance', async ({ page }) => {
-    await navigateTo(page, `/topic/${apiTopic.id}/posts`)
+  test('public viewer opens API and web topic details from /topics search', async ({ page }) => {
+    await search(page)
 
+    await card(page, apiTopic).getByRole('link', { name: apiTopic.name }).click()
+    await expect(page).toHaveURL(`/topic/${apiTopic.slug}/posts`)
     await expect(header(page).getByTestId('topic-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('topic-provenance-channel')).toHaveCount(0)
     await expect(header(page).getByTestId('topic-provenance-client')).toHaveCount(0)
     await expect(header(page).getByTestId('topic-provenance-client-verification')).toHaveCount(0)
-  })
 
-  test('topic detail for a web topic has no provenance badge', async ({ page }) => {
-    await navigateTo(page, `/topic/${webTopic.id}/posts`)
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: 'Topics' })
+      .click()
+    await expect(page).toHaveURL('/topics')
 
+    await filterTopics(page)
+    await card(page, webTopic).getByRole('link', { name: webTopic.name }).click()
+    await expect(page).toHaveURL(`/topic/${webTopic.slug}/posts`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(webTopic.name)
     await expect(header(page).getByTestId('topic-provenance-badge')).toHaveCount(0)
   })

@@ -54,11 +54,15 @@ describe('typed source management contracts', () => {
   it('rejects source settings for typed non-source topics', async () => {
     await authenticateAdminWithVerifiedMfa(client)
     const bankAccount = await createTestTopic({ topic_type: 'bank_account' })
+    const instance = await createTestTopic({ topic_type: 'fediverse_instance' })
     const options = { userAgent: PLAYWRIGHT_CHROME_UA }
 
     expect(
       (await client.request(`/bank-account/${bankAccount.id}/settings/source`, options)).status,
     ).toBe(404)
+    expect((await client.request(`/instance/${instance.id}/settings/source`, options)).status).toBe(
+      404,
+    )
     expect(
       (await client.request(`/card/${SEEDED_IDS.topic}/settings/source`, options)).status,
     ).toBe(404)

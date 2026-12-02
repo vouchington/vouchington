@@ -4689,7 +4689,3 @@
           path: playwright/tests/topics/create.spec.mts,
           reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
         }
-      - {
-          path: playwright/tests/topics/topic-images.spec.mts,
-          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
-        }
