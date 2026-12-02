@@ -22,9 +22,34 @@
       "category": "for-update"
     },
     {
+      "key": "039e03232b3b080aebae6fb758b6c408#1",
+      "file": "backend/services/crawlers/update-crawler.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "041add1f3e8e1399f6223c985b67e3d8#1",
+      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
+      "category": "advisory-lock"
+    },
+    {
+      "key": "054a246644bfb48598389e7d9b05a566#1",
+      "file": "backend/services/data-retention/security-record-page.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "0667047388372889c3d80b94a87606ef#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "for-update"
+    },
+    {
+      "key": "066fb26757ec934e27bd5d8b46adbeef#1",
+      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "07531f2e34ce8d512c0a3e461121f90f#1",
+      "file": "backend/services/account-data-requests/recovery.mts",
+      "category": "skip-locked"
     },
     {
       "key": "0831f9c8074d042bb93e6bd16655765c#1",
@@ -37,9 +62,19 @@
       "category": "skip-locked"
     },
     {
+      "key": "095b014d2b91bc0af2bf85dbd303fff9#1",
+      "file": "backend/services/copyright-notices/jurisdiction-policy.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "0982f63b6502b64c0ef6a13bd8b371e0#1",
       "file": "backend/services/copyright-notices/retention-case-purge-evidence.mts",
       "category": "for-update"
+    },
+    {
+      "key": "0ad4b4946a9df163a4d86ab056805d2f#1",
+      "file": "backend/services/copyright-notices/correspondence.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "0d43231ee4c2a243667feaf27b517804#1",
@@ -62,8 +97,28 @@
       "category": "for-update"
     },
     {
+      "key": "0f7c7b2d9ef24106e897834bfae6f7c3#1",
+      "file": "backend/services/data-retention/security-record-page.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "10b3307fef615c575e3c52b168fa1878#1",
+      "file": "backend/services/copyright-notices/email-recommendations.mts",
+      "category": "for-key-share"
+    },
+    {
       "key": "123b252169cc03a2c37fd21cbebf8e81#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-reconciliation.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "1295dc38992dc2a21e13a97ce1088a57#1",
+      "file": "backend/services/copyright-notices/email-intakes.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "1309df5525e5951c11723e28f7a1b344#1",
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
       "category": "for-update"
     },
     {
@@ -82,14 +137,29 @@
       "category": "for-update"
     },
     {
+      "key": "15954d33ef27fff2276e3fa1adf4a6cf#1",
+      "file": "backend/services/urls/hacker-news-references-write.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "15de2121a10b21e31da2b2dbaace611f#1",
       "file": "backend/services/memberships/google/verification-context.mts",
       "category": "for-update"
     },
     {
+      "key": "179dceb562a40bad0badff5002d89e16#1",
+      "file": "backend/services/media-delivery-safety/delivery-registry-publish.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "17b93ebe62b89c74a5934245e2128881#1",
       "file": "backend/services/memberships/refund-reconciliation/dispatcher.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "17f7614cc4b53ffbf492869df3deb0de#1",
+      "file": "backend/services/memberships/refund-reconciliation/ledger.mts",
+      "category": "for-update"
     },
     {
       "key": "18402efa395f18d7f5a426c4eb44858a#1",
@@ -104,6 +174,16 @@
     {
       "key": "1892903971f87952d458268e91f9d144#1",
       "file": "backend/services/memberships/provider-source.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "19daabf3eb5434c7ba3cb4d3692edf3c#1",
+      "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "1b023048798abf00c45228edeca3b87f#1",
+      "file": "backend/services/data-retention/cleanup-agent-moderation-page.mts",
       "category": "for-update"
     },
     {
@@ -122,6 +202,11 @@
       "category": "nowait"
     },
     {
+      "key": "1f0fbd80babed62b1c130a96b8a12a88#1",
+      "file": "backend/services/copyright-notices/retention-receipt-reviews.mts",
+      "category": "for-update"
+    },
+    {
       "key": "1f2a42043aa7d8a6db0d957acb29e5d2#1",
       "file": "backend/services/contribution-gating/admission-reservation-maintenance.mts",
       "category": "skip-locked"
@@ -132,14 +217,39 @@
       "category": "for-share"
     },
     {
+      "key": "208938ea009e5af99ecac7a899d40eb6#1",
+      "file": "backend/services/memberships/grants/revoke.mts",
+      "category": "for-update"
+    },
+    {
       "key": "218c0a9811e76539937a964bcdc1adc8#1",
       "file": "backend/services/moderation-appeals/create-appeal-draft.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "22bfdf699d1e11c764c57c737c6b2916#1",
+      "file": "backend/services/user-import-export/topic-import-attempts.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "24c583cebd53e97789363a1b851f5859#1",
+      "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
       "category": "for-update"
     },
     {
       "key": "25dabb7895e0047ade278307ea1f39ed#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
+    },
+    {
+      "key": "268f57298c7c75a0209d040f487c7b2c#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "2bd16324a5b55376a378bad66d47e459#1",
+      "file": "backend/services/copyright-notices/enforcement-recovery.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "2beb5729d67e5c70eee1a0a2c675c712#1",
@@ -152,9 +262,19 @@
       "category": "for-update"
     },
     {
+      "key": "2c19277668887bf7cd5ec422f88bb1e3#1",
+      "file": "backend/services/images/cleanup-abandoned-uploads.mts",
+      "category": "for-update"
+    },
+    {
       "key": "2c98456295d88ea59bb2cb47585e23cb#1",
       "file": "backend/services/review-disputes/update-dispute-draft.mts",
       "category": "for-update"
+    },
+    {
+      "key": "3038cbf1881b1595a24daeeb2df3e129#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "skip-locked"
     },
     {
       "key": "314718ff041f6dcec5058520a000253d#1",
@@ -167,14 +287,69 @@
       "category": "for-update"
     },
     {
+      "key": "327ec41a195f7ed14026fb3a981edbd8#1",
+      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "33706008f7388538ce78447ea4493d76#1",
       "file": "backend/services/copyright-notices/retention-case-purge-email-links.mts",
       "category": "nowait"
     },
     {
+      "key": "33e2d21172071092a5cf8df582f8e496#1",
+      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "348943a959406bda9e9d70703f7077ff#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "34fc4c5541043faf92c83c2648d3ebe5#1",
+      "file": "backend/services/rss-feeds/update.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "3508b2292c2e42d7da8f3281c7be6e83#1",
+      "file": "backend/services/copyright-notices/dsa-statement-submission-claims.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "36218d9182c31cd2ef33fdda127c069d#1",
+      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "36e3074b6794ec8413d488c15aae2b59#1",
+      "file": "backend/services/contribution-gating/admission.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "376e11cf767318501b4fbd7d0a8ff6e5#1",
+      "file": "backend/services/copyright-notices/restoration.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "3837fe2498c156b88fba3332af7283c5#1",
+      "file": "backend/services/user-import-export/topic-import-attempts.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "390d2adb682473db429e8f6835733f6d#1",
+      "file": "backend/services/copyright-notices/appeal-recommendations.mts",
+      "category": "for-key-share"
+    },
+    {
       "key": "3a7a04be31dd3e698d59e2fb96cead74#1",
       "file": "backend/services/copyright-notices/retention-erasure-preservation.mts",
       "category": "for-update"
+    },
+    {
+      "key": "3a8f82ee0b12bbcb09c5bf785362bdb0#1",
+      "file": "backend/services/users/preservation-holds.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "3b3e2d9f446a6b94c4950fe63e3423e9#1",
@@ -187,9 +362,39 @@
       "category": "for-update"
     },
     {
+      "key": "3d2c1c2dbbdb02e8801b61131427e025#1",
+      "file": "backend/services/embeddings-batch/orchestrator/preparing-cleanup.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "3d787214c673e182e15f00afd5531371#1",
+      "file": "backend/services/images/complete-upload-state.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "3e281526946e7a540e09a53a7c044609#1",
+      "file": "backend/services/topics/merge-operation-page.mts",
+      "category": "for-update"
+    },
+    {
       "key": "3fc515010b8eb6bc138b4616bb4e2b7e#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "for-update"
+    },
+    {
+      "key": "3fd0a40c88f2a25783076dc210dffe51#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "408dc160be6aa6dd985b25bbfa5e794b#1",
+      "file": "backend/services/copyright-notices/email-legal-process.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "4148e76e9fca11f07a037eb71b186b13#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "skip-locked"
     },
     {
       "key": "41c7603b4ec1a9abd9cda152e3abc400#1",
@@ -202,8 +407,38 @@
       "category": "for-update"
     },
     {
+      "key": "45322821fae418bd0bee8df11c0a508e#1",
+      "file": "backend/services/copyright-notices/email-recommendations.mts",
+      "category": "for-share"
+    },
+    {
+      "key": "46139bded4c82f1d39ca9e6089431ae7#1",
+      "file": "backend/services/copyright-notices/correspondence.mts",
+      "category": "for-no-key-update"
+    },
+    {
+      "key": "468acfd92884153c11239a2ca5ccc004#1",
+      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "49586884fbb5f7c17528c4089d2d425c#1",
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "4ca9497b705708eff94886bd08f424ab#1",
+      "file": "backend/services/posts/ban-evasion-embeddings.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "4cd07184f7edc234b693216b54e58cb9#1",
       "file": "backend/services/post-publication/capture-author-deletion-batch.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "4d39a6bb908f141ff2d655b88a1b6c7b#1",
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
       "category": "for-update"
     },
     {
@@ -212,8 +447,48 @@
       "category": "for-update"
     },
     {
+      "key": "4f47b58b263791524be2b54e91b06a11#1",
+      "file": "backend/services/data-retention/cleanup-hacker-news.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "4fae6091cf9085b265d3f2bc50c02b06#1",
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "50564cb293b5a2eb5b8782c918a62669#1",
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "513377f9800902cb26fc9d588e3ababa#1",
+      "file": "backend/services/copyright-notices/restoration.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "5173734944e06fc0c2ec432ddf8a9757#1",
+      "file": "backend/services/user-import-export/topic-import-attempts.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "53834e91ea3dbe20757ad844bb1ac596#1",
+      "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
+      "category": "for-update"
+    },
+    {
       "key": "53e8dc1f27f7a4bea906219836c228f7#1",
       "file": "backend/services/copyright-notices/retention-case-purge-phases.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "53ebe607f96f9981cdf0d29d9133d11e#1",
+      "file": "backend/services/bluesky-accounts/native-callback-failure.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "546e3dd043b1cdacf46110c01e87cd19#1",
+      "file": "backend/services/communities/publications/pinned.mts",
       "category": "for-update"
     },
     {
@@ -229,6 +504,11 @@
     {
       "key": "580b16d5b256ffb44b86da70f9e19b35#1",
       "file": "backend/services/review-disputes/create-dispute-draft.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "58ff732d573c7a63c1d1fad9535c3e41#1",
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
       "category": "for-update"
     },
     {
@@ -272,8 +552,33 @@
       "category": "for-update"
     },
     {
+      "key": "5ca6904936253280b90d7e434d9bb1e5#1",
+      "file": "backend/services/embeddings-batch/orchestrator/preparing-cleanup.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "5cf48b34bb70351dffb71a13ab98cc3a#1",
+      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
+      "category": "for-update"
+    },
+    {
       "key": "5e8063355c63f84325e460b5e950cfd7#1",
       "file": "backend/services/follower-distributions/process-state.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "5f35c46958dfd9fc2ff3a5f1a8102e53#1",
+      "file": "backend/services/rss-feeds/delete.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "5f4c83bf3f52aec7de0e5de42460ccd9#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "5fb326df3771f034ff0afa2b38a28bfb#1",
+      "file": "backend/services/copyright-notices/operational-retention.mts",
       "category": "for-update"
     },
     {
@@ -297,6 +602,26 @@
       "category": "skip-locked"
     },
     {
+      "key": "679b71e0c760a4fea124c191bc370edd#1",
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "69770bc15153bb71142b71cb4081c5b8#1",
+      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "6a88bd6b3b1f5b0ad0ca8be6ef6ccb45#1",
+      "file": "backend/services/topics/merge-reference-conflict-pages.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "6b62e42b7a9db11fb6fc3f6a9e941168#1",
+      "file": "backend/services/copyright-notices/form-screenings.mts",
+      "category": "advisory-lock"
+    },
+    {
       "key": "6b92e9325bc62f05b084e8a4d2933722#1",
       "file": "backend/services/topics/merge-topic-votes-page.mts",
       "category": "for-update"
@@ -307,8 +632,33 @@
       "category": "for-update"
     },
     {
+      "key": "6d1da836f3d044bbd4ede9641a45d05d#1",
+      "file": "backend/services/copyright-notices/submission-reviews.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "6fc5499b0c17744f475e5f4187b40bda#1",
+      "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "6fce88e611ca9231b4e73c8c6f5d4380#1",
       "file": "backend/services/memberships/operation-execution-work.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "700d61556afb0d0d37befc6ab4b033ba#1",
+      "file": "backend/services/bluesky-accounts/native-completion.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "7037e26e0db075efd0cf1fef82e81833#1",
+      "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "710b0b94cc83dc389fccf80f241d9272#1",
+      "file": "backend/services/hostname-blocking/unblock-hostname.mts",
       "category": "for-update"
     },
     {
@@ -332,6 +682,11 @@
       "category": "for-no-key-update"
     },
     {
+      "key": "75f3a7b21931c986a0c4f5fb94bec8e1#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "for-update"
+    },
+    {
       "key": "7671550aae30a9b9769c5005e8a8189d#1",
       "file": "backend/services/memberships/refund-reconciliation/dispatcher.mts",
       "category": "for-update"
@@ -342,8 +697,33 @@
       "category": "for-no-key-update"
     },
     {
+      "key": "777fd5ffc7abcc2973cc85d1891e6a84#1",
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "77dd99fef025364e5dc59646798c4067#1",
+      "file": "backend/services/account-data-requests/recovery.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "78af413061cae02ef8aa2d4044240127#1",
       "file": "backend/services/copyright-notices/last-legal-activity.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "78ef698171dde959d3f73e239035a747#1",
+      "file": "backend/services/oauth-authorization-server/authorization-code-tokens.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "7a33625f74b7ac658d7670e250134227#1",
+      "file": "backend/services/urls/hacker-news-references-write.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "7c935e9bb1530f238e04251243822208#1",
+      "file": "backend/services/rss-feeds/category-upsert-chunk.mts",
       "category": "for-update"
     },
     {
@@ -352,13 +732,48 @@
       "category": "for-update"
     },
     {
+      "key": "7d706c296afa109e586a2c3ee6305ee6#1",
+      "file": "backend/services/copyright-notices/form-screening-executions.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "7e9d1f140d4263b2aab75d1c0fe04cd6#1",
+      "file": "backend/services/rss-feeds/hard-delete-source-page.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "8364aba9684e3ba48bc0d4a45cf1119a#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "83c1ed612a49176c67b3e8949822906a#1",
       "file": "backend/services/data-retention/cleanup-post-moderation-ledger-candidates.mts",
       "category": "for-update"
     },
     {
+      "key": "8414f3239689060b046c44a1c16219b0#1",
+      "file": "backend/services/rss-feeds/hard-delete-finalize.mts",
+      "category": "for-update"
+    },
+    {
       "key": "84eb48291bb1117669687f03a31b7edf#1",
       "file": "backend/services/copyright-notices/storage-objects.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "854fb077637e9d7613a513bf85f37774#1",
+      "file": "backend/services/passkeys/get.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "855897fc110119d7ddad2ac70c2f40e4#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "886adf6107313123161f37147f7c8043#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
       "category": "for-update"
     },
     {
@@ -377,6 +792,16 @@
       "category": "for-update"
     },
     {
+      "key": "8af77f2f6102607737eae420f8d87bfa#1",
+      "file": "backend/services/embeddings-batch/orchestrator/save-images.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "8bdd17d3af27e3d98187b61309ba10de#1",
+      "file": "backend/services/communities/publications/moderation-run.mts",
+      "category": "for-update"
+    },
+    {
       "key": "8c749a72f1d558f4b3c425738908b538#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "skip-locked"
@@ -385,6 +810,16 @@
       "key": "8e08d302595cea0919566f7452a03c12#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "8e4f657c507f26e5b810ea1541e6597d#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstones.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "90a447a526acfeae40870c469c4f50cf#1",
+      "file": "backend/services/rss-feed-items/hacker-news-flags.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "926c0fa994f88a6399b496dff3931c72#1",
@@ -397,9 +832,34 @@
       "category": "nowait"
     },
     {
+      "key": "9360639c6c3f2d1f148d841b784de230#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "93d81b601606f6b161472d00b268537c#1",
+      "file": "backend/services/posts/review-successions/candidates.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "954edcf033dca43ee76dcb936cde815b#1",
+      "file": "backend/services/copyright-notices/form-reviews.mts",
+      "category": "advisory-lock"
+    },
+    {
       "key": "95d3662ec0af813b3a8d79f7614820a4#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
+    },
+    {
+      "key": "960d8ee442135bc25fa3e2e3796bf92a#1",
+      "file": "backend/services/user-deletions/advance-attempt.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "980cc3d12e500efba6e80df36945870a#1",
+      "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
+      "category": "skip-locked"
     },
     {
       "key": "98218f31d5484b5b364d18e2346a2ed8#1",
@@ -417,8 +877,38 @@
       "category": "for-update"
     },
     {
+      "key": "9a26fbf0b6c3d304a8e413e4a1e7d6df#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "9cc127098f2badfef0c2285ea5653006#1",
       "file": "backend/services/memberships/provider-source.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "9d38f8184d456efd178c68ce24aab3f8#1",
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "9d4819d0d5ef6c0837983a3655d8d462#1",
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "9db98ddb21916300ab933e9de039221d#1",
+      "file": "backend/services/data-retention/cleanup-hacker-news.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "9f38aa1620b01cfd65c07b2d975e63ff#1",
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "a0055d0a56d2ca625a01995991ffc9ad#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
       "category": "for-update"
     },
     {
@@ -432,14 +922,39 @@
       "category": "for-update"
     },
     {
+      "key": "a46af5381690bd55f2edddd0a4563a71#1",
+      "file": "backend/services/account-data-requests/recovery.mts",
+      "category": "for-update"
+    },
+    {
       "key": "a57c73b23c810471f9cee9ad93e87f40#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-claims.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "a6ccb95f2d872c26c560448d25dd49cb#1",
+      "file": "backend/services/passkeys/get.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "a73a891f825e2dae700e303e786016ec#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "a82c00a024392e50713fb436e75ce4e3#1",
+      "file": "backend/services/oauth-authorization-server/refresh-token-tokens.mts",
       "category": "for-update"
     },
     {
       "key": "a8b33459eca00b0ea02fceceef17bf2c#1",
       "file": "backend/services/topics/link-topic-alias.mts",
       "category": "for-update"
+    },
+    {
+      "key": "a8d20441ce9d547ab4a708e7118cf8cc#1",
+      "file": "backend/services/copyright-notices/form-reviews.mts",
+      "category": "for-key-share"
     },
     {
       "key": "a9def9dfe999a1de91b953e1465ab5be#1",
@@ -467,9 +982,24 @@
       "category": "for-update"
     },
     {
+      "key": "acb952ba5de054e8f8a432dba98a4602#1",
+      "file": "backend/services/moderation-reports/resolve-transactions.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "ad074ad9669916cf0196c20b0a1cfa69#1",
+      "file": "backend/services/copyright-notices/submission-guidance.mts",
+      "category": "for-key-share"
+    },
+    {
       "key": "ae0ff848e87682fcba6cd0d2b8e8f895#1",
       "file": "backend/services/copyright-notices/last-legal-activity.mts",
       "category": "for-no-key-update"
+    },
+    {
+      "key": "ae50969317d93dd7fabcb9b38cab0014#1",
+      "file": "backend/services/copyright-notices/submission-reviews.mts",
+      "category": "for-update"
     },
     {
       "key": "af909f04e57fa203d314978355bbc2d5#1",
@@ -477,14 +1007,39 @@
       "category": "for-key-share"
     },
     {
+      "key": "b069593cfa993c4e5fa4c8363c3e9ffc#1",
+      "file": "backend/services/contribution-gating/admission-reservations.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "b11be2b8cdbf85e42dbf3bf2337c015f#1",
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "category": "for-update"
+    },
+    {
       "key": "b180aad2a1ebc394c7ee8010456bc3e0#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-claims.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "b2d83216d73ab3820a33eae979600e30#1",
+      "file": "backend/services/data-retention/security-record-page.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "b52b6f0c83daa43741a914d42a6f0b0d#1",
+      "file": "backend/services/account-data-requests/recovery.mts",
       "category": "for-update"
     },
     {
       "key": "b54e2552cbbbc29f05a3183dbd619eb0#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
+    },
+    {
+      "key": "b6505581e6742b05fc8a23f7a5b533a6#1",
+      "file": "backend/services/copyright-notices/form-screening-executions.mts",
+      "category": "for-key-share"
     },
     {
       "key": "b73166b2af92b6a5c2092aa70431e5e7#1",
@@ -499,6 +1054,21 @@
     {
       "key": "b87d2acc1f9277f3a34141bff98d9074#1",
       "file": "backend/services/identity-verification/event-session-terminal.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "b90adbd9e207e4141c4825187056b1ea#1",
+      "file": "backend/services/bluesky-accounts/session-store.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "b977639e1c61007a40550f5633efc469#1",
+      "file": "backend/services/users/delete-entity-relation-votes-batches.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "ba4644526668a801ddb5f796dc4c868c#1",
+      "file": "backend/services/account-data-requests/update.mts",
       "category": "for-update"
     },
     {
@@ -517,6 +1087,16 @@
       "category": "for-update"
     },
     {
+      "key": "c0f1432bcf54bf87c4a1d90d32ee90b0#1",
+      "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "c1c3de432cd3063dc2bbd32e7abdd7ce#1",
+      "file": "backend/services/copyright-notices/operational-retention-email-intake-operations.mts",
+      "category": "for-update"
+    },
+    {
       "key": "c243988df0263f225283b87bdeef5ae4#1",
       "file": "backend/services/copyright-notices/retention-case-purge-evidence.mts",
       "category": "nowait"
@@ -532,13 +1112,48 @@
       "category": "for-update"
     },
     {
+      "key": "c359a61b78ed24bc2ac9f9184721c74b#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "c3d792f6420eb4faf8a70dfbd6658346#1",
+      "file": "backend/services/post-clearance/check-clearance.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "c7a9066f146c745bd257d2705f39bae1#1",
+      "file": "backend/services/copyright-notices/dsa-statement-submission-ledger.mts",
+      "category": "for-update"
+    },
+    {
       "key": "cbb99ace65667ad4146e43c7279270cb#1",
       "file": "backend/services/memberships/pause-collection/dispatch.mts",
       "category": "skip-locked"
     },
     {
+      "key": "cc920fb8dc52aaaea67c8d9300d8da3a#1",
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-cycle-ledger.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "cccfcc189967dfd0331a145f843e15e6#1",
+      "file": "backend/services/copyright-notices/repeat-infringer-outcomes.mts",
+      "category": "for-update"
+    },
+    {
       "key": "cd873384e0adae38763a864b37967108#1",
       "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "cf40a5a16eb86daa81972cd214c5d55c#1",
+      "file": "backend/services/copyright-notices/operational-retention-email-intakes.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "d11d49048ae6ca90c16ae452f6440151#1",
+      "file": "backend/services/user-consents/create.mts",
       "category": "for-update"
     },
     {
@@ -552,13 +1167,38 @@
       "category": "for-update"
     },
     {
+      "key": "d1a7f563768e60b612d0235c05214984#1",
+      "file": "backend/services/copyright-notices/jurisdiction-policy.mts",
+      "category": "for-update"
+    },
+    {
       "key": "d26d50aa248f303e9a2a0c220a27736d#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "skip-locked"
     },
     {
+      "key": "d26f196964db9127c1cb66f7c60d677e#1",
+      "file": "backend/services/bluesky-accounts/session-generation.mts",
+      "category": "for-update"
+    },
+    {
       "key": "d2e5a1ff9e51920d11d8331eaeb10584#1",
       "file": "backend/services/media-delivery-safety/delivery-lock.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "d2e8e61156aab96a907c7645e5e88e24#1",
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "d33dbf29f91d2d3d7ca01cc538715716#1",
+      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "d39eeb902ef998dda6bc5619bf17f314#1",
+      "file": "backend/services/copyright-notices/email-recommendations.mts",
       "category": "for-update"
     },
     {
@@ -567,14 +1207,39 @@
       "category": "for-update"
     },
     {
+      "key": "d3ea04531c6389b15c01a994331ca370#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "for-update"
+    },
+    {
       "key": "d412a7064c71c2eb5d733046a88480fb#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-recovery-scan.mts",
       "category": "skip-locked"
     },
     {
+      "key": "d4bb58223cc06be5f250d801f3002058#1",
+      "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "d5209c15afa37184c510ebb2e9362262#1",
+      "file": "backend/services/oauth-authorization-server/token-revocation.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "d625cd8b08359315a2d15b19419df0aa#1",
+      "file": "backend/services/api-keys/rotate.mts",
+      "category": "for-update"
+    },
+    {
       "key": "d6ca5a46c2daef372cae1f8e2ed8a65e#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "for-update"
+    },
+    {
+      "key": "d82141d5c5a0419a7677d0be3700de04#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "skip-locked"
     },
     {
       "key": "d83ad315c9277dd935ca4d9e64b9d102#1",
@@ -602,6 +1267,21 @@
       "category": "skip-locked"
     },
     {
+      "key": "db7d99a1ae5f74432d676806c32c4caa#1",
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "dbb8dc5a674f7b8ff4e2a82f708edc58#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "dc527a8c934f324b209779fec850a3a9#1",
+      "file": "backend/services/data-retention/cleanup-soft-deleted-user.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "dc88274f2c15b69cf0ef250604d59d5c#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "for-update"
@@ -612,9 +1292,29 @@
       "category": "for-update"
     },
     {
+      "key": "dd9bbcee61cff17f7c51839855e9ddcd#1",
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "dde3a1902a57f4d6104dd02d5cad3f6a#1",
+      "file": "backend/services/account-data-requests/update.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "de3280b69a4b705d94a20d9563c15d4c#1",
       "file": "backend/services/memberships/pause-collection/dispatch.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "de3d60b1725acf4a3d6486001df68e8a#1",
+      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "de641ec0c36215af93eb0d3dac2fccac#1",
+      "file": "backend/services/copyright-notices/dsa-statement-submission-replay.mts",
+      "category": "for-update"
     },
     {
       "key": "df37759efabd94f49ddd1fa4bbf1c1d0#1",
@@ -627,8 +1327,28 @@
       "category": "for-update"
     },
     {
+      "key": "e5ee6d0713ff7184aae7bb94a09eae94#1",
+      "file": "backend/services/data-retention/security-record-page.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "e997d9530cccc1caa4215064ec3408b8#1",
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "ea3b5f49354fc81344121232191a1297#1",
+      "file": "backend/services/copyright-notices/submissions.mts",
+      "category": "for-update"
+    },
+    {
       "key": "eaae52e30739850eafff203248a3bd06#1",
       "file": "backend/services/user-referral-program-links/children.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "ed136303963ed00c32aa57f71028581b#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
       "category": "for-update"
     },
     {
@@ -642,13 +1362,38 @@
       "category": "for-update"
     },
     {
+      "key": "ef5ca976bc9b66d9e0943a864cdd75d7#1",
+      "file": "backend/services/copyright-notices/email-rejection.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "ef91f5ec9e662310574b98bdc6be0e9f#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "for-update"
+    },
+    {
       "key": "f056401053b0462cf1736dd72bb481aa#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "for-update"
     },
     {
+      "key": "f4e37448da4d3706e0518d8cd1884950#1",
+      "file": "backend/services/user-deletions/advance-attempt.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "f4ea19b7a98f6e13e08d523d8f30608e#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "f51ee23596fa8dbbe66711e30e05a924#1",
+      "file": "backend/services/copyright-notices/retention-receipt-reviews.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "f585ddc5de1cb460ba54029379d8b409#1",
+      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
       "category": "for-update"
     },
     {
@@ -657,9 +1402,3106 @@
       "category": "for-update"
     },
     {
+      "key": "f754d932c657069d2f834a0f1dda785e#1",
+      "file": "backend/services/my/profile-links.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "f754d932c657069d2f834a0f1dda785e#2",
+      "file": "backend/services/my/profile-links.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "f96379bbfc05ec9206abbe40c718f33e#1",
+      "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "fa16aecffdb62cd3add229e3e64ad694#1",
+      "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "fad62ceff5a6bd4da64b7e9192938269#1",
+      "file": "backend/services/data-retention/security-record-page.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "fdf5caf8b5828d7e6cdf095ddbdb1e0a#1",
+      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "category": "for-update"
+    },
+    {
       "key": "fe678c01499ed70bbcbc7c0c446a0662#1",
       "file": "backend/services/urls-domains-blacklist-sync/membership-version.mts",
       "category": "for-update"
+    },
+    {
+      "key": "ffec5c8e343e3d8dbbd7be73c9849961#1",
+      "file": "backend/services/user-import-export/topic-import-attempts.mts",
+      "category": "for-update"
+    }
+  ],
+  "unanalyzed": [
+    {
+      "file": "backend/services/account-data-requests/recovery.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/account-data-requests/stream-relation-votes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/account-data-requests/update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/ap-inbox-activities/dispatch-targets.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/ap-inbox-activities/follow-cycles.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/ap-inbox-activities/record-and-dispatch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/ap-post-likes/record-like.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/api-keys/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/api-keys/rotate.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/autotagger/agent/applied-topics.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/autotagger/agent/candidates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bluesky-accounts/connect.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bluesky-accounts/native-callback-failure.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bluesky-accounts/native-completion-persistence.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bluesky-accounts/native-completion.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bluesky-accounts/session-generation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bluesky-accounts/session-store.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/bookmarks/bloom-filter-backfill.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bookmarks/counts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bookmarks/query.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/health-unrequested.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-attempt.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/classifier-runs/run-claim.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-completion.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-discovery.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-outcomes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-requests.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-reservation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-subjects.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifiers/change-classifier-candidate-threshold.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifiers/get-classifier-human-vote-comparison.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifiers/persist-classifier-decision.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifiers/topic-relation-facts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/comments/ancestors.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/comments/descendant-ids.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/comments/descendant-probe.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/comments/placeholder-state.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/applications/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/communities/applications/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/communities/applications/pending.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/archive.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/communities/automod-settings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/delete.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/get-by-any-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/list-items/add.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/communities/list-items/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/communities/list-items/remove.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/load-with-viewer.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/communities/members/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/members/invalidate-user-metrics.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/members/member-communities.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/communities/members/write-membership.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/post-type-settings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/publications/agent-moderate.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/communities/publications/list-user-removed.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/publications/moderate.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/communities/publications/moderation-queue.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/publications/moderation-run.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/publications/muted-topics.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/publications/pinned.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/communities/publications/platform-override.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/publications/unpublish.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/restrictions/activate.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/restrictions/lift.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/restrictions/search.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/search.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/community-agent-prompts/allocate.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/community-agent-prompts/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/contribution-gating/admission-reservations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/contribution-gating/admission.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/contribution-gating/publish-finalized-response.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/conversations-messages/client-generated-chat.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-claims.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-compensation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-completion.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-denial.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-finalization.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-preparation-admission.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-state.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/ai-run-retention.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/appeal-recommendations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/case-collection-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/case-collection-recipient-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/claimant-suspension-lifts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/compliance.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/correspondence.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/court-filing-restrictions.mts",
+      "reason": "SQL could not be parsed completely",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/delivery-inputs.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/delivery-intent-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/delivery-intent-recovery.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/delivery-intents.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-payload.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-submission-build-failure.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-submission-claims.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-submission-ledger.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-submission-replay.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-submission-sweep.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-intake-parses.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-intakes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-legal-process.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-manual-association.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-promotion-admission.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-recommendations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-rejection.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-thread-derive.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-thread-link-pending.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-thread-match.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/email-threading-outbound.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/enforce-assessment.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/enforcement-pending.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/enforcement-recovery.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-dispute-settlement.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-report-coverage.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-reporting-complaints.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-reporting-counts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-reporting-notices.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-reporting.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-supervised-complaint.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-intakes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/form-reviews-reversal.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-reviews.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-screening-executions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/copyright-notices/form-screenings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/guest-filings.mts",
+      "reason": "SQL could not be parsed completely",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/guest-filings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/hold-resolution.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/hold-restoration-recovery.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/holds.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/human-review.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/information-requests.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/jurisdiction-policy.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-attempt-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-email-intake-operations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-email-intakes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/copyright-notices/placement-adapters/surface.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/read-models-participant.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/read-models-staff-email-intakes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/read-models-staff.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/read-models-territorial.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/reconcile-agent-dispatches.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/repeat-infringer-incidents.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/repeat-infringer-outcomes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/restoration.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restriction-lifts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restrictions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-account-clock-sync.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-case-purge-children.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-case-purge-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-receipt-reviews.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-review-closures.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/copyright-notices/review-target-breaches.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/statement-of-reasons-facts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/statutory-restoration-schedule.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/submission-guidance.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/submission-reviews.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/submissions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-acknowledgment.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-decision.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-notice-receipt.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-redress-submission.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-redress.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/trusted-flaggers.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/crawl-chunks/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawlers/refresh-candidates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/crawlers/update-crawler.mts",
+      "reason": "executor SQL alternatives are incomplete",
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawls/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawls/dispatch-per-hostname.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/crawls/dispatch-tier-sql.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/crawls/get-latest-html-snapshot-before.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawls/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/crawls/hostname-dispatch-candidates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawls/update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-points/insights.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-activitypub-tombstones.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-agent-moderation-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-auth-sessions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-batches.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-classifier-children.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-classifier-default-children.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-classifier-identity-versions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-classifier-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-deferred-post-votes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-deleted-conversation-cursor.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-federation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-hacker-news.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-histories.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-legal-records.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-operations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 6
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-records.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-notification-email-candidates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-notification-email.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 9
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-payment-operations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-payment-stripe-events.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-post-moderation-ledger-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-retained-identities.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-retained-relation-identities.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-security-records.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-soft-deleted-user.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-vote-ballot-candidates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/reconcile-agent-moderation-retention-page.mts",
+      "reason": "SQL could not be parsed completely",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/security-record-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/elections-votes/entity-relation/get-election-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/entity-relation/refresh-stats.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/entity-relation/resolve-election-target.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/entity-relation/vote-stats-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/elections-votes/entity-relation/vote-stats.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/elections-votes/entity-relation/votes-upsert.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/shared/cached-groups.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/shared/entity-service.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/shared/post-moderation-votes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/shared/vote-aggregation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/elections-votes/shared/vote-queries.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/elections-votes/shared/vote-stats-update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/elections-votes/shared/vote-upsert-rows.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/shared/vote-upsert.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/entities/crawl-chunks.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/membership-rows.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/persist-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/save-images.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/save.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/embeddings/centralized-table.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/engagement-emails/engagement-email-recipients.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-cache/estimate-partitioned-row-count.mts",
+      "reason": "SQL could not be parsed completely",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/entity-cache/keys.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/entity-cache/owned-community-keys.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-cache/repair-entity-keys.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-cache/url-keys.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-fetch/metrics-private-counts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/check-block-mute.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/entity-relations/mentioned.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/post-access-visibility.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/publication-mutation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/query.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/entity-relations/relation-limit-states.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/run-relation-transaction.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/soft-delete-user-follows.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/entity-relations/upsert.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/write-relations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/fediverse-instances/integration-status.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/feeds/posts/get-ids.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/feeds/rss-feed-items/get-ids.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/feeds/rss-feed-items/story-member-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/create-guards.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/process.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/block-hostname.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 7
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-penalties.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-subdomains.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/delete-url-relation-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/hostname-blocking/soft-delete-relation-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/unblock-hostname.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/upsert-and-block-hostname.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/identity-verification/attempts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/identity-verification/event-completion-txn.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/cleanup-abandoned-uploads.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/cleanup-upload-queries.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/cleanup-upload-sweep.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/complete-upload-state.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/images/create-upload-url.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/images/placement-copyright-resolution.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/placements.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/individuals-households/household-invitations/decision.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/household-invitations/invitations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/individuals-households/households/household-lists.mts",
+      "reason": "SQL could not be parsed completely",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/households/household-lists.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/households/households.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/households/spending-categories-get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/households/spending-categories.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/individuals-households/individuals/cards.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/individuals/individuals.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/individuals/rewards-program-point-valuations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/individuals-households/individuals/rewards-program-statuses.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/jwt-session/dbsc-state.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/jwt-session/device-authority-rotation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/jwt-session/user-session-revocation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/jwt-session/user-sessions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/lists/add-item.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/lists/import.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/lists/items.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/lists/listable.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/lists/lists.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/lists/lookup.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-registry-denial-reconciliation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-registry-publish.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-registry-staging-current.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-repair-markers.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/surface-placement-sync.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/memberships/apple/notification-ingress.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/memberships/apple/reconcile-notification.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/create-membership.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/entitlement-effects.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/notification-ingress.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/permanent-lookup-loss.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/memberships/google/reconcile-notification.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/verification-persistence.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/grants/expire-elapsed-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/grants/repair-orphaned-queued.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/memberships/grants/revoke.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal-execution.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/claim-ledger.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/collision-resolution.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/collision-review-disposition.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/process-collision-work.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-cycle-ledger.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-ledger.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/won-dispute-recovery-ledger.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/memberships/microsoft/source-recovery.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/verification-outcomes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/provider-observation-projection.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/provider-unavailable.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/purchase-intents.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/refund-issuance.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/refund-reconciliation/administrator-policy.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/memberships/refund-reconciliation/administrator-request.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/refund-reconciliation/ledger.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/refunds/refund-event-receipt.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/stripe-catalog.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/memberships/update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/memberships/verifications.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/messaging/create-message-with-admission.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/messaging/create-mod-internal-message.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/messaging/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/messaging/message-eligibility.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/messaging/participants.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/mfa/complete-login.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-appeals/create-insert.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-appeals/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-appeals/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/moderation-appeals/lift-sanctions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-appeals/resolve.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-cases/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-cases/open.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/moderation-claims/community-pending-reports.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-claims/release.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-exposure/record.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/clustered-duplicates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/clustered-indicators.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/clustered-query.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/moderation-reports/community-get-helpers.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/create-insert.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/cursor-sort-keys.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/detail.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/judgement-backfill-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/judgement-context.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/judgements.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/moderation-reports/post-moderation-context.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/moderation-reports/resolution-context.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/resolve-transactions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/resolve.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/moderation-threads/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-training/automod-feedback.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderator-actions/aggregate.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderator-actions/search-counts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderator-actions/search.mts",
+      "reason": "executor SQL alternatives are incomplete",
+      "count": 1
+    },
+    {
+      "file": "backend/services/modmail/threads.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/my/identity.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/my/landing-pages/delete.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/my/landing-pages/replace-items.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/my/landing-pages/set-default.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/my/oauth-account.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/my/profile-links.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/notifications/hydrate-notifications.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/notifications/membership-visibility-writes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/notifications/reconcile-batches.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/notifications/reconcile-post-writes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/notifications/reconcile-post.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/notifications/reconcile-rss-feed-item-writes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/notifications/reconcile-rss-feed-item.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/notifications/reconcile-temp-tables.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/oauth-accounts/authorization-exchange-completion.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-accounts/connect.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-accounts/login-admission.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-accounts/reauthentication-exchange.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/oauth-accounts/sign-in-methods.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-accounts/upsert-transaction.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/access-tokens.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/app-management.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/authorization-code-tokens.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/authorization.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/client-verification.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/consent.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/native-session-tokens.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/refresh-token-tokens.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/retention.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/token-revocation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/oauth-x/friend-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/oauth/authorization-account-lookup.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/authorization-broker.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/authorization-completion-transaction.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/authorization-exchange-recovery.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/oauth/authorization-exchange-state.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/provider-reauth-broker.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/provider-reauth-challenge.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/provider-reauth-sdk.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/official-referral-program-links/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/official-referral-program-links/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/passkeys/delete.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/passkeys/discoverable-flows.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/passkeys/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/post-clearance/check-clearance.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/post-clearance/moderation-ledger-attempts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/post-clearance/moderation-ledger-versions.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/post-clearance/reset-clearance.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/post-clearance/status-transaction.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/post-clearance/update-status.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/post-publication/live-post-topic-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/archive.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/posts/ban-evasion-embeddings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/category-relation-insert.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/category-vote-cast.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/posts/check-delegated-access-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/check-privacy-access-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/posts/create/comment-scope.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/get-visible-collection-rows.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/hacker-news-flags.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/posts/hashtag-votes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/hashtags.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/lock.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/metrics-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/post-ratings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/posts/post-ratings/delete.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/prepare-post-with-community-reviews.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/review-successions/candidates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/posts/review-successions/manual.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/review-successions/reconcile.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/search/execute-query.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/search/get-facets.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/posts/search/get-posts-by-url-ids.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/update/post-update-query.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/prioritized-referral-links/in-network.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/prioritized-referral-links/out-of-network.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/recommended-rss-feeds/get-recommendations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/recommended-topics/get-recommendations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/referral-link-unfurl/unfurl.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/referral-program-link-validations/create-and-link.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/referral-program-link-validations/validations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/remote-actors/list-followers-of-user.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/report-integrity/apply-penalty.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/report-integrity/create-flag.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/report-integrity/detect.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/report-integrity/get-flags.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/report-integrity/get-penalties.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/report-integrity/resolve-flag.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/reporting-daily-rollups/read-growth.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/review-disputes/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/review-disputes/dismiss-dispute.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/review-disputes/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/review-disputes/resolve.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/rss-feed-items/backfill-source-publications.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/rss-feed-items/categories.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/category-projection-result.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/rss-feed-items/category-transaction.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/clear-unlinked-topic-alias-category-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/hacker-news-flags.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/reconcile-categories-delete.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/reconcile-categories.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/search-semantic-query.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/search.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/unmapped-categories.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/upsert-queries.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/rss-feed-items/upsert.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/delete.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/get-by-id-to-fetch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/get-to-fetch-lane.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/hard-delete-child-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/rss-feeds/hard-delete-finalize.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/rss-feeds/search.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/state-transaction.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/topic-text-category-backfill.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/rss-feeds/update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/sitemaps/daily-queries.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/sitemaps/family-queries.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stories/assign.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stories/cluster-retry.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stories/get-post-stories.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stories/story-post-create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stories/story-post-related-url-projection-relations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stories/story-post-related-url-projection-source.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/insert-event.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/membership-provider-facts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/membership-sync.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/membership-sync/captured-collision-source.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/membership-sync/detect-ineligible-purchase.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/tag-limits/count.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topic-claims/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 5
+    },
+    {
+      "file": "backend/services/topic-claims/require-on-topic.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topic-recommendations/delete-pending-recommendation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topic-recommendations/find-topic-recommendation-duplicates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topic-recommendations/update-topic-recommendation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/alias-transaction.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/children-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/claim-topic-alias.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/delete-topic-aliases.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/get-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/get-topic-aliases.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/hierarchy.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/topics/hostname-link.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-classifier-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-cleanup-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-derived.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-domain-finalize.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/topics/merge-effects-bookmarks.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-operation-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-operations.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-preflight-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/topics/merge-priority-preflight.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/topics/merge-reference-conflict-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/topics/merge-reference-page-subtypes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/topics/merge-reference-pages.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-children.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/topics/merge-relation-flags.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-group.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page-finalize.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 6
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page-support.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/topics/metrics-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/metrics.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/ratings.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/search-topic-aliases.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/search/get-ids.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/top-hashtags.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/unlink-topic-alias-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/upsert-attributes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 7
+    },
+    {
+      "file": "backend/services/totp/delete.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-domains-blacklist-sync/membership-diff-stage.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/urls-domains-blacklist-sync/reader-membership-copy.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/urls-domains-blacklist-sync/sync-db.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/urls-domains-blacklist/bloom-rebuild.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-hostnames/candidate-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-hostnames/get-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-hostnames/search.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-hostnames/social.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-hostnames/update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/urls/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls/hacker-news-lookup-readmission.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls/hacker-news-post-urls.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls/hacker-news-references-write.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls/search.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls/set-canonical.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-consents/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/user-deletions/advance-attempt.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-deletions/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-deletions/deleted-user-ballot-page.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/user-financial-profiles/upsert.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-import-export/auto-follow-on-approval.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-import-export/topic-import-attempts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/user-mod-notes/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-mod-notes/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-referral-program-links/activate.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/user-referral-program-links/create-child-write.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/user-referral-program-links/create.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-referral-program-links/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/user-referral-program-links/unfurl-state.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-referral-program-links/update.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/authentication-flows.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/create-helpers.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/users/delete-entity-relation-votes-batches.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/delete-entity-relation-votes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/delete-phase-transaction.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 5
+    },
+    {
+      "file": "backend/services/users/delete.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/follow-context-queries.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/get-private-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/get-public-batch.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/get-relation-vote-candidates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/users/preservation-holds.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/users/profile-collection-ids.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/profile-collection-relation-rows.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/users/record-deleted-relation-impacts.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/users/search.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/users/suspension.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/users/sweep-deleted-user-ballots.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/update-username-publication.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 4
+    },
+    {
+      "file": "backend/services/vote-integrity/apply-ring-penalty.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/vote-integrity/create-flag.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 3
+    },
+    {
+      "file": "backend/services/vote-integrity/detect-ip-correlation.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/detect-velocity-spike.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/get-flags.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 2
+    },
+    {
+      "file": "backend/services/vote-integrity/get-penalties.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/insert-vote-weight-penalty.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/resolve-flag.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-weight/dispatch-family-source-changes.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-weight/enqueue-election-updates.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/web-search/search.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     }
   ]
 }
