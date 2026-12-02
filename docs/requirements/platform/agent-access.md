@@ -61,7 +61,7 @@ still apply, including the REST administrator capacity exemption. Each tool requ
 `idempotency_key`, fed into the same durable admission identity as its REST route. Equal
 keys and bodies replay the original result; changed bodies return `IDEMPOTENCY_KEY_REUSED`.
 An active claim returns `CONTRIBUTION_ADMISSION_IN_PROGRESS` and `retryAfterSeconds`;
-exhausted capacity returns `CONTRIBUTION_QUOTA_EXCEEDED` with `retryable: false` and the wait in `retryAfterSeconds`, the same wait REST reports as `retry_after_seconds`. The daily-only policy path supplies no wait, so the field is absent there.
+exhausted capacity returns `CONTRIBUTION_QUOTA_EXCEEDED` with `retryable: false`, `canUpgrade` (REST `can_upgrade`), and the wait in `retryAfterSeconds`, the same wait REST reports as `retry_after_seconds` and `Retry-After` across windowed, daily-only, and action/submission quota paths.
 
 `admitDelegatedContribution` in `backend/services/contribution-gating/` owns this policy.
 Domain authorization and preparation use the existing service commands, and created content

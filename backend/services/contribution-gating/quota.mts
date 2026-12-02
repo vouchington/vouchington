@@ -3,6 +3,7 @@ import { createCodedError } from '@vouchington/sentry'
 import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
 import type { MembershipPlanSlug } from '@services/memberships/types'
 import { DAILY_QUOTAS } from './config.mts'
+import { retryAfterSecondsFromMs } from './limits-helpers.mts'
 
 const quotaRateLimiter = new RateLimiter({
   prefix: 'contribution-quota',
@@ -25,13 +26,20 @@ export async function assertWithinContributionQuota(
   if (limit === Infinity) return
 
   // threshold = limit + 1 so users can make exactly `limit` successful calls;
-  // addAndCheck limits when count >= threshold, so threshold=limit would allow only limit-1 calls.
-  const { limited } = await quotaRateLimiter.addAndCheck([userId], limit + 1)
+  // consume limits when count + cost >= threshold, so threshold=limit would allow only limit-1 calls.
+  const { limited, retryAfterMs } = await quotaRateLimiter.consume([userId], {
+    threshold: limit + 1,
+    cost: 1,
+  })
   if (limited) {
-    throw createCodedError(
-      429,
-      'Daily contribution quota exceeded. Please try again tomorrow.',
-      CONTRIBUTION_QUOTA_EXCEEDED,
+    const retryAfterSeconds = retryAfterSecondsFromMs(retryAfterMs)
+    throw Object.assign(
+      createCodedError(
+        429,
+        'Daily contribution quota exceeded. Please try again tomorrow.',
+        CONTRIBUTION_QUOTA_EXCEEDED,
+      ),
+      retryAfterSeconds === undefined ? {} : { retryAfterSeconds },
     )
   }
 }

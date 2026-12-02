@@ -24,6 +24,9 @@ describe('assertWithinContributionQuota', () => {
     await expect(assertWithinContributionQuota(userId, false, null)).rejects.toMatchObject({
       code: CONTRIBUTION_QUOTA_EXCEEDED,
       status: 429,
+      retryAfterSeconds: expect.toSatisfy(
+        (seconds: number) => Number.isInteger(seconds) && seconds > 0 && seconds <= 86_400,
+      ),
     })
   })
 

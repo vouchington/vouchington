@@ -8104,6 +8104,9 @@ importers:
       '@services/api-keys':
         specifier: workspace:^
         version: link:../api-keys
+      '@services/contribution-gating':
+        specifier: workspace:^
+        version: link:../contribution-gating
       '@services/entity-references':
         specifier: workspace:^
         version: link:../entity-references

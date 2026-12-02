@@ -22,6 +22,7 @@ import { buildToolResult, McpToolResultTooLargeError } from '@vouchington/mcp-se
 import { ManageEntityInputError } from '@vouchington/mcp-server/tools'
 import { buildRateLimitedToolResult } from './rate-limited-result.mts'
 import { ToolRateLimitError } from '@services/openai-agents/tool-rate-limit-error'
+import { canUpgradeContributionLimit } from '@services/contribution-gating/can-upgrade'
 
 const MCP_TOOL_RESULT_TOO_LARGE_TEXT =
   'The tool result is too large to return. Narrow the query or lower the limit, then try again.'
@@ -127,6 +128,9 @@ export async function callMcpTool(
         retryable: domainCode === CONTRIBUTION_ADMISSION_IN_PROGRESS,
         ...(domainCode && Number.isInteger(retryAfterSeconds) && retryAfterSeconds > 0
           ? { retryAfterSeconds }
+          : {}),
+        ...(domainCode === CONTRIBUTION_QUOTA_EXCEEDED
+          ? { canUpgrade: canUpgradeContributionLimit(user, user.membership_plan) }
           : {}),
         ...(domainCode === COMMUNITY_BAN_LIFT_ALL_LIMIT_REACHED &&
         typeof cap === 'number' &&

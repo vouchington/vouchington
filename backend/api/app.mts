@@ -10,6 +10,7 @@ import {
   STRUCTURED_DATA_INVALID,
 } from '@modules/on-error/error-codes'
 import { isRequestClientInfoEnforced } from '@services/request-client-info'
+import { canUpgradeContributionLimit } from '@services/contribution-gating/can-upgrade'
 import { verifyDeviceAndSessionTokens } from '@services/jwt-session'
 import { createOriginGuardedListener as createListenerWithOriginGuard } from './app-origin-guard.mts'
 import { createVouchaApiApp } from './create-voucha-api-app.mts'
@@ -97,35 +98,34 @@ app.errorHandler((ctx, error: unknown) => {
     exposeDetails: !isDeployedEnvironment(),
     requestId,
   })
-  if (
+  const retryAfterSeconds =
     status === 429 &&
     error instanceof Error &&
     'retryAfterSeconds' in error &&
     typeof error.retryAfterSeconds === 'number' &&
     Number.isSafeInteger(error.retryAfterSeconds) &&
     error.retryAfterSeconds > 0
-  ) {
-    ctx.set('Retry-After', String(error.retryAfterSeconds))
+      ? error.retryAfterSeconds
+      : undefined
+  if (retryAfterSeconds !== undefined) {
+    ctx.set('Retry-After', String(retryAfterSeconds))
   }
   ctx.setStatus(status)
-  if (
-    status === 429 &&
-    error instanceof Error &&
-    'retryAfterSeconds' in error &&
-    typeof error.retryAfterSeconds === 'number'
-  ) {
-    ctx.set('Retry-After', String(error.retryAfterSeconds))
-  }
   if (isBotChallengeRequiredError(error)) {
     ctx.json({ ...body, action: error.action })
-  } else if (
-    status === 429 &&
-    body.code === CONTRIBUTION_QUOTA_EXCEEDED &&
-    error instanceof Error &&
-    'retryAfterSeconds' in error &&
-    typeof error.retryAfterSeconds === 'number'
-  ) {
-    ctx.json({ ...body, retry_after_seconds: error.retryAfterSeconds })
+  } else if (status === 429 && body.code === CONTRIBUTION_QUOTA_EXCEEDED) {
+    ctx.json({
+      ...body,
+      ...(retryAfterSeconds !== undefined ? { retry_after_seconds: retryAfterSeconds } : {}),
+      ...(ctx.currentUser
+        ? {
+            can_upgrade: canUpgradeContributionLimit(
+              ctx.currentUser,
+              ctx.currentUser.membership_plan ?? null,
+            ),
+          }
+        : {}),
+    })
   } else if (
     status === 422 &&
     body.code === 'community_list_feed_limit_reached' &&

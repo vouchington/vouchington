@@ -1,5 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
+import { createTestUser } from '@voucha/test-helpers'
+import { createCodedError } from '@vouchington/sentry'
+import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
 import app from '@voucha/api/app'
 
 app.route('/api/v1/__tests__/error-handler-boom').get(() => {
@@ -20,6 +23,18 @@ app.route('/api/v1/__tests__/error-handler-null').get(() => {
   const thrown: null = null
   // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- Null rejection is an explicit HTTP middleware boundary case.
   return Promise.reject(thrown)
+})
+
+app.route('/api/v1/__tests__/error-handler-quota').get(async ctx => {
+  await ctx.getCurrentUser()
+  throw Object.assign(
+    createCodedError(
+      429,
+      'Contribution limit exceeded. Please try again later.',
+      CONTRIBUTION_QUOTA_EXCEEDED,
+    ),
+    { retryAfterSeconds: 420 },
+  )
 })
 
 describe('app error handler', () => {
@@ -79,5 +94,18 @@ describe('app error handler', () => {
     const res = await request.get('/api/v1/__tests__/error-handler-null').expect(500)
     expect(res.body).toEqual({ message: 'Internal Server Error', code: 'INTERNAL_ERROR' })
     expect(res.body.stack).toBeUndefined()
+  })
+
+  it('sets Retry-After, retry_after_seconds, and can_upgrade on CONTRIBUTION_QUOTA_EXCEEDED', async () => {
+    const user = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const res = await request.get('/api/v1/__tests__/error-handler-quota').expect(429)
+    expect(res.headers['retry-after']).toBe('420')
+    expect(res.body).toMatchObject({
+      code: CONTRIBUTION_QUOTA_EXCEEDED,
+      retry_after_seconds: 420,
+      can_upgrade: true,
+    })
   })
 })

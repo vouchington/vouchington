@@ -1,4 +1,10 @@
-import { RateLimiter } from '@data-stores/valkey-rate-limiter'
+import {
+  loadScript,
+  RateLimiter,
+  rateLimiterValkeyClient,
+  registerScript,
+} from '@data-stores/valkey-rate-limiter'
+import { randomUUID } from 'node:crypto'
 import { getDateFromUuidv7 } from '@modules/utils/ids'
 import type { BasicUser } from '@voucha/types/entities/user'
 import { CONTRIBUTION_GATE_ACCOUNT_AGE_MS } from './config.mts'
@@ -8,6 +14,7 @@ import {
   createContributionLimitExceededError,
   isWindowAllowed,
   limitKey,
+  retryAfterSecondsFromMs,
 } from './limits-helpers.mts'
 import { UNLIMITED_CONTRIBUTION_LIMIT } from './limit-defaults.mts'
 import type {
@@ -15,7 +22,6 @@ import type {
   ContributionLimitAction,
   ContributionLimitMembershipPlan,
   ContributionLimitTier,
-  ContributionLimitUsage,
 } from './limit-types.mts'
 
 const SHORT_PREFIX = 'contribution-action-short'
@@ -23,6 +29,9 @@ const DAILY_PREFIX = 'contribution-action-daily'
 
 const shortLimiter = new RateLimiter({ prefix: SHORT_PREFIX, ttlSeconds: 60 })
 const dailyLimiter = new RateLimiter({ prefix: DAILY_PREFIX, ttlSeconds: 86_400 })
+const consumeActionWindowsScript = registerScript(
+  loadScript('consume-action-windows.lua', import.meta.url),
+)
 
 export function getContributionLimitTier(
   currentUser: BasicUser,
@@ -43,9 +52,38 @@ export async function assertWithinContributionActionLimit(
   membershipPlan: ContributionLimitMembershipPlan,
   action: ContributionLimitAction,
 ): Promise<void> {
-  const status = await checkContributionActionLimit(currentUser, membershipPlan, action, true)
-  if (!status.allowed) {
+  const tier = getContributionLimitTier(currentUser, membershipPlan)
+  const shortLimit = getContributionLimitValue(action, tier, 'short')
+  const dailyLimit = getContributionLimitValue(action, tier, 'daily')
+  if (
+    (shortLimit !== UNLIMITED_CONTRIBUTION_LIMIT && shortLimit <= 0) ||
+    (dailyLimit !== UNLIMITED_CONTRIBUTION_LIMIT && dailyLimit <= 0)
+  ) {
     throw createContributionLimitExceededError()
+  }
+
+  const key = limitKey(currentUser.id, action)
+  const keys: string[] = []
+  const args: string[] = [randomUUID()]
+  if (shortLimit > 0) {
+    keys.push(shortLimiter.getKey(key))
+    args.push(String(getContributionLimitWindowSeconds(action, tier, 'short')), String(shortLimit))
+  }
+  if (dailyLimit > 0) {
+    keys.push(dailyLimiter.getKey(key))
+    args.push(String(getContributionLimitWindowSeconds(action, tier, 'daily')), String(dailyLimit))
+  }
+  if (keys.length === 0) return
+
+  const results = await rateLimiterValkeyClient.invokeScript(consumeActionWindowsScript, {
+    keys,
+    args,
+  })
+  if (!Array.isArray(results)) {
+    throw new Error('Unexpected contribution action limit result')
+  }
+  if (Number(results[0]) === 1) {
+    throw createContributionLimitExceededError(retryAfterSecondsFromMs(Number(results[1])))
   }
 }
 
@@ -56,90 +94,37 @@ export async function assertWithinContributionSubmissionLimit(
   action: ContributionLimitAction,
 ): Promise<void> {
   const tier = getContributionLimitTier(currentUser, membershipPlan)
+  const shortLimit = getContributionLimitValue(action, tier, 'short')
+  if (shortLimit === UNLIMITED_CONTRIBUTION_LIMIT) return
+  if (shortLimit <= 0) throw createContributionLimitExceededError()
+
+  const shortWindowSeconds = getContributionLimitWindowSeconds(action, tier, 'short')
   const key = limitKey(currentUser.id, action)
-  const shortWindow = await checkWindow(shortLimiter, key, action, tier, 'short', true)
-  if (isWindowAllowed(shortWindow, true)) return
-  throw createContributionLimitExceededError()
+  const { limited, retryAfterMs } = await shortLimiter.consume([key], {
+    threshold: shortLimit + 1,
+    cost: 1,
+    ttlSeconds: shortWindowSeconds,
+  })
+  if (limited) {
+    throw createContributionLimitExceededError(retryAfterSecondsFromMs(retryAfterMs))
+  }
 }
 
-export function getContributionActionLimitStatus(
+export async function getContributionActionLimitStatus(
   currentUser: BasicUser,
   membershipPlan: ContributionLimitMembershipPlan,
   action: ContributionLimitAction,
-): Promise<ContributionActionLimitStatus> {
-  return checkContributionActionLimit(currentUser, membershipPlan, action, false)
-}
-
-async function checkContributionActionLimit(
-  currentUser: BasicUser,
-  membershipPlan: ContributionLimitMembershipPlan,
-  action: ContributionLimitAction,
-  increment: boolean,
 ): Promise<ContributionActionLimitStatus> {
   const tier = getContributionLimitTier(currentUser, membershipPlan)
   const key = limitKey(currentUser.id, action)
-  const shortLimit = getContributionLimitValue(action, tier, 'short')
-  const shortWindowSeconds = getContributionLimitWindowSeconds(action, tier, 'short')
-  const dailyLimit = getContributionLimitValue(action, tier, 'daily')
-  const dailyWindowSeconds = getContributionLimitWindowSeconds(action, tier, 'daily')
-
-  // Batch both windows in one round trip when incrementing and both limits are finite and positive.
-  // addAndCheckWindows requires a write call; the sequential path handles read-only checks.
-  if (
-    increment &&
-    shortLimit !== UNLIMITED_CONTRIBUTION_LIMIT &&
-    shortLimit > 0 &&
-    dailyLimit !== UNLIMITED_CONTRIBUTION_LIMIT &&
-    dailyLimit > 0
-  ) {
-    const { counts } = await RateLimiter.addAndCheckWindows(
-      [
-        {
-          prefix: SHORT_PREFIX,
-          id: key,
-          ttlSeconds: shortWindowSeconds,
-          threshold: shortLimit + 1,
-        },
-        {
-          prefix: DAILY_PREFIX,
-          id: key,
-          ttlSeconds: dailyWindowSeconds,
-          threshold: dailyLimit + 1,
-        },
-      ],
-      { mode: 'stop-on-limited' },
-    )
-    const shortWindow: ContributionLimitUsage = {
-      limit: shortLimit,
-      used: counts[0] ?? 0,
-      window_seconds: shortWindowSeconds,
-    }
-    const dailyWindow: ContributionLimitUsage = {
-      limit: dailyLimit,
-      // counts[1] is 0 when the short window blocks (stop-on-limited skips the daily ZCOUNT);
-      // safe today because callers only read .allowed, but do not log/expose used downstream.
-      used: counts[1] ?? 0,
-      window_seconds: dailyWindowSeconds,
-    }
-    const shortAllowed = isWindowAllowed(shortWindow, true)
-    return {
-      action,
-      tier,
-      allowed: shortAllowed && isWindowAllowed(dailyWindow, shortAllowed),
-      short_window: shortWindow,
-      daily_window: dailyWindow,
-    }
-  }
-
-  // Sequential path for reads, unlimited limits, or zero limits
-  const shortWindow = await checkWindow(shortLimiter, key, action, tier, 'short', increment)
-  const dailyIncrement = increment && isWindowAllowed(shortWindow, increment)
-  const dailyWindow = await checkWindow(dailyLimiter, key, action, tier, 'daily', dailyIncrement)
+  const [shortWindow, dailyWindow] = await Promise.all([
+    checkWindow(shortLimiter, key, action, tier, 'short', false),
+    checkWindow(dailyLimiter, key, action, tier, 'daily', false),
+  ])
   return {
     action,
     tier,
-    allowed:
-      isWindowAllowed(shortWindow, increment) && isWindowAllowed(dailyWindow, dailyIncrement),
+    allowed: isWindowAllowed(shortWindow, false) && isWindowAllowed(dailyWindow, false),
     short_window: shortWindow,
     daily_window: dailyWindow,
   }
