@@ -225,8 +225,9 @@ conditions during dump/restore.
 Pull requests and merge groups run EXPLAIN when the Backend area is selected and the shared path
 filter finds an EXPLAIN input change. Inputs include backend code, shared packages, lockfiles,
 workflow files, and `seed/*-topics.csv`. Markdown-only changes skip the EXPLAIN seed and shards.
-The `explain-analyze-gates` job still reports success for an intentional skip, which feeds the
-required `backend` result. Nightly and manual dispatch run the full EXPLAIN suite.
+The `explain-analyze-gates` job merges the captures, enforces the plan gates, and feeds the
+required `backend` result on one runner. An intentional skip reports success without database
+setup. Nightly and manual dispatch run the full EXPLAIN suite.
 
 `actions/download-artifact` v8.0.2 logs success and then stays alive until the step deadline
 (#4328, #5453), so no workflow uses it. `./.github/actions/download-artifact` lists the run's
