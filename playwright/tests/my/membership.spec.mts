@@ -6,9 +6,11 @@ import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestMembership,
+  createTestSku,
   updateTestMembershipCancelAtPeriodEnd,
   updateTestMembershipExpiresAt,
 } from '../../../backend/test-helpers/entities/memberships.mts'
+import { updateMembershipFromEvent } from '../../../backend/services/memberships/update.mts'
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 const BILLING_PORTAL_ENDPOINT = '**/api/v1/memberships/billing-portal-sessions'
@@ -148,24 +150,22 @@ test.describe('My Membership', () => {
     const customerId = `cus_pw_${suffix}`
     const subscriptionId = `sub_pw_${suffix}`
 
-    await createTestMembership({
+    const membership = await createTestMembership({
       user_id: user.id,
       plan: 'plus',
       status: 'active',
       stripe_customer_id: customerId,
       stripe_subscription_id: subscriptionId,
     })
+    const proSku = await createTestSku({ plan: 'pro' })
 
     const portalUrl = 'https://billing.stripe.test/session/upgrade'
     await stubBillingPortalSession(page, portalUrl)
     await page.route(portalUrl, async route => {
-      await createTestMembership({
-        user_id: user.id,
-        plan: 'pro',
-        status: 'active',
-        stripe_customer_id: customerId,
-        stripe_subscription_id: subscriptionId,
-      })
+      await updateMembershipFromEvent(
+        { membershipId: membership.id, skuId: proSku.id },
+        async () => {},
+      )
       await route.fulfill({
         status: 200,
         contentType: 'text/html',

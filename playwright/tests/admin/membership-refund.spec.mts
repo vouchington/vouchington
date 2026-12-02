@@ -143,7 +143,10 @@ test.describe('Membership Refund Panel — Admin', () => {
     )
   })
 
-  test('submits a full refund with immediate revocation and shows empty state after reload', async ({
+  // Server-side refund execution and membership revocation require STRIPE_SECRET_KEY and are covered
+  // by backend/api/v1/memberships/refund.test.mts and
+  // backend/services/memberships/refund-reconciliation/administrator-cancellation.test.mts.
+  test('submits a full refund with cancel=true and shows empty refundable charges after reload', async ({
     page,
   }) => {
     await stubRefundableCharges(page, [{ charges: [baseCharge] }, { charges: [] }])
