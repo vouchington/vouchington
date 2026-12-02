@@ -36,9 +36,11 @@ test.describe('Source detail page', () => {
     await expect(page.getByTestId('follow-source-button')).toHaveCount(0)
     await expect(page.getByTestId('follow-topic-button')).toHaveCount(0)
 
+    const latestTab = page.getByTestId('topic-detail-tab-latest')
     await expect(page.getByTestId('topic-detail-tab-posts')).toBeVisible()
-    await expect(page.getByTestId('topic-detail-tab-latest')).toBeVisible()
-    await page.getByTestId('topic-detail-tab-latest').click()
+    await expect(latestTab).toBeVisible()
+    await expect(latestTab).toBeEnabled()
+    await latestTab.click()
     await expect(page).toHaveURL(`/source/${slug}/latest`)
 
     const aside = page.getByRole('complementary')
@@ -66,7 +68,10 @@ test.describe('Source detail page', () => {
     await navigateTo(page, `/source/${slug}/latest`)
 
     await expect(page.getByTestId('topic-detail-header')).toBeVisible()
-    await page.getByRole('complementary').getByTestId('topic-mute-login-link').click()
+    const muteLoginLink = page.getByRole('complementary').getByTestId('topic-mute-login-link')
+    await expect(muteLoginLink).toBeVisible()
+    await expect(muteLoginLink).toBeEnabled()
+    await muteLoginLink.click()
     await expect(page).toHaveURL(/\/login\?.*intent=mute/)
   })
 
@@ -91,6 +96,7 @@ test.describe('Source detail page', () => {
     await expect(muteButton).toBeVisible()
     await expect(muteButton).toHaveText('Mute')
     await expect(muteButton).toHaveAttribute('aria-pressed', 'false')
+    await expect(muteButton).toBeEnabled()
 
     const muteResponse = page.waitForResponse(
       response =>
@@ -106,6 +112,7 @@ test.describe('Source detail page', () => {
     await page.reload()
     await expect(muteButton).toHaveAttribute('aria-pressed', 'true')
     await expect(muteButton).toHaveText('Muted')
+    await expect(muteButton).toBeEnabled()
 
     const unmuteResponse = page.waitForResponse(
       response =>

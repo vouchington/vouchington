@@ -137,6 +137,7 @@ test.describe('All Channels page', () => {
       await expect(page).toHaveURL(`/source/${channelSlug}/latest`)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     } finally {
+      // Omit topicId: insertTestRssFeed links url_hostnames.topic_id (ON DELETE RESTRICT).
       await cleanupTestRssFeedFixture({
         feedId: channelFeedId,
         errorContext: 'all-sources video channel cleanup failed',
