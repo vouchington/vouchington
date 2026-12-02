@@ -1,9 +1,32 @@
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
+import { apiRequest } from '../../helpers/api-request.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
+
+type CatalogProduct = {
+  id: string
+  plan: string
+  interval: string
+}
+
+async function getCatalogProductId(
+  page: Page,
+  plan: 'plus' | 'pro',
+  interval: 'monthly' | 'yearly',
+): Promise<string> {
+  const response = await apiRequest(page, 'GET', '/api/v1/memberships/plans')
+  expect(response.ok()).toBe(true)
+  const { products } = (await response.json()) as { products: CatalogProduct[] }
+  const match = products.find(product => product.plan === plan && product.interval === interval)
+  if (!match) {
+    throw new Error(`Missing ${plan} ${interval} product in /api/v1/memberships/plans`)
+  }
+  return match.id
+}
 
 type PurchaseIntentRequestBody = {
   provider?: unknown
@@ -104,6 +127,9 @@ test.describe('Plans Page', () => {
 
   test('starts signed-in Stripe checkout for yearly Plus from /plans', async ({ page }) => {
     await withCleanUser(page)
+    const plusYearlyProductId = await getCatalogProductId(page, 'plus', 'yearly')
+    const plusMonthlyProductId = await getCatalogProductId(page, 'plus', 'monthly')
+    expect(plusYearlyProductId).not.toBe(plusMonthlyProductId)
     const checkoutUrl = 'https://checkout.stripe.test/c/pay/cs_pw_plus_yearly'
     const stub = await stubStripePurchaseIntent(page, checkoutUrl)
 
@@ -122,16 +148,16 @@ test.describe('Plans Page', () => {
     expect(captured.method).toBe('POST')
     expect(captured.body).toStrictEqual({
       provider: 'stripe',
-      product_id: expect.any(String),
+      product_id: plusYearlyProductId,
       idempotency_key: expect.any(String),
     })
-    expect(captured.body?.product_id).toMatch(/\S/)
     expect(captured.body?.idempotency_key).toMatch(/\S/)
     await expect(page).toHaveURL(checkoutUrl)
   })
 
   test('allows granted Plus member to start Pro upgrade checkout from /plans', async ({ page }) => {
     const user = await withCleanUser(page)
+    const proMonthlyProductId = await getCatalogProductId(page, 'pro', 'monthly')
     await createTestMembership({ user_id: user.id, plan: 'plus' })
     const checkoutUrl = 'https://checkout.stripe.test/c/pay/cs_pw_pro_upgrade'
     const stub = await stubStripePurchaseIntent(page, checkoutUrl)
@@ -149,10 +175,9 @@ test.describe('Plans Page', () => {
     expect(captured.method).toBe('POST')
     expect(captured.body).toStrictEqual({
       provider: 'stripe',
-      product_id: expect.any(String),
+      product_id: proMonthlyProductId,
       idempotency_key: expect.any(String),
     })
-    expect(captured.body?.product_id).toMatch(/\S/)
     expect(captured.body?.idempotency_key).toMatch(/\S/)
     await expect(page).toHaveURL(checkoutUrl)
   })
@@ -190,7 +215,12 @@ test.describe('Plans Page', () => {
       })
     })
 
-    await navigateTo(page, '/plans')
+    await navigateTo(page, '/my/membership')
+    await expect(page.getByTestId('membership-status-manage-billing-portal')).toBeVisible()
+
+    const sidebar = await ensureSidebarOpen(page)
+    await sidebar.getByTestId('footer-site-link-plans').click()
+    await expect(page).toHaveURL('/plans')
     await expect(page.getByTestId('billing-portal-button-open-billing-portal')).toBeVisible()
 
     const portalResponsePromise = page.waitForResponse(
