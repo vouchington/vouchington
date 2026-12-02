@@ -17,15 +17,21 @@ import {
   waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 
+const STATUS_OPTION_TEST_IDS = {
+  Pending: 'rss-category-status-pending',
+  Rejected: 'rss-category-status-rejected',
+  All: 'rss-category-status-all',
+} as const
+
 async function selectCategoryStatus(
   page: Page,
-  label: 'Pending' | 'Rejected' | 'All',
+  label: keyof typeof STATUS_OPTION_TEST_IDS,
 ): Promise<void> {
   await waitForBelowFoldHydration(page)
-  const statusFilter = page.getByRole('combobox', { name: 'Category status filter' })
+  const statusFilter = page.getByTestId('rss-category-status-filter')
   await expect(statusFilter).toBeVisible()
   await openRadixDropdown(statusFilter)
-  const option = page.getByRole('listbox').getByRole('option', { name: label, exact: true })
+  const option = page.getByTestId(STATUS_OPTION_TEST_IDS[label])
   await expect(option).toBeAttached()
   await option.click()
 }
@@ -69,6 +75,7 @@ test.describe('Admin RSS Feed Categories', () => {
     await navigateTo(page, '/rss-feed-categories')
     await expect(page.getByTestId('admin-page-header-title')).toHaveText('RSS Feed Categories')
     await expect(page.getByTestId(`rss-category-row-${cat}`)).toBeVisible()
+    await expect(page.getByTestId('rss-categories-empty')).toHaveCount(0)
     await waitForBelowFoldHydration(page)
 
     await page.getByTestId(`category-reject-${cat}`).click()
@@ -87,6 +94,11 @@ test.describe('Admin RSS Feed Categories', () => {
       page.locator('[data-sonner-toast]').filter({ hasText: 'Category restored' }),
     ).toBeVisible()
     await expect(page.getByTestId(`rss-category-row-${cat}`)).toHaveCount(0)
+
+    await selectCategoryStatus(page, 'All')
+    await expect(page).toHaveURL('/rss-feed-categories?status=all')
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toBeVisible()
+    await expect(page.getByTestId('rss-categories-empty')).toHaveCount(0)
 
     await selectCategoryStatus(page, 'Pending')
     await expect(page).toHaveURL('/rss-feed-categories')

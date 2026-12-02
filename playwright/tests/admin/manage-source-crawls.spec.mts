@@ -59,10 +59,12 @@ test.describe('Admin Source Crawl Pages', () => {
   }) => {
     await navigateTo(page, `/source/${sourceTopicId}/settings/source`)
     await expect(page.getByTestId('crawl-history-section')).toBeVisible()
+    await expect(page.getByTestId('crawl-history-view-ingested-items')).toBeVisible()
 
     await page.getByTestId('crawl-history-view-all-crawls').click()
     await expect(page).toHaveURL(`/source/${sourceTopicId}/crawls`)
     await expect(page.getByTestId('source-crawls-heading')).toBeVisible()
+    await expect(page.getByTestId('source-crawls-view-items')).toBeVisible()
     await expect(page.getByTestId('source-crawls-table')).toBeVisible()
     const firstCrawlRow = page.getByTestId('source-crawl-row').first()
     await expect(firstCrawlRow).toBeVisible()
