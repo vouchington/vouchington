@@ -1,5 +1,6 @@
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import {
   forceMainScrollableBeforeHydration,
   navigateTo,
@@ -24,10 +25,17 @@ test.describe('Post search and pagination', () => {
     })
 
     test('clearing search removes q from URL', async ({ page }) => {
-      await navigateTo(page, '/posts?q=test&sort=relevance')
+      await navigateTo(page, '/posts')
+      await page.waitForLoadState('load')
       await waitForBelowFoldHydration(page)
 
       const searchInput = page.getByTestId('list-filters-search-input')
+      await searchInput.pressSequentially('test')
+      await searchInput.press('Enter')
+      await expect(page).toHaveURL(
+        url => url.searchParams.get('q') === 'test' && url.searchParams.get('sort') === 'relevance',
+      )
+
       await searchInput.clear()
       await searchInput.press('Enter')
 
@@ -40,7 +48,8 @@ test.describe('Post search and pagination', () => {
       page,
     }) => {
       await page.setViewportSize({ width: 375, height: 667 })
-      await navigateTo(page, '/posts?sort=new')
+      await navigateTo(page, '/posts')
+      await selectNewSort(page)
 
       await expect(page.getByTestId('post-card-root').first()).toBeVisible()
       await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
@@ -58,7 +67,8 @@ test.describe('Post search and pagination', () => {
       // short-page escape hatch cannot auto-load the next page on its own — this test
       // must exercise the scroll-gated path, not the escape hatch.
       await forceMainScrollableBeforeHydration(page)
-      await navigateTo(page, '/posts?sort=new')
+      await navigateTo(page, '/posts')
+      await selectNewSort(page)
 
       const cards = page.getByTestId('post-card-root')
       await expect(cards.first()).toBeVisible()

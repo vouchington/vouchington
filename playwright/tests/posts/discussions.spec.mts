@@ -1,5 +1,6 @@
 import { test, expect } from '../../helpers/test.mts'
 import { DESKTOP_VIEWPORT, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
@@ -36,7 +37,8 @@ test.describe('Discussions Page', () => {
       postType: 'discussion',
     })
 
-    await navigateTo(page, '/discussions?sort=new')
+    await navigateTo(page, '/discussions')
+    await selectNewSort(page)
 
     await expect(page.getByTestId('post-card-footer-user-link').first()).toBeVisible()
   })

@@ -6,6 +6,7 @@ import {
   randomSuffix,
   removeLocalStorageKeys,
 } from 'vouchington-tooling/playwright'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import {
   insertTestImage,
   insertTestPostImage,
@@ -202,7 +203,9 @@ test.describe('Post Images', () => {
 
     // Sort by newest so the freshly seeded post appears at the top of page 1
     // regardless of how many other posts exist in the (dirty) test database.
-    await navigateTo(page, '/discussions?sort=new')
+    await navigateTo(page, '/discussions')
+    await selectNewSort(page)
+
     await removeLocalStorageKeys(page, ['list-style'])
     await page.reload()
 

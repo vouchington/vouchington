@@ -1,11 +1,17 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
 let rootPostId: string
+let commentId: string
 let suffix = ''
 
 test.beforeAll(async () => {
@@ -19,7 +25,7 @@ test.beforeAll(async () => {
     postType: 'discussion',
   })
 
-  await insertTestPost({
+  commentId = await insertTestPost({
     title: '',
     slug: `pw-comment-save-comment-${suffix}`,
     createdById: TEST_USER_ID,
@@ -52,12 +58,20 @@ test.describe('Comment Save', () => {
     const saveButton = page.getByTestId('comment-save-button').first()
     await expect(saveButton).toBeVisible()
 
+    const savePromise = page.waitForResponse(
+      response =>
+        response.url().includes(`/api/v1/bookmarks/post/${commentId}/save`) &&
+        response.status() < 400,
+    )
     await saveButton.click()
+    await savePromise
 
     await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
 
     // Reload and verify persistence
-    await navigateTo(page, `/discussion/${rootPostId}`)
+    await expect(page).toHaveURL(`/discussion/${rootPostId}`)
+    await page.reload()
+    await waitForBelowFoldHydration(page)
     await expect(
       page.getByTestId('comment-node').filter({ hasText: `Comment for save test ${suffix}` }),
     ).toBeVisible()

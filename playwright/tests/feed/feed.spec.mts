@@ -1,5 +1,6 @@
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { selectFeedCategory, selectFeedSubFilter } from '../../helpers/feed-navigation.mts'
 import {
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
@@ -41,13 +42,19 @@ test.describe('Feed Routes', () => {
     await expect(page.getByTestId('feed-post-list-page-any-browse-topics')).toBeVisible()
     await expect(page.getByTestId('feed-post-list-page-any-find-friends')).toBeVisible()
 
-    await navigateTo(page, '/feed/posts/friends')
+    await selectFeedSubFilter(page, 'Friends')
+    await expect(page).toHaveURL('/feed/posts/friends')
+    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Friends')
     await expect(page.getByTestId('feed-post-list-page-follow-users-find-friends')).toBeVisible()
 
-    await navigateTo(page, '/feed/posts/topics')
+    await selectFeedSubFilter(page, 'Topics')
+    await expect(page).toHaveURL('/feed/posts/topics')
+    await expect(page.getByTestId('feed-sub-filter-trigger')).toContainText('Topics')
     await expect(page.getByTestId('feed-post-list-page-follow-topics-browse-topics')).toBeVisible()
 
-    await navigateTo(page, '/feed/podcasts')
+    await selectFeedCategory(page, 'My Podcast Episodes Feed')
+    await expect(page).toHaveURL('/feed/podcasts')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('My Podcast Episodes Feed')
     await expect(page.getByTestId('feed-media-empty-states-action').first()).toBeVisible()
   })
 
@@ -66,7 +73,10 @@ test.describe('Feed Routes', () => {
     await navigateTo(page, '/feed/posts')
     await assertNoHorizontalScroll(page)
 
-    await navigateTo(page, '/feed/news')
+    await selectFeedCategory(page, 'My News Feed')
+    await expect(page).toHaveURL('/feed/news')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
+    await expect(page.getByRole('menu')).toBeHidden()
     await assertNoHorizontalScroll(page)
   })
 
@@ -115,7 +125,9 @@ test.describe('Feed Routes', () => {
     await expect(sidebar).toBeVisible()
     await expect(sidebar.getByTestId('sidebar-nav-your-posts')).toBeVisible()
 
-    await navigateTo(page, '/feed/news')
+    await selectFeedCategory(page, 'My News Feed')
+    await expect(page).toHaveURL('/feed/news')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('My News Feed')
     await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-nav-your-news')).toBeVisible()
   })
@@ -249,8 +261,12 @@ test.describe('Feed Routes', () => {
       'Expected RSS item ID in feed news Show more link',
     )
 
-    // Navigate directly with only rss_item — the page's RssItemNavProvider still provides context
-    await navigateTo(page, `/feed/news?rss_item=${rssItemId}`)
+    // Open the modal via the UI link, then reload the direct ?rss_item= URL cold —
+    // the page's RssItemNavProvider still provides navigation context on a fresh load.
+    await showMoreLink.click()
+    await expect(page).toHaveURL(`/feed/news?rss_item=${rssItemId}`)
+    await page.reload()
+    await waitForBelowFoldHydration(page)
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
