@@ -1,8 +1,21 @@
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { withCleanUser } from '../../helpers/auth.mts'
+import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { insertPersonalizedPostFixture } from '../../helpers/insert-personalized-fixtures.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { voteChoice, voteTrigger } from '../../helpers/semantic-vote.mts'
+import {
+  CONTRIBUTING_USER_AGE_MS,
+  createTestUserWithAge,
+  insertTestPost,
+} from '../../../backend/test-helpers/index.mts'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
+
+const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
 test.describe('Post Detail Pages', () => {
   test.use({ storageState: AUTH_STATE })
@@ -20,6 +33,7 @@ test.describe('Post Detail Pages', () => {
       segment: 'discussion',
       id: '019c64e6-f720-7001-a001-000000000001',
       badgeType: 'discussion',
+      contentTarget: 'heading',
       contentRegex: /What are the best ways to redeem/,
     },
     {
@@ -27,6 +41,7 @@ test.describe('Post Detail Pages', () => {
       segment: 'review',
       id: '019c64e6-f720-7002-a002-000000000001',
       badgeType: 'review',
+      contentTarget: 'heading',
       contentRegex: /Great travel card/,
     },
     {
@@ -34,6 +49,7 @@ test.describe('Post Detail Pages', () => {
       segment: 'data-point',
       id: '019c64e6-f720-7003-a003-000000000001',
       badgeType: 'data_point',
+      contentTarget: 'content',
       contentRegex: /Approved with 720 credit score/,
     },
     {
@@ -41,6 +57,7 @@ test.describe('Post Detail Pages', () => {
       segment: 'story',
       id: '019c64e6-f720-7004-a004-000000000001',
       badgeType: 'story',
+      contentTarget: 'heading',
       // Story posts have markdown='' so the body is empty; match the title instead
       contentRegex: /Behind the points and miles community/,
     },
@@ -49,6 +66,7 @@ test.describe('Post Detail Pages', () => {
       segment: 'article',
       id: '019c64e6-f720-7005-a005-000000000001',
       badgeType: 'article',
+      contentTarget: 'heading',
       contentRegex: /Beginner's guide to credit card rewards/,
     },
     {
@@ -56,150 +74,112 @@ test.describe('Post Detail Pages', () => {
       segment: 'blog-post',
       id: '019c64e6-f720-7006-a006-000000000001',
       badgeType: 'blog_post',
+      contentTarget: 'heading',
       contentRegex: /What's new on Voucha this week/,
     },
   ] as const
 
-  test('displays review detail page', async ({ page }) => {
-    const reviewId = '019c64e6-f720-7002-a002-000000000001'
-    await navigateTo(page, `/review/${reviewId}`)
-
-    await expect(page).toHaveURL(`/review/${reviewId}`)
-
-    await expect(page.getByTestId('post-detail-type-badge-review')).toBeVisible()
-
-    // Title appears in heading; check content via post-detail-heading
-    await expect(page.getByTestId('post-detail-heading')).toContainText(/Great travel card/)
-  })
-
-  test('displays discussion detail page', async ({ page }) => {
-    const discussionId = '019c64e6-f720-7001-a001-000000000001'
-    await navigateTo(page, `/discussion/${discussionId}`)
-
-    await expect(page).toHaveURL(`/discussion/${discussionId}`)
-
-    await expect(page.getByTestId('post-detail-type-badge-discussion')).toBeVisible()
-
-    await expect(page.getByTestId('post-detail-heading')).toContainText(
-      /What are the best ways to redeem/,
+  test('vouch and disavow votes update post score and persist after reload', async ({ page }) => {
+    const suffix = randomSuffix()
+    const contributor = requireTestValue(
+      await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      'Failed to create post vote contributor',
     )
-  })
+    const postId = await insertTestPost({
+      title: `Post Vote Test ${suffix}`,
+      slug: `pw-post-vote-${suffix}`,
+      createdById: TEST_USER_ID,
+      markdown: 'Post vote test body.',
+      postType: 'discussion',
+    })
 
-  test('displays data point detail page', async ({ page }) => {
-    const dataPointId = '019c64e6-f720-7003-a003-000000000001'
-    await navigateTo(page, `/data-point/${dataPointId}`)
+    await loginAsUser(page, contributor.id)
+    await navigateTo(page, `/discussion/${postId}`)
+    await waitForBelowFoldHydration(page)
 
-    await expect(page).toHaveURL(`/data-point/${dataPointId}`)
+    const trigger = voteTrigger(page, 'score-vote').first()
+    await expect(trigger).toBeVisible()
 
-    await expect(page.getByTestId('post-detail-type-badge-data_point')).toBeVisible()
-
-    await expect(page.getByTestId('post-detail-content')).toContainText(
-      /Approved with 720 credit score/,
+    const vouchResponse = page.waitForResponse(
+      r =>
+        r.request().method() === 'PUT' &&
+        r.url().includes(`/api/v1/posts/${postId}/vote`) &&
+        r.status() < 400,
     )
+    await trigger.click()
+    await voteChoice(page, 'score-vote', 'vouch').click()
+    await vouchResponse
+
+    await expect(trigger).toContainText('Vouch')
+    await expect(page.getByTestId('vote-count-up').first()).toContainText('+1')
+
+    await page.reload()
+    await waitForBelowFoldHydration(page)
+
+    await expect(trigger).toContainText('Vouch')
+    await expect(page.getByTestId('vote-count-up').first()).toContainText('+1')
+
+    const disavowResponse = page.waitForResponse(
+      r =>
+        r.request().method() === 'PUT' &&
+        r.url().includes(`/api/v1/posts/${postId}/vote`) &&
+        r.status() < 400,
+    )
+    await trigger.click()
+    await voteChoice(page, 'score-vote', 'disavow').click()
+    await disavowResponse
+
+    await expect(trigger).toContainText('Disavow')
+    await expect(page.getByTestId('vote-count-up').first()).toContainText('+0')
+
+    await page.reload()
+    await waitForBelowFoldHydration(page)
+
+    await expect(trigger).toContainText('Disavow')
   })
 
-  test('displays story detail page', async ({ page }) => {
-    const post = POST_TYPE_CASES.find(candidate => candidate.type === 'story')!
-    await navigateTo(page, `/story/${post.id}`)
-    await expect(page).toHaveURL(`/story/${post.id}`)
-    await expect(page.getByTestId('post-detail-type-badge-story')).toBeVisible()
-    await expect(page.getByTestId('post-detail-heading')).toContainText(post.contentRegex)
-  })
-
-  test('displays article detail page', async ({ page }) => {
-    const post = POST_TYPE_CASES.find(candidate => candidate.type === 'article')!
-    await navigateTo(page, `/article/${post.id}`)
-    await expect(page).toHaveURL(`/article/${post.id}`)
-    await expect(page.getByTestId('post-detail-type-badge-article')).toBeVisible()
-    await expect(page.getByTestId('post-detail-heading')).toContainText(post.contentRegex)
-  })
-
-  test('displays blog_post detail page', async ({ page }) => {
-    const post = POST_TYPE_CASES.find(candidate => candidate.type === 'blog_post')!
-    await navigateTo(page, `/blog-post/${post.id}`)
-    await expect(page).toHaveURL(`/blog-post/${post.id}`)
-    await expect(page.getByTestId('post-detail-type-badge-blog_post')).toBeVisible()
-    await expect(page.getByTestId('post-detail-heading')).toContainText(post.contentRegex)
-  })
-
-  test('comments tab shows formatted comment count below content', async ({ page }) => {
-    const discussionId = '019c64e6-f720-7001-a001-000000000001'
-    await navigateTo(page, `/discussion/${discussionId}`)
-
-    await expect(page.getByTestId('post-detail-tab-comments')).toContainText(/Comments \(\d+\)/)
-  })
-
-  test('post type badge strip appears below title', async ({ page }) => {
-    const reviewId = '019c64e6-f720-7002-a002-000000000001'
-    await navigateTo(page, `/review/${reviewId}`)
-
-    await expect(page.getByTestId('post-detail-heading')).toBeVisible()
-    await expect(page.getByTestId('post-detail-type-badge-review')).toBeVisible()
-  })
-
-  test('review renders stars only in badge pills, not as a separate icon list', async ({
+  test('signed-out user sees review badges without separate star list and vote CTA routes to login', async ({
     page,
   }) => {
-    const reviewId = '019c64e6-f720-7002-a002-000000000001'
-    await navigateTo(page, `/review/${reviewId}`)
+    await page.context().clearCookies()
+    await navigateTo(page, '/review/019c64e6-f720-7002-a002-000000000001')
 
+    await expect(page.getByTestId('post-detail-type-badge-review')).toBeVisible()
+    await expect(page.getByTestId('post-detail-heading')).toContainText(/Great travel card/)
     // Badge pills are TopicLabel anchors with data-pw='topic-label'
     await expect(page.getByTestId('topic-label').first()).toBeVisible()
-
     // The old detailed star list used role='img' per topic row — must not exist, even hidden.
     await expect(
       page.getByRole('img', { name: /out of 5 stars/, includeHidden: true }),
     ).toHaveCount(0)
-  })
-
-  for (const { type, segment, id } of POST_TYPE_CASES) {
-    test.describe(type, () => {
-      test('Posted by byline appears below content', async ({ page }) => {
-        await navigateTo(page, `/${segment}/${id}`)
-
-        const heading = page.getByTestId('post-detail-heading')
-        const byline = page.getByTestId('post-detail-byline').first()
-        await expect(heading).toBeVisible()
-        await expect(byline).toBeVisible()
-
-        const headingBox = await heading.boundingBox()
-        const bylineBox = await byline.boundingBox()
-        expect(headingBox).not.toBeNull()
-        expect(bylineBox).not.toBeNull()
-        expect(bylineBox!.y).toBeGreaterThanOrEqual(headingBox!.y + headingBox!.height)
-      })
-
-      test('Manage Tags tab visible for authenticated user', async ({ page }) => {
-        await navigateTo(page, `/${segment}/${id}`)
-
-        await expect(page.getByTestId('post-detail-tab-manage-tags')).toBeVisible()
-      })
-    })
-  }
-
-  test('Manage Tags tab not visible on review for anonymous viewer', async ({ page }) => {
-    await page.context().clearCookies()
-    const reviewId = '019c64e6-f720-7002-a002-000000000001'
-    await navigateTo(page, `/review/${reviewId}`)
-
     await expect(page.getByTestId('post-detail-tab-manage-tags')).toBeHidden()
+
+    await page.getByTestId('score-vote-sign-in').first().click()
+    await expect(page).toHaveURL(/\/login\?.*intent=vote/)
   })
 
-  test('Manage Tags tab visible on review that already has category topics tagged', async ({
+  test('authenticated user can open Manage Tags tab on a category-tagged review and return to comments', async ({
     page,
   }) => {
-    // Regression: Manage Tags disappeared from tabs when categories were already tagged on the post.
-    // The review fixture (019c64e6-f720-7002-a002-000000000001) has tags added via tag-pages tests,
-    // so CI will run this after the auto-submit test has tagged Chase Sapphire Preferred.
-    // This asserts the tab is present regardless of whether the review has categories or not.
-    const reviewId = '019c64e6-f720-7002-a002-000000000001'
-    await navigateTo(page, `/review/${reviewId}`)
+    await navigateTo(page, '/review/019c64e6-f720-7002-a002-000000000001')
+    await waitForBelowFoldHydration(page)
 
-    // If categories aside shows, confirm Manage Tags tab is ALSO present in the tabs row
-    await expect(page.getByTestId('post-detail-tab-manage-tags')).toBeVisible()
+    await expect(page.getByTestId('post-detail-tab-comments')).toContainText(/Comments \(\d+\)/)
+
+    await page.getByTestId('post-detail-tab-manage-tags').click()
+    const manageTopicTab = page.getByTestId('manage-tags-tab-topic')
+    await expect(manageTopicTab).toBeVisible()
+    await manageTopicTab.click()
+
+    await expect(page).toHaveURL(/\/review\/[^/]+\/tags\/topic$/)
+
+    await page.getByTestId('post-detail-tab-comments').click()
+    await expect(page).toHaveURL(/\/review\/[^/]+$/)
   })
 
-  test('logged-in post pages show followed-user vote context only', async ({ page }) => {
+  test('logged-in post pages show followed-user vote context and link to followed user', async ({
+    page,
+  }) => {
     const viewer = await withCleanUser(page)
     const fixture = await insertPersonalizedPostFixture(viewer)
 
@@ -213,5 +193,37 @@ test.describe('Post Detail Pages', () => {
     await expect(followContext).toBeVisible()
     await expect(followedUserLinks.first()).toBeVisible()
     await expect(unfollowedUserLinks).toHaveCount(0)
+
+    await followedUserLinks.first().click()
+    await expect(page).toHaveURL(new RegExp(`/user/${fixture.followedUsername}`))
   })
+
+  for (const { type, segment, id, badgeType, contentTarget, contentRegex } of POST_TYPE_CASES) {
+    test.describe(type, () => {
+      test('displays detail page with byline below heading and Manage Tags menu', async ({
+        page,
+      }) => {
+        await navigateTo(page, `/${segment}/${id}`)
+        await waitForBelowFoldHydration(page)
+
+        await expect(page).toHaveURL(`/${segment}/${id}`)
+        await expect(page.getByTestId(`post-detail-type-badge-${badgeType}`)).toBeVisible()
+
+        const heading = page.getByTestId('post-detail-heading')
+        const byline = page.getByTestId('post-detail-byline').first()
+        await expect(heading).toBeVisible()
+        await expect(page.getByTestId(`post-detail-${contentTarget}`)).toContainText(contentRegex)
+        await expect(byline).toBeVisible()
+
+        const headingBox = await heading.boundingBox()
+        const bylineBox = await byline.boundingBox()
+        expect(headingBox).not.toBeNull()
+        expect(bylineBox).not.toBeNull()
+        expect(bylineBox!.y).toBeGreaterThanOrEqual(headingBox!.y + headingBox!.height)
+
+        await page.getByTestId('post-detail-tab-manage-tags').click()
+        await expect(page.getByTestId('manage-tags-tab-topic')).toBeVisible()
+      })
+    })
+  }
 })
