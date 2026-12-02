@@ -1,4 +1,5 @@
 reportUnusedDisableDirectives: report
+reportUnusedAllowEntries: report
 queues:
   factories:
     enqueueAndWaitPatterns: ['^enqueue\w*AndWait$']
