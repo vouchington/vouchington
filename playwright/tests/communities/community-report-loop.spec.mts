@@ -126,8 +126,14 @@ test.describe('Community moderation report loop', () => {
       ).toBeVisible()
       expect(consoleIssues).toStrictEqual([])
 
-      // Reporter outcome on default /my/reports is blocked by #7101: /my/reports only queries
-      // status=pending with no status filter UI and does not filter by reporter_user_id.
+      await loginAsUser(page, fixture.reporterId)
+      // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from community owner to reporter persona to verify the outcome on their own reports page
+      await navigateTo(page, '/my/reports')
+      const reporterRow = page
+        .getByTestId('member-report-row')
+        .filter({ hasText: fixture.postTitle })
+      await expect(reporterRow).toBeVisible()
+      await expect(reporterRow).toContainText('dismissed')
     } finally {
       await reviewPendingTestModerationReportsByPostSlugPrefixes([fixture.postSlug])
     }

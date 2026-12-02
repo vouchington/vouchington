@@ -39,6 +39,9 @@ test.describe('Copyright staff review queue', () => {
     const reviewResponse = await reviewResponsePromise
     expect(reviewResponse.ok()).toBe(true)
 
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Approve intake recorded.' }),
+    ).toBeVisible()
     await expect(item).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const remaining = await listCopyrightStaffQueue(fixture.moderator, {
@@ -46,8 +49,5 @@ test.describe('Copyright staff review queue', () => {
       noticeIds: [fixture.noticeId],
     })
     expect(remaining.cases).toHaveLength(0)
-    // Deferred pending #7107 (test.fixme is forbidden by RunnablePlaywrightTest / test-no-skips):
-    // CopyrightStaffQueue calls window.location.reload() immediately after onSuccess(success),
-    // wiping out the Sonner toast ("Approve intake recorded.") before staff can see it.
   })
 })
