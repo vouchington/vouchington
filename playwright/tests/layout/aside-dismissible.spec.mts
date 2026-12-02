@@ -1,6 +1,10 @@
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { DESKTOP_VIEWPORT, navigateTo } from 'vouchington-tooling/playwright'
+import {
+  DESKTOP_VIEWPORT,
+  navigateTo,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 
@@ -62,7 +66,20 @@ test.describe('Dismissible asides', () => {
     await expect(connectSocial).toBeHidden()
 
     // Navigate to another feed page — same dismissal key persists
-    await navigateTo(page, '/feed/news')
+    const navbar = page.getByTestId('navbar')
+    await navbar.getByTestId('intent-switcher-trigger').click()
+    await page.getByTestId('intent-switcher-item-news').click()
+    await expect(page).toHaveURL('/feed/news')
+    await expect(page.getByTestId('feed-page-heading')).toContainText('My News Feed')
+
+    await expect(
+      page.locator('main aside').getByTestId('connect-social-aside-content'),
+    ).toBeHidden()
+
+    await page.reload()
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
+    await expect(page).toHaveURL('/feed/news')
 
     await expect(
       page.locator('main aside').getByTestId('connect-social-aside-content'),

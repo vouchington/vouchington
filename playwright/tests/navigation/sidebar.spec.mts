@@ -1,5 +1,9 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsAdmin, loginAsTestUser } from '../../helpers/auth.mts'
 
@@ -94,9 +98,6 @@ test.describe('Sidebar section order', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
-    // Navigate to a real page so authenticated tests can call ensureSidebarOpen immediately.
-    // storageState starts at about:blank; unauthenticated tests override with clearCookies+nav.
-    await navigateTo(page, '/')
   })
 
   test('unauthenticated: news intent shows Browse group with All News and All News Sources', async ({
@@ -137,6 +138,7 @@ test.describe('Sidebar section order', () => {
   })
 
   test('authenticated: news intent shows Your News and All News on /', async ({ page }) => {
+    await navigateTo(page, '/')
     const sidebar = await ensureSidebarOpen(page)
 
     await expect(sidebar.getByTestId('sidebar-nav-your-news')).toBeVisible()
@@ -168,9 +170,13 @@ test.describe('Sidebar section order', () => {
     )
 
     await loginAsTestUser(page)
-    // Navigate to re-render the page with auth state — loginAsTestUser injects cookies
-    // but doesn't reload, so the sidebar still shows anonymous content.
-    await navigateTo(page, '/')
+    // Reload to re-render with auth state — loginAsTestUser injects cookies
+    // without reloading, and `/` redirects authenticated users to `/feed/news`.
+    await expect(page).toHaveURL('/')
+    await page.reload()
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
+    await expect(page).toHaveURL('/feed/news')
     const authSidebar = await ensureSidebarOpen(page)
     const authNewsLink = authSidebar.getByTestId('sidebar-nav-all-news')
 
@@ -208,12 +214,14 @@ test.describe('Sidebar section order', () => {
   })
 
   test('authenticated: no Settings section in sidebar', async ({ page }) => {
+    await navigateTo(page, '/')
     const sidebar = await ensureSidebarOpen(page)
     const labels = await sidebar.locator('[data-sidebar="group-label"]').allTextContents()
     expect(labels).not.toContain('Settings')
   })
 
   test('authenticated: no Create section in sidebar', async ({ page }) => {
+    await navigateTo(page, '/')
     const sidebar = await ensureSidebarOpen(page)
     const labels = await sidebar.locator('[data-sidebar="group-label"]').allTextContents()
     expect(labels).not.toContain('Create')

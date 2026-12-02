@@ -104,10 +104,14 @@ test.beforeAll(async () => {
 })
 
 test.describe('Community interactive controls', () => {
-  test('owner sees contribution, membership, and browse controls', async ({ page }) => {
+  test('owner sees the create community CTA on /communities', async ({ page }) => {
     await loginAsUser(page, ownerId)
     await navigateTo(page, '/communities')
     await expect(page.getByTestId('communities-create-cta')).toBeVisible()
+  })
+
+  test('owner sees contribution and membership controls on a community page', async ({ page }) => {
+    await loginAsUser(page, ownerId)
     await navigateTo(page, `/communities/${publicSlug}`)
     await expect(page.getByTestId('community-feed-start-discussion')).toBeVisible()
     await expect(page.getByTestId('community-feed-write-review')).toBeVisible()
@@ -127,19 +131,27 @@ test.describe('Community interactive controls', () => {
     await expect(page.getByTestId('join-button-leave')).toBeVisible()
   })
 
-  test('private application shows the form for each question state', async ({ page }) => {
+  test('private application without questions shows the apply form', async ({ page }) => {
     // Staff can view a private community before joining it.
     const staff = await withCleanUser(page, { administrator: true })
     await loginAsMfaUser(page, staff.id)
     await navigateTo(page, `/communities/${privateSlug}`)
-    await expect(page.getByTestId('join-button-apply-to-join')).toBeVisible()
-    await navigateTo(page, `/communities/${privateSlug}/apply`)
+    const applyLink = page.getByTestId('join-button-apply-to-join')
+    await expect(applyLink).toBeVisible()
+    await applyLink.click()
+    await expect(page).toHaveURL(`/communities/${privateSlug}/apply`)
     await expect(page.getByTestId('application-form-apply-to-join')).toBeVisible()
+  })
+
+  test('private application with questions shows the submit application form', async ({ page }) => {
+    // Staff can view a private community before joining it.
+    const staff = await withCleanUser(page, { administrator: true })
+    await loginAsMfaUser(page, staff.id)
     await navigateTo(page, `/communities/${questionsSlug}/apply`)
     await expect(page.getByTestId('application-form-submit-application')).toBeVisible()
   })
 
-  test('owner can open rejection and ownership confirmation controls', async ({ page }) => {
+  test('owner can open application rejection confirmation controls', async ({ page }) => {
     await loginAsUser(page, ownerId)
     await navigateTo(page, `/communities/${privateSlug}/settings/applications`)
     await expect(page.getByTestId('application-review-approve')).toBeVisible()
@@ -148,7 +160,10 @@ test.describe('Community interactive controls', () => {
     await page.getByTestId('application-review-reject').click()
     await expect(page.getByTestId('application-review-confirm-reject')).toBeVisible()
     await expect(page.getByTestId('application-review-cancel')).toBeVisible()
+  })
 
+  test('owner can open ownership transfer confirmation controls', async ({ page }) => {
+    await loginAsUser(page, ownerId)
     await navigateTo(page, `/communities/${publicSlug}/members`)
     await expect(page.getByTestId('community-member-row-make-moderator')).toBeVisible()
     await expect(page.getByTestId('community-member-row-remove-moderator')).toBeVisible()
@@ -168,7 +183,7 @@ test.describe('Community interactive controls', () => {
     ).toBeVisible()
   })
 
-  test('owner sees invite controls and recipient sees redemption', async ({ page }) => {
+  test('owner sees invite controls on community invite settings', async ({ page }) => {
     await loginAsUser(page, ownerId)
     await navigateTo(page, `/communities/${publicSlug}/settings/invites`)
     await expect(page.getByTestId('invite-item-revoke')).toBeVisible()
@@ -177,7 +192,9 @@ test.describe('Community interactive controls', () => {
       .pressSequentially(`tests+${randomSuffix()}@voucha.ai`)
     await page.getByTestId('community-invites-send-button').click()
     await expect(page.getByTestId('invite-code-notice-dismiss')).toBeVisible()
+  })
 
+  test('invite recipient sees redemption control', async ({ page }) => {
     await loginAsUser(page, applicantId)
     await navigateTo(page, `/communities/invite/${inviteCode}`)
     await expect(page.getByTestId('invite-redemption-redeem')).toBeVisible()
