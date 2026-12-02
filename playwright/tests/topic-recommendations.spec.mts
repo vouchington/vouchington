@@ -1,6 +1,11 @@
 import { expect, test } from '../helpers/test.mts'
 import { loginAsAdmin, loginAsTestUser, loginAsUser } from '../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  assertNoHorizontalScroll,
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+} from 'vouchington-tooling/playwright'
 import { chooseVote, voteBinaryChoice } from '../helpers/semantic-vote.mts'
 import { createEligibleTestUser } from '../helpers/contribution-users.mts'
 import { createTestUser } from '../../backend/test-helpers/index.mts'
@@ -73,6 +78,27 @@ test.describe('Topic Recommendations', () => {
     await expect(hashtags.getByTestId('top-hashtag-filters-all')).toBeVisible()
     await expect(hashtags.getByTestId('top-hashtag-filters-linked')).toBeVisible()
     await expect(hashtags.getByTestId('top-hashtag-filters-unlinked')).toBeVisible()
+  })
+
+  test('renders tabs without horizontal overflow at 390px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await loginAsTestUser(page)
+    await navigateTo(page, '/topic-recommendations')
+
+    const tabsList = page.getByTestId('topic-recommendations-tabs')
+    const recommendationsTab = page.getByTestId('topic-recommendations-tab')
+    const topHashtagsTab = page.getByTestId('top-hashtags-tab')
+
+    await expect(tabsList).toBeVisible()
+    await expect(recommendationsTab).toBeVisible()
+    await expect(topHashtagsTab).toBeVisible()
+
+    for (const locator of [tabsList, recommendationsTab, topHashtagsTab]) {
+      const box = requireTestValue(await locator.boundingBox(), 'Expected tab element bounding box')
+      expect(box.x + box.width).toBeLessThanOrEqual(390)
+    }
+
+    await assertNoHorizontalScroll(page)
   })
 
   test('logged-in user can create and approve a topic recommendation', async ({ page }) => {

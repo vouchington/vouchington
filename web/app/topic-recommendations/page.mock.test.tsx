@@ -200,7 +200,7 @@ describe('TopicRecommendationsPage', () => {
     expect(screen.getByText('Something went wrong')).toBeInTheDocument()
   })
 
-  it('wraps the tabs list within its container to avoid 390px horizontal overflow', async () => {
+  it('applies wrapping classes to the tabs list and triggers', async () => {
     mockGetCurrentUser.mockResolvedValue(makeAuthenticatedUser())
     render(await TopicRecommendationsPage({ searchParams: Promise.resolve({}) }))
 
