@@ -1,4 +1,11 @@
 import { read } from '@data-stores/psql'
+import {
+  buildPageInfo,
+  decodeUuidCursor,
+  hasExactKeys,
+  parseBoundedIntegerLimit,
+} from '@modules/pagination'
+import type { PageInfo } from '@voucha/types/pagination'
 import { isEmailAddress } from '@ts-shared/utils/validation-core'
 import { isUUID } from '@modules/utils'
 import type { PrivateUser, PublicUser } from './types.mts'
@@ -9,55 +16,64 @@ const MAX_LIMIT = 25
 export async function searchUsers(
   q: string,
   options: { limit?: number; after?: string } = {},
-): Promise<{ results: PublicUser[]; hasNextPage: boolean }> {
-  const query = q.trim()
-  if (!query) return { results: [], hasNextPage: false }
-
-  const limit = Math.max(0, Math.min(options.limit ?? DEFAULT_LIMIT, MAX_LIMIT))
-  const lowerQuery = query.toLowerCase()
-  const upperPrefix = nextTextPatternPrefix(lowerQuery)
-  const values: Array<string | number> = [lowerQuery, `${escapeLikePattern(lowerQuery)}%`]
-  const upperInput =
-    upperPrefix !== undefined ? `, $${values.push(upperPrefix)}::text AS upper_prefix` : ''
-  const upperFilter =
-    upperPrefix !== undefined ? ' AND LOWER(users.username) ~<~ search_input.upper_prefix' : ''
-  const afterFilter =
-    options.after !== undefined ? ` AND LOWER(users.username) > search_input.after` : ''
-  const afterInput =
-    options.after !== undefined ? `, $${values.push(options.after)}::text AS after` : ''
-  const pageLimitParameter = `$${values.push(limit + 1)}`
-
-  const { rows } = await read(
-    `/* searchUsers */
-    WITH search_input AS MATERIALIZED (
-      SELECT $1::text AS prefix, $2::text AS pattern${upperInput}${afterInput}
-    ), username_candidates AS MATERIALIZED (
-      SELECT users.id, LOWER(users.username) AS username_sort
-      FROM search_input
-      JOIN users ON users.deleted_at IS NULL
-        AND users.username IS NOT NULL
-        AND LOWER(users.username) ~>=~ search_input.prefix${upperFilter}
-        AND LOWER(users.username) LIKE search_input.pattern ESCAPE '\\'${afterFilter}
-    ), matched_users AS MATERIALIZED (
-      SELECT username_candidates.id, username_candidates.username_sort
-      FROM username_candidates
-      ORDER BY username_candidates.username_sort
-      LIMIT ${pageLimitParameter}
-    )
-    SELECT vup.*
-    FROM matched_users
-    JOIN LATERAL (
-      WITH keyed_user AS MATERIALIZED (
-        SELECT * FROM view_users_public WHERE id = matched_users.id
+): Promise<{ results: PublicUser[]; page_info: PageInfo }> {
+  const scope = usersSearchCursorScope({ query: q, admin: false })
+  const after = options.after
+    ? decodeUuidCursor(
+        options.after,
+        (cursor): cursor is { name: string; id: string; scope: string } =>
+          hasExactKeys(cursor, ['name', 'id', 'scope']) &&
+          cursor.scope === scope &&
+          typeof cursor.id === 'string' &&
+          typeof cursor.name === 'string' &&
+          !cursor.name.includes('\0'),
+        'Invalid cursor format',
       )
-      SELECT * FROM keyed_user
-    ) vup ON TRUE
-    ORDER BY matched_users.username_sort`,
+    : undefined
+  const prefix = q.trim().toLowerCase()
+  if (!prefix) {
+    return {
+      results: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    }
+  }
+
+  const limit = parseBoundedIntegerLimit(options.limit, {
+    min: 1,
+    max: MAX_LIMIT,
+    default: DEFAULT_LIMIT,
+  })
+  const values: Array<string | number> = [prefix]
+  const upperPrefix = nextUsernamePrefix(prefix)
+  const upperFilter =
+    upperPrefix === undefined
+      ? ''
+      : ` AND LOWER(users.username) COLLATE "C" < $${values.push(upperPrefix)}`
+  const afterFilter = after
+    ? ` AND (LOWER(users.username) COLLATE "C", users.id) > ($${values.push(after.name)}, $${values.push(after.id)})`
+    : ''
+
+  const { rows } = await read<{ id: string; username_sort: string; profile: PublicUser }>(
+    `/* searchUsers */
+    SELECT users.id, LOWER(users.username) COLLATE "C" AS username_sort,
+      (SELECT to_jsonb(profile) FROM view_users_public profile WHERE profile.id = users.id) AS profile
+    FROM users
+    WHERE users.deleted_at IS NULL
+      AND users.username IS NOT NULL
+      AND LOWER(users.username) COLLATE "C" >= $1${upperFilter}${afterFilter}
+    ORDER BY username_sort, users.id
+    LIMIT $${values.push(limit + 1)}`,
     values,
   )
 
-  const hasNextPage = rows.length > limit
-  return { results: rows.slice(0, limit) as PublicUser[], hasNextPage }
+  const page = rows.slice(0, limit)
+  return {
+    results: page.map(row => row.profile),
+    page_info: buildPageInfo(page, {
+      hasNextPage: rows.length > limit,
+      getCursor: row => ({ name: row.username_sort, id: row.id, scope }),
+    }),
+  }
 }
 
 export async function searchAdminUsers(
@@ -137,14 +153,14 @@ function escapeLikePattern(pattern: string): string {
   return pattern.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')
 }
 
-/** Upper exclusive bound in the bytewise ordering used by text_pattern_ops. */
-function nextTextPatternPrefix(prefix: string): string | undefined {
-  const codePoints = Array.from(prefix, character => character.codePointAt(0)!)
-  for (let index = codePoints.length - 1; index >= 0; index--) {
-    const codePoint = codePoints[index]!
+/** Exclusive upper bound of a prefix in the "C" collation. */
+function nextUsernamePrefix(prefix: string): string | undefined {
+  const characters = Array.from(prefix)
+  for (let index = characters.length - 1; index >= 0; index--) {
+    const codePoint = characters[index]!.codePointAt(0)!
     if (codePoint === 0x10ffff) continue
     const next = codePoint === 0xd7ff ? 0xe000 : codePoint + 1
-    return String.fromCodePoint(...codePoints.slice(0, index), next)
+    return characters.slice(0, index).join('') + String.fromCodePoint(next)
   }
   return undefined
 }

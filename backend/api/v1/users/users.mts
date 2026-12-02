@@ -38,15 +38,9 @@ app.route('/api/v1/users').get(async (ctx: Context) => {
       extraQueryContracts: [usersQuery.queryContract],
     })
     validateRequestContract(ctx, 'GET:/api/v1/users', { query: { q: qValue } })
-    const admin = isAdminUser(currentUser)
-    const scope = usersSearchCursorScope({ query: qValue, admin })
-    const after = options.after
-      ? decodeScopedAliasCursor(options.after, scope, 'Invalid cursor format').alias
-      : undefined
-
-    const { results: users, hasNextPage } = admin
-      ? await searchAdminUsers(qValue, { limit: options.limit, after })
-      : await searchUsers(qValue, { limit: options.limit, after })
+    const { results: users, page_info } = isAdminUser(currentUser)
+      ? await searchAdminUserPage(qValue, options)
+      : await searchUsers(qValue, options)
 
     const muteBookmarks =
       users.length > 0
@@ -58,15 +52,10 @@ app.route('/api/v1/users').get(async (ctx: Context) => {
       ? Object.fromEntries(users.map(u => [u.id, muteBookmarks[u.id]?.mute ?? false]))
       : undefined
 
-    const getCursor = (user: (typeof users)[number]) => ({
-      alias: user.username ? user.username.toLowerCase() : '',
-      scope,
-    })
-
     ctx.json(
       apiResponse('GET:/api/v1/users#search', {
         results: users,
-        page_info: buildPageInfo(users, { hasNextPage, getCursor }),
+        page_info,
         ...(muted ? { muted } : {}),
       }),
     )
@@ -92,3 +81,18 @@ app.route('/api/v1/users').get(async (ctx: Context) => {
 
   ctx.json({ user })
 })
+
+async function searchAdminUserPage(query: string, options: { limit: number; after?: string }) {
+  const scope = usersSearchCursorScope({ query, admin: true })
+  const after = options.after
+    ? decodeScopedAliasCursor(options.after, scope, 'Invalid cursor format').alias
+    : undefined
+  const { results, hasNextPage } = await searchAdminUsers(query, { limit: options.limit, after })
+  return {
+    results,
+    page_info: buildPageInfo(results, {
+      hasNextPage,
+      getCursor: user => ({ alias: user.username?.toLowerCase() ?? '', scope }),
+    }),
+  }
+}

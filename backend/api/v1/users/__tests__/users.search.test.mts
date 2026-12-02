@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, safeUsername, suspendTestUser } from '@voucha/test-helpers'
-import { encodeScopedAliasCursor } from '@modules/pagination'
+import { decodeCursor, encodeCursor, encodeScopedAliasCursor } from '@modules/pagination'
 import { usersSearchCursorScope } from '@services/users'
 
 const randomSuffix = () => Math.random().toString(36).slice(2, 10)
@@ -151,8 +151,13 @@ describe('GET /api/v1/users?q=', () => {
     ])
     const created = [userA!, userB!, userC!]
     const prefix = longestCommonPrefix(created.map(u => u.username!.toLowerCase()))
-    const expectedIds = [...created]
-      .toSorted((a, b) => a.username!.toLowerCase().localeCompare(b.username!.toLowerCase()))
+    const expectedIds = created
+      .toSorted((a, b) =>
+        Buffer.compare(
+          Buffer.from(a.username!.toLowerCase()),
+          Buffer.from(b.username!.toLowerCase()),
+        ),
+      )
       .map(u => u.id)
 
     const requester = await createTestUser({ username: safeUsername('users-qmulti-requester') })
@@ -174,6 +179,11 @@ describe('GET /api/v1/users?q=', () => {
       if (!response.body.page_info.has_next_page) break
       expect(response.body.page_info.end_cursor).toEqual(expect.any(String))
       after = response.body.page_info.end_cursor
+      expect(decodeCursor(after!)).toEqual({
+        name: response.body.results[0].username.toLowerCase(),
+        id: response.body.results[0].id,
+        scope: usersSearchCursorScope({ query: prefix, admin: false }),
+      })
     }
 
     expect(collected).toEqual(expectedIds)
@@ -192,10 +202,11 @@ describe('GET /api/v1/users?q=', () => {
     const request = createRequest()
     await request.authenticateAs(requester!)
 
-    const wrongScopeCursor = encodeScopedAliasCursor(
-      'someone',
-      usersSearchCursorScope({ query: 'a-different-query', admin: false }),
-    )
+    const wrongScopeCursor = encodeCursor({
+      name: 'someone',
+      id: requester!.id,
+      scope: usersSearchCursorScope({ query: 'a-different-query', admin: false }),
+    })
 
     await request
       .get(`/api/v1/users?q=test&after=${encodeURIComponent(wrongScopeCursor)}`)

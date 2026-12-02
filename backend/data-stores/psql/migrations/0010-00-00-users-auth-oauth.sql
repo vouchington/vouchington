@@ -231,10 +231,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users__username
 ON users (LOWER(username))
 WHERE username IS NOT NULL;
 
--- search users by username
+-- Admin username LIKE searches can use this index in a custom plan.
 CREATE INDEX IF NOT EXISTS idx_users__username__text_pattern_ops
 ON users (LOWER(username) text_pattern_ops)
 WHERE username IS NOT NULL;
+
+-- Public username search walks eligible usernames in byte order.
+CREATE INDEX IF NOT EXISTS idx_users__public_username
+ON users (LOWER(username) COLLATE "C", id)
+WHERE deleted_at IS NULL AND username IS NOT NULL;
 
 -- partial index for referral attribution queries
 CREATE INDEX IF NOT EXISTS idx_users__referrer_id ON users (referrer_user_id) WHERE referrer_user_id IS NOT NULL;

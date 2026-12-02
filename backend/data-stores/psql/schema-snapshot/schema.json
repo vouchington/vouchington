@@ -160108,6 +160108,33 @@
           "unique": false,
           "valid": true
         },
+        "idx_users__public_username": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_users__public_username ON public.users USING btree (lower(username) COLLATE \"C\", id) WHERE ((deleted_at IS NULL) AND (username IS NOT NULL))",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": null,
+              "descending": false,
+              "expression": "lower(username)",
+              "nullsFirst": false,
+              "opclass": "text_ops"
+            },
+            {
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "((deleted_at IS NULL) AND (username IS NOT NULL))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_users__referrer_id": {
           "accessMethod": "btree",
           "constraintBacked": false,
