@@ -9,9 +9,12 @@ import {
 } from '@vouchington/script-loader/turnstile'
 import { toTurnstileAction } from '@ts-shared/utils/turnstile-action'
 
+/** `interaction-only` shows the widget only when the visitor must act; omit it to always show it. */
+export type TurnstileAppearance = 'always' | 'execute' | 'interaction-only'
+
 type TurnstileActionRenderParameters = TurnstileRenderParameters & {
   action: string
-  appearance?: 'always' | 'execute' | 'interaction-only'
+  appearance?: TurnstileAppearance
 }
 
 interface UseTurnstileActionOptions {

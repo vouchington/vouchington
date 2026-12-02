@@ -24,7 +24,7 @@ export function CopyrightNoticeForm() {
   const router = useRouter()
   const t = useTranslations()
   const { currentUser } = useAuth()
-  const turnstile = useTurnstileToken('copyright-notices.create')
+  const turnstile = useTurnstileToken('copyright-notices.create', 'interaction-only')
   const maxTargets = useContentLimits()?.copyright_claimant_targets_max
   const [pending, startTransition] = useTransition()
   const [values, setValues] = useState({

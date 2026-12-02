@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useTurnstileAction } from './use-turnstile-action'
+import { useTurnstileAction, type TurnstileAppearance } from './use-turnstile-action'
 import {
   TURNSTILE_ALWAYS_APPROVE_TOKEN,
   useTurnstileAlwaysApprove,
@@ -32,13 +32,17 @@ export interface UseTurnstileTokenReturn {
  * so create forms (post, comment, topic recommendation, community, report) don't
  * each re-implement it. Pair with {@link TurnstileField} for the container markup.
  */
-export function useTurnstileToken(actionTag: string): UseTurnstileTokenReturn {
+export function useTurnstileToken(
+  actionTag: string,
+  appearance?: TurnstileAppearance,
+): UseTurnstileTokenReturn {
   const runtimePublicConfig = useRuntimePublicConfig()
   const alwaysApprove = useTurnstileAlwaysApprove()
   const [challenge, setChallenge] = useState<{ actionTag: string; token: string } | null>(null)
   const token = challenge?.actionTag === actionTag ? challenge.token : null
   const turnstile = useTurnstileAction({
     actionTag,
+    appearance,
     siteKey: getTurnstileSiteKey(runtimePublicConfig),
     enabled: !alwaysApprove,
     onSuccess: challengeToken => setChallenge({ actionTag, token: challengeToken }),
