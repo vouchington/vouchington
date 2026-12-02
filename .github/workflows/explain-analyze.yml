@@ -440,14 +440,14 @@ jobs:
         timeout-minutes: 2
         run: source "$GITHUB_WORKSPACE/.github/workflows/explain-analyze-convert-native-coverage.sh"
       - name: Preserve full native migration LCOV
-        if: ${{ !inputs.skip_explain && inputs.publish_coverage }}
+        if: ${{ inputs.publish_coverage && !inputs.skip_explain }}
         timeout-minutes: 1
         run: |
           mkdir -p coverage-full
           cp backend/scripts/explain-analyze/output/retirement-coverage/lcov.info coverage-full/lcov.info
       - name: Upload full native migration LCOV (attempt 1)
         id: full-lcov-1
-        if: ${{ !inputs.skip_explain && inputs.publish_coverage }}
+        if: ${{ inputs.publish_coverage && !inputs.skip_explain }}
         continue-on-error: true
         timeout-minutes: 3
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
@@ -455,7 +455,7 @@ jobs:
           suite: backend-native-migrations
       - name: Upload full native migration LCOV (attempt 2)
         id: full-lcov-1-retry
-        if: ${{ !inputs.skip_explain && inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
+        if: ${{ inputs.publish_coverage && !inputs.skip_explain && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
@@ -463,7 +463,7 @@ jobs:
           suite: backend-native-migrations
           name-suffix: -retry
       - name: Require persisted native migration LCOV
-        if: ${{ !inputs.skip_explain && inputs.publish_coverage }}
+        if: ${{ inputs.publish_coverage && !inputs.skip_explain }}
         timeout-minutes: 1
         env:
           FAMILY: full-lcov

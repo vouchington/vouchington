@@ -25,6 +25,10 @@ export function areaLcovViolations(documents: Documents): string[] {
   check(reusables.length > 0, 'LCOV: at least one reusable producer')
   for (const path of reusables) {
     const uploads = fullLcovUploads(documents[path])
+    const coverageCondition =
+      path === '.github/workflows/explain-analyze.yml'
+        ? '${{ inputs.publish_coverage && !inputs.skip_explain }}'
+        : '${{ inputs.publish_coverage }}'
     for (const upload of uploads) {
       const condition = upload.if ?? ''
       check(
@@ -48,7 +52,7 @@ export function areaLcovViolations(documents: Documents): string[] {
         step => step.env?.FAMILY === 'full-lcov' && step.env?.SUITE === suite,
       )
       check(
-        outcome?.if === '${{ inputs.publish_coverage }}',
+        outcome?.if === coverageCondition,
         `${path}: LCOV finalizer uses publish_coverage for ${String(suite)}`,
       )
     }
