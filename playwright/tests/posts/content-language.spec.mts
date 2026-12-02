@@ -1,8 +1,11 @@
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  randomSuffix,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import {
   insertTestPost,
   setPostDeclaredLanguage,
@@ -10,57 +13,53 @@ import {
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
-const SCREENSHOT_DIR = process.env['TMPDIR'] ?? tmpdir()
+async function createDiscussionWithLanguage(
+  page: Page,
+  opts: {
+    title: string
+    markdown: string
+    languageOption: string
+  },
+): Promise<void> {
+  await page.getByTestId('post-form-title-input').fill(opts.title)
+  await page.getByTestId('post-form-content-textarea').fill(opts.markdown)
+  await page.getByTestId('post-form-advanced-toggle').click()
 
-/**
- * Seed a discussion post with a specific declared content language.
- * Returns { postId, slug }.
- */
-async function seedPostWithLanguage(opts: {
-  lang: string
-  markdown: string
-  suffix: string
-}): Promise<{ postId: string; slug: string }> {
-  const slug = `content-lang-${opts.lang}-${opts.suffix}`
-  const postId = await insertTestPost({
-    title: `Content Language ${opts.lang.toUpperCase()} ${opts.suffix}`,
-    slug,
-    createdById: TEST_USER_ID,
-    markdown: opts.markdown,
-  })
-  await setPostDeclaredLanguage(postId, opts.lang)
-  return { postId, slug }
+  const languageCombobox = page.getByRole('combobox', { name: 'Language' })
+  await openRadixDropdown(languageCombobox)
+  await expect(page.getByRole('listbox')).toBeVisible()
+  const option = page.getByRole('option', { name: opts.languageOption, exact: true })
+  await page.keyboard.type(opts.languageOption)
+  await expect(option).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(languageCombobox).toContainText(opts.languageOption)
+
+  const createPromise = page.waitForResponse(
+    r => r.request().method() === 'POST' && r.url().includes('/api/v1/posts') && r.status() < 400,
+  )
+  await page.getByTestId('post-form-submit').click()
+  await createPromise
 }
 
 test.describe('Content Language Rendering', () => {
   test.use({ storageState: AUTH_STATE })
 
-  // Slugs and IDs set in beforeAll, read in tests.
   let arSlug = ''
-  let frSlug = ''
-  let jaSlug = ''
-  let arPostId = ''
-  let arCommentId = ''
-  let suffix = ''
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
-    // A beforeAll can re-run in the same worker process when Playwright's
-    // fullyParallel scheduler hands the worker a second test from this file —
-    // module scope is preserved across that re-entry. Generating the suffix
-    // here (not at module scope) guarantees a fresh, non-colliding value on
-    // every entry, since post_slugs.slug is a global unique key.
-    suffix = randomSuffix()
+    const suffix = randomSuffix()
 
-    // Arabic — RTL script
-    ;({ postId: arPostId, slug: arSlug } = await seedPostWithLanguage({
-      lang: 'ar',
+    arSlug = `content-lang-ar-${suffix}`
+    const arPostId = await insertTestPost({
+      title: `Content Language AR ${suffix}`,
+      slug: arSlug,
+      createdById: TEST_USER_ID,
       markdown: 'هذا نص تجريبي باللغة العربية. يجب أن يُعرض من اليمين إلى اليسار مع محاذاة صحيحة.',
-      suffix,
-    }))
+    })
+    await setPostDeclaredLanguage(arPostId, 'ar')
 
-    // Seed an Arabic comment on the Arabic post.
-    arCommentId = await insertTestPost({
+    const arCommentId = await insertTestPost({
       title: '',
       slug: `content-lang-ar-comment-${suffix}`,
       createdById: TEST_USER_ID,
@@ -70,54 +69,90 @@ test.describe('Content Language Rendering', () => {
       parentId: arPostId,
     })
     await setPostDeclaredLanguage(arCommentId, 'ar')
-
-    // French — LTR Latin script
-    ;({ slug: frSlug } = await seedPostWithLanguage({
-      lang: 'fr',
-      markdown:
-        "Ceci est un texte d'essai en français. Il doit s'afficher de gauche à droite avec un alignement correct.",
-      suffix,
-    }))
-
-    // Japanese — non-Latin LTR script
-    ;({ slug: jaSlug } = await seedPostWithLanguage({
-      lang: 'ja',
-      markdown: 'これは日本語のテストテキストです。左から右に正しく表示される必要があります。',
-      suffix,
-    }))
   })
 
-  test('Arabic post (RTL) — lang="ar" and dir="auto" yield rtl computed direction', async ({
+  test('selecting Arabic language on post creation sets RTL lang and dir and persists after reload', async ({
     page,
   }) => {
-    await navigateTo(page, `/discussion/${arSlug}`)
+    const suffix = randomSuffix()
+    await navigateTo(page, '/discussions/create')
+    await waitForBelowFoldHydration(page)
 
+    await createDiscussionWithLanguage(page, {
+      title: `Arabic Post ${suffix}`,
+      markdown: 'هذا نص تجريبي باللغة العربية. يجب أن يُعرض من اليمين إلى اليسار مع محاذاة صحيحة.',
+      languageOption: 'Arabic',
+    })
+
+    await expect(page).toHaveURL(/\/discussion\/[^/]+$/)
     const contentEl = page.getByTestId('post-detail-content').locator('[lang]')
     await expect(contentEl).toHaveAttribute('lang', 'ar')
     await expect(contentEl).toHaveAttribute('dir', 'rtl')
+    expect(await contentEl.evaluate((el: Element) => getComputedStyle(el).direction)).toBe('rtl')
 
-    const computedDirection = await contentEl.evaluate(
-      (el: Element) => getComputedStyle(el).direction,
-    )
-    expect(computedDirection).toBe('rtl')
+    await page.reload()
+    await waitForBelowFoldHydration(page)
 
-    await contentEl.screenshot({
-      path: join(SCREENSHOT_DIR, `content-lang-ar-${suffix}.png`),
-    })
+    const reloadedContentEl = page.getByTestId('post-detail-content').locator('[lang]')
+    await expect(reloadedContentEl).toHaveAttribute('lang', 'ar')
+    await expect(reloadedContentEl).toHaveAttribute('dir', 'rtl')
   })
 
-  test('Arabic comment (RTL) — lang="ar" and dir="rtl" on comment content', async ({ page }) => {
+  test('selecting French language on post creation sets LTR and persists after reload', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+    await navigateTo(page, '/discussions/create')
+    await waitForBelowFoldHydration(page)
+
+    await createDiscussionWithLanguage(page, {
+      title: `French Post ${suffix}`,
+      markdown:
+        "Ceci est un texte d'essai en français. Il doit s'afficher de gauche à droite avec un alignement correct.",
+      languageOption: 'French',
+    })
+
+    await expect(page).toHaveURL(/\/discussion\/[^/]+$/)
+    const contentEl = page.getByTestId('post-detail-content').locator('[lang]')
+    await expect(contentEl).toHaveAttribute('lang', 'fr')
+    await expect(contentEl).toHaveAttribute('dir', 'ltr')
+    expect(await contentEl.evaluate((el: Element) => getComputedStyle(el).direction)).toBe('ltr')
+
+    await page.reload()
+    await waitForBelowFoldHydration(page)
+
+    const reloadedContentEl = page.getByTestId('post-detail-content').locator('[lang]')
+    await expect(reloadedContentEl).toHaveAttribute('lang', 'fr')
+    await expect(reloadedContentEl).toHaveAttribute('dir', 'ltr')
+  })
+
+  test('selecting Japanese language on post creation sets non-Latin LTR', async ({ page }) => {
+    const suffix = randomSuffix()
+    await navigateTo(page, '/discussions/create')
+    await waitForBelowFoldHydration(page)
+
+    await createDiscussionWithLanguage(page, {
+      title: `Japanese Post ${suffix}`,
+      markdown: 'これは日本語のテストテキストです。左から右に正しく表示される必要があります。',
+      languageOption: 'Japanese',
+    })
+
+    await expect(page).toHaveURL(/\/discussion\/[^/]+$/)
+    const contentEl = page.getByTestId('post-detail-content').locator('[lang]')
+    await expect(contentEl).toHaveAttribute('lang', 'ja')
+    await expect(contentEl).toHaveAttribute('dir', 'ltr')
+    expect(await contentEl.evaluate((el: Element) => getComputedStyle(el).direction)).toBe('ltr')
+  })
+
+  test('Arabic comment thread preserves RTL rendering and accepts a reply', async ({ page }) => {
+    const suffix = randomSuffix()
     await navigateTo(page, `/discussion/${arSlug}`)
+    await waitForBelowFoldHydration(page)
 
-    // Wait for comment thread to be visible.
-    await expect(page.getByTestId('comment-node-content').first()).toBeVisible()
+    const firstComment = page.getByTestId('comment-node-content').first()
+    await expect(firstComment).toBeVisible()
 
-    // Scope to the first comment-node-content that contains a [lang] element.
-    const commentContentEl = page
-      .getByTestId('comment-node-content')
-      .first()
-      .locator('[lang]')
-      .first()
+    const commentContentEl = firstComment.locator('[lang]').first()
     await expect(commentContentEl).toHaveAttribute('lang', 'ar')
     await expect(commentContentEl).toHaveAttribute('dir', 'rtl')
 
@@ -125,43 +160,18 @@ test.describe('Content Language Rendering', () => {
       (el: Element) => getComputedStyle(el).direction,
     )
     expect(computedDirection).toBe('rtl')
-  })
 
-  test('French post (LTR Latin) — lang="fr" and dir="ltr" yield ltr computed direction', async ({
-    page,
-  }) => {
-    await navigateTo(page, `/discussion/${frSlug}`)
+    const replyText = `رد تجريبي باللغة العربية ${suffix}`
+    await page.getByTestId('root-comment-textarea').fill(replyText)
 
-    const contentEl = page.getByTestId('post-detail-content').locator('[lang]')
-    await expect(contentEl).toHaveAttribute('lang', 'fr')
-    await expect(contentEl).toHaveAttribute('dir', 'ltr')
-
-    const computedDirection = await contentEl.evaluate(
-      (el: Element) => getComputedStyle(el).direction,
+    const replyPromise = page.waitForResponse(
+      r => r.request().method() === 'POST' && r.url().includes('/api/v1/posts') && r.status() < 400,
     )
-    expect(computedDirection).toBe('ltr')
+    await page.getByTestId('comment-reply-submit').click()
+    await replyPromise
 
-    await contentEl.screenshot({
-      path: join(SCREENSHOT_DIR, `content-lang-fr-${suffix}.png`),
-    })
-  })
-
-  test('Japanese post (non-Latin LTR) — lang="ja" and dir="ltr" yield ltr computed direction', async ({
-    page,
-  }) => {
-    await navigateTo(page, `/discussion/${jaSlug}`)
-
-    const contentEl = page.getByTestId('post-detail-content').locator('[lang]')
-    await expect(contentEl).toHaveAttribute('lang', 'ja')
-    await expect(contentEl).toHaveAttribute('dir', 'ltr')
-
-    const computedDirection = await contentEl.evaluate(
-      (el: Element) => getComputedStyle(el).direction,
-    )
-    expect(computedDirection).toBe('ltr')
-
-    await contentEl.screenshot({
-      path: join(SCREENSHOT_DIR, `content-lang-ja-${suffix}.png`),
-    })
+    await expect(
+      page.getByTestId('comment-node-content').filter({ hasText: replyText }),
+    ).toBeVisible()
   })
 })

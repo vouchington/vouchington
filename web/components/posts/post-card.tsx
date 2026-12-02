@@ -155,7 +155,7 @@ export function PostCard({
               priority={priority}
             />
           ) : null}
-          {showLinkMedia && !isLinkArticle ? (
+          {showLinkMedia && (!isLinkArticle || view !== 'compact') ? (
             <LinkPostMedia
               embed={linkEmbed}
               view='card'
@@ -184,12 +184,6 @@ export function PostCard({
             routePath={routePath}
             view='compact'
             priority={priority}
-          />
-        ) : null}
-        {isLinkArticle && view !== 'compact' ? (
-          <LinkPostMedia
-            embed={linkEmbed}
-            view='card'
           />
         ) : null}
       </div>

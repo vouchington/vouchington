@@ -1,6 +1,11 @@
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
 import {
@@ -49,7 +54,10 @@ test.beforeAll(async () => {
   suffix = randomSuffix()
   username = `pw-provenance-${suffix}`
   clientName = `Provenance Agent ${suffix}`
-  const author = await createTestUser({ username })
+  const author = requireTestValue(
+    await createTestUser({ username }),
+    'Failed to create provenance author',
+  )
   const verifiedClientId = await insertContentProvenanceOAuthClient()
   await renameTestOAuthClient(verifiedClientId, clientName)
   await setTestOAuthClientVerified(verifiedClientId, STAFF_USER_ID)
@@ -60,8 +68,11 @@ test.beforeAll(async () => {
 })
 
 test.describe('Post provenance — public viewers', () => {
-  test('cards label API and MCP posts and leave web posts unlabeled', async ({ page }) => {
+  test('cards label API and MCP posts and clicking API post shows public provenance only', async ({
+    page,
+  }) => {
     await navigateTo(page, `/user/${username}/posts`)
+    await waitForBelowFoldHydration(page)
 
     await expect(card(page, mcpPost).getByTestId('post-provenance-badge')).toHaveText(
       `via ${clientName}`,
@@ -69,10 +80,11 @@ test.describe('Post provenance — public viewers', () => {
     await expect(card(page, apiPost).getByTestId('post-provenance-badge')).toHaveText('via API')
     await expect(card(page, webPost)).toBeVisible()
     await expect(card(page, webPost).getByTestId('post-provenance-badge')).toHaveCount(0)
-  })
 
-  test('post detail shows the label and no staff-only provenance', async ({ page }) => {
-    await navigateTo(page, `/discussion/${apiPost.id}`)
+    await card(page, apiPost)
+      .getByRole('link', { name: `Provenance api ${suffix}` })
+      .click()
+    await expect(page).toHaveURL(`/discussion/${apiPost.slug}`)
 
     await expect(page.getByTestId('post-provenance-badge')).toHaveText('via API')
     await expect(page.getByTestId('post-provenance-channel')).toHaveCount(0)
@@ -80,8 +92,15 @@ test.describe('Post provenance — public viewers', () => {
     await expect(page.getByTestId('post-provenance-client-verification')).toHaveCount(0)
   })
 
-  test('post detail for a web post has no provenance badge', async ({ page }) => {
-    await navigateTo(page, `/discussion/${webPost.id}`)
+  test('clicking a web post card shows no provenance badge on detail', async ({ page }) => {
+    await navigateTo(page, `/user/${username}/posts`)
+    await waitForBelowFoldHydration(page)
+
+    await expect(card(page, webPost)).toBeVisible()
+    await card(page, webPost)
+      .getByRole('link', { name: `Provenance web ${suffix}` })
+      .click()
+    await expect(page).toHaveURL(`/discussion/${webPost.slug}`)
 
     await expect(page.getByTestId('post-detail-heading')).toHaveText(`Provenance web ${suffix}`)
     await expect(page.getByTestId('post-provenance-badge')).toHaveCount(0)
@@ -91,8 +110,11 @@ test.describe('Post provenance — public viewers', () => {
 test.describe('Post provenance — staff viewers', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('cards show the raw channel of every post', async ({ page }) => {
+  test('cards and detail show raw channels, OAuth client, and verification status', async ({
+    page,
+  }) => {
     await navigateTo(page, `/user/${username}/posts`)
+    await waitForBelowFoldHydration(page)
 
     await expect(card(page, mcpPost).getByTestId('post-provenance-channel')).toHaveText(
       'Channel: mcp',
@@ -104,10 +126,11 @@ test.describe('Post provenance — staff viewers', () => {
       'Channel: web',
     )
     await expect(card(page, webPost).getByTestId('post-provenance-badge')).toHaveCount(0)
-  })
 
-  test('post detail names the OAuth client and whether staff verified it', async ({ page }) => {
-    await navigateTo(page, `/discussion/${mcpPost.id}`)
+    await card(page, mcpPost)
+      .getByRole('link', { name: `Provenance mcp ${suffix}` })
+      .click()
+    await expect(page).toHaveURL(`/discussion/${mcpPost.slug}`)
 
     await expect(page.getByTestId('post-provenance-badge')).toHaveText(`via ${clientName}`)
     await expect(page.getByTestId('post-provenance-channel')).toHaveText('Channel: mcp')
