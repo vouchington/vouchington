@@ -36,6 +36,7 @@ import { nativeMembershipApiFixtureCases } from './native-membership-cases.mts'
 import { nativeImportExportApiFixtureCases } from './native-import-export-cases.mts'
 import { nativeRelationLimitApiFixtureCases } from './native-relation-limit-cases.mts'
 import { nativeModerationApiFixtureCases } from './native-moderation-cases.mts'
+import { nativeTopicFollowContextApiFixtureCases } from './native-topic-follow-context-cases.mts'
 import { nativeTagsBookmarksApiFixtureCases } from './native-tags-bookmarks-cases.mts'
 import { nativeUserAccountDataApiFixtureCases } from './native-user-account-data-cases.mts'
 import { nativeUserProfileApiFixtureCases } from './native-user-profile-cases.mts'
@@ -67,21 +68,12 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
   ),
   ...fromCaseFile(`${caseRoot}web-copyright-eu-cases.mts`, webCopyrightEuApiFixtureCases),
   ...fromCaseFile(`${caseRoot}native-chat-cases.mts`, nativeChatApiFixtureCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-ai-cost-cases.mts',
-    nativeAiCostApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}native-ai-cost-cases.mts`, nativeAiCostApiFixtureCases),
   ...fromCaseFile(`${caseRoot}classifier-threshold-cases.mts`, classifierCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-oauth-broker-cases.mts',
-    nativeOAuthBrokerApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}native-oauth-broker-cases.mts`, nativeOAuthBrokerApiFixtureCases),
   ...fromCaseFile(`${caseRoot}native-session-mcp-cases.mts`, nativeSessionMcpApiFixtureCases),
   ...fromCaseFile(`${caseRoot}native-reauth-cases.mts`, nativeReAuthApiFixtureCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/oauth-management-cases.mts',
-    oauthManagementApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}oauth-management-cases.mts`, oauthManagementApiFixtureCases),
   ...fromCaseFile('backend/test-helpers/api-fixtures/oauth-app-cases.mts', oauthAppApiFixtureCases),
   ...fromCaseFile(
     'backend/test-helpers/api-fixtures/oauth-client-verification-cases.mts',
@@ -91,10 +83,7 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
     'backend/test-helpers/api-fixtures/native-spending-category-cases.mts',
     nativeSpendingCategoryApiFixtureCases,
   ),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-rewards-status-cases.mts',
-    nativeRewardsStatusApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}native-rewards-status-cases.mts`, nativeRewardsStatusApiFixtureCases),
   ...fromCaseFile(
     'backend/test-helpers/api-fixtures/native-point-valuation-cases.mts',
     nativePointValuationApiFixtureCases,
@@ -104,49 +93,25 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
     'backend/test-helpers/api-fixtures/native-account-pagination-cases.mts',
     nativeAccountPaginationApiFixtureCases,
   ),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-household-cases.mts',
-    nativeHouseholdApiFixtureCases,
-  ),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/household-invitation-cases.mts',
-    householdInvitationApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}native-household-cases.mts`, nativeHouseholdApiFixtureCases),
+  ...fromCaseFile(`${caseRoot}household-invitation-cases.mts`, householdInvitationApiFixtureCases),
   ...fromCaseFile(
     'backend/test-helpers/api-fixtures/native-household-pagination-cases.mts',
     nativeHouseholdPaginationApiFixtureCases,
   ),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/dynamic-config-cases.mts',
-    dynamicConfigApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}dynamic-config-cases.mts`, dynamicConfigApiFixtureCases),
   ...fromCaseFile('backend/test-helpers/api-fixtures/web-cases.mts', webApiFixtureCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/web-hostname-blocking-cases.mts',
-    webHostnameBlockingApiFixtureCases,
-  ),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-tags-bookmarks-cases.mts',
-    nativeTagsBookmarksApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}web-hostname-blocking-cases.mts`, webHostnameBlockingApiFixtureCases),
+  ...fromCaseFile(`${caseRoot}native-tags-bookmarks-cases.mts`, nativeTagsBookmarksApiFixtureCases),
   ...fromCaseFile('backend/test-helpers/api-fixtures/referral-cases.mts', referralApiFixtureCases),
   ...fromCaseFile('backend/test-helpers/api-fixtures/swift-cases.mts', swiftApiFixtureCases),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-comment-thread-cases.mts',
-    nativeCommentThreadApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}native-comment-thread-cases.mts`, nativeCommentThreadApiFixtureCases),
   ...fromCaseFile(
     'backend/test-helpers/api-fixtures/native-comment-ancestor-pagination-cases.mts',
     nativeCommentAncestorPaginationApiFixtureCases,
   ),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-list-cases.mts',
-    nativeListApiFixtureCases,
-  ),
-  ...fromCaseFile(
-    'backend/test-helpers/api-fixtures/native-landing-page-cases.mts',
-    nativeLandingPageApiFixtureCases,
-  ),
+  ...fromCaseFile(`${caseRoot}native-list-cases.mts`, nativeListApiFixtureCases),
+  ...fromCaseFile(`${caseRoot}native-landing-page-cases.mts`, nativeLandingPageApiFixtureCases),
   ...fromCaseFile(
     'backend/test-helpers/api-fixtures/native-message-cases.mts',
     nativeMessageApiFixtureCases,
@@ -197,4 +162,8 @@ export const apiFixtureCases: ResolvedApiFixtureCase[] = [
     webCopyrightEmailIntakeApiFixtureCases,
   ),
   ...fromCaseFile(`${caseRoot}engineering-ops-cases.mts`, engineeringOpsApiFixtureCases),
+  ...fromCaseFile(
+    `${caseRoot}native-topic-follow-context-cases.mts`,
+    nativeTopicFollowContextApiFixtureCases,
+  ),
 ]

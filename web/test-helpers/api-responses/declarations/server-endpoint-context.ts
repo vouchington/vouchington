@@ -118,7 +118,7 @@ export interface WebFixtureServerEndpointContext {
   >
   readonly topics: Pick<
     typeof import('@/lib/api/server/topics'),
-    'getPublisherTypes' | 'getTopic' | 'getTopics' | 'getUserTags'
+    'getPublisherTypes' | 'getTopic' | 'getTopicFollowContext' | 'getTopics' | 'getUserTags'
   >
   readonly trendingCommunities: Pick<
     typeof import('@/lib/api/server/trending-communities'),

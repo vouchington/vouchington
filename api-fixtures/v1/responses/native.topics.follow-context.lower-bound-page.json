@@ -1,0 +1,25 @@
+{
+  "following_topic_followers": {
+    "next_cursor": "fixture-topic-follower-cursor",
+    "total": 1,
+    "total_is_exact": false,
+    "users": [
+      {
+        "__entity_type": "user",
+        "account_type": null,
+        "id": "00000000-0000-7000-8000-000000000801",
+        "profile_image_id": null,
+        "roles": [],
+        "username": "ada"
+      }
+    ]
+  },
+  "negative_by_following": {
+    "total": 0,
+    "users": []
+  },
+  "positive_by_following": {
+    "total": 0,
+    "users": []
+  }
+}

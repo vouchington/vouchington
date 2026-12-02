@@ -1,9 +1,12 @@
+import topicFollowContinuation from '../../../../api-fixtures/v1/responses/native.topics.follow-context.continuation-page.json'
+import topicFollowExact from '../../../../api-fixtures/v1/responses/native.topics.follow-context.exact-page.json'
+import topicFollowLowerBound from '../../../../api-fixtures/v1/responses/native.topics.follow-context.lower-bound-page.json'
 import topicsLinkCountDefault from '../../../../api-fixtures/v1/responses/web.topics.link-count.default.json'
 import topicsViewerLowerBound from '../../../../api-fixtures/v1/responses/web.topics.show.viewer-lower-bound.json'
 import topicsViewerReviewDataLowerBound from '../../../../api-fixtures/v1/responses/web.topics.show.viewer-review-data-lower-bound.json'
 import topicsShowDefault from '../../../../api-fixtures/v1/responses/web.topics.show.default.json'
 import type { TopicsSearchResponseBody } from '@/lib/api/client/topics'
-import type { TopicResponseBody } from '@/types/api-responses'
+import type { TopicFollowContextResponseBody, TopicResponseBody } from '@/types/api-responses'
 import type { ImagePlacementTuple } from '@/types/user'
 import type { Topic } from '@/types/topics'
 import { defineWebApiFixture, type WebApiFixtureDeclaration } from './declaration'
@@ -23,6 +26,25 @@ function assertTopicImagePlacements(topic: Topic): asserts topic is TopicWithIma
 }
 
 export const TOPIC_DECLARATIONS = [
+  defineWebApiFixture<TopicFollowContextResponseBody>()(
+    'native.topics.follow-context.exact-page',
+    topicFollowExact,
+    context => context.server.topics.getTopicFollowContext('follow-context-exact'),
+  ),
+  defineWebApiFixture<TopicFollowContextResponseBody>()(
+    'native.topics.follow-context.lower-bound-page',
+    topicFollowLowerBound,
+    context => context.server.topics.getTopicFollowContext('follow-context-lower-bound'),
+  ),
+  defineWebApiFixture<TopicFollowContextResponseBody>()(
+    'native.topics.follow-context.continuation-page',
+    topicFollowContinuation,
+    context =>
+      context.client.topics.fetchTopicFollowContext(
+        'follow-context-lower-bound',
+        'fixture-topic-follower-cursor',
+      ),
+  ),
   defineWebApiFixture<TopicResponseBody>()(
     'web.topics.show.viewer-lower-bound',
     topicsViewerLowerBound,
