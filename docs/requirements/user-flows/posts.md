@@ -17,7 +17,7 @@ Spec paths relative to `playwright/tests/`.
 | Create data point (with contribution gate)        | Anon(neg), RU           | `posts/create-contribution-gating.spec.mts`, `posts/data-points.spec.mts`          | 🟡 gate + listing covered; form submit not exercised (P1)                                         |
 | Create link (submit URL)                          | RU                      | `posts/links-create.spec.mts`                                                      | ✅                                                                                                |
 | Admin create article / blog post                  | SA                      | `posts/admin-create-bypass.spec.mts`, `posts/articles.spec.mts`                    | ✅                                                                                                |
-| Vouch / Disavow vote                              | Anon, RU                | `voting/existing-vote-state.spec.mts`, `posts/post-detail.spec.mts`                | 🟡 vouch click covered; disavow not exercised (P6)                                                |
+| Vouch / Disavow vote                              | Anon, RU                | `posts/post-detail.spec.mts`, `voting/downvote-visibility.spec.mts`                | ✅ (Vouch + Disavow clicks and reload persistence covered in `posts/post-detail.spec.mts`)        |
 | Comment (top-level + nested reply)                | Anon, RU                | `posts/comments.spec.mts`, `posts/post-detail.spec.mts`                            | ✅                                                                                                |
 | Comment vote                                      | Anon, RU                | `posts/comments.spec.mts`                                                          | ✅                                                                                                |
 | Edit post (author edit window)                    | Author, SA              | `posts/post-edit.spec.mts`, `posts/post-edit-window.spec.mts`                      | ✅                                                                                                |
@@ -35,17 +35,17 @@ Spec paths relative to `playwright/tests/`.
 | Community mod queue (approve / reject)            | CM/CO, RU(neg)          | `communities/community-mod-queue.spec.mts`                                         | 🟡 CO path covered; CM action paths untested (P3)                                                 |
 | Community pin / unpin post                        | CM/CO                   | `communities/community-features.spec.mts`                                          | ✅                                                                                                |
 | Community unpublish post                          | CM/CO, RU(neg)          | `communities/community-unpublish.spec.mts`                                         | 🟡 CM path untested (P3)                                                                          |
-| Site review queue approve / reject                | SA                      | `admin/review-queue.spec.mts`                                                      | ✅                                                                                                |
+| Site review queue approve / reject                | SA                      | `admin/review-queue.spec.mts`, `posts/review-queue-controls.spec.mts`              | ✅                                                                                                |
 | Manage tags / review ratings                      | Author, SA              | `posts/post-detail.spec.mts`                                                       | 🟡 buttons visible; full tag-manage flow not exercised (P4)                                       |
-| SM: no elevated post powers beyond RU             | SM                      | —                                                                                  | 🔴 SM persona not explicitly tested against post flows (P5)                                       |
+| SM: no elevated post powers beyond RU             | SM                      | `posts/site-moderator-post-boundaries.spec.mts`                                    | ✅                                                                                                |
 
 ## Workstream Key
 
-| Label | Description                                                                                              | Tracking                            |
-| ----- | -------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| P1    | Create discussion / review / data point success path (form submit → published, navigates to post detail) | TBD                                 |
-| P2    | Community contribution gate for reviews + data points (requires community opt-in flag)                   | TBD                                 |
-| P3    | CM (community moderator) action paths in mod queue and unpublish flows                                   | #see `MODERATION-TEST-MATRIX.md` B2 |
-| P4    | Manage tags + review ratings full flow (add/remove tag, star rating)                                     | TBD                                 |
-| P5    | SM persona boundary — confirmed no elevated post powers beyond regular user                              | #see `MODERATION-TEST-MATRIX.md` B1 |
-| P6    | Post Disavow (−2) click and state verification                                                           | TBD                                 |
+| Label | Description                                                                                              | Tracking                                                                                       |
+| ----- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| P1    | Create discussion / review / data point success path (form submit → published, navigates to post detail) | TBD                                                                                            |
+| P2    | Community contribution gate for reviews + data points (requires community opt-in flag)                   | TBD                                                                                            |
+| P3    | CM (community moderator) action paths in mod queue and unpublish flows                                   | #see `MODERATION-TEST-MATRIX.md` B2                                                            |
+| P4    | Manage tags + review ratings full flow (add/remove tag, star rating)                                     | TBD                                                                                            |
+| P5    | SM persona boundary — confirmed no elevated post powers beyond regular user                              | Covered (`posts/site-moderator-post-boundaries.spec.mts`, #see `MODERATION-TEST-MATRIX.md` B1) |
+| P6    | Post Disavow (−2) click and state verification                                                           | Covered (`posts/post-detail.spec.mts`)                                                         |
