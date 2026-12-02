@@ -118,6 +118,7 @@ _none_
 - `idx_users__individual_id`: `CREATE UNIQUE INDEX idx_users__individual_id ON public.users USING btree (individual_id) WHERE (individual_id IS NOT NULL)`
 - `idx_users__lingua_rs_pending`: `CREATE INDEX idx_users__lingua_rs_pending ON public.users USING btree (id) WHERE (lingua_rs_input_sha256 IS NULL)`
 - `idx_users__profile_image_id`: `CREATE INDEX idx_users__profile_image_id ON public.users USING btree (profile_image_id) WHERE (profile_image_id IS NOT NULL)`
+- `idx_users__public_username`: `CREATE INDEX idx_users__public_username ON public.users USING btree (lower(username) COLLATE "C", id) WHERE ((deleted_at IS NULL) AND (username IS NOT NULL))`
 - `idx_users__referrer_id`: `CREATE INDEX idx_users__referrer_id ON public.users USING btree (referrer_user_id) WHERE (referrer_user_id IS NOT NULL)`
 - `idx_users__updated_at_id`: `CREATE INDEX idx_users__updated_at_id ON public.users USING btree (updated_at, ((id)::text))`
 - `idx_users__username`: `CREATE UNIQUE INDEX idx_users__username ON public.users USING btree (lower(username)) WHERE (username IS NOT NULL)`

@@ -1,6 +1,5 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
-import { buildPageInfo, decodeScopedAliasCursor } from '@modules/pagination'
-import { searchUsers, usersSearchCursorScope } from '@services/users'
+import { searchUsers } from '@services/users'
 import type { BasicUser } from '@services/users/types'
 import { pageInputProperties } from './mcp-read-output.mts'
 import {
@@ -47,24 +46,12 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
   function:
     (_currentUser: BasicUser) =>
     async (args: ToolArgs): Promise<ToolResult> => {
-      // The cursor is bound to this query and to the non-administrator view, like REST's.
-      const scope = usersSearchCursorScope({ query: args.q, admin: false })
-      const page = await findPageOrNull(args.after, async () => {
-        const after = args.after
-          ? decodeScopedAliasCursor(args.after, scope, 'Invalid cursor format').alias
-          : undefined
-        const { results, hasNextPage } = await searchUsers(args.q, {
+      const page = await findPageOrNull(args.after, () =>
+        searchUsers(args.q, {
           limit: clampToolLimit(args.limit, defaultLimit, max),
-          after,
-        })
-        return {
-          results,
-          page_info: buildPageInfo(results, {
-            hasNextPage,
-            getCursor: user => ({ alias: user.username ? user.username.toLowerCase() : '', scope }),
-          }),
-        }
-      })
+          after: args.after,
+        }),
+      )
       if (!page) return INVALID_CURSOR_RESULT
       return {
         success: true,

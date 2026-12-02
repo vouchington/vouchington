@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   addVerifiedEmailForUser,
   createTestUser,
-  getTestUserIdsInLocaleOrder,
   safeUsername,
   softDeleteUser,
 } from '@voucha/test-helpers'
@@ -22,11 +21,17 @@ describe('searchUsers', () => {
   })
 
   it('returns empty results for blank query', async () => {
-    expect(await searchUsers('')).toEqual({ results: [], hasNextPage: false })
+    expect(await searchUsers('')).toEqual({
+      results: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
   })
 
   it('returns empty results for whitespace-only query', async () => {
-    expect(await searchUsers('   ')).toEqual({ results: [], hasNextPage: false })
+    expect(await searchUsers('   ')).toEqual({
+      results: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
   })
 
   it('is case-insensitive', async () => {
@@ -46,10 +51,11 @@ describe('searchUsers', () => {
       createTestUser({ username: `${prefix}c` }),
     ])
 
-    const { results, hasNextPage } = await searchUsers(prefix, { limit: 2 })
+    const { results, page_info } = await searchUsers(prefix, { limit: 2 })
 
-    expect(results.length).toBeLessThanOrEqual(2)
-    expect(hasNextPage).toBe(true)
+    expect(results).toHaveLength(2)
+    expect(page_info.has_next_page).toBe(true)
+    expect(page_info.end_cursor).toEqual(expect.any(String))
   })
 
   it('clamps limit to max 25', async () => {
@@ -92,13 +98,16 @@ describe('searchUsers', () => {
   })
 
   it('returns empty for no matches on supplementary Unicode code points', async () => {
-    await expect(searchUsers('😀')).resolves.toEqual({ results: [], hasNextPage: false })
+    await expect(searchUsers('😀')).resolves.toEqual({
+      results: [],
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+    })
   })
 
   it('returns an empty result for a non-matching prefix', async () => {
     await expect(searchUsers(String.fromCodePoint(0x10ffff))).resolves.toEqual({
       results: [],
-      hasNextPage: false,
+      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     })
   })
 
@@ -126,30 +135,33 @@ describe('searchUsers', () => {
 
     const firstPage = await searchUsers(prefix, { limit: 1 })
     expect(firstPage.results).toHaveLength(1)
-    expect(firstPage.hasNextPage).toBe(true)
+    expect(firstPage.page_info.has_next_page).toBe(true)
 
-    const after = firstPage.results[0]!.username!.toLowerCase()
-    const secondPage = await searchUsers(prefix, { limit: 1, after })
+    const after = firstPage.page_info.end_cursor!
+    const secondPage = await searchUsers(prefix, { limit: 5, after })
 
-    expect(secondPage.results).toHaveLength(1)
-    expect(secondPage.results[0]!.id).not.toBe(firstPage.results[0]!.id)
+    expect(secondPage.results.map(user => user.username)).toEqual([`${prefix}b`, `${prefix}c`])
+    expect(secondPage.page_info).toEqual({
+      has_next_page: false,
+      start_cursor: expect.any(String),
+      end_cursor: null,
+    })
   })
 
-  it('keeps the database locale order for punctuation across pages', async () => {
+  it('orders punctuation and digits by byte across pages', async () => {
     const prefix = `srchlocale${randomSuffix()}`
     const users = await Promise.all(
-      [`${prefix}-a`, `${prefix}_a`, `${prefix}0`, `${prefix}-b`].map(username =>
+      [`${prefix}-a`, `${prefix}-b`, `${prefix}0`, `${prefix}_a`].map(username =>
         createTestUser({ username }),
       ),
     )
-    const ids = users.map(user => user!.id)
-    const ordered = await getTestUserIdsInLocaleOrder(ids)
+    const ordered = users.map(user => user!.id)
 
     const first = await searchUsers(prefix, { limit: 2 })
     expect(first.results.map(user => user.id)).toEqual(ordered.slice(0, 2))
     const second = await searchUsers(prefix, {
       limit: 2,
-      after: first.results[1]!.username!.toLowerCase(),
+      after: first.page_info.end_cursor!,
     })
     expect(second.results.map(user => user.id)).toEqual(ordered.slice(2))
   })

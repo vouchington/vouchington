@@ -46,6 +46,7 @@ export const SEARCH_AND_TOPICS_SCENARIOS = [
   ...([
     'search-topic-aliases',
     'search-users',
+    'search-users-after',
     'search-users-selective',
     'search-users-missing',
   ] as const),

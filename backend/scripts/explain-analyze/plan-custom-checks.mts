@@ -39,7 +39,7 @@ import { assertToolsSemanticTopicSearchPlan } from './plan-custom/tools-semantic
 import { assertStoryMemberPagePlan } from './plan-custom/story-member-pages.mts'
 import { assertStoryProjectionClaimCandidates } from './plan-custom/story-projection-claim.mts'
 import { assertCorePlanCheck } from './plan-custom/core-special.mts'
-import { assertUsernamePrefixCandidates } from './plan-custom/username-prefix.mts'
+import { assertUsernamePrefixWalk } from './plan-custom/username-prefix.mts'
 import { assertReferralFeedInspectedWalk } from './plan-custom/referral-feed.mts'
 
 const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = {
@@ -88,7 +88,7 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   rssStateProjection: result => assertCorePlanCheck('rssStateProjection', result),
   rssTextCandidates: result => assertCorePlanCheck('rssTextCandidates', result),
   communityTextCandidates: result => assertCorePlanCheck('communityTextCandidates', result),
-  usernamePrefixCandidates: assertUsernamePrefixCandidates,
+  usernamePrefixWalk: assertUsernamePrefixWalk,
   relationListingOrder: result => assertCorePlanCheck('relationListingOrder', result),
   entityRelationVotes: result => assertCorePlanCheck('entityRelationVotes', result),
   userRemovedPosts: result => assertCorePlanCheck('userRemovedPosts', result),

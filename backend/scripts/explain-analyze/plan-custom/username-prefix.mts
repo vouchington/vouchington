@@ -1,38 +1,38 @@
 import { collectPlanNodes, type ExplainResult, processedRows } from '@vouchington/explain-plan'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
-import { baseRelationName } from '../plan-nodes.mts'
+import { baseRelationName, nodesOutsideSubplans } from '../plan-nodes.mts'
 
-export function assertUsernamePrefixCandidates(result: ExplainResult): void {
-  const nodes = collectPlanNodes(result.plan)
-  const candidateCap =
-    result.scenario_id === 'search-users'
-      ? 24_002
-      : result.scenario_id === 'search-users-selective'
-        ? 2
-        : 0
-  const hydrationCap =
-    result.scenario_id === 'search-users'
-      ? 52
-      : result.scenario_id === 'search-users-selective'
-        ? 2
-        : 0
-  const candidateIndex = nodes.find(
-    node => node['Index Name'] === 'idx_users__username__text_pattern_ops',
-  )
-  const usersAccesses = nodes.filter(node => baseRelationName(node) === 'users')
-  const candidateScan = usersAccesses.find(node => node['Alias'] === 'users')
-  const hydrated = usersAccesses.filter(node => node !== candidateScan)
+export function assertUsernamePrefixWalk(result: ExplainResult): void {
+  const walk = nodesOutsideSubplans(result.plan)
+  const scan = walk.find(node => node['Index Name'] === 'idx_users__public_username')
+  const indexCond = stringFromUnknown(scan?.['Index Cond'] ?? '')
   if (
-    !candidateIndex ||
-    processedRows(candidateIndex) > candidateCap ||
-    !candidateScan ||
-    processedRows(candidateScan) > candidateCap ||
-    usersAccesses.some(node => node['Node Type'] === 'Seq Scan') ||
-    !stringFromUnknown(candidateIndex['Index Cond'] ?? '').includes('~<~') ||
-    hydrated.reduce((total, node) => total + processedRows(node), 0) > hydrationCap ||
-    hydrated.some(node => node['Index Name'] !== 'users_pkey')
+    !scan ||
+    !indexCond.includes(' >= ') ||
+    !indexCond.includes(' < ') ||
+    (result.scenario_id === 'search-users-after' && !/ROW\(.+\bid\) > ROW\(/.test(indexCond)) ||
+    walk.some(node => stringFromUnknown(node['Node Type']).includes('Sort'))
+  ) {
+    throw new Error(`${result.name} must walk the bounded username index in keyset order`)
+  }
+
+  const scanCap =
+    result.scenario_id === 'search-users-missing'
+      ? 0
+      : result.scenario_id === 'search-users-selective'
+        ? 1
+        : 26
+  // The public view reads the embedded user and extra profile fields by primary key.
+  const hydration = collectPlanNodes(result.plan).filter(
+    node => baseRelationName(node) === 'users' && node !== scan,
   )
+  if (
+    processedRows(scan) > scanCap ||
+    hydration.some(node => node['Index Name'] !== 'users_pkey') ||
+    hydration.reduce((total, node) => total + processedRows(node), 0) > 2 * scanCap
+  ) {
     throw new Error(
-      `${result.name} must read at most ${candidateCap} indexed prefix candidates and hydrate at most ${hydrationCap} keyed users`,
+      `${result.name} must read at most ${scanCap} usernames and ${2 * scanCap} keyed user rows`,
     )
+  }
 }
