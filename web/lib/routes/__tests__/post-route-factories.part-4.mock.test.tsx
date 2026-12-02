@@ -49,7 +49,9 @@ vi.mock(import('@/lib/links/entity-href'), () => ({
   communityHref: vi.fn<VitestLooseMock>(
     (community: { slug: string }) => `/communities/${community.slug}`,
   ),
-  createUserPathname: vi.fn<VitestLooseMock>(() => '/user/test'),
+  userHref: vi.fn<VitestLooseMock>(
+    (user: { username?: string | null; id: string }) => `/user/${user.username ?? user.id}`,
+  ),
 }))
 vi.mock(import('@/lib/permissions/can-see-downvotes'), () => ({
   canCurrentUserSeeDownvotes: vi.fn<VitestLooseMock>(() => true),
