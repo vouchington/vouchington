@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Queue, Worker, type Job } from 'glide-mq'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
 import { createDataRequest } from '@services/account-data-requests'
 import { createUserDeletionRequest } from '@services/user-deletions'
@@ -10,6 +10,7 @@ import {
   ACCOUNT_LIFECYCLE_EXPORT_REQUEST_JOB,
   ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB,
   ACCOUNT_LIFECYCLE_RECOVER_EXPORTS_JOB,
+  ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB,
   ACCOUNT_LIFECYCLE_USER_DELETION_JOB,
 } from '@queues/background/enqueues/account-lifecycle-jobs'
 import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
@@ -19,6 +20,7 @@ import {
   getUserDataRequestStatusAndS3KeyForTest,
   makeUserDataRequestRecoverableForTest,
 } from '@voucha/test-helpers'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import {
   getUserDeletionRequestForTest,
   makeUserDeletionRecoverableForTest,
@@ -157,5 +159,17 @@ describe('account-lifecycle real worker', () => {
         if (id) await (await background.getJob(id))?.remove()
       }
     }
+  })
+
+  it('routes the deleted-user ballot sweep job through the account-lifecycle worker', async () => {
+    onTestFinished(
+      runBeforePostgresStatementForTest('readDeletedUserBallotSweepPosition', async () => {
+        throw new Error('ballot sweep worker routed')
+      }),
+    )
+
+    await expect(
+      runJob(ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB.name, {}, 100),
+    ).rejects.toThrow('ballot sweep worker routed')
   })
 })

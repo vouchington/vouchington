@@ -910,6 +910,41 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "backfillId": "deleted-user-ballot-sweep",
+        "kind": "backfill",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "every": 300000,
+    },
+    "schedulerId": "deletedUserBallotSweep",
+    "template": {
+      "data": {},
+      "name": "account-lifecycle.sweepDeletedUserBallots",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 5000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "lockDuration": 600000,
+        "ordering": {
+          "concurrency": 2,
+          "key": "account-lifecycle",
+        },
+        "priority": 100,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "backfillId": "oauth-authorization-exchange-dispatch",
         "kind": "backfill",
       },

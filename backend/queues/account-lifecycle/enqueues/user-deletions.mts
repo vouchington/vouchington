@@ -2,11 +2,15 @@ import { enqueueBulkReactivatingFinished } from '@data-stores/valkey-glide-mq/en
 import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '@queues/background/enqueues'
 import {
   ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB,
+  ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB,
   ACCOUNT_LIFECYCLE_USER_DELETION_JOB,
   type AccountLifecycleUserDeletionData as UserDeletionJobData,
 } from '@queues/background/enqueues/account-lifecycle-jobs'
 import type { EnqueueReturnType } from '@voucha/types'
-import { USER_DELETIONS_RECOVERY_INTERVAL_MS } from '../config.mts'
+import {
+  DELETED_USER_BALLOT_SWEEP_INTERVAL_MS,
+  USER_DELETIONS_RECOVERY_INTERVAL_MS,
+} from '../config.mts'
 import { background } from '@queues/background/queues'
 import type { UserDeletionEnqueueData } from './types-user-deletions.mts'
 
@@ -37,6 +41,9 @@ export function enqueueOrReactivateBulkUserDeletions(attempts: UserDeletionJobDa
 const enqueueRecoverUserDeletionsJob = createBackgroundEnqueue(
   ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB,
 )
+const enqueueSweepDeletedUserBallotsJob = createBackgroundEnqueue(
+  ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB,
+)
 
 export async function enqueueUserDeletion(data: UserDeletionEnqueueData): Promise<void> {
   const { delayMs, ...jobData } = data
@@ -58,6 +65,21 @@ export function enqueueRecoverUserDeletions(): EnqueueReturnType {
         id: 'user-deletion-recovery',
         mode: 'throttle',
         ttl: USER_DELETIONS_RECOVERY_INTERVAL_MS,
+      },
+    },
+  )
+}
+
+export function enqueueSweepDeletedUserBallots(): EnqueueReturnType {
+  const window = Math.floor(Date.now() / DELETED_USER_BALLOT_SWEEP_INTERVAL_MS)
+  return enqueueSweepDeletedUserBallotsJob(
+    {},
+    {
+      jobId: `deleted-user-ballot-sweep__${window}`,
+      deduplication: {
+        id: 'deleted-user-ballot-sweep',
+        mode: 'throttle',
+        ttl: DELETED_USER_BALLOT_SWEEP_INTERVAL_MS,
       },
     },
   )

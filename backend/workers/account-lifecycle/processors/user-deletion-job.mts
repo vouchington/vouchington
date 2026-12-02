@@ -2,6 +2,7 @@ import type { Job } from 'glide-mq'
 import { sweepDeletedUserBallots } from '@services/users/sweep-deleted-user-ballots'
 import {
   ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB,
+  ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB,
   ACCOUNT_LIFECYCLE_USER_DELETION_JOB,
   type AccountLifecycleJob,
 } from '@queues/background/enqueues/account-lifecycle-jobs'
@@ -13,6 +14,7 @@ type UserDeletionJob = Extract<
     name:
       | typeof ACCOUNT_LIFECYCLE_USER_DELETION_JOB.name
       | typeof ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB.name
+      | typeof ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB.name
   }
 >
 
@@ -28,6 +30,9 @@ export async function processUserDeletionJob(job: UserDeletionJob): Promise<void
   }
   if (job.name === ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB.name) {
     await recoverUserDeletions()
+    return
+  }
+  if (job.name === ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB.name) {
     await sweepDeletedUserBallots()
     return
   }

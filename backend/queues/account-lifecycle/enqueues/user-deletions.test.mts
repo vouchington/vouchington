@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { readEnqueuedJob } from '../../../test-helpers/queue-jobs.mts'
-import { enqueueRecoverUserDeletions, enqueueUserDeletion } from './user-deletions.mts'
+import {
+  enqueueRecoverUserDeletions,
+  enqueueSweepDeletedUserBallots,
+  enqueueUserDeletion,
+} from './user-deletions.mts'
 import { background } from '@queues/background/queues'
 
 describe('user-deletions enqueues', () => {
@@ -51,5 +55,32 @@ describe('user-deletions enqueues', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('enqueues and deduplicates deleted-user ballot sweeps within the sweep window', async () => {
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+    })
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-09-07T12:02:00Z'))
+
+    const first = await enqueueSweepDeletedUserBallots()
+    const second = await enqueueSweepDeletedUserBallots()
+
+    expect(first).not.toBeNull()
+    expect(second).toBeNull()
+    await expect(readEnqueuedJob(background, first)).resolves.toMatchObject({
+      name: 'account-lifecycle.sweepDeletedUserBallots',
+      data: {},
+      opts: {
+        priority: 100,
+        lockDuration: 600_000,
+        ordering: { key: 'account-lifecycle', concurrency: 2 },
+        deduplication: {
+          id: 'deleted-user-ballot-sweep',
+          mode: 'throttle',
+          ttl: 300_000,
+        },
+      },
+    })
   })
 })
