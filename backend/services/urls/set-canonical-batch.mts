@@ -131,7 +131,10 @@ async function removeSourceHackerNewsReferences(
   await removeSourceItems('url_hacker_news_stories', hackerNewsReferenceMaxValues.stories_per_url)
   await removeSourceItems('url_hacker_news_comments', hackerNewsReferenceMaxValues.comments_per_url)
 
-  async function removeSourceItems(table: string, limit: number) {
+  async function removeSourceItems(
+    table: 'url_hacker_news_stories' | 'url_hacker_news_comments',
+    limit: number,
+  ) {
     await query(
       `/* removeCanonicalSourceHackerNewsReferences */
       WITH candidates AS (

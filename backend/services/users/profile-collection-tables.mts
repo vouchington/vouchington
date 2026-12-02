@@ -23,13 +23,17 @@ export type UrlListType = ServiceListType<'urls'>
 export type HostnameListType = ServiceListType<'domains'>
 export type CommunityListType = ServiceListType<'communities'>
 
+type SegmentRelationTableName<Segment extends UserProfileCollection['routeSegment']> = NonNullable<
+  Extract<CollectionForSegment<Segment>, { relation: object }>['relation']
+>['tableName']
+
 export const TOPIC_LIST_TABLES = relationTableMap('topics') as Record<
   RelationListType<'topics'>,
-  string
+  SegmentRelationTableName<'topics'>
 >
 export const USER_LIST_TABLES = relationTableMap('users') as Record<
   RelationListType<'users'>,
-  string
+  SegmentRelationTableName<'users'>
 >
 export const POST_LIST_TABLES = {
   saved: 'relation__user__save__post',
@@ -40,20 +44,23 @@ export const POST_LIST_TABLES = {
 export type PostRelationTableName = (typeof POST_LIST_TABLES)[PostListType]
 export const RSS_FEED_LIST_TABLES = relationTableMap('rss-feeds') as Record<
   RelationListType<'rss-feeds'>,
-  string
+  SegmentRelationTableName<'rss-feeds'>
 >
 export const RSS_FEED_ITEM_LIST_TABLES = relationTableMap('rss-feed-items') as Record<
   RelationListType<'rss-feed-items'>,
-  string
+  SegmentRelationTableName<'rss-feed-items'>
 >
-export const URL_LIST_TABLES = relationTableMap('urls') as Record<RelationListType<'urls'>, string>
+export const URL_LIST_TABLES = relationTableMap('urls') as Record<
+  RelationListType<'urls'>,
+  SegmentRelationTableName<'urls'>
+>
 export const HOSTNAME_LIST_TABLES = relationTableMap('domains') as Record<
   RelationListType<'domains'>,
-  string
+  SegmentRelationTableName<'domains'>
 >
 export const COMMUNITY_LIST_TABLES = relationTableMap('communities') as Record<
   RelationListType<'communities'>,
-  string
+  SegmentRelationTableName<'communities'>
 >
 
 export type RelationTableName = NonNullable<UserProfileCollection['relation']>['tableName']

@@ -1,4 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
+import type { VoteBallotEntityColumn, VoteBallotTable } from './vote-ballot-tables.mts'
 
 export const POST_VOTE_RETENTION_TALLY_SQL = `, tallied AS (
   INSERT INTO post_vote_retained_daily_counts (day, count)
@@ -21,8 +22,8 @@ export type VoteBallotSupersederCandidate = {
 
 export async function listVoteBallotSupersederCandidates(
   query: TransactionQuery,
-  table: string,
-  entityColumn: string,
+  table: VoteBallotTable,
+  entityColumn: VoteBallotEntityColumn,
   cutoffId: string,
   voteIds: readonly string[] | undefined,
   cursorVoteId: string | null,

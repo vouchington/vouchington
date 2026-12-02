@@ -8,13 +8,14 @@ import {
 import {
   initialTopicMergeRelationCursor,
   type TopicMergeRelationCursor,
+  type TopicMergeRelationMappingTable,
   type TopicMergeRelationWorkItem,
 } from './merge-relation-page-types.mts'
 
 export async function processTopicMergeRelationFinalizationPage(
   query: TransactionQuery,
   table: keyof typeof relationReferences,
-  work: string,
+  work: TopicMergeRelationMappingTable,
   operationId: string,
   parents: TopicMergeRelationWorkItem[],
   sourceId: string,
@@ -96,7 +97,7 @@ const FINAL_RELATION_PARENT_COLUMNS =
 async function createFinalRelationParent(
   query: TransactionQuery,
   table: keyof typeof relationReferences,
-  work: string,
+  work: TopicMergeRelationMappingTable,
   operationId: string,
   anchor: TopicMergeRelationWorkItem,
   sourceId: string,

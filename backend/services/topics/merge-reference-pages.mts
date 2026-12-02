@@ -1,14 +1,17 @@
 import { assertWhitelistedSqlIdentifier, type TransactionQuery } from '@data-stores/psql'
-import {
-  topicMergeReferencePageTables as tables,
-  topicMergeReferencePageColumns as columns,
-} from './merge-reference-page-inventory.mts'
+import { topicMergeReferencePageColumns as columns } from './merge-reference-page-inventory.mts'
 import {
   processTopicMergeBookmarkReferencePage,
   processTopicMergeClaimReferencePage,
 } from './merge-reference-conflict-pages.mts'
-import type { MergeReferenceTable } from './merge-reference-sql.mts'
+import type { MergeReferenceTable, TopicMergeBookmarkTableName } from './merge-reference-sql.mts'
 import { processTopicMergeVoteReferencePage } from './merge-topic-votes-page.mts'
+
+function isBookmarkReference(
+  reference: MergeReferenceTable,
+): reference is MergeReferenceTable<TopicMergeBookmarkTableName> {
+  return reference.table.startsWith('relation__')
+}
 
 /** A finite inventory selects one index-served source column and one bounded write page. */
 export async function processTopicMergeReferencePage(
@@ -19,7 +22,7 @@ export async function processTopicMergeReferencePage(
   destinationId: string,
   limit: number,
 ): Promise<number> {
-  const table = assertWhitelistedSqlIdentifier(reference.table, tables, 'topicMergePageTable')
+  const { table } = reference
   const sourceColumns = reference.columns.map(column =>
     assertWhitelistedSqlIdentifier(column, columns, 'topicMergePageColumn'),
   )
@@ -51,7 +54,7 @@ export async function processTopicMergeReferencePage(
     return processTopicMergeClaimReferencePage(query, sourceId, destinationId, limit)
   if (reference.table === 'topic_votes')
     return processTopicMergeVoteReferencePage(query, operationId, sourceId, destinationId, limit)
-  if (reference.table.startsWith('relation__'))
+  if (isBookmarkReference(reference))
     return processTopicMergeBookmarkReferencePage(query, reference, sourceId, destinationId)
   const { rows } = await query<{ consumed: number }>(
     `/* processTopicMergeReferencePage */ WITH page AS MATERIALIZED (

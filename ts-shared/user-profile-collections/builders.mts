@@ -47,13 +47,13 @@ export function action(
   }
 }
 
-export function relation(
-  tableName: string,
+export function relation<const TableName extends string, const TargetTable extends string>(
+  tableName: TableName,
   entityType: UserProfileCollectionEntityType,
   predicate: UserProfileCollectionPredicate,
   direction: 'object' | 'subject',
-  targetTable: string,
+  targetTable: TargetTable,
   targetDeletedAtFilter: boolean = true,
-): UserProfileCollectionRelation {
+): UserProfileCollectionRelation & { tableName: TableName; targetTable: TargetTable } {
   return { tableName, entityType, predicate, direction, targetTable, targetDeletedAtFilter }
 }

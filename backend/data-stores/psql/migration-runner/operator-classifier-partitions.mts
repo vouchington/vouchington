@@ -8,6 +8,10 @@ import {
   type ClassifierPartitionRangeInput,
 } from './classifier-partition-range.mts'
 import {
+  createClassifierDefaultPartition,
+  detachClassifierDefaultPartition,
+} from './classifier-default-partitions.mts'
+import {
   allRangesAttached,
   assertAllRangesAttached,
   assertDefaultsFitRange,
@@ -16,6 +20,7 @@ import {
   lockClassifierResultFkTargets,
   lockClassifierResultParents,
   readClassifierChildren,
+  type ClassifierResultTable,
 } from './classifier-partition-catalog.mts'
 
 const CONNECTION_TIMEOUT_MS = 5_000
@@ -26,7 +31,7 @@ const CANDIDATE_REFERENCING_TABLES = [
   'story_classifier_results',
 ] as const
 
-function candidateFirst(): string[] {
+function candidateFirst(): ClassifierResultTable[] {
   return [CANDIDATE_TABLE, ...TABLES.filter(table => table !== CANDIDATE_TABLE)]
 }
 
@@ -38,7 +43,7 @@ async function lockClassifierRangeParentRelations(query: QueryExecutor): Promise
 /** A detached result child has an independent FK copy that would pin the candidate child. */
 async function releaseDetachedCandidateReferences(
   query: QueryExecutor,
-  table: string,
+  table: ClassifierResultTable,
   child: string,
 ) {
   if (!CANDIDATE_REFERENCING_TABLES.some(candidateTable => candidateTable === table)) return
@@ -92,12 +97,9 @@ export async function guardAndCreateClassifierResultRange(
 
   // All DDL and FK validation commit together; failure restores every DEFAULT.
   for (const table of TABLES) {
-    // no-mistakes-disable-next-line query-reached-per-item: exactly four catalog-validated DEFAULT children detach serially within one transaction before their names can change.
-    await query(`/* createClassifierResultRange:detach */
-      ALTER TABLE ${table} DETACH PARTITION ${table}__default`)
     // Reattaching the child reinstalls the parent's validated FK in this transaction.
-    // no-mistakes-disable-next-line query-reached-per-item: at most four fixed catalog-validated children must release detached FK copies serially on this DDL transaction.
-    await releaseDetachedCandidateReferences(query, table, `${table}__default`)
+    // no-mistakes-disable-next-line query-reached-per-item: exactly four catalog-validated DEFAULT children detach and release detached FK copies serially within one transaction before their names can change.
+    await detachClassifierDefaultPartition(query, table)
   }
   for (const table of TABLES) {
     // no-mistakes-disable-next-line query-reached-per-item: exactly four detached DEFAULT children are renamed serially before any range is attached.
@@ -112,8 +114,7 @@ export async function guardAndCreateClassifierResultRange(
   }
   for (const table of TABLES) {
     // no-mistakes-disable-next-line query-reached-per-item: exactly four new DEFAULT children are created serially after all range attachments in the same transaction.
-    await query(`/* createClassifierResultRange:newDefault */
-      CREATE TABLE ${table}__default PARTITION OF ${table} DEFAULT`)
+    await createClassifierDefaultPartition(query, table)
   }
 }
 

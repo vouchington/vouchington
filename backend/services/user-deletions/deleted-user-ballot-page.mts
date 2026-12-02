@@ -1,24 +1,37 @@
 import type { QueryExecutor } from '@data-stores/psql/types'
-import { VOTE_SCHEMA_CONFIGS } from '@data-stores/psql/config-driven/utils/election-schema-config'
+import {
+  VOTE_SCHEMA_CONFIGS,
+  type VoteBallotEntityColumn,
+  type VoteBallotTable,
+} from '@data-stores/psql/config-driven/utils/election-schema-config'
 import {
   entityRelationMetadatum,
   getEntityRelationVoteTableName,
 } from '@voucha/types/entities/entity-relations-metadata'
 
-const ballotFamilies = [
+type BallotFamily = {
+  table: VoteBallotTable
+  entityColumn: VoteBallotEntityColumn
+}
+
+const ballotFamilies: readonly BallotFamily[] = [
   ...VOTE_SCHEMA_CONFIGS.map(({ voteTable, entityIdColumn }) => ({
     table: voteTable,
     entityColumn: entityIdColumn,
   })),
   ...entityRelationMetadatum.flatMap(metadata =>
     metadata.election
-      ? [{ table: getEntityRelationVoteTableName(metadata), entityColumn: 'entity_relation_id' }]
+      ? [
+          {
+            table: getEntityRelationVoteTableName(metadata) as VoteBallotTable,
+            entityColumn: 'entity_relation_id' as const,
+          },
+        ]
       : [],
   ),
 ]
-export const deletedUserBallotFamilies = ballotFamilies.map(({ table }) => table)
+export const deletedUserBallotFamilies: readonly string[] = ballotFamilies.map(({ table }) => table)
 
-type BallotFamily = { table: string; entityColumn: string }
 type BallotKey = { entity_id: string; id: string }
 export function getDeletedUserBallotFamily(table: string): BallotFamily {
   const family = ballotFamilies.find(candidate => candidate.table === table)

@@ -1,6 +1,7 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import {
   topicMergeRelationWorkTables,
+  type TopicMergeRelationTable,
   type TopicMergeRelationWorkItem,
 } from './merge-relation-page-types.mts'
 
@@ -12,7 +13,7 @@ function childPage(rows: { id: string }[], cursor: string | null, limit: number)
 /** Freeze each author's winning original parent before any history is reparented. */
 export async function captureRelationVoteOwners(
   query: TransactionQuery,
-  table: string,
+  table: TopicMergeRelationTable,
   operationId: string,
   parent: TopicMergeRelationWorkItem,
   cursor: string | null,
@@ -44,7 +45,7 @@ export async function captureRelationVoteOwners(
 /** Keep every event from the winning original parent, including retractions and old history. */
 export async function settleRelationVotes(
   query: TransactionQuery,
-  table: string,
+  table: TopicMergeRelationTable,
   operationId: string,
   parent: TopicMergeRelationWorkItem,
   cursor: string | null,
@@ -88,7 +89,7 @@ export async function settleRelationVotes(
 /** A separate indexed flag page preserves resolved audit history without a child cascade. */
 export async function settleRelationFlags(
   query: TransactionQuery,
-  table: string,
+  table: TopicMergeRelationTable,
   parent: TopicMergeRelationWorkItem,
   cursor: string | null,
   limit: number,
@@ -123,7 +124,7 @@ export async function settleRelationFlags(
 /** Consume the owner scratch in bounded author pages and rebuild the exact current election. */
 export async function applyRelationMetrics(
   query: TransactionQuery,
-  table: string,
+  table: TopicMergeRelationTable,
   operationId: string,
   parent: TopicMergeRelationWorkItem,
   cursor: string | null,

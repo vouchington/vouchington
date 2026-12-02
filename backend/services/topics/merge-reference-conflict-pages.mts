@@ -1,6 +1,5 @@
-import { assertWhitelistedSqlIdentifier, type TransactionQuery } from '@data-stores/psql'
-import type { MergeReferenceTable } from './merge-reference-sql.mts'
-import { topicMergeReferencePageTables } from './merge-reference-page-inventory.mts'
+import type { TransactionQuery } from '@data-stores/psql'
+import type { MergeReferenceTable, TopicMergeBookmarkTableName } from './merge-reference-sql.mts'
 
 export async function processTopicMergeClaimReferencePage(
   query: TransactionQuery,
@@ -43,16 +42,11 @@ export async function processTopicMergeClaimReferencePage(
 
 export async function processTopicMergeBookmarkReferencePage(
   query: TransactionQuery,
-  reference: MergeReferenceTable,
+  reference: MergeReferenceTable<TopicMergeBookmarkTableName>,
   sourceId: string,
   destinationId: string,
 ): Promise<number> {
-  const table = assertWhitelistedSqlIdentifier(
-    reference.table,
-    topicMergeReferencePageTables,
-    'topicMergeBookmarkTable',
-  )
-  const topicColumns = reference.columns
+  const { table, columns: topicColumns } = reference
   const map = (column: string) =>
     topicColumns.includes(column)
       ? `CASE WHEN s.${column} = $1::uuid THEN $2::uuid ELSE s.${column} END`

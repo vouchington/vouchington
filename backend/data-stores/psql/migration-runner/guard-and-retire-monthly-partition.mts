@@ -8,6 +8,10 @@ import type { QueryExecutor } from '../types.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
 import {
+  lockMonthlyPartitionParent,
+  lockRetirementReferenceTables,
+} from './lock-monthly-partition-parent.mts'
+import {
   getPartitionDropRefusal,
   type PartitionDropCandidate,
   type PartitionDropRefusal,
@@ -42,21 +46,15 @@ export async function guardAndRetireMonthlyPartition(
   // without waiting, before holding the history parent, so a topic writer cannot invert the order.
   const retirementReferences = policy?.retirementReferenceTables ?? []
   if (retirementReferences.length > 0) {
-    const referenceTables = retirementReferences
-      .map(referenceTable => assertSafeSqlIdentifier(referenceTable))
-      .join(', ')
-    await transaction(
-      `/* cleanupPartitions:lockReference */ LOCK TABLE ${referenceTables} IN ACCESS EXCLUSIVE MODE NOWAIT`,
-    )
+    await lockRetirementReferenceTables(transaction, retirementReferences)
   }
   // A raw history writer can take the parent before validating its referenced rows. Once we
   // hold referenced-table locks, waiting for either history lock could deadlock with that writer.
-  const historyLockNowait = policy?.retirementReferenceTables?.length ? ' NOWAIT' : ''
+  const useNowait = Boolean(policy?.retirementReferenceTables?.length)
+  const historyLockNowait = useNowait ? ' NOWAIT' : ''
   // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
   // to avoid a lock-upgrade deadlock with concurrent readers and writers.
-  await transaction(
-    `/* cleanupPartitions:lockParent */ LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE${historyLockNowait}`,
-  )
+  await lockMonthlyPartitionParent(transaction, table, useNowait)
   await transaction(
     `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE${historyLockNowait}`,
   )

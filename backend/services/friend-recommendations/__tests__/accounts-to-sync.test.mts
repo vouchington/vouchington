@@ -99,6 +99,7 @@ describe('streamGithubAccountsToSync', () => {
     )
     const ids = results.filter(r => r.eligible).map(r => r.id)
     expect(ids).toContain(accountId)
+    await expect(getFriendSyncProviderUserId('github', accountId)).resolves.toBe(githubUserId)
   })
 })
 
@@ -122,6 +123,7 @@ describe('streamXAccountsToSync', () => {
     )
     const ids = results.filter(r => r.eligible).map(r => r.id)
     expect(ids).toContain(accountId)
+    await expect(getFriendSyncProviderUserId('x', accountId)).resolves.toBe(xUserId)
   })
 
   it('excludes accounts with expired tokens and no refresh token', async () => {

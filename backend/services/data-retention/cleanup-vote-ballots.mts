@@ -1,12 +1,4 @@
-import {
-  beginTransaction,
-  assertWhitelistedSqlIdentifier,
-  type TransactionQuery,
-} from '@data-stores/psql'
-import {
-  VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
-  VOTE_TABLE_IDENTIFIERS,
-} from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { MINIMUM_TERMINAL_IDENTITY_RETENTION_DAYS } from '@services/ap-inbox-activities/config'
 import {
@@ -88,12 +80,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
     throw new RangeError('Scoped ballots must fit one page')
   const config = voteTables.find(candidate => candidate.table === voteTable)
   if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
-  const table = assertWhitelistedSqlIdentifier(voteTable, VOTE_TABLE_IDENTIFIERS, 'voteTable')
-  const entityColumn = assertWhitelistedSqlIdentifier(
-    config.entityColumn,
-    VOTE_ENTITY_ID_COLUMN_IDENTIFIERS,
-    'entityColumn',
-  )
+  const { table, entityColumn } = config
   const cutoffId = getMinUuidv7ForDate(new Date(now.getTime() - BALLOT_RETENTION_DAYS * DAY_MS))
   const replayCutoffId = getMinUuidv7ForDate(new Date(now.getTime() - REPLAY_RETENTION_MS))
   await using ownedQuery = borrowedQuery ? undefined : await beginTransaction()

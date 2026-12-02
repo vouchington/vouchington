@@ -61,9 +61,9 @@ export const expectedDirectiveInventory = [
   // The directive covers only that ordered candidate read; deletes recheck eligibility.
   'backend/services/data-retention/cleanup-deleted-conversation-cursor.mts:1',
   'backend/services/data-retention/cleanup-oauth-friend-edges.mts:2',
-  'backend/services/data-retention/cleanup-operational-tombstone-candidates.mts:1',
+  'backend/services/data-retention/cleanup-operational-tombstone-candidates.mts:6',
   'backend/services/elections-votes/entity-relation/vote-stats-batch.mts:1',
-  'backend/services/embeddings-batch/orchestrator/reconcile-existing.mts:1',
+  'backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts:3',
   'backend/services/embeddings-batch/orchestrator/save.mts:1',
   'backend/services/entity-cache/hostname-invalidation-drain.mts:2',
   'backend/services/individuals-households/households/spending-categories.mts:1',
