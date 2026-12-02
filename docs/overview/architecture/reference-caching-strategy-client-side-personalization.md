@@ -66,8 +66,9 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
   even for anonymous users — pending staging verification of RSC-navigation nonce consistency (see
   the nonce doc's [RSC navigation](./anon-html-edge-caching-csp.md)
   section)
-- **Login page**: `/login` and `/login/` bypass the edge cache so Cloudflare Turnstile renders on
-  every page load
+- **Login and session-renewal pages**: `/login`, `/session-renewal`, and their trailing-slash forms
+  bypass the edge cache so Cloudflare Turnstile renders on every `/login` load and session
+  renewal always reaches the origin
 - **`/auth/callback*`**: OAuth popup-relay pages bypass the edge cache — a stale cached page mid-flow
   would replay a previous provider's callback params to the client-side relay script
 - **Admin routes**: bypass unconditionally regardless of auth state, to prevent cross-user leakage
@@ -80,8 +81,12 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
   no-store before returning to the client
 - **Write operations**: POST, PATCH, PUT, DELETE requests
 - **Private/personalized endpoints**: `/api/v1/my/*`, `/api/v1/feeds/*`, `/api/v1/bookmarks/*`,
-  `/api/v1/me/*`, `/api/v1/auth/*`, `/api/v1/session`, `/api/v1/recommended-topics`,
-  and any endpoint requiring authentication. The Worker policy
+  `/api/v1/me/*`, `/api/v1/auth/*`, `/api/v1/oauth/*`, `/api/v1/session`,
+  `/api/v1/recommended-topics`, the `/api/v1/copyright-*` intake, notice, submission,
+  assessment, and media-delivery families listed in `PRIVATE_BACKEND_CACHE_BYPASS_PREFIXES`
+  (`cloudflare-worker/src/cache-route-policy.mts`), the OAuth authorization-server paths
+  (`/authorize`, `/register`, `/revoke`, `/token`), `/oauth/consent`, and any endpoint requiring
+  authentication. The Worker policy
   bypasses `CachedOrigin` for those documented backend route families and forces no-store
   headers on the client response as a defense in depth if an origin route accidentally emits a
   public header. When a bot-classified request hits one of these private bypasses, the Worker
