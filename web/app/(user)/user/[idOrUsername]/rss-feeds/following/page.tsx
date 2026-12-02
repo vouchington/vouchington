@@ -1,15 +1,24 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PaginatedUserRssFeedList } from '@/components/users/paginated-user-rss-feed-list'
 import { getUserRssFeedsCollection } from '@/lib/api/server'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata = createNoIndexMetadata()
 
 interface PageProps {
   params: Promise<{ idOrUsername: string }>
   searchParams: Promise<{ feed_type?: string }>
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ idOrUsername: string }>
+}): Promise<Metadata> {
+  const { idOrUsername } = await params
+  return generateUserSubpageMetadata(idOrUsername, 'shared.user.pageTitle.followedSources')
 }
 
 export default async function UserFollowingRssFeedsRoute({ params, searchParams }: PageProps) {

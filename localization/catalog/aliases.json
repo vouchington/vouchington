@@ -9881,5 +9881,16 @@
 {"alias":"shared.signInMethodRemoval.lastMethod","consumer":"web","copyId":"copy.shared.signInMethodRemoval.lastMethod"},
 {"alias":"shared.timeAgo.relativeDuration","consumer":"web","copyId":"copy.shared.timeAgo.relativeDuration"},
 {"alias":"shared.topic.unavailable","consumer":"web","copyId":"copy.shared.topic.unavailable"},
-{"alias":"shared.user.deletedUser","consumer":"web","copyId":"copy.shared.user.deletedUser"}
+{"alias":"shared.user.deletedUser","consumer":"web","copyId":"copy.shared.user.deletedUser"},
+{"alias":"shared.user.pageTitle.comments","consumer":"web","copyId":"copy.shared.user.pageTitle.comments"},
+{"alias":"shared.user.pageTitle.communities","consumer":"web","copyId":"copy.shared.user.pageTitle.communities"},
+{"alias":"shared.user.pageTitle.discussions","consumer":"web","copyId":"copy.shared.user.pageTitle.discussions"},
+{"alias":"shared.user.pageTitle.followedSources","consumer":"web","copyId":"copy.shared.user.pageTitle.followedSources"},
+{"alias":"shared.user.pageTitle.followedTopics","consumer":"web","copyId":"copy.shared.user.pageTitle.followedTopics"},
+{"alias":"shared.user.pageTitle.followers","consumer":"web","copyId":"copy.shared.user.pageTitle.followers"},
+{"alias":"shared.user.pageTitle.following","consumer":"web","copyId":"copy.shared.user.pageTitle.following"},
+{"alias":"shared.user.pageTitle.posts","consumer":"web","copyId":"copy.shared.user.pageTitle.posts"},
+{"alias":"shared.user.pageTitle.referralLinks","consumer":"web","copyId":"copy.shared.user.pageTitle.referralLinks"},
+{"alias":"shared.user.pageTitle.reviews","consumer":"web","copyId":"copy.shared.user.pageTitle.reviews"},
+{"alias":"shared.user.pageTitle.viewedSources","consumer":"web","copyId":"copy.shared.user.pageTitle.viewedSources"}
 ]

@@ -1,14 +1,19 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getUserCommunitiesCollection } from '@/lib/api/server'
 import { PaginatedUserCommunityList } from '@/components/users/paginated-user-community-list'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata = createNoIndexMetadata()
 
 interface PageProps {
   params: Promise<{ idOrUsername: string }>
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { idOrUsername } = await params
+  return generateUserSubpageMetadata(idOrUsername, 'shared.user.pageTitle.communities')
 }
 
 export default async function UserMemberCommunitiesRoute({ params }: PageProps) {

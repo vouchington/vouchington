@@ -1,11 +1,18 @@
+import type { Metadata } from 'next'
 import { UserViewedRssFeedRoute } from '@/components/users/user-relation-route-pages'
-import { createNoIndexMetadata } from '@/lib/seo/metadata'
+import { generateUserSubpageMetadata } from '@/lib/users/user-subpage-metadata'
 
 export const dynamic = 'force-dynamic'
-export const metadata = createNoIndexMetadata()
 
 interface PageProps {
   params: Promise<{ idOrUsername: string }>
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { idOrUsername } = await params
+  return generateUserSubpageMetadata(idOrUsername, 'shared.user.pageTitle.viewedSources', {
+    ownerOnly: true,
+  })
 }
 
 export default async function UserViewedRssFeedsPage({ params }: PageProps) {
