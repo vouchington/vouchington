@@ -1,10 +1,12 @@
 import { getEmbeddingReconciliationPageSize } from '@services/embeddings/batch/config'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/pagination'
-import { EMBEDDING_COLUMNS, EMBEDDINGS_TABLE } from '@services/embeddings/config'
-import { activeBatchMembershipExistsClause } from '@services/embeddings/batch/membership-targets'
-
-type ReconciliationTable = 'posts' | 'topics' | 'rss_feed_items'
+import { EMBEDDING_COLUMNS } from '@services/embeddings/config'
+import {
+  lockReconciliationRows,
+  updateReconciliationRows,
+  type ReconciliationTable,
+} from './reconcile-existing-writes.mts'
 
 export type EmbeddingReconciliationPage = {
   updatedIds: string[]
@@ -37,11 +39,6 @@ export async function copyExistingEmbeddings(
     options.after !== undefined
       ? decodeScopedUuidCursor(options.after, scope, 'Invalid embedding reconciliation cursor').id
       : null
-  const eligibilitySQL =
-    tableName === 'topics'
-      ? `AND ${tableName}.deleted_at IS NULL AND ${tableName}.merged_into_topic_id IS NULL`
-      : `AND ${tableName}.deleted_at IS NULL`
-  const lockClause = copyExistingLockClause(tableName)
 
   await using query = await beginTransaction()
   const parameters: unknown[] = []
@@ -73,57 +70,14 @@ export async function copyExistingEmbeddings(
     return { updatedIds: [], scannedCount, nextCursor }
   }
 
-  const { rows: lockedRows } = await query<{ id: string }>(
-    `/* copyExistingEmbeddings lockRows */
-      SELECT ${tableName}.id
-      FROM ${tableName}
-      JOIN ${EMBEDDINGS_TABLE} existing
-        ON ${tableName}.${EMBEDDING_COLUMNS.content_sha256} = existing.content_sha256
-      WHERE (
-        ${tableName}.${EMBEDDING_COLUMNS.input_sha256} IS NULL
-        OR ${tableName}.${EMBEDDING_COLUMNS.input_sha256} != ${tableName}.${EMBEDDING_COLUMNS.content_sha256}
-      )
-      AND ${tableName}.id = ANY($1::uuid[])
-      ${lockClause}
-      ${eligibilitySQL}
-      ORDER BY ${tableName}.id
-      /* deadlock-safe: SKIP LOCKED plus ORDER BY id */
-      FOR UPDATE OF ${tableName} SKIP LOCKED`,
-    [candidateIds],
-  )
-  const lockedIds = lockedRows.map(row => row.id)
+  const lockedIds = await lockReconciliationRows(query, tableName, candidateIds)
   if (lockedIds.length === 0) {
     await query.commit()
     return { updatedIds: [], scannedCount, nextCursor }
   }
 
-  const { rows } = await write<{ id: string }>(
-    `/* copyExistingEmbeddings */
-      UPDATE ${tableName}
-      SET ${EMBEDDING_COLUMNS.input_sha256} = existing.content_sha256,
-        ${EMBEDDING_COLUMNS.embedding} = existing.embedding,
-        ${EMBEDDING_COLUMNS.created_at} = NOW(),
-        ${EMBEDDING_COLUMNS.input_token_count} = existing.input_token_count
-      FROM ${EMBEDDINGS_TABLE} existing
-      WHERE ${tableName}.${EMBEDDING_COLUMNS.content_sha256} = existing.content_sha256
-        AND ${tableName}.id = ANY($1::uuid[])
-        AND (
-          ${tableName}.${EMBEDDING_COLUMNS.input_sha256} IS NULL
-          OR ${tableName}.${EMBEDDING_COLUMNS.input_sha256} != ${tableName}.${EMBEDDING_COLUMNS.content_sha256}
-        )
-        ${lockClause}
-        ${eligibilitySQL}
-      RETURNING ${tableName}.id
-    `,
-    [lockedIds],
-    { query },
-  )
-  const updatedIds = rows.map(row => row.id)
+  const updatedIds = await updateReconciliationRows(query, tableName, lockedIds)
 
   await query.commit()
   return { updatedIds, scannedCount, nextCursor }
-}
-
-function copyExistingLockClause(tableName: ReconciliationTable): string {
-  return `AND NOT ${activeBatchMembershipExistsClause(tableName, `${tableName}.id`)}`
 }
