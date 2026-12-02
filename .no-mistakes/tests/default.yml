@@ -15,6 +15,7 @@ playwright:
         - /copyright/designated-agent
         - /copyright/repeat-infringer-policy
         - /healthz
+        - /instance/:id/settings/source
         - /referral-program/:id/settings/source
         - /rewards-program-status/:id/settings/source
         - /rewards-program/:id/settings/source
