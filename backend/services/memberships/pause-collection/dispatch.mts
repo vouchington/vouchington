@@ -39,7 +39,7 @@ async function claimUnleasedPauseCollection(
   limit: number,
   query?: TransactionQuery,
 ): Promise<ClaimRow[]> {
-  return runWithTransaction(query, async transaction => {
+  return runWithTransaction(query, async (transaction: TransactionQuery) => {
     // lock-reason: prevents: overlapping dispatches from claiming the same unleased pause-collection request; writer: claimUnleasedPauseCollection
     const { rows } = await transaction<ClaimRow>(sql`/* claimUnleasedPauseCollection */
     WITH due AS (
@@ -67,7 +67,7 @@ async function claimExpiredPauseCollection(
   limit: number,
   query?: TransactionQuery,
 ): Promise<ClaimRow[]> {
-  return runWithTransaction(query, async transaction => {
+  return runWithTransaction(query, async (transaction: TransactionQuery) => {
     // lock-reason: prevents: overlapping recovery runs from taking over the same expired pause-collection lease; writer: claimExpiredPauseCollection
     const { rows } = await transaction<ClaimRow>(sql`/* claimExpiredPauseCollection */
     WITH due AS (

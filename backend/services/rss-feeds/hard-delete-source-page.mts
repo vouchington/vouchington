@@ -22,7 +22,7 @@ export async function hardDeleteRssFeedSourcePage(
   options: { query?: TransactionQuery } = {},
 ): Promise<HardDeleteRssFeedSourcePage> {
   const limit = getPostPublicationWorkLimit('rss_feed_hard_delete_capture_batch_size')
-  return runWithTransaction(options.query, async query => {
+  return runWithTransaction(options.query, async (query: TransactionQuery) => {
     const feed = await query<{ topic_id: string }>(
       `/* hardDeleteRssFeedSourcePage:feed */
     SELECT topic_id FROM rss_feeds

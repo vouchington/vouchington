@@ -12,7 +12,7 @@ export async function upsertRssFeedCategoriesChunk(
   // ast-grep-ignore: no-three-sequential-awaits -- category identities must exist before topic resolution, and the category write follows the topic recheck.
   await registerRssCategoryIdentities(categories, options.query ?? write)
   const resolved = await resolveRssFeedCategoryTopics(rssFeedId, categories, options.query)
-  await runWithTransaction(options.query, async query => {
+  await runWithTransaction(options.query, async (query: TransactionQuery) => {
     const { rows: feeds } = await query<{ id: string }>(
       `/* upsertRssFeedCategories:lockFeed */
         SELECT id FROM rss_feeds WHERE id = $1::uuid
