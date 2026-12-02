@@ -6,6 +6,7 @@ import type {
   MembershipPurchaseProvider,
   BillingPortalSessionResponseBody,
   MembershipPlansResponseBody,
+  MembershipResponseBody,
   RefundableChargesResponseBody,
   MembershipRefundResponseBody,
   GrantMembershipResponseBody,
@@ -46,6 +47,12 @@ export function grantMembership(
     sku_id: skuId,
     duration_days: durationDays,
   })
+}
+
+export function fetchMembership(options?: {
+  signal?: AbortSignal
+}): Promise<MembershipResponseBody> {
+  return clientApi.get<MembershipResponseBody>('/api/v1/memberships/me', options)
 }
 
 export function fetchPlans(): Promise<MembershipPlansResponseBody> {
