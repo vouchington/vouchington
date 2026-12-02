@@ -18,16 +18,16 @@ function emailUnsubscribeToken(userId: string, category: EmailUnsubscribeCategor
 }
 
 describe('GET /api/v1/my/email-preferences', () => {
-  // Restore the setup key so later files in the worker keep decrypting rows written under it.
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
   let user: PrivateUser
 
   beforeEach(async () => {
     vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', ENCRYPTION_KEYS)
     user = await createTestUser()
+  })
+
+  // Restore the setup key so later files in the worker keep decrypting rows written under it.
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('returns email preferences for the current user', async () => {
@@ -45,16 +45,16 @@ describe('GET /api/v1/my/email-preferences', () => {
 })
 
 describe('PATCH /api/v1/my/email-preferences', () => {
-  // Restore the setup key so later files in the worker keep decrypting rows written under it.
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
   let user: PrivateUser
 
   beforeEach(async () => {
     vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', ENCRYPTION_KEYS)
     user = await createTestUser()
+  })
+
+  // Restore the setup key so later files in the worker keep decrypting rows written under it.
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('updates first-party email preferences', async () => {
@@ -99,13 +99,13 @@ describe('PATCH /api/v1/my/email-preferences', () => {
 })
 
 describe('POST /api/v1/email-unsubscribe', () => {
+  beforeEach(() => {
+    vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', ENCRYPTION_KEYS)
+  })
+
   // Restore the setup key so later files in the worker keep decrypting rows written under it.
   afterEach(() => {
     vi.unstubAllEnvs()
-  })
-
-  beforeEach(() => {
-    vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', ENCRYPTION_KEYS)
   })
 
   it('does not require login to unsubscribe from outcome emails', async () => {
