@@ -1,38 +1,65 @@
 import { test, expect } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, navigateTo } from 'vouchington-tooling/playwright'
+import {
+  DESKTOP_VIEWPORT,
+  navigateTo,
+  randomSuffix,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
+import { selectNewSort } from '../../helpers/list-filters.mts'
+import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts'
+
+const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
 test.describe('Stories Page', () => {
-  test('should display stories list page', async ({ page }) => {
-    await navigateTo(page, '/stories')
+  test('sorts, toggles view mode, searches stories, and opens story detail', async ({ page }) => {
+    const suffix = randomSuffix()
+    const title = `Playwright Story ${suffix}`
+    const slug = `pw-story-${suffix}`
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Stories')
-    await expect(page.getByTestId('list-filters-search-input')).toBeVisible()
-  })
+    await insertTestPost({
+      title,
+      slug,
+      createdById: TEST_USER_ID,
+      markdown: 'Story body for playwright flow test.',
+      postType: 'story',
+    })
 
-  test('search, sort dropdown, and view toggle all render at desktop viewport', async ({
-    page,
-  }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/stories')
+    await waitForBelowFoldHydration(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Stories')
+
+    await selectNewSort(page)
+    await expect(page).toHaveURL(/[?&]sort=new/)
+
+    const viewToggle = page.getByTestId('post-view-toggle-trigger')
+    await expect(viewToggle).toBeEnabled()
+    await viewToggle.click()
+    const compactOption = page.getByTestId('post-view-toggle-compact')
+    await expect(compactOption).toBeVisible()
+    await compactOption.click()
+    await expect(viewToggle).toHaveAttribute('aria-label', 'View: Compact')
+
+    await viewToggle.click()
+    const cardOption = page.getByTestId('post-view-toggle-card')
+    await expect(cardOption).toBeVisible()
+    await cardOption.click()
+    await expect(viewToggle).toHaveAttribute('aria-label', 'View: Card')
 
     const searchInput = page.getByTestId('list-filters-search-input')
-    const sortSelect = page.getByTestId('list-filters-sort-trigger')
-    const viewDropdown = page.getByTestId('post-view-toggle-trigger')
-
     await expect(searchInput).toBeVisible()
-    await expect(sortSelect).toBeVisible()
-    await expect(viewDropdown).toBeVisible()
+    await searchInput.fill(suffix)
+    await page.getByTestId('list-filters-search-submit').click()
 
-    const searchBox = await searchInput.boundingBox()
-    const sortBox = await sortSelect.boundingBox()
-    const viewBox = await viewDropdown.boundingBox()
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === suffix)
 
-    expect(searchBox).not.toBeNull()
-    expect(sortBox).not.toBeNull()
-    expect(viewBox).not.toBeNull()
+    const card = page.getByTestId('post-card-root').and(page.locator(`[data-post-slug="${slug}"]`))
+    await expect(card).toBeVisible()
+    await card.getByTestId('post-card-title-link').click()
 
-    expect(searchBox?.width).toBeGreaterThan(0)
-    expect(sortBox?.width).toBeGreaterThan(0)
-    expect(viewBox?.width).toBeGreaterThan(0)
+    await expect(page).toHaveURL(`/story/${slug}`)
+    await expect(page.getByTestId('post-detail-type-badge-story')).toBeVisible()
+    await expect(page.getByTestId('post-detail-heading')).toContainText(title)
   })
 })

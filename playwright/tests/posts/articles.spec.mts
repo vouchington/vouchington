@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { syncLocalArticles } from '../../../backend/services/articles/sync.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 
@@ -38,11 +38,26 @@ test.beforeAll(async () => {
 })
 
 test.describe('Articles Page', () => {
-  test('should display articles list page', async ({ page }) => {
+  test('searches articles list and opens a synced article', async ({ page }) => {
     await navigateTo(page, '/articles')
+    await waitForBelowFoldHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Articles')
-    await expect(page.getByLabel('Search list')).toBeVisible()
+    const searchInput = page.getByLabel('Search list')
+    await expect(searchInput).toBeVisible()
+    await searchInput.fill(targetTitle)
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === targetTitle)
+
+    const card = page
+      .getByTestId('post-card-root')
+      .and(page.locator(`[data-post-slug="${targetSlug}"]`))
+    await expect(card).toBeVisible()
+    await card.getByTestId('post-card-title-link').click()
+
+    await expect(page).toHaveURL(new RegExp(`/article/${targetSlug}$`))
+    await expect(page.getByTestId('post-detail-heading')).toContainText(targetTitle)
   })
 
   test('relative ./slug.md article links open the article page, not the markdown alias', async ({
