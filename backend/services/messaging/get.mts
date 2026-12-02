@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { CONVERSATION_PARTICIPANT_HARD_MAX } from './participant-limits.mts'
@@ -46,7 +47,7 @@ export async function getMyDirectConversations(
 
 export async function getConversationMessages(
   conversationId: string,
-  options?: { after?: SimpleCursor; limit?: number },
+  options: QueryOptions & { after?: SimpleCursor; limit?: number } = {},
 ): Promise<DirectMessage[]> {
   const limit = Math.max(1, Math.min(options?.limit ?? 50, 100))
 
@@ -84,13 +85,13 @@ export async function getConversationMessages(
       ORDER BY m.id ASC`
   }
 
-  const { rows } = await read<DirectMessage>(query)
+  const { rows } = await read<DirectMessage>(query, options)
   return rows
 }
 
 export async function getConversationParticipants(
   conversationId: string,
-  options?: { after?: SimpleCursor; limit?: number },
+  options: QueryOptions & { after?: SimpleCursor; limit?: number } = {},
 ): Promise<ConversationParticipant[]> {
   const limit = Math.max(1, Math.min(options?.limit ?? 50, 100))
   const query = sql`/* getConversationParticipants */
@@ -108,7 +109,7 @@ export async function getConversationParticipants(
     LEFT JOIN view_embedded_users u ON u.id = cp.user_id
     ORDER BY cp.id ASC
   `)
-  const { rows } = await read<ConversationParticipant>(query)
+  const { rows } = await read<ConversationParticipant>(query, options)
   return rows
 }
 

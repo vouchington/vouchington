@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import onError from '@modules/on-error'
@@ -5,7 +6,7 @@ import type { ApiKey } from './types.mts'
 
 export async function searchApiKeys(
   currentUserId: string,
-  options: { limit?: number; afterId?: string } = {},
+  options: QueryOptions & { limit?: number; afterId?: string } = {},
 ) {
   const limit = options.limit ?? 25
   try {
@@ -21,7 +22,7 @@ export async function searchApiKeys(
       query.append(sql` AND (user_id, id) < (${currentUserId}, ${options.afterId})`)
     // Use the same unknown LIMIT estimate in both plan modes to favor the ordered index.
     query.append(sql` ORDER BY id DESC LIMIT (SELECT ${limit + 1}::integer)`)
-    const { rows } = await read<ApiKey>(query)
+    const { rows } = await read<ApiKey>(query, options)
     const hasNextPage = rows.length > limit
     const results = rows.slice(0, limit)
     return { results, hasNextPage }

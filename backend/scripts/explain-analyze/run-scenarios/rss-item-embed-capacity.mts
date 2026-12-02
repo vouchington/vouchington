@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { read, write } from '@data-stores/psql'
+import { beginTransaction, read } from '@data-stores/psql'
 import { paginationMaxima } from '@services/pagination/config'
 import { getRssFeedItemEmbedsByItems } from '@services/rss-feed-items/get-rss-feed-item-embeds'
 import sql from 'sql-template-strings'
@@ -36,46 +36,41 @@ export async function runRssItemEmbedCapacityScenario(): Promise<void> {
   assert.notEqual(first.title, second.title)
 
   const description = 'Shared URL crawl metadata'
-  const { rows: crawls } = await write<{ id: string }>(sql`
+  await using transaction = await beginTransaction()
+  await transaction(sql`
     /* seedRssItemEmbedFixtureCrawl */
     INSERT INTO crawls (url_id, response_status_code, completed_at, markdown, meta_tags)
     VALUES (${first.url_id}, 200, CURRENT_TIMESTAMP, 'Administrator crawl text',
       ${JSON.stringify({ 'og:description': description })}::jsonb)
-    RETURNING id
   `)
-  const crawlId = crawls[0]!.id
-  try {
-    const expected = Object.fromEntries(items.map(item => [item.id, item.source_url]))
-    registerScenarioContract('rss-item-embeds-at-feed-cap', {
-      crossPartition: {
-        crawls:
-          'The latest successful source and embed crawls can be in different retained months.',
-      },
-      expectations: [],
-    })
-    await runAndCapture(
-      'rss-item-embeds-at-feed-cap',
-      async () => {
-        const embeds = await getRssFeedItemEmbedsByItems(
-          items.map(item => ({ id: item.id, url: { id: item.url_id } })),
-        )
-        assert.deepEqual(
-          Object.fromEntries(
-            Object.values(embeds).map(embed => [embed.rss_feed_item_id, embed.source_url]),
-          ),
-          expected,
-        )
-        for (const item of [first, second]) {
-          assert.equal(embeds[item.id]?.title, item.title)
-          assert.equal(embeds[item.id]?.description, description)
-          assert.equal(embeds[item.id]?.markdown, null)
-        }
-      },
-      undefined,
-      'getRssFeedItemEmbedsByItems',
-      { exactCapturedNames: ['getRssFeedItemEmbedsByItems'] },
-    )
-  } finally {
-    await write(sql`/* deleteRssItemEmbedFixtureCrawl */ DELETE FROM crawls WHERE id = ${crawlId}`)
-  }
+  const expected = Object.fromEntries(items.map(item => [item.id, item.source_url]))
+  registerScenarioContract('rss-item-embeds-at-feed-cap', {
+    crossPartition: {
+      crawls: 'The latest successful source and embed crawls can be in different retained months.',
+    },
+    expectations: [],
+  })
+  await runAndCapture(
+    'rss-item-embeds-at-feed-cap',
+    async () => {
+      const embeds = await getRssFeedItemEmbedsByItems(
+        items.map(item => ({ id: item.id, url: { id: item.url_id } })),
+        { query: transaction },
+      )
+      assert.deepEqual(
+        Object.fromEntries(
+          Object.values(embeds).map(embed => [embed.rss_feed_item_id, embed.source_url]),
+        ),
+        expected,
+      )
+      for (const item of [first, second]) {
+        assert.equal(embeds[item.id]?.title, item.title)
+        assert.equal(embeds[item.id]?.description, description)
+        assert.equal(embeds[item.id]?.markdown, null)
+      }
+    },
+    undefined,
+    'getRssFeedItemEmbedsByItems',
+    { exactCapturedNames: ['getRssFeedItemEmbedsByItems'], transaction },
+  )
 }

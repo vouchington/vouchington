@@ -1,22 +1,26 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { RSS_FEED_ITEM_MAX_CATEGORIES } from '@services/rss-feed-items/processing-limits'
 import { deleteStaleCategoriesAndRetractVotes } from '@services/rss-feed-items/reconcile-categories-delete'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import type { RssWriteCapacityFixture } from './rss-write-capacity-fixture.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 
 type CategoryKey = { rss_feed_item_id: string; category_text: string }
 
-export async function runRssItemCategoryClearScenario(fixture: RssWriteCapacityFixture) {
+export async function runRssItemCategoryClearScenario(
+  fixture: RssWriteCapacityFixture,
+  transaction: TransactionQuery,
+) {
   const scenario = 'rss-item-category-clear-at-cap'
   const limit = getRssFeedItemsWorkLimit('category_clear_batch_size')
   const targetCount = Math.floor(limit / (RSS_FEED_ITEM_MAX_CATEGORIES - 1)) + 1
   const targetIds = fixture.itemIds.slice(0, targetCount)
   const scope = fixture.itemIds.slice(0, targetCount + 1)
   // The preceding write scenario leaves a full set of unmapped categories on each item.
-  const initial = await readCategoryKeys(write, scope)
+  const initial = await readCategoryKeys(transaction, scope)
   assert.equal(initial.length, scope.length * RSS_FEED_ITEM_MAX_CATEGORIES)
   const snapshots = targetIds.map((rss_feed_item_id, index) => ({
     rss_feed_item_id,
@@ -35,19 +39,19 @@ export async function runRssItemCategoryClearScenario(fixture: RssWriteCapacityF
   registerScenarioContract(scenario, { expectations: [] })
   await runAndCapture(
     scenario,
-    async () => {
-      await using query = await beginTransaction()
-      const result = await deleteStaleCategoriesAndRetractVotes(snapshots, query)
-      assert.equal(result.hasMore, true)
-      assert.deepEqual(
-        result.staleCategories.map(row => row.rss_feed_item_id).toSorted(),
-        removed.map(row => row.rss_feed_item_id).toSorted(),
-      )
-      assert.deepEqual(await readCategoryKeys(query, scope), expected)
-      await query.rollback()
-    },
+    () =>
+      withFixtureSavepoint(transaction, async () => {
+        const result = await deleteStaleCategoriesAndRetractVotes(snapshots, transaction)
+        assert.equal(result.hasMore, true)
+        assert.deepEqual(
+          result.staleCategories.map(row => row.rss_feed_item_id).toSorted(),
+          removed.map(row => row.rss_feed_item_id).toSorted(),
+        )
+        assert.deepEqual(await readCategoryKeys(transaction, scope), expected)
+      }),
     undefined,
     ['reconcileRssFeedItemCategorySnapshots stalePage', 'reconcileRssFeedItemCategorySnapshots'],
+    { transaction },
   )
 }
 

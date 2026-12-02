@@ -1,4 +1,4 @@
-import { beginTransaction, read, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, read, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
 import { isApiScope } from '@modules/scopes'
 import { hashToken } from '@modules/token-secrets'
 import {
@@ -16,7 +16,6 @@ import type {
   OAuthAppView,
   OAuthManagementPage,
 } from './management-types.mts'
-
 /** Hard max of an app's scope list; the configured cap is enforced at registration. */
 export type OAuthAppScopeLimit = typeof OAUTH_APP_SCOPES_MAX
 export type OwnedOAuthAppInput = {
@@ -28,7 +27,7 @@ export type OwnedOAuthAppInput = {
 
 export async function listOwnedOAuthApps(
   currentUserId: string,
-  options: { limit: number; afterId?: string },
+  options: QueryOptions & { limit: number; afterId?: string },
 ): Promise<OAuthManagementPage<OAuthAppView>> {
   const { afterId, limit } = options
   const { rows } = await read<OAuthAppView>(
@@ -41,6 +40,7 @@ export async function listOwnedOAuthApps(
      ORDER BY id DESC
      LIMIT $2`,
     afterId == null ? [currentUserId, limit + 1] : [currentUserId, limit + 1, afterId],
+    options,
   )
   return { results: rows.slice(0, limit), hasNextPage: rows.length > limit }
 }

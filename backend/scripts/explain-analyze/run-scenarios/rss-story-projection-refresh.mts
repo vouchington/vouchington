@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import {
   markStoryPostRelatedUrlProjectionsForStories,
   refreshStoryPostRelatedUrlProjectionSources,
 } from '@services/rss-feed-items/story-post-related-url-projections'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { contentHash } from '../seed-data/common.mts'
 import type { RssWriteCapacityFixture } from './rss-write-capacity-fixture.mts'
@@ -18,12 +19,15 @@ type ProjectionJob = {
   lease_token: string | null
 }
 
-export async function runRssStoryProjectionRefreshScenario(fixture: RssWriteCapacityFixture) {
-  const count = fixture.itemIds.length
-  const { storyIds, postIds } = await seedProjectionRefresh(fixture)
-  const restartedCount = Math.floor(count / 2)
-  const scenario = 'rss-story-projection-restart-at-fetch-cap'
-  try {
+export async function runRssStoryProjectionRefreshScenario(
+  fixture: RssWriteCapacityFixture,
+  query: TransactionQuery,
+) {
+  await withFixtureSavepoint(query, async () => {
+    const count = fixture.itemIds.length
+    const { storyIds, postIds } = await seedProjectionRefresh(fixture, query)
+    const restartedCount = Math.floor(count / 2)
+    const scenario = 'rss-story-projection-restart-at-fetch-cap'
     registerScenarioContract(scenario, {
       expectations: [],
       crossPartition: {
@@ -32,51 +36,43 @@ export async function runRssStoryProjectionRefreshScenario(fixture: RssWriteCapa
     })
     await runAndCapture(
       scenario,
-      async () => {
-        await using query = await beginTransaction()
-        assert.equal(await markStoryPostRelatedUrlProjectionsForStories(query, storyIds), true)
-        const { rows: jobs } = await query<ProjectionJob>(
-          `/* checkRssStoryProjectionRefresh */
+      () =>
+        withFixtureSavepoint(query, async () => {
+          assert.equal(await markStoryPostRelatedUrlProjectionsForStories(query, storyIds), true)
+          const { rows: jobs } = await query<ProjectionJob>(
+            `/* checkRssStoryProjectionRefresh */
            SELECT post_id, story_id, generation, sweep_upper_bound_source_id, source_completed_at, lease_token
            FROM story_post_related_url_projection_jobs WHERE post_id = ANY($1::uuid[]) ORDER BY post_id`,
-          [postIds],
-        )
-        assert.deepEqual(
-          jobs,
-          postIds.map((postId, index) => ({
-            post_id: postId,
-            story_id: storyIds[index]!,
-            generation: index < restartedCount ? '2' : '1',
-            sweep_upper_bound_source_id: fixture.itemIds[index]!,
-            source_completed_at: null,
-            lease_token: null,
-          })),
-        )
-        await query.rollback()
-      },
+            [postIds],
+          )
+          assert.deepEqual(
+            jobs,
+            postIds.map((postId, index) => ({
+              post_id: postId,
+              story_id: storyIds[index]!,
+              generation: index < restartedCount ? '2' : '1',
+              sweep_upper_bound_source_id: fixture.itemIds[index]!,
+              source_completed_at: null,
+              lease_token: null,
+            })),
+          )
+        }),
       undefined,
       'markStoryPostRelatedUrlProjectionsForStories',
+      { transaction: query },
     )
-    await captureSourceRefresh(storyIds, postIds, fixture.itemIds)
-  } finally {
-    await write(
-      '/* cleanupRssStoryProjectionPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])',
-      [postIds],
-    )
-    await write(
-      '/* cleanupRssStoryProjectionStories */ DELETE FROM stories WHERE id = ANY($1::uuid[])',
-      [storyIds],
-    )
-  }
+    await captureSourceRefresh(storyIds, postIds, fixture.itemIds, query)
+  })
 }
 
 async function captureSourceRefresh(
   storyIds: readonly string[],
   postIds: readonly string[],
   itemIds: readonly string[],
+  query: TransactionQuery,
 ) {
   // Each statement is replayed independently. Add the jobs that the restart would insert.
-  await write(
+  await query(
     `/* seedRssStoryProjectionSourceRefreshJobs */ INSERT INTO story_post_related_url_projection_jobs
        (post_id, story_id)
      SELECT post_id, story_id FROM unnest($1::uuid[], $2::uuid[]) AS input(post_id, story_id)
@@ -92,23 +88,25 @@ async function captureSourceRefresh(
   })
   await runAndCapture(
     scenario,
-    async () => {
-      await using query = await beginTransaction()
-      const rows = await refreshStoryPostRelatedUrlProjectionSources(query, postIds)
-      assert.equal(rows.length, itemIds.length)
-      assert.deepEqual(new Set(rows.map(row => row.sweep_upper_bound_source_id)), new Set(itemIds))
-      await query.rollback()
-    },
+    () =>
+      withFixtureSavepoint(query, async () => {
+        const rows = await refreshStoryPostRelatedUrlProjectionSources(query, postIds)
+        assert.equal(rows.length, itemIds.length)
+        assert.deepEqual(
+          new Set(rows.map(row => row.sweep_upper_bound_source_id)),
+          new Set(itemIds),
+        )
+      }),
     undefined,
     'refreshStoryPostRelatedUrlProjectionSources',
+    { transaction: query },
   )
 }
 
-async function seedProjectionRefresh(fixture: RssWriteCapacityFixture) {
+async function seedProjectionRefresh(fixture: RssWriteCapacityFixture, query: TransactionQuery) {
   const count = fixture.itemIds.length
   const restartedCount = Math.floor(count / 2)
   const title = `${fixture.prefix} story projection refresh`
-  await using query = await beginTransaction()
   const { rows: stories } = await query<{ id: string }>(
     `/* seedRssStoryProjectionStories */ INSERT INTO stories (title)
      SELECT $1::text FROM generate_series(1, $2::int) RETURNING id`,
@@ -141,6 +139,5 @@ async function seedProjectionRefresh(fixture: RssWriteCapacityFixture) {
      FROM unnest($1::uuid[], $2::uuid[]) AS input(post_id, story_id)`,
     [postIds.slice(0, restartedCount), storyIds.slice(0, restartedCount)],
   )
-  await query.commit()
   return { storyIds, postIds }
 }

@@ -1,5 +1,5 @@
 import { getRssFeedsWorkLimit } from './work-limits.mts'
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { chunkArray } from '@services/rss-feed-items/processing-limits'
 import { upsertRssFeedCategoriesChunk } from './category-upsert-chunk.mts'
@@ -28,6 +28,7 @@ function normalizeFeedCategories(categories: string[]): string[] {
 export async function upsertRssFeedCategories(
   rssFeedId: string,
   rawCategories: string[],
+  options: { query?: TransactionQuery } = {},
 ): Promise<void> {
   const RSS_FEED_CATEGORY_SQL_BATCH_SIZE = getRssFeedsWorkLimit('category_sql_batch_size')
   if (rawCategories.length === 0) return
@@ -37,7 +38,7 @@ export async function upsertRssFeedCategories(
 
   for (const chunk of chunkArray(normalized, RSS_FEED_CATEGORY_SQL_BATCH_SIZE)) {
     // oxlint-disable-next-line no-await-in-loop -- category chunks commit sequentially to avoid lock contention on this feed
-    await upsertRssFeedCategoriesChunk(rssFeedId, chunk)
+    await upsertRssFeedCategoriesChunk(rssFeedId, chunk, options)
   }
 
   // Remove categories the publisher dropped between crawls.
@@ -51,6 +52,7 @@ export async function upsertRssFeedCategories(
             AND identity.category_text = ANY (${normalized}::text[])
         )
     `,
+    options,
   )
 }
 
@@ -58,11 +60,15 @@ export async function upsertRssFeedCategories(
  * Deletes all feed-level categories for an RSS feed.
  * Called when a feed's iTunes metadata disappears so stale category rows don't linger.
  */
-export async function deleteRssFeedCategories(rssFeedId: string): Promise<void> {
+export async function deleteRssFeedCategories(
+  rssFeedId: string,
+  options: QueryOptions = {},
+): Promise<void> {
   await write(
     sql`/* deleteRssFeedCategories */
       DELETE FROM rss_feed_categories WHERE rss_feed_id = ${rssFeedId}
     `,
+    options,
   )
 }
 
@@ -71,6 +77,7 @@ export async function deleteRssFeedCategories(rssFeedId: string): Promise<void> 
  */
 export async function getRssFeedCategories(
   rssFeedId: string,
+  options: QueryOptions = {},
 ): Promise<Array<{ category_text: string; topic_id: string | null }>> {
   const { rows } = await read(
     sql`/* getRssFeedCategories */
@@ -80,6 +87,7 @@ export async function getRssFeedCategories(
       WHERE category.rss_feed_id = ${rssFeedId}
       ORDER BY identity.category_text
     `,
+    options,
   )
   return rows as Array<{ category_text: string; topic_id: string | null }>
 }

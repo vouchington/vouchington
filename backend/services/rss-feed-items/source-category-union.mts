@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { write } from '@data-stores/psql'
 import { getRssFeedItemsWorkLimit } from './work-limits.mts'
 import { analyzeRssFeedItemCategories, RSS_FEED_ITEM_MAX_CATEGORIES } from './processing-limits.mts'
@@ -7,6 +8,7 @@ export async function getRssFeedItemCategorySnapshotPage(
   rssFeedItemId: string,
   afterFeedId: string | null,
   accumulated: readonly string[] = [],
+  options: QueryOptions = {},
 ): Promise<{ categories: string[]; afterFeedId: string | null }> {
   const limit = getRssFeedItemsWorkLimit('category_snapshot_reconciliation_batch_size')
   const { rows } = await write<{
@@ -22,6 +24,7 @@ export async function getRssFeedItemCategorySnapshotPage(
         AND snapshot.rss_feed_id > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
       ORDER BY snapshot.rss_feed_id LIMIT $3`,
     [rssFeedItemId, afterFeedId, limit + 1],
+    options,
   )
   const page = rows.slice(0, limit)
   const categories = [
@@ -34,6 +37,7 @@ export async function getRssFeedItemCategorySnapshotPage(
       SELECT DISTINCT category_text FROM unnest($1::text[]) category(category_text)
       ORDER BY category_text`,
     [categories],
+    options,
   )
   return {
     // A later page can use a higher admission limit than this page.

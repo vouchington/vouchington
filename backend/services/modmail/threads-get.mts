@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ModmailThread } from './types.mts'
@@ -33,7 +34,7 @@ export async function getCommunityModmailInbox(
 
 export async function getMyModmailThreads(
   userId: string,
-  options?: { communityId?: string; after?: TimestampCursor; limit?: number },
+  options: QueryOptions & { communityId?: string; after?: TimestampCursor; limit?: number } = {},
 ): Promise<Array<ModmailThread & { cursor_timestamp: string }>> {
   const limit = Math.max(1, Math.min(options?.limit ?? 50, 100))
   const query = sql`/* getMyModmailThreads */
@@ -57,7 +58,7 @@ export async function getMyModmailThreads(
   }
   query.append(sql` ORDER BY last_activity_at DESC, id DESC LIMIT ${limit + 1}`)
 
-  const { rows } = await read<ModmailThread & { cursor_timestamp: string }>(query)
+  const { rows } = await read<ModmailThread & { cursor_timestamp: string }>(query, options)
   return rows
 }
 

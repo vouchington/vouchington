@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import type { BasicUser } from '@services/users/types'
 import { buildPostSearchQuery } from './query-builder.mts'
 import { executePostSearchQuery } from './execute-query.mts'
@@ -12,11 +13,12 @@ export async function readFollowingNewRows(
   options: PostSearchOptions,
   pageLimit: number,
   hasSemanticSearch: boolean,
+  database: Pick<QueryOptions, 'query'>,
 ): Promise<{ rows: PostSearchRow[]; hasNextPage: boolean }> {
   const inOtherPhase = options.ranking_lt === 0
   const followedRows = inOtherPhase
     ? []
-    : await readPhase(currentUser, options, 'followed', pageLimit + 1, hasSemanticSearch)
+    : await readPhase(currentUser, options, 'followed', pageLimit + 1, hasSemanticSearch, database)
   if (followedRows.length > pageLimit)
     return { rows: followedRows.slice(0, pageLimit), hasNextPage: true }
 
@@ -30,6 +32,7 @@ export async function readFollowingNewRows(
     'other',
     remaining + 1,
     hasSemanticSearch,
+    database,
   )
   return {
     rows: [...followedRows, ...otherRows.slice(0, remaining)],
@@ -43,6 +46,7 @@ async function readPhase(
   phase: FollowingPhase,
   limit: number,
   hasSemanticSearch: boolean,
+  database: Pick<QueryOptions, 'query'>,
 ): Promise<PostSearchRow[]> {
   const phaseOptions: PostSearchOptions = {
     ...options,
@@ -59,6 +63,6 @@ async function readPhase(
     phaseOptions.ranking_lt = phase === 'followed' ? 1 : 0
   }
   const query = buildPostSearchQuery(currentUser, phaseOptions)
-  const { rows } = await executePostSearchQuery<PostSearchRow>(query, hasSemanticSearch)
+  const { rows } = await executePostSearchQuery<PostSearchRow>(query, hasSemanticSearch, database)
   return rows
 }

@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { contentHash, seedUuid } from '../seed-data/common.mts'
 
-export async function seedRssHardDeleteSourceCapacity(limit: number) {
+export async function seedRssHardDeleteSourceCapacity(limit: number, query: TransactionQuery) {
   const prefix = `explain-rss-hard-delete-${randomUUID()}`
   const names = [`${prefix}-target`, `${prefix}-other`]
   const hostId = seedUuid(0, '02')
   const authorId = seedUuid(0, '01')
   const hash = contentHash(prefix)
-  await using query = await beginTransaction()
   const { rows: feeds } = await query<{
     id: string
     url_id: string
@@ -86,8 +85,7 @@ export async function seedRssHardDeleteSourceCapacity(limit: number) {
      WHERE id = $1`,
     [target.id],
   )
-  await query.commit()
-  return { target, other, targetIds, otherIds, ids, ...linked }
+  return { target, other, targetIds, otherIds, post_id: linked.post_id }
 }
 
 export type RssHardDeleteSourceCapacityFixture = Awaited<
@@ -96,15 +94,14 @@ export type RssHardDeleteSourceCapacityFixture = Awaited<
 
 export async function restoreRssHardDeleteSourceCapacity(
   fixture: RssHardDeleteSourceCapacityFixture,
+  query: TransactionQuery,
 ) {
-  await using query = await beginTransaction()
   await query(
     `/* restoreRssHardDeleteSourceCapacityReconciliations */
      DELETE FROM rss_feed_item_category_snapshot_reconciliations WHERE rss_feed_item_id = ANY($1::uuid[])`,
     [fixture.targetIds],
   )
   await insertSources(query, [{ feedId: fixture.target.id, itemIds: fixture.targetIds }])
-  await query.commit()
 }
 
 async function insertSources(
@@ -126,43 +123,4 @@ async function insertSources(
       feeds.flatMap(feed => feed.itemIds),
     ],
   )
-}
-
-export async function cleanupRssHardDeleteSourceCapacity(
-  fixture: RssHardDeleteSourceCapacityFixture,
-) {
-  await using query = await beginTransaction()
-  await query(
-    '/* cleanupRssHardDeleteSourceCapacityFeeds */ DELETE FROM rss_feeds WHERE id = ANY($1::uuid[])',
-    [[fixture.target.id, fixture.other.id]],
-  )
-  await query(
-    '/* cleanupRssHardDeleteSourceCapacityItems */ DELETE FROM rss_feed_item_guids WHERE id = ANY($1::uuid[])',
-    [fixture.ids],
-  )
-  await query(
-    `/* cleanupRssHardDeleteSourceCapacityRetainedItems */
-     DELETE FROM retained_rss_feed_item_identities WHERE id = ANY($1::uuid[])`,
-    [fixture.ids],
-  )
-  await query(
-    `/* cleanupRssHardDeleteSourceCapacityPost */
-     WITH removed AS (DELETE FROM posts WHERE id = $1 RETURNING id)
-     DELETE FROM retained_post_identities identity USING removed WHERE identity.id = removed.id`,
-    [fixture.post_id],
-  )
-  await query('/* cleanupRssHardDeleteSourceCapacityStory */ DELETE FROM stories WHERE id = $1', [
-    fixture.story_id,
-  ])
-  await query(
-    `/* cleanupRssHardDeleteSourceCapacityTopicsAndUrls */
-     WITH removed_urls AS (DELETE FROM urls WHERE id = ANY($1::uuid[])),
-       removed_topics AS (DELETE FROM topics WHERE id = ANY($2::uuid[]) RETURNING id)
-     DELETE FROM retained_topic_identities identity USING removed_topics WHERE identity.id = removed_topics.id`,
-    [
-      [fixture.target.url_id, fixture.other.url_id],
-      [fixture.target.topic_id, fixture.other.topic_id],
-    ],
-  )
-  await query.commit()
 }

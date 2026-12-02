@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { write } from '@data-stores/psql'
 import {
   buildPublicPostEligibilityFilter,
@@ -107,10 +108,12 @@ export function listPostDiscoveryFilter(
 /** Items whose row is live and that still have an enabled, non-deleted source feed. */
 export async function filterListableRssFeedItemIds(
   itemIds: readonly string[],
+  options: QueryOptions = {},
 ): Promise<ReadonlySet<string>> {
   const ids = [...new Set(itemIds.filter(id => isUUID(id)))]
   if (ids.length === 0) return new Set()
-  const { rows } = await write<{ id: string }>(sql`/* filterListableRssFeedItemIds */
+  const { rows } = await write<{ id: string }>(
+    sql`/* filterListableRssFeedItemIds */
     SELECT rfi.id
     FROM rss_feed_items rfi
     WHERE rfi.id = ANY(${ids}::uuid[])
@@ -123,7 +126,9 @@ export async function filterListableRssFeedItemIds(
           AND feed.is_enabled = true
         WHERE source.rss_feed_item_id = rfi.id
       )
-  `)
+  `,
+    options,
+  )
   return new Set(rows.map(row => row.id))
 }
 

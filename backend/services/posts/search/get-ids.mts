@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { clampLimit } from '@services/pagination'
 import type { BasicUser } from '@services/users/types'
 import type { PostSearchOptions, PostSearchResult } from './types.mts'
@@ -25,6 +26,7 @@ type PostSearchResponse = {
 export async function getPostIds(
   currentUser?: BasicUser,
   options: PostSearchOptions = {},
+  database: Pick<QueryOptions, 'query'> = {},
 ): Promise<PostSearchResponse> {
   if (options.similar_rss_feed_item_id !== undefined && !isUUID(options.similar_rss_feed_item_id)) {
     throw createHttpError(400, 'similar_rss_feed_item_id must be a valid UUID')
@@ -74,13 +76,14 @@ export async function getPostIds(
   if (hot_score_lt !== undefined) queryOptions.hot_score_lt = hot_score_lt
   const followedPage =
     sort === 'following_new' && currentUser
-      ? await readFollowingNewRows(currentUser, queryOptions, limit, hasSemanticSearch)
+      ? await readFollowingNewRows(currentUser, queryOptions, limit, hasSemanticSearch, database)
       : undefined
   const singleQuery = followedPage
     ? undefined
     : await executePostSearchQuery<PostSearchRow>(
         buildPostSearchQuery(currentUser, queryOptions),
         hasSemanticSearch,
+        database,
       )
   const rows = followedPage?.rows ?? singleQuery?.rows ?? []
   const hasNextPage = followedPage?.hasNextPage ?? rows.length > limit
@@ -88,7 +91,7 @@ export async function getPostIds(
   // A capped topic walk that ran out of inspected rows before a full page returns a short page.
   const inspectedTail =
     singleQuery && !hasNextPage
-      ? await readInspectedTail(currentUser, queryOptions, sort, hasSemanticSearch)
+      ? await readInspectedTail(currentUser, queryOptions, sort, hasSemanticSearch, database)
       : undefined
   const results: PostSearchResult[] = resultRows.map(row => ({
     __entity_type: 'post',

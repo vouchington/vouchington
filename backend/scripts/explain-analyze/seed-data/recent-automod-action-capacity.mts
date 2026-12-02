@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import { seedUser } from '../run-support.mts'
 
@@ -10,8 +10,7 @@ const HASH = 'ba'.repeat(32)
 
 type FixturePost = { id: string; title: string }
 
-export async function seedRecentAutomodActionCapacity() {
-  await using query = await beginTransaction()
+export async function seedRecentAutomodActionCapacity(query: TransactionQuery) {
   const slug = `explain-recent-automod-${randomUUID()}`
   const { rows: communities } = await query<{ id: string; slug: string }>(
     `/* seedRecentAutomodCommunities */
@@ -69,7 +68,6 @@ export async function seedRecentAutomodActionCapacity() {
      WHERE n % 11 = 0 AND (n <= $3 OR n > $4)`,
     [postIds, HASH, RECENT_ACTIONS, TARGET_ROWS],
   )
-  await query.commit()
 
   const expectedKeys = postIds
     .slice(0, RECENT_ACTIONS)
@@ -89,7 +87,6 @@ export async function seedRecentAutomodActionCapacity() {
   const reviewed = Math.floor(RECENT_ACTIONS / 11)
   return {
     communityIds,
-    postIds,
     expectedKeys,
     stats: {
       total_count: RECENT_ACTIONS,
@@ -97,17 +94,4 @@ export async function seedRecentAutomodActionCapacity() {
       false_positive_rate: reviewed / RECENT_ACTIONS,
     },
   }
-}
-
-export async function cleanupRecentAutomodActionCapacity(
-  communityIds: string[],
-  postIds: string[],
-) {
-  await write('/* cleanupRecentAutomodPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])', [
-    postIds,
-  ])
-  await write(
-    '/* cleanupRecentAutomodCommunities */ DELETE FROM communities WHERE id = ANY($1::uuid[])',
-    [communityIds],
-  )
 }

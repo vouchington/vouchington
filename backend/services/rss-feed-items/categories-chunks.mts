@@ -1,4 +1,4 @@
-import { write, type QueryExecutor } from '@data-stores/psql'
+import { write, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
 import { registerRssCategoryIdentities } from './category-identities.mts'
 import { orderedCategoryChunks } from './ordered-category-chunks.mts'
 
@@ -10,7 +10,10 @@ export type CategoryTopicMutation = {
   topic_alias_id: string | null
 }
 
-export async function insertMissingHashtagAliases(aliases: string[]): Promise<void> {
+export async function insertMissingHashtagAliases(
+  aliases: string[],
+  options: QueryOptions = {},
+): Promise<void> {
   const uniqueAliases = [...new Set(aliases)].toSorted((left, right) => left.localeCompare(right))
   if (uniqueAliases.length === 0) return
 
@@ -23,6 +26,7 @@ export async function insertMissingHashtagAliases(aliases: string[]): Promise<vo
       ON CONFLICT (alias) DO NOTHING
     `,
     [uniqueAliases],
+    options,
   )
 }
 

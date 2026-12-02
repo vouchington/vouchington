@@ -1,25 +1,23 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { searchRecentAutomodActions } from '@services/moderation-training/recent-actions'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import {
-  cleanupRecentAutomodActionCapacity,
-  seedRecentAutomodActionCapacity,
-} from '../seed-data/recent-automod-action-capacity.mts'
+import { seedRecentAutomodActionCapacity } from '../seed-data/recent-automod-action-capacity.mts'
 
 const SCENARIO = 'recent-automod-actions-at-cap'
 const PAGE_LIMIT = 100
 const QUERY_NAMES = ['searchRecentAutomodActions:paged', 'searchRecentAutomodActions:stats']
 
 export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
-  const { communityIds, postIds, expectedKeys, stats } = await seedRecentAutomodActionCapacity()
   try {
-    await write(
+    await using transaction = await beginTransaction()
+    const { communityIds, expectedKeys, stats } = await seedRecentAutomodActionCapacity(transaction)
+    await transaction(
       `/* analyzeRecentAutomodActionCapacity */
        ANALYZE posts, post_moderation_versions, post_moderation_dispositions, moderation_training_feedbacks`,
     )
-    const { rows } = await write<{
+    const { rows } = await transaction<{
       moderation_training_feedbacks: number
       post_moderation_versions: number
       post_moderation_dispositions: number
@@ -55,6 +53,7 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
           const page = await searchRecentAutomodActions(communityIds[0]!, {
             limit: PAGE_LIMIT,
             after: continuation,
+            query: transaction,
           })
           assert.deepEqual(
             page.actions.map(action => action.source_key),
@@ -69,11 +68,13 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
       undefined,
       QUERY_NAMES,
       {
+        transaction,
         exactCapturedNames: [...QUERY_NAMES, ...QUERY_NAMES],
         afterCapture: async () => {
           const last = await searchRecentAutomodActions(communityIds[0]!, {
             limit: PAGE_LIMIT,
             after: continuation,
+            query: transaction,
           })
           assert.deepEqual(
             last.actions.map(action => action.source_key),
@@ -86,6 +87,8 @@ export async function runRecentAutomodActionCapacityScenario(): Promise<void> {
       },
     )
   } finally {
-    await cleanupRecentAutomodActionCapacity(communityIds, postIds)
+    await write(
+      '/* restoreRecentAutomodActionStats */ ANALYZE posts, post_moderation_versions, post_moderation_dispositions, moderation_training_feedbacks',
+    )
   }
 }

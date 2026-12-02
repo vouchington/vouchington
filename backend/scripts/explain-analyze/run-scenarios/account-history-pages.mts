@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { getReferralClickLog } from '@services/attribution/click-log'
 import { getMembershipHistory } from '@services/memberships/history'
 import { getUserReferralLinks } from '@services/user-referral-program-links/get'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
-  deleteAccountReferralFixture,
   seedAccountMembershipHistory,
   seedAccountReferralFixture,
 } from './account-history-fixtures.mts'
@@ -23,6 +22,7 @@ function captureHistoryPages(
   name: string,
   expected: readonly string[],
   read: (after?: string) => Promise<Page>,
+  transaction: TransactionQuery,
 ): Promise<void> {
   return runAndCapture(
     scenario,
@@ -44,31 +44,40 @@ function captureHistoryPages(
     },
     undefined,
     name,
-    { exactCapturedNames: [name, name] },
+    { exactCapturedNames: [name, name], transaction },
   )
 }
 
 export async function runAccountHistoryScenarios(): Promise<void> {
-  const history = await seedAccountMembershipHistory()
-  await write(
-    '/* analyzeAccountMembershipHistory */ ANALYZE membership_changes, membership_products',
-  )
-  registerScenarioContract('account-membership-history-at-cap', {
-    expectations: [
-      { kind: 'noSeqScan', relation: 'membership_changes' },
-      { kind: 'maxProcessedRows', relation: 'membership_changes', max: LIMIT + 1 },
-    ],
-  })
-  await captureHistoryPages(
-    'account-membership-history-at-cap',
-    'getMembershipHistory',
-    history.ids,
-    after => getMembershipHistory(history.ownerId, { limit: LIMIT, after }),
-  )
-
-  const fixture = await seedAccountReferralFixture()
   try {
+    await using transaction = await beginTransaction()
+    const history = await seedAccountMembershipHistory(transaction)
+    await transaction(
+      '/* analyzeAccountMembershipHistory */ ANALYZE membership_changes, membership_products',
+    )
+    registerScenarioContract('account-membership-history-at-cap', {
+      expectations: [
+        { kind: 'noSeqScan', relation: 'membership_changes' },
+        { kind: 'maxProcessedRows', relation: 'membership_changes', max: LIMIT + 1 },
+      ],
+    })
+    await captureHistoryPages(
+      'account-membership-history-at-cap',
+      'getMembershipHistory',
+      history.ids,
+      after => getMembershipHistory(history.ownerId, { limit: LIMIT, after, query: transaction }),
+      transaction,
+    )
+  } finally {
     await write(
+      '/* restoreAccountMembershipHistoryStats */ ANALYZE membership_changes, membership_products',
+    )
+  }
+
+  try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedAccountReferralFixture(transaction)
+    await transaction(
       '/* analyzeAccountReferralFixture */ ANALYZE user_referral_program_links, session_referral_attributions',
     )
     registerScenarioContract('account-referral-links-at-cap', {
@@ -91,7 +100,9 @@ export async function runAccountHistoryScenarios(): Promise<void> {
       'account-referral-links-at-cap',
       'getUserReferralLinks',
       fixture.ownerLinkIds,
-      after => getUserReferralLinks(owner, fixture.ownerId, { limit: LIMIT, after }),
+      after =>
+        getUserReferralLinks(owner, fixture.ownerId, { limit: LIMIT, after, query: transaction }),
+      transaction,
     )
     registerScenarioContract('account-referral-clicks-at-cap', {
       expectations: [
@@ -108,7 +119,11 @@ export async function runAccountHistoryScenarios(): Promise<void> {
       'getReferralClickLog',
       fixture.ownerClickIds,
       async after => {
-        const page = await getReferralClickLog(fixture.ownerId, { limit: LIMIT, after })
+        const page = await getReferralClickLog(fixture.ownerId, {
+          limit: LIMIT,
+          after,
+          query: transaction,
+        })
         let hasConvertedClick = false
         for (const { id } of page.results) {
           const converted = fixture.convertedClickIds.has(id)
@@ -119,8 +134,11 @@ export async function runAccountHistoryScenarios(): Promise<void> {
         assert.deepEqual(Object.keys(page.users), hasConvertedClick ? [fixture.referredUserId] : [])
         return page
       },
+      transaction,
     )
   } finally {
-    await deleteAccountReferralFixture(fixture)
+    await write(
+      '/* restoreAccountReferralStats */ ANALYZE user_referral_program_links, session_referral_attributions',
+    )
   }
 }

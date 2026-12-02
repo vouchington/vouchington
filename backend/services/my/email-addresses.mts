@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import {
   read,
   runWithTransaction,
@@ -33,7 +34,7 @@ async function makeEmailAddressPrimary(
 
 export async function listEmailAddressesPage(
   userId: string,
-  options: { limit: number; after?: { tier: number; id: string } },
+  options: QueryOptions & { limit: number; after?: { tier: number; id: string } },
 ) {
   const query = sql`/* listEmailAddressesPage */
     SELECT id, email_address, COALESCE(is_primary, FALSE) AS is_primary, created_at
@@ -49,7 +50,7 @@ export async function listEmailAddressesPage(
   query.append(
     sql` ORDER BY (is_primary::int) DESC, id ASC LIMIT ${Math.min(options.limit + 1, USER_EMAIL_ADDRESSES_MAX)}`,
   )
-  const { rows } = await read<EmailAddress & { id: string }>(query)
+  const { rows } = await read<EmailAddress & { id: string }>(query, options)
   return {
     results: rows.slice(0, options.limit),
     hasNextPage: rows.length > options.limit,

@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import type { EntityRelationEntityType } from '@services/entity-relations/config'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import {
@@ -124,6 +125,7 @@ export async function getBookmarkMapsForEntityGroups(
     entityTypeName: EntityRelationEntityType
     entities: Array<{ id: string } | string>
   }>,
+  options: QueryOptions = {},
 ) {
   const plans: BookmarkRelationPlan[] = groups.flatMap((group, groupIndex) => {
     const objectIds = [
@@ -137,18 +139,18 @@ export async function getBookmarkMapsForEntityGroups(
   if (plans.length === 0) return groups.map(() => ({}))
 
   if (!isBookmarkBloomFilterEnabled()) {
-    return queryBookmarkGroupsForRelationPlans(user.id, plans, groups.length)
+    return queryBookmarkGroupsForRelationPlans(user.id, plans, groups.length, options)
   }
 
   const relationTableNames = [
     ...new Set(plans.flatMap(plan => plan.relations.map(r => r.table_name))),
   ]
   const allObjectIds = [...new Set(plans.flatMap(plan => plan.objectIds))]
-  const bloomCandidatesByRelation = await checkBookmarkBloomCandidatesByRelations(
-    user.id,
-    relationTableNames,
-    allObjectIds,
-  )
+  // Bloom readiness describes committed bookmark data.
+  const useBloom = !options.query && !options.client
+  const bloomCandidatesByRelation = useBloom
+    ? await checkBookmarkBloomCandidatesByRelations(user.id, relationTableNames, allObjectIds)
+    : {}
   let needsBackfill = false
   const candidateIndexById = new Map(allObjectIds.map((id, index) => [id, index]))
   const narrowedPlans: BookmarkRelationPlan[] = []
@@ -166,8 +168,8 @@ export async function getBookmarkMapsForEntityGroups(
       if (objectIds.length > 0) narrowedPlans.push({ ...plan, relations: [relation], objectIds })
     }
   }
-  if (needsBackfill) void enqueueBackfillUserBookmarkBloomFilter({ userId: user.id })
-  return queryBookmarkGroupsForRelationPlans(user.id, narrowedPlans, groups.length)
+  if (useBloom && needsBackfill) void enqueueBackfillUserBookmarkBloomFilter({ userId: user.id })
+  return queryBookmarkGroupsForRelationPlans(user.id, narrowedPlans, groups.length, options)
 }
 
 export const getBookmarksForEntity = async (

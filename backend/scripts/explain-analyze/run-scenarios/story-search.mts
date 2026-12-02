@@ -1,9 +1,7 @@
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { runRssStorySidecarsCapacityScenarios } from './rss-story-sidecars-capacity.mts'
 import { seedHiddenFeedStorySearch } from '../seed-data/story-search-hidden-feeds.mts'
-import {
-  deleteStoryPostIndexPadding,
-  seedStoryPostIndexPadding,
-} from '../seed-data/story-post-index-padding.mts'
+import { seedStoryPostIndexPadding } from '../seed-data/story-post-index-padding.mts'
 import { registerScenarioContract, type PlanExpectation } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { getPostIds } from '../run-services.mts'
@@ -18,14 +16,19 @@ const STORY_HOT_INDEX = 'idx_posts__post_type__stable_hot_rank__id'
 export async function runStorySearchScenarios(): Promise<void> {
   const storyHotLeaves = await partitionIndexLeaves(STORY_HOT_INDEX)
   await seedHiddenFeedStorySearch(seedUser.id)
-  await seedStoryPostIndexPadding(seedUser.id)
   try {
-    await captureStorySearch('story-search-new', 'new', storyHotLeaves)
-    await captureStorySearch('story-search-best', 'best', storyHotLeaves)
-    await captureStorySearch('story-search-hot', 'hot', storyHotLeaves)
-    await runRssStorySidecarsCapacityScenarios()
+    await using transaction = await beginTransaction()
+    await seedStoryPostIndexPadding(seedUser.id, transaction)
+    await captureStorySearch('story-search-new', 'new', storyHotLeaves, transaction)
+    await captureStorySearch('story-search-best', 'best', storyHotLeaves, transaction)
+    await captureStorySearch('story-search-hot', 'hot', storyHotLeaves, transaction)
+    await runRssStorySidecarsCapacityScenarios(transaction)
   } finally {
-    await deleteStoryPostIndexPadding()
+    await write(`/* restoreStoryPostPaddingStats */ ANALYZE posts, stories, rss_feed_items,
+      rss_feed_item_sources, rss_feeds, user_suspensions, communities,
+      community_members, community_post_reviews, relation__user__follow__user`)
+    // Keep the remaining hidden-feed story links all-visible for later collection captures.
+    await write('/* vacuumStoryPostIndexPadding */ VACUUM (ANALYZE) story_posts')
   }
 }
 
@@ -33,6 +36,7 @@ async function captureStorySearch(
   scenario: string,
   sort: 'new' | 'best' | 'hot',
   storyHotLeaves: readonly string[],
+  transaction: TransactionQuery,
 ): Promise<void> {
   registerScenarioContract(scenario, {
     expectations: storySearchExpectations(sort, storyHotLeaves),
@@ -43,8 +47,17 @@ async function captureStorySearch(
         'Each ranked story joins its source item, and those items can span id partitions.',
     },
   })
-  await runAndCapture(scenario, () =>
-    getPostIds(seedUser, { post_types: ['story'], sort, limit: PAGE_LIMIT }),
+  await runAndCapture(
+    scenario,
+    () =>
+      getPostIds(
+        seedUser,
+        { post_types: ['story'], sort, limit: PAGE_LIMIT },
+        { query: transaction },
+      ),
+    undefined,
+    undefined,
+    { transaction },
   )
 }
 

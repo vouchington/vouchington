@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
+import type { TransactionQuery } from '@data-stores/psql'
 import { getStoriesByIdBatch } from '@services/stories/get'
 import { getVisiblePostStoryIdsByStoryIds } from '@services/stories/get-post-stories'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 import { STORY_POST_SPACING_MS } from '../seed-data/story-search-hidden-feeds.mts'
 
-export async function runRssStorySidecarsCapacityScenarios(): Promise<void> {
+export async function runRssStorySidecarsCapacityScenarios(
+  transaction: TransactionQuery,
+): Promise<void> {
   // Reverse the input order so the hydration check detects a database-order response.
   const indexes = [
     ...Array.from({ length: 39 }, (_, i) => i),
@@ -30,7 +33,7 @@ export async function runRssStorySidecarsCapacityScenarios(): Promise<void> {
   await runAndCapture(
     'rss-stories-by-id-batch-at-cap',
     async () => {
-      const stories = await getStoriesByIdBatch(storyIds)
+      const stories = await getStoriesByIdBatch(storyIds, { query: transaction })
       assert.deepEqual(
         stories.map(story => story && { id: story.id, title: story.title }),
         expectedStories,
@@ -38,15 +41,18 @@ export async function runRssStorySidecarsCapacityScenarios(): Promise<void> {
     },
     undefined,
     'getStoriesByIdBatch',
-    { exactCapturedNames: ['getStoriesByIdBatch'] },
+    { exactCapturedNames: ['getStoriesByIdBatch'], transaction },
   )
   await runAndCapture(
     'rss-visible-story-posts-batch-at-cap',
     async () => {
-      assert.deepEqual(await getVisiblePostStoryIdsByStoryIds(seedUser, storyIds), expectedVisible)
+      assert.deepEqual(
+        await getVisiblePostStoryIdsByStoryIds(seedUser, storyIds, { query: transaction }),
+        expectedVisible,
+      )
     },
     undefined,
     'getVisiblePostStoryIdsByStoryIds',
-    { exactCapturedNames: ['getVisiblePostStoryIdsByStoryIds'] },
+    { exactCapturedNames: ['getVisiblePostStoryIdsByStoryIds'], transaction },
   )
 }

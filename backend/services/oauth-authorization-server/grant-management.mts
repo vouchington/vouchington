@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read, write } from '@data-stores/psql'
 import type { OAuthGrantView, OAuthManagementPage } from './management-types.mts'
 import { getOAuthClientDisplayName } from './known-clients.mts'
@@ -11,7 +12,7 @@ type OAuthGrantRow = OAuthGrantView & { client_metadata_url: string | null }
  */
 export async function listUserOAuthGrants(
   currentUserId: string,
-  options: { limit: number; afterId?: string },
+  options: QueryOptions & { limit: number; afterId?: string },
 ): Promise<OAuthManagementPage<OAuthGrantView>> {
   const { afterId } = options
   // A separate cursor predicate lets generic plans seek. NULLS LAST matches the active owner index.
@@ -52,6 +53,7 @@ export async function listUserOAuthGrants(
     afterId == null
       ? [currentUserId, options.limit + 1]
       : [currentUserId, options.limit + 1, afterId],
+    options,
   )
   const results = rows
     .slice(0, options.limit)
