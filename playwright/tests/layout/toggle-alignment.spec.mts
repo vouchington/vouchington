@@ -10,7 +10,7 @@ import { navigateTo } from 'vouchington-tooling/playwright'
 const WIDE_VIEWPORT = { width: 1920, height: 1080 }
 const TOLERANCE_PX = 16 // allow small pixel-rounding differences
 
-test.describe('Toggle button alignment on wide desktop', () => {
+test.describe('Toggle button alignment on wide desktop', { tag: '@smoke' }, () => {
   test('left sidebar trigger aligns with content column left edge', async ({ page }) => {
     await page.setViewportSize(WIDE_VIEWPORT)
     await navigateTo(page, '/')

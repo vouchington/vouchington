@@ -6,7 +6,7 @@ import {
   navigateTo,
 } from 'vouchington-tooling/playwright'
 
-test.describe('Layout spacing', () => {
+test.describe('Layout spacing', { tag: '@smoke' }, () => {
   test.describe('no horizontal scroll at key viewports', () => {
     const viewports = {
       smallest: { width: 320, height: 568 },

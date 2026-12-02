@@ -10,7 +10,7 @@ async function assertLocatorTouchTarget(locator: Locator) {
   expect(box!.width).toBeGreaterThanOrEqual(44)
 }
 
-test.describe('frontend design audit coverage', () => {
+test.describe('frontend design audit coverage', { tag: '@smoke' }, () => {
   test('public news actions keep mobile-safe targets and no horizontal overflow', async ({
     page,
   }) => {
