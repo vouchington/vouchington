@@ -42,4 +42,32 @@ describe('daily-only contribution admission capacity', () => {
       ),
     })
   })
+
+  it('rejects a zero daily limit without retryAfterSeconds', async () => {
+    const user = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const policy: ContributionDailyOnlyPolicy = {
+      kind: 'daily_only',
+      global: { limit: 1, windowSeconds: 86_400 },
+      type: { limit: 0, windowSeconds: 86_400 },
+    }
+
+    let caught: unknown
+    try {
+      await runContributionAdmission({
+        actorId: user.id,
+        idempotencyKey: crypto.randomUUID(),
+        intent: { request: crypto.randomUUID() },
+        source: 'topic_recommendation',
+        policy,
+        execute: executeTestAdmittedPost,
+      })
+    } catch (err) {
+      caught = err
+    }
+    expect(caught).toMatchObject({
+      code: CONTRIBUTION_QUOTA_EXCEEDED,
+      status: 429,
+    })
+    expect(caught).not.toHaveProperty('retryAfterSeconds')
+  })
 })
