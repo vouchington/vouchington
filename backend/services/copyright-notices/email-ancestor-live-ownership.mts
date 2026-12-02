@@ -15,6 +15,7 @@ export async function drainCopyrightEmailAncestorOwnership(
   const neighborColumn =
     direction === 'reply' ? 'ancestor_message_intake_receipt_id' : 'reply_message_intake_receipt_id'
   const page = sql`/* drainCopyrightEmailAncestorOwnership */
+    -- no-mistakes-bound postgres-bounded-statements rows<=5000: Both writes take their tuple IDs from the same materialized LIMIT page, within the validated retention batch cap.
     WITH page AS MATERIALIZED (
       SELECT edge.ctid AS edge_tid, edge.`
     .append(neighborColumn)

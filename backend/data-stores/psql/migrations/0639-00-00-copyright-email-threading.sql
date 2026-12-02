@@ -133,6 +133,31 @@ CREATE TABLE copyright_notice_email_intake_notice_links (
         AND correspondence_submission_id IS NULL AND correspondence_message_id IS NULL
         AND correspondence_reviewed_at IS NOT NULL AND correspondence_reviewed_by_id IS NOT NULL))))
 );
+-- The child FK can reject the last delete if a writer committed after its page. Catch that
+-- inside PostgreSQL so the caller can commit the successfully drained pages and resume the intake.
+CREATE FUNCTION fn_delete_unlinked_copyright_email_intake(intake_id uuid)
+RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE child_constraint text;
+BEGIN
+  DELETE FROM copyright_notice_email_intakes WHERE id = intake_id;
+  RETURN true;
+EXCEPTION WHEN restrict_violation OR foreign_key_violation THEN
+  GET STACKED DIAGNOSTICS child_constraint = CONSTRAINT_NAME;
+  IF child_constraint IN (
+    'fk_copyright_email_ancestors__live_reply',
+    'fk_copyright_email_ancestors__live_ancestor',
+    'fk_copyright_email_links__live_intake',
+    'fk_copyright_delivery__live_intake',
+    'fk_copyright_notice_email_intake_parses__intake',
+    'fk_copyright_notice_email_intake_attachments__intake',
+    'fk_copyright_email_recommendations__live_intake',
+    'fk_copyright_notice_email_thread_references__intake'
+  ) THEN RETURN false; END IF;
+  RAISE;
+END;
+$$;
+COMMENT ON FUNCTION fn_delete_unlinked_copyright_email_intake(uuid) IS 'Final bounded unlinked-intake deletion. A still-owned private child keeps the intake at the sweep cursor.';
+
 CREATE FUNCTION fn_copyright_email_ancestor_detach_permitted(intake_id uuid)
 RETURNS boolean LANGUAGE SQL STABLE AS $$
   SELECT EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt

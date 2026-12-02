@@ -115,41 +115,10 @@ export async function eraseIntakePage(
       RETURNING id
     ) SELECT id FROM removed UNION ALL SELECT id FROM detached`)
   if (links.length === remaining) return { complete: false, erased: true }
-  return { complete: await deleteUnlinkedIntake(transaction, intakeId), erased: true }
-}
-
-const liveIntakeChildConstraints = new Set([
-  'fk_copyright_email_ancestors__live_reply',
-  'fk_copyright_email_ancestors__live_ancestor',
-  'fk_copyright_email_links__live_intake',
-  'fk_copyright_delivery__live_intake',
-  'fk_copyright_notice_email_intake_parses__intake',
-  'fk_copyright_notice_email_intake_attachments__intake',
-  'fk_copyright_email_recommendations__live_intake',
-  'fk_copyright_notice_email_thread_references__intake',
-])
-
-async function deleteUnlinkedIntake(
-  transaction: TransactionQuery,
-  intakeId: string,
-): Promise<boolean> {
-  await transaction(
-    sql`/* beginUnlinkedCopyrightEmailIntakeDelete */ SAVEPOINT delete_unlinked_email_intake`,
-  )
-  try {
-    await transaction(sql`/* deleteUnlinkedCopyrightEmailIntake */
-      DELETE FROM copyright_notice_email_intakes WHERE id = ${intakeId}`)
-  } catch (err) {
-    const failure = err as { code?: string; constraint?: string } | null
-    if (
-      (failure?.code !== '23001' && failure?.code !== '23503') ||
-      !liveIntakeChildConstraints.has(failure.constraint ?? '')
-    )
-      throw err
-    // A child won the FK race. Keep this intake at the cursor and commit the work already done.
-    await transaction(sql`/* rollbackUnlinkedCopyrightEmailIntakeDelete */
-      ROLLBACK TO SAVEPOINT delete_unlinked_email_intake`)
-    return false
-  }
-  return true
+  const {
+    rows: [result],
+  } = await transaction<{ complete: boolean }>(sql`
+    /* deleteUnlinkedCopyrightEmailIntake */
+    SELECT fn_delete_unlinked_copyright_email_intake(${intakeId}) AS complete`)
+  return { complete: result!.complete, erased: true }
 }

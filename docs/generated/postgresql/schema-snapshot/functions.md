@@ -240,6 +240,14 @@ CREATE OR REPLACE FUNCTION public.fn_current_copyright_form_screening(submission
  STABLE
 ```
 
+## `fn_delete_unlinked_copyright_email_intake(intake_id uuid)`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_delete_unlinked_copyright_email_intake(intake_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+```
+
 ## `fn_ensure_active_topic_references`
 
 ```sql
