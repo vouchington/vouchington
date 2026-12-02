@@ -32,11 +32,11 @@ test.describe('Plans page', () => {
       .filter({ has: page.getByTestId('subscribe-to-plus-button') })
 
     await page.getByTestId('plan-billing-yearly-button').click()
-    await expect(plusCard.getByTestId('paid-plan-card-price')).toContainText('/yr')
+    await expect(plusCard.getByTestId('paid-plan-card-price')).toHaveText(/^\$50(?:\.00)?\/yr$/)
     await expect(plusCard.getByTestId('paid-plan-card-savings')).toBeVisible()
 
     await page.getByTestId('plan-billing-monthly-button').click()
-    await expect(plusCard.getByTestId('paid-plan-card-price')).toContainText('/mo')
+    await expect(plusCard.getByTestId('paid-plan-card-price')).toHaveText(/^\$5(?:\.00)?\/mo$/)
     await expect(plusCard.getByTestId('paid-plan-card-savings')).toHaveCount(0)
 
     const freeGetStartedLink = page.getByTestId('free-plan-get-started-link')
