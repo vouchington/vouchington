@@ -3,7 +3,7 @@ import { navigateTo } from 'vouchington-tooling/playwright'
 
 const webBroker = { modes: { web: true, native: false } }
 
-test.describe('OAuth login buttons', () => {
+test.describe('OAuth login buttons', { tag: '@smoke' }, () => {
   test('renders brokered providers with their icons inside the login button wrapper', async ({
     page,
   }) => {
