@@ -1,3 +1,4 @@
+import { assertNever } from '@modules/utils/assert-never'
 import { createAsyncGeneratorFromCursor, read } from '@data-stores/psql'
 import { getFriendsDispatchLimits, type FriendSyncProvider } from './work-limits.mts'
 import type { CursorRunResult } from '@data-stores/psql/bounded-cursor-api'
@@ -29,24 +30,40 @@ export async function getFriendSyncProviderUserId(
   provider: FriendSyncProvider,
   accountId: string,
 ): Promise<string | null> {
-  const { rows } = await read<{ provider_user_id: string }>(
-    provider === 'facebook'
-      ? `/* getFriendSyncProviderUserId */ SELECT account.facebook_user_id AS provider_user_id
+  switch (provider) {
+    case 'facebook': {
+      const { rows } = await read<{ provider_user_id: string }>(
+        `/* getFriendSyncProviderUserId */ SELECT account.facebook_user_id AS provider_user_id
          FROM facebook_accounts account
          JOIN users linked_user ON linked_user.id = account.user_id
-         WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`
-      : provider === 'x'
-        ? `/* getFriendSyncProviderUserId */ SELECT account.x_user_id AS provider_user_id
-           FROM x_accounts account
-           JOIN users linked_user ON linked_user.id = account.user_id
-           WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`
-        : `/* getFriendSyncProviderUserId */ SELECT account.github_user_id AS provider_user_id
-           FROM github_accounts account
-           JOIN users linked_user ON linked_user.id = account.user_id
-           WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`,
-    [accountId],
-  )
-  return rows[0]?.provider_user_id ?? null
+         WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`,
+        [accountId],
+      )
+      return rows[0]?.provider_user_id ?? null
+    }
+    case 'x': {
+      const { rows } = await read<{ provider_user_id: string }>(
+        `/* getFriendSyncProviderUserId */ SELECT account.x_user_id AS provider_user_id
+         FROM x_accounts account
+         JOIN users linked_user ON linked_user.id = account.user_id
+         WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`,
+        [accountId],
+      )
+      return rows[0]?.provider_user_id ?? null
+    }
+    case 'github': {
+      const { rows } = await read<{ provider_user_id: string }>(
+        `/* getFriendSyncProviderUserId */ SELECT account.github_user_id AS provider_user_id
+         FROM github_accounts account
+         JOIN users linked_user ON linked_user.id = account.user_id
+         WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`,
+        [accountId],
+      )
+      return rows[0]?.provider_user_id ?? null
+    }
+    default:
+      return assertNever(provider, 'Unknown friend sync provider')
+  }
 }
 
 async function* streamAccounts(
