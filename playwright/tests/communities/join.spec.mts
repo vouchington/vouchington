@@ -1,15 +1,17 @@
 import { test, expect } from '../../helpers/test.mts'
-import { loginAsUser } from '../../helpers/auth.mts'
+import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
   navigateTo,
   randomSuffix,
   requireTestValue,
   resetAnonymousBrowserStateBeforeNavigation,
+  waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
+  insertTestCommunityApplication,
   insertTestCommunityMember,
 } from '../../../backend/test-helpers/index.mts'
 
@@ -38,7 +40,7 @@ async function seedCommunityWithOwner(options: {
     userId: owner.id,
     role: 'owner',
   })
-  return { suffix, slug }
+  return { suffix, slug, communityId: community.id, owner }
 }
 
 test.describe('Community Join/Leave', () => {
@@ -56,6 +58,7 @@ test.describe('Community Join/Leave', () => {
 
     await loginAsUser(page, member.id)
     await navigateTo(page, `/communities/${publicSlug}`)
+    await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('community-join-button')).toBeVisible()
     await expect(page.getByTestId('community-header-metrics')).toContainText('1 member')
 
@@ -72,9 +75,11 @@ test.describe('Community Join/Leave', () => {
 
     await page.getByTestId('community-nav-members').click()
     await expect(page).toHaveURL(`/communities/${publicSlug}/members`)
+    await waitForBelowFoldHydration(page)
     await expect(page.getByRole('link', { name: `@${member.username}` })).toBeVisible()
 
     await page.reload()
+    await waitForBelowFoldHydration(page)
     await expect(page.getByRole('link', { name: `@${member.username}` })).toBeVisible()
     await expect(page.getByTestId('join-button-leave')).toBeVisible()
 
@@ -88,24 +93,30 @@ test.describe('Community Join/Leave', () => {
     await expect(page.getByTestId('community-join-button')).toBeVisible()
 
     await page.reload()
+    await waitForBelowFoldHydration(page)
     await expect(page.getByRole('link', { name: `@${member.username}` })).toBeHidden()
     await expect(page.getByTestId('community-join-button')).toBeVisible()
   })
 
-  test('signed-in user applies to a private community and sees pending state persist', async ({
+  test('signed-in staff non-member applies to a private community and owner sees the application', async ({
     page,
   }) => {
-    const { suffix, slug: privateSlug } = await seedCommunityWithOwner({
+    const {
+      suffix,
+      slug: privateSlug,
+      owner,
+    } = await seedCommunityWithOwner({
       prefix: 'join-private',
       visibility: 'private',
     })
-    const applicant = requireTestValue(
-      await createTestUser({ username: `apply-applicant-${suffix}` }),
-      'Failed to create applicant',
+    const staffApplicant = requireTestValue(
+      await createTestUser({ username: `apply-staff-${suffix}`, administrator: true }),
+      'Failed to create staff applicant',
     )
 
-    await loginAsUser(page, applicant.id)
+    await loginAsMfaUser(page, staffApplicant.id)
     await navigateTo(page, `/communities/${privateSlug}`)
+    await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('join-button-apply-to-join')).toBeVisible()
 
     await page.getByTestId('join-button-apply-to-join').click()
@@ -119,8 +130,39 @@ test.describe('Community Join/Leave', () => {
     )
     await page.getByTestId('application-form-apply-to-join').click()
     expect((await applyResponse).ok()).toBe(true)
-
     await expect(page).toHaveURL(`/communities/${privateSlug}`)
+
+    await loginAsUser(page, owner.id)
+    // ast-grep-ignore: playwright-no-mid-test-navigation -- switching from applicant to community owner persona to verify the submitted application appears in the review queue
+    await navigateTo(page, `/communities/${privateSlug}/settings/applications`)
+    await expect(page.getByTestId('community-applications-heading')).toBeVisible()
+    await expect(page.getByText('Excited to join and contribute.')).toBeVisible()
+  })
+
+  test('pending applicant sees disabled pending controls across detail and apply pages', async ({
+    page,
+  }) => {
+    const {
+      suffix,
+      slug: privateSlug,
+      communityId,
+    } = await seedCommunityWithOwner({
+      prefix: 'join-pending',
+      visibility: 'private',
+    })
+    const applicant = requireTestValue(
+      await createTestUser({ username: `apply-pending-${suffix}` }),
+      'Failed to create pending applicant',
+    )
+    await insertTestCommunityApplication({
+      communityId,
+      userId: applicant.id,
+      message: 'Pending application message.',
+    })
+
+    await loginAsUser(page, applicant.id)
+    await navigateTo(page, `/communities/${privateSlug}`)
+    await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('join-button-application-pending')).toBeVisible()
     await expect(page.getByTestId('join-button-application-pending')).toBeDisabled()
     await expect(page.getByTestId('community-feed-application-pending')).toBeVisible()
@@ -143,6 +185,7 @@ test.describe('Community Join/Leave', () => {
 
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
     await navigateTo(page, `/communities/${publicSlug}`)
+    await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('join-button-signed-out')).toBeVisible()
 
     await page.getByTestId('join-button-signed-out').click()

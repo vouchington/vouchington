@@ -16,6 +16,7 @@ import {
 
 let moderatorUserId = ''
 let authorUserId = ''
+let communityId = ''
 let communitySlug = ''
 let postId = ''
 let postSlug = ''
@@ -48,6 +49,7 @@ test.beforeAll(async () => {
     name: `Removed Posts Test Community ${suffix}`,
     visibility: 'public',
   })
+  communityId = community.id
 
   await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
   await insertTestCommunityMember({
@@ -94,7 +96,7 @@ test.describe('My Removed Posts — /my/removed-posts page', () => {
 
     const unpublishPromise = page.waitForResponse(
       resp =>
-        resp.url().includes(`/api/v1/communities/${communitySlug}/posts/${postId}`) &&
+        resp.url().includes(`/api/v1/communities/${communityId}/posts/${postId}`) &&
         resp.request().method() === 'PATCH',
     )
     await page.getByTestId('post-unpublish-from-community-confirm').click()

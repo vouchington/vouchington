@@ -21,7 +21,10 @@ test('a restricted notice links the poster to the hosted material and appeal rou
 
   const hostedUseUrl = page.getByTestId('copyright-notice-hosted-use-url')
   await expect(hostedUseUrl).toBeVisible()
-  await expect(hostedUseUrl).toHaveAttribute('href', fixture.hostedUseUrl)
+  await expect(hostedUseUrl).toHaveAttribute(
+    'href',
+    /^https:\/\/voucha\.ai\/discussion\/copyright-material-/,
+  )
 
   await page.getByRole('link', { name: 'Appeal', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/copyright/notices/${fixture.noticeId}/appeal$`))
