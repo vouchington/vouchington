@@ -51,6 +51,7 @@ const allowed = {
   contribution_status: { allowed: true },
   daily_quota: { limit: 10, used: 0 },
   admission: { allowed: true },
+  can_upgrade: false,
 }
 
 describe('ContributeCtaAside', () => {
