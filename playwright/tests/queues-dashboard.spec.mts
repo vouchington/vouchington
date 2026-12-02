@@ -5,10 +5,10 @@ import { navigateTo } from 'vouchington-tooling/playwright'
 const TARGET_QUEUE_NAME = 'find-your-friends'
 const TARGET_JOB_NAME = 'dispatchGithubFriends'
 
-async function listWaitingTargetJobIds(page: Page): Promise<string[]> {
+async function listTargetJobIds(page: Page): Promise<string[]> {
   return page.evaluate(
     async ({ queueName, jobName }) => {
-      const params = new URLSearchParams({ name: jobName, state: 'waiting' })
+      const params = new URLSearchParams({ name: jobName })
       const response = await fetch(
         `/admin/mq-dashboard/api/queues/${queueName}/search?${params.toString()}`,
         { credentials: 'include' },
@@ -38,13 +38,13 @@ async function deleteQueueJob(page: Page, jobId: string): Promise<void> {
   )
 }
 
-async function clearWaitingTargetJobs(page: Page): Promise<void> {
-  const existingIds = await listWaitingTargetJobIds(page)
+async function clearTargetJobs(page: Page): Promise<void> {
+  const existingIds = await listTargetJobIds(page)
   await Promise.all(existingIds.map(id => deleteQueueJob(page, id)))
 }
 
-async function removeWaitingJobsNotIn(page: Page, beforeIds: ReadonlySet<string>): Promise<void> {
-  const remainingIds = await listWaitingTargetJobIds(page)
+async function removeTargetJobsNotIn(page: Page, beforeIds: ReadonlySet<string>): Promise<void> {
+  const remainingIds = await listTargetJobIds(page)
   const newIds = remainingIds.filter(id => !beforeIds.has(id))
   await Promise.all(newIds.map(id => deleteQueueJob(page, id)))
 }
@@ -63,8 +63,8 @@ test.describe('Queue Dashboard', () => {
     await navigateTo(page, '/admin/queues')
     await expect(page.getByTestId('queues-heading')).toBeVisible()
 
-    await clearWaitingTargetJobs(page)
-    const beforeIds = new Set(await listWaitingTargetJobIds(page))
+    await clearTargetJobs(page)
+    const beforeIds = new Set(await listTargetJobIds(page))
 
     const table = page.getByTestId('scheduled-jobs-table')
     await expect(table).toBeVisible()
@@ -86,7 +86,7 @@ test.describe('Queue Dashboard', () => {
       expect(triggered.ok()).toBe(true)
       await expect(page.getByRole('alertdialog')).toBeHidden()
 
-      const afterIds = await listWaitingTargetJobIds(page)
+      const afterIds = await listTargetJobIds(page)
       const jobId = afterIds.find(id => !beforeIds.has(id))
       expect(jobId).toBeDefined()
 
@@ -121,7 +121,7 @@ test.describe('Queue Dashboard', () => {
       const jobRow = dashboardPage
         .getByRole('table')
         .getByRole('row')
-        .filter({ hasText: jobId! })
+        .filter({ has: dashboardPage.getByRole('cell', { name: jobId!, exact: true }) })
         .filter({ hasText: TARGET_JOB_NAME })
       await expect(jobRow).toBeVisible()
 
@@ -162,7 +162,7 @@ test.describe('Queue Dashboard', () => {
       await jobRow.getByRole('button', { name: 'Remove' }).click()
       expect((await removeResponse).ok()).toBe(true)
     } finally {
-      await removeWaitingJobsNotIn(page, beforeIds)
+      await removeTargetJobsNotIn(page, beforeIds)
     }
   })
 })
