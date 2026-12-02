@@ -412,9 +412,11 @@ jobs:
         with:
           persist-credentials: false
         timeout-minutes: 1
+      # no-mistakes-disable-next-line github-actions-local-action-checkout: Both checkout attempts cover this action whenever EXPLAIN runs. An intentional skip bypasses checkout and setup.
       - uses: ./.github/actions/setup-backend
         if: ${{ !inputs.skip_explain }}
         timeout-minutes: 5
+      # no-mistakes-disable-next-line github-actions-local-action-checkout: Both checkout attempts cover this action whenever EXPLAIN runs. An intentional skip bypasses checkout and artifact download.
       - uses: ./.github/actions/download-artifact
         if: ${{ !inputs.skip_explain }}
         # Covers the listing wait below: the artifact listing can lag the shards' uploads (#5673).
