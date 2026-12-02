@@ -1,4 +1,4 @@
-import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import { deriveUploadStatus } from './get-upload-state.mts'
 import { getImageById } from './get.mts'
@@ -114,6 +114,20 @@ export async function persistPromotedImageKey(
 
 export async function markImageUploadSourceDeleted(imageId: string): Promise<void> {
   await markImageUploadSourcesDeleted([imageId])
+}
+
+/** Re-open bounded staged cleanup when rejecting a late promotion fails to delete its S3 object. */
+export async function reopenTerminalStorageCleanup(imageId: string): Promise<void> {
+  await write(
+    `/* reopenTerminalStorageCleanup */
+    UPDATE images
+    SET upload_source_deleted_at = NULL,
+        upload_promoted_at = COALESCE(upload_promoted_at, CURRENT_TIMESTAMP)
+    WHERE id = $1
+      AND (deleted_at IS NOT NULL OR upload_failed_at IS NOT NULL)
+  `,
+    [imageId],
+  )
 }
 
 /** Acknowledge only storage deletions that succeeded, in one bounded transaction. */

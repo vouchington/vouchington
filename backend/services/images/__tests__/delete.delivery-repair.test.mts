@@ -72,16 +72,28 @@ describe('image deletion delivery recovery', () => {
 
     const call1HoldingLock = Promise.withResolvers<void>()
     const releaseCall1 = Promise.withResolvers<void>()
+    const releaseCall1Cleanup = Promise.withResolvers<void>()
     const call2EnteredLock = Promise.withResolvers<void>()
     const call1Capture = captureImageDeletionTransactions()
     const call2Capture = captureImageDeletionTransactions()
     const call1Begin: typeof call1Capture.beginTransaction = async (...args) => {
       const tx = await call1Capture.beginTransaction(...args)
+      let completedInTx = false
       return new Proxy(tx, {
+        get(target, property, receiver) {
+          if (property === 'commit') {
+            return async () => {
+              await target.commit()
+              if (completedInTx) await releaseCall1Cleanup.promise
+            }
+          }
+          return Reflect.get(target, property, receiver)
+        },
         async apply(target, thisArg, argumentsList: Parameters<typeof tx>) {
           const [input] = argumentsList
           const text = typeof input === 'string' ? input : input.text
           if (text.includes('/* processImageDeletionPage:complete */')) {
+            completedInTx = true
             call1HoldingLock.resolve()
             await releaseCall1.promise
           }
@@ -107,24 +119,39 @@ describe('image deletion delivery recovery', () => {
       retirement: { family: 'complete' },
       beginTransaction: call1Begin,
     })
-    void first.catch(() => undefined)
     let second: Promise<void> | undefined
     try {
-      await call1HoldingLock.promise
+      await Promise.race([
+        call1HoldingLock.promise,
+        first.then(() => {
+          throw new Error('first deletion page settled before its complete query')
+        }),
+      ])
       second = processImageDeletionPage(fixture.imageId, {
         retirement: { family: 'complete' },
         beginTransaction: call2Begin,
       })
-      await call2EnteredLock.promise
+      await Promise.race([
+        call2EnteredLock.promise,
+        second.then(() => {
+          throw new Error('second deletion page settled before its lock query')
+        }),
+      ])
+      releaseCall1.resolve()
+      // First caller committed deletion_posts_completed_at and is still paused before its own
+      // storage cleanup, so the storage deletion below must come from the waiting second caller.
+      await second
+      await expect(storage.deleted()).resolves.toContainEqual({
+        Bucket: storage.buckets.images,
+        Key: fixture.imageId,
+      })
+      releaseCall1Cleanup.resolve()
+      await first
     } finally {
       releaseCall1.resolve()
+      releaseCall1Cleanup.resolve()
+      await Promise.allSettled([first, second])
     }
-    await Promise.all([first, second!])
-
-    await expect(storage.deleted()).resolves.toContainEqual({
-      Bucket: storage.buckets.images,
-      Key: fixture.imageId,
-    })
   })
 
   it('returns cleanly when the image row disappears before the deletion page acquires its row lock', async () => {

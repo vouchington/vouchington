@@ -15,11 +15,15 @@ import {
 import { useMissingS3Bucket } from '@voucha/test-helpers/missing-s3-bucket'
 import { createImageUploadUrl } from '../create-upload-url.mts'
 import { completeImageUpload } from '../complete-upload.mts'
+import { cleanupStagedUploadSource } from '../cleanup-staged-upload-source.mts'
+import * as digestModule from '../complete-upload-digest.mts'
 import { replaceFailedImage } from '../complete-upload-digest.mts'
 import { claimImageUpload } from '../complete-upload-state.mts'
+import { deleteImageById } from '../delete.mts'
 import * as imageReads from '../get.mts'
 import { getImageById } from '../get.mts'
 import { deriveUploadStatus } from '../get-upload-state.mts'
+import * as imageS3 from '../s3.mts'
 import * as uploadStorage from '../s3-upload-lifecycle.mts'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { imageUploadsQueue } from '@queues/image-uploads/queues'
@@ -229,5 +233,37 @@ describe('completeImageUpload - duplicate recovery and races', () => {
     })
     await expect(getImageById(incomingId)).resolves.toBeNull()
     await expect(s3ObjectExists(S3Buckets.imageUploads, incomingId)).resolves.toBe(false)
+  })
+
+  it('reopens terminal cleanup when deleting a late-promoted object fails after deletion acknowledged storage', async () => {
+    const bytes = Buffer.from(`late promotion retry ${randomBytes(16).toString('hex')}`)
+    const { image_id: imageId } = await createImageUploadUrl(user, {
+      contentType: 'image/jpeg',
+      contentLength: 1024,
+    })
+    await stageSource(imageId, bytes)
+    const persistHash = digestModule.persistImageHashWhileProcessing
+    vi.spyOn(digestModule, 'persistImageHashWhileProcessing').mockImplementation(
+      async (hash, id) => {
+        const claimed = await persistHash(hash, id)
+        // Image is deleted and its storage acknowledgement commits before promotion writes images/<id>.
+        if (id === imageId) await deleteImageById(imageId)
+        return claimed
+      },
+    )
+    vi.spyOn(imageS3, 'deleteImagesFromS3').mockRejectedValueOnce(new Error('transient s3 failure'))
+
+    await expect(completeImageUpload(user, imageId)).rejects.toMatchObject({ status: 409 })
+
+    expect(await getImageById(imageId, true)).toMatchObject({
+      deleted_at: expect.any(Date),
+      upload_promoted_at: expect.any(Date),
+      upload_source_deleted_at: null,
+    })
+    await expect(s3ObjectExists(S3Buckets.images, imageId)).resolves.toBe(true)
+
+    await expect(cleanupStagedUploadSource(imageId)).resolves.toBe(true)
+    await expect(s3ObjectExists(S3Buckets.images, imageId)).resolves.toBe(false)
+    expect((await getImageById(imageId, true))?.upload_source_deleted_at).toBeInstanceOf(Date)
   })
 })

@@ -13,6 +13,7 @@ import {
   claimImageUpload,
   markImageUploadSourceDeleted,
   persistPromotedImageKey,
+  reopenTerminalStorageCleanup,
 } from './complete-upload-state.mts'
 import { deriveUploadStatus } from './get-upload-state.mts'
 import { freezeImageUpload } from './freeze-upload.mts'
@@ -114,7 +115,13 @@ async function cleanupRejectedPromotionIfTerminal(
   try {
     const image = await getImageByIdFromPrimary(imageId, true)
     if (!image?.deleted_at && !image?.upload_failed_at) return
-    if (promotion.created) await deleteImagesFromS3([{ s3_key: promotion.s3Key }])
+    if (!promotion.created) return
+    try {
+      await deleteImagesFromS3([{ s3_key: promotion.s3Key }])
+    } catch (err) {
+      onError(err as Error)
+      await reopenTerminalStorageCleanup(imageId).catch(onError)
+    }
   } catch (err) {
     onError(err as Error)
   }
