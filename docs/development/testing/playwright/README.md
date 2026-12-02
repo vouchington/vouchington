@@ -37,7 +37,7 @@ Background jobs can take up to a minute. Do not trigger a UI action and wait for
 
 ## AWS and Google Cloud in the browser stack
 
-The browser stack has no AWS account and no AWS Emulator (that serves the Vitest projects), so a request that reaches AWS fails with `Could not load credentials from any providers`, and the UI error monitor fails the test on the resulting 5xx and error toast. Neither Playwright project has a Google Cloud project, so when `VERTEX_PROJECT_ID` is unset `playwright/test-helpers/launch-api.mts` answers the Vertex embedding route in-process (Google STS, IAM and `embedContent`) with a deterministic embedding, so semantic search and the topic similarity panels work. Stub any other AWS- or Google-backed call with `page.route()` or seed its end state.
+The browser stack has no AWS account and no AWS Emulator (that serves the Vitest projects), so a request that reaches AWS fails with `Could not load credentials from any providers`, and the UI error monitor fails the test on the resulting 5xx and error toast. Neither Playwright project has a Google Cloud project, so when `VERTEX_*` is unset `playwright/test-helpers/launch-api.mts` installs the shared in-process fake Vertex (`dev/fake-vertex.mts`) for Google STS, IAM, `embedContent`, and batch/GCS routes with deterministic embeddings, so semantic search and the topic similarity panels work. Stub any other AWS- or Google-backed call with `page.route()` or seed its end state.
 
 ## CF Worker logs
 

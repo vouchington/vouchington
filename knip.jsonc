@@ -11,6 +11,7 @@
         "dev/hooks/post-edit-checks.mts",
         "dev/agent-issue-labels/**/*.mts",
         "dev/otel-register.mts",
+        "dev/fake-vertex-register.mts",
         "dev/launch-services.mts",
         "test-helpers/vitest.runner.backend-data-guards.mts",
       ],

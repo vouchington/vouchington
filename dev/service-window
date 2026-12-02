@@ -27,10 +27,10 @@ case "$1" in
         *' --max-old-space-size='*) ;;
         *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=3072" ;;
       esac
-      exec node --watch "$REPO_ROOT/backend/entrypoints/worker-cpu/serve.mts"
+      exec node --watch --import "$REPO_ROOT/dev/fake-vertex-register.mts" "$REPO_ROOT/backend/entrypoints/worker-cpu/serve.mts"
     fi
     export OTEL_SERVICE_NAME=voucha-api
-    exec node --watch "$REPO_ROOT/backend/entrypoints/api/serve.mts"
+    exec node --watch --import "$REPO_ROOT/dev/fake-vertex-register.mts" "$REPO_ROOT/backend/entrypoints/api/serve.mts"
     ;;
   cloudflare)
     cd "$REPO_ROOT/cloudflare-worker"

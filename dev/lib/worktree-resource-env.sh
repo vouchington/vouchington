@@ -311,13 +311,12 @@ worktree_resource_validate_migrations_current() {
 }
 
 # Checks that the ports embedded in cloudflare-worker/.dev.vars and
-# web/.env.local still match the ports currently sourced from .env. Only
-# unconditional lines are compared (no export prefix, no mkcert-dependent
-# value) so this can't false-demote on cert state. Must be called after
-# worktree_resource_source_env has populated PORT/NEXT_PORT/WORKER_PORT/
-# IMAGE_LAMBDA_PORT in the current shell. Callers run under `set -u`
-# (dev/initialize:2) even from inside a `$( )` command substitution, so an
-# otherwise backend-valid .env that is simply missing one of these four port
+# web/.env.local still match the ports currently sourced from .env. SITEMAP_BASE_URL
+# accepts either http or https so mkcert cert state never false-demotes web init.
+# Must be called after worktree_resource_source_env has populated
+# PORT/NEXT_PORT/WORKER_PORT/IMAGE_LAMBDA_PORT in the current shell. Callers run
+# under `set -u` (dev/initialize:2) even from inside a `$( )` command substitution,
+# so an otherwise backend-valid .env that is simply missing one of these four port
 # lines must not abort the shell via an unbound-variable expansion — it must
 # fail this check like any other mismatch. Guard every expansion with `:-`
 # so a missing value produces a fixed string no real `.dev.vars`/`.env.local`
@@ -327,7 +326,10 @@ worktree_resource_web_ports_consistent() {
 
   grep -qxF "BACKEND_ORIGIN=http://localhost:${PORT:-}" "$repo_root/cloudflare-worker/.dev.vars" \
     && grep -qxF "WEB_ORIGIN=http://localhost:${NEXT_PORT:-}" "$repo_root/cloudflare-worker/.dev.vars" \
-    && grep -qxF "SITEMAP_BASE_URL=http://localhost:${WORKER_PORT:-}" "$repo_root/web/.env.local" \
+    && (
+      grep -qxF "SITEMAP_BASE_URL=http://localhost:${WORKER_PORT:-}" "$repo_root/web/.env.local" \
+        || grep -qxF "SITEMAP_BASE_URL=https://localhost:${WORKER_PORT:-}" "$repo_root/web/.env.local"
+    ) \
     && grep -qxF "IMAGE_ORIGIN=http://localhost:${IMAGE_LAMBDA_PORT:-}" "$repo_root/web/.env.local"
 }
 

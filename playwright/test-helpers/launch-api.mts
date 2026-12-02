@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runCompileCli } from '../../backend/services/localization/compile-catalog.mts'
 import { localizationSqlitePath } from '../../backend/services/localization/database.mts'
-import { installFakeVertex } from './fake-vertex.mts'
+import { installFakeVertexIfUnconfigured } from '../../dev/fake-vertex.mts'
 
 if (!existsSync(localizationSqlitePath())) {
   const directory = mkdtempSync(join(tmpdir(), 'voucha-playwright-localization-'))
@@ -14,7 +14,7 @@ if (!existsSync(localizationSqlitePath())) {
 }
 
 // No Playwright project has a Google Cloud project yet, so both answer Vertex in-process.
-if (!process.env.VERTEX_PROJECT_ID) installFakeVertex()
+installFakeVertexIfUnconfigured()
 
 // The notice page shows a closed state while intake is off. Only the switch is set: the Playwright
 // stack has no S3 or SES configuration, so the specs stub the submit itself.

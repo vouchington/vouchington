@@ -59,11 +59,15 @@ WEB_ORIGIN=http://localhost:${PORTS.next}
     )
   }
 
-  async function writeWebEnvLocal(gitToplevel: string, port = PORTS.worker) {
+  async function writeWebEnvLocal(
+    gitToplevel: string,
+    port = PORTS.worker,
+    scheme: 'http' | 'https' = 'http',
+  ) {
     await mkdir(join(gitToplevel, 'web'), { recursive: true })
     await writeFile(
       join(gitToplevel, 'web', '.env.local'),
-      `SITEMAP_BASE_URL=http://localhost:${port}
+      `SITEMAP_BASE_URL=${scheme}://localhost:${port}
 IMAGE_ORIGIN=http://localhost:${PORTS.imageLambda}
 `,
     )
@@ -189,5 +193,43 @@ export WORKER_PORT=${PORTS.worker}
     })
     expect(code).toBe(0)
     expect(stdout).toBe('0:ok')
+  })
+
+  it('accepts https SITEMAP_BASE_URL when the worker port matches and rejects a mismatch', async () => {
+    const matching = await makeToplevel()
+    await writeBackendEnv(matching, basename(matching))
+    await writeWorkerEnv(matching)
+    await writeWebEnvLocal(matching, PORTS.worker, 'https')
+
+    const mismatched = await makeToplevel()
+    await writeBackendEnv(mismatched, basename(mismatched))
+    await writeWorkerEnv(mismatched)
+    await writeWebEnvLocal(mismatched, '9999', 'https')
+
+    const [okResult, badResult] = await Promise.all([
+      run({
+        gitToplevel: matching,
+        isMainWorktree: true,
+        processTmpdir: await makeIsolatedTmp(),
+        script: `
+          worktree_resource_validate_web_init "$(pwd -P)"
+          printf '%s:%s' "$?" "$WORKTREE_RESOURCE_STATUS"
+        `,
+      }),
+      run({
+        gitToplevel: mismatched,
+        isMainWorktree: true,
+        processTmpdir: await makeIsolatedTmp(),
+        script: `
+          worktree_resource_validate_web_init "$(pwd -P)"
+          printf '%s:%s' "$?" "$WORKTREE_RESOURCE_STATUS"
+        `,
+      }),
+    ])
+
+    expect(okResult.code).toBe(0)
+    expect(okResult.stdout).toBe('0:ok')
+    expect(badResult.code).toBe(0)
+    expect(badResult.stdout).toBe('1:stale-web-ports')
   })
 })

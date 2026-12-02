@@ -763,6 +763,35 @@ configure_turnstile_keys() {
     fi
 }
 
+has_local_https_certs() {
+    [ -f "dev/certs/localhost.pem" ] && [ -f "dev/certs/localhost-key.pem" ]
+}
+
+local_worker_origin() {
+    if has_local_https_certs; then
+        printf 'https://localhost:%s' "$WORKER_PORT"
+    else
+        printf 'http://localhost:%s' "$WORKER_PORT"
+    fi
+}
+
+ensure_https_certificates() {
+    echo -e "${BLUE}Setting up HTTPS certificates...${NC}"
+    local cert_dir="dev/certs"
+    if has_local_https_certs; then
+        echo -e "${GREEN}✓ HTTPS certificates already exist${NC}"
+    elif command -v mkcert >/dev/null 2>&1; then
+        mkdir -p "$cert_dir"
+        (cd "$cert_dir" && mkcert -cert-file localhost.pem -key-file localhost-key.pem localhost 127.0.0.1 ::1)
+        echo -e "${GREEN}✓ Generated HTTPS certificates${NC}"
+    else
+        echo -e "${YELLOW}Warning: mkcert not installed — CF Worker will serve HTTP only${NC}"
+        echo -e "${YELLOW}Provision the host with https://github.com/vouchington/vouchington-machines${NC}"
+        echo -e "${YELLOW}Required capabilities: docs/development/system-dependencies.md${NC}"
+    fi
+    echo ""
+}
+
 write_worktree_env() {
     echo "$VALKEY_PORT" > .valkey-port
     echo -e "${GREEN}✓ Wrote .valkey-port ($VALKEY_PORT)${NC}\n"
@@ -841,6 +870,9 @@ write_worktree_env() {
         NODE_EXTRA_CA_CERTS=$(resolve_preserved_env_var NODE_EXTRA_CA_CERTS)
     fi
 
+    local worker_origin
+    worker_origin=$(local_worker_origin)
+
     echo -e "${BLUE}Creating worktree .env...${NC}"
     cat > .env << EOF
 # Source shared secrets
@@ -863,8 +895,8 @@ export VALKEY_DYNAMIC_CONFIG_URL=redis://localhost:$VALKEY_PORT
 export VALKEY_WORKER_QUEUE_URL=redis://localhost:$VALKEY_PORT
 export VALKEY_CONTAINER=$VALKEY_CONTAINER
 export NEXT_PUBLIC_API_BASE_URL=http://localhost:$BACKEND_PORT
-export SITEMAP_BASE_URL=http://localhost:$WORKER_PORT
-export CF_WORKER_ROUTE=http://localhost:$WORKER_PORT
+export SITEMAP_BASE_URL=$worker_origin
+export CF_WORKER_ROUTE=$worker_origin
 export API_BASE_URL=http://localhost:$BACKEND_PORT
 # Lightpanda runs as a cloud SaaS (no local binary/port); LIGHTPANDA_TOKEN is left
 # unset here by default — set it yourself (e.g. via ~/voucha.env) to exercise real
@@ -949,13 +981,13 @@ write_web_env_local() {
     echo -e "${BLUE}Updating web/.env.local...${NC}"
     mkdir -p web
 
-    local cert_dir="dev/certs"
-    local asset_prefix
-    if [ -f "$cert_dir/localhost.pem" ] && [ -f "$cert_dir/localhost-key.pem" ]; then
+    local worker_origin asset_prefix
+    worker_origin=$(local_worker_origin)
+    if has_local_https_certs; then
         # With mkcert the page is served over HTTPS from the CF Worker; assets must use
         # the same HTTPS origin to avoid mixed-content blocks. The Worker proxies
         # _next/static/* to the Next.js dev server.
-        asset_prefix="https://localhost:$WORKER_PORT"
+        asset_prefix="$worker_origin"
     else
         # Without mkcert assets load directly from Next.js (HTTP, no mixed-content risk).
         asset_prefix="http://localhost:$NEXT_PORT"
@@ -966,7 +998,7 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:$BACKEND_PORT
 API_BASE_URL=http://localhost:$BACKEND_PORT
 NEXT_PUBLIC_META_APP_ID=${META_APP_ID:-}
 NEXT_PUBLIC_FACEBOOK_APP_ID=${FACEBOOK_APP_ID:-}
-SITEMAP_BASE_URL=http://localhost:$WORKER_PORT
+SITEMAP_BASE_URL=$worker_origin
 NEXT_PUBLIC_ASSET_PREFIX=$asset_prefix
 # Browser hits the local image-resize Lambda directly. In production, IMAGE_ORIGIN
 # is set per-environment on the ECS task definition (no NEXT_PUBLIC_ prefix so the
@@ -1371,7 +1403,7 @@ print_mode_summary() {
     case "$requested_mode" in
         web)
             echo -e "${BLUE}Service URLs:${NC}"
-            if [ -f "dev/certs/localhost.pem" ] && [ -f "dev/certs/localhost-key.pem" ]; then
+            if has_local_https_certs; then
                 echo "  Entry point:  https://localhost:$WORKER_PORT  (open in browser)"
             else
                 echo "  Entry point:  http://localhost:$WORKER_PORT  (install mkcert for HTTPS)"
@@ -1401,7 +1433,7 @@ print_mode_summary() {
                 echo "  3. Check status:   ./dev/status"
             else
                 echo "  2. Start services: ./dev/servers"
-                if [ -f "dev/certs/localhost.pem" ] && [ -f "dev/certs/localhost-key.pem" ]; then
+                if has_local_https_certs; then
                     echo "  3. Open browser:   https://localhost:$WORKER_PORT"
                 else
                     echo "  3. Open browser:   http://localhost:$WORKER_PORT  (install mkcert for HTTPS)"
@@ -1654,6 +1686,7 @@ main() {
         if [ "$MODE" = web ]; then
             configure_web_push_keys
             configure_cf_worker_secret
+            ensure_https_certificates
         fi
         configure_api_key_checksum_secret
         configure_token_storage_secrets
@@ -1665,34 +1698,21 @@ main() {
         fi
     fi
 
-    # ── Phase B (continued): web-only HTTPS + worker env ──────────────────────
+    # ── Phase B (continued): web-only HTTPS CA trust + worker env ─────────────
 
     if [ "$MODE" = web ]; then
-        echo -e "${BLUE}Setting up HTTPS certificates...${NC}"
-        local cert_dir="dev/certs"
-        if [ -f "$cert_dir/localhost.pem" ] && [ -f "$cert_dir/localhost-key.pem" ]; then
-            echo -e "${GREEN}✓ HTTPS certificates already exist${NC}"
-        elif command -v mkcert >/dev/null 2>&1; then
-            mkdir -p "$cert_dir"
-            (cd "$cert_dir" && mkcert -cert-file localhost.pem -key-file localhost-key.pem localhost 127.0.0.1 ::1)
-            echo -e "${GREEN}✓ Generated HTTPS certificates${NC}"
-        else
-            echo -e "${YELLOW}Warning: mkcert not installed — CF Worker will serve HTTP only${NC}"
-            echo -e "${YELLOW}Provision the host with https://github.com/vouchington/vouchington-machines${NC}"
-            echo -e "${YELLOW}Required capabilities: docs/development/system-dependencies.md${NC}"
-        fi
         # When mkcert certs exist, Node.js (used by playwright's webServer URL polling)
         # must trust the mkcert CA or HTTPS readiness checks fail with
         # UNABLE_TO_VERIFY_LEAF_SIGNATURE. NODE_EXTRA_CA_CERTS tells Node.js to trust it.
-        if [ -f "$cert_dir/localhost.pem" ] && command -v mkcert >/dev/null 2>&1; then
+        if [ -f "dev/certs/localhost.pem" ] && command -v mkcert >/dev/null 2>&1; then
             local mkcert_ca_root
             mkcert_ca_root="$(mkcert -CAROOT)"
             if [ -f "$mkcert_ca_root/rootCA.pem" ] && ! grep -q '^export NODE_EXTRA_CA_CERTS=' .env 2>/dev/null; then
                 env_file_export_line NODE_EXTRA_CA_CERTS "$mkcert_ca_root/rootCA.pem" >> .env
                 echo -e "${GREEN}✓ Added NODE_EXTRA_CA_CERTS to .env (mkcert root CA)${NC}"
+                echo ""
             fi
         fi
-        echo ""
 
         write_worker_env
     fi
