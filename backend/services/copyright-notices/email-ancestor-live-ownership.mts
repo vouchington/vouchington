@@ -1,6 +1,11 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 
+export const COPYRIGHT_EMAIL_ANCESTOR_LIVE_PATHS = {
+  reply: ['reply_live_intake_id', 'ancestor_message_intake_receipt_id'],
+  ancestor: ['ancestor_live_intake_id', 'reply_message_intake_receipt_id'],
+} as const
+
 /** Drain the indexed head. Retained edges leave the live-owner index once detached. */
 export async function drainCopyrightEmailAncestorOwnership(
   query: TransactionQuery,
@@ -11,9 +16,7 @@ export async function drainCopyrightEmailAncestorOwnership(
 ): Promise<number> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 5000)
     throw new Error('Invalid copyright ancestry page size')
-  const liveColumn = direction === 'reply' ? 'reply_live_intake_id' : 'ancestor_live_intake_id'
-  const neighborColumn =
-    direction === 'reply' ? 'ancestor_message_intake_receipt_id' : 'reply_message_intake_receipt_id'
+  const [liveColumn, neighborColumn] = COPYRIGHT_EMAIL_ANCESTOR_LIVE_PATHS[direction]
   const page = sql`/* drainCopyrightEmailAncestorOwnership */
     WITH page AS MATERIALIZED (
       SELECT edge.ctid AS edge_tid, edge.`

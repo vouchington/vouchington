@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { COPYRIGHT_CASE_PURGE_PHASES } from '../../../services/copyright-notices/retention-case-purge-order.mts'
 import { COPYRIGHT_CASE_POINTER_CUTS } from '../../../services/copyright-notices/retention-case-purge-pointers.mts'
 import { COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER } from '../../../services/copyright-notices/retention-case-purge-final.mts'
-import { COPYRIGHT_CASE_EMAIL_LINK_DELETE_TABLE } from '../../../services/copyright-notices/retention-case-purge-email-links.mts'
+import {
+  COPYRIGHT_CASE_EMAIL_ANCESTRY_DETACH_TABLE,
+  COPYRIGHT_CASE_EMAIL_LINK_DELETE_TABLE,
+} from '../../../services/copyright-notices/retention-case-purge-email-links.mts'
+import { COPYRIGHT_EMAIL_ANCESTOR_LIVE_PATHS } from '../../../services/copyright-notices/email-ancestor-live-ownership.mts'
 import {
   COPYRIGHT_CASE_FINAL_POINTER_CUT,
   COPYRIGHT_CASE_RESIDUAL_DELETE_ORDER,
@@ -65,7 +69,36 @@ describe('copyright case purge schema closure', () => {
     order.forEach((table, index) => {
       if (!firstDelete.has(table)) firstDelete.set(table, index)
     })
-    const owned = reachablePurgeTables(foreignKeys, [
+    // Case purge pages both live ancestry pointers before the intake leaves. Receipt ancestry survives.
+    const detachedAncestryKeys = new Set<string>()
+    for (const [ownerColumn, neighborColumn] of Object.values(
+      COPYRIGHT_EMAIL_ANCESTOR_LIVE_PATHS,
+    )) {
+      const fk = foreignKeys.find(
+        key =>
+          key.parent === 'copyright_notice_email_intakes' &&
+          key.child === COPYRIGHT_CASE_EMAIL_ANCESTRY_DETACH_TABLE &&
+          key.onDelete === 'restrict' &&
+          key.columns.length === 1 &&
+          key.columns[0] === ownerColumn &&
+          key.referencedColumns[0] === 'id',
+      )
+      expect.soft(fk, `missing live ancestry owner ${ownerColumn}`).toBeDefined()
+      if (fk) detachedAncestryKeys.add(fk.name)
+      expect
+        .soft(
+          hasPurgeCursorIndex(
+            indexes,
+            COPYRIGHT_CASE_EMAIL_ANCESTRY_DETACH_TABLE,
+            [ownerColumn],
+            [neighborColumn],
+          ),
+          `missing ancestry page index for ${ownerColumn}`,
+        )
+        .toBe(true)
+    }
+    const deleteForeignKeys = foreignKeys.filter(fk => !detachedAncestryKeys.has(fk.name))
+    const owned = reachablePurgeTables(deleteForeignKeys, [
       ...order,
       ...phases.flatMap(phase => phase[1].map(edge => edge[0])),
     ])
@@ -77,7 +110,7 @@ describe('copyright case purge schema closure', () => {
     for (const table of owned) {
       if (!firstDelete.has(table)) failures.push(`${table}: RESTRICT descendant has no purge phase`)
     }
-    for (const fk of foreignKeys) {
+    for (const fk of deleteForeignKeys) {
       if (fk.onDelete !== 'restrict' && fk.onDelete !== 'no action') continue
       if (!owned.has(fk.parent) || !owned.has(fk.child)) continue
       const childOrder = firstDelete.get(fk.child)

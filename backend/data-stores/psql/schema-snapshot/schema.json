@@ -39746,7 +39746,7 @@
       },
       "relationKind": "partitioned table",
       "triggers": {
-        "trigger_copyright_email_lifecycle_link": "CREATE TRIGGER trigger_copyright_email_lifecycle_link BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id, copyright_notice_id ON public.copyright_notice_lifecycle_changes FOR EACH ROW WHEN ((new.copyright_notice_email_intake_receipt_id IS NOT NULL)) EXECUTE FUNCTION fn_ensure_copyright_email_lifecycle_link()",
+        "trigger_copyright_email_lifecycle_link": "CREATE TRIGGER trigger_copyright_email_lifecycle_link BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id, copyright_notice_id ON public.copyright_notice_lifecycle_changes FOR EACH ROW WHEN (((new.copyright_notice_email_intake_receipt_id IS NOT NULL) AND (new.copyright_notice_id IS NOT NULL))) EXECUTE FUNCTION fn_ensure_copyright_email_lifecycle_link()",
         "trigger_copyright_notice_events_immutable": "CREATE TRIGGER trigger_copyright_notice_events_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()",
         "trigger_ensure_copyright_notice_lifecycle_changes_actor": "CREATE TRIGGER trigger_ensure_copyright_notice_lifecycle_changes_actor BEFORE INSERT ON public.copyright_notice_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_ensure_retained_actor_identity('changed_by_id')",
         "trigger_guard_copyright_lifecycle_event_source_notice": "CREATE TRIGGER trigger_guard_copyright_lifecycle_event_source_notice BEFORE INSERT ON public.copyright_notice_lifecycle_changes FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_lifecycle_event_source_notice()",

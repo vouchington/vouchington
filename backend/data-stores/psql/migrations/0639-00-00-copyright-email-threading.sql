@@ -279,7 +279,8 @@ $$;
 CREATE TRIGGER trigger_copyright_email_lifecycle_link
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id, copyright_notice_id
   ON copyright_notice_lifecycle_changes
-  FOR EACH ROW WHEN (NEW.copyright_notice_email_intake_receipt_id IS NOT NULL)
+  FOR EACH ROW WHEN (NEW.copyright_notice_email_intake_receipt_id IS NOT NULL
+    AND NEW.copyright_notice_id IS NOT NULL)
   EXECUTE FUNCTION fn_ensure_copyright_email_lifecycle_link();
 
 CREATE TABLE copyright_notice_email_correspondence_reviews (

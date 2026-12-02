@@ -4,6 +4,7 @@ import { drainCopyrightEmailAncestorOwnership } from './email-ancestor-live-owne
 
 /** Noninitial links leave one at a time after their private child paths. */
 export const COPYRIGHT_CASE_EMAIL_LINK_DELETE_TABLE = 'copyright_notice_email_intake_notice_links'
+export const COPYRIGHT_CASE_EMAIL_ANCESTRY_DETACH_TABLE = 'copyright_notice_email_message_ancestors'
 
 /** One exclusive thread link and its private intake, after its child pages drained. */
 export async function deleteCopyrightCaseEmailThreadLinkPage(
@@ -51,7 +52,7 @@ export async function detachCopyrightCaseEmailAncestry(
 ): Promise<boolean> {
   await query(sql`/* scopeCopyrightCaseEmailAncestry */
     SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
-      set_config('app.copyright_case_purge_table', 'copyright_notice_email_message_ancestors', true),
+      set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_EMAIL_ANCESTRY_DETACH_TABLE}, true),
       set_config('app.copyright_operational_retention', 'on', true)`)
   const outgoing = await drainCopyrightEmailAncestorOwnership(
     query,
