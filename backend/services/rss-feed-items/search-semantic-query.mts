@@ -1,4 +1,9 @@
-import { HNSW_SEARCH_DEFAULT_SETTINGS, read, readWithHnswSettings } from '@data-stores/psql'
+import {
+  HNSW_SEARCH_DEFAULT_SETTINGS,
+  read,
+  readWithHnswSettings,
+  type QueryExecutor,
+} from '@data-stores/psql'
 import {
   buildEmbeddingCtes,
   buildSemanticDistanceScore,
@@ -123,8 +128,14 @@ export function buildSemanticRssSearchQuery(options: {
 export async function executeSemanticRssQuery(
   query: SQLStatement,
   isUnscoped: boolean,
+  executor: QueryExecutor = read,
 ): Promise<SemanticRssFeedItemRow[]> {
-  if (!isUnscoped) return (await read<SemanticRssFeedItemRow>(query)).rows
-  return (await readWithHnswSettings<SemanticRssFeedItemRow>(query, HNSW_SEARCH_DEFAULT_SETTINGS))
-    .rows
+  if (!isUnscoped) return (await executor<SemanticRssFeedItemRow>(query)).rows
+  return (
+    await readWithHnswSettings<SemanticRssFeedItemRow>(
+      query,
+      HNSW_SEARCH_DEFAULT_SETTINGS,
+      executor,
+    )
+  ).rows
 }

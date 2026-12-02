@@ -1,7 +1,7 @@
 import { clampLimit } from '@services/pagination'
 import type { PrivateUser } from '@services/users/types'
 import type { PostFeedOptions, PostFeedResponse } from '../types.mts'
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getTimeRangeLowerBoundDate } from '../time-range-utils.mts'
 import type { PostFeedWalkSort } from './get-ids/eligible-posts-cte.mts'
@@ -20,6 +20,7 @@ export async function getPostFeedIds(
   currentUser: PrivateUser,
   options: PostFeedOptions = {},
   asOf: Date = new Date(),
+  queryOptions: QueryOptions = {},
 ): Promise<PostFeedResponse> {
   const requestedInstant = new Date(asOf)
   if (!Number.isFinite(requestedInstant.getTime()))
@@ -75,6 +76,6 @@ export async function getPostFeedIds(
   const query = sql`/* getPostFeedIds */
     `
   query.append(body)
-  const { rows } = await read(query)
+  const { rows } = await read(query, queryOptions)
   return mapPostFeedResponse(rows, safeLimit, sort, decisionInstant)
 }

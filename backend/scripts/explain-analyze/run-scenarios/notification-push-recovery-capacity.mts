@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { listAvailableNotificationPushIntents } from '@services/notifications-push/push-intent-recovery'
 import { getNotificationsWorkLimit } from '@services/notifications/work-limits'
 import sql from 'sql-template-strings'
@@ -16,17 +16,18 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
   const terminalIntents = 4_000
   const eligible = limit + 1
   const scanBefore = '2001-01-02 00:00:00+00'
-  const {
-    rows: [user],
-  } = await write<{ id: string }>(sql`/* seedExplainPushRecoveryRecipient */
-    INSERT INTO users (username) VALUES (${`explain-recovery-${randomUUID()}`}) RETURNING id`)
-  assert.ok(user)
   try {
+    await using transaction = await beginTransaction()
+    const {
+      rows: [user],
+    } = await transaction<{ id: string }>(sql`/* seedExplainPushRecoveryRecipient */
+      INSERT INTO users (username) VALUES (${`explain-recovery-${randomUUID()}`}) RETURNING id`)
+    assert.ok(user)
     const postIds = Array.from(
       { length: eligible + activeLeases + futureIntents + terminalIntents },
       (_, index) => seedUuid(index, '05'),
     )
-    const { rows } = await write<{
+    const { rows } = await transaction<{
       id: string
       post_id: string
     }>(sql`/* seedExplainPushRecoveryInbox */
@@ -39,9 +40,9 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
     const notificationIds = postIds.map(postId => inbox.get(postId)!)
     // The notification trigger creates intents with the current timestamp. Recreate the
     // fixture's intents with a private historical watermark and an intentional timestamp tie.
-    await write(sql`/* replaceExplainPushRecoveryIntents */
+    await transaction(sql`/* replaceExplainPushRecoveryIntents */
       DELETE FROM notification_push_intents WHERE user_id = ${user.id}`)
-    await write(sql`/* seedExplainPushRecoveryIntents */
+    await transaction(sql`/* seedExplainPushRecoveryIntents */
       INSERT INTO notification_push_intents
         -- no-mistakes-disable-next-line postgres-no-generated-column-writes: fixture-only timestamps isolate the unscoped recovery watermark and create a cursor tie
         (user_id, notification_id, updated_at, lease_token, leased_at, lease_expires_at, delivered_at)
@@ -55,7 +56,7 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
           WHEN fixture.ordinal = ${activeLeases + 1} THEN CURRENT_TIMESTAMP - INTERVAL '58 minutes' END,
         CASE WHEN fixture.ordinal > ${activeLeases + eligible + futureIntents} THEN CURRENT_TIMESTAMP END
       FROM unnest(${notificationIds}::uuid[]) WITH ORDINALITY AS fixture(id, ordinal)`)
-    await write('/* analyzeExplainPushRecoveryIntents */ ANALYZE notification_push_intents')
+    await transaction('/* analyzeExplainPushRecoveryIntents */ ANALYZE notification_push_intents')
     const expected = notificationIds.slice(activeLeases, activeLeases + eligible).toSorted()
     registerScenarioContract(scenario, {
       expectations: [
@@ -83,7 +84,10 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
     await runAndCapture(
       scenario,
       async () => {
-        const first = await listAvailableNotificationPushIntents(limit, { scanBefore })
+        const first = await listAvailableNotificationPushIntents(limit, {
+          scanBefore,
+          query: transaction,
+        })
         assert.deepEqual(
           first.map(intent => intent.notification_id),
           expected.slice(0, limit),
@@ -91,6 +95,7 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
         const lastOnFirst = first.at(-1)!
         assert.equal(Date.parse(lastOnFirst.scan_before), Date.parse(scanBefore))
         const second = await listAvailableNotificationPushIntents(limit, {
+          query: transaction,
           scanBefore: lastOnFirst.scan_before,
           after: {
             updatedAt: lastOnFirst.updated_at,
@@ -106,6 +111,7 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
 
         const scopedCursor = first.at(-2) ?? lastOnFirst
         const scoped = await listAvailableNotificationPushIntents(limit, {
+          query: transaction,
           scanBefore: scopedCursor.scan_before,
           after: {
             updatedAt: scopedCursor.updated_at,
@@ -121,10 +127,9 @@ export async function runNotificationPushRecoveryCapacityScenario(): Promise<voi
       },
       undefined,
       'listAvailableNotificationPushIntents',
+      { transaction },
     )
   } finally {
-    await write(
-      sql`/* cleanupExplainPushRecoveryRecipient */ DELETE FROM users WHERE id = ${user.id}`,
-    )
+    await write('/* restoreExplainPushRecoveryStats */ ANALYZE notification_push_intents')
   }
 }

@@ -1,5 +1,5 @@
 import { listHardDeleteRssFeedNextPages } from './hard-delete-next-page.mts'
-import { beginTransaction } from '@data-stores/psql'
+import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import {
   uniquePublicationKeys,
   type PublicationCapturedKey,
@@ -67,74 +67,72 @@ export async function hardDeleteRssFeedChildPage(
   rssFeedId: string,
   phase: RssFeedHardDeleteChildPhase,
   expectedCursor?: string,
+  options: { query?: TransactionQuery } = {},
 ): Promise<{ removed: number; hasMore: boolean }> {
   const target = CHILD_TABLES[phase]
   if (!target) throw new TypeError(`Unsupported RSS feed hard-delete phase ${phase}`)
   const limit = getPostPublicationWorkLimit('rss_feed_hard_delete_capture_batch_size')
-  await using query = await beginTransaction()
-  const feed = await query<{ id: string }>(
-    `/* hardDeleteRssFeedChildPage:feed */
+  return runWithTransaction(options.query, async (query: TransactionQuery) => {
+    const feed = await query<{ id: string }>(
+      `/* hardDeleteRssFeedChildPage:feed */
     SELECT id FROM rss_feeds WHERE id = $1::uuid AND hard_delete_requested_at IS NOT NULL`,
-    [rssFeedId],
-  )
-  if (feed.rows.length === 0) {
-    await query.commit()
-    return { removed: 0, hasMore: false }
-  }
-  if (expectedCursor !== undefined) {
-    const current = (await listHardDeleteRssFeedNextPages([rssFeedId], { query }))[0]
-    if (current?.phase !== phase || current.cursor !== expectedCursor) {
-      await query.commit()
+      [rssFeedId],
+    )
+    if (feed.rows.length === 0) {
       return { removed: 0, hasMore: false }
     }
-  }
-  const rows = await lockHardDeleteRssFeedChildRows(query, rssFeedId, phase, limit)
-  if (expectedCursor !== undefined && rows[0]?.id !== expectedCursor) {
-    await query.commit()
-    return { removed: 0, hasMore: false }
-  }
-  if (rows.length > 0) {
-    const ids = rows.map(row => row.id)
-    const keys: PublicationCapturedKey[] = uniquePublicationKeys([
-      ...rows.flatMap(row =>
-        row.topic_id ? [{ kind: 'impact_topic' as const, uuidValue: row.topic_id }] : [],
-      ),
-      ...rows.flatMap(row =>
-        row.community_id
-          ? [{ kind: 'impact_community' as const, uuidValue: row.community_id }]
-          : [],
-      ),
-      ...rows.flatMap(row =>
-        row.user_id ? [{ kind: 'identity_author' as const, uuidValue: row.user_id }] : [],
-      ),
-      ...(phase === 'canonical_redirects'
-        ? ids.map(uuidValue => ({ kind: 'identity_rss_feed' as const, uuidValue }))
-        : []),
-    ])
-    if (phase === 'canonical_redirects' || phase === 'user_import_rows') {
-      await query(
-        `/* hardDeleteRssFeedChildPage:clearReference */
+    if (expectedCursor !== undefined) {
+      const current = (await listHardDeleteRssFeedNextPages([rssFeedId], { query }))[0]
+      if (current?.phase !== phase || current.cursor !== expectedCursor) {
+        return { removed: 0, hasMore: false }
+      }
+    }
+    const rows = await lockHardDeleteRssFeedChildRows(query, rssFeedId, phase, limit)
+    if (expectedCursor !== undefined && rows[0]?.id !== expectedCursor) {
+      return { removed: 0, hasMore: false }
+    }
+    if (rows.length > 0) {
+      const ids = rows.map(row => row.id)
+      const keys: PublicationCapturedKey[] = uniquePublicationKeys([
+        ...rows.flatMap(row =>
+          row.topic_id ? [{ kind: 'impact_topic' as const, uuidValue: row.topic_id }] : [],
+        ),
+        ...rows.flatMap(row =>
+          row.community_id
+            ? [{ kind: 'impact_community' as const, uuidValue: row.community_id }]
+            : [],
+        ),
+        ...rows.flatMap(row =>
+          row.user_id ? [{ kind: 'identity_author' as const, uuidValue: row.user_id }] : [],
+        ),
+        ...(phase === 'canonical_redirects'
+          ? ids.map(uuidValue => ({ kind: 'identity_rss_feed' as const, uuidValue }))
+          : []),
+      ])
+      if (phase === 'canonical_redirects' || phase === 'user_import_rows') {
+        await query(
+          `/* hardDeleteRssFeedChildPage:clearReference */
         UPDATE ${target.table} SET ${target.feedColumn} = NULL
         WHERE ${target.feedColumn} = $1::uuid AND ${target.key} = ANY($2::uuid[])`,
-        [rssFeedId, ids],
-      )
-    } else {
-      await query(
-        `/* hardDeleteRssFeedChildPage:deleteRows */
+          [rssFeedId, ids],
+        )
+      } else {
+        await query(
+          `/* hardDeleteRssFeedChildPage:deleteRows */
         DELETE FROM ${target.table}
         WHERE ${target.feedColumn} = $1::uuid AND ${target.key} = ANY($2::uuid[])
           ${target.minId ? 'AND id > $1::uuid' : ''}`,
-        [rssFeedId, ids],
-      )
+          [rssFeedId, ids],
+        )
+      }
+      if (keys.length > 0)
+        enqueueCapturedPublicationChangeAfterCommit(query, {
+          scope: { type: 'rss_feed', rssFeedId },
+          reason: 'rss_feed_source_changed',
+          scopeStart: false,
+          keys,
+        })
     }
-    if (keys.length > 0)
-      enqueueCapturedPublicationChangeAfterCommit(query, {
-        scope: { type: 'rss_feed', rssFeedId },
-        reason: 'rss_feed_source_changed',
-        scopeStart: false,
-        keys,
-      })
-  }
-  await query.commit()
-  return { removed: rows.length, hasMore: rows.length === limit }
+    return { removed: rows.length, hasMore: rows.length === limit }
+  })
 }

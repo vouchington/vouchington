@@ -1,5 +1,5 @@
 import { getRssFeedItemsWorkLimit } from './work-limits.mts'
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import sql from 'sql-template-strings'
 
@@ -16,6 +16,7 @@ export type RssFeedItemSourcePublicationBackfillScope = {
 export async function backfillRssFeedItemSourcePublications(
   requestedBatchSize?: number,
   scope?: RssFeedItemSourcePublicationBackfillScope,
+  options: QueryOptions = {},
 ): Promise<number> {
   const maximum = getRssFeedItemsWorkLimit('source_publication_backfill_max_batch_size')
   const batchSize =
@@ -43,12 +44,13 @@ export async function backfillRssFeedItemSourcePublications(
     WHERE source.rss_feed_id = candidates.rss_feed_id
       AND source.rss_feed_item_id = candidates.rss_feed_item_id
   `)
-  const { rowCount } = await write(query)
+  const { rowCount } = await write(query, options)
   return rowCount ?? 0
 }
 
 export async function hasRssFeedItemSourcesMissingPublication(
   scope?: RssFeedItemSourcePublicationBackfillScope,
+  options: QueryOptions = {},
 ): Promise<boolean> {
   const scopeCondition = buildBackfillScopeCondition(scope)
   const query = sql`/* hasRssFeedItemSourcesMissingPublication */
@@ -61,7 +63,7 @@ export async function hasRssFeedItemSourcesMissingPublication(
   query.append(sql`
     ) AS has_missing
   `)
-  const { rows } = await write<{ has_missing: boolean }>(query)
+  const { rows } = await write<{ has_missing: boolean }>(query, options)
   return rows[0]?.has_missing ?? false
 }
 

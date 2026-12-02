@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql'
 import { clampLimit } from '@services/pagination'
 /**
  * Semantic (embedding-based) search for RSS feed items.
@@ -26,10 +27,11 @@ import { buildSemanticRssSearchQuery, executeSemanticRssQuery } from './search-s
 export type SearchRssFeedItemsBySemanticOptions = Omit<
   SearchRssFeedItemsOptions,
   'text_search_query'
-> & {
-  semantic_search_query: string
-  dependencies?: Partial<SearchRssFeedItemsBySemanticDependencies>
-}
+> &
+  Pick<QueryOptions, 'query'> & {
+    semantic_search_query: string
+    dependencies?: Partial<SearchRssFeedItemsBySemanticDependencies>
+  }
 
 type SearchRssFeedItemsBySemanticDependencies = {
   getCachedSearchEmbedding: typeof getCachedSearchEmbedding
@@ -64,7 +66,7 @@ export async function searchRssFeedItemsBySemantic(
     safeLimit,
   })
 
-  const rows = await executeSemanticRssQuery(query, isUnscoped)
+  const rows = await executeSemanticRssQuery(query, isUnscoped, options.query)
   const hasNextPage = rows.length > safeLimit
   const pageRows = rows.slice(0, safeLimit)
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { listWebPushSubscriptionsPage } from '@services/notifications/push-subscriptions'
 import sql from 'sql-template-strings'
 import { partitionIndexLeaves } from '../partition-index-leaves.mts'
@@ -14,15 +14,16 @@ export async function runWebPushSubscriptionCapacityScenario(): Promise<void> {
   const activePerBackgroundOwner = 5
   const inactiveGenerations = 1_000
   const cohort = `explain-web-push-${randomUUID()}`
-  const { rows: users } = await write<{ id: string }>(sql`/* seedExplainWebPushUsers */
-    INSERT INTO users (username)
-    SELECT ${cohort} || '-' || entry.ordinal FROM generate_series(0, ${ownerCount}::int) entry(ordinal)
-    RETURNING id`)
-  assert.equal(users.length, ownerCount + 1)
-  const [target, ...background] = users
-  assert.ok(target)
   try {
-    const { rows: owners } = await write<{ user_id: string; subscription_id: string }>(sql`
+    await using transaction = await beginTransaction()
+    const { rows: users } = await transaction<{ id: string }>(sql`/* seedExplainWebPushUsers */
+      INSERT INTO users (username)
+      SELECT ${cohort} || '-' || entry.ordinal FROM generate_series(0, ${ownerCount}::int) entry(ordinal)
+      RETURNING id`)
+    assert.equal(users.length, ownerCount + 1)
+    const [target, ...background] = users
+    assert.ok(target)
+    const { rows: owners } = await transaction<{ user_id: string; subscription_id: string }>(sql`
       /* seedExplainWebPushSubscriptions */
       WITH fixture (user_id, ordinal, active) AS (
         SELECT ${target.id}::uuid, ordinal, ordinal <= ${limit + 1}
@@ -44,7 +45,7 @@ export async function runWebPushSubscriptionCapacityScenario(): Promise<void> {
       FROM subscriptions WHERE subscriptions.deleted_at IS NULL
       RETURNING user_id, subscription_id`)
     assert.equal(owners.length, ownerCount * activePerBackgroundOwner + limit + 1)
-    await write(
+    await transaction(
       '/* analyzeExplainWebPushSubscriptions */ ANALYZE web_push_subscriptions, web_push_endpoint_owners',
     )
     const expected = owners
@@ -87,7 +88,7 @@ export async function runWebPushSubscriptionCapacityScenario(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const first = await listWebPushSubscriptionsPage(target.id, { limit })
+        const first = await listWebPushSubscriptionsPage(target.id, { limit, query: transaction })
         assert.deepEqual(
           first.results.map(subscription => subscription.id),
           expected.slice(0, limit),
@@ -97,6 +98,7 @@ export async function runWebPushSubscriptionCapacityScenario(): Promise<void> {
         const last = await listWebPushSubscriptionsPage(target.id, {
           limit,
           after: first.page_info.end_cursor,
+          query: transaction,
         })
         assert.deepEqual(
           last.results.map(subscription => subscription.id),
@@ -107,9 +109,11 @@ export async function runWebPushSubscriptionCapacityScenario(): Promise<void> {
       },
       undefined,
       'listWebPushSubscriptions',
+      { transaction },
     )
   } finally {
-    await write(sql`/* cleanupExplainWebPushUsers */
-      DELETE FROM users WHERE id = ANY(${users.map(user => user.id)}::uuid[])`)
+    await write(
+      '/* restoreExplainWebPushSubscriptionStats */ ANALYZE web_push_subscriptions, web_push_endpoint_owners',
+    )
   }
 }

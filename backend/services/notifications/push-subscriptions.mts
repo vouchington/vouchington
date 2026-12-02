@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import { isUniqueViolation } from '@vouchington/postgres'
 import { createCodedError } from '@vouchington/sentry'
 import { CONFLICT } from '@modules/on-error/error-codes'
@@ -18,7 +18,7 @@ type PushSubscriptionInput = {
 
 export async function listWebPushSubscriptionsPage(
   userId: string,
-  options: { limit?: number; after?: string } = {},
+  options: QueryOptions & { limit?: number; after?: string } = {},
 ) {
   const limit = options.limit ?? 25
   const scope = `push-subscriptions:${userId}`
@@ -45,7 +45,7 @@ export async function listWebPushSubscriptionsPage(
       AND subscription.deleted_at IS NULL`
   if (afterId) query.append(sql` AND subscription.id < ${afterId}`)
   query.append(sql` ORDER BY subscription.id DESC LIMIT ${limit + 1}`)
-  const { rows } = await write(query)
+  const { rows } = await write(query, options)
   const hasNextPage = rows.length > limit
   const results = rows
     .slice(0, limit)

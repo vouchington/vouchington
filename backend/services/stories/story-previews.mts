@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql'
 import type { BasicUser } from '@services/users/types'
 import {
   getStoryMemberPagesBatch,
@@ -34,11 +35,11 @@ function explicitStoryPreviewLimit(limit: number): number {
 export function getStoryPreviews(
   currentUser: BasicUser | null,
   results: readonly StoryPrimaryResult[],
-  options?: { limit?: number },
+  options: QueryOptions & { limit?: number } = {},
 ) {
   const limit =
-    options?.limit === undefined
+    options.limit === undefined
       ? getStoryRelatedItemsConfig().preview_limit
       : explicitStoryPreviewLimit(options.limit)
-  return getStoryMemberPagesBatch(currentUser, getStoryPreviewRequests(results), { limit })
+  return getStoryMemberPagesBatch(currentUser, getStoryPreviewRequests(results), { limit }, options)
 }

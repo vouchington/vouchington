@@ -1,3 +1,4 @@
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { getStoryMemberPagesBatch } from '@services/feeds/rss-feed-items/story-member-pages'
 import { searchRssFeedItemsBySemantic } from '@services/rss-feed-items/search-semantic'
@@ -10,22 +11,27 @@ import {
   SEMANTIC_QUERY_VECTOR,
   STORY_MEMBER_COUNT,
   seedRssStorySearchCapacity,
-  removeRssStorySearchItems,
 } from '../seed-data/rss-story-search-capacity.mts'
 
 type Fixture = Awaited<ReturnType<typeof seedRssStorySearchCapacity>>
 
 export async function runRssStorySearchCapacityScenarios(): Promise<void> {
-  const fixture = await seedRssStorySearchCapacity()
   try {
-    await captureStoryPreviewBatch(fixture)
-    await captureSemanticSearch(fixture)
+    await using transaction = await beginTransaction()
+    const fixture = await seedRssStorySearchCapacity(transaction)
+    await captureStoryPreviewBatch(transaction, fixture)
+    await captureSemanticSearch(transaction, fixture)
   } finally {
-    await removeRssStorySearchItems(fixture)
+    await write(
+      '/* restoreExplainStoryCapacityStats */ ANALYZE rss_feed_items, rss_feed_item_sources',
+    )
   }
 }
 
-async function captureStoryPreviewBatch(fixture: Fixture): Promise<void> {
+async function captureStoryPreviewBatch(
+  transaction: TransactionQuery,
+  fixture: Fixture,
+): Promise<void> {
   const scenario = 'rss-story-preview-feed-batch-at-cap'
   const { preview_limit: limit } = getStoryRelatedItemsConfig()
   const storyIds = fixture.storyIds.slice(0, RSS_STORY_SEARCH_PAGE_SIZE)
@@ -66,7 +72,7 @@ async function captureStoryPreviewBatch(fixture: Fixture): Promise<void> {
   await runAndCapture(
     scenario,
     async () => {
-      const previews = await getStoryPreviews(seedUser, requests)
+      const previews = await getStoryPreviews(seedUser, requests, { query: transaction })
       assert.deepEqual(Object.keys(previews).toSorted(), storyIds.toSorted())
       const continuations = requests.map(request => {
         const page = previews[request.story_id]!
@@ -80,7 +86,12 @@ async function captureStoryPreviewBatch(fixture: Fixture): Promise<void> {
           after: page.page_info.end_cursor,
         }
       })
-      const last = await getStoryMemberPagesBatch(seedUser, continuations, { limit })
+      const last = await getStoryMemberPagesBatch(
+        seedUser,
+        continuations,
+        { limit },
+        { query: transaction },
+      )
       assert.deepEqual(Object.keys(last).toSorted(), storyIds.toSorted())
       for (const storyId of storyIds) {
         const page = last[storyId]!
@@ -91,13 +102,18 @@ async function captureStoryPreviewBatch(fixture: Fixture): Promise<void> {
     },
     undefined,
     'getStoryMemberPagesBatch',
+    { transaction },
   )
 }
 
-async function captureSemanticSearch(fixture: Fixture): Promise<void> {
+async function captureSemanticSearch(
+  transaction: TransactionQuery,
+  fixture: Fixture,
+): Promise<void> {
   const scenario = 'rss-semantic-search-at-cap'
   const options = {
     semantic_search_query: 'RSS capacity search vector',
+    query: transaction,
     limit: RSS_STORY_SEARCH_PAGE_SIZE,
     rss_feed_ids: [fixture.feedId],
     currentUserId: seedUser.id,
@@ -161,5 +177,6 @@ async function captureSemanticSearch(fixture: Fixture): Promise<void> {
     },
     undefined,
     'searchRssFeedItemsBySemantic',
+    { transaction },
   )
 }

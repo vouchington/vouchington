@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { getUnmappedRssFeedItemCategories } from '@services/rss-feed-items/unmapped-categories'
 import sql from 'sql-template-strings'
@@ -8,6 +8,7 @@ import { runAndCapture } from '../run-support.mts'
 
 // The staff page lists every status with one ordered walk over the triage rows.
 export async function captureAllCategories(
+  transaction: TransactionQuery,
   limit: number,
   ranked: string[],
   background: string[],
@@ -15,7 +16,7 @@ export async function captureAllCategories(
   const deepCursorIndex = 1_500
   const {
     rows: [corpus],
-  } = await write<{ counts: number }>(sql`/* countExplainUnmappedCategoryAllCorpus */
+  } = await transaction<{ counts: number }>(sql`/* countExplainUnmappedCategoryAllCorpus */
     SELECT count(*)::int AS counts FROM rss_feed_item_unmapped_category_counts`)
   assert.ok(corpus)
   const scenario = 'rss-unmapped-categories-all-at-cap'
@@ -49,7 +50,11 @@ export async function captureAllCategories(
   await runAndCapture(
     scenario,
     async () => {
-      const first = await getUnmappedRssFeedItemCategories({ status: 'all', limit })
+      const first = await getUnmappedRssFeedItemCategories({
+        status: 'all',
+        limit,
+        query: transaction,
+      })
       assert.deepEqual(
         first.results.map(category => category.category_text),
         ranked.slice(0, limit),
@@ -59,6 +64,7 @@ export async function captureAllCategories(
       assert.ok(first.page_info.end_cursor)
       const second = await getUnmappedRssFeedItemCategories({
         status: 'all',
+        query: transaction,
         limit,
         after: first.page_info.end_cursor,
       })
@@ -68,6 +74,7 @@ export async function captureAllCategories(
       )
       const deep = await getUnmappedRssFeedItemCategories({
         status: 'all',
+        query: transaction,
         limit,
         after: encodeCursor({ score: 1, id: background[deepCursorIndex]! }),
       })
@@ -79,6 +86,7 @@ export async function captureAllCategories(
     undefined,
     'getUnmappedRssFeedItemCategories',
     {
+      transaction,
       exactCapturedNames: Array<string>(3).fill('getUnmappedRssFeedItemCategories'),
     },
   )

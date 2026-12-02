@@ -34,6 +34,5 @@ export const CAPACITY_AUDIT_RUNNERS = [
   // These fixtures write rss_feeds, so run them after the existing hydration captures.
   runRssHardDeleteCrawlCapacityScenario,
   runRssItemFilterAndSourcePageScenarios,
-  // Run the 100k-fixture last so its deleted rows cannot affect later plans in the shard.
   runSparseTopHashtagScenario,
 ] as const

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { getAutotaggerPaidLimitsFields } from '@services/autotagger/limits-config'
 import { getRssFeedItemMappedTopics } from '@services/rss-feed-items/category-relations'
 import { RSS_FEED_ITEM_MAX_CATEGORIES } from '@services/rss-feed-items/processing-limits'
@@ -7,16 +7,17 @@ import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
-import { cleanupRssWriteCapacity, seedRssWriteCapacity } from './rss-write-capacity-fixture.mts'
+import { seedRssWriteCapacity } from './rss-write-capacity-fixture.mts'
 
 export async function runRssMappedTopicCapacity(): Promise<void> {
   const scenario = 'rss-mapped-topics-at-cap'
   const { rss_discoverable_llm_max_topics: limit } = getAutotaggerPaidLimitsFields()
-  const fixture = await seedRssWriteCapacity()
   const mappedTopics = Array.from({ length: 12 }, (_, index) => seedUuid(500 + index, '04'))
   assert.ok(limit > 0 && limit <= mappedTopics.length)
   try {
-    await write(sql`/* seedExplainRssMappedTopics */
+    await using transaction = await beginTransaction()
+    const fixture = await seedRssWriteCapacity(transaction)
+    await transaction(sql`/* seedExplainRssMappedTopics */
       WITH identities AS (
         INSERT INTO rss_category_identities (category_text)
         SELECT ${fixture.prefix} || '-mapped-' || entry.n
@@ -31,10 +32,10 @@ export async function runRssMappedTopicCapacity(): Promise<void> {
       FROM unnest(${fixture.itemIds}::uuid[]) AS item(id)
       CROSS JOIN identities identity
       LEFT JOIN mapped ON mapped.ordinal = split_part(identity.category_text, '-', 3)::int`)
-    await write('/* analyzeExplainRssMappedTopics */ ANALYZE rss_feed_item_categories')
+    await transaction('/* analyzeExplainRssMappedTopics */ ANALYZE rss_feed_item_categories')
     const {
       rows: [corpus],
-    } = await write<{ topics: number; categories: number; topicPrefix: number }>(sql`
+    } = await transaction<{ topics: number; categories: number; topicPrefix: number }>(sql`
       /* countExplainRssMappedTopics */
       SELECT (SELECT count(*)::int FROM topics) AS topics,
         (SELECT count(*)::int FROM rss_feed_item_categories) AS categories,
@@ -60,7 +61,7 @@ export async function runRssMappedTopicCapacity(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const topics = await getRssFeedItemMappedTopics(fixture.itemIds[0]!, limit)
+        const topics = await getRssFeedItemMappedTopics(fixture.itemIds[0]!, limit, transaction)
         assert.deepEqual(
           topics.map(topic => topic.id),
           mappedTopics.slice(0, limit),
@@ -68,8 +69,9 @@ export async function runRssMappedTopicCapacity(): Promise<void> {
       },
       undefined,
       'getRssFeedItemMappedTopics',
+      { transaction },
     )
   } finally {
-    await cleanupRssWriteCapacity(fixture)
+    await write('/* restoreExplainRssMappedTopicStats */ ANALYZE rss_feed_item_categories')
   }
 }

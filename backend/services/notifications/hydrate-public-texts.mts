@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import type { QueryExecutor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import type { Notification } from './types.mts'
@@ -24,6 +24,7 @@ function ids(rows: TextSource[], pick: (row: TextSource) => string | null): stri
 export async function hydratePublicTexts(
   userId: string,
   notifications: TextSource[],
+  execute: QueryExecutor,
 ): Promise<Record<string, string>> {
   const disputeIds = ids(notifications, n =>
     n.kind === 'review_dispute_resolved' ? n.review_dispute_id : null,
@@ -45,7 +46,10 @@ export async function hydratePublicTexts(
     return {}
   }
 
-  const { rows } = await read<{ id: string; text: string }>(sql`/* hydrateNotificationPublicTexts */
+  const { rows } = await execute<{
+    id: string
+    text: string
+  }>(sql`/* hydrateNotificationPublicTexts */
     SELECT id, public_response AS text FROM review_disputes
     WHERE id = ANY(${disputeIds}::uuid[]) AND disputant_user_id = ${userId}
       AND sent_at IS NOT NULL AND public_response IS NOT NULL
@@ -64,7 +68,7 @@ export async function hydratePublicTexts(
   const texts = Object.fromEntries(rows.map(row => [row.id, row.text]))
 
   if (deliveryIds.length > 0) {
-    const { rows: copyrightRows } = await read<{
+    const { rows: copyrightRows } = await execute<{
       id: string
       message_id: string
       body_ciphertext: string

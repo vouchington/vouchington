@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import {
   backfillRssFeedItemSourcePublications,
   hasRssFeedItemSourcesMissingPublication,
@@ -26,20 +26,21 @@ export async function runRssSourcePublicationBackfillCapacity(): Promise<void> {
   const initialMissing = ids.slice(0, limit + 1)
   const alreadyPublished = ids.slice(limit + 1, limit + 1 + existingCount)
   const unrelated = ids.slice(limit + 1 + existingCount)
-  await write(sql`/* seedExplainRssSourceBackfillItems */
-    WITH guids AS (
-      INSERT INTO rss_feed_item_guids (id, url_hostname_id, guid)
-      SELECT id, ${seedUuid(0, '02')}, ${cohort} || ':' || ordinal
-      FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS fixture(id, ordinal)
-      RETURNING id
-    )
-    INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256)
-    SELECT id, ${seedUuid(41, '03')},
-      jsonb_build_object('title', ${cohort}::text, 'isoDate', '2025-01-02T03:04:05.123456Z'),
-      decode(repeat('00',32), 'hex')
-    FROM guids`)
   try {
-    await write(sql`/* seedExplainRssSourceBackfillAssociations */
+    await using transaction = await beginTransaction()
+    await transaction(sql`/* seedExplainRssSourceBackfillItems */
+      WITH guids AS (
+        INSERT INTO rss_feed_item_guids (id, url_hostname_id, guid)
+        SELECT id, ${seedUuid(0, '02')}, ${cohort} || ':' || ordinal
+        FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS fixture(id, ordinal)
+        RETURNING id
+      )
+      INSERT INTO rss_feed_items (id, url_id, data, gemini_embedding_2_content_sha256)
+      SELECT id, ${seedUuid(41, '03')},
+        jsonb_build_object('title', ${cohort}::text, 'isoDate', '2025-01-02T03:04:05.123456Z'),
+        decode(repeat('00',32), 'hex')
+      FROM guids`)
+    await transaction(sql`/* seedExplainRssSourceBackfillAssociations */
       INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
       SELECT ${feedId}::uuid, id, NULL::timestamptz
       FROM unnest(${initialMissing}::uuid[]) AS fixture(id)
@@ -49,7 +50,7 @@ export async function runRssSourcePublicationBackfillCapacity(): Promise<void> {
       UNION ALL
       SELECT ${unrelatedFeedId}::uuid, id, NULL::timestamptz
       FROM unnest(${unrelated}::uuid[]) AS fixture(id)`)
-    await write(
+    await transaction(
       '/* analyzeExplainRssSourceBackfill */ ANALYZE rss_feed_item_sources, rss_feed_items',
     )
     const rescanSettings = {
@@ -73,12 +74,18 @@ export async function runRssSourcePublicationBackfillCapacity(): Promise<void> {
         { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: limit, captureIndex: 1 },
       ],
     })
-    const readState = () => readFixtureState(ids)
+    const readState = () => readFixtureState(transaction, ids)
     await runAndCapture(
       firstScenario,
       async () => {
-        assert.equal(await hasRssFeedItemSourcesMissingPublication(scope), true)
-        assert.equal(await backfillRssFeedItemSourcePublications(limit, scope), limit)
+        assert.equal(
+          await hasRssFeedItemSourcesMissingPublication(scope, { query: transaction }),
+          true,
+        )
+        assert.equal(
+          await backfillRssFeedItemSourcePublications(limit, scope, { query: transaction }),
+          limit,
+        )
         assert.deepEqual(await readState(), {
           copied: initialMissing.slice(0, limit),
           unpublished: [...initialMissing.slice(limit), ...unrelated],
@@ -87,10 +94,17 @@ export async function runRssSourcePublicationBackfillCapacity(): Promise<void> {
       },
       undefined,
       ['hasRssFeedItemSourcesMissingPublication', 'backfillRssFeedItemSourcePublications'],
-      { afterCapture: () => clearFixturePublications(feedId, initialMissing.slice(0, limit)) },
+      {
+        transaction,
+        afterCapture: () =>
+          clearFixturePublications(transaction, feedId, initialMissing.slice(0, limit)),
+      },
     )
 
-    assert.equal(await backfillRssFeedItemSourcePublications(limit, scope), limit)
+    assert.equal(
+      await backfillRssFeedItemSourcePublications(limit, scope, { query: transaction }),
+      limit,
+    )
     const lastScenario = 'rss-source-publication-backfill-tail-at-cap'
     registerScenarioContract(lastScenario, {
       ...rescanSettings,
@@ -102,8 +116,14 @@ export async function runRssSourcePublicationBackfillCapacity(): Promise<void> {
     await runAndCapture(
       lastScenario,
       async () => {
-        assert.equal(await backfillRssFeedItemSourcePublications(limit, scope), 1)
-        assert.equal(await hasRssFeedItemSourcesMissingPublication(scope), false)
+        assert.equal(
+          await backfillRssFeedItemSourcePublications(limit, scope, { query: transaction }),
+          1,
+        )
+        assert.equal(
+          await hasRssFeedItemSourcesMissingPublication(scope, { query: transaction }),
+          false,
+        )
         assert.deepEqual(await readState(), {
           copied: initialMissing,
           unpublished: unrelated,
@@ -112,26 +132,31 @@ export async function runRssSourcePublicationBackfillCapacity(): Promise<void> {
       },
       undefined,
       'backfillRssFeedItemSourcePublications',
-      { afterCapture: () => clearFixturePublications(feedId, initialMissing.slice(limit)) },
+      {
+        transaction,
+        afterCapture: () =>
+          clearFixturePublications(transaction, feedId, initialMissing.slice(limit)),
+      },
     )
   } finally {
-    await using query = await beginTransaction()
-    await query(sql`/* cleanupExplainRssSourceBackfillItems */
-      DELETE FROM rss_feed_item_guids WHERE id = ANY(${ids}::uuid[])`)
-    await query(sql`/* cleanupExplainRssSourceBackfillIdentities */
-      DELETE FROM retained_rss_feed_item_identities WHERE id = ANY(${ids}::uuid[])`)
-    await query.commit()
+    await write(
+      '/* restoreExplainRssBackfillStats */ ANALYZE rss_feed_item_sources, rss_feed_items',
+    )
   }
 }
 
-async function clearFixturePublications(feedId: string, ids: string[]): Promise<void> {
-  await write(sql`/* restoreExplainRssSourceBackfillAssociations */
+async function clearFixturePublications(
+  transaction: TransactionQuery,
+  feedId: string,
+  ids: string[],
+): Promise<void> {
+  await transaction(sql`/* restoreExplainRssSourceBackfillAssociations */
     UPDATE rss_feed_item_sources SET published_at = NULL
     WHERE rss_feed_id = ${feedId} AND rss_feed_item_id = ANY(${ids}::uuid[])`)
 }
 
-async function readFixtureState(ids: string[]) {
-  const { rows } = await write<{
+async function readFixtureState(transaction: TransactionQuery, ids: string[]) {
+  const { rows } = await transaction<{
     id: string
     copied: boolean
     missing: boolean

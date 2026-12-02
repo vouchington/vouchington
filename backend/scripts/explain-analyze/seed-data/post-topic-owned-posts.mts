@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { seedUuid, seedUuidAtTimestamp } from './common.mts'
 import { seedPosts } from './posts.mts'
 
@@ -26,4 +26,10 @@ export async function seedPostTopicOwnedPosts(): Promise<void> {
     [seedUuid(0, '01'), POST_TOPIC_OWNED_IDS],
   )
   await transaction.commit()
+}
+
+export async function cleanupPostTopicOwnedPosts(): Promise<void> {
+  await write('/* cleanupPostTopicOwnedPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])', [
+    POST_TOPIC_OWNED_IDS,
+  ])
 }

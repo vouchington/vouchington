@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import pgvector from 'pgvector/pg'
 import sql from 'sql-template-strings'
 import { seedUuid } from './common.mts'
@@ -13,10 +13,9 @@ const unrelatedItems = 2_000
 
 type Item = { id: string; story_id: string | null }
 
-export async function seedRssStorySearchCapacity() {
+export async function seedRssStorySearchCapacity(query: TransactionQuery) {
   const cohort = `rss-story-capacity-${randomUUID()}`
   const hostnameId = seedUuid(0, '02')
-  await using query = await beginTransaction()
   const {
     rows: [feed],
   } = await query<{
@@ -72,11 +71,10 @@ export async function seedRssStorySearchCapacity() {
     INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
     SELECT ${feed.id}, item.id, TIMESTAMPTZ '2025-01-01'
     FROM unnest(${items.map(item => item.id)}::uuid[]) AS item(id)`)
-  await query.commit()
-  await write('/* analyzeExplainStoryCapacity */ ANALYZE rss_feed_items, rss_feed_item_sources')
+  await query('/* analyzeExplainStoryCapacity */ ANALYZE rss_feed_items, rss_feed_item_sources')
   const {
     rows: [feedCorpus],
-  } = await write<{ count: number }>(sql`/* countExplainStorySearchFeedCorpus */
+  } = await query<{ count: number }>(sql`/* countExplainStorySearchFeedCorpus */
     SELECT count(*)::int AS count FROM rss_feeds`)
   assert.ok(feedCorpus)
   const membersByStory = Map.groupBy(
@@ -85,8 +83,6 @@ export async function seedRssStorySearchCapacity() {
   )
   return {
     feedId: feed.id,
-    urlId: feed.url_id,
-    topicId: feed.topic_id,
     feedCount: feedCorpus.count,
     storyIds,
     itemIds: items.map(item => item.id),
@@ -100,24 +96,4 @@ export async function seedRssStorySearchCapacity() {
       ]),
     ),
   }
-}
-
-export async function removeRssStorySearchItems(
-  fixture: Awaited<ReturnType<typeof seedRssStorySearchCapacity>>,
-): Promise<void> {
-  await using query = await beginTransaction()
-  // Deleting owned GUIDs cascades to their RSS items and source associations.
-  await query(sql`/* cleanupExplainStoryCapacityItems */
-    DELETE FROM rss_feed_item_guids WHERE id = ANY(${fixture.itemIds}::uuid[])`)
-  await query(sql`/* cleanupExplainStoryCapacityStories */
-    DELETE FROM stories WHERE id = ANY(${fixture.storyIds}::uuid[])`)
-  await query(sql`/* cleanupExplainStoryCapacityFeed */
-    DELETE FROM rss_feeds WHERE id = ${fixture.feedId}`)
-  await query(sql`/* cleanupExplainStoryCapacityUrl */
-    DELETE FROM urls WHERE id = ${fixture.urlId}`)
-  await query(sql`/* cleanupExplainStoryCapacityTopic */
-    DELETE FROM topics WHERE id = ${fixture.topicId}`)
-  await query(sql`/* cleanupExplainStoryCapacityTopicIdentity */
-    DELETE FROM retained_topic_identities WHERE id = ${fixture.topicId}`)
-  await query.commit()
 }
