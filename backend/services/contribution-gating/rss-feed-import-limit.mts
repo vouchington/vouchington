@@ -5,6 +5,7 @@ import {
   registerScript,
 } from '@data-stores/valkey-rate-limiter'
 import type { BasicUser } from '@voucha/types/entities/user'
+import { retrySaturationError } from 'valkyries'
 import { UNLIMITED_CONTRIBUTION_LIMIT } from './limit-defaults.mts'
 import { getContributionLimitValue, getContributionLimitWindowSeconds } from './limits-config.mts'
 import {
@@ -37,10 +38,12 @@ export async function assertWithinRssFeedImportDailyLimit(
 
   const windowSeconds = getContributionLimitWindowSeconds(action, tier, 'daily')
   const key = rssFeedDailyLimiter.getKey(limitKey(currentUser.id, action))
-  const result = await rateLimiterValkeyClient.invokeScript(dailyContributionAddOnceScript, {
-    keys: [key],
-    args: [importRowId, String(limit), String(windowSeconds)],
-  })
+  const result = await retrySaturationError(() =>
+    rateLimiterValkeyClient.invokeScript(dailyContributionAddOnceScript, {
+      keys: [key],
+      args: [importRowId, String(limit), String(windowSeconds)],
+    }),
+  )
   if (Array.isArray(result)) {
     const allowed = Number(result[0])
     if (allowed === 1) return

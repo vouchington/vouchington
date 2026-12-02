@@ -5,6 +5,7 @@ import {
   registerScript,
 } from '@data-stores/valkey-rate-limiter'
 import { randomUUID } from 'node:crypto'
+import { retrySaturationError } from 'valkyries'
 import { getDateFromUuidv7 } from '@modules/utils/ids'
 import type { BasicUser } from '@voucha/types/entities/user'
 import { CONTRIBUTION_GATE_ACCOUNT_AGE_MS } from './config.mts'
@@ -75,10 +76,12 @@ export async function assertWithinContributionActionLimit(
   }
   if (keys.length === 0) return
 
-  const results = await rateLimiterValkeyClient.invokeScript(consumeActionWindowsScript, {
-    keys,
-    args,
-  })
+  const results = await retrySaturationError(() =>
+    rateLimiterValkeyClient.invokeScript(consumeActionWindowsScript, {
+      keys,
+      args,
+    }),
+  )
   if (!Array.isArray(results)) {
     throw new Error('Unexpected contribution action limit result')
   }
