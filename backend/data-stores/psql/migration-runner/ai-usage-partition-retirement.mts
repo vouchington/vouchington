@@ -101,6 +101,7 @@ export async function prepareAiUsagePartitionRetirement(
   )
 
   await query(
+    // no-mistakes-disable-next-line postgres-bounded-statements: clear only the retiring child's UUIDv7 range, with at most one key per usage row.
     `/* retireAiUsagePartition:clearReplayKeys */ DELETE FROM ai_usage_provider_response_keys
     WHERE ai_usage_record_id >= $1::uuid AND ai_usage_record_id < $2::uuid`,
     [lower, upper],
