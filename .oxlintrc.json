@@ -1021,6 +1021,7 @@
     "no-mistakes/playwright-prefer-get-by-test-id": "error",
     "no-mistakes/playwright-unique": "error",
     "no-mistakes/playwright-no-empty": "error",
+    "no-mistakes/playwright-no-browser-new-page": "error",
     "no-mistakes/playwright-assertion-timeout-cap": "error",
     "no-mistakes/playwright-selector-priority": "error",
     "no-mistakes/playwright-no-raw-scroll-pagination": [
