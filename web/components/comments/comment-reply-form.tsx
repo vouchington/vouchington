@@ -153,12 +153,7 @@ export function CommentReplyForm({
         />
       )}
       {showTurnstile && <TurnstileField turnstile={turnstile} />}
-      {quotaError && (
-        <ContributionQuotaAlert
-          quotaError={quotaError}
-          dataPw='comment-reply-quota-error'
-        />
-      )}
+      {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
       <div className='flex items-center gap-2 text-sm'>
         <Checkbox
           id={`anonymous-comment-${parentId}`}

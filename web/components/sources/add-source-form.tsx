@@ -89,12 +89,7 @@ export function AddSourceForm({
           data-pw='add-source-form-url'
         />
       </div>
-      {quotaError && (
-        <ContributionQuotaAlert
-          quotaError={quotaError}
-          dataPw='add-source-quota-error'
-        />
-      )}
+      {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
       <Button
         type='submit'
         size='touch'

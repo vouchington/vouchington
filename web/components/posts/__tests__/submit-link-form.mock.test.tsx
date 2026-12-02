@@ -125,7 +125,6 @@ describe('SubmitLinkForm', () => {
     fireEvent.submit(document.querySelector('[data-pw="submit-link-form"]')!)
 
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveAttribute('data-pw', 'submit-link-error')
     expect(alert).toHaveTextContent(
       'You have reached the posting limit. You can try again in 29 minutes.',
     )

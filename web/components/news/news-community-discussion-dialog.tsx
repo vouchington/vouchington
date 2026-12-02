@@ -108,12 +108,7 @@ export function NewsCommunityDiscussionDialog({
           </p>
         )}
         <TurnstileField turnstile={turnstile} />
-        {quotaError && (
-          <ContributionQuotaAlert
-            quotaError={quotaError}
-            dataPw='news-community-discussion-quota-error'
-          />
-        )}
+        {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
         <DialogFooter>
           <Button
             data-pw='news-community-discussion-dialog-start-discussion'

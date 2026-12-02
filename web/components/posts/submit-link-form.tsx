@@ -112,10 +112,7 @@ export function SubmitLinkForm({ onCreated }: { onCreated?: (href: string) => vo
       </div>
       <TurnstileField turnstile={turnstile} />
       {quotaError ? (
-        <ContributionQuotaAlert
-          quotaError={quotaError}
-          dataPw='submit-link-error'
-        />
+        <ContributionQuotaAlert quotaError={quotaError} />
       ) : (
         error && (
           <p

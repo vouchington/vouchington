@@ -19,7 +19,7 @@ export default async function CreateLinkPage() {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
-  const contributionData = await getMyContributionStatus({ action: 'discussion' }).catch(() => null)
+  const contributionData = await getMyContributionStatus({}).catch(() => null)
   const isGated = isContributionGated(contributionData)
   const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
 

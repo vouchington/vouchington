@@ -99,7 +99,7 @@ describe('CreateLinkPage', () => {
     mockGetCurrentUser.mockResolvedValue({ id: 'user-1', username: 'tester' })
     const ui = await CreateLinkPage()
     render(ui)
-    expect(mockGetMyContributionStatus).toHaveBeenCalledWith({ action: 'discussion' })
+    expect(mockGetMyContributionStatus).toHaveBeenCalledWith({})
     expect(screen.getByTestId('submit-link-form')).toBeInTheDocument()
     expect(screen.getByText('Submit a Link')).toBeInTheDocument()
   })

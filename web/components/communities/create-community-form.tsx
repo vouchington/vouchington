@@ -93,10 +93,7 @@ export function CreateCommunityForm() {
       className='space-y-6'
     >
       {quotaError ? (
-        <ContributionQuotaAlert
-          quotaError={quotaError}
-          dataPw='create-community-quota-error'
-        />
+        <ContributionQuotaAlert quotaError={quotaError} />
       ) : (
         error && (
           <div

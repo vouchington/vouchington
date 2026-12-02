@@ -128,10 +128,7 @@ export function CreateSourceForm({ onSuccess }: { onSuccess?: () => void }) {
       className='space-y-6'
     >
       {quotaError ? (
-        <ContributionQuotaAlert
-          quotaError={quotaError}
-          dataPw='create-source-quota-error'
-        />
+        <ContributionQuotaAlert quotaError={quotaError} />
       ) : (
         error && (
           <div className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'>{error}</div>

@@ -95,12 +95,7 @@ export function DiscussInCommunityActionDialog({
         </p>
       )}
       <TurnstileField turnstile={turnstile} />
-      {quotaError && (
-        <ContributionQuotaAlert
-          quotaError={quotaError}
-          dataPw='discuss-in-community-quota-error'
-        />
-      )}
+      {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
       <DialogFooter>
         <Button
           type='button'

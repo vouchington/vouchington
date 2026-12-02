@@ -155,12 +155,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
 
       {!isEdit && <TurnstileField turnstile={turnstile} />}
 
-      {quotaError && (
-        <ContributionQuotaAlert
-          quotaError={quotaError}
-          dataPw='topic-recommendation-quota-error'
-        />
-      )}
+      {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
 
       <div className='flex gap-3'>
         <Button
