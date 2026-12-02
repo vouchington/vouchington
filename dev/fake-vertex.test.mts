@@ -6,6 +6,12 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { apiEgressProxyTransport } from '../backend/modules/api-egress-proxy/index.mts'
+import {
+  hasS3Credentials,
+  hasSESCredentials,
+  hasSqsCredentials,
+} from '../backend/modules/aws/credentials.mts'
+import { federationCredentialsProvider } from '../backend/modules/aws/federation-credentials.mts'
 import { EMBEDDING_DIMENSION } from '../backend/services/embeddings/config.mts'
 import { createEmbedding } from '../backend/services/embeddings/single/request.mts'
 import { assertVertexEnvironment } from '../backend/services/embeddings/vertex.mts'
@@ -87,6 +93,35 @@ describe('dev fake Vertex', () => {
     const env = cleanBaseEnv({ VERTEX_PROJECT_ID: 'real-dev-project' })
     expect(installFakeVertexIfUnconfigured(env)).toBeNull()
     expect(env.VERTEX_BATCH_BUCKET).toBeUndefined()
+  })
+
+  it('leaves AWS_* credential env vars and AWS_PROFILE untouched for SES, SQS, and S3', async () => {
+    const env = cleanBaseEnv({
+      AWS_ACCESS_KEY_ID: undefined,
+      AWS_SECRET_ACCESS_KEY: undefined,
+      AWS_SESSION_TOKEN: undefined,
+      AWS_PROFILE: 'local-dev-profile',
+      AWS_DEFAULT_PROFILE: 'local-default-profile',
+    })
+    const originalGetCredentials = federationCredentialsProvider.getCredentials
+    const restore = installFakeVertexIfUnconfigured(env)
+    expect(restore).not.toBeNull()
+    onTestFinished(() => restore?.())
+
+    expect(hasSESCredentials(env)).toBe(false)
+    expect(hasSqsCredentials(env)).toBe(false)
+    expect(hasS3Credentials(env)).toBe(false)
+    expect(env.AWS_ACCESS_KEY_ID).toBeUndefined()
+    expect(env.AWS_SECRET_ACCESS_KEY).toBeUndefined()
+    expect(env.AWS_PROFILE).toBe('local-dev-profile')
+    expect(env.AWS_DEFAULT_PROFILE).toBe('local-default-profile')
+    await expect(federationCredentialsProvider.getCredentials()).resolves.toEqual({
+      accessKeyId: 'local-fake-federation-access-key-id',
+      secretAccessKey: 'local-fake-federation-secret-access-key',
+    })
+
+    restore?.()
+    expect(federationCredentialsProvider.getCredentials).toBe(originalGetCredentials)
   })
 
   it('answers online embeddings deterministically and restores env and transport', async () => {

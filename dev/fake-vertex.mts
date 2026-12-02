@@ -1,4 +1,5 @@
 import { apiEgressProxyTransport } from '../backend/modules/api-egress-proxy/index.mts'
+import { federationCredentialsProvider } from '../backend/modules/aws/federation-credentials.mts'
 import { createFakeGoogleHandler } from './fake-vertex-google.mts'
 
 const FAKE_VERTEX_ENVIRONMENT = {
@@ -38,22 +39,15 @@ export function installFakeVertex(env: NodeJS.ProcessEnv = process.env): () => v
   if (isFakeVertexForbidden(env)) {
     throw new Error('Fake Vertex must not activate in a deployed environment')
   }
-  const trackedKeys = [
-    ...Object.keys(FAKE_VERTEX_ENVIRONMENT),
-    'AWS_ACCESS_KEY_ID',
-    'AWS_SECRET_ACCESS_KEY',
-    'AWS_PROFILE',
-    'AWS_DEFAULT_PROFILE',
-  ]
+  const trackedKeys = Object.keys(FAKE_VERTEX_ENVIRONMENT)
   const previousEnv = new Map<string, string | undefined>(trackedKeys.map(key => [key, env[key]]))
   for (const [key, value] of Object.entries(FAKE_VERTEX_ENVIRONMENT)) env[key] = value
-  // The federation signer reads the default AWS chain locally; preserve real credentials if both exist.
-  if (!env.AWS_ACCESS_KEY_ID?.trim() || !env.AWS_SECRET_ACCESS_KEY?.trim()) {
-    env.AWS_ACCESS_KEY_ID = 'local-fake-federation-access-key-id'
-    env.AWS_SECRET_ACCESS_KEY = 'local-fake-federation-secret-access-key'
-    Reflect.deleteProperty(env, 'AWS_PROFILE')
-    Reflect.deleteProperty(env, 'AWS_DEFAULT_PROFILE')
-  }
+
+  const originalGetCredentials = federationCredentialsProvider.getCredentials
+  federationCredentialsProvider.getCredentials = async () => ({
+    accessKeyId: 'local-fake-federation-access-key-id',
+    secretAccessKey: 'local-fake-federation-secret-access-key',
+  })
 
   const handleFake = createFakeGoogleHandler(FAKE_VERTEX_ENVIRONMENT.VERTEX_PROJECT_ID)
   const originalGetRoutedFetch = apiEgressProxyTransport.getRoutedFetch
@@ -64,6 +58,7 @@ export function installFakeVertex(env: NodeJS.ProcessEnv = process.env): () => v
   }
 
   return () => {
+    federationCredentialsProvider.getCredentials = originalGetCredentials
     apiEgressProxyTransport.getRoutedFetch = originalGetRoutedFetch
     for (const [key, prior] of previousEnv) {
       if (prior === undefined) Reflect.deleteProperty(env, key)

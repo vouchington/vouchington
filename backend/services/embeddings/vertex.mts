@@ -1,4 +1,4 @@
-import { getFederationCredentials } from '@modules/aws/federation-credentials'
+import { federationCredentialsProvider } from '@modules/aws/federation-credentials'
 import { AwsClient } from 'google-auth-library'
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 
@@ -54,7 +54,7 @@ function createSubjectTokenSigner(audience: string): AwsClient {
       },
       async getAwsSecurityCredentials() {
         // AWS's chain supports ECS task-role credentials, including expiring session tokens.
-        const identity = await getFederationCredentials()
+        const identity = await federationCredentialsProvider.getCredentials()
         return {
           accessKeyId: identity.accessKeyId,
           secretAccessKey: identity.secretAccessKey,
