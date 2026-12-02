@@ -18,6 +18,9 @@
             file: static-code-analysis/sql-analysis-skips.json
             fromKey: '[]'
             message: Rule names must match the SQL analysis skip baseline. Remove resolved entries from both files.
+          - key: '[]'
+            kind: object-shape
+            forbiddenKeys: [options.unanalyzable]
           - key: '[].options.unanalyzableSql'
             kind: equals
             value: ignore
