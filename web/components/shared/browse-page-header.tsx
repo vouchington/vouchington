@@ -73,10 +73,10 @@ export function BrowsePageHeader({ routeKey, titleClassName }: BrowsePageHeaderP
   }))
 
   return (
-    <div>
+    <div className='min-w-0 max-w-full'>
       <h1
         data-pw='browse-page-heading'
-        className='leading-none'
+        className='min-w-0 max-w-full leading-none'
       >
         {items.length >= 2 ? (
           <TitleRouteDropdown
@@ -86,7 +86,7 @@ export function BrowsePageHeader({ routeKey, titleClassName }: BrowsePageHeaderP
             className={titleClassName}
           />
         ) : (
-          <span className='text-2xl font-semibold'>{t(config.title)}</span>
+          <span className='block break-words text-2xl font-semibold'>{t(config.title)}</span>
         )}
       </h1>
       {config.description && (

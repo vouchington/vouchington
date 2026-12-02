@@ -54,4 +54,10 @@ describe('BookmarkPageHeader', () => {
     )
     expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
   })
+
+  it('allows the heading flex item to shrink within narrow viewports', () => {
+    const { container } = render(<BookmarkPageHeader routeKey='channels/viewed' />)
+    const heading = container.querySelector('[data-pw="bookmark-page-heading"]')
+    expect(heading).toHaveClass('min-w-0', 'max-w-full')
+  })
 })

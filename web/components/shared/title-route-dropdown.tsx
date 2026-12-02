@@ -36,16 +36,19 @@ export function TitleRouteDropdown({
         <Button
           type='button'
           variant='ghost'
-          className={cn('h-auto px-0 py-0 text-2xl font-semibold hover:bg-transparent', className)}
+          className={cn(
+            'h-auto min-w-0 max-w-full justify-start whitespace-normal px-0 py-0 text-left text-2xl font-semibold hover:bg-transparent',
+            className,
+          )}
           data-pw={dataPw}
         >
-          <span>{label}</span>
-          <ChevronDown className='ml-1 h-5 w-5' />
+          <span className='min-w-0 break-words'>{label}</span>
+          <ChevronDown className='ml-1 h-5 w-5 shrink-0' />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='start'
-        className='w-auto min-w-0'
+        className='w-auto min-w-0 max-w-[calc(100vw-2rem)]'
       >
         {items.map(item => (
           <DropdownMenuItem
@@ -56,7 +59,7 @@ export function TitleRouteDropdown({
               href={item.href}
               prefetch={false}
               aria-current={item.active ? 'page' : undefined}
-              className={cn(item.active && 'font-semibold')}
+              className={cn('whitespace-normal', item.active && 'font-semibold')}
             >
               {item.label}
             </Link>
