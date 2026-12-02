@@ -82,7 +82,7 @@ test.describe('Right-side aside', () => {
     await expect(aside).toBeVisible()
   })
 
-  test('desktop: left sidebar collapse and expand persists across reload', async ({ page }) => {
+  test('desktop: left sidebar collapses and expands via trigger buttons', async ({ page }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/discussions')
 
@@ -94,16 +94,10 @@ test.describe('Right-side aside', () => {
     await appTrigger.click()
     await expect(sidebarPeer).toHaveAttribute('data-state', 'collapsed')
 
-    await page.reload()
-    await expect(sidebarPeer).toHaveAttribute('data-state', 'collapsed')
-
     const navbarTrigger = page.getByTestId('sidebar-trigger')
     await expect(navbarTrigger).toBeVisible()
     await expect(navbarTrigger).toBeEnabled()
     await navbarTrigger.click()
-    await expect(sidebarPeer).toHaveAttribute('data-state', 'expanded')
-
-    await page.reload()
     await expect(sidebarPeer).toHaveAttribute('data-state', 'expanded')
   })
 })

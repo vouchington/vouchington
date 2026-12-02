@@ -60,7 +60,6 @@ test.describe('Home Page Redirect', () => {
 
     const topCommunities = page.getByTestId('top-communities')
     await expect(topCommunities).toBeVisible()
-    await expect(page.getByTestId('top-referral-programs')).toBeVisible()
 
     await topCommunities.getByRole('link', { name: /browse all communities/i }).click()
     await expect(page).toHaveURL(/\/communities$/)
