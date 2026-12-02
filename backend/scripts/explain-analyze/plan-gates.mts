@@ -38,10 +38,9 @@ export function assertRequiredPlanShape(result: ExplainResult): void {
   for (const expectation of contract.expectations) {
     try {
       evaluateExpectation(result, nodes, expectation)
-    } catch (error) {
-      if (error instanceof Error)
-        error.message += `\nPlan it got:\n${summarizePlan(result.plan)}`
-      throw error
+    } catch (err) {
+      if (err instanceof Error) err.message += `\nPlan it got:\n${summarizePlan(result.plan)}`
+      throw err
     }
   }
   if (result.query_text.includes('view_rss_feed_current_states'))
