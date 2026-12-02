@@ -241,14 +241,14 @@ describe('held partition rebuild: review dispute history', () => {
 
   it('keeps the whole partition above the held-row cap', async () => {
     const fixture = await createFixture()
-    const holds = await Promise.all(
-      [fixture.target, fixture.neighbour].map(async dispute => ({
-        id: await insertPreservationHoldForTest(dispute.claimant.id, dispute.author.id),
-        releasedById: dispute.author.id,
-      })),
+    // The neighbour stays unheld, so the cap is the only thing keeping the rebuild from running.
+    const holdId = await insertPreservationHoldForTest(
+      fixture.target.claimant.id,
+      fixture.target.author.id,
     )
-    await expect(fixture.run(1)).resolves.toMatchObject({
-      outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
+    const cap = fixture.kept.length - 1
+    await expect(fixture.run(cap)).resolves.toMatchObject({
+      outcomes: [{ reason: 'held-rows-over-cap', maxHeldRows: cap, partition: fixture.partition }],
     })
     await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
       fixture.kept,
@@ -257,8 +257,8 @@ describe('held partition rebuild: review dispute history', () => {
     await expect(fixture.run()).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
     })
-    await Promise.all(holds.map(hold => releasePreservationHoldForTest(hold.id, hold.releasedById)))
-    await expect(fixture.run(1)).resolves.toMatchObject({ outcomes: [{ outcome: 'dropped' }] })
+    await releasePreservationHoldForTest(holdId, fixture.target.author.id)
+    await expect(fixture.run(cap)).resolves.toMatchObject({ outcomes: [{ outcome: 'dropped' }] })
   })
 })
 

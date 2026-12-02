@@ -24,8 +24,8 @@ const PROTECTED_ROWS_TABLE = 'rebuild_held_partition_rows'
  * The caller owns the transaction, which already holds the parent and child ACCESS EXCLUSIVE and
  * the hold-writer locks, and has just seen the hold refusal. The protected rows go to a
  * transaction-local temporary table, the child retires through the ordinary path, and a new child
- * with the same name and bounds receives them. Null means nothing changed: the partition holds no
- * unprotected row, or more protected rows than `maxHeldRows`.
+ * with the same name and bounds receives them. Null means the partition holds no unprotected row; `held-rows-over-cap` means more protected
+ * rows than `maxHeldRows`, so nothing changed and unheld rows stay until the cap is raised.
  */
 export async function rebuildHeldMonthlyPartition(
   transaction: QueryExecutor,
@@ -33,7 +33,7 @@ export async function rebuildHeldMonthlyPartition(
   policy: PartitionDropPolicy,
   referenceDate: Date,
   maxHeldRows: number,
-): Promise<'compacted' | null> {
+): Promise<'compacted' | 'held-rows-over-cap' | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   const parsed = parseMonthlyPartitionName(candidate.partition)!
@@ -60,7 +60,7 @@ export async function rebuildHeldMonthlyPartition(
     SELECT count(*)::int AS held FROM ${PROTECTED_ROWS_TABLE}`,
   )
   const held = countRows[0]!.held
-  if (held > maxHeldRows) return null
+  if (held > maxHeldRows) return 'held-rows-over-cap'
 
   await retireMonthlyPartition(
     transaction,

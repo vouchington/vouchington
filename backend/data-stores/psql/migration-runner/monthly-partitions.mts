@@ -28,7 +28,9 @@ type PartitionDropOutcome = {
   table: string
   partition: string
   outcome: 'dropped' | 'compacted' | 'refused'
-  reason?: PartitionDropRefusal | 'lock-contention' | 'retirement-error'
+  reason?: PartitionDropRefusal | 'lock-contention' | 'retirement-error' | 'held-rows-over-cap'
+  /** The configured cap a `held-rows-over-cap` refusal exceeded; raising it lets cleanup proceed. */
+  maxHeldRows?: number
 }
 
 export type PartitionCleanupPage = {
@@ -180,6 +182,7 @@ export async function retireMonthlyPartitionCandidate(
       await transaction.commit()
       return { ...base, outcome: 'compacted' }
     }
+    if (reason === 'held-rows-over-cap') return { ...base, outcome: 'refused', reason, maxHeldRows }
     if (reason) {
       if (reason === 'feedback-references-pending') await transaction.commit()
       return { ...base, outcome: 'refused', reason }
