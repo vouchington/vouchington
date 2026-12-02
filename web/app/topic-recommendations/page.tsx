@@ -105,16 +105,21 @@ export default async function TopicRecommendationsPage({
         </div>
 
         <Tabs defaultValue={tab}>
-          <TabsList data-pw='topic-recommendations-tabs'>
+          <TabsList
+            data-pw='topic-recommendations-tabs'
+            className='h-auto min-h-9 max-w-full flex-wrap justify-start gap-y-1'
+          >
             <TabsTrigger
               value='recommendations'
               data-pw='topic-recommendations-tab'
+              className='whitespace-normal'
             >
               {t('extracted.topicRecommendations.page.newTopicRecommendations_a28b10d9')}
             </TabsTrigger>
             <TabsTrigger
               value='hashtags'
               data-pw='top-hashtags-tab'
+              className='whitespace-normal'
             >
               {t('extracted.topicRecommendations.topHashtags.topHashtags_36e57e0f')}
             </TabsTrigger>
