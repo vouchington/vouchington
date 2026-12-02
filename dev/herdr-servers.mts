@@ -70,6 +70,8 @@ type Workspace = {
   created: boolean
   /** Tab and root pane of a workspace this launcher just created, reusable for the first server. */
   spare?: { tabId: string; paneId: string }
+  /** Already open when `worktree list` ran, not opened concurrently by someone else. */
+  listed?: boolean
 }
 
 function resolveWorkspace(herdr: HerdrRun, root: string): Workspace {
@@ -82,7 +84,7 @@ function resolveWorkspace(herdr: HerdrRun, root: string): Workspace {
       })
     : undefined
   const open = field(entry, 'open_workspace_id')
-  if (typeof open === 'string' && open !== '') return { id: open, created: false }
+  if (typeof open === 'string' && open !== '') return { id: open, created: false, listed: true }
 
   // Never pass --label: for an already-open path it would rename the existing workspace.
   // A linked worktree cannot open workspaces itself; they start from the repo's primary workspace.
@@ -101,6 +103,33 @@ function resolveWorkspace(herdr: HerdrRun, root: string): Workspace {
       paneId: requireString(field(opened, 'root_pane', 'pane_id'), 'pane id'),
     },
   }
+}
+
+/**
+ * The lone idle shell tab herdr leaves in a freshly created worktree workspace: one tab with the
+ * default label, one pane, sitting at the worktree root with nothing running. Anything else is the
+ * user's.
+ */
+function findIdleShellTab(
+  herdr: HerdrRun,
+  workspaceId: string,
+  root: string,
+): Workspace['spare'] | undefined {
+  const tabs = field(herdr(['tab', 'list', '--workspace', workspaceId]), 'tabs')
+  if (!Array.isArray(tabs) || tabs.length !== 1) return undefined
+  const tab = tabs[0]
+  const tabId = field(tab, 'tab_id')
+  if (typeof tabId !== 'string' || field(tab, 'label') !== '1' || field(tab, 'pane_count') !== 1) {
+    return undefined
+  }
+  const panes = field(herdr(['pane', 'list', '--workspace', workspaceId]), 'panes')
+  const pane = Array.isArray(panes) ? panes.find(p => field(p, 'tab_id') === tabId) : undefined
+  const paneId = field(pane, 'pane_id')
+  const cwd = field(pane, 'foreground_cwd')
+  if (typeof paneId !== 'string' || typeof cwd !== 'string' || realPath(cwd) !== realPath(root)) {
+    return undefined
+  }
+  return paneIsDead(herdr, paneId) ? { tabId, paneId } : undefined
 }
 
 export type LaunchOptions = {
@@ -128,7 +157,9 @@ export function launchServers({ herdr, root, focus, verbose, log }: LaunchOption
         tabs: {},
         panes: {},
       }
-      spare = workspace.spare
+      spare =
+        workspace.spare ??
+        (workspace.listed ? findIdleShellTab(herdr, workspace.id, root) : undefined)
       log(
         workspace.created
           ? `Opened workspace ${workspace.id} for this worktree`
