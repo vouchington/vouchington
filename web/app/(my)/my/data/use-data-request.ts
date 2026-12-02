@@ -1,11 +1,12 @@
 'use client'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   createUserDataRequest,
   isDataRequestResponse,
   type CreateOrConflictDataRequestResponse,
-  type DataRequest,
 } from '@/lib/api/client/users'
+import type { DataRequest } from '@/types/api-responses'
 import { ApiError } from '@vouchington/api-client'
 import onError, { onSuccess } from '@/lib/on-error'
 import { loadDataRequest } from './data-request-utils'
@@ -27,6 +28,7 @@ export function useDataRequest({
   initialRequest,
   initialLoadError = false,
 }: UseDataRequestOptions) {
+  const router = useRouter()
   const [request, setRequest] = useState<DataRequest | null>(initialRequest)
   const [requesting, setRequesting] = useState(false)
   const [error, setError] = useState<string | null>(() =>
@@ -59,6 +61,7 @@ export function useDataRequest({
           expires_at: data.expires_at ?? null,
           download_url: null,
         })
+        router.refresh()
         return
       }
       setError(
@@ -80,11 +83,13 @@ export function useDataRequest({
             expires_at: data.expires_at ?? null,
             download_url: null,
           })
+          router.refresh()
           return
         }
         try {
           applyRequest(await loadDataRequest(userId))
           onSuccess('Data export request already in progress')
+          router.refresh()
           return
         } catch {
           setError(data.error ?? 'A data export is already in progress')

@@ -1,8 +1,5 @@
-import {
-  getUserDataRequest,
-  type DataRequest,
-  type DataRequestStatus,
-} from '@/lib/api/client/users'
+import { getUserDataRequest } from '@/lib/api/client/users'
+import type { DataRequest, DataRequestStatus } from '@/types/api-responses'
 import { ApiError } from '@vouchington/api-client'
 
 export interface StreamPayload {

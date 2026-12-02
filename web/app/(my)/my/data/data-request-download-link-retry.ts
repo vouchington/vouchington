@@ -1,4 +1,4 @@
-import type { DataRequest } from '@/lib/api/client/users'
+import type { DataRequest } from '@/types/api-responses'
 
 const DELAY_MS = 5000
 const RETRY_LIMIT = 3

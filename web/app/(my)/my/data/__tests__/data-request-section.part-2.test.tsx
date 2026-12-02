@@ -4,6 +4,7 @@ import {
   installDataRequestDoubles,
   MockEventSource,
   mockOnSuccess,
+  mockRouterRefresh,
   renderReadyWithoutDownloadLink,
   resetDataRequestDoubles,
 } from '@/test-helpers/app/my/data-request-section.mock-support'
@@ -89,6 +90,7 @@ describe('DataRequestSection', () => {
       await screen.findByText('Your export is being prepared. This may take a few minutes.'),
     ).toBeInTheDocument()
     expect(mockOnSuccess).toHaveBeenCalledWith('Data export requested')
+    expect(mockRouterRefresh).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(MockEventSource.instances).toHaveLength(1))
   })
 

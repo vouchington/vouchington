@@ -17,7 +17,6 @@ import type {
   UserModerationContextResponse,
   UserModNote,
 } from '@/types/api-responses'
-export type { DataRequest, DataRequestStatus }
 import type { UpdateUserBody } from '@/types/user'
 
 export function fetchUser(

@@ -4,15 +4,26 @@ import { expect, vi } from 'vitest'
 
 import { DataRequestSection } from '@/app/(my)/my/data/data-request-section'
 
-const { mockOnError, mockOnSuccess } = vi.hoisted(() => ({
+const { mockOnError, mockOnSuccess, mockRouterRefresh } = vi.hoisted(() => ({
   mockOnError: vi.fn<VitestLooseMock>(),
   mockOnSuccess: vi.fn<VitestLooseMock>(),
+  mockRouterRefresh: vi.fn<() => void>(),
 }))
 
 vi.mock(import('@/lib/on-error'), () => ({
   default: mockOnError,
   onSuccess: mockOnSuccess,
 }))
+
+vi.mock(
+  import('next/navigation'),
+  () =>
+    ({
+      useRouter: () => ({
+        refresh: mockRouterRefresh,
+      }),
+    }) as unknown as typeof import('next/navigation'),
+)
 
 function createJsonResponse(status: number, data: unknown): Response {
   return Response.json(data, { status })
@@ -146,6 +157,7 @@ export {
   MockEventSource,
   mockOnError,
   mockOnSuccess,
+  mockRouterRefresh,
   renderReadyWithoutDownloadLink,
   resetDataRequestDoubles,
 }

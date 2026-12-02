@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DataRequest } from '@/lib/api/client/users'
+import type { DataRequest } from '@/types/api-responses'
 import {
   createJsonResponse,
   installDataRequestDoubles,

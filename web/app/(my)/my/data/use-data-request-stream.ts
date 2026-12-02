@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent } from 'react'
-import type { DataRequest } from '@/lib/api/client/users'
+import type { DataRequest } from '@/types/api-responses'
 import { createDownloadLinkRetry, needsDownloadLinkRetry } from './data-request-download-link-retry'
 import { createClosedStatusProbeRetry } from './data-request-stream-probe-retry'
 import { createRecoverableEventSource } from '@/lib/auth/recoverable-event-source'
