@@ -13,6 +13,7 @@ import {
   enqueueSendReauthenticationToken,
 } from '@queues/emails/enqueues'
 import { assertValidLoginToken, createLoginToken } from './login-token.mts'
+import { logLocalDevelopmentEmailCode } from './local-email-code-log.mts'
 
 const EMAIL_AUTHENTICATION_TOKEN_EXPIRATION_MINUTES = 15
 const LOGIN_EXPIRATION = `${EMAIL_AUTHENTICATION_TOKEN_EXPIRATION_MINUTES} minutes`
@@ -36,7 +37,7 @@ export const issueEmailAddressLoginToken = async (
 ) => {
   const token = createLoginToken()
   try {
-    return await withTransactionOptions(options, async query => {
+    const issued = await withTransactionOptions(options, async query => {
       await lockEmailAuthenticationScope(validatedEmailAddress, scope, query)
       const sessionId = scope.purpose === 're_auth' ? scope.session.sid : null
       const currentUserId = scope.purpose === 're_auth' ? scope.currentUserId : null
@@ -61,6 +62,8 @@ export const issueEmailAddressLoginToken = async (
       )
       return { token, emailAddress: validatedEmailAddress }
     })
+    logLocalDevelopmentEmailCode(scope.purpose, token)
+    return issued
   } catch (err) {
     if (
       isUniqueViolation(err) &&
