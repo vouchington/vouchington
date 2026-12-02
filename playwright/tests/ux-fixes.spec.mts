@@ -1,6 +1,7 @@
 import { test, expect } from '../helpers/test.mts'
 import { AUTH_STATE } from '../helpers/auth-state.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { searchCommunities } from '../helpers/search-communities.mts'
+import { navigateTo } from 'vouchington-tooling/playwright'
 
 /**
  * QA fixes for UX polish and accessibility improvements.
@@ -117,20 +118,8 @@ test.describe('Empty States — Communities', () => {
   test.use({ storageState: AUTH_STATE })
 
   test('/communities shows empty state text when no communities found', async ({ page }) => {
-    const query = 'nonexistent-xyz-12345'
     await navigateTo(page, '/communities')
-    await waitForBelowFoldHydration(page)
-
-    const main = page.getByRole('main')
-    const searchInput = main.getByRole('combobox', {
-      name: 'Search communities by text or topic',
-    })
-    await expect(searchInput).toBeVisible()
-    await searchInput.fill(query)
-    await main.getByRole('button', { name: 'Search', exact: true }).click()
-    await expect(page).toHaveURL(
-      url => url.pathname === '/communities' && url.searchParams.get('q') === query,
-    )
+    await searchCommunities(page, 'nonexistent-xyz-12345')
 
     // Check for title and description text from EmptyState component
     await expect(page.getByTestId('empty-state-title')).toContainText(/No communities found/i)
