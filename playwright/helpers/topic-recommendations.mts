@@ -1,7 +1,16 @@
-import { type Browser, type TestInfo, withMonitoredPage } from './test.mts'
+import { expect, type Browser, type Page, type TestInfo, withMonitoredPage } from './test.mts'
 import { apiRequest } from './api-request.mts'
 import { loginAsAdmin } from './auth.mts'
+import { waitForBelowFoldHydration } from './hydration.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
+
+export async function searchRecommendations(page: Page, query: string): Promise<void> {
+  await waitForBelowFoldHydration(page)
+  const searchInput = page.getByTestId('list-filters-search-input')
+  await expect(searchInput).toBeVisible()
+  await searchInput.fill(query)
+  await page.getByTestId('list-filters-search-submit').click()
+}
 
 export async function seedTopicRecommendations(browser: Browser, testInfo: TestInfo) {
   let topicSlug = ''

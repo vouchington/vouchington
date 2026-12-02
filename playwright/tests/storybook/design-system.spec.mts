@@ -13,6 +13,7 @@ async function requireCurrentStorybookBundle(page: Parameters<typeof navigateTo>
 async function openStory(page: Parameters<typeof navigateTo>[0], id: string) {
   // Each story load fetches ~150 same-origin assets. Wait for `load` and let the web-first
   // assertion on the rendered story be the readiness signal instead of `networkidle`.
+  // ast-grep-ignore: playwright-no-query-string-navigation -- Storybook selects isolated story canvases via /storybook/iframe.html?id=<id>&viewMode=story
   await navigateTo(page, `/storybook/iframe.html?id=${id}&viewMode=story`, { waitUntil: 'load' })
 }
 

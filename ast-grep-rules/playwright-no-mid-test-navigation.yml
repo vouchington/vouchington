@@ -10,13 +10,6 @@ message: >-
 files:
   - 'playwright/tests/**/*.ts'
   - 'playwright/tests/**/*.mts'
-# Legacy violations. This list only shrinks: fix a file's mid-test navigations, then delete it here.
-ignores:
-  - 'playwright/tests/copyright/copyright-eu-gates.spec.mts'
-  - 'playwright/tests/reporting/copyright-case-routes.spec.mts'
-  - 'playwright/tests/topic-recommendations-admin.spec.mts'
-  - 'playwright/tests/topic-recommendations-duplicate-check.spec.mts'
-  - 'playwright/tests/topic-recommendations.spec.mts'
 rule:
   kind: expression_statement
   has:

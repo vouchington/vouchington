@@ -1,6 +1,7 @@
 import { navigateTo } from '../helpers/hydration.mts'
-import { expect, test } from '../helpers/test.mts'
+import { expect, test, withMonitoredPage, type Page } from '../helpers/test.mts'
 import { loginAsAdmin, loginAsTestUser, loginAsUser } from '../helpers/auth.mts'
+import { searchRecommendations } from '../helpers/topic-recommendations.mts'
 import {
   assertNoHorizontalScroll,
   randomSuffix,
@@ -10,7 +11,7 @@ import { chooseVote, voteBinaryChoice } from '../helpers/semantic-vote.mts'
 import { createEligibleTestUser } from '../helpers/contribution-users.mts'
 import { createTestUser } from '../../backend/test-helpers/index.mts'
 
-async function ensureSidebarOpen(page: Parameters<typeof navigateTo>[0]) {
+async function ensureSidebarOpen(page: Page) {
   const sidebarPeer = page.getByTestId('sidebar-peer')
   if ((await sidebarPeer.getAttribute('data-state')) !== 'expanded') {
     await page.getByTestId('sidebar-trigger').click()
@@ -133,7 +134,8 @@ test.describe('Topic Recommendations', () => {
     await page.getByTestId('topic-recommendation-form-submit').click()
 
     await expect(page).toHaveURL(/\/topic-recommendations$/)
-    await navigateTo(page, `/topic-recommendations?q=${encodeURIComponent(topicTitle)}`)
+    await searchRecommendations(page, topicTitle)
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === topicTitle)
     await expect(page.getByTestId(`topic-recommendation-row-${topicSlug}`)).toBeVisible()
 
     await page
@@ -145,7 +147,10 @@ test.describe('Topic Recommendations', () => {
     await Promise.all([page.waitForURL(/\/topic\//), approveButton.click()])
   })
 
-  test('signed-in user can support a pending recommendation', async ({ page }) => {
+  test('signed-in user can support a pending recommendation', async ({
+    page,
+    browser,
+  }, testInfo) => {
     const userA = requireTestValue(
       await createEligibleTestUser(`topic-rec-vouch-a-${randomSuffix()}`),
       'Failed to create test user A',
@@ -174,23 +179,27 @@ test.describe('Topic Recommendations', () => {
     await expect(page).toHaveURL(/\/topic-recommendations$/)
 
     // A different non-admin user vouches for the recommendation.
-    await loginAsUser(page, userB.id)
-    await navigateTo(page, `/topic-recommendations?q=${encodeURIComponent(topicTitle)}`)
+    await withMonitoredPage(browser, testInfo, async voterPage => {
+      await loginAsUser(voterPage, userB.id)
+      await navigateTo(voterPage, '/topic-recommendations')
+      await searchRecommendations(voterPage, topicTitle)
+      await expect(voterPage).toHaveURL(url => url.searchParams.get('q') === topicTitle)
 
-    const row = page.getByTestId(`topic-recommendation-row-${topicSlug}`)
-    await expect(row).toBeVisible()
+      const row = voterPage.getByTestId(`topic-recommendation-row-${topicSlug}`)
+      await expect(row).toBeVisible()
 
-    const vouchPromise = page.waitForResponse(
-      resp => /\/api\/v1\/posts\/[^/]+\/vote/.test(resp.url()) && resp.ok(),
-    )
-    await chooseVote(row, 'score-vote', 'support')
-    await vouchPromise
+      const vouchPromise = voterPage.waitForResponse(
+        resp => /\/api\/v1\/posts\/[^/]+\/vote/.test(resp.url()) && resp.ok(),
+      )
+      await chooseVote(row, 'score-vote', 'support')
+      await vouchPromise
 
-    await expect(row).toBeVisible()
-    await expect(voteBinaryChoice(row, 'score-vote', 'support')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+      await expect(row).toBeVisible()
+      await expect(voteBinaryChoice(row, 'score-vote', 'support')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    })
   })
 
   test('author can withdraw a pending topic recommendation', async ({ page }) => {
@@ -216,7 +225,8 @@ test.describe('Topic Recommendations', () => {
     await page.getByTestId('topic-recommendation-form-submit').click()
 
     await expect(page).toHaveURL(/\/topic-recommendations$/)
-    await navigateTo(page, `/topic-recommendations?q=${encodeURIComponent(topicTitle)}`)
+    await searchRecommendations(page, topicTitle)
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === topicTitle)
     await expect(page.getByTestId(`topic-recommendation-row-${topicSlug}`)).toBeVisible()
 
     const row = page.getByTestId(`topic-recommendation-row-${topicSlug}`)
@@ -249,7 +259,8 @@ test.describe('Topic Recommendations', () => {
     await page.getByTestId('topic-recommendation-form-submit').click()
 
     await expect(page).toHaveURL(/\/topic-recommendations$/)
-    await navigateTo(page, `/topic-recommendations?q=${encodeURIComponent(topicTitle)}`)
+    await searchRecommendations(page, topicTitle)
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === topicTitle)
 
     const row = page.getByTestId(`topic-recommendation-row-${topicSlug}`)
     await expect(row).toBeVisible()
