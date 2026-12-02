@@ -53,7 +53,9 @@ function describePendingQueueJobs(
     .join(', ')
 }
 
-async function settleBackgroundQueue(queue: ReturnType<typeof getOrCreateQueue>): Promise<void> {
+const SHARED_SETUP_QUEUES = ['background', 'bloom-filters'] as const
+
+async function settleSetupQueue(queue: ReturnType<typeof getOrCreateQueue>): Promise<void> {
   try {
     await settleRunnableQueueJobs(queue)
   } catch (err) {
@@ -63,19 +65,33 @@ async function settleBackgroundQueue(queue: ReturnType<typeof getOrCreateQueue>)
   }
 }
 
+async function settleAllSetupQueues(getCurrentQueue: typeof getOrCreateQueue): Promise<void> {
+  await Promise.all(
+    SHARED_SETUP_QUEUES.map(async queueName => {
+      const setupQueue = getOrCreateQueue(queueName)
+      const currentQueue = getCurrentQueue(queueName)
+      await settleSetupQueue(setupQueue)
+      if (currentQueue !== setupQueue) {
+        await settleSetupQueue(currentQueue)
+      }
+    }),
+  )
+}
+
+async function drainAndSettleSetupQueue(queue: ReturnType<typeof getOrCreateQueue>): Promise<void> {
+  await queue.drain(true)
+  await settleSetupQueue(queue)
+  await queue.drain(true)
+}
+
 afterEach(async ({ task }) => {
   if (detectionDisabled) return
 
-  // The worker setup owns this queue, but vi.resetModules() can give a test another module-local
-  // queue registry. Wait for both the setup worker and that test's current background queue.
+  // The worker setup owns these queues, but vi.resetModules() can give a test another module-local
+  // queue registry. Wait for both the setup workers and that test's current queues.
   // Delayed and suspended jobs remain parked.
-  const setupBackgroundQueue = getOrCreateQueue('background')
   const { getOrCreateQueue: getCurrentQueue } = await import('@vouchington/worker-runtime/testing')
-  const currentBackgroundQueue = getCurrentQueue('background')
-  await settleBackgroundQueue(setupBackgroundQueue)
-  if (currentBackgroundQueue !== setupBackgroundQueue) {
-    await settleBackgroundQueue(currentBackgroundQueue)
-  }
+  await settleAllSetupQueues(getCurrentQueue)
 
   // Let pending handle-close callbacks run before snapshotting, so a socket already being
   // closed by the test's own cleanup doesn't read as newly elevated. setImmediate (check phase)
@@ -125,14 +141,19 @@ afterEach(async ({ task }) => {
   }
 })
 
-// Election vote-stats jobs are enqueued with a real delay and the per-test settle skips delayed
-// jobs, so a delayed job would otherwise come due during a later file in this fork. Drop what this
-// file left parked (and any leftover waiting or prioritized work) before the next file starts.
+// Election vote-stats jobs (background) and blocklist bloom rebuilds (bloom-filters) are enqueued
+// with real delays and the per-test settle skips delayed jobs, so a delayed job would otherwise
+// come due during a later file in this fork. Drop what this file left parked, settle any active
+// processor, and drop any follow-up it enqueued before the next file starts.
 afterAll(async () => {
   if (detectionDisabled) return
-  const setupBackgroundQueue = getOrCreateQueue('background')
   const { getOrCreateQueue: getCurrentQueue } = await import('@vouchington/worker-runtime/testing')
-  const currentBackgroundQueue = getCurrentQueue('background')
-  await setupBackgroundQueue.drain(true)
-  if (currentBackgroundQueue !== setupBackgroundQueue) await currentBackgroundQueue.drain(true)
+  await Promise.all(
+    SHARED_SETUP_QUEUES.map(async queueName => {
+      const setupQueue = getOrCreateQueue(queueName)
+      const currentQueue = getCurrentQueue(queueName)
+      await drainAndSettleSetupQueue(setupQueue)
+      if (currentQueue !== setupQueue) await drainAndSettleSetupQueue(currentQueue)
+    }),
+  )
 })

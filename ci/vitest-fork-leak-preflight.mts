@@ -7,6 +7,7 @@ import { promisify } from 'node:util'
 import { loadCurrentWorktreeEnv } from './tooling-test-env.mts'
 import { workerRuntimeTestingInline } from '../test-helpers/vitest-config/aliases.mts'
 import { isAbnormalExit, nestedVitestExitError } from './vitest-fork-leak-preflight-exit.mts'
+import { runDelayedBloomFiltersPreflight } from './vitest-fork-leak-bloom-filters-preflight.mts'
 import { waitForFileMarker } from '../test-helpers/vitest-file-marker.mts'
 
 const execFileAsync = promisify(execFile)
@@ -189,4 +190,5 @@ export async function runForkLeakPreflight(): Promise<void> {
     throw new Error(`Fork-leak setup did not settle post-reset runnable work:\n${withHook.output}`)
   }
   process.stderr.write('[tooling-preflight] post-reset work settled before the next test\n')
+  await runDelayedBloomFiltersPreflight()
 }

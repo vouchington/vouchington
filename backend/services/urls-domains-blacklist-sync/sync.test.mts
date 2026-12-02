@@ -1,8 +1,13 @@
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http'
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import undici from 'undici'
 import { getExternalRequestDispatcher } from '@modules/utils/http'
+import {
+  blocklistBloomRebuildFollowUpJobId,
+  bloomFilterRebuildJobId,
+} from '@queues/bloom-filters/config'
 import * as bloomEnqueues from '@queues/bloom-filters/enqueues'
+import { bloomFilters } from '@queues/bloom-filters/queues'
 import {
   getSourceCacheHeaders,
   updateSourceCacheHeaders,
@@ -73,9 +78,27 @@ function respondValidated(domain: string) {
   }
 }
 
+const blocklistRebuildJobIds = [
+  bloomFilterRebuildJobId('url-blocklist'),
+  blocklistBloomRebuildFollowUpJobId('url-blocklist'),
+  bloomFilterRebuildJobId('email-blocklist'),
+  blocklistBloomRebuildFollowUpJobId('email-blocklist'),
+]
+
+async function removeQueuedBlocklistRebuilds(): Promise<void> {
+  await Promise.all(
+    blocklistRebuildJobIds.map(async jobId => {
+      await (await bloomFilters.getJob(jobId))?.remove()
+    }),
+  )
+}
+
 describe('syncBlacklistSourceById', () => {
-  afterEach(() => {
+  beforeEach(removeQueuedBlocklistRebuilds)
+
+  afterEach(async () => {
     vi.restoreAllMocks()
+    await removeQueuedBlocklistRebuilds()
   })
 
   it('reports a non-Error fetch failure without marking the source fetched', async () => {
