@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { decodeJwt } from '@vouchington/session-jwt'
 import { test, expect } from '../../helpers/test.mts'
 import { TEST_USER_USERNAME, withCleanUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/entities/users.mts'
@@ -20,7 +20,7 @@ test.describe('Referral Attribution', () => {
       await createTestUser({ username: `pw-ref-${randomSuffix()}` }),
       'Failed to create referrer',
     )
-    const emailAddress = `tests+ref-${Date.now()}-${randomUUID()}@voucha.ai`
+    const emailAddress = `tests+ref-${randomSuffix()}@voucha.ai`
     const token = createLoginToken()
     await insertEmailAddressLoginToken(emailAddress, token)
 
@@ -45,7 +45,10 @@ test.describe('Referral Attribution', () => {
     expect(dt?.value).toBeTruthy()
     expect(st).toBeDefined()
     expect(st?.value).toBeTruthy()
-    const dtBefore = dt?.value
+    const dtBeforePayload = decodeJwt(
+      requireTestValue(dt?.value, 'Missing dt cookie before sign-in'),
+    )
+    expect(dtBeforePayload?.did).toBeTruthy()
 
     const signInLink = page.getByTestId('navbar-signin-link')
     await expect(signInLink).toBeVisible()
@@ -84,14 +87,23 @@ test.describe('Referral Attribution', () => {
         response.request().method() === 'POST',
     )
     await codeSubmitButton.click()
-    await loginResponsePromise
+    const loginResponse = await loginResponsePromise
+    expect(loginResponse.status()).toBe(200)
 
     await expect(page).toHaveURL(/\/feed\/news/)
     await expect(page.getByTestId('navbar-profile-menu-button')).toBeVisible()
 
     const cookiesAfterSignIn = await context.cookies()
     const dtAfter = cookiesAfterSignIn.find(c => c.name === 'dt')
-    expect(dtAfter?.value).toBe(dtBefore)
+    const stAfter = cookiesAfterSignIn.find(c => c.name === 'st')
+    const dtAfterPayload = decodeJwt(
+      requireTestValue(dtAfter?.value, 'Missing dt cookie after sign-in'),
+    )
+    const stAfterPayload = decodeJwt(
+      requireTestValue(stAfter?.value, 'Missing st cookie after sign-in'),
+    )
+    expect(dtAfterPayload?.did).toBe(dtBeforePayload?.did)
+    expect(stAfterPayload?.uid).toBeTruthy()
   })
 })
 

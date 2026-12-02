@@ -44,7 +44,14 @@ test.describe('Email unsubscribe', () => {
     expect((await getEmailPreferences(user.id)).is_engagement_emails_enabled).toBe(false)
 
     await loginAsUser(page, user.id)
+    const inboxReadyPromise = page.waitForResponse(
+      response =>
+        response.url().includes('/api/v1/my/notifications/unread') &&
+        response.request().method() === 'GET' &&
+        response.status() === 200,
+    )
     await page.reload()
+    await inboxReadyPromise
 
     const inboxOpenButton = page.getByTestId('inbox-open-button')
     await expect(inboxOpenButton).toBeVisible()

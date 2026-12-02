@@ -1,5 +1,6 @@
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
+import { updateEmailPreferences } from '../../../backend/services/users/email-preferences.mts'
 import { navigateTo } from 'vouchington-tooling/playwright'
 
 const DAYS_OF_WEEK = [1, 2, 3, 4, 5, 6, 7] as const
@@ -24,7 +25,8 @@ test.describe('My Notification Settings', () => {
   test('toggles engagement emails, switches moderation cadence to selected days, and persists across reload', async ({
     page,
   }) => {
-    await withCleanUser(page)
+    const user = await withCleanUser(page)
+    await updateEmailPreferences(user.id, { moderation_email_timezone: 'America/New_York' })
     await navigateTo(page, '/my/notification-settings')
 
     await expect(page).toHaveURL('/my/notification-settings')
@@ -99,7 +101,8 @@ test.describe('My Notification Settings', () => {
     })
 
     test('retries loading notification settings after an initial failure', async ({ page }) => {
-      await withCleanUser(page)
+      const user = await withCleanUser(page)
+      await updateEmailPreferences(user.id, { moderation_email_timezone: 'America/New_York' })
 
       let failNextGet = true
       await page.route('**/api/v1/my/email-preferences', route => {

@@ -25,10 +25,18 @@ test.describe('/my/notifications page', () => {
 
     const openButton = item.getByTestId('notification-row-open-full')
     await expect(openButton).toBeEnabled()
+    const inboxReadyPromise = page.waitForResponse(
+      response =>
+        response.url().includes('/api/v1/my/notifications/unread') &&
+        response.request().method() === 'GET' &&
+        response.status() === 200 &&
+        (response.request().headers().referer ?? '').includes(`/user/${followerUsername}`),
+    )
     await openButton.click()
 
     await expect(page).toHaveURL(`/user/${followerUsername}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await inboxReadyPromise
 
     const inboxOpenButton = page.getByTestId('inbox-open-button')
     await expect(inboxOpenButton).toBeVisible()

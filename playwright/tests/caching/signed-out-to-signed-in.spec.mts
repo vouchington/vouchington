@@ -1,8 +1,7 @@
-import { randomUUID } from 'node:crypto'
 import { SEEDED_IDS } from '../../../integration-tests/web/helpers/constants.mts'
 import { insertEmailAddressLoginToken } from '../../../backend/test-helpers/entities/email-addresses.mts'
 import { createLoginToken } from '../../../backend/services/users/login-token.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { expect, test } from '../../helpers/test.mts'
 
 test.describe('Signed-out to signed-in caching', () => {
@@ -10,7 +9,7 @@ test.describe('Signed-out to signed-in caching', () => {
     page,
     context,
   }) => {
-    const emailAddress = `tests+cache-signin-${Date.now()}-${randomUUID()}@voucha.ai`
+    const emailAddress = `tests+cache-signin-${randomSuffix()}@voucha.ai`
     const token = createLoginToken()
     await insertEmailAddressLoginToken(emailAddress, token)
 
@@ -67,7 +66,8 @@ test.describe('Signed-out to signed-in caching', () => {
         response.request().method() === 'POST',
     )
     await codeSubmitButton.click()
-    await loginResponsePromise
+    const loginResponse = await loginResponsePromise
+    expect(loginResponse.status()).toBe(200)
 
     await expect(page).toHaveURL(new RegExp(`/discussion/${SEEDED_IDS.discussion}`))
 
