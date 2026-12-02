@@ -74,24 +74,24 @@ test.describe('Community automod flags panel', () => {
     expect(state?.automod_dismissed_by_id).toBe(ownerId)
   })
 
-  test('moderation page shows no flags panel for an edited post or an unpublish flag', async ({
-    page,
-  }) => {
-    const edited = await seedFlaggedCommunity('edited')
-    await setTestCommunityPostReviewAutomodFlag({ postId: edited.postId, action: 'review_queue' })
+  test('moderation page shows no flags panel for an edited post', async ({ page }) => {
+    const { ownerId, slug, postId } = await seedFlaggedCommunity('edited')
+    await setTestCommunityPostReviewAutomodFlag({ postId, action: 'review_queue' })
     // A new content version supersedes the flag without any write to the review row.
-    await setPostLLMModerationContentSha256(edited.postId, randomBytes(32))
+    await setPostLLMModerationContentSha256(postId, randomBytes(32))
 
-    await loginAsUser(page, edited.ownerId)
-    await navigateTo(page, `/communities/${edited.slug}/settings/moderation`)
+    await loginAsUser(page, ownerId)
+    await navigateTo(page, `/communities/${slug}/settings/moderation`)
     await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
     await expect(page.getByTestId('community-automod-flags-panel')).not.toBeAttached()
+  })
 
-    const unpublished = await seedFlaggedCommunity('unpublish')
-    await setTestCommunityPostReviewAutomodFlag({ postId: unpublished.postId, action: 'unpublish' })
+  test('moderation page shows no flags panel for an unpublish flag', async ({ page }) => {
+    const { ownerId, slug, postId } = await seedFlaggedCommunity('unpublish')
+    await setTestCommunityPostReviewAutomodFlag({ postId, action: 'unpublish' })
 
-    await loginAsUser(page, unpublished.ownerId)
-    await navigateTo(page, `/communities/${unpublished.slug}/settings/moderation`)
+    await loginAsUser(page, ownerId)
+    await navigateTo(page, `/communities/${slug}/settings/moderation`)
     await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
     await expect(page.getByTestId('community-automod-flags-panel')).not.toBeAttached()
   })

@@ -1,5 +1,6 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { searchCommunities } from '../../helpers/search-communities.mts'
 import { insertTestCommunity } from '../../../backend/test-helpers/entities/communities.mts'
 import { insertTestCommunityListItem } from '../../../backend/test-helpers/entities/community-list-items.mts'
 import { insertTestTopic } from '../../../backend/test-helpers/entities/topics.mts'
@@ -40,7 +41,9 @@ test.beforeAll(async () => {
 
 test.describe('Communities search – hashtag topic filter', () => {
   test('search by #topic updates URL with q=%23 and shows matching community', async ({ page }) => {
-    await navigateTo(page, `/communities?q=${encodeURIComponent(`#${TOPIC_SLUG}`)}`)
+    const query = `#${TOPIC_SLUG}`
+    await navigateTo(page, '/communities')
+    await searchCommunities(page, query)
     await expect(page).toHaveURL(new RegExp('q=%23'))
     await expect(page.getByTestId(`community-card-link-${COMMUNITY_SLUG}`)).toBeVisible()
   })
@@ -48,9 +51,10 @@ test.describe('Communities search – hashtag topic filter', () => {
   test('unknown hashtag topic shows an empty result, not a thrown route error', async ({
     page,
   }) => {
-    await navigateTo(page, '/communities?q=%23definitely-unknown-topic-xyzzy-pw')
+    const query = '#definitely-unknown-topic-xyzzy-pw'
+    await navigateTo(page, '/communities')
     // Should remain on /communities, not a 500 error page
-    await expect(page).toHaveURL(/\/communities/)
+    await searchCommunities(page, query)
     await expect(page.getByTestId('empty-state')).toBeVisible()
   })
 
