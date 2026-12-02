@@ -35,15 +35,5 @@ export async function readElectionById<T extends ViewBaseElection>(
     )
     return rows[0] ?? null
   }
-  if (config.entityTable === 'rss_feed_items' && config.deletedAtFilter) {
-    const { rows } = await read<T>(
-      `/* getElectionById */
-      SELECT 'rss_feed_item_election' AS __entity_type, id, votes_score_net, votes_count_up, votes_count_down
-      FROM rss_feed_items
-      WHERE id = $1 AND deleted_at IS NULL`,
-      [entityId],
-    )
-    return rows[0] ?? null
-  }
   throw new Error(`Unsupported election entityTable: ${String(config.entityTable)}`)
 }
