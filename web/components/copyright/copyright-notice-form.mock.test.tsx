@@ -22,14 +22,17 @@ vi.mock(import('@/lib/auth/context'), () => ({
 
 vi.mock(import('next/navigation'), () => navMockModule)
 
-vi.mock(import('@/hooks/use-turnstile-token'), () => ({
-  useTurnstileToken: () => ({
+const useTurnstileTokenMock = vi.hoisted(() =>
+  vi.fn<VitestLooseMock>(() => ({
     token: 'turnstile-token',
-    reset: vi.fn<() => void>(),
-    containerRef: vi.fn<(node: HTMLDivElement | null) => void>(),
+    reset: () => {},
+    containerRef: () => {},
     isError: false,
     alwaysApprove: true,
-  }),
+  })),
+)
+vi.mock(import('@/hooks/use-turnstile-token'), () => ({
+  useTurnstileToken: useTurnstileTokenMock,
 }))
 
 vi.mock(import('@/components/shared/turnstile-field'), () => ({ TurnstileField: () => null }))
@@ -57,6 +60,14 @@ describe('CopyrightNoticeForm', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockNav.reset()
+  })
+
+  it('shows the Turnstile widget only when interaction is needed, so no empty gap precedes submit', () => {
+    render(<CopyrightNoticeForm />)
+    expect(useTurnstileTokenMock).toHaveBeenCalledWith(
+      'copyright-notices.create',
+      'interaction-only',
+    )
   })
 
   it('discloses what a case shows about the filer before submission', () => {

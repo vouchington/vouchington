@@ -76,6 +76,16 @@ describe('useTurnstileToken', () => {
     expect(result.current.token).toBeNull()
   })
 
+  it('passes the requested widget appearance to the Turnstile widget', () => {
+    renderHook(() => useTurnstileToken('copyright-notices.create', 'interaction-only'))
+    expect(getOptions().appearance).toBe('interaction-only')
+  })
+
+  it('leaves the widget appearance unset by default', () => {
+    renderHook(() => useTurnstileToken('posts.create'))
+    expect(getOptions().appearance).toBeUndefined()
+  })
+
   it('surfaces isError from the Turnstile widget', () => {
     useTurnstileActionMock.mockReturnValueOnce({
       ref: () => {},
