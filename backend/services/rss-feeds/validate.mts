@@ -8,6 +8,7 @@ import { CrawlerInvalidContentTypeError } from '@modules/on-error/errors'
 import { discoverFeedUrlFromHtml } from './discover-feed.mts'
 import { isYouTubeChannelFeedUrl } from '@modules/utils'
 import { resumeRssFeedImportPageDiscovery } from './read-discovery-outcome.mts'
+import { resolveDirectYouTubeChannelFeedUrl } from './youtube-channel-url.mts'
 import {
   createMissingFeedContentError,
   MISSING_FEED_CONTENT_ERROR_CODE,
@@ -69,6 +70,11 @@ export async function fetchAndClassifyFeed(
 
   if (process.env.PLAYWRIGHT_TEST === 'true' && process.env.NODE_ENV === 'test') {
     return { kind: 'feed', title: null, feedType: 'article' }
+  }
+
+  const directYouTubeFeedUrl = resolveDirectYouTubeChannelFeedUrl(rssFeedUrl)
+  if (directYouTubeFeedUrl) {
+    return { kind: 'redirect', location: directYouTubeFeedUrl, isPermanent: false }
   }
 
   if (deps.importRowId) {
