@@ -91,3 +91,26 @@ export async function readCopyrightStaffEmailQueueRowsForTest(
   )
   return rows
 }
+
+/** Resets a projection row to the values a release that never maintained it leaves behind. */
+export async function resetCopyrightStaffEmailQueueRowToOldReleaseForTest(
+  intakeId: string,
+  query: QueryExecutor = write,
+): Promise<void> {
+  await query(sql`/* resetCopyrightStaffEmailQueueRowToOldReleaseForTest */
+    UPDATE copyright_notice_email_intake_queue_states
+    SET is_awaiting_review = true, has_failed_rejection_reply = false, has_failed_information_reply = false
+    WHERE id = ${intakeId}
+  `)
+}
+
+/** Lets the next failure of a reply reach its terminal state without five real attempts. */
+export async function setCopyrightDeliveryAttemptsForTest(
+  intentId: string,
+  attempts: number,
+  query: QueryExecutor = write,
+): Promise<void> {
+  await query(sql`/* setCopyrightDeliveryAttemptsForTest */
+    UPDATE copyright_notice_delivery_work_items SET attempt_count = ${attempts} WHERE id = ${intentId}
+  `)
+}
