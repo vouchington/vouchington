@@ -1,6 +1,7 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
+import { selectIntegrityPenaltyStatus } from '../../helpers/integrity-penalties.mts'
 import {
   createTestUser,
   insertTestReportAbusePenalty,
@@ -49,9 +50,17 @@ test.describe('Admin Report Integrity', () => {
     await response
     await expect(row).not.toBeAttached()
     await expect(page.getByTestId('report-integrity-penalty-reconciliation')).toHaveCount(0)
-    await navigateTo(page, '/report-integrity/penalties?status=revoked')
+    await selectIntegrityPenaltyStatus(page, 'Revoked')
+    await expect(page).toHaveURL('/report-integrity/penalties?status=revoked')
+    await expect(page.getByRole('combobox', { name: 'Filter penalties by status' })).toContainText(
+      'Revoked',
+    )
     await expect(row).toBeVisible()
-    await navigateTo(page, '/report-integrity/penalties?status=all')
+    await selectIntegrityPenaltyStatus(page, 'All')
+    await expect(page).toHaveURL('/report-integrity/penalties?status=all')
+    await expect(page.getByRole('combobox', { name: 'Filter penalties by status' })).toContainText(
+      'All',
+    )
     await expect(row).toBeVisible()
   })
 
@@ -131,7 +140,12 @@ test.describe('Admin Report Integrity — pagination failure', () => {
       if (new URL(route.request().url()).searchParams.has('after')) return route.abort('aborted')
       return route.continue()
     })
-    await navigateTo(page, '/report-integrity/penalties?status=revoked')
+    await navigateTo(page, '/report-integrity/penalties')
+    await selectIntegrityPenaltyStatus(page, 'Revoked')
+    await expect(page).toHaveURL('/report-integrity/penalties?status=revoked')
+    await expect(page.getByRole('combobox', { name: 'Filter penalties by status' })).toContainText(
+      'Revoked',
+    )
     const continuation = page.getByTestId('paginated-list-continuation')
     await expect(continuation).toBeVisible()
     await continuation.getByRole('button').click()

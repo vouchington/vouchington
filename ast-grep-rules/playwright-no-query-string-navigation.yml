@@ -13,16 +13,8 @@ files:
   - 'playwright/tests/**/*.mts'
 # Legacy violations. This list only shrinks: replace a file's query-string URLs with control clicks, then delete it here.
 ignores:
-  - 'playwright/tests/admin/admin-modlog.spec.mts'
-  - 'playwright/tests/admin/oauth-clients.spec.mts'
-  - 'playwright/tests/admin/report-integrity.spec.mts'
-  - 'playwright/tests/admin/reports-community-moderator.spec.mts'
   - 'playwright/tests/admin/reports.spec.mts'
-  - 'playwright/tests/admin/rss-feed-categories.spec.mts'
-  - 'playwright/tests/admin/topic-recommendations.spec.mts'
-  - 'playwright/tests/admin/user-suspension.spec.mts'
   - 'playwright/tests/admin/user-warnings.spec.mts'
-  - 'playwright/tests/admin/vote-integrity.spec.mts'
   - 'playwright/tests/agents/account-label-displays.spec.mts'
   - 'playwright/tests/auth/login.spec.mts'
   - 'playwright/tests/auth/referral-attribution.spec.mts'

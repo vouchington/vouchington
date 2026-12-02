@@ -48,7 +48,7 @@ test.beforeAll(async () => {
 
 test('badges the cluster and offers the moderator filter', async ({ page }) => {
   await loginAsAdmin(page)
-  await navigateTo(page, '/reports?sort=created_at_desc')
+  await navigateTo(page, '/reports')
 
   const cluster = page.getByTestId('report-cluster-row').filter({ hasText: ownerPostTitle })
   await expect(cluster.getByTestId('report-cluster-about-community-moderator')).toBeVisible()

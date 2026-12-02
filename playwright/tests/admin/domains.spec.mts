@@ -128,13 +128,22 @@ test.describe('Admin Domains', () => {
 
   test('should navigate between domain list and detail', async ({ page }) => {
     await navigateTo(page, '/domains')
+    await waitForBelowFoldHydration(page)
+
+    await page.getByRole('searchbox', { name: 'Search domains' }).pressSequentially(detailHostname)
+    await page.getByTestId('domains-search-submit').click()
+    await expect(page).toHaveURL(`/domains?query=${detailHostname}`)
 
     // Go to detail
-    await navigateTo(page, `/domain/${detailHostname}`)
+    const detailLink = page.getByRole('link', { name: detailHostname, exact: true })
+    await expect(detailLink).toBeVisible()
+    await detailLink.click()
     await expect(page).toHaveURL(`/domain/${detailHostname}`)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(detailHostname)
 
     // Back to list
     await page.goBack()
-    await expect(page).toHaveURL('/domains')
+    await expect(page).toHaveURL(`/domains?query=${detailHostname}`)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Domains')
   })
 })

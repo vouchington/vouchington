@@ -120,7 +120,8 @@ test.describe('Admin Crawlers', () => {
     // in isolation.
     const descriptionBeforeEdit = (await page.locator('dl').textContent()) ?? ''
 
-    await navigateTo(page, `/crawler/${crawlerId}/edit`)
+    await page.getByRole('link', { name: 'Edit Crawler' }).click()
+    await expect(page).toHaveURL(`/crawler/${crawlerId}/edit`)
     await waitForCrawlerEditHydration(page)
 
     // Type a change that must NOT survive a cancel.

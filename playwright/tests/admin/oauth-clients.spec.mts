@@ -1,6 +1,6 @@
 import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import {
   createOwnedOAuthApp,
@@ -42,7 +42,16 @@ test.describe('Admin OAuth Clients', () => {
   })
 
   test('shows both pagination links for an owned-app list spanning pages', async ({ page }) => {
-    await navigateTo(page, '/admin/oauth-clients?verification=all')
+    await navigateTo(page, '/admin/oauth-clients')
+    const allFilter = page
+      .getByRole('group', { name: 'Verification status' })
+      .getByRole('link', { name: 'All', exact: true })
+    await expect(allFilter).toBeVisible()
+    await allFilter.click()
+    await expect(page).toHaveURL(/\/admin\/oauth-clients\?verification=all$/)
+    await expect(allFilter).toHaveAttribute('aria-current', 'page')
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
     const next = page.getByTestId('admin-pagination-next')
     await expect(next).toBeVisible()
     await next.click()
@@ -96,8 +105,15 @@ test.describe('Admin OAuth Clients', () => {
 
     test('refuses to verify an app renamed after the page loaded', async ({ page }) => {
       const { owner, app } = await registerOwnedApp()
-      await navigateTo(page, '/admin/oauth-clients?verification=unverified')
+      await navigateTo(page, '/admin/oauth-clients')
       await expect(page.getByTestId('admin-oauth-clients-filter-unverified')).toBeVisible()
+      await page
+        .getByRole('group', { name: 'Verification status' })
+        .getByRole('link', { name: 'Unverified', exact: true })
+        .click()
+      await expect(page).toHaveURL(/\/admin\/oauth-clients\?verification=unverified$/)
+      await page.waitForLoadState('load')
+      await waitForBelowFoldHydration(page)
       const row = clientRow(page, app.client_id)
       await expect(row).toBeVisible()
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { test, expect } from '../../helpers/test.mts'
 import { navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
+import { selectIntegrityPenaltyStatus } from '../../helpers/integrity-penalties.mts'
 import {
   createTestUser,
   insertTestPost,
@@ -56,9 +57,17 @@ test.describe('Admin Vote Integrity', () => {
     await response
     await expect(row).not.toBeAttached()
     await expect(page.getByTestId('vote-integrity-penalty-reconciliation')).toHaveCount(0)
-    await navigateTo(page, '/vote-integrity/penalties?status=revoked')
+    await selectIntegrityPenaltyStatus(page, 'Revoked')
+    await expect(page).toHaveURL('/vote-integrity/penalties?status=revoked')
+    await expect(page.getByRole('combobox', { name: 'Filter penalties by status' })).toContainText(
+      'Revoked',
+    )
     await expect(row).toBeVisible()
-    await navigateTo(page, '/vote-integrity/penalties?status=all')
+    await selectIntegrityPenaltyStatus(page, 'All')
+    await expect(page).toHaveURL('/vote-integrity/penalties?status=all')
+    await expect(page.getByRole('combobox', { name: 'Filter penalties by status' })).toContainText(
+      'All',
+    )
     await expect(row).toBeVisible()
   })
 

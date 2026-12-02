@@ -19,8 +19,6 @@ let reporterUserId = ''
 let postTitle = ''
 let postSlug = ''
 let postId = ''
-const seededReportsUrl = '/reports?sort=created_at_desc'
-const seededFlatReportsUrl = '/reports?cluster=none&sort=created_at_desc&limit=100'
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
@@ -130,7 +128,7 @@ test.describe('Admin moderation reports', () => {
 
     test('shows removal confirmation for a seeded duplicate-post cluster', async ({ page }) => {
       await loginAsAdmin(page)
-      await navigateTo(page, seededReportsUrl)
+      await navigateTo(page, '/reports')
       const remove = page.getByTestId('report-duplicate-cluster-card-remove-all').first()
       await expect(remove).toBeVisible()
       await remove.click()
@@ -140,14 +138,14 @@ test.describe('Admin moderation reports', () => {
 
   test('admin sees pending reports page heading', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, seededReportsUrl)
+    await navigateTo(page, '/reports')
 
     await expect(page.getByTestId('reports-heading')).toBeVisible()
   })
 
   test('admin sees the seeded report cluster with spam reason', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, seededReportsUrl)
+    await navigateTo(page, '/reports')
 
     await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
 
@@ -169,7 +167,7 @@ test.describe('Admin moderation reports', () => {
 
   test('admin must confirm before resolving or dismissing a whole cluster', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, seededReportsUrl)
+    await navigateTo(page, '/reports')
 
     const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
     await reportCluster.getByTestId('report-cluster-actions-review-loaded').click()
@@ -185,7 +183,7 @@ test.describe('Admin moderation reports', () => {
 
   test('staff can remove and restore the reported post from the cluster', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, seededReportsUrl)
+    await navigateTo(page, '/reports')
 
     const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
     const clearance = () =>
@@ -207,7 +205,7 @@ test.describe('Admin moderation reports', () => {
 
   test('admin can see flat report sort controls and badges', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, seededFlatReportsUrl)
+    await navigateTo(page, '/reports?cluster=none&sort=created_at_desc&limit=100')
 
     const reportRow = page.getByTestId('report-row').filter({ hasText: postTitle }).first()
     await expect(reportRow).toBeVisible()
@@ -226,7 +224,7 @@ test.describe('Admin moderation reports', () => {
 
   test('admin can use moderation report keyboard shortcuts', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, seededReportsUrl)
+    await navigateTo(page, '/reports')
 
     await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
 
@@ -241,6 +239,7 @@ test.describe('Admin moderation reports', () => {
     page,
   }) => {
     await loginAsUser(page, reporterUserId)
+    // ast-grep-ignore: playwright-no-query-string-navigation -- tests that /reports redirects non-staff users to /my/reports while preserving search params
     await navigateTo(page, '/reports?sort=created_at_asc')
 
     await expect(page).toHaveURL(/\/my\/reports\?sort=created_at_asc$/)
@@ -264,7 +263,7 @@ test.describe('Admin moderation reports', () => {
     page,
   }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, seededReportsUrl)
+    await navigateTo(page, '/reports')
 
     await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
 
@@ -282,7 +281,7 @@ test.describe('Admin moderation reports', () => {
 
   test('admin sees re-run judgement button on all staff report rows', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, seededReportsUrl)
+    await navigateTo(page, '/reports')
 
     await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
 

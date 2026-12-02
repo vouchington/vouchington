@@ -1,6 +1,20 @@
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
+
+async function selectCategoryStatus(page: Page, label: 'Rejected' | 'All'): Promise<void> {
+  await waitForBelowFoldHydration(page)
+  const statusFilter = page.getByRole('combobox', { name: 'Category status filter' })
+  await expect(statusFilter).toBeVisible()
+  await openRadixDropdown(statusFilter)
+  const option = page.getByRole('listbox').getByRole('option', { name: label, exact: true })
+  await expect(option).toBeAttached()
+  await option.click()
+}
 
 // Seeded by backend/test-helpers/playwright-seed-rss-categories.mts
 const PENDING_CATEGORY = 'credit-cards-pw-test'
@@ -29,14 +43,18 @@ test.describe('Admin RSS Feed Categories', () => {
 
   test('should show rejected category row with unreject button', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, '/rss-feed-categories?status=rejected')
+    await navigateTo(page, '/rss-feed-categories')
+    await selectCategoryStatus(page, 'Rejected')
+    await expect(page).toHaveURL('/rss-feed-categories?status=rejected')
     await expect(page.getByTestId(`rss-category-row-${REJECTED_CATEGORY}`)).toBeVisible()
     await expect(page.getByTestId(`category-unreject-${REJECTED_CATEGORY}`)).toBeVisible()
   })
 
   test('should show empty state or results on all-status view', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, '/rss-feed-categories?status=all')
+    await navigateTo(page, '/rss-feed-categories')
+    await selectCategoryStatus(page, 'All')
+    await expect(page).toHaveURL('/rss-feed-categories?status=all')
     // Either results show or the empty state shows (depends on DB state)
     await expect(
       page

@@ -1,6 +1,7 @@
 import { test, expect } from '../../helpers/test.mts'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 720 }
@@ -121,7 +122,13 @@ test.describe('Admin topic aliases search — Edit Aliases navigation', () => {
       page.locator('[data-sonner-toast]').filter({ hasText: 'Aliases added' }),
     ).toBeVisible()
 
-    await navigateTo(page, '/topics/aliases')
+    const sidebar = await ensureSidebarOpen(page)
+    const topicAliasesLink = sidebar.getByRole('link', { name: 'Topic Aliases', exact: true })
+    await expect(topicAliasesLink).toBeVisible()
+    await topicAliasesLink.click()
+    await expect(page).toHaveURL('/topics/aliases')
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('topic-aliases-search-heading')).toBeVisible()
 
     const searchInput = page.getByTestId('client-search-input')

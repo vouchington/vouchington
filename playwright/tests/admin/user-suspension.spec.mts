@@ -1,5 +1,10 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  randomSuffix,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import {
   createTestUser,
@@ -51,7 +56,17 @@ test.beforeAll(async () => {
 
 test.describe('User Suspension — Content Visibility', () => {
   test("suspended user's posts are hidden from the public /posts feed", async ({ page }) => {
-    await navigateTo(page, '/posts?sort=new')
+    await navigateTo(page, '/posts')
+    await waitForBelowFoldHydration(page)
+
+    const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
+    await expect(sortTrigger).toBeVisible()
+    await openRadixDropdown(sortTrigger)
+    const newOption = page.getByRole('option', { name: 'New' })
+    await expect(newOption).toBeAttached()
+    await newOption.click()
+    await expect(page).toHaveURL(/[?&]sort=new(?:&|$)/)
+    await expect(sortTrigger).toContainText('New')
 
     // The regular user's post should appear (post links use the post slug in href)
     const regularPostLink = page.locator(`a[href*="${regularPostSlug}"]`)

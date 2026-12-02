@@ -1,8 +1,25 @@
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { seedTopicRecommendations } from '../../helpers/topic-recommendations.mts'
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
+
+async function selectRecommendationStatus(
+  page: Page,
+  label: 'Pending' | 'Approved' | 'Rejected',
+): Promise<void> {
+  await waitForBelowFoldHydration(page)
+  const statusFilter = page.getByRole('combobox', { name: 'Status' })
+  await expect(statusFilter).toBeVisible()
+  await openRadixDropdown(statusFilter)
+  const option = page.getByRole('option', { name: label })
+  await expect(option).toBeAttached()
+  await option.click()
+}
 
 test.describe('Topic Recommendations page', () => {
   test.describe.configure({ mode: 'serial' })
@@ -70,11 +87,19 @@ test.describe('Topic Recommendations page', () => {
 
   test('status filter "All" removes status param from URL', async ({ page }) => {
     await loginAsAdmin(page)
-    // Start with an explicit status param so clicking "All" produces an observable URL change
-    await navigateTo(page, '/topic-recommendations?status=pending')
+    await navigateTo(page, '/topic-recommendations')
 
-    await page.getByTestId('topic-recommendation-status-filter').click()
-    await page.getByTestId('topic-recommendation-status-option-all').click()
+    // Select an explicit status first so selecting "All" produces an observable URL change
+    await selectRecommendationStatus(page, 'Pending')
+    await expect(page).toHaveURL(/[?&]status=pending(?:&|$)/)
+    await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Pending')
+
+    const statusFilter = page.getByTestId('topic-recommendation-status-filter')
+    await expect(statusFilter).toBeVisible()
+    await openRadixDropdown(statusFilter)
+    const allOption = page.getByTestId('topic-recommendation-status-option-all')
+    await expect(allOption).toBeAttached()
+    await allOption.click()
 
     // "All" deletes the status param — URL returns to base path
     await expect(page).not.toHaveURL(/[?&]status=/)
@@ -170,7 +195,10 @@ test.describe('Topic Recommendations page', () => {
 
   test('approved recommendation shows approved-info in modal', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, `/topic-recommendations?status=approved`)
+    await navigateTo(page, '/topic-recommendations')
+    await selectRecommendationStatus(page, 'Approved')
+    await expect(page).toHaveURL(/[?&]status=approved(?:&|$)/)
+    await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Approved')
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
@@ -188,7 +216,10 @@ test.describe('Topic Recommendations page', () => {
 
   test('rejected recommendation shows rejected-info in modal', async ({ page }) => {
     await loginAsAdmin(page)
-    await navigateTo(page, `/topic-recommendations?status=rejected`)
+    await navigateTo(page, '/topic-recommendations')
+    await selectRecommendationStatus(page, 'Rejected')
+    await expect(page).toHaveURL(/[?&]status=rejected(?:&|$)/)
+    await expect(page.getByRole('combobox', { name: 'Status' })).toContainText('Rejected')
 
     await expect(page.getByTestId('topic-recommendations-table')).toBeVisible()
 
