@@ -21,6 +21,7 @@ export const backendNoDataUnitTestFiles = [
   'backend/services/urls-domains-robots/__tests__/fetch-pinned-budget.test.mts',
   'backend/scripts/build/compile-source-rewrites.test.mts',
   'backend/scripts/prepare-husky-worktree.test.mts',
+  'backend/scripts/stripe-listen/listener.test.mts',
   'backend/scripts/explain-analyze/analyze-command.test.mts',
   'backend/scripts/explain-analyze/local-explain-lock.test.mts',
   'backend/scripts/explain-analyze/materialized-view-scenarios.test.mts',

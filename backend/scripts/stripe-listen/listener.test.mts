@@ -1,0 +1,260 @@
+import { EventEmitter } from 'node:events'
+import type { ChildProcess } from 'node:child_process'
+import { PassThrough } from 'node:stream'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  STRIPE_LISTEN_ARGS,
+  assertLocalStripeListenEnv,
+  createStripeEventStreamParser,
+  runStripeListener,
+  type IngestStripeEventFn,
+  type LocalStripeEvent,
+  type SpawnStripeProcess,
+} from './listener.mts'
+
+function createFakeStripeEvent(id = 'evt_test_1', type = 'invoice.paid'): LocalStripeEvent {
+  return {
+    id,
+    object: 'event',
+    api_version: '2025-09-30.clover',
+    created: 1_760_000_000,
+    data: { object: { id: 'in_test_1', object: 'invoice' } },
+    livemode: false,
+    pending_webhooks: 1,
+    request: { id: null, idempotency_key: null },
+    type,
+  } as unknown as LocalStripeEvent
+}
+
+function createFakeChildProcess(): {
+  child: ChildProcess
+  stdout: PassThrough
+  stderr: PassThrough
+  killCalls: Array<NodeJS.Signals | number | undefined>
+} {
+  const emitter = new EventEmitter()
+  const stdout = new PassThrough()
+  const stderr = new PassThrough()
+  const killCalls: Array<NodeJS.Signals | number | undefined> = []
+
+  const child = Object.assign(emitter, {
+    stdout,
+    stderr,
+    kill(signal?: NodeJS.Signals | number) {
+      killCalls.push(signal)
+      return true
+    },
+  }) as unknown as ChildProcess
+
+  return { child, stdout, stderr, killCalls }
+}
+
+describe('assertLocalStripeListenEnv', () => {
+  it.each(['localhost', '127.0.0.1', '[::1]'])(
+    'accepts local development DATABASE_URL on %s',
+    host => {
+      expect(() =>
+        assertLocalStripeListenEnv({
+          NODE_ENV: 'development',
+          DATABASE_URL: `postgres://postgres:postgres@${host}:5432/voucha`,
+        }),
+      ).not.toThrow()
+    },
+  )
+
+  it('rejects production or staging environments', () => {
+    expect(() =>
+      assertLocalStripeListenEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/voucha',
+      }),
+    ).toThrow(/NODE_ENV=production/)
+
+    expect(() =>
+      assertLocalStripeListenEnv({
+        ENVIRONMENT: 'staging',
+        DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/voucha',
+      }),
+    ).toThrow(/ENVIRONMENT=staging/)
+  })
+
+  it('rejects missing, remote, or libpq-overridden DATABASE_URL', () => {
+    expect(() => assertLocalStripeListenEnv({ NODE_ENV: 'development' })).toThrow(/DATABASE_URL/)
+    expect(() =>
+      assertLocalStripeListenEnv({
+        NODE_ENV: 'development',
+        DATABASE_URL: 'postgres://user:pass@db.voucha.internal:5432/voucha',
+      }),
+    ).toThrow(/local PostgreSQL/)
+    expect(() =>
+      assertLocalStripeListenEnv({
+        NODE_ENV: 'development',
+        DATABASE_URL: 'postgres://localhost:5432/voucha?hostaddr=198.51.100.2',
+      }),
+    ).toThrow(/local PostgreSQL/)
+  })
+})
+
+describe('createStripeEventStreamParser', () => {
+  it('parses single-line, multi-line chunked JSON events, and strings containing braces', () => {
+    const events: LocalStripeEvent[] = []
+    const malformed: Array<{ raw: string; error: unknown }> = []
+    const parser = createStripeEventStreamParser({
+      onEvent: event => events.push(event),
+      onMalformed: (raw, error) => malformed.push({ raw, error }),
+    })
+
+    const singleLine = JSON.stringify(createFakeStripeEvent('evt_single', 'invoice.paid'))
+    const multiLine = JSON.stringify(
+      {
+        ...createFakeStripeEvent('evt_multi', 'customer.subscription.updated'),
+        data: { object: { note: 'braces {inside} "quoted" \\\\ string' } },
+      },
+      null,
+      2,
+    )
+
+    parser.push('Ready! You are using Stripe API Version [2025-09-30.clover].\n')
+    parser.push(`${singleLine}\n`)
+    parser.push(multiLine.slice(0, 35))
+    parser.push(multiLine.slice(35))
+    parser.push('\n')
+    parser.flush()
+
+    expect(malformed).toEqual([])
+    expect(events.map(event => event.id)).toEqual(['evt_single', 'evt_multi'])
+  })
+
+  it('reports malformed or non-event JSON objects without halting subsequent events', () => {
+    const events: LocalStripeEvent[] = []
+    const malformed: string[] = []
+    const parser = createStripeEventStreamParser({
+      onEvent: event => events.push(event),
+      onMalformed: raw => malformed.push(raw),
+    })
+
+    const valid = JSON.stringify(createFakeStripeEvent('evt_after_bad', 'invoice.paid'))
+    parser.push('{"not":"an event"}\n{broken json}\n')
+    parser.push(`${valid}\n`)
+    parser.flush()
+
+    expect(malformed).toHaveLength(2)
+    expect(events.map(event => event.id)).toEqual(['evt_after_bad'])
+  })
+})
+
+describe('runStripeListener', () => {
+  const localEnv: NodeJS.ProcessEnv = {
+    NODE_ENV: 'development',
+    DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/voucha',
+  }
+
+  it('spawns stripe listen with JSON format and dispatches events sequentially to ingest', async () => {
+    const { child, stdout } = createFakeChildProcess()
+    const spawnMock = vi.fn<SpawnStripeProcess>(() => child)
+    const ingestOrder: string[] = []
+    const ingestMock = vi.fn<IngestStripeEventFn>(async event => {
+      ingestOrder.push(event.id)
+      return {
+        id: `rec_${event.id}`,
+        stripe_event_id: event.id,
+        status: 'received',
+        is_new: event.id === 'evt_1',
+      } as Awaited<ReturnType<IngestStripeEventFn>>
+    })
+    const logs: string[] = []
+    const errors: unknown[] = []
+
+    const handle = runStripeListener({
+      env: localEnv,
+      extraArgs: ['--events', 'invoice.paid'],
+      spawn: spawnMock,
+      ingest: ingestMock,
+      log: line => logs.push(line),
+      logError: (...args) => errors.push(args),
+    })
+
+    expect(spawnMock).toHaveBeenCalledWith(
+      'stripe',
+      [...STRIPE_LISTEN_ARGS, '--events', 'invoice.paid'],
+      { env: localEnv, stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+
+    stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_1', 'invoice.paid'))}\n`)
+    stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_2', 'invoice.paid'))}\n`)
+    stdout.end()
+    child.emit('close', 0, null)
+
+    await expect(handle.done).resolves.toBe(0)
+    expect(errors).toEqual([])
+    expect(ingestOrder).toEqual(['evt_1', 'evt_2'])
+    expect(logs).toEqual([
+      '[stripe:listen] ingested invoice.paid (evt_1) -> record=rec_evt_1 status=received',
+      '[stripe:listen] duplicate invoice.paid (evt_2) -> record=rec_evt_2 status=received',
+    ])
+  })
+
+  it('fails clearly when the stripe CLI binary is missing', async () => {
+    const { child } = createFakeChildProcess()
+    const handle = runStripeListener({
+      env: localEnv,
+      spawn: () => child,
+      ingest: vi.fn<IngestStripeEventFn>(),
+      log: () => {},
+      logError: () => {},
+    })
+
+    const enoent = Object.assign(new Error('spawn stripe ENOENT'), { code: 'ENOENT' })
+    child.emit('error', enoent)
+
+    await expect(handle.done).rejects.toThrow(/Stripe CLI \("stripe"\) was not found/)
+  })
+
+  it('logs ingest errors without stopping subsequent events and drains on stop()', async () => {
+    const { child, stdout, killCalls } = createFakeChildProcess()
+    let releaseSecond!: () => void
+    const secondPending = new Promise<void>(resolve => {
+      releaseSecond = resolve
+    })
+    const errors: unknown[] = []
+    const ingestMock = vi
+      .fn<IngestStripeEventFn>()
+      .mockRejectedValueOnce(new Error('db write failed'))
+      .mockImplementationOnce(async event => {
+        await secondPending
+        return {
+          id: 'rec_2',
+          stripe_event_id: event.id,
+          status: 'received',
+          is_new: true,
+        } as Awaited<ReturnType<IngestStripeEventFn>>
+      })
+
+    const handle = runStripeListener({
+      env: localEnv,
+      spawn: () => child,
+      ingest: ingestMock,
+      log: () => {},
+      logError: (...args) => errors.push(args),
+    })
+
+    stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_fail', 'invoice.paid'))}\n`)
+    stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_ok', 'invoice.paid'))}\n`)
+
+    const stopPromise = handle.stop()
+    expect(killCalls).toEqual(['SIGINT'])
+    child.emit('close', 0, null)
+
+    let stopped = false
+    void stopPromise.then(() => {
+      stopped = true
+    })
+    await Promise.resolve()
+    expect(stopped).toBe(false)
+
+    releaseSecond()
+    await stopPromise
+    await expect(handle.done).resolves.toBe(0)
+    expect(errors).toHaveLength(1)
+  })
+})
