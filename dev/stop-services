@@ -106,8 +106,11 @@ process_cwd_matches_repo() {
     local other
     while IFS= read -r other; do
         [ -n "$other" ] || continue
+        # Only worktrees nested below this root can claim a cwd from it; this worktree itself and
+        # its ancestors (main, when this is a nested worktree) never disqualify.
         case "$other" in
-            "$REPO_ROOT"|"$repo_physical") continue ;;
+            "$REPO_ROOT"/*|"$repo_physical"/*) ;;
+            *) continue ;;
         esac
         case "$cwd" in
             "$other"|"$other"/*) return 1 ;;

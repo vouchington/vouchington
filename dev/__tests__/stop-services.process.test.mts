@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { createStopServicesFixtures } from '../test-helpers/stop-services-process.mts'
@@ -35,6 +35,33 @@ describe('dev/stop-services (process termination)', () => {
     const exit = await exitPromise
     expect([0, null]).toContain(exit.code)
     expect([null, 'SIGTERM']).toContain(exit.signal)
+  })
+
+  it('stops its own process when this worktree is nested inside the main checkout', async () => {
+    const cwd = await makeRepo()
+    const binDir = await makeFakeBin()
+    const child = spawn(
+      process.execPath,
+      ['-e', 'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume()'],
+      { stdio: ['pipe', 'ignore', 'ignore'] },
+    )
+    const exitPromise = new Promise<void>(resolve => child.once('exit', () => resolve()))
+    try {
+      await runScript({
+        binDir,
+        cwd,
+        env: {
+          FAKE_DOCKER_PS: '',
+          FAKE_LSOF_CWD: join(cwd, 'backend'),
+          // The main checkout is an ancestor of this worktree, plus an unrelated sibling.
+          FAKE_GIT_OTHER_WORKTREES: `${dirname(cwd)} ${join(dirname(cwd), 'sibling')}`,
+          FAKE_PS_OUTPUT: `${child.pid} node --watch backend/entrypoints/worker-cpu/serve.mts\\n`,
+        },
+      })
+      await exitPromise
+    } finally {
+      child.kill('SIGKILL')
+    }
   })
 
   it('leaves a process alone when its cwd is inside a nested worktree', async () => {
