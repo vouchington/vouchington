@@ -29,6 +29,6 @@ jobs:
     permissions:
       actions: write
       contents: read
-    uses: vouchington/vouchington-tooling/.github/workflows/cleanup-artifacts.yml@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
+    uses: vouchington/vouchington-tooling/.github/workflows/cleanup-artifacts.yml@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
     with:
       patterns-file: ci/cleanup-artifacts-patterns.json

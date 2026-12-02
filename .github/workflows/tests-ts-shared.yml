@@ -66,7 +66,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         with:
           suite: ts-shared
       - name: Upload full ts-shared LCOV to GitHub (attempt 2)
@@ -74,7 +74,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         with:
           suite: ts-shared
           name-suffix: -retry

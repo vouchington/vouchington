@@ -13,6 +13,6 @@ permissions:
 
 jobs:
   dedupe:
-    uses: vouchington/vouchington-tooling/.github/workflows/pnpm-dedupe.yml@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
+    uses: vouchington/vouchington-tooling/.github/workflows/pnpm-dedupe.yml@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
     secrets:
       PUSH_TOKEN: ${{ secrets.CI_PUSH_TOKEN }}

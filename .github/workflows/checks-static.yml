@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-3.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -164,7 +164,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-4.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@cd23879f1c3b05c25ee0fa957eab87cd4c0b48c0 # v5.0.1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
