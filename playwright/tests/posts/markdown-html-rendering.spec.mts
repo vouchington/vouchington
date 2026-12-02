@@ -69,12 +69,15 @@ test.beforeAll(async () => {
 })
 
 test.describe('Markdown HTML Rendering', () => {
-  test('renders validated mention links and leaves invalid text unchanged', async ({ page }) => {
+  test('validates mention links, leaves invalid text unlinked, and clicking @mention opens user profile', async ({
+    page,
+  }) => {
     await navigateTo(page, `/discussion/${hostSlug}`)
 
     const userLink = page.locator(`a[href="/user/${mentionUsername}"]`)
     await expect(userLink).toBeVisible()
 
+    // #topic currently renders /topics/<slug> instead of /topic/<slug>, so clicking #topic is intentionally omitted here.
     const topicLink = page.locator(`a[href="/topics/${topicSlug}"]`)
     await expect(topicLink).toBeVisible()
 
@@ -89,5 +92,31 @@ test.describe('Markdown HTML Rendering', () => {
     await expect(page.locator('a.md-link-user[href*="email@test.com"]')).toHaveCount(0)
     await expect(page.locator('a.md-link-topic[href*="email@test.com"]')).toHaveCount(0)
     await expect(content).toContainText('midword#topic')
+
+    await userLink.click()
+    await expect(page).toHaveURL(new RegExp(`/user/${mentionUsername}`))
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  })
+
+  test('clicking a !post markdown link opens the referenced post', async ({ page }) => {
+    await navigateTo(page, `/discussion/${hostSlug}`)
+
+    const postLink = page.locator('a[href*="/discussion/md-ref-"]')
+    await expect(postLink).toBeVisible()
+
+    await postLink.click()
+    await expect(page).toHaveURL(/\/discussion\/md-ref-/)
+    await expect(page.getByTestId('post-detail-heading')).toContainText('Referenced Post')
+  })
+
+  test('clicking a !comment markdown link opens the comment permalink', async ({ page }) => {
+    await navigateTo(page, `/discussion/${hostSlug}`)
+
+    const commentLink = page.locator(`a[href="/discussion/${rootSlug}/comment/${commentId}"]`)
+    await expect(commentLink).toBeVisible()
+
+    await commentLink.click()
+    await expect(page).toHaveURL(`/discussion/${rootSlug}/comment/${commentId}`)
+    await expect(page.getByTestId('comment-node-content').first()).toContainText('Comment body')
   })
 })

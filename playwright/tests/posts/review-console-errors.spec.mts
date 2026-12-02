@@ -12,11 +12,15 @@ const REVIEW_TITLE = 'Great travel card'
 const REVIEW_PATH = `/review/${REVIEW_ID}`
 
 test.describe('review page — no render errors', () => {
-  test('hard navigation: no hydration or script-tag warnings', async ({ page }) => {
-    await navigateTo(page, REVIEW_PATH)
+  test(
+    'hard navigation: no hydration or script-tag warnings',
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await navigateTo(page, REVIEW_PATH)
 
-    await expect(page.getByTestId('post-detail-type-badge-review')).toBeVisible()
-  })
+      await expect(page.getByTestId('post-detail-type-badge-review')).toBeVisible()
+    },
+  )
 
   test('soft navigation from home: no hydration or script-tag warnings', async ({ page }) => {
     // Start at the home page so the transition to /review is a client-side SPA

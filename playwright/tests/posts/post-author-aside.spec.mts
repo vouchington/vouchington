@@ -7,7 +7,7 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 import { createRandomString } from '../../../backend/test-helpers/data.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { createProfileLink } from '../../../backend/services/my/profile-links.mts'
 import { getAsideLocator } from '../../helpers/aside-locator.mts'
 
@@ -50,50 +50,84 @@ test.describe('Post Author Aside', () => {
     postSlug = post.slug ?? post.id
   })
 
-  test('byline is a link to author profile', async ({ page }) => {
+  test('byline link navigates to the author profile', async ({ page }) => {
     await navigateTo(page, `/discussion/${postSlug}`)
+
     const bylineLink = page.getByTestId('post-detail-byline-link')
     await expect(bylineLink).toBeVisible()
     await expect(bylineLink).toHaveAttribute('href', new RegExp(`/user/${authorUsername}`))
+
+    await bylineLink.click()
+    await expect(page).toHaveURL(new RegExp(`/user/${authorUsername}`))
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 
-  test('author aside shows username, bio excerpt, and Follow button for viewer', async ({
+  test('viewer can unfollow and re-follow author from aside and state persists across reload', async ({
     page,
   }) => {
     await loginAsUser(page, viewerId)
     await navigateTo(page, `/discussion/${postSlug}`)
+    await waitForBelowFoldHydration(page)
 
-    // Author aside heading
     await expect(page.getByTestId('post-author-aside-heading')).toBeVisible()
-
-    // Author username link in aside
     await expect(page.getByTestId('post-author-aside-user-link')).toContainText(authorUsername)
-
-    // Bio text is shown
     await expect(page.getByTestId('post-author-aside-bio')).toContainText(/I write about travel/)
-
-    // "Read more" link shown when bio exists
     await expect(page.getByTestId('post-author-aside-read-more')).toBeVisible()
 
-    // Follow button shown for viewer (not the author).
-    await expect(getAsideLocator(page, 'follow-button')).toBeVisible()
-  })
-
-  test('author aside shows GitHub social link', async ({ page }) => {
-    await navigateTo(page, `/discussion/${postSlug}`)
     const githubLink = page.getByTestId('profile-link-github')
     await expect(githubLink).toBeVisible()
     await expect(githubLink).toHaveAttribute('target', '_blank')
+
+    const followBtn = getAsideLocator(page, 'follow-button')
+    await expect(followBtn).toHaveAttribute('aria-pressed', 'true')
+
+    const unfollowPromise = page.waitForResponse(
+      r =>
+        r.request().method() === 'DELETE' &&
+        r.url().includes(`/api/v1/bookmarks/user/${authorId}/follow`) &&
+        r.status() < 400,
+    )
+    await followBtn.click()
+    await unfollowPromise
+    await expect(followBtn).toHaveAttribute('aria-pressed', 'false')
+
+    await page.reload()
+    await waitForBelowFoldHydration(page)
+    await expect(followBtn).toHaveAttribute('aria-pressed', 'false')
+
+    const followPromise = page.waitForResponse(
+      r =>
+        r.request().method() === 'PUT' &&
+        r.url().includes(`/api/v1/bookmarks/user/${authorId}/follow`) &&
+        r.status() < 400,
+    )
+    await followBtn.click()
+    await followPromise
+    await expect(followBtn).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('author visiting own post does not see Follow button', async ({ page }) => {
-    await loginAsUser(page, authorId)
+  test('Read more link in author aside opens the author profile', async ({ page }) => {
     await navigateTo(page, `/discussion/${postSlug}`)
 
-    // Author aside heading should be present
-    await expect(page.getByTestId('post-author-aside-heading')).toBeVisible()
+    const readMoreLink = page.getByTestId('post-author-aside-read-more')
+    await expect(readMoreLink).toBeVisible()
 
-    // Follow button must not appear (author viewing own post)
+    await readMoreLink.click()
+    await expect(page).toHaveURL(new RegExp(`/user/${authorUsername}`))
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  })
+
+  test('author viewing own post sees no Follow button and can open overflow menu', async ({
+    page,
+  }) => {
+    await loginAsUser(page, authorId)
+    await navigateTo(page, `/discussion/${postSlug}`)
+    await waitForBelowFoldHydration(page)
+
+    await expect(page.getByTestId('post-author-aside-heading')).toBeVisible()
     await expect(page.getByTestId('follow-button')).toHaveCount(0)
+
+    await page.getByTestId('post-detail-overflow-trigger').click()
+    await expect(page.getByTestId('post-edit-button')).toBeVisible()
   })
 })
