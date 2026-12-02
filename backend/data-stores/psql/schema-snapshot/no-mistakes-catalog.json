@@ -51860,7 +51860,7 @@
           "ordinalPosition": 6
         }
       },
-      "comment": "Append-only status transitions; the latest change determines whether a designation is active, suspended or revoked.\nRetention window: 1095 days after supersession (DynamicConfig copyright_trusted_flagger_change_retention_days, hard minimum 366 days); the latest change per designation and chains of legally held accounts remain.\nRetention owner: data-retention (cleanupHistories).\nLegal basis: DSA Regulation (EU) 2022/2065 Art. 22 (trusted-flagger status and suspension) and Art. 15 and Art. 24 (annual transparency reporting, requiring at least one year of history).",
+      "comment": "Append-only status transitions; the latest change determines whether a designation is active, suspended or revoked.\nRetention window: Cleanup removes a contiguous prefix of changes whose successors are older than copyright_trusted_flagger_change_retention_days. The window defaults to 1095 days and ranges from 366 to 3650 days. The latest change stays. An active legal preservation hold on the designated account or any change actor preserves the whole chain.\nRetention owner: runDataRetentionCleanup (cleanupHistories).\nLegal basis: DSA Regulation (EU) 2022/2065 Art. 22 (trusted-flagger status and suspension) and Art. 15 and Art. 24 (annual transparency reporting, requiring at least one year of history).",
       "foreignKeys": {
         "copyright_trusted_flagger_changes_changed_by_id_fkey": {
           "columns": ["changed_by_id"],
@@ -54363,7 +54363,7 @@
           "ordinalPosition": 4
         }
       },
-      "comment": "Append-only audit log of dynamic configuration changes made by administrators.\nRetention window: 12 calendar months, and only revisions beyond the newest 50 per configuration key (config_history_retained_revisions_per_key, never below 50, at most 500). Younger revisions and the newest 50 per key stay.\nRetention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), dynamic_configuration_revisions pass",
+      "comment": "Append-only audit log of dynamic configuration changes made by administrators.\nRetention window: Cleanup removes revisions older than 12 calendar months when they fall outside the newest config_history_retained_revisions_per_key revisions for their configuration key. The count defaults to 50 and ranges from 50 to 500.\nRetention owner: runDataRetentionCleanup, history cleanup (cleanupHistories), dynamic_configuration_revisions pass",
       "foreignKeys": {
         "dynamic_configuration_revisions_revised_by_id_fkey": {
           "columns": ["revised_by_id"],
@@ -159531,7 +159531,7 @@
           "ordinalPosition": 5
         }
       },
-      "comment": "Durable ledger of deterministic S3 object keys that an export worker may still upload.\nRetention window: 30 days after the owning request completed or failed, once the request has no export artifact and 7 days after the attempt last held an upload lease (the export bucket lifecycle). Range partitions retire only after the same 30-day minimum, when every request in the range is terminal.\nRetention owner: runDataRetentionCleanup, account data request retention (cleanupExpiredUserDataRequestAttempts); operator partition retirement (operatorPartitionDrop)",
+      "comment": "Durable ledger of deterministic S3 object keys that an export worker may still upload.\nRetention window: Scheduled cleanup removes an attempt when its request has been terminal for more than 30 days and has no export artifact, and more than 7 days have elapsed since the later of attempt start and upload lease expiry (the export bucket lifecycle). Without a lease, the 7-day window starts at attempt start. Attempts also cascade when their request is deleted. Operator retirement requires an empty attempt partition and a matching request range past the 30-day minimum, with every request terminal for more than 30 days and no export artifacts.\nRetention owner: runDataRetentionCleanup removes expired attempts (cleanupExpiredUserDataRequestAttempts). Operator partition retirement (operatorPartitionDrop) retires eligible empty attempt partitions.",
       "foreignKeys": {
         "user_data_request_attempts_request_id_fkey": {
           "columns": ["request_id"],
