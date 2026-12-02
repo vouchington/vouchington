@@ -8,14 +8,10 @@ import {
 import { sequentiallyScanned, baseRelationName } from './plan-nodes.mts'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import { executingPartitionLeaves } from './pruning/plan-gate.mts'
-import {
-  DEFAULT_MAX_SORTED_ROWS,
-  getScenarioContract,
-  type PlanExpectation,
-} from './plan-expectations.mts'
+import { getScenarioContract, type PlanExpectation } from './plan-expectations.mts'
 import { assertCustomPlanCheck } from './plan-custom-checks.mts'
 import { assertFunctionCallCap } from './plan-function-calls.mts'
-import { assertMaxInputRows, matchesSort, sortInputRows } from './plan-max-input-rows.mts'
+import { assertMaxInputRows, assertSortedRowsWithinBound } from './plan-max-input-rows.mts'
 import { assertMaxProcessedRows } from './plan-max-processed-rows.mts'
 import { assertUniversalPlanShape } from './plan-universal-shape.mts'
 export { assertScenarioFunctionCalls } from './plan-function-calls.mts'
@@ -137,27 +133,6 @@ function evaluateExpectation(
       return
     default:
       throw new Error(`Unknown plan expectation kind: ${(expectation as { kind: string }).kind}`)
-  }
-}
-
-/**
- * A Sort fails the gate for the rows it sorted, not for existing: a Sort over a few rows (a small
- * filter subplan) costs the same as no Sort, while a Sort over an unbounded set is the plan this
- * gate protects against. The bound is per Sort node.
- */
-function assertSortedRowsWithinBound(
-  result: ExplainResult,
-  nodes: readonly PlanNode[],
-  expectation: Extract<PlanExpectation, { kind: 'usesIndexes' }>,
-): void {
-  const max = expectation.maxSortedRows ?? DEFAULT_MAX_SORTED_ROWS
-  for (const node of nodes) {
-    if (!matchesSort(node, undefined)) continue
-    const rows = sortInputRows(result.name, node)
-    if (rows > max)
-      throw new Error(
-        `${result.name} sorted ${rows} rows in an explicit Sort; expected at most ${max}`,
-      )
   }
 }
 

@@ -1,5 +1,5 @@
 import { type ExplainResult, type PlanNode, processedRows } from '@vouchington/explain-plan'
-import type { PlanExpectation } from './plan-expectations.mts'
+import { DEFAULT_MAX_SORTED_ROWS, type PlanExpectation } from './plan-expectations.mts'
 import { nodesOutsideSubplans } from './plan-nodes.mts'
 
 type MaxInputRows = Extract<PlanExpectation, { kind: 'maxInputRows' }>
@@ -43,4 +43,25 @@ export function sortInputRows(queryName: string, node: PlanNode): number {
   if (!Number.isFinite(rows))
     throw new Error(`${queryName} must expose measured rows for the outer input of each sort`)
   return rows
+}
+
+/**
+ * A Sort fails the gate for the rows it sorted, not for existing: a Sort over a few rows (a small
+ * filter subplan) costs the same as no Sort, while a Sort over an unbounded set is the plan this
+ * gate protects against. The bound is per Sort node.
+ */
+export function assertSortedRowsWithinBound(
+  result: ExplainResult,
+  nodes: readonly PlanNode[],
+  expectation: Extract<PlanExpectation, { kind: 'usesIndexes' }>,
+): void {
+  const max = expectation.maxSortedRows ?? DEFAULT_MAX_SORTED_ROWS
+  for (const node of nodes) {
+    if (!matchesSort(node, undefined)) continue
+    const rows = sortInputRows(result.name, node)
+    if (rows > max)
+      throw new Error(
+        `${result.name} sorted ${rows} rows in an explicit Sort; expected at most ${max}`,
+      )
+  }
 }
