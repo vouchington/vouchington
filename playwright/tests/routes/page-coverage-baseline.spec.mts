@@ -90,22 +90,33 @@ test.describe('Retired and diagnostic baseline routes', () => {
   test('renders markdown posts on /test-markdown-html and opens a post detail page', async ({
     page,
   }) => {
+    const uniqueSuffix = randomUUID().slice(0, 8)
+    const title = `Markdown Baseline Post ${uniqueSuffix}`
+    const slug = `markdown-baseline-post-${uniqueSuffix}`
     await createTestPost({
-      title: 'Markdown Baseline Post',
+      title,
+      slug,
       markdown: '**Rendered markdown** content for Playwright.',
     })
+    const expectedPath = `/discussion/${slug}`
 
     await navigateTo(page, '/test-markdown-html')
 
     await expect(page.getByTestId('test-markdown-html-page-heading')).toBeVisible()
-    await expect(page.getByTestId('post-detail-content').first()).toBeVisible()
 
-    const firstHeading = page.getByTestId('post-detail-heading').first()
-    const postLink = firstHeading.getByRole('link')
-    await expect(postLink).toHaveAttribute('href', /^\//)
+    const seededCard = page.getByTestId('card').filter({
+      has: page.getByTestId('post-detail-heading').filter({ hasText: title }),
+    })
+    await expect(seededCard).toBeVisible()
+    await expect(seededCard.getByTestId('post-detail-content').locator('strong')).toHaveText(
+      'Rendered markdown',
+    )
+
+    const postLink = seededCard.getByTestId('post-detail-heading').getByRole('link')
+    await expect(postLink).toHaveAttribute('href', expectedPath)
     await postLink.click()
 
-    await expect(page).not.toHaveURL('/test-markdown-html')
-    await expect(page.getByTestId('post-detail-heading')).toBeVisible()
+    await expect(page).toHaveURL(expectedPath)
+    await expect(page.getByTestId('post-detail-heading')).toContainText(title)
   })
 })
