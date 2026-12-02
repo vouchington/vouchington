@@ -110,10 +110,13 @@ describe('posts', () => {
     })
 
     it('returns 304 for matching If-None-Match', async () => {
+      // Scope to this file's creator: parallel files publish posts into the global list between
+      // the two requests, which changes its ETag.
       const request = createRequest()
-      const res1 = await request.get('/md/posts').expect(200)
+      const path = `/md/posts?creator=${user.id}`
+      const res1 = await request.get(path).expect(200)
       const etag = res1.headers['etag']
-      await request.get('/md/posts').set('If-None-Match', etag).expect(304)
+      await request.get(path).set('If-None-Match', etag).expect(304)
     })
   })
   // keep generated shard bindings live for typecheck
