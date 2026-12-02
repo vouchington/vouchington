@@ -1,5 +1,10 @@
 import { beginTransaction } from '@data-stores/psql'
+import { v7 as uuidv7 } from 'uuid'
 import { postSeedTimestampMs, seedUuidAtTimestamp } from './common.mts'
+import {
+  deleteSeededCopyrightEmailIntakeRows,
+  seedCopyrightEmailIntakeRows,
+} from './copyright-email-intake-rows.mts'
 
 type Kind = 'email' | 'appeal' | 'guidance'
 
@@ -74,8 +79,9 @@ export async function seedCopyrightStuckRuns(
     seedUuidAtTimestamp(postSeedTimestampMs(0), offset + index),
   )
   const runIds = [...oldActiveIds, ...terminalIds, ...recentIds]
+  // Email receipt identities survive cleanup, so each fixture run needs fresh subject IDs.
   const subjectIds = [...oldActiveIds, ...recentIds].map((_, index) =>
-    seedUuidAtTimestamp(terminalAt, offset + 10_000 + index),
+    kind === 'email' ? uuidv7() : seedUuidAtTimestamp(terminalAt, offset + 10_000 + index),
   )
   const runSubjectIds = [
     ...subjectIds.slice(0, oldActiveIds.length),
@@ -99,15 +105,11 @@ export async function seedCopyrightStuckRuns(
     throw new Error(`Older active ${kind} run exists below fixture cutoff`)
 
   if (kind === 'email') {
-    await transaction(
-      `/* seedCopyrightStuckEmailSubjects */
-       INSERT INTO copyright_notice_email_intake_receipts
-         (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size)
-       SELECT id, 'explain-stuck-email-' || id::text,
-         sha256(convert_to(id::text, 'UTF8')),
-         sha256(convert_to('storage-' || id::text, 'UTF8')), 1
-       FROM unnest($1::uuid[]) AS subjects(id) ON CONFLICT (id) DO NOTHING`,
-      [subjectIds],
+    await seedCopyrightEmailIntakeRows(
+      transaction,
+      subjectIds,
+      new Date(terminalAt),
+      'explain-stuck-email/',
     )
   } else {
     await transaction(
@@ -164,7 +166,11 @@ export async function seedCopyrightStuckRuns(
         `/* cleanupCopyrightStuckResult */ DELETE FROM ${resultRelation} WHERE id = $1::uuid`,
         [resultId],
       )
-      if (kind !== 'email') {
+      if (kind === 'email') {
+        await cleanupTransaction(`/* cleanupCopyrightStuckEmail:permit */
+          SELECT set_config('app.copyright_operational_retention', 'on', true)`)
+        await deleteSeededCopyrightEmailIntakeRows(cleanupTransaction, subjectIds)
+      } else {
         await cleanupTransaction(
           `/* cleanupCopyrightStuckSubmissions:permit */
            SELECT set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true)`,
@@ -188,7 +194,6 @@ export async function seedCopyrightStuckRuns(
           [noticeId],
         )
       }
-      // Email replay receipts are retained legal identities and reject DELETE by design.
       await cleanupTransaction.commit()
     },
   }

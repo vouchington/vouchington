@@ -40,3 +40,17 @@ export async function seedCopyrightEmailIntakeRows(
   )
   assert.equal(intakes.rowCount, ids.length)
 }
+
+/** Remove the fixture's live rows after its children drain, leaving the replay receipts. */
+export async function deleteSeededCopyrightEmailIntakeRows(query: TransactionQuery, ids: string[]) {
+  await query(
+    `/* deleteSeededCopyrightEmailIntakes */
+     DELETE FROM copyright_notice_email_intakes WHERE id = ANY($1::uuid[])`,
+    [ids],
+  )
+  await query(
+    `/* deleteSeededCopyrightEmailStorage */
+     DELETE FROM copyright_notice_storage_objects WHERE id = ANY($1::uuid[])`,
+    [ids],
+  )
+}

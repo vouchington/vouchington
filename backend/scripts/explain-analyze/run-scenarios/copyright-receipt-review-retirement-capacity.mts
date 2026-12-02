@@ -5,6 +5,7 @@ import { sweepCopyrightReceiptReviews } from '@services/copyright-notices/retent
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
+import { seedReceiptReviewRetirementRows } from '../seed-data/copyright-receipt-review-retirement.mts'
 import {
   countExpiredHolds,
   deferDueReviews,
@@ -12,8 +13,6 @@ import {
   makeRecentIds,
   reviewedRecommendationRelation,
   seedHolds,
-  seedReviews,
-  seedReviewedRecommendations,
   verifyReceiptRetirementPage,
   type Candidate,
 } from './copyright-receipt-review-retirement-fixture.mts'
@@ -160,15 +159,8 @@ export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<voi
   const continuation = candidates.filter(candidate => candidate.pageIndex === 1)
   assert.equal(firstPage.length, pageSize)
   assert.equal(continuation.length, pageSize)
-  assert.equal(
-    (await seedReviews(candidates, recentIds)).rowCount,
-    oldIds.length + recentIds.length,
-  )
+  await seedReceiptReviewRetirementRows(candidates, recentIds)
   try {
-    assert.equal(
-      (await seedReviewedRecommendations([...oldIds, ...recentIds])).rowCount,
-      oldIds.length + recentIds.length,
-    )
     assert.equal(
       (await seedHolds(candidates, recentWithHolds, recentTimestamp, candidateBefore)).rowCount,
       candidates.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
