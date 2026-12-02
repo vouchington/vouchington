@@ -6502,7 +6502,7 @@
 {"id":"copy.settings.apiKeys.rotateOrRevoke","value":"Esta clave de administrador no permite autenticarse. Renuévala o revócala."},
 {"id":"copy.settings.apiKeys.rotationFailed","value":"No se pudo renovar la clave de API"},
 {"id":"copy.settings.apiKeys.year1","value":"1 año"},
-{"id":"copy.settings.emailLimit","value":"Puedes guardar hasta 10 direcciones de correo electrónico. Elimina una antes de añadir otra."},
+{"id":"copy.settings.emailLimit","value":"Has alcanzado el límite de direcciones de correo electrónico. Elimina una antes de añadir otra."},
 {"id":"copy.settings.householdInvitations.accept","value":"Aceptar"},
 {"id":"copy.settings.householdInvitations.decline","value":"Rechazar"},
 {"id":"copy.settings.householdInvitations.invitationAccepted","value":"Invitación aceptada."},
