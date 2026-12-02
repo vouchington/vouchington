@@ -65,7 +65,7 @@ test('applies to a private community with a question and owner approves the appl
 
     const approveResponsePromise = ownerPage.waitForResponse(
       response =>
-        response.request().method() === 'POST' &&
+        response.request().method() === 'PATCH' &&
         new URL(response.url()).pathname.startsWith(
           `/api/v1/communities/${community.slug}/applications/`,
         ),
