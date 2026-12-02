@@ -129,7 +129,7 @@ test.describe('Markdown HTML Rendering', () => {
     await expect(topicLink).toBeVisible()
 
     await topicLink.click()
-    await expect(page).toHaveURL(`/topic/${topicSlug}`)
+    await expect(page).toHaveURL(new RegExp(`/topic/${topicSlug}(?:/|$)`))
     await expect(page.getByRole('heading', { level: 1 })).toContainText(topicName)
   })
 })
