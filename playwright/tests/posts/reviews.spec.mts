@@ -1,9 +1,11 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
+import { selectListFilter, selectNewSort } from '../../helpers/list-filters.mts'
 import {
   forceMainScrollableBeforeHydration,
   navigateTo,
+  openRadixDropdown,
   scrollToLoadMore,
   waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
@@ -52,14 +54,18 @@ test.describe('Reviews Page', () => {
   })
 
   test('sets an explicit month and returns to the default time range', async ({ page }) => {
-    await navigateTo(page, '/reviews?sort=new')
-    await waitForBelowFoldHydration(page)
+    await navigateTo(page, '/reviews')
+    await selectNewSort(page)
 
-    await page.getByTestId('post-time-range-trigger').press(' ')
+    const timeRangeTrigger = page.getByTestId('post-time-range-trigger')
+    await expect(timeRangeTrigger).toBeVisible()
+    await openRadixDropdown(timeRangeTrigger)
+    await expect(page.getByTestId('post-time-range-option-1m')).toBeAttached()
     await page.getByTestId('post-time-range-option-1m').click()
     await expect(page).toHaveURL(/[?&]time_range=1m(?:&|$)/)
 
-    await page.getByTestId('post-time-range-trigger').press(' ')
+    await openRadixDropdown(timeRangeTrigger)
+    await expect(page.getByTestId('post-time-range-option-default')).toBeAttached()
     await expect(page.getByTestId('post-time-range-option-default')).toContainText('Default')
     await page.getByTestId('post-time-range-option-default').click()
     await expect(page).not.toHaveURL(/[?&]time_range=/)
@@ -81,7 +87,8 @@ test.describe('Reviews Page', () => {
   test('should not add ?after= to URL after page load', async ({ page }) => {
     // Regression test: the old InfiniteScroll used router.push() which would
     // append ?after=<cursor> to the URL, replacing the list with only page 2.
-    await navigateTo(page, '/reviews?sort=new')
+    await navigateTo(page, '/reviews')
+    await selectNewSort(page)
 
     // URL must not contain an `after` cursor — that would mean the broken
     // router.push() path triggered and navigated away from the initial page.
@@ -98,7 +105,8 @@ test.describe('Reviews Page', () => {
       }
     })
 
-    await navigateTo(page, '/reviews?sort=new')
+    await navigateTo(page, '/reviews')
+    await selectNewSort(page)
 
     // The old bug caused 8 browser-visible requests because the IntersectionObserver fired
     // repeatedly while router.push() was pending. With SSR, the initial fetch is server-to-server
@@ -139,7 +147,13 @@ test.describe('Reviews Page', () => {
       // short-page escape hatch cannot auto-load the next page on its own — this test
       // must exercise the scroll-gated path, not the escape hatch.
       await forceMainScrollableBeforeHydration(page)
-      await navigateTo(page, `/user/${scrollAuthorId}/reviews?time_range=1m`)
+      await navigateTo(page, `/user/${scrollAuthorId}/reviews`)
+      await selectListFilter(page, {
+        combobox: 'Time range',
+        option: 'Last 30 days',
+        param: 'time_range',
+        value: '1m',
+      })
 
       await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)
@@ -163,7 +177,13 @@ test.describe('Reviews Page', () => {
 
     test('should keep existing posts visible after scrolling to bottom', async ({ page }) => {
       await forceMainScrollableBeforeHydration(page)
-      await navigateTo(page, `/user/${scrollAuthorId}/reviews?time_range=1m`)
+      await navigateTo(page, `/user/${scrollAuthorId}/reviews`)
+      await selectListFilter(page, {
+        combobox: 'Time range',
+        option: 'Last 30 days',
+        param: 'time_range',
+        value: '1m',
+      })
 
       await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)

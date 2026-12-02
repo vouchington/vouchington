@@ -119,7 +119,7 @@ test.describe('List provenance — staff viewers', () => {
     await expect(page.getByTestId('list-provenance-client')).toHaveCount(0)
   })
 
-  test('list detail names the OAuth client and whether staff verified it', async ({ page }) => {
+  test('list detail names a verified OAuth client for staff', async ({ page }) => {
     await navigateTo(page, `/list/${mcpList.id}`)
 
     await expect(header(page).getByTestId('list-provenance-badge')).toHaveText(`via ${clientName}`)
@@ -130,7 +130,9 @@ test.describe('List provenance — staff viewers', () => {
     await expect(header(page).getByTestId('list-provenance-client-verification')).toHaveText(
       'Verified',
     )
+  })
 
+  test('list detail marks an unverified OAuth client for staff', async ({ page }) => {
     await navigateTo(page, `/list/${apiList.id}`)
 
     await expect(header(page).getByTestId('list-provenance-badge')).toHaveText('via API')

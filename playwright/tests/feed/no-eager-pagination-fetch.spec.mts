@@ -84,9 +84,6 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
     await forceMainScrollableBeforeHydration(page)
 
     await loginAsUser(page, testUserId)
-    // Navigate to an unrelated page first so the interceptor below only captures
-    // requests triggered by the explicit navigation under test.
-    await navigateTo(page, '/article/keyboard-shortcuts')
 
     const paginatedRequests: string[] = []
     await page.route('**/api/v1/feeds/rss_feed_items/**', route => {

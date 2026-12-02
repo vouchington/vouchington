@@ -16,12 +16,7 @@ ignores:
   - 'playwright/tests/auth/referral-attribution.spec.mts'
   - 'playwright/tests/auth/session-persistence.spec.mts'
   - 'playwright/tests/caching/signed-out-caching.spec.mts'
-  - 'playwright/tests/comments/comment-save.spec.mts'
   - 'playwright/tests/copyright/copyright-eu-gates.spec.mts'
-  - 'playwright/tests/feed/feed.spec.mts'
-  - 'playwright/tests/feed/media-filter-route-families.spec.mts'
-  - 'playwright/tests/feed/no-eager-pagination-fetch.spec.mts'
-  - 'playwright/tests/lists/list-provenance.spec.mts'
   - 'playwright/tests/memberships/memberships-test-ids.spec.mts'
   - 'playwright/tests/messages/group-dm.spec.mts'
   - 'playwright/tests/my/household-invitations.spec.mts'
@@ -36,7 +31,6 @@ ignores:
   - 'playwright/tests/topic-recommendations-admin.spec.mts'
   - 'playwright/tests/topic-recommendations-duplicate-check.spec.mts'
   - 'playwright/tests/topic-recommendations.spec.mts'
-  - 'playwright/tests/voting/existing-vote-state.spec.mts'
 rule:
   kind: expression_statement
   has:

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { selectFeedSubFilter } from '../../helpers/feed-navigation.mts'
+import { navigateTo, openRadixDropdown } from 'vouchington-tooling/playwright'
 
 test.describe('Media feed filter route families', () => {
   test('podcast filters expose relationship-specific empty states and selected controls', async ({
@@ -14,14 +15,16 @@ test.describe('Media feed filter route families', () => {
       page.getByTestId('empty-state').getByRole('link', { name: 'Find Friends' }),
     ).toHaveAttribute('href', '/my/friend-recommendations')
 
-    await navigateTo(page, '/feed/podcasts/sources')
+    await selectFeedSubFilter(page, 'Sources')
+    await expect(page).toHaveURL('/feed/podcasts/sources')
     await expectSelectedFilter(page, 'Sources')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No podcast episodes yet')
     await expect(
       page.getByTestId('empty-state').getByRole('link', { name: 'Browse Podcasts' }),
     ).toHaveAttribute('href', '/podcasts')
 
-    await navigateTo(page, '/feed/podcasts/topics')
+    await selectFeedSubFilter(page, 'Topics')
+    await expect(page).toHaveURL('/feed/podcasts/topics')
     await expectSelectedFilter(page, 'Topics')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No podcast episodes yet')
     await expect(
@@ -40,14 +43,16 @@ test.describe('Media feed filter route families', () => {
       page.getByTestId('empty-state').getByRole('link', { name: 'Find Friends' }),
     ).toHaveAttribute('href', '/my/friend-recommendations')
 
-    await navigateTo(page, '/feed/videos/sources')
+    await selectFeedSubFilter(page, 'Sources')
+    await expect(page).toHaveURL('/feed/videos/sources')
     await expectSelectedFilter(page, 'Sources')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No videos yet')
     await expect(
       page.getByTestId('empty-state').getByRole('link', { name: 'Browse Channels' }),
     ).toHaveAttribute('href', '/channels')
 
-    await navigateTo(page, '/feed/videos/topics')
+    await selectFeedSubFilter(page, 'Topics')
+    await expect(page).toHaveURL('/feed/videos/topics')
     await expectSelectedFilter(page, 'Topics')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No videos yet')
     await expect(
@@ -59,11 +64,11 @@ test.describe('Media feed filter route families', () => {
 async function expectSelectedFilter(page: Page, label: string): Promise<void> {
   const trigger = page.getByTestId('feed-sub-filter-trigger')
   await expect(trigger).toHaveText(label)
-  await trigger.click()
-  await expect(page.getByRole('menuitem', { name: label, exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
+  await openRadixDropdown(trigger)
+  const activeItem = page.getByRole('menuitem', { name: label, exact: true })
+  await expect(activeItem).toBeAttached()
+  await expect(activeItem).toHaveAttribute('aria-current', 'page')
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
   await expect(page.getByTestId('list-filters-search-input')).toBeVisible()
 }
