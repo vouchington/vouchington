@@ -73,7 +73,7 @@ async function deleteExpiredNonHandoffCompletions(
   const { rowCount } = await query(statement)
   const result = rowCount ?? 0
 
-  await owned?.commit()
+  if (owned) await owned.commit()
   return result
 }
 
@@ -95,7 +95,7 @@ async function deleteExpiredAuthorizations(
     query,
   )
   if (targets.length === 0) {
-    await owned?.commit()
+    if (owned) await owned.commit()
     return 0
   }
   await lockAuthorizationOwners(targets, query)
@@ -106,7 +106,7 @@ async function deleteExpiredAuthorizations(
     lowerBoundDate,
     query,
   )
-  await owned?.commit()
+  if (owned) await owned.commit()
   return expiredAuthorizations
 }
 

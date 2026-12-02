@@ -13,6 +13,7 @@ import {
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
+  deleteSourceFeedPage,
   seedFollowedFeedPage,
   seedSavedRssItems,
   seedSourceFeedPage,
@@ -131,9 +132,9 @@ export async function runRssDeletedParentPageScenarios(): Promise<void> {
   )
   const sourceItemId = sourceItems[0]?.id
   assert.ok(sourceItemId, 'Source-feed page requires a seeded item source')
+  // Later RSS searches use the committed source cohort's ANALYZE statistics.
+  const sourceFeedIds = await seedSourceFeedPage(sourceItemId)
   try {
-    await using transaction = await beginTransaction()
-    await seedSourceFeedPage(transaction, sourceItemId)
     const sourcePageRows = Math.ceil((getPostPublicationWorkLimit('capture_batch_size') + 1) * 1.2)
     registerScenarioContract('deleted-parent-source-feeds', {
       expectations: [
@@ -149,19 +150,15 @@ export async function runRssDeletedParentPageScenarios(): Promise<void> {
     await runAndCapture(
       'deleted-parent-source-feeds',
       async () => {
-        const page = await listLiveItemSourceFeedsPage(sourceItemId, null, false, {
-          query: transaction,
-        })
+        const page = await listLiveItemSourceFeedsPage(sourceItemId, null)
         assert.equal(page.ids.length, getPostPublicationWorkLimit('capture_batch_size'))
         assert.ok(page.cursor)
         return page
       },
       undefined,
       'listLiveItemSourceFeedsPage',
-      { transaction },
     )
   } finally {
-    // Rollback restores statistics rows, but relation tuple counts are updated in place.
-    await write('/* analyzeAfterDeletedParentSourceFeeds */ ANALYZE rss_feed_item_sources')
+    await deleteSourceFeedPage(sourceItemId, sourceFeedIds)
   }
 }

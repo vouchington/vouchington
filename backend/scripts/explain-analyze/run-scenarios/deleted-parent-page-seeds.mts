@@ -84,11 +84,8 @@ export async function seedFollowedFeedPage(transaction: TransactionQuery): Promi
   )
 }
 
-export async function seedSourceFeedPage(
-  transaction: TransactionQuery,
-  itemId: string,
-): Promise<void> {
-  await transaction(
+export async function seedSourceFeedPage(itemId: string): Promise<string[]> {
+  const { rows } = await write<{ rss_feed_id: string }>(
     `/* seedDeletedParentSourceFeeds */
      INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
      SELECT feed.id, item.id, item.published_at
@@ -98,10 +95,22 @@ export async function seedSourceFeedPage(
        AND feed.deleted_at IS NULL
      ORDER BY feed.id
      LIMIT 1000
-     ON CONFLICT DO NOTHING`,
+     ON CONFLICT DO NOTHING
+     RETURNING rss_feed_id`,
     [itemId],
   )
-  await transaction('/* analyzeDeletedParentSourceFeeds */ ANALYZE rss_feed_item_sources')
+  await write('/* analyzeDeletedParentSourceFeeds */ ANALYZE rss_feed_item_sources')
+  return rows.map(row => row.rss_feed_id)
+}
+
+export async function deleteSourceFeedPage(itemId: string, feedIds: string[]): Promise<void> {
+  if (feedIds.length === 0) return
+  await write(
+    `/* cleanupDeletedParentSourceFeeds */
+     DELETE FROM rss_feed_item_sources
+     WHERE rss_feed_item_id = $1 AND rss_feed_id = ANY($2::uuid[])`,
+    [itemId, feedIds],
+  )
 }
 
 export async function seedDeletedParentModerationVersion(): Promise<void> {

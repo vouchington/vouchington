@@ -73,7 +73,6 @@ async function insertRssWriteCapacity(query: TransactionQuery) {
      RETURNING id`,
     [hostnameId, prefix, rssWriteItemCapacity, urlId, contentHash(`${prefix} items`)],
   )
-
   const itemIds = itemRows.map(row => row.id).toSorted()
   return { prefix, hostnameId, topicId, urlId, feedId, feedTopicId, itemIds }
 }

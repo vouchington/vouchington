@@ -1,4 +1,4 @@
-import { write, type QueryExecutor } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import {
   FIRST_CATEGORY_OWNER_CURSOR,
   listLiveTopicMergeCategoryOwnersPage,
@@ -96,10 +96,9 @@ export async function listLiveItemSourceFeedsPage(
   itemId: string,
   after: string | null,
   includeDeleted = false,
-  { query = write }: { query?: QueryExecutor } = {},
 ): Promise<IdPage> {
   const limit = getPostPublicationWorkLimit('capture_batch_size')
-  const { rows } = await query<{
+  const { rows } = await write<{
     id: string
     feed_context: { is_live: boolean; topic_id: string } | null
   }>(
