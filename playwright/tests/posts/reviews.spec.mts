@@ -1,7 +1,7 @@
-import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { selectListFilter } from '../../helpers/list-filters.mts'
+import { selectListFilter, selectNewSort } from '../../helpers/list-filters.mts'
 import {
   forceMainScrollableBeforeHydration,
   navigateTo,
@@ -21,12 +21,6 @@ import {
 
 // Seeded multi-topic review: Chase Sapphire Preferred (5★) vs American Express Gold (3★)
 const MULTI_TOPIC_REVIEW_ID = '019c64e6-f720-7002-a002-000000000020'
-
-type FilterTarget = [combobox: string, option: string, param: string, value: string]
-
-function selectFilter(page: Page, [combobox, option, param, value]: FilterTarget) {
-  return selectListFilter(page, { combobox, option, param, value })
-}
 
 test.describe('Reviews Page', () => {
   test.use({ storageState: AUTH_STATE })
@@ -61,7 +55,7 @@ test.describe('Reviews Page', () => {
 
   test('sets an explicit month and returns to the default time range', async ({ page }) => {
     await navigateTo(page, '/reviews')
-    await selectFilter(page, ['Sort list', 'New', 'sort', 'new'])
+    await selectNewSort(page)
 
     const timeRangeTrigger = page.getByTestId('post-time-range-trigger')
     await expect(timeRangeTrigger).toBeVisible()
@@ -94,7 +88,7 @@ test.describe('Reviews Page', () => {
     // Regression test: the old InfiniteScroll used router.push() which would
     // append ?after=<cursor> to the URL, replacing the list with only page 2.
     await navigateTo(page, '/reviews')
-    await selectFilter(page, ['Sort list', 'New', 'sort', 'new'])
+    await selectNewSort(page)
 
     // URL must not contain an `after` cursor — that would mean the broken
     // router.push() path triggered and navigated away from the initial page.
@@ -112,7 +106,7 @@ test.describe('Reviews Page', () => {
     })
 
     await navigateTo(page, '/reviews')
-    await selectFilter(page, ['Sort list', 'New', 'sort', 'new'])
+    await selectNewSort(page)
 
     // The old bug caused 8 browser-visible requests because the IntersectionObserver fired
     // repeatedly while router.push() was pending. With SSR, the initial fetch is server-to-server
@@ -154,7 +148,12 @@ test.describe('Reviews Page', () => {
       // must exercise the scroll-gated path, not the escape hatch.
       await forceMainScrollableBeforeHydration(page)
       await navigateTo(page, `/user/${scrollAuthorId}/reviews`)
-      await selectFilter(page, ['Time range', 'Last 30 days', 'time_range', '1m'])
+      await selectListFilter(page, {
+        combobox: 'Time range',
+        option: 'Last 30 days',
+        param: 'time_range',
+        value: '1m',
+      })
 
       await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)
@@ -179,7 +178,12 @@ test.describe('Reviews Page', () => {
     test('should keep existing posts visible after scrolling to bottom', async ({ page }) => {
       await forceMainScrollableBeforeHydration(page)
       await navigateTo(page, `/user/${scrollAuthorId}/reviews`)
-      await selectFilter(page, ['Time range', 'Last 30 days', 'time_range', '1m'])
+      await selectListFilter(page, {
+        combobox: 'Time range',
+        option: 'Last 30 days',
+        param: 'time_range',
+        value: '1m',
+      })
 
       await expect(page.getByTestId('infinite-scroll-sentinel')).toBeVisible()
       await expect(page.getByTestId('post-card-root')).toHaveCount(25)
