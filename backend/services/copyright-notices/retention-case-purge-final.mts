@@ -2,6 +2,7 @@ import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { drainBatchedWrite } from './bounded-reads.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
+import { detachCopyrightCaseEmailAncestry } from './retention-case-purge-email-links.mts'
 
 /** Fixed replay anchors then root, with each table scoped in this transaction. */
 export const COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER = [
@@ -21,7 +22,15 @@ export const COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER = [
 export async function deleteCopyrightCaseFinalTail(
   query: TransactionQuery,
   noticeId: string,
-): Promise<void> {
+  pageSize: number,
+): Promise<boolean> {
+  const { rows: sources } = await query<{ live_intake_id: string | null }>(sql`
+    /* readCopyrightCaseFinalEmailLink */
+    SELECT live_intake_id FROM copyright_notice_email_intake_notice_links
+    WHERE copyright_notice_id = ${noticeId}::uuid AND link_kind = 'initial'`)
+  const intakeId = sources[0]?.live_intake_id
+  if (intakeId && (await detachCopyrightCaseEmailAncestry(query, noticeId, intakeId, pageSize)))
+    return false
   await query(sql`/* scopeCopyrightCaseFinalEmailLink */
     SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
       set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[0]}, true)`)
@@ -99,4 +108,5 @@ export async function deleteCopyrightCaseFinalTail(
     SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[6]}, true)`)
   await query(sql`/* deleteCopyrightCaseFinalNotice */
     DELETE FROM copyright_notices WHERE id = ${noticeId}::uuid`)
+  return true
 }

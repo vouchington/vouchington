@@ -472,13 +472,7 @@
       "values": ["signed_in_form", "guest_form", "email", "staff"]
     },
     "copyright_notice_thread_retention_phases": {
-      "values": [
-        "references",
-        "reply_edges",
-        "ancestor_edges",
-        "unlinked_reply_edges",
-        "unlinked_ancestor_edges"
-      ]
+      "values": ["references", "reply_edges", "ancestor_edges"]
     },
     "copyright_repeat_infringer_disposition_kinds": {
       "values": ["withdrawn", "duplicate", "abusive"]
@@ -1502,6 +1496,12 @@
     "fn_copyright_decision_rationale_retention_eligible(rationale copyright_decision_rationales, cutoff_at timestamp with time zone)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_decision_rationale_retention_eligible(rationale copyright_decision_rationales, cutoff_at timestamp with time zone)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  WITH retention_bound AS (\n    SELECT LEAST(cutoff_at,\n      ((transaction_timestamp() AT TIME ZONE 'UTC') - INTERVAL '6 years') AT TIME ZONE 'UTC'\n    ) AS eligible_before_at\n  ), preserved_cases AS NOT MATERIALIZED (\n    \n      SELECT party.copyright_notice_id AS notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notice_party_identities party ON party.account_user_id = hold.account_user_id\n      JOIN copyright_notices notice ON notice.id = party.copyright_notice_id\n      UNION ALL\n      SELECT notice.id AS notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notices notice ON notice.claimant_user_id = hold.account_user_id\n      UNION ALL\n      SELECT submission.copyright_notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_notice_submissions submission\n        ON submission.submitted_by_id = hold.account_user_id\n      UNION ALL\n      SELECT incident.copyright_notice_id, hold.released_at\n      FROM user_legal_preservation_holds hold\n      JOIN copyright_repeat_infringer_incidents incident\n        ON incident.account_user_id = hold.account_user_id\n      UNION ALL\n      SELECT target.copyright_notice_id, hold.released_at\n      FROM copyright_notice_targets target\n      CROSS JOIN LATERAL (\n    SELECT post.created_by_id AS user_id, 'post_author'::text AS basis\n    FROM image_placements post_binding\n    JOIN posts post ON post.id = post_binding.post_id\n    WHERE post_binding.placement_id = target.placement_id\n      AND TRUE\n    UNION ALL\n    SELECT CASE WHEN FALSE THEN surface.user_id\n      ELSE target.surface_owner_user_id END AS user_id,\n      'profile_owner'::text AS basis\n    FROM image_surface_placements surface\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind = 'user-profile-image'\n      AND TRUE\n    UNION ALL\n    SELECT CASE WHEN FALSE THEN link.user_id\n      ELSE target.surface_owner_user_id END AS user_id,\n      'profile_owner'::text AS basis\n    FROM image_surface_placements surface\n    LEFT JOIN user_profile_links link ON link.id = surface.user_profile_link_id\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind = 'user-profile-link-image'\n      AND TRUE\n    UNION ALL\n    SELECT activation.bound_by_id AS user_id, 'activation_binder'::text AS basis\n    FROM image_surface_placements surface\n    JOIN LATERAL (\n      SELECT recorded.bound_by_id, recorded.is_bound_by_administrator\n      FROM image_surface_placement_activations recorded\n      WHERE recorded.placement_id = surface.placement_id\n        AND recorded.placement_revision = target.surface_activation_revision\n    ) activation ON true\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind IN ('community-profile-image', 'community-banner-image')\n      AND TRUE AND (TRUE OR activation.is_bound_by_administrator = FALSE)\n    UNION ALL\n    SELECT member.user_id, 'community_owner'::text AS basis\n    FROM image_surface_placements surface\n    JOIN community_members member ON member.community_id = surface.community_id\n      AND member.role = 'owner' AND member.removed_at IS NULL\n    LEFT JOIN LATERAL (\n      SELECT recorded.bound_by_id\n      FROM image_surface_placement_activations recorded\n      WHERE recorded.placement_id = surface.placement_id\n        AND recorded.placement_revision = target.surface_activation_revision\n    ) activation ON true\n    WHERE surface.placement_id = target.placement_id\n      AND surface.surface_kind IN ('community-profile-image', 'community-banner-image')\n      AND FALSE AND member.user_id IS DISTINCT FROM activation.bound_by_id\n  ) party\n      JOIN user_legal_preservation_holds hold ON hold.account_user_id = party.user_id\n    \n  )\n  SELECT uuid_extract_timestamp(rationale.id) < retention_bound.eligible_before_at AND (\n    (rationale.copyright_notice_id IS NOT NULL AND EXISTS (\n      SELECT 1 FROM copyright_notices notice WHERE notice.id = rationale.copyright_notice_id\n        AND notice.jurisdiction IN ('eu_dsa', 'uk') AND NOT EXISTS (\n          SELECT 1 FROM preserved_cases held\n          WHERE held.notice_id = notice.id AND held.released_at IS NULL)\n    ))\n    OR (rationale.copyright_notice_email_intake_receipt_id IS NOT NULL AND (\n      (EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link\n          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id\n            AND notice.jurisdiction IN ('eu_dsa', 'uk'))\n        AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link\n          JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id\n            AND (notice.jurisdiction = 'us_dmca'\n              OR EXISTS (SELECT 1 FROM preserved_cases held\n              WHERE held.notice_id = notice.id AND held.released_at IS NULL))))\n      OR (NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link\n          WHERE link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id)\n        AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt\n          WHERE receipt.id = rationale.copyright_notice_email_intake_receipt_id\n            AND receipt.review_decision = 'rejected'\n            AND receipt.reviewed_at < retention_bound.eligible_before_at)\n        AND NOT EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery\n          WHERE delivery.copyright_notice_email_intake_receipt_id = rationale.copyright_notice_email_intake_receipt_id\n            AND (delivery.state IN ('pending', 'claimed') OR delivery.updated_at >= retention_bound.eligible_before_at)))\n    ))\n    OR (rationale.copyright_repeat_infringer_review_identity_id IS NOT NULL\n      AND EXISTS (SELECT 1 FROM copyright_repeat_infringer_review_identities review\n        WHERE review.id = rationale.copyright_repeat_infringer_review_identity_id\n          AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n            WHERE held.account_user_id = review.account_user_id AND held.released_at IS NULL)))\n    OR (rationale.account_user_id IS NOT NULL\n      AND NOT EXISTS (SELECT 1 FROM user_legal_preservation_holds held\n        WHERE held.account_user_id = rationale.account_user_id\n          AND (held.released_at IS NULL OR held.released_at >= retention_bound.eligible_before_at)))\n  ) FROM retention_bound\n$function$\n"
     },
+    "fn_copyright_email_ancestor_detach_permitted(intake_id uuid)": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_email_ancestor_detach_permitted(intake_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  SELECT EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt\n    WHERE receipt.id = intake_id AND receipt.erased_at IS NOT NULL)\n  OR (fn_copyright_case_purge_permitted('copyright_notice_email_message_ancestors') AND EXISTS (\n    SELECT 1 FROM copyright_notice_email_intake_notice_links link\n    JOIN copyright_notices notice ON notice.id = link.copyright_notice_id\n    WHERE link.live_intake_id = intake_id AND notice.evidence_erased_at IS NOT NULL\n      AND notice.id = NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n  ))\n$function$\n"
+    },
+    "fn_copyright_email_has_live_source(intake_id uuid)": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_email_has_live_source(intake_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n  SELECT EXISTS (\n    SELECT 1 FROM copyright_notice_email_intakes intake\n    JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id\n    WHERE intake.id = intake_id AND intake.raw_storage_object_id IS NOT NULL\n      AND receipt.erased_at IS NULL\n  )\n$function$\n"
+    },
     "fn_copyright_email_intake_awaiting_review(decision copyright_notice_email_intake_review_decisions, link_kind copyright_notice_email_intake_link_kinds, action copyright_notice_email_correspondence_review_actions)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_copyright_email_intake_awaiting_review(decision copyright_notice_email_intake_review_decisions, link_kind copyright_notice_email_intake_link_kinds, action copyright_notice_email_correspondence_review_actions)\n RETURNS boolean\n LANGUAGE sql\n IMMUTABLE PARALLEL SAFE\nRETURN ((decision IS NULL) AND (((link_kind <> 'thread'::copyright_notice_email_intake_link_kinds) OR (action = ANY (ARRAY['admitted'::copyright_notice_email_correspondence_review_actions, 'rejected'::copyright_notice_email_correspondence_review_actions]))) IS NOT TRUE))\n"
     },
@@ -1571,12 +1571,6 @@
     "fn_ensure_active_topic_references": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_ensure_active_topic_references()\n RETURNS trigger\n LANGUAGE plpgsql\n SET plan_cache_mode TO 'force_generic_plan'\nAS $function$\nDECLARE\n  reference_column TEXT;\n  referenced_topic_id UUID;\n  previous_topic_id UUID;\n  reserved_topic_id UUID;\n  candidate_ids UUID[];\nBEGIN\n  FOREACH reference_column IN ARRAY TG_ARGV LOOP\n    -- Inspect both sides: a deletion or non-key edit can change a merge preflight or capture.\n    referenced_topic_id := NULL;\n    previous_topic_id := NULL;\n    IF TG_OP <> 'DELETE' THEN\n      IF reference_column = 'topic_id' THEN\n        referenced_topic_id := NEW.topic_id;\n      ELSE\n        EXECUTE format('SELECT ($1).%I', reference_column) INTO referenced_topic_id USING NEW;\n      END IF;\n    END IF;\n    IF TG_OP <> 'INSERT' THEN\n      IF reference_column = 'topic_id' THEN\n        previous_topic_id := OLD.topic_id;\n      ELSE\n        EXECUTE format('SELECT ($1).%I', reference_column) INTO previous_topic_id USING OLD;\n      END IF;\n    END IF;\n    IF previous_topic_id IS NULL OR referenced_topic_id IS NULL OR previous_topic_id = referenced_topic_id THEN\n      candidate_ids := ARRAY[COALESCE(referenced_topic_id, previous_topic_id)];\n    ELSE\n      candidate_ids := ARRAY[\n        LEAST(previous_topic_id, referenced_topic_id),\n        GREATEST(previous_topic_id, referenced_topic_id)\n      ];\n    END IF;\n    FOREACH reserved_topic_id IN ARRAY candidate_ids LOOP\n      IF reserved_topic_id IS NULL THEN CONTINUE; END IF;\n      IF TG_TABLE_NAME = 'relation__topic__parent__topic' AND reference_column = 'subject_id' THEN\n        IF EXISTS (\n          SELECT 1 FROM topic_merge_parent_ancestors ancestor\n          JOIN topic_merge_operations merge_operation ON merge_operation.id = ancestor.operation_id\n          WHERE ancestor.topic_id = reserved_topic_id\n            AND merge_operation.completed_at IS NULL AND merge_operation.failed_at IS NULL\n            AND merge_operation.id::TEXT IS DISTINCT FROM COALESCE(current_setting('voucha.topic_merge_operation_id', TRUE), '')\n        ) THEN\n          RAISE EXCEPTION USING ERRCODE = 'V0409', MESSAGE = 'Topic parent ancestry is reserved by a merge',\n            DETAIL = json_build_object('code', 'topic_merge_in_progress', 'topic_id', reserved_topic_id)::TEXT;\n        END IF;\n      END IF;\n      IF EXISTS (\n        SELECT 1 FROM topic_merge_operations merge_operation\n        WHERE (merge_operation.source_topic_id = reserved_topic_id\n            OR merge_operation.destination_topic_id = reserved_topic_id)\n          AND merge_operation.completed_at IS NULL AND merge_operation.failed_at IS NULL\n          AND merge_operation.id::TEXT IS DISTINCT FROM COALESCE(current_setting('voucha.topic_merge_operation_id', TRUE), '')\n      ) THEN\n        RAISE EXCEPTION USING ERRCODE = 'V0409',\n          MESSAGE = 'Topic merge is in progress',\n          DETAIL = json_build_object('code', 'topic_merge_in_progress', 'topic_id', reserved_topic_id)::TEXT;\n      END IF;\n    END LOOP;\n    -- Missing identities remain the foreign key constraint's responsibility.\n    -- Re-enabling a deleted or merged program must not reuse its unchanged topic id.\n    IF referenced_topic_id IS NOT NULL\n      AND EXISTS (\n        SELECT 1 FROM topics WHERE id = referenced_topic_id\n          AND (deleted_at IS NOT NULL OR merged_into_topic_id IS NOT NULL)\n      ) THEN\n      RAISE EXCEPTION USING ERRCODE = 'V0409',\n        MESSAGE = 'Topic reference must identify an active topic',\n        DETAIL = json_build_object('code', 'topic_reference_inactive', 'topic_id', referenced_topic_id)::TEXT;\n    END IF;\n  END LOOP;\n  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
-    "fn_ensure_copyright_email_ancestor_live_endpoints": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_ancestor_live_endpoints()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE intake_id uuid;\nBEGIN\n  -- Receipts retain existing ancestry after erasure. New edges still require live intakes,\n  -- and these locks fence a concurrent private-intake deletion through commit.\n  FOR intake_id IN\n    SELECT unnest(ARRAY[NEW.reply_message_intake_receipt_id, NEW.ancestor_message_intake_receipt_id])\n    ORDER BY 1\n  LOOP\n    -- lock-reason: prevents: admitting a thread edge while its private source is deleted; writer: eraseIntakePage deletes copyright_notice_email_intakes.\n    PERFORM 1 FROM copyright_notice_email_intakes\n      WHERE id = intake_id AND raw_storage_object_id IS NOT NULL FOR KEY SHARE;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'copyright email ancestor source is no longer live'\n        USING ERRCODE = 'foreign_key_violation';\n    END IF;\n    -- lock-reason: prevents: admitting a thread edge while its receipt is marked erased; writer: eraseIntakePage updates copyright_notice_email_intake_receipts.\n    PERFORM 1 FROM copyright_notice_email_intake_receipts\n      WHERE id = intake_id AND erased_at IS NULL FOR SHARE;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'copyright email ancestor source is under retention erasure'\n        USING ERRCODE = 'check_violation';\n    END IF;\n  END LOOP;\n  RETURN NEW;\nEND;\n$function$\n"
-    },
-    "fn_ensure_copyright_email_source_active_receipt": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_source_active_receipt()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE intake_id uuid;\nBEGIN\n  IF TG_TABLE_NAME IN (\n    'copyright_notice_email_intake_reviews',\n    'copyright_notice_delivery_work_items',\n    'copyright_decision_rationales'\n  ) THEN\n    intake_id := (to_jsonb(NEW) ->> 'copyright_notice_email_intake_receipt_id')::uuid;\n  ELSE\n    intake_id := (to_jsonb(NEW) ->> 'copyright_notice_email_intake_id')::uuid;\n  END IF;\n  IF intake_id IS NULL THEN RETURN NEW; END IF;\n  -- lock-reason: prevents: inserting a copyright email intake child row while its private source is being deleted; writer: eraseIntakePage deletes copyright_notice_email_intakes.\n  PERFORM 1 FROM copyright_notice_email_intakes intake\n  WHERE intake.id = intake_id AND intake.raw_storage_object_id IS NOT NULL\n  FOR KEY SHARE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'copyright email intake is under retention erasure'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  -- lock-reason: prevents: inserting a copyright email intake child row while its receipt is being marked erased; writer: eraseIntakePage updates copyright_notice_email_intake_receipts.\n  PERFORM 1 FROM copyright_notice_email_intake_receipts receipt\n  WHERE receipt.id = intake_id AND receipt.erased_at IS NULL FOR SHARE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'copyright email intake is under retention erasure'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
-    },
     "fn_ensure_retained_actor_identity": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_ensure_retained_actor_identity()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE actor_user_id UUID := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;\nBEGIN\n  IF actor_user_id IS NOT NULL THEN\n    PERFORM fn_ensure_retained_identity('user', actor_user_id);\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
@@ -1594,6 +1588,9 @@
     },
     "fn_field_changes(before_fields jsonb, after_fields jsonb)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_field_changes(before_fields jsonb, after_fields jsonb)\n RETURNS jsonb\n LANGUAGE sql\n IMMUTABLE\nAS $function$\n  SELECT COALESCE(jsonb_object_agg(field, jsonb_build_object(\n    'before', before_fields -> field, 'after', after_fields -> field)), '{}'::jsonb)\n  FROM (SELECT jsonb_object_keys(before_fields || after_fields) AS field) fields\n  WHERE before_fields -> field IS DISTINCT FROM after_fields -> field\n$function$\n"
+    },
+    "fn_guard_copyright_email_ancestor_ownership": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_guard_copyright_email_ancestor_ownership()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'INSERT' AND NEW.reply_live_intake_id IS NOT NULL\n    AND NEW.ancestor_live_intake_id IS NOT NULL\n    AND fn_copyright_email_has_live_source(NEW.reply_live_intake_id)\n    AND fn_copyright_email_has_live_source(NEW.ancestor_live_intake_id) THEN\n    RETURN NEW;\n  END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_operational_retention', true) = 'on'\n    AND (to_jsonb(NEW) - ARRAY['reply_live_intake_id', 'ancestor_live_intake_id']) =\n        (to_jsonb(OLD) - ARRAY['reply_live_intake_id', 'ancestor_live_intake_id'])\n    AND (NEW.reply_live_intake_id IS NOT DISTINCT FROM OLD.reply_live_intake_id OR\n      (NEW.reply_live_intake_id IS NULL AND fn_copyright_email_ancestor_detach_permitted(OLD.reply_live_intake_id)))\n    AND (NEW.ancestor_live_intake_id IS NOT DISTINCT FROM OLD.ancestor_live_intake_id OR\n      (NEW.ancestor_live_intake_id IS NULL AND fn_copyright_email_ancestor_detach_permitted(OLD.ancestor_live_intake_id))) THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'copyright email intake is under retention erasure'\n    USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
     },
     "fn_lock_active_user_for_mutation(target_user_id uuid, for_update boolean)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_lock_active_user_for_mutation(target_user_id uuid, for_update boolean DEFAULT false)\n RETURNS void\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  user_deleted_at TIMESTAMPTZ;\nBEGIN\n  -- lock-reason: prevents: committing a user-owned write after that account has entered erasure.\n  -- Writer: deleteUser sets users.deleted_at under the account-deletion privacy fence.\n  -- Lock by id only and branch on the locked row version: a writer that waited on deletion must\n  -- see the committed deleted_at, which a filtered or EXISTS-wrapped lock would not re-evaluate.\n  -- Writers that also UPDATE the users row pass for_update so two same-user transactions cannot\n  -- deadlock upgrading a shared lock; both modes conflict with deletion's FOR NO KEY UPDATE.\n  IF for_update THEN\n    SELECT deleted_at INTO user_deleted_at FROM users WHERE id = target_user_id FOR NO KEY UPDATE;\n  ELSE\n    SELECT deleted_at INTO user_deleted_at FROM users WHERE id = target_user_id FOR SHARE;\n  END IF;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'user % does not exist', target_user_id\n      USING ERRCODE = 'no_data_found';\n  ELSIF user_deleted_at IS NOT NULL THEN\n    RAISE EXCEPTION 'user % cannot own new data after deletion', target_user_id\n      USING ERRCODE = 'check_violation';\n  END IF;\nEND;\n$function$\n"
@@ -1815,16 +1812,16 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_decision_rationale_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE retention_cutoff TIMESTAMPTZ;\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' THEN\n    retention_cutoff := NULLIF(current_setting('app.copyright_rationale_retention_cutoff', TRUE), '')::timestamptz;\n    IF retention_cutoff IS NOT NULL\n      AND fn_copyright_decision_rationale_retention_eligible(OLD, retention_cutoff) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  RAISE EXCEPTION 'copyright decision rationale is retained legal evidence'\n    USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
     },
     "fn_reject_copyright_delivery_intent_transition": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_delivery_intent_transition()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE next_state copyright_notice_delivery_intent_states;\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  next_state := CASE WHEN NEW.bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN NEW.sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN NEW.leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END;\n  IF TG_OP = 'UPDATE' AND NEW.intake_source_retired_at IS DISTINCT FROM OLD.intake_source_retired_at\n    AND (OLD.intake_source_retired_at IS NOT NULL OR current_setting('app.copyright_retention_erasure', true) IS DISTINCT FROM 'on')\n  THEN\n    RAISE EXCEPTION 'copyright intake delivery retirement is irreversible and requires erasure' USING ERRCODE = 'check_violation';\n  END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright delivery intents are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.copyright_notice_id IS DISTINCT FROM OLD.copyright_notice_id\n    OR NEW.copyright_notice_target_id IS DISTINCT FROM OLD.copyright_notice_target_id\n    OR NEW.copyright_notice_email_intake_receipt_id IS DISTINCT FROM OLD.copyright_notice_email_intake_receipt_id\n    OR NEW.copyright_notice_submission_id IS DISTINCT FROM OLD.copyright_notice_submission_id\n    OR NEW.copyright_notice_correspondence_message_id IS DISTINCT FROM OLD.copyright_notice_correspondence_message_id\n    OR NEW.recipient_role IS DISTINCT FROM OLD.recipient_role\n    OR NEW.delivery_kind IS DISTINCT FROM OLD.delivery_kind\n    OR NEW.target_path IS DISTINCT FROM OLD.target_path\n    OR NEW.channel IS DISTINCT FROM OLD.channel\n    OR NEW.body_ciphertext IS DISTINCT FROM OLD.body_ciphertext\n    OR NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key THEN\n    RAISE EXCEPTION 'copyright delivery intent facts are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (OLD.sent_at IS NOT NULL AND (NEW.sent_at IS DISTINCT FROM OLD.sent_at\n      OR NEW.amazon_ses_message_id IS DISTINCT FROM OLD.amazon_ses_message_id))\n    OR (OLD.bounced_at IS NOT NULL AND NEW.bounced_at IS DISTINCT FROM OLD.bounced_at)\n    OR (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NOT NULL AND NEW.failed_at IS DISTINCT FROM OLD.failed_at) THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.recipient_user_id IS DISTINCT FROM NEW.recipient_user_id THEN\n    IF OLD.recipient_user_id IS NULL OR NEW.recipient_user_id IS NOT NULL THEN\n      RAISE EXCEPTION 'copyright delivery recipient cannot change' USING ERRCODE = 'check_violation';\n    END IF;\n    NEW.recipient_user_erased_at := CURRENT_TIMESTAMP;\n  ELSIF NEW.recipient_user_erased_at IS DISTINCT FROM OLD.recipient_user_erased_at THEN\n    RAISE EXCEPTION 'copyright delivery recipient erasure is system-managed' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'bounced' AND next_state IS DISTINCT FROM OLD.state THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'failed' AND next_state IS DISTINCT FROM OLD.state\n    AND NOT (\n      next_state = 'pending' AND NEW.leased_at IS NULL AND NEW.failed_at IS NULL\n      AND NEW.attempt_count = 0\n    ) THEN\n    RAISE EXCEPTION 'failed copyright delivery intents may only be explicitly replayed'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'sent' AND next_state NOT IN ('sent', 'bounced') THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_delivery_intent_transition()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE next_state copyright_notice_delivery_intent_states;\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  next_state := CASE WHEN NEW.bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN NEW.sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN NEW.leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END;\n  IF TG_OP = 'UPDATE' AND NEW.source_live_intake_id IS DISTINCT FROM OLD.source_live_intake_id\n    AND (NEW.source_live_intake_id IS NOT NULL\n      OR current_setting('app.copyright_retention_erasure', true) IS DISTINCT FROM 'on'\n      OR fn_copyright_email_has_live_source(OLD.source_live_intake_id)) THEN\n    RAISE EXCEPTION 'copyright delivery source ownership can only be cleared during erasure'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF TG_OP = 'UPDATE' AND NEW.intake_source_retired_at IS DISTINCT FROM OLD.intake_source_retired_at\n    AND (OLD.intake_source_retired_at IS NOT NULL OR current_setting('app.copyright_retention_erasure', true) IS DISTINCT FROM 'on')\n  THEN\n    RAISE EXCEPTION 'copyright intake delivery retirement is irreversible and requires erasure' USING ERRCODE = 'check_violation';\n  END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright delivery intents are retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF NEW.copyright_notice_id IS DISTINCT FROM OLD.copyright_notice_id\n    OR NEW.copyright_notice_target_id IS DISTINCT FROM OLD.copyright_notice_target_id\n    OR NEW.copyright_notice_email_intake_receipt_id IS DISTINCT FROM OLD.copyright_notice_email_intake_receipt_id\n    OR NEW.copyright_notice_submission_id IS DISTINCT FROM OLD.copyright_notice_submission_id\n    OR NEW.copyright_notice_correspondence_message_id IS DISTINCT FROM OLD.copyright_notice_correspondence_message_id\n    OR NEW.recipient_role IS DISTINCT FROM OLD.recipient_role\n    OR NEW.delivery_kind IS DISTINCT FROM OLD.delivery_kind\n    OR NEW.target_path IS DISTINCT FROM OLD.target_path\n    OR NEW.channel IS DISTINCT FROM OLD.channel\n    OR NEW.body_ciphertext IS DISTINCT FROM OLD.body_ciphertext\n    OR NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key THEN\n    RAISE EXCEPTION 'copyright delivery intent facts are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF (OLD.sent_at IS NOT NULL AND (NEW.sent_at IS DISTINCT FROM OLD.sent_at\n      OR NEW.amazon_ses_message_id IS DISTINCT FROM OLD.amazon_ses_message_id))\n    OR (OLD.bounced_at IS NOT NULL AND NEW.bounced_at IS DISTINCT FROM OLD.bounced_at)\n    OR (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NOT NULL AND NEW.failed_at IS DISTINCT FROM OLD.failed_at) THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.recipient_user_id IS DISTINCT FROM NEW.recipient_user_id THEN\n    IF OLD.recipient_user_id IS NULL OR NEW.recipient_user_id IS NOT NULL THEN\n      RAISE EXCEPTION 'copyright delivery recipient cannot change' USING ERRCODE = 'check_violation';\n    END IF;\n    NEW.recipient_user_erased_at := CURRENT_TIMESTAMP;\n  ELSIF NEW.recipient_user_erased_at IS DISTINCT FROM OLD.recipient_user_erased_at THEN\n    RAISE EXCEPTION 'copyright delivery recipient erasure is system-managed' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'bounced' AND next_state IS DISTINCT FROM OLD.state THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'failed' AND next_state IS DISTINCT FROM OLD.state\n    AND NOT (\n      next_state = 'pending' AND NEW.leased_at IS NULL AND NEW.failed_at IS NULL\n      AND NEW.attempt_count = 0\n    ) THEN\n    RAISE EXCEPTION 'failed copyright delivery intents may only be explicitly replayed'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.state = 'sent' AND next_state NOT IN ('sent', 'bounced') THEN\n    RAISE EXCEPTION 'terminal copyright delivery intent cannot change' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_reject_copyright_email_intake_current_recommendation": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_intake_current_recommendation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF current_setting('app.copyright_operational_retention', true) = 'on' THEN RETURN OLD; END IF;\n    RAISE EXCEPTION 'copyright email intake deletion requires operational retention' USING ERRCODE = 'check_violation';\n  END IF;\n  IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n    AND (to_jsonb(OLD) - ARRAY['current_recommendation_identity_id',\n      'current_recommendation_output_ciphertext', 'recommendation_completed_at'])\n      IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - ARRAY['current_recommendation_identity_id',\n        'current_recommendation_output_ciphertext', 'recommendation_completed_at'])\n    AND NEW.current_recommendation_identity_id IS NULL\n    AND NEW.current_recommendation_output_ciphertext IS NULL\n    AND NEW.recommendation_completed_at IS NULL\n    AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link\n      WHERE link.copyright_notice_email_intake_id = OLD.id\n        AND link.copyright_notice_id = NULLIF(\n          current_setting('app.copyright_case_purge_notice_id', true), '')::uuid)\n  THEN RETURN NEW; END IF;\n  IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  IF (to_jsonb(OLD) - ARRAY['current_recommendation_identity_id', 'current_recommendation_output_ciphertext', 'recommendation_completed_at'])\n    IS DISTINCT FROM\n    (to_jsonb(NEW) - ARRAY['current_recommendation_identity_id', 'current_recommendation_output_ciphertext', 'recommendation_completed_at'])\n    OR NEW.current_recommendation_identity_id IS NULL\n    OR NEW.current_recommendation_output_ciphertext IS NULL\n    OR NEW.recommendation_completed_at IS NULL\n    OR NEW.recommendation_completed_at < COALESCE(OLD.recommendation_completed_at, '-infinity'::timestamptz) THEN\n    RAISE EXCEPTION 'copyright email intake current recommendation is the only mutable live result' USING ERRCODE = 'check_violation';\n  END IF;\n  -- lock-reason: prevents: persisting a private recommendation after evidence erasure; writer: eraseIntakePage marks copyright_notice_email_intake_receipts erased.\n  PERFORM 1 FROM copyright_notice_email_intake_receipts receipt\n    WHERE receipt.id = NEW.id AND receipt.erased_at IS NULL FOR SHARE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'erased copyright email intake cannot accept a recommendation' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_intake_current_recommendation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    IF current_setting('app.copyright_operational_retention', true) = 'on' THEN RETURN OLD; END IF;\n    RAISE EXCEPTION 'copyright email intake deletion requires operational retention' USING ERRCODE = 'check_violation';\n  END IF;\n  IF fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n    AND (to_jsonb(OLD) - ARRAY['current_recommendation_identity_id',\n      'current_recommendation_output_ciphertext', 'recommendation_completed_at'])\n      IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - ARRAY['current_recommendation_identity_id',\n        'current_recommendation_output_ciphertext', 'recommendation_completed_at'])\n    AND NEW.current_recommendation_identity_id IS NULL\n    AND NEW.current_recommendation_output_ciphertext IS NULL\n    AND NEW.recommendation_completed_at IS NULL\n    AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link\n      WHERE link.copyright_notice_email_intake_id = OLD.id\n        AND link.copyright_notice_id = NULLIF(\n          current_setting('app.copyright_case_purge_notice_id', true), '')::uuid)\n  THEN RETURN NEW; END IF;\n  IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  IF (to_jsonb(OLD) - ARRAY['current_recommendation_identity_id', 'current_recommendation_output_ciphertext', 'recommendation_completed_at'])\n    IS DISTINCT FROM\n    (to_jsonb(NEW) - ARRAY['current_recommendation_identity_id', 'current_recommendation_output_ciphertext', 'recommendation_completed_at'])\n    OR NEW.current_recommendation_identity_id IS NULL\n    OR NEW.current_recommendation_output_ciphertext IS NULL\n    OR NEW.recommendation_completed_at IS NULL\n    OR NEW.recommendation_completed_at < COALESCE(OLD.recommendation_completed_at, '-infinity'::timestamptz) THEN\n    RAISE EXCEPTION 'copyright email intake current recommendation is the only mutable live result' USING ERRCODE = 'check_violation';\n  END IF;\n  IF NOT fn_copyright_email_has_live_source(NEW.id) THEN\n    RAISE EXCEPTION 'erased copyright email intake cannot accept a recommendation' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_reject_copyright_email_link_current_decision": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_link_current_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'case email links remain legal scope records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  IF current_setting('app.copyright_operational_retention', true) = 'on'\n    AND OLD.matched_token_id IS NOT NULL AND NEW.matched_token_id IS NULL\n    AND (to_jsonb(OLD) - 'matched_token_id') = (to_jsonb(NEW) - 'matched_token_id') THEN\n    RETURN NEW;\n  END IF;\n  IF OLD.link_kind = 'thread' AND OLD.correspondence_action = 'pending'\n    AND NEW.correspondence_action IN ('admitted', 'rejected')\n    AND (to_jsonb(OLD) - ARRAY['correspondence_action', 'correspondence_kind',\n      'correspondence_submission_id', 'correspondence_message_id', 'correspondence_reviewed_at',\n      'correspondence_reviewed_by_id', 'correspondence_rationale_ciphertext',\n      'correspondence_manual_fallback_reason_ciphertext'])\n      = (to_jsonb(NEW) - ARRAY['correspondence_action', 'correspondence_kind',\n      'correspondence_submission_id', 'correspondence_message_id', 'correspondence_reviewed_at',\n      'correspondence_reviewed_by_id', 'correspondence_rationale_ciphertext',\n      'correspondence_manual_fallback_reason_ciphertext']) THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'case email link identity and terminal decision are immutable'\n    USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_link_current_decision()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF current_setting('app.copyright_operational_retention', true) = 'on'\n    AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt\n      WHERE receipt.id = OLD.copyright_notice_email_intake_id AND receipt.erased_at IS NOT NULL) THEN\n    IF TG_OP = 'DELETE' AND OLD.correspondence_action = 'pending' THEN RETURN OLD; END IF;\n    IF TG_OP = 'UPDATE' AND OLD.correspondence_action IN ('admitted', 'rejected')\n      AND OLD.live_intake_id IS NOT NULL AND NEW.live_intake_id IS NULL\n      AND NEW.matched_token_id IS NULL\n      AND (to_jsonb(OLD) - ARRAY['live_intake_id', 'matched_token_id']) =\n          (to_jsonb(NEW) - ARRAY['live_intake_id', 'matched_token_id']) THEN\n      RETURN NEW;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'case email links remain legal scope records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  IF current_setting('app.copyright_operational_retention', true) = 'on'\n    AND OLD.matched_token_id IS NOT NULL AND NEW.matched_token_id IS NULL\n    AND (to_jsonb(OLD) - 'matched_token_id') = (to_jsonb(NEW) - 'matched_token_id') THEN\n    RETURN NEW;\n  END IF;\n  IF OLD.link_kind = 'thread' AND OLD.correspondence_action = 'pending'\n    AND fn_copyright_email_has_live_source(OLD.live_intake_id)\n    AND NEW.correspondence_action IN ('admitted', 'rejected')\n    AND (to_jsonb(OLD) - ARRAY['correspondence_action', 'correspondence_kind',\n      'correspondence_submission_id', 'correspondence_message_id', 'correspondence_reviewed_at',\n      'correspondence_reviewed_by_id', 'correspondence_rationale_ciphertext',\n      'correspondence_manual_fallback_reason_ciphertext'])\n      = (to_jsonb(NEW) - ARRAY['correspondence_action', 'correspondence_kind',\n      'correspondence_submission_id', 'correspondence_message_id', 'correspondence_reviewed_at',\n      'correspondence_reviewed_by_id', 'correspondence_rationale_ciphertext',\n      'correspondence_manual_fallback_reason_ciphertext']) THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'case email link identity and terminal decision are immutable'\n    USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
     },
     "fn_reject_copyright_email_link_storage_owner": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_link_storage_owner()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  object_id uuid;\n  intake_id uuid;\n  terminal_review boolean;\nBEGIN\n  IF TG_OP = 'INSERT' THEN intake_id := NEW.copyright_notice_email_intake_id;\n  ELSE intake_id := OLD.copyright_notice_email_intake_id; END IF;\n  SELECT raw_storage_object_id INTO object_id FROM copyright_notice_email_intakes\n    WHERE id = intake_id;\n  IF TG_OP = 'INSERT' AND NEW.link_kind = 'thread' THEN\n    SELECT review_decision IS NOT NULL INTO terminal_review\n      FROM copyright_notice_email_intake_receipts WHERE id = intake_id;\n    IF COALESCE(terminal_review, false) THEN\n      RAISE EXCEPTION 'reviewed copyright email intake cannot be linked as thread correspondence'\n        USING ERRCODE = 'check_violation';\n    END IF;\n  END IF;\n  IF TG_OP = 'INSERT' THEN\n    PERFORM 1 FROM copyright_notices notice\n      WHERE notice.id = NEW.copyright_notice_id AND notice.evidence_erased_at IS NULL;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'erased copyright case cannot acquire an email intake'\n        USING ERRCODE = 'check_violation';\n    END IF;\n  END IF;\n  IF object_id IS NULL THEN\n    IF TG_OP = 'INSERT' THEN RETURN NEW; END IF;\n    RETURN OLD;\n  END IF;\n  IF TG_OP = 'INSERT' THEN\n    -- lock-reason: prevents: linking a case to an object claimed for physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n    PERFORM 1 FROM copyright_notice_storage_objects\n      WHERE id = object_id AND NOT is_deletion_claimed FOR UPDATE;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'copyright evidence object deletion has started'\n        USING ERRCODE = 'check_violation';\n    END IF;\n    RETURN NEW;\n  END IF;\n  -- A claimed object must keep its case link until physical deletion has cleared the intake FK.\n  -- lock-reason: prevents: dropping the case link while physical deletion holds the claim; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n  PERFORM 1 FROM copyright_notice_storage_objects\n    WHERE id = object_id AND NOT is_deletion_claimed FOR UPDATE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'claimed copyright evidence cannot lose its case link'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN OLD;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_link_storage_owner()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  object_id uuid;\n  intake_id uuid;\n  terminal_review boolean;\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    NEW.live_intake_id := NEW.copyright_notice_email_intake_id;\n    intake_id := NEW.copyright_notice_email_intake_id;\n  ELSE intake_id := OLD.copyright_notice_email_intake_id; END IF;\n  SELECT raw_storage_object_id INTO object_id FROM copyright_notice_email_intakes\n    WHERE id = intake_id;\n  IF TG_OP = 'INSERT' AND NEW.link_kind = 'thread' THEN\n    SELECT review_decision IS NOT NULL INTO terminal_review\n      FROM copyright_notice_email_intake_receipts WHERE id = intake_id;\n    IF COALESCE(terminal_review, false) THEN\n      RAISE EXCEPTION 'reviewed copyright email intake cannot be linked as thread correspondence'\n        USING ERRCODE = 'check_violation';\n    END IF;\n  END IF;\n  IF TG_OP = 'INSERT' THEN\n    PERFORM 1 FROM copyright_notices notice\n      WHERE notice.id = NEW.copyright_notice_id AND notice.evidence_erased_at IS NULL;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'erased copyright case cannot acquire an email intake'\n        USING ERRCODE = 'check_violation';\n    END IF;\n  END IF;\n  IF object_id IS NULL THEN\n    IF TG_OP = 'INSERT' THEN RETURN NEW; END IF;\n    RETURN OLD;\n  END IF;\n  IF TG_OP = 'INSERT' THEN\n    -- lock-reason: prevents: linking a case to an object claimed for physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n    PERFORM 1 FROM copyright_notice_storage_objects\n      WHERE id = object_id AND NOT is_deletion_claimed FOR UPDATE;\n    IF NOT FOUND THEN\n      RAISE EXCEPTION 'copyright evidence object deletion has started'\n        USING ERRCODE = 'check_violation';\n    END IF;\n    RETURN NEW;\n  END IF;\n  -- A claimed object must keep its case link until physical deletion has cleared the intake FK.\n  -- lock-reason: prevents: dropping the case link while physical deletion holds the claim; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n  PERFORM 1 FROM copyright_notice_storage_objects\n    WHERE id = object_id AND NOT is_deletion_claimed FOR UPDATE;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'claimed copyright evidence cannot lose its case link'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN OLD;\nEND;\n$function$\n"
     },
     "fn_reject_copyright_email_receipt_current_review": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_email_receipt_current_review()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright email replay receipt is retained' USING ERRCODE = 'check_violation';\n  END IF;\n  IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  IF fn_copyright_receipt_review_retirement_allowed(OLD, NEW) THEN RETURN NEW; END IF;\n  IF current_setting('app.copyright_receipt_review_retirement', true) = 'on'\n    AND OLD.review_decision IS NOT NULL\n    AND NEW.review_retirement_check_at > OLD.review_retirement_check_at\n    AND (to_jsonb(OLD) - 'review_retirement_check_at') =\n        (to_jsonb(NEW) - 'review_retirement_check_at') THEN RETURN NEW; END IF;\n  IF (to_jsonb(OLD) - ARRAY['review_decision', 'reviewed_at', 'reviewed_by_id', 'review_rationale_ciphertext', 'erased_at'])\n      IS DISTINCT FROM\n     (to_jsonb(NEW) - ARRAY['review_decision', 'reviewed_at', 'reviewed_by_id', 'review_rationale_ciphertext', 'erased_at'])\n    OR (OLD.erased_at IS NOT NULL AND NEW.erased_at IS DISTINCT FROM OLD.erased_at)\n    OR (OLD.review_decision IS NOT NULL AND ROW(NEW.review_decision, NEW.reviewed_at, NEW.reviewed_by_id, NEW.review_rationale_ciphertext)\n      IS DISTINCT FROM ROW(OLD.review_decision, OLD.reviewed_at, OLD.reviewed_by_id, OLD.review_rationale_ciphertext))\n    OR (OLD.review_decision IS NULL AND NEW.review_decision IS NOT NULL AND OLD.erased_at IS NOT NULL) THEN\n    RAISE EXCEPTION 'copyright email receipt identity and completed review are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
@@ -1848,7 +1845,7 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_lifecycle_event_source_notice()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n\n  -- A NULL notice pairs only with an email-intake reply, which is the one intent with no notice.\n  IF NEW.copyright_notice_delivery_work_item_id IS NOT NULL AND NOT EXISTS (\n    SELECT 1 FROM copyright_notice_delivery_work_items source\n    WHERE source.id = NEW.copyright_notice_delivery_work_item_id\n      AND source.copyright_notice_id IS NOT DISTINCT FROM NEW.copyright_notice_id\n  ) THEN RAISE EXCEPTION 'lifecycle delivery intent belongs to another notice' USING ERRCODE = 'check_violation'; END IF;\n\n  IF NEW.media_delivery_registry_record_id IS NOT NULL AND NOT EXISTS (\n    SELECT 1 FROM media_delivery_registry_records source\n    JOIN copyright_notice_targets target ON target.placement_id = source.placement_id\n    WHERE source.id = NEW.media_delivery_registry_record_id\n      AND target.copyright_notice_id = NEW.copyright_notice_id\n  ) THEN RAISE EXCEPTION 'lifecycle media delivery record belongs to another notice' USING ERRCODE = 'check_violation'; END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_reject_copyright_missing_storage_object": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_missing_storage_object()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  object_id uuid := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;\n  old_object_id uuid;\n  claimed boolean;\nBEGIN\n  IF TG_OP = 'UPDATE' THEN\n    old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n    IF old_object_id IS NOT NULL AND object_id IS DISTINCT FROM old_object_id THEN\n      -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n      SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n      WHERE id = old_object_id FOR UPDATE;\n      IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n        RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'\n          USING ERRCODE = 'check_violation';\n      END IF;\n    END IF;\n  END IF;\n  IF object_id IS NOT NULL THEN\n    IF TG_OP = 'INSERT' OR object_id IS DISTINCT FROM old_object_id THEN\n      -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n      SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n      WHERE id = object_id FOR UPDATE;\n      IF claimed THEN\n        RAISE EXCEPTION 'copyright evidence object deletion has started'\n          USING ERRCODE = 'check_violation';\n      END IF;\n    END IF;\n    RETURN NEW;\n  END IF;\n  IF TG_OP = 'UPDATE' AND to_jsonb(OLD) ->> TG_ARGV[0] IS NULL THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'copyright evidence requires a stored object before retention erasure' USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_missing_storage_object()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  object_id uuid := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;\n  old_object_id uuid;\n  claimed boolean;\nBEGIN\n  IF TG_OP = 'UPDATE' THEN\n    old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;\n    IF old_object_id IS NOT NULL AND object_id IS DISTINCT FROM old_object_id THEN\n      -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n      SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n      WHERE id = old_object_id FOR UPDATE;\n      IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n        AND NOT (TG_TABLE_NAME = 'copyright_notice_email_intakes' AND object_id IS NULL\n          AND (to_jsonb(OLD) ->> 'id') = COALESCE(current_setting('app.copyright_unlinked_email_erasure_id', true), '')\n          AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt\n            WHERE receipt.id = (to_jsonb(OLD) ->> 'id')::uuid AND receipt.erased_at IS NOT NULL)) THEN\n        RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'\n          USING ERRCODE = 'check_violation';\n      END IF;\n    END IF;\n  END IF;\n  IF object_id IS NOT NULL THEN\n    IF TG_OP = 'INSERT' OR object_id IS DISTINCT FROM old_object_id THEN\n      -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.\n      SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects\n      WHERE id = object_id FOR UPDATE;\n      IF claimed THEN\n        RAISE EXCEPTION 'copyright evidence object deletion has started'\n          USING ERRCODE = 'check_violation';\n      END IF;\n    END IF;\n    RETURN NEW;\n  END IF;\n  IF TG_OP = 'UPDATE' AND to_jsonb(OLD) ->> TG_ARGV[0] IS NULL THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN\n    RETURN NEW;\n  END IF;\n  RAISE EXCEPTION 'copyright evidence requires a stored object before retention erasure' USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
     },
     "fn_reject_copyright_notice_identity": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_copyright_notice_identity()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN\n    IF fn_copyright_retention_erasure_permitted(TG_TABLE_NAME, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;\n  END IF;\n  IF TG_OP = 'DELETE' THEN\n    RAISE EXCEPTION 'copyright notices are retained legal records' USING ERRCODE = 'check_violation';\n  END IF;\n  IF ROW(\n    OLD.jurisdiction,\n    OLD.legal_basis,\n    OLD.received_at,\n    OLD.claimant_display_name,\n    OLD.claimant_contact_ciphertext,\n    OLD.work_description,\n    OLD.policy_version\n  ) IS DISTINCT FROM ROW(\n    NEW.jurisdiction,\n    NEW.legal_basis,\n    NEW.received_at,\n    NEW.claimant_display_name,\n    NEW.claimant_contact_ciphertext,\n    NEW.work_description,\n    NEW.policy_version\n  ) THEN\n    RAISE EXCEPTION 'copyright notice identity and receipt snapshot are immutable' USING ERRCODE = 'check_violation';\n  END IF;\n  IF OLD.claimant_user_id IS DISTINCT FROM NEW.claimant_user_id AND NEW.claimant_user_id IS NOT NULL THEN\n    RAISE EXCEPTION 'copyright notice claimant account cannot be reassigned' USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
@@ -1971,7 +1968,7 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_moderation_appeal_resolution()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF OLD.resolved_at IS NULL AND OLD.resolution_action IS NULL\n    AND NEW.resolved_at IS NOT NULL AND NEW.resolution_action IS NOT NULL THEN\n    RETURN NEW;\n  END IF;\n  IF OLD.resolved_at IS DISTINCT FROM NEW.resolved_at\n    OR OLD.resolution_action IS DISTINCT FROM NEW.resolution_action THEN\n    RAISE EXCEPTION 'moderation appeal resolution is immutable once set';\n  END IF;\n  RETURN NEW;\nEND $function$\n"
     },
     "fn_reject_mutation": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  actor_column TEXT;\n  actor_columns TEXT[] := COALESCE(TG_ARGV, ARRAY[]::TEXT[]);\n  old_row JSONB;\n  new_row JSONB;\n  partition_root REGCLASS;\nBEGIN\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM\n      (to_jsonb(OLD) - 'reference_generation')\n    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =\n      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)\n    AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false\n    AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true\n    AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - 'is_deletion_claimed')\n  THEN RETURN NEW; END IF;\n  -- The row trigger fires on the partition, while the purge scopes its permit to the parent.\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND pg_catalog.pg_partition_root(TG_RELID) =\n      pg_catalog.to_regclass('public.copyright_territorial_decisions')\n    AND fn_copyright_case_purge_pointer_cut_permitted(\n      'copyright_territorial_decisions', to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND starts_with(TG_TABLE_NAME, 'copyright_') THEN\n    partition_root := pg_catalog.pg_partition_root(TG_RELID);\n    IF partition_root = pg_catalog.to_regclass('public.copyright_territorial_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_decisions')\n        AND OLD.copyright_notice_id =\n          NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n      THEN RETURN OLD; END IF;\n    ELSIF partition_root = pg_catalog.to_regclass('public.copyright_territorial_redress_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_redress_decisions')\n        AND EXISTS (\n          SELECT 1 FROM public.copyright_territorial_redress_requests request\n          WHERE request.id = OLD.copyright_territorial_redress_request_id\n            AND request.copyright_notice_id =\n              NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n        )\n      THEN RETURN OLD; END IF;\n    ELSIF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1\n    AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')\n  THEN RETURN OLD; END IF;\n  -- Only the bounded history-retention transaction may delete these five audit families.\n  -- Other append-only tables and every UPDATE retain the ordinary mutation guard.\n  IF TG_OP = 'DELETE'\n    AND TG_TABLE_NAME IN (\n      'dynamic_configuration_revisions',\n      'rss_feed_setting_changes',\n      'fediverse_instance_integration_changes',\n      'community_agent_prompt_revisions',\n      'copyright_trusted_flagger_changes'\n    )\n    AND current_setting('app.history_retention_cleanup', true) = 'on'\n  THEN RETURN OLD; END IF;\n  -- Raw SES events remain append-only until this exact retention page has already folded\n  -- every suppressed recipient into the durable per-address summary.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'amazon_ses_bounce_events' THEN\n    IF uuid_extract_timestamp(OLD.id) < nullif(\n        current_setting('app.ses_bounce_retention_cutoff', true), ''\n      )::timestamptz\n      AND OLD.id::text = ANY(string_to_array(\n        current_setting('app.ses_bounce_retention_ids', true), ','\n      ))\n      AND (\n        (OLD.notification_type = 'bounce' AND OLD.bounce_type IS DISTINCT FROM 'permanent')\n        OR NOT EXISTS (\n          SELECT 1 FROM jsonb_array_elements_text(OLD.recipients) recipient(email_address)\n          WHERE NOT EXISTS (\n            SELECT 1 FROM amazon_ses_address_suppressions suppression\n            WHERE suppression.email_address = lower(trim(recipient.email_address))\n          )\n        )\n      )\n    THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  -- An accepted feed deletion drains this append-only child in bounded committed pages.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'rss_feed_setting_changes'\n    AND EXISTS (\n      SELECT 1 FROM public.rss_feeds\n      WHERE id = (to_jsonb(OLD) ->> 'rss_feed_id')::uuid\n        AND hard_delete_requested_at IS NOT NULL\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' THEN\n    old_row := to_jsonb(OLD);\n    new_row := to_jsonb(NEW);\n    IF (old_row - actor_columns) IS NOT DISTINCT FROM (new_row - actor_columns) THEN\n      FOREACH actor_column IN ARRAY actor_columns LOOP\n        IF new_row -> actor_column IS DISTINCT FROM old_row -> actor_column\n          AND new_row -> actor_column IS DISTINCT FROM 'null'::jsonb THEN\n          RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\n        END IF;\n      END LOOP;\n      RETURN NEW;\n    END IF;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  actor_column TEXT;\n  actor_columns TEXT[] := COALESCE(TG_ARGV, ARRAY[]::TEXT[]);\n  old_row JSONB;\n  new_row JSONB;\n  partition_root REGCLASS;\nBEGIN\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM\n      (to_jsonb(OLD) - 'reference_generation')\n    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =\n      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'\n    AND COALESCE((to_jsonb(OLD) ->> 'is_deletion_claimed')::boolean, false) = false\n    AND COALESCE((to_jsonb(NEW) ->> 'is_deletion_claimed')::boolean, false) = true\n    AND (to_jsonb(OLD) - 'is_deletion_claimed') IS NOT DISTINCT FROM\n      (to_jsonb(NEW) - 'is_deletion_claimed') THEN\n    IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) OR EXISTS (\n      SELECT 1 FROM public.copyright_notice_email_intakes intake\n      JOIN public.copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id\n      WHERE intake.id = NULLIF(current_setting('app.copyright_unlinked_email_erasure_id', true), '')::uuid\n        AND intake.raw_storage_object_id = OLD.id AND receipt.erased_at IS NOT NULL\n    ) THEN RETURN NEW; END IF;\n  END IF;\n  -- The row trigger fires on the partition, while the purge scopes its permit to the parent.\n  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'\n    AND pg_catalog.pg_partition_root(TG_RELID) =\n      pg_catalog.to_regclass('public.copyright_territorial_decisions')\n    AND fn_copyright_case_purge_pointer_cut_permitted(\n      'copyright_territorial_decisions', to_jsonb(OLD), to_jsonb(NEW))\n  THEN RETURN NEW; END IF;\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND starts_with(TG_TABLE_NAME, 'copyright_') THEN\n    partition_root := pg_catalog.pg_partition_root(TG_RELID);\n    IF partition_root = pg_catalog.to_regclass('public.copyright_territorial_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_decisions')\n        AND OLD.copyright_notice_id =\n          NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n      THEN RETURN OLD; END IF;\n    ELSIF partition_root = pg_catalog.to_regclass('public.copyright_territorial_redress_decisions') THEN\n      IF fn_copyright_case_purge_permitted('copyright_territorial_redress_decisions')\n        AND EXISTS (\n          SELECT 1 FROM public.copyright_territorial_redress_requests request\n          WHERE request.id = OLD.copyright_territorial_redress_request_id\n            AND request.copyright_notice_id =\n              NULLIF(current_setting('app.copyright_case_purge_notice_id', true), '')::uuid\n        )\n      THEN RETURN OLD; END IF;\n    ELSIF fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1\n    AND NOT (TG_TABLE_SCHEMA = 'public' AND TG_TABLE_NAME = 'amazon_ses_bounce_events')\n  THEN RETURN OLD; END IF;\n  -- Only the bounded history-retention transaction may delete these five audit families.\n  -- Other append-only tables and every UPDATE retain the ordinary mutation guard.\n  IF TG_OP = 'DELETE'\n    AND TG_TABLE_NAME IN (\n      'dynamic_configuration_revisions',\n      'rss_feed_setting_changes',\n      'fediverse_instance_integration_changes',\n      'community_agent_prompt_revisions',\n      'copyright_trusted_flagger_changes'\n    )\n    AND current_setting('app.history_retention_cleanup', true) = 'on'\n  THEN RETURN OLD; END IF;\n  -- Raw SES events remain append-only until this exact retention page has already folded\n  -- every suppressed recipient into the durable per-address summary.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'amazon_ses_bounce_events' THEN\n    IF uuid_extract_timestamp(OLD.id) < nullif(\n        current_setting('app.ses_bounce_retention_cutoff', true), ''\n      )::timestamptz\n      AND OLD.id::text = ANY(string_to_array(\n        current_setting('app.ses_bounce_retention_ids', true), ','\n      ))\n      AND (\n        (OLD.notification_type = 'bounce' AND OLD.bounce_type IS DISTINCT FROM 'permanent')\n        OR NOT EXISTS (\n          SELECT 1 FROM jsonb_array_elements_text(OLD.recipients) recipient(email_address)\n          WHERE NOT EXISTS (\n            SELECT 1 FROM amazon_ses_address_suppressions suppression\n            WHERE suppression.email_address = lower(trim(recipient.email_address))\n          )\n        )\n      )\n    THEN\n      RETURN OLD;\n    END IF;\n  END IF;\n  -- An accepted feed deletion drains this append-only child in bounded committed pages.\n  IF TG_OP = 'DELETE' AND TG_TABLE_SCHEMA = 'public'\n    AND TG_TABLE_NAME = 'rss_feed_setting_changes'\n    AND EXISTS (\n      SELECT 1 FROM public.rss_feeds\n      WHERE id = (to_jsonb(OLD) ->> 'rss_feed_id')::uuid\n        AND hard_delete_requested_at IS NOT NULL\n    ) THEN RETURN OLD; END IF;\n  IF TG_OP = 'UPDATE' THEN\n    old_row := to_jsonb(OLD);\n    new_row := to_jsonb(NEW);\n    IF (old_row - actor_columns) IS NOT DISTINCT FROM (new_row - actor_columns) THEN\n      FOREACH actor_column IN ARRAY actor_columns LOOP\n        IF new_row -> actor_column IS DISTINCT FROM old_row -> actor_column\n          AND new_row -> actor_column IS DISTINCT FROM 'null'::jsonb THEN\n          RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\n        END IF;\n      END LOOP;\n      RETURN NEW;\n    END IF;\n  END IF;\n  RAISE EXCEPTION '% rows are append-only', TG_TABLE_NAME USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
     },
     "fn_reject_native_session_mint_mutation": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_native_session_mint_mutation()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE retention_cutoff TIMESTAMPTZ;\nBEGIN\n  IF TG_OP = 'DELETE' THEN\n    retention_cutoff := NULLIF(current_setting('app.oauth_native_mint_retention_cutoff', TRUE), '')::timestamptz;\n    IF retention_cutoff IS NOT NULL\n       AND retention_cutoff <= CURRENT_TIMESTAMP - INTERVAL '12 months'\n       AND uuid_extract_timestamp(OLD.id) < retention_cutoff THEN\n      -- Hold placement locks the account row FOR NO KEY UPDATE; share it before checking for a hold.\n      -- lock-reason: prevents: deleting a native mint covered by a concurrent legal hold; writer: placeUserPreservationHold locks users before writing user_legal_preservation_holds.\n      PERFORM 1 FROM users WHERE id = OLD.user_id FOR SHARE;\n      IF NOT EXISTS (\n        SELECT 1 FROM user_legal_preservation_holds preservation_hold\n        WHERE preservation_hold.account_user_id = OLD.user_id\n          AND preservation_hold.released_at IS NULL\n      ) THEN\n        RETURN OLD;\n      END IF;\n    END IF;\n  END IF;\n  RAISE EXCEPTION 'oauth_native_session_token_mints rows are append-only until eligible for retention'\n    USING ERRCODE = 'check_violation';\nEND;\n$function$\n"
@@ -2042,6 +2039,9 @@
     "fn_reject_web_push_subscription_owner": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reject_web_push_subscription_owner()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE\n  checked_user_id UUID := COALESCE(NEW.user_id, OLD.user_id);\n  checked_subscription_id UUID := COALESCE(NEW.id, OLD.id);\nBEGIN\n  IF EXISTS (\n    SELECT 1\n    FROM web_push_subscriptions subscription\n    WHERE subscription.user_id = checked_user_id\n      AND subscription.id = checked_subscription_id\n      AND subscription.deleted_at IS NULL\n      AND NOT EXISTS (\n        SELECT 1\n        FROM web_push_endpoint_owners owner\n        WHERE owner.endpoint_digest = digest(subscription.endpoint, 'sha256')\n          AND owner.endpoint = subscription.endpoint\n          AND owner.user_id = subscription.user_id\n          AND owner.subscription_id = subscription.id\n      )\n  ) THEN\n    RAISE EXCEPTION 'active web push subscription requires one exact endpoint owner';\n  END IF;\n\n  IF EXISTS (\n    SELECT 1\n    FROM web_push_endpoint_owners owner\n    WHERE owner.user_id = checked_user_id\n      AND owner.subscription_id = checked_subscription_id\n      AND NOT EXISTS (\n        SELECT 1\n        FROM web_push_subscriptions subscription\n        WHERE subscription.user_id = owner.user_id\n          AND subscription.id = owner.subscription_id\n          AND subscription.endpoint = owner.endpoint\n          AND subscription.deleted_at IS NULL\n      )\n  ) THEN\n    RAISE EXCEPTION 'web push endpoint owner requires one exact active subscription';\n  END IF;\n\n  RETURN NULL;\nEND;\n$function$\n"
     },
+    "fn_require_copyright_email_source": {
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_require_copyright_email_source()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nDECLARE intake_id uuid := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;\nBEGIN\n  IF intake_id IS NOT NULL AND NOT fn_copyright_email_has_live_source(intake_id) THEN\n    RAISE EXCEPTION 'copyright email intake is under retention erasure'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+    },
     "fn_reverse_hostname_labels(p_hostname text)": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_reverse_hostname_labels(p_hostname text)\n RETURNS text\n LANGUAGE sql\n IMMUTABLE STRICT\nAS $function$\n  SELECT array_to_string(array_reverse(string_to_array(p_hostname, '.')), '.')\n$function$\n"
     },
@@ -2079,7 +2079,7 @@
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_case_lifecycle_activity()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  -- Placement-wide registry retries add audit, not a new case filing or legal decision.\n  IF NEW.copyright_notice_id IS NOT NULL\n    AND NEW.change_type <> 'media_delivery_registry_replayed' THEN\n    UPDATE copyright_notices notice\n    -- Virtual generated columns are absent from trigger NEW records; derive the same event clock.\n    SET last_lifecycle_activity_at = GREATEST(notice.last_lifecycle_activity_at, uuid_extract_timestamp(NEW.id)),\n      last_legal_activity_at = GREATEST(notice.last_legal_activity_at, uuid_extract_timestamp(NEW.id), clock_timestamp())\n    WHERE notice.id = NEW.copyright_notice_id;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_update_copyright_delivery_work": {
-      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_delivery_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'UPDATE' AND (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;\n  IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN\n    NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;\n  ELSE\n    NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());\n    NEW.lease_expires_at := COALESCE(NEW.lease_expires_at, NEW.leased_at + interval '15 minutes');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+      "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_delivery_work()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF TG_OP = 'INSERT' THEN NEW.source_live_intake_id := NEW.copyright_notice_email_intake_receipt_id; END IF;\n  IF TG_OP = 'UPDATE' AND (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;\n  IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN\n    NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;\n  ELSE\n    NEW.lease_token := COALESCE(NEW.lease_token, uuidv7());\n    NEW.lease_expires_at := COALESCE(NEW.lease_expires_at, NEW.leased_at + interval '15 minutes');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
     },
     "fn_update_copyright_email_link_case_clock": {
       "definition": "CREATE OR REPLACE FUNCTION public.fn_update_copyright_email_link_case_clock()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  UPDATE copyright_notices SET last_legal_activity_at =\n    GREATEST(last_legal_activity_at, clock_timestamp())\n    WHERE id = NEW.copyright_notice_id AND evidence_erased_at IS NULL;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'erased copyright case cannot acquire an email intake'\n      USING ERRCODE = 'check_violation';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
@@ -26279,7 +26279,7 @@
       "triggers": {
         "trigger_copyright_decision_rationales_immutable": "CREATE TRIGGER trigger_copyright_decision_rationales_immutable BEFORE DELETE OR UPDATE ON public.copyright_decision_rationales FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_decision_rationale_mutation()",
         "trigger_copyright_decision_rationales_skip_erased": "CREATE TRIGGER trigger_copyright_decision_rationales_skip_erased BEFORE INSERT ON public.copyright_decision_rationales FOR EACH ROW EXECUTE FUNCTION fn_reject_erased_copyright_decision_rationale()",
-        "trigger_copyright_email_rationale_active_receipt": "CREATE TRIGGER trigger_copyright_email_rationale_active_receipt BEFORE INSERT ON public.copyright_decision_rationales FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()"
+        "trigger_copyright_email_rationale_active_receipt": "CREATE TRIGGER trigger_copyright_email_rationale_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_decision_rationales FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id')"
       },
       "uniqueConstraints": {}
     },
@@ -30259,7 +30259,7 @@
         },
         "copyright_notice_email_intake_id": {
           "collation": null,
-          "comment": "Immutable original email intake containing the raw MIME evidence for an inbound correspondence.",
+          "comment": "Retained receipt for an inbound email. Its case submission owns preserved evidence independently of the private intake.",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -30390,11 +30390,11 @@
         },
         "fk_copyright_correspondence__email_intake": {
           "columns": ["copyright_notice_email_intake_id"],
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT",
           "onDelete": "restrict",
           "onUpdate": "no action",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_email_intakes",
+          "referencedTable": "copyright_notice_email_intake_receipts",
           "validated": true
         },
         "fk_copyright_notice_correspondence_messages__notice": {
@@ -31823,6 +31823,7 @@
     },
     "copyright_notice_delivery_work_items": {
       "checkConstraints": {
+        "chk_copyright_delivery__live_intake": "CHECK (((source_live_intake_id IS NULL) OR (NOT (source_live_intake_id IS DISTINCT FROM copyright_notice_email_intake_receipt_id))))",
         "chk_copyright_notice_delivery_work_items__target_kinds": "CHECK (((copyright_notice_target_id IS NOT NULL) = (delivery_kind = ANY (ARRAY['poster_restriction_notice'::copyright_notice_delivery_kinds, 'poster_review_notice'::copyright_notice_delivery_kinds, 'poster_restoration_notice'::copyright_notice_delivery_kinds, 'owner_information_notice'::copyright_notice_delivery_kinds]))))",
         "copyright_delivery_intents_email_correspondence": "CHECK (((channel <> 'email'::copyright_notice_delivery_intent_channels) OR (copyright_notice_correspondence_message_id IS NOT NULL) OR (copyright_notice_email_intake_receipt_id IS NOT NULL)))",
         "copyright_notice_delivery_work_item_amazon_ses_message_id_check": "CHECK (((amazon_ses_message_id IS NULL) OR ((char_length(amazon_ses_message_id) >= 1) AND (char_length(amazon_ses_message_id) <= 1024))))",
@@ -31862,7 +31863,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 26,
+          "ordinalPosition": 27,
           "type": "text"
         },
         "attempt_count": {
@@ -31873,7 +31874,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
           "type": "integer"
         },
         "available_at": {
@@ -31884,7 +31885,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 24,
+          "ordinalPosition": 25,
           "type": "timestamp with time zone"
         },
         "body_ciphertext": {
@@ -31895,7 +31896,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 28,
+          "ordinalPosition": 29,
           "type": "text"
         },
         "bounced_at": {
@@ -31906,7 +31907,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 25,
+          "ordinalPosition": 26,
           "type": "timestamp with time zone"
         },
         "channel": {
@@ -31917,7 +31918,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 12,
+          "ordinalPosition": 13,
           "type": "copyright_notice_delivery_intent_channels"
         },
         "copyright_notice_correspondence_message_id": {
@@ -31928,7 +31929,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 6,
+          "ordinalPosition": 7,
           "type": "uuid"
         },
         "copyright_notice_email_intake_receipt_id": {
@@ -31961,7 +31962,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5,
+          "ordinalPosition": 6,
           "type": "uuid"
         },
         "copyright_notice_target_id": {
@@ -31983,7 +31984,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 29,
+          "ordinalPosition": 30,
           "type": "timestamp with time zone"
         },
         "delivery_attempted_at": {
@@ -31994,7 +31995,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 20,
+          "ordinalPosition": 21,
           "type": "timestamp with time zone"
         },
         "delivery_kind": {
@@ -32005,7 +32006,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 10,
+          "ordinalPosition": 11,
           "type": "copyright_notice_delivery_kinds"
         },
         "failed_at": {
@@ -32016,7 +32017,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 22,
+          "ordinalPosition": 23,
           "type": "timestamp with time zone"
         },
         "failure_ciphertext": {
@@ -32027,7 +32028,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 27,
+          "ordinalPosition": 28,
           "type": "text"
         },
         "generation": {
@@ -32038,7 +32039,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 16,
+          "ordinalPosition": 17,
           "type": "bigint"
         },
         "id": {
@@ -32060,7 +32061,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 15,
+          "ordinalPosition": 16,
           "type": "text"
         },
         "intake_source_retired_at": {
@@ -32071,7 +32072,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 23,
+          "ordinalPosition": 24,
           "type": "timestamp with time zone"
         },
         "lease_expires_at": {
@@ -32082,7 +32083,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18,
+          "ordinalPosition": 19,
           "type": "timestamp with time zone"
         },
         "lease_token": {
@@ -32093,7 +32094,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17,
+          "ordinalPosition": 18,
           "type": "uuid"
         },
         "leased_at": {
@@ -32104,7 +32105,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 19,
+          "ordinalPosition": 20,
           "type": "timestamp with time zone"
         },
         "recipient_role": {
@@ -32115,7 +32116,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 9,
+          "ordinalPosition": 10,
           "type": "copyright_notice_delivery_intent_recipient_roles"
         },
         "recipient_user_erased_at": {
@@ -32126,7 +32127,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8,
+          "ordinalPosition": 9,
           "type": "timestamp with time zone"
         },
         "recipient_user_id": {
@@ -32137,7 +32138,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7,
+          "ordinalPosition": 8,
           "type": "uuid"
         },
         "sent_at": {
@@ -32148,8 +32149,19 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 21,
+          "ordinalPosition": 22,
           "type": "timestamp with time zone"
+        },
+        "source_live_intake_id": {
+          "collation": null,
+          "comment": "Private source ownership until erasure retires transport and detaches live intake from retained delivery history.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5,
+          "type": "uuid"
         },
         "state": {
           "collation": null,
@@ -32159,7 +32171,7 @@
           "generatedExpression": "\nCASE\n    WHEN (bounced_at IS NOT NULL) THEN 'bounced'::copyright_notice_delivery_intent_states\n    WHEN (sent_at IS NOT NULL) THEN 'sent'::copyright_notice_delivery_intent_states\n    WHEN ((failed_at IS NOT NULL) OR (intake_source_retired_at IS NOT NULL)) THEN 'failed'::copyright_notice_delivery_intent_states\n    WHEN (leased_at IS NOT NULL) THEN 'claimed'::copyright_notice_delivery_intent_states\n    ELSE 'pending'::copyright_notice_delivery_intent_states\nEND",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "type": "copyright_notice_delivery_intent_states"
         },
         "target_path": {
@@ -32170,7 +32182,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "type": "text"
         },
         "updated_at": {
@@ -32181,7 +32193,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 30,
+          "ordinalPosition": 31,
           "type": "timestamp with time zone"
         }
       },
@@ -32212,6 +32224,15 @@
           "onUpdate": "no action",
           "referencedColumns": ["id", "copyright_notice_id"],
           "referencedTable": "copyright_notice_correspondence_messages",
+          "validated": true
+        },
+        "fk_copyright_delivery__live_intake": {
+          "columns": ["source_live_intake_id"],
+          "definition": "FOREIGN KEY (source_live_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "copyright_notice_email_intakes",
           "validated": true
         },
         "fk_copyright_notice_delivery_work_items__email_intake_receipt": {
@@ -32282,6 +32303,26 @@
           "primary": true,
           "ready": true,
           "unique": true,
+          "valid": true
+        },
+        "idx_copyright_delivery__live_intake": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_delivery__live_intake ON public.copyright_notice_delivery_work_items USING btree (source_live_intake_id) WHERE (source_live_intake_id IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "source_live_intake_id",
+              "descending": false,
+              "expression": "source_live_intake_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(source_live_intake_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
           "valid": true
         },
         "idx_copyright_notice_delivery_work_items__amazon_ses_message": {
@@ -32619,9 +32660,9 @@
       "triggers": {
         "trigger_00_copyright_delivery_work_lease": "CREATE TRIGGER trigger_00_copyright_delivery_work_lease BEFORE INSERT OR UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_delivery_work()",
         "trigger_copyright_delivery_intent_transition": "CREATE TRIGGER trigger_copyright_delivery_intent_transition BEFORE DELETE OR UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_delivery_intent_transition()",
-        "trigger_copyright_delivery_intents_updated_at": "CREATE TRIGGER trigger_copyright_delivery_intents_updated_at BEFORE UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()",
+        "trigger_copyright_delivery_intents_updated_at": "CREATE TRIGGER trigger_copyright_delivery_intents_updated_at BEFORE UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW WHEN (((old.sent_at IS NULL) OR (old.source_live_intake_id IS NULL) OR (new.source_live_intake_id IS NOT NULL))) EXECUTE FUNCTION fn_update_updated_at()",
         "trigger_copyright_delivery_work_attempt": "CREATE TRIGGER trigger_copyright_delivery_work_attempt AFTER INSERT OR UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_create_copyright_delivery_attempt()",
-        "trigger_copyright_email_delivery_active_receipt": "CREATE TRIGGER trigger_copyright_email_delivery_active_receipt BEFORE INSERT ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()",
+        "trigger_copyright_email_delivery_active_receipt": "CREATE TRIGGER trigger_copyright_email_delivery_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id')",
         "trigger_copyright_thread_blocker_generation": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_delivery_work_items FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()"
       },
       "uniqueConstraints": {
@@ -32670,7 +32711,7 @@
         },
         "copyright_notice_email_intake_id": {
           "collation": null,
-          "comment": "Matched inbound email reviewed by staff.",
+          "comment": "Retained receipt for the matched inbound email reviewed by staff.",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -32804,6 +32845,15 @@
           "referencedTable": "copyright_notice_email_intake_recommendation_identities",
           "validated": true
         },
+        "fk_copyright_email_correspondence_reviews__receipt": {
+          "columns": ["copyright_notice_email_intake_id"],
+          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "copyright_notice_email_intake_receipts",
+          "validated": true
+        },
         "fk_copyright_notice_email_correspondenc_reviews__correspondence": {
           "columns": ["copyright_notice_correspondence_message_id"],
           "definition": "FOREIGN KEY (copyright_notice_correspondence_message_id) REFERENCES copyright_notice_correspondence_messages(id) ON DELETE RESTRICT",
@@ -32811,15 +32861,6 @@
           "onUpdate": "no action",
           "referencedColumns": ["id"],
           "referencedTable": "copyright_notice_correspondence_messages",
-          "validated": true
-        },
-        "fk_copyright_notice_email_correspondence_reviews__intake": {
-          "columns": ["copyright_notice_email_intake_id"],
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
-          "onDelete": "restrict",
-          "onUpdate": "no action",
-          "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_email_intakes",
           "validated": true
         },
         "fk_copyright_notice_email_correspondence_reviews__notice": {
@@ -33017,7 +33058,7 @@
       },
       "relationKind": "partitioned table",
       "triggers": {
-        "trigger_copyright_email_correspondence_review_active_receipt": "CREATE TRIGGER trigger_copyright_email_correspondence_review_active_receipt BEFORE INSERT ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()",
+        "trigger_copyright_email_correspondence_review_active_receipt": "CREATE TRIGGER trigger_copyright_email_correspondence_review_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id')",
         "trigger_copyright_email_correspondence_reviews_immutable": "CREATE TRIGGER trigger_copyright_email_correspondence_reviews_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_immutable_with_actor_erasure('reviewed_by_id')",
         "trigger_copyright_email_correspondence_reviews_require_actor": "CREATE TRIGGER trigger_copyright_email_correspondence_reviews_require_actor BEFORE INSERT ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW WHEN ((new.action <> 'pending'::copyright_notice_email_correspondence_review_actions)) EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')",
         "trigger_copyright_thread_activity_on_correspondence_review": "CREATE TRIGGER trigger_copyright_thread_activity_on_correspondence_review AFTER INSERT ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_correspondence_review()",
@@ -33260,7 +33301,7 @@
       },
       "relationKind": "table",
       "triggers": {
-        "trigger_copyright_email_attachment_active_receipt": "CREATE TRIGGER trigger_copyright_email_attachment_active_receipt BEFORE INSERT ON public.copyright_notice_email_intake_attachments FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()",
+        "trigger_copyright_email_attachment_active_receipt": "CREATE TRIGGER trigger_copyright_email_attachment_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_intake_attachments FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id')",
         "trigger_copyright_email_attachments_immutable": "CREATE TRIGGER trigger_copyright_email_attachments_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_attachments FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
       },
       "uniqueConstraints": {
@@ -33273,12 +33314,13 @@
     "copyright_notice_email_intake_notice_links": {
       "checkConstraints": {
         "chk_copyright_email_links__correspondence_result": "CHECK ((((link_kind = 'initial'::copyright_notice_email_intake_link_kinds) AND (correspondence_action IS NULL) AND (correspondence_kind IS NULL) AND (correspondence_submission_id IS NULL) AND (correspondence_message_id IS NULL) AND (correspondence_reviewed_at IS NULL) AND (correspondence_reviewed_by_id IS NULL) AND (correspondence_rationale_ciphertext IS NULL) AND (correspondence_manual_fallback_reason_ciphertext IS NULL)) OR ((link_kind = 'thread'::copyright_notice_email_intake_link_kinds) AND (((correspondence_action = 'pending'::copyright_notice_email_correspondence_review_actions) AND (correspondence_kind IS NULL) AND (correspondence_submission_id IS NULL) AND (correspondence_message_id IS NULL) AND (correspondence_reviewed_at IS NULL) AND (correspondence_reviewed_by_id IS NULL) AND (correspondence_rationale_ciphertext IS NULL) AND (correspondence_manual_fallback_reason_ciphertext IS NULL)) OR ((correspondence_action = 'admitted'::copyright_notice_email_correspondence_review_actions) AND (correspondence_kind IS NOT NULL) AND (correspondence_submission_id IS NOT NULL) AND (correspondence_message_id IS NOT NULL) AND (correspondence_reviewed_at IS NOT NULL) AND (correspondence_reviewed_by_id IS NOT NULL)) OR ((correspondence_action = 'rejected'::copyright_notice_email_correspondence_review_actions) AND (correspondence_kind IS NOT NULL) AND (correspondence_submission_id IS NULL) AND (correspondence_message_id IS NULL) AND (correspondence_reviewed_at IS NOT NULL) AND (correspondence_reviewed_by_id IS NOT NULL))))))",
+        "chk_copyright_email_links__live_intake": "CHECK ((live_intake_id = copyright_notice_email_intake_id))",
         "copyright_notice_email_intake_notice_links_link_kind_check": "CHECK ((link_kind = ANY (ARRAY['initial'::copyright_notice_email_intake_link_kinds, 'thread'::copyright_notice_email_intake_link_kinds])))"
       },
       "columns": {
         "copyright_notice_email_intake_id": {
           "collation": null,
-          "comment": "Inbound email associated with the case.",
+          "comment": "Retained receipt of the inbound email associated with the case.",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -33295,7 +33337,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 3,
+          "ordinalPosition": 4,
           "type": "uuid"
         },
         "correspondence_action": {
@@ -33306,7 +33348,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 5,
+          "ordinalPosition": 6,
           "type": "copyright_notice_email_correspondence_review_actions"
         },
         "correspondence_kind": {
@@ -33317,7 +33359,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 6,
+          "ordinalPosition": 7,
           "type": "copyright_notice_email_correspondence_review_kinds"
         },
         "correspondence_manual_fallback_reason_ciphertext": {
@@ -33328,7 +33370,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 12,
+          "ordinalPosition": 13,
           "type": "text"
         },
         "correspondence_message_id": {
@@ -33339,7 +33381,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 8,
+          "ordinalPosition": 9,
           "type": "uuid"
         },
         "correspondence_rationale_ciphertext": {
@@ -33350,7 +33392,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 11,
+          "ordinalPosition": 12,
           "type": "text"
         },
         "correspondence_reviewed_at": {
@@ -33361,7 +33403,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 9,
+          "ordinalPosition": 10,
           "type": "timestamp with time zone"
         },
         "correspondence_reviewed_by_id": {
@@ -33372,7 +33414,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 10,
+          "ordinalPosition": 11,
           "type": "uuid"
         },
         "correspondence_submission_id": {
@@ -33383,7 +33425,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 7,
+          "ordinalPosition": 8,
           "type": "uuid"
         },
         "created_at": {
@@ -33394,7 +33436,7 @@
           "generatedExpression": "uuid_extract_timestamp(id)",
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
           "type": "timestamp with time zone"
         },
         "id": {
@@ -33416,8 +33458,19 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 4,
+          "ordinalPosition": 5,
           "type": "copyright_notice_email_intake_link_kinds"
+        },
+        "live_intake_id": {
+          "collation": null,
+          "comment": "Private intake that owns this association until operational erasure deletes a pending link or detaches a legal decision.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 3,
+          "type": "uuid"
         },
         "matched_token_id": {
           "collation": null,
@@ -33427,7 +33480,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "type": "uuid"
         }
       },
@@ -33460,9 +33513,18 @@
           "referencedTable": "copyright_notice_correspondence_messages",
           "validated": true
         },
-        "fk_copyright_notice_email_intake_notice_links__intake": {
+        "fk_copyright_email_links__intake_receipt": {
           "columns": ["copyright_notice_email_intake_id"],
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "copyright_notice_email_intake_receipts",
+          "validated": true
+        },
+        "fk_copyright_email_links__live_intake": {
+          "columns": ["live_intake_id"],
+          "definition": "FOREIGN KEY (live_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
           "onDelete": "restrict",
           "onUpdate": "no action",
           "referencedColumns": ["id"],
@@ -33546,6 +33608,26 @@
           ],
           "predicate": null,
           "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "idx_copyright_email_links__live_intake": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX idx_copyright_email_links__live_intake ON public.copyright_notice_email_intake_notice_links USING btree (live_intake_id) WHERE (live_intake_id IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "live_intake_id",
+              "descending": false,
+              "expression": "live_intake_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(live_intake_id IS NOT NULL)",
+          "primary": false,
           "ready": true,
           "unique": true,
           "valid": true
@@ -33637,33 +33719,6 @@
           "unique": false,
           "valid": true
         },
-        "uq_copyr_notice_email_intake_notice_links__notice_id__intake_id": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX uq_copyr_notice_email_intake_notice_links__notice_id__intake_id ON public.copyright_notice_email_intake_notice_links USING btree (copyright_notice_id, copyright_notice_email_intake_id)",
-          "includedColumns": [],
-          "keys": [
-            {
-              "column": "copyright_notice_id",
-              "descending": false,
-              "expression": "copyright_notice_id",
-              "nullsFirst": false,
-              "opclass": "uuid_ops"
-            },
-            {
-              "column": "copyright_notice_email_intake_id",
-              "descending": false,
-              "expression": "copyright_notice_email_intake_id",
-              "nullsFirst": false,
-              "opclass": "uuid_ops"
-            }
-          ],
-          "predicate": null,
-          "primary": false,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        },
         "uq_copyright_notice_email_intake_notice_links__intake_id": {
           "accessMethod": "btree",
           "constraintBacked": true,
@@ -33695,7 +33750,7 @@
       "triggers": {
         "trigger_advance_copyright_email_link_case_clock": "CREATE TRIGGER trigger_advance_copyright_email_link_case_clock AFTER INSERT ON public.copyright_notice_email_intake_notice_links FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_email_link_case_clock()",
         "trigger_bump_copyright_email_link_storage_generation": "CREATE TRIGGER trigger_bump_copyright_email_link_storage_generation AFTER INSERT OR DELETE ON public.copyright_notice_email_intake_notice_links FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_email_link_storage_generation()",
-        "trigger_copyright_email_link_active_receipt": "CREATE TRIGGER trigger_copyright_email_link_active_receipt BEFORE INSERT ON public.copyright_notice_email_intake_notice_links FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()",
+        "trigger_copyright_email_link_active_receipt": "CREATE TRIGGER trigger_copyright_email_link_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_intake_notice_links FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id')",
         "trigger_copyright_email_thread_links_current_decision": "CREATE TRIGGER trigger_copyright_email_thread_links_current_decision BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_notice_links FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_email_link_current_decision()",
         "trigger_copyright_thread_activity_on_link": "CREATE TRIGGER trigger_copyright_thread_activity_on_link AFTER INSERT ON public.copyright_notice_email_intake_notice_links FOR EACH ROW WHEN ((new.link_kind = 'initial'::copyright_notice_email_intake_link_kinds)) EXECUTE FUNCTION fn_update_copyright_thread_activity_on_link()",
         "trigger_copyright_thread_blocker_generation": "CREATE TRIGGER trigger_copyright_thread_blocker_generation AFTER INSERT OR DELETE OR UPDATE ON public.copyright_notice_email_intake_notice_links FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation()",
@@ -33709,10 +33764,6 @@
         "copyright_notice_email_intake_not_correspondence_message_id_key": {
           "columns": ["correspondence_message_id"],
           "definition": "UNIQUE (correspondence_message_id)"
-        },
-        "uq_copyr_notice_email_intake_notice_links__notice_id__intake_id": {
-          "columns": ["copyright_notice_id", "copyright_notice_email_intake_id"],
-          "definition": "UNIQUE (copyright_notice_id, copyright_notice_email_intake_id)"
         },
         "uq_copyright_notice_email_intake_notice_links__intake_id": {
           "columns": ["copyright_notice_email_intake_id"],
@@ -33917,7 +33968,7 @@
       },
       "relationKind": "table",
       "triggers": {
-        "trigger_copyright_email_parse_active_receipt": "CREATE TRIGGER trigger_copyright_email_parse_active_receipt BEFORE INSERT ON public.copyright_notice_email_intake_parses FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()",
+        "trigger_copyright_email_parse_active_receipt": "CREATE TRIGGER trigger_copyright_email_parse_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_intake_parses FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id')",
         "trigger_copyright_email_parses_immutable": "CREATE TRIGGER trigger_copyright_email_parses_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_parses FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
       },
       "uniqueConstraints": {
@@ -34503,7 +34554,9 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
-      "triggers": {},
+      "triggers": {
+        "trigger_copyright_email_recommendation_identity_active_receipt": "CREATE TRIGGER trigger_copyright_email_recommendation_identity_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_email_intake_recommendation_identities FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id')"
+      },
       "uniqueConstraints": {
         "uq_copyright_email_recommendation_identities__dedup": {
           "columns": ["copyright_notice_email_intake_receipt_id", "input_sha256", "prompt_version"],
@@ -34751,7 +34804,9 @@
         "definition": "PRIMARY KEY (id)"
       },
       "relationKind": "table",
-      "triggers": {},
+      "triggers": {
+        "trigger_copyright_email_recommendation_run_active_receipt": "CREATE TRIGGER trigger_copyright_email_recommendation_run_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_email_intake_recommendation_runs FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id')"
+      },
       "uniqueConstraints": {}
     },
     "copyright_notice_email_intake_recommendations": {
@@ -34955,7 +35010,7 @@
       },
       "relationKind": "partitioned table",
       "triggers": {
-        "trigger_copyright_email_recommendation_active_receipt": "CREATE TRIGGER trigger_copyright_email_recommendation_active_receipt BEFORE INSERT ON public.copyright_notice_email_intake_recommendations FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()",
+        "trigger_copyright_email_recommendation_active_receipt": "CREATE TRIGGER trigger_copyright_email_recommendation_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_intake_recommendations FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id')",
         "trigger_copyright_email_recommendations_immutable": "CREATE TRIGGER trigger_copyright_email_recommendations_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_recommendations FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()"
       },
       "uniqueConstraints": {
@@ -35255,7 +35310,7 @@
       },
       "relationKind": "partitioned table",
       "triggers": {
-        "trigger_copyright_email_review_active_receipt": "CREATE TRIGGER trigger_copyright_email_review_active_receipt BEFORE INSERT ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()",
+        "trigger_copyright_email_review_active_receipt": "CREATE TRIGGER trigger_copyright_email_review_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id')",
         "trigger_copyright_email_reviews_immutable": "CREATE TRIGGER trigger_copyright_email_reviews_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_immutable_with_actor_erasure('reviewed_by_id')",
         "trigger_copyright_email_reviews_require_actor": "CREATE TRIGGER trigger_copyright_email_reviews_require_actor BEFORE INSERT ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')",
         "trigger_copyright_thread_activity_on_intake_review": "CREATE TRIGGER trigger_copyright_thread_activity_on_intake_review AFTER INSERT ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_intake_review()",
@@ -35632,10 +35687,22 @@
     },
     "copyright_notice_email_message_ancestors": {
       "checkConstraints": {
+        "chk_copyright_email_ancestors__live_endpoints": "CHECK (((reply_live_intake_id = reply_message_intake_receipt_id) AND (ancestor_live_intake_id = ancestor_message_intake_receipt_id)))",
         "chk_copyright_email_message_ancestors__distinct": "CHECK ((reply_message_intake_receipt_id <> ancestor_message_intake_receipt_id))",
         "copyright_notice_email_message_ancestors_reference_kind_check": "CHECK ((reference_kind = ANY (ARRAY['in_reply_to'::copyright_notice_email_thread_reference_kinds, 'references'::copyright_notice_email_thread_reference_kinds])))"
       },
       "columns": {
+        "ancestor_live_intake_id": {
+          "collation": null,
+          "comment": "Private ancestor intake that owns this edge until operational erasure detaches retained ancestry.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 4,
+          "type": "uuid"
+        },
         "ancestor_message_intake_receipt_id": {
           "collation": null,
           "comment": "Inbound ancestor intake resolved from one unambiguous keyed RFC Message-ID.",
@@ -35655,8 +35722,19 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": false,
-          "ordinalPosition": 3,
+          "ordinalPosition": 5,
           "type": "copyright_notice_email_thread_reference_kinds"
+        },
+        "reply_live_intake_id": {
+          "collation": null,
+          "comment": "Private reply intake that owns this edge until operational erasure detaches retained ancestry.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 3,
+          "type": "uuid"
         },
         "reply_message_intake_receipt_id": {
           "collation": null,
@@ -35672,6 +35750,24 @@
       },
       "comment": "Resolved ancestor edges between inbound email receipts. Retained endpoints preserve linked-case ancestry after an unlinked private intake is erased; receipts never authorize threading or access.",
       "foreignKeys": {
+        "fk_copyright_email_ancestors__live_ancestor": {
+          "columns": ["ancestor_live_intake_id"],
+          "definition": "FOREIGN KEY (ancestor_live_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "copyright_notice_email_intakes",
+          "validated": true
+        },
+        "fk_copyright_email_ancestors__live_reply": {
+          "columns": ["reply_live_intake_id"],
+          "definition": "FOREIGN KEY (reply_live_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
+          "onDelete": "restrict",
+          "onUpdate": "no action",
+          "referencedColumns": ["id"],
+          "referencedTable": "copyright_notice_email_intakes",
+          "validated": true
+        },
         "fk_copyright_notice_email_message_ancestors__ancestor": {
           "columns": ["ancestor_message_intake_receipt_id"],
           "definition": "FOREIGN KEY (ancestor_message_intake_receipt_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT",
@@ -35720,6 +35816,60 @@
           "unique": true,
           "valid": true
         },
+        "idx_copyright_email_ancestors__live_ancestor": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_email_ancestors__live_ancestor ON public.copyright_notice_email_message_ancestors USING btree (ancestor_live_intake_id, reply_message_intake_receipt_id) WHERE (ancestor_live_intake_id IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "ancestor_live_intake_id",
+              "descending": false,
+              "expression": "ancestor_live_intake_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            },
+            {
+              "column": "reply_message_intake_receipt_id",
+              "descending": false,
+              "expression": "reply_message_intake_receipt_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(ancestor_live_intake_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "idx_copyright_email_ancestors__live_reply": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_email_ancestors__live_reply ON public.copyright_notice_email_message_ancestors USING btree (reply_live_intake_id, ancestor_message_intake_receipt_id) WHERE (reply_live_intake_id IS NOT NULL)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "reply_live_intake_id",
+              "descending": false,
+              "expression": "reply_live_intake_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            },
+            {
+              "column": "ancestor_message_intake_receipt_id",
+              "descending": false,
+              "expression": "ancestor_message_intake_receipt_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": "(reply_live_intake_id IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_copyright_notice_email_message_ancestors__ancestor_reply": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -35756,8 +35906,8 @@
       },
       "relationKind": "table",
       "triggers": {
-        "trigger_copyright_email_ancestor_requires_live_endpoints": "CREATE TRIGGER trigger_copyright_email_ancestor_requires_live_endpoints BEFORE INSERT ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_ancestor_live_endpoints()",
-        "trigger_copyright_email_message_ancestors_immutable": "CREATE TRIGGER trigger_copyright_email_message_ancestors_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()",
+        "trigger_copyright_email_ancestor_ownership": "CREATE TRIGGER trigger_copyright_email_ancestor_ownership BEFORE INSERT OR UPDATE ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_guard_copyright_email_ancestor_ownership()",
+        "trigger_copyright_email_message_ancestors_immutable": "CREATE TRIGGER trigger_copyright_email_message_ancestors_immutable BEFORE DELETE ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()",
         "trigger_copyright_thread_activity_on_edge": "CREATE TRIGGER trigger_copyright_thread_activity_on_edge AFTER INSERT ON public.copyright_notice_email_message_ancestors FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_edge()"
       },
       "uniqueConstraints": {}
@@ -36061,7 +36211,7 @@
       },
       "relationKind": "table",
       "triggers": {
-        "trigger_copyright_email_reference_active_receipt": "CREATE TRIGGER trigger_copyright_email_reference_active_receipt BEFORE INSERT ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()",
+        "trigger_copyright_email_reference_active_receipt": "CREATE TRIGGER trigger_copyright_email_reference_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id')",
         "trigger_copyright_email_thread_references_immutable": "CREATE TRIGGER trigger_copyright_email_thread_references_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()",
         "trigger_copyright_email_thread_references_require_token": "CREATE TRIGGER trigger_copyright_email_thread_references_require_token BEFORE INSERT OR UPDATE ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_email_thread_reference_without_token()",
         "trigger_copyright_thread_activity_on_reference": "CREATE TRIGGER trigger_copyright_thread_activity_on_reference AFTER INSERT ON public.copyright_notice_email_thread_references FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_reference()"
@@ -39066,11 +39216,11 @@
         },
         "copyright_lifecycle_event_email_intake_fk": {
           "columns": ["copyright_notice_email_intake_id"],
-          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT",
+          "definition": "FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT",
           "onDelete": "restrict",
           "onUpdate": "no action",
           "referencedColumns": ["id"],
-          "referencedTable": "copyright_notice_email_intakes",
+          "referencedTable": "copyright_notice_email_intake_receipts",
           "validated": true
         },
         "copyright_lifecycle_event_guest_capability_fk": {
@@ -39143,15 +39293,6 @@
           "onUpdate": "no action",
           "referencedColumns": ["copyright_notice_id", "id"],
           "referencedTable": "copyright_notice_deadlines",
-          "validated": true
-        },
-        "fk_copyright_lifecycle_events__email_intake_notice": {
-          "columns": ["copyright_notice_id", "copyright_notice_email_intake_id"],
-          "definition": "FOREIGN KEY (copyright_notice_id, copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intake_notice_links(copyright_notice_id, copyright_notice_email_intake_id) ON DELETE RESTRICT",
-          "onDelete": "restrict",
-          "onUpdate": "no action",
-          "referencedColumns": ["copyright_notice_id", "copyright_notice_email_intake_id"],
-          "referencedTable": "copyright_notice_email_intake_notice_links",
           "validated": true
         },
         "fk_copyright_lifecycle_events__hold_assessment_notice": {

@@ -87,7 +87,7 @@ RANGE partitioned on `id` (children: monthly, retention owner `cleanupPartitions
 
 - `copyright_lifecycle_event_action_intent_fk`: `FOREIGN KEY (copyright_notice_id, copyright_notice_action_intent_id) REFERENCES copyright_notice_action_work_items(copyright_notice_id, id) ON DELETE RESTRICT`
 - `copyright_lifecycle_event_delivery_intent_fk`: `FOREIGN KEY (copyright_notice_delivery_work_item_id) REFERENCES copyright_notice_delivery_work_items(id) ON DELETE RESTRICT`
-- `copyright_lifecycle_event_email_intake_fk`: `FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT`
+- `copyright_lifecycle_event_email_intake_fk`: `FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT`
 - `copyright_lifecycle_event_guest_capability_fk`: `FOREIGN KEY (copyright_notice_guest_capability_id, copyright_notice_id) REFERENCES copyright_notice_guest_capability_identities(id, copyright_notice_id) ON DELETE RESTRICT`
 - `copyright_lifecycle_event_media_registry_fk`: `FOREIGN KEY (media_delivery_registry_record_id) REFERENCES media_delivery_registry_records(id) ON DELETE RESTRICT`
 - `copyright_notice_lifecycle_changes_changed_by_id_fkey`: `FOREIGN KEY (changed_by_id) REFERENCES retained_user_identities(id) ON DELETE RESTRICT`
@@ -96,7 +96,6 @@ RANGE partitioned on `id` (children: monthly, retention owner `cleanupPartitions
 - `fk_copyright_lifecycle_events__assessment_notice`: `FOREIGN KEY (copyright_notice_id, copyright_notice_submission_assessment_identity_id) REFERENCES copyright_notice_submission_assessment_identities(copyright_notice_id, id) ON DELETE RESTRICT`
 - `fk_copyright_lifecycle_events__correspondence_notice`: `FOREIGN KEY (copyright_notice_id, copyright_notice_correspondence_id) REFERENCES copyright_notice_correspondence_messages(copyright_notice_id, id) ON DELETE RESTRICT`
 - `fk_copyright_lifecycle_events__deadline_notice`: `FOREIGN KEY (copyright_notice_id, copyright_notice_deadline_id) REFERENCES copyright_notice_deadlines(copyright_notice_id, id) ON DELETE RESTRICT`
-- `fk_copyright_lifecycle_events__email_intake_notice`: `FOREIGN KEY (copyright_notice_id, copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intake_notice_links(copyright_notice_id, copyright_notice_email_intake_id) ON DELETE RESTRICT`
 - `fk_copyright_lifecycle_events__hold_assessment_notice`: `FOREIGN KEY (copyright_notice_id, copyright_notice_legal_hold_assessment_id) REFERENCES copyright_notice_legal_hold_assessments(copyright_notice_id, id) ON DELETE RESTRICT`
 - `fk_copyright_lifecycle_events__hold_resolution_notice`: `FOREIGN KEY (copyright_notice_id, copyright_notice_legal_hold_resolution_id) REFERENCES copyright_notice_legal_hold_resolutions(copyright_notice_id, id) ON DELETE RESTRICT`
 - `fk_copyright_lifecycle_events__restriction_notice`: `FOREIGN KEY (copyright_notice_id, copyright_restriction_id) REFERENCES copyright_restrictions(copyright_notice_id, id) ON DELETE RESTRICT`

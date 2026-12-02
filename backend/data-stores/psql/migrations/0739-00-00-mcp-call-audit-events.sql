@@ -113,34 +113,13 @@ COMMENT ON COLUMN copyright_decision_rationales.recorded_by_id IS 'Retained staf
 COMMENT ON COLUMN copyright_decision_rationales.tool_name IS 'Registered legal decision tool name, never arbitrary caller text.';
 COMMENT ON COLUMN copyright_decision_rationales.rationale_ciphertext IS 'Validated rationale encrypted with AAD bound to this row id; erased under copyright retention.';
 
--- A retained receipt can keep legal rows after source erasure, but may never authorize a new
--- parse, recommendation, human decision, delivery, rationale, link or thread reference.
-CREATE FUNCTION fn_ensure_copyright_email_source_active_receipt()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
-DECLARE intake_id uuid;
+-- Insert admission uses the statement's live source. Private rows have live ownership FKs;
+-- receipt-owned legal records can survive source deletion. Explicit arguments work on partitions.
+CREATE FUNCTION fn_require_copyright_email_source()
+RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE intake_id uuid := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;
 BEGIN
-  IF TG_TABLE_NAME IN (
-    'copyright_notice_email_intake_reviews',
-    'copyright_notice_delivery_work_items',
-    'copyright_decision_rationales'
-  ) THEN
-    intake_id := (to_jsonb(NEW) ->> 'copyright_notice_email_intake_receipt_id')::uuid;
-  ELSE
-    intake_id := (to_jsonb(NEW) ->> 'copyright_notice_email_intake_id')::uuid;
-  END IF;
-  IF intake_id IS NULL THEN RETURN NEW; END IF;
-  -- lock-reason: prevents: inserting a copyright email intake child row while its private source is being deleted; writer: eraseIntakePage deletes copyright_notice_email_intakes.
-  PERFORM 1 FROM copyright_notice_email_intakes intake
-  WHERE intake.id = intake_id AND intake.raw_storage_object_id IS NOT NULL
-  FOR KEY SHARE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'copyright email intake is under retention erasure'
-      USING ERRCODE = 'check_violation';
-  END IF;
-  -- lock-reason: prevents: inserting a copyright email intake child row while its receipt is being marked erased; writer: eraseIntakePage updates copyright_notice_email_intake_receipts.
-  PERFORM 1 FROM copyright_notice_email_intake_receipts receipt
-  WHERE receipt.id = intake_id AND receipt.erased_at IS NULL FOR SHARE;
-  IF NOT FOUND THEN
+  IF intake_id IS NOT NULL AND NOT fn_copyright_email_has_live_source(intake_id) THEN
     RAISE EXCEPTION 'copyright email intake is under retention erasure'
       USING ERRCODE = 'check_violation';
   END IF;
@@ -148,32 +127,38 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER trigger_copyright_email_parse_active_receipt
-  BEFORE INSERT ON copyright_notice_email_intake_parses
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_intake_parses
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_attachment_active_receipt
-  BEFORE INSERT ON copyright_notice_email_intake_attachments
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_intake_attachments
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_recommendation_active_receipt
-  BEFORE INSERT ON copyright_notice_email_intake_recommendations
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_intake_recommendations
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_review_active_receipt
-  BEFORE INSERT ON copyright_notice_email_intake_reviews
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_email_intake_reviews
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_delivery_active_receipt
-  BEFORE INSERT ON copyright_notice_delivery_work_items
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_delivery_work_items
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_rationale_active_receipt
-  BEFORE INSERT ON copyright_decision_rationales
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_decision_rationales
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_link_active_receipt
-  BEFORE INSERT ON copyright_notice_email_intake_notice_links
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_intake_notice_links
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_reference_active_receipt
-  BEFORE INSERT ON copyright_notice_email_thread_references
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_thread_references
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_correspondence_review_active_receipt
-  BEFORE INSERT ON copyright_notice_email_correspondence_reviews
-  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt();
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_correspondence_reviews
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
+CREATE TRIGGER trigger_copyright_email_recommendation_run_active_receipt
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_email_intake_recommendation_runs
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
+CREATE TRIGGER trigger_copyright_email_recommendation_identity_active_receipt
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_email_intake_recommendation_identities
+  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
 
 -- Each security-retention family has its own durable keyset position. A completed pass resets
 -- the position so rows that became eligible after an earlier scan are reconsidered.

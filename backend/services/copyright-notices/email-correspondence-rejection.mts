@@ -38,6 +38,7 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     /* rejectCopyrightEmailCorrespondence:identity */
     SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
     WHERE copyright_notice_email_intake_id = ${input.intakeId} AND link_kind = 'thread'
+      AND fn_copyright_email_has_live_source(live_intake_id)
   `)
   assertEmailReviewSource(
     owners[0],
@@ -54,8 +55,9 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     SELECT link.copyright_notice_id AS notice_id, intake.amazon_ses_message_id
     FROM copyright_notice_email_intakes intake
     JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = intake.id AND link.link_kind = 'thread'
+      ON link.live_intake_id = intake.id AND link.link_kind = 'thread'
     WHERE intake.id = ${input.intakeId}
+      AND fn_copyright_email_has_live_source(intake.id)
     FOR UPDATE OF link
   `)
   const pending = rows[0]

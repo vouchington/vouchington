@@ -58,13 +58,14 @@ export async function seedCopyrightEmailAncestorRetention(pageSize: number) {
   await query(sql`
     /* seedEmailAncestorRetentionEdges */
     INSERT INTO copyright_notice_email_message_ancestors (
-      reply_message_intake_receipt_id, ancestor_message_intake_receipt_id, reference_kind
+      reply_message_intake_receipt_id, ancestor_message_intake_receipt_id,
+       reply_live_intake_id, ancestor_live_intake_id, reference_kind
     )
-    SELECT reply_id, neighbor_id, 'references'::copyright_notice_email_thread_reference_kinds
+    SELECT reply_id, neighbor_id, reply_id, neighbor_id, 'references'::copyright_notice_email_thread_reference_kinds
     FROM unnest(${[replyRoot, ...backgroundReplies]}::uuid[]) AS replies(reply_id)
     CROSS JOIN unnest(${neighbors}::uuid[]) AS neighbors(neighbor_id)
     UNION ALL
-    SELECT neighbor_id, ancestor_id, 'references'::copyright_notice_email_thread_reference_kinds
+    SELECT neighbor_id, ancestor_id, neighbor_id, ancestor_id, 'references'::copyright_notice_email_thread_reference_kinds
     FROM unnest(${[ancestorRoot, ...backgroundAncestors]}::uuid[]) AS ancestors(ancestor_id)
     CROSS JOIN unnest(${neighbors}::uuid[]) AS neighbors(neighbor_id)
   `)

@@ -15,7 +15,6 @@ import {
   retainReviewedCopyrightEmailRecommendation,
 } from './email-reviewed-recommendations.mts'
 import { recordClaimantMisuseEvent } from './claimant-misuse-ledger.mts'
-import { COPYRIGHT_ERASED_KEY_PREFIX } from './email-erased-key.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import {
   assertNoInitialIntakeReview,
@@ -36,7 +35,7 @@ type PendingCorrespondence = {
   amazon_ses_message_id: string
   received_at: Date
   raw_storage_key: string
-  raw_storage_object_id: string | null
+  raw_storage_object_id: string
   raw_sha256: Buffer
   raw_media_type_id: string
   raw_mime_type: string
@@ -91,6 +90,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
     /* admitCopyrightEmailCorrespondence:identity */
     SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
     WHERE copyright_notice_email_intake_id = ${intakeId} AND link_kind = 'thread'
+      AND fn_copyright_email_has_live_source(live_intake_id)
   `)
   assertEmailReviewSource(owners[0], recommendationId, missingCorrespondence)
   await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
@@ -106,18 +106,19 @@ export async function admitCopyrightEmailCorrespondence(input: {
   const { rows } =
     await transaction<PendingCorrespondence>(sql`/* admitCopyrightEmailCorrespondence:lock */
     SELECT intake.id, intake.amazon_ses_message_id, intake.received_at,
-      COALESCE(object.storage_key, ${COPYRIGHT_ERASED_KEY_PREFIX} || intake.id::text) AS raw_storage_key,
+      object.storage_key AS raw_storage_key,
       intake.raw_storage_object_id,
       intake.raw_sha256, intake.raw_media_type_id,
         (SELECT mime_type FROM media_types WHERE id = intake.raw_media_type_id) AS raw_mime_type, intake.raw_byte_size,
       link.copyright_notice_id AS notice_id, parse.body_ciphertext
     FROM copyright_notice_email_intakes intake
-    LEFT JOIN copyright_notice_storage_objects object ON object.id = intake.raw_storage_object_id
+    JOIN copyright_notice_storage_objects object ON object.id = intake.raw_storage_object_id
     JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = intake.id AND link.link_kind = 'thread'
+      ON link.live_intake_id = intake.id AND link.link_kind = 'thread'
     JOIN copyright_notice_email_intake_parses parse
       ON parse.copyright_notice_email_intake_id = intake.id AND parse.status = 'succeeded'
     WHERE intake.id = ${intakeId}
+      AND fn_copyright_email_has_live_source(intake.id)
     FOR UPDATE OF link
   `)
   const pending = rows[0]

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { createCopyrightNoticeSchemaFixture } from '@voucha/test-helpers/data-stores/psql/copyright-notice-schema'
 import { insertConcurrentCopyrightPartySubmissions } from '@voucha/test-helpers/copyright-operational-concurrency'
@@ -250,7 +250,10 @@ describe('copyright operational retention', () => {
     await bucket.put(siblingKey, { versions: 2 })
     await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     const options = { now: future(91), retentionDays: 90, childLimit: 2, maxBatches: 2 }
-    const first = await sweepUnlinkedCopyrightEmailIntakes(options)
+    const prepared = await sweepUnlinkedCopyrightEmailIntakes(options)
+    expect(prepared.hasMore).toBe(true)
+    expect(await bucket.countVersions(intake.raw_storage_key)).toBe(6)
+    const first = await sweepUnlinkedCopyrightEmailIntakes({ ...options, maxBatches: 1 })
     expect(first.hasMore).toBe(true)
     expect(await bucket.countVersions(intake.raw_storage_key)).toBe(4)
     expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
@@ -258,6 +261,20 @@ describe('copyright operational retention', () => {
       receiptExists: true,
       hasRawObject: true,
     })
+    const preserveRawEvidence = vi.fn(async () => intake.raw_storage_key)
+    await expect(
+      createCopyrightEmailIntake({
+        sesMessageId: `shares-erasing-object-${crypto.randomUUID()}`,
+        receivedAt: intake.received_at,
+        rawStorageKey: intake.raw_storage_key,
+        rawSha256: intake.raw_sha256,
+        rawMimeType: intake.raw_mime_type,
+        rawByteSize: intake.raw_byte_size,
+        sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
+        preserveRawEvidence,
+      }),
+    ).rejects.toThrow('Copyright evidence object deletion has started')
+    expect(preserveRawEvidence).not.toHaveBeenCalled()
     await expect(
       recordCopyrightEmailParse(intake, {
         status: 'failed',

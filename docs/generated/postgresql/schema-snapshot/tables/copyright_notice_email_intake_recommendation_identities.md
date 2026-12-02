@@ -37,4 +37,5 @@ Not partitioned — growth: unbounded.
 - `uq_copyright_email_recommendation_identities__receipt_id`: `CREATE UNIQUE INDEX uq_copyright_email_recommendation_identities__receipt_id ON public.copyright_notice_email_intake_recommendation_identities USING btree (copyright_notice_email_intake_receipt_id, id)`
 
 **Triggers:**
-_none_
+
+- `trigger_copyright_email_recommendation_identity_active_receipt`: `CREATE TRIGGER trigger_copyright_email_recommendation_identity_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_email_intake_recommendation_identities FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id')`

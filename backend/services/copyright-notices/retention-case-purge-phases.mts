@@ -145,7 +145,7 @@ export async function runLockedPage(
           hasMore: true,
         }
       if (data.phaseIndex === COPYRIGHT_CASE_EMAIL_LINK_PHASE_INDEX) {
-        const deleted = await deleteCopyrightCaseEmailThreadLinkPage(query, data.noticeId)
+        const deleted = await deleteCopyrightCaseEmailThreadLinkPage(query, data.noticeId, pageSize)
         return {
           data: {
             ...data,
@@ -175,7 +175,8 @@ export async function runLockedPage(
     }
     case 'final':
       if (await hasBlockedCopyrightCaseParty(query, data.noticeId)) return { data, hasMore: false }
-      await deleteCopyrightCaseFinalTail(query, data.noticeId)
+      if (!(await deleteCopyrightCaseFinalTail(query, data.noticeId, pageSize)))
+        return { data, hasMore: true }
       return {
         data: enterCopyrightCasePurgePhase(data, 'residual_parties'),
         hasMore: true,

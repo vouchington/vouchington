@@ -9,15 +9,6 @@ import { retainReviewedCopyrightEmailRecommendation } from '../services/copyrigh
 import { v7 as uuidv7 } from 'uuid'
 import { createTestUserDirect } from './entities/index.mts'
 
-/** Holds the receipt SHARE mode that the active-source trigger takes before a thread link. */
-export async function holdCopyrightEmailReceiptShareForReplayTest(
-  transaction: TransactionQuery,
-  intakeId: string,
-): Promise<void> {
-  await transaction(sql`/* holdCopyrightEmailReceiptShareForReplayTest */
-    SELECT id FROM copyright_notice_email_intake_receipts WHERE id = ${intakeId} FOR SHARE`)
-}
-
 export async function seedCopyrightIntakeLegalDelivery(intakeId: string): Promise<string> {
   const { rows } = await write<{ id: string }>(sql`/* seedCopyrightIntakeLegalDelivery */
     INSERT INTO copyright_notice_delivery_work_items (
@@ -172,11 +163,13 @@ export async function linkTestCopyrightEmailIntake(
 export async function seedTestCopyrightAncestorEdge(
   replyIntakeId: string,
   ancestorIntakeId: string,
+  query: TransactionQuery | typeof write = write,
 ): Promise<void> {
-  await write(sql`/* seedTestCopyrightAncestorEdge */
+  await query(sql`/* seedTestCopyrightAncestorEdge */
     INSERT INTO copyright_notice_email_message_ancestors
-      (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id, reference_kind)
-    VALUES (${replyIntakeId}, ${ancestorIntakeId}, 'in_reply_to')`)
+      (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id,
+       reply_live_intake_id, ancestor_live_intake_id, reference_kind)
+    VALUES (${replyIntakeId}, ${ancestorIntakeId}, ${replyIntakeId}, ${ancestorIntakeId}, 'in_reply_to')`)
 }
 
 export async function readCopyrightThreadReferenceState(intakeId: string): Promise<{

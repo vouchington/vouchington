@@ -39,7 +39,7 @@ export async function lookupRetainedCopyrightEmailIntakes(
       )
     : undefined
   const query = sql`/* lookupRetainedCopyrightEmailIntakes */
-    SELECT intake.id, intake.amazon_ses_message_id, intake.raw_storage_object_id,
+    SELECT intake.id, intake.amazon_ses_message_id,
       parse.sender_email_ciphertext, link.copyright_notice_id AS linked_notice_id,
       to_char(intake.received_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_received_at
     FROM copyright_notice_email_intakes intake
@@ -49,7 +49,7 @@ export async function lookupRetainedCopyrightEmailIntakes(
       ON parse.copyright_notice_email_intake_id = intake.id
     LEFT JOIN copyright_notice_email_intake_notice_links link
       ON link.copyright_notice_email_intake_id = intake.id
-    WHERE true`
+    WHERE intake.raw_storage_object_id IS NOT NULL`
   if (options.intakeIds) query.append(sql` AND intake.id = ANY(${[...options.intakeIds]}::uuid[])`)
   if (after)
     query.append(
@@ -60,7 +60,6 @@ export async function lookupRetainedCopyrightEmailIntakes(
   const { rows } = await transaction<{
     id: string
     amazon_ses_message_id: string
-    raw_storage_object_id: string | null
     sender_email_ciphertext: string | null
     linked_notice_id: string | null
     cursor_received_at: string
@@ -74,7 +73,7 @@ export async function lookupRetainedCopyrightEmailIntakes(
     const reference = { id: intake.id, linked_notice_id: intake.linked_notice_id }
     if (ciphertext === null) {
       // These are candidates, never matches: staff must inspect the retained MIME's From header.
-      if (intake.raw_storage_object_id) rawReviewCandidates.push(reference)
+      rawReviewCandidates.push(reference)
       continue
     }
     const sender = decryptSecret(

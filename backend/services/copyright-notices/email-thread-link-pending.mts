@@ -54,7 +54,8 @@ export async function linkPendingCopyrightEmailRepliesInTransaction(
       JOIN copyright_notice_email_message_ancestors edge
         ON edge.reply_message_intake_receipt_id = graph_intake.intake_id
       LEFT JOIN copyright_notice_email_intake_notice_links ancestor_link
-        ON ancestor_link.copyright_notice_email_intake_id = edge.ancestor_message_intake_receipt_id
+        ON ancestor_link.live_intake_id = edge.ancestor_message_intake_receipt_id
+        AND fn_copyright_email_has_live_source(ancestor_link.live_intake_id)
       WHERE (
         edge.ancestor_message_intake_receipt_id <> ${input.initialIntakeId}
         AND NOT EXISTS (
@@ -109,7 +110,8 @@ export async function linkPendingCopyrightEmailRepliesInTransaction(
       WHERE NOT EXISTS (
         SELECT 1 FROM blocked blocked_intake WHERE blocked_intake.intake_id = descendant.intake_id
       )
-        AND receipt.review_decision IS NULL
+        AND receipt.review_decision IS NULL AND receipt.erased_at IS NULL
+        AND fn_copyright_email_has_live_source(descendant.intake_id)
         AND NOT EXISTS (
           SELECT 1 FROM copyright_notice_thread_retention_activities retirement
           WHERE retirement.copyright_notice_id = ${input.noticeId}

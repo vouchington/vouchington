@@ -1,4 +1,3 @@
-import { runSequentially } from '@modules/utils/run-sequentially'
 import { beginTransaction } from '@data-stores/psql'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import type { PrivateUser } from '@services/users/types'
@@ -72,7 +71,7 @@ export async function rejectCopyrightEmailIntake(input: {
   const { rows } = await transaction<{
     amazon_ses_message_id: string
     parsed_sender_ciphertext: string | null
-  }>(sql`/* rejectCopyrightEmailIntake:lock */
+  }>(sql`/* rejectCopyrightEmailIntake:source */
     SELECT intake.amazon_ses_message_id, parse.sender_email_ciphertext AS parsed_sender_ciphertext
     FROM copyright_notice_email_intakes intake
     LEFT JOIN copyright_notice_email_intake_parses parse
@@ -80,7 +79,6 @@ export async function rejectCopyrightEmailIntake(input: {
     WHERE intake.id = ${input.intakeId} AND intake.raw_storage_object_id IS NOT NULL
       AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
         WHERE receipt.id = intake.id AND receipt.erased_at IS NULL)
-    FOR UPDATE OF intake
   `)
   const intake = rows[0]
   assertEmailReviewSource(intake, input.recommendationId)
@@ -120,36 +118,31 @@ export async function rejectCopyrightEmailIntake(input: {
     }),
     copyrightEmailIntakePurpose(intake.amazon_ses_message_id),
   )
-  await runSequentially([
-    () =>
-      retainReviewedCopyrightEmailRecommendation(
-        transaction,
-        input.intakeId,
-        input.recommendationId,
-      ),
-    () =>
-      transaction(sql`/* rejectCopyrightEmailIntake */
+  const { rowCount: decided } = await transaction(
+    sql`/* rejectCopyrightEmailIntake:currentDecision */
+      WITH changed_intakes AS (
+      UPDATE copyright_notice_email_intake_receipts SET
+        review_decision = 'rejected', reviewed_at = CURRENT_TIMESTAMP,
+        reviewed_by_id = ${input.currentUser.id},
+        review_rationale_ciphertext = ${rationaleCiphertext}
+      WHERE id = ${input.intakeId} AND review_decision IS NULL AND erased_at IS NULL
+      RETURNING id
+      )`.append(closeCopyrightStaffEmailQueueReviewSql()),
+  )
+  assert(decided === 1, 409, 'Copyright email intake was decided concurrently')
+  await retainReviewedCopyrightEmailRecommendation(
+    transaction,
+    input.intakeId,
+    input.recommendationId,
+  )
+  await transaction(sql`/* rejectCopyrightEmailIntake */
     INSERT INTO copyright_notice_email_intake_reviews (
       copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
       reviewed_at, reviewed_by_id, decision, rationale_ciphertext
     ) VALUES (
       ${input.intakeId}, ${input.recommendationId}, CURRENT_TIMESTAMP, ${input.currentUser.id},
       'rejected', ${rationaleCiphertext}
-    )
-  `),
-    () =>
-      transaction(
-        sql`/* rejectCopyrightEmailIntake:currentDecision */
-    WITH changed_intakes AS (
-    UPDATE copyright_notice_email_intake_receipts SET
-      review_decision = 'rejected', reviewed_at = CURRENT_TIMESTAMP,
-      reviewed_by_id = ${input.currentUser.id},
-      review_rationale_ciphertext = ${rationaleCiphertext}
-    WHERE id = ${input.intakeId}
-    RETURNING id
-    )`.append(closeCopyrightStaffEmailQueueReviewSql()),
-      ),
-  ])
+    )`)
   const recipientEmail = parsedSender ?? replyEmail
   const response = recipientEmail
     ? await createCopyrightEmailIntakeResponseInTransaction(

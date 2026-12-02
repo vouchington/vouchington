@@ -69,10 +69,10 @@ export async function createCopyrightEmailIntake(input: {
     raw_sha256: Buffer
     raw_storage_key_sha256: Buffer
     raw_byte_size: number
-  }>(sql`/* lockCopyrightEmailIntakeReceipt */
+  }>(sql`/* readCopyrightEmailIntakeReceipt */
     SELECT id, erased_at, raw_sha256, raw_storage_key_sha256, raw_byte_size
     FROM copyright_notice_email_intake_receipts
-    WHERE amazon_ses_message_id = ${input.sesMessageId} FOR UPDATE`)
+    WHERE amazon_ses_message_id = ${input.sesMessageId}`)
   const receipt = receiptRows[0]
   assert(receipt, 500, 'Copyright email intake receipt conflict has no stored identity')
   if (receipt.erased_at) throw new ErasedCopyrightEmailIntakeReplay()
@@ -93,7 +93,8 @@ export async function createCopyrightEmailIntake(input: {
           intake.raw_byte_size
         FROM copyright_notice_email_intakes intake
         LEFT JOIN copyright_notice_storage_objects object ON object.id = intake.raw_storage_object_id
-        WHERE intake.id = ${receipt.id}`,
+        JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
+        WHERE intake.id = ${receipt.id} AND receipt.erased_at IS NULL`,
     )
     const existing = existingRows[0]
     if (!existing || existing.raw_storage_object_id === null) {

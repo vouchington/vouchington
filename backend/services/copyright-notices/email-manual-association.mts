@@ -135,6 +135,7 @@ async function readIntakeDecision(
     FROM copyright_notice_email_intakes intake
     JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
     WHERE intake.id = ${intakeId}
+      AND intake.raw_storage_object_id IS NOT NULL AND receipt.erased_at IS NULL
   `)
   return rows[0]
 }

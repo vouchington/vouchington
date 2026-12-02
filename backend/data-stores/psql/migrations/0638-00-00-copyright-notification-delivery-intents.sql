@@ -6,6 +6,8 @@ CREATE TABLE copyright_notice_delivery_work_items (
   copyright_notice_id uuid REFERENCES copyright_notices(id) ON DELETE RESTRICT,
   copyright_notice_target_id uuid,
   copyright_notice_email_intake_receipt_id uuid CONSTRAINT fk_copyright_notice_delivery_work_items__email_intake_receipt REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT,
+  source_live_intake_id uuid CONSTRAINT fk_copyright_delivery__live_intake
+    REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT,
   copyright_notice_submission_id uuid,
   copyright_notice_correspondence_message_id uuid,
   recipient_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
@@ -60,6 +62,8 @@ CREATE TABLE copyright_notice_delivery_work_items (
   CHECK (amazon_ses_message_id IS NULL OR channel = 'email'),
   CHECK (intake_source_retired_at IS NULL OR (copyright_notice_email_intake_receipt_id IS NOT NULL AND sent_at IS NULL)),
   CHECK (num_nonnulls(copyright_notice_id, copyright_notice_email_intake_receipt_id) = 1),
+  CONSTRAINT chk_copyright_delivery__live_intake CHECK (
+    source_live_intake_id IS NULL OR source_live_intake_id IS NOT DISTINCT FROM copyright_notice_email_intake_receipt_id),
   CHECK (delivery_kind <> 'staff_information_request' OR (recipient_role = 'claimant' AND channel = 'email'
     AND recipient_user_id IS NULL AND copyright_notice_correspondence_message_id IS NOT NULL)),
   CHECK ((copyright_notice_email_intake_receipt_id IS NOT NULL) = (delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information', 'email_intake_received'))),
@@ -108,6 +112,7 @@ COMMENT ON COLUMN copyright_notice_delivery_attempt_results.bounced_at IS 'Datab
 COMMENT ON COLUMN copyright_notice_delivery_attempt_results.abandoned_at IS 'Database time this execution ended as abandoned.';
 CREATE FUNCTION fn_update_copyright_delivery_work() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN NEW.source_live_intake_id := NEW.copyright_notice_email_intake_receipt_id; END IF;
   IF TG_OP = 'UPDATE' AND (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;
   IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN
     NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;
@@ -143,6 +148,9 @@ CREATE INDEX idx_copyright_notice_delivery_work_items__available ON copyright_no
 CREATE INDEX idx_copyright_notice_delivery_work_items__expired ON copyright_notice_delivery_work_items(lease_expires_at, id) WHERE lease_token IS NOT NULL;
 COMMENT ON COLUMN copyright_notice_delivery_work_items.generation IS 'Explicit replay cycle; clearing failed or blocked current-cycle outcomes increments it while execution history remains immutable.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.lease_expires_at IS 'Current worker ownership deadline; every owner mutation checks it.';
+CREATE INDEX idx_copyright_delivery__live_intake ON copyright_notice_delivery_work_items (source_live_intake_id)
+  WHERE source_live_intake_id IS NOT NULL;
+COMMENT ON COLUMN copyright_notice_delivery_work_items.source_live_intake_id IS 'Private source ownership until erasure retires transport and detaches live intake from retained delivery history.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.intake_source_retired_at IS 'Terminal transport outcome when private intake erasure prevents further sending. Retains the original attempt and failure facts and forbids replay.';
 
 
@@ -181,6 +189,13 @@ DECLARE next_state copyright_notice_delivery_intent_states;
 BEGIN
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN RETURN OLD; END IF;
   next_state := CASE WHEN NEW.bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN NEW.sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN NEW.leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END;
+  IF TG_OP = 'UPDATE' AND NEW.source_live_intake_id IS DISTINCT FROM OLD.source_live_intake_id
+    AND (NEW.source_live_intake_id IS NOT NULL
+      OR current_setting('app.copyright_retention_erasure', true) IS DISTINCT FROM 'on'
+      OR fn_copyright_email_has_live_source(OLD.source_live_intake_id)) THEN
+    RAISE EXCEPTION 'copyright delivery source ownership can only be cleared during erasure'
+      USING ERRCODE = 'check_violation';
+  END IF;
   IF TG_OP = 'UPDATE' AND NEW.intake_source_retired_at IS DISTINCT FROM OLD.intake_source_retired_at
     AND (OLD.intake_source_retired_at IS NOT NULL OR current_setting('app.copyright_retention_erasure', true) IS DISTINCT FROM 'on')
   THEN
@@ -241,7 +256,8 @@ BEFORE UPDATE OR DELETE ON copyright_notice_delivery_work_items
 FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_delivery_intent_transition();
 CREATE TRIGGER trigger_copyright_delivery_intents_updated_at
 BEFORE UPDATE ON copyright_notice_delivery_work_items
-FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
+FOR EACH ROW WHEN (OLD.sent_at IS NULL OR OLD.source_live_intake_id IS NULL OR NEW.source_live_intake_id IS NOT NULL)
+EXECUTE FUNCTION fn_update_updated_at();
 
 COMMENT ON TABLE copyright_notice_delivery_work_items IS 'Durable, idempotent legal-notice delivery obligations, including statements of reasons, decision notices, authenticated arrival receipts, and private replies to rejected email intakes. Transport workers claim and transition intents; they cannot alter case facts.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_id IS 'Copyright case that owns the delivery obligation; NULL for a reply to a declined email intake, which never creates a case.';

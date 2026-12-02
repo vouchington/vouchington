@@ -107,13 +107,13 @@ export async function readCopyrightEmailThreadGraph(
         LIMIT ${maxRows + 1}
       ) edge ON true
     )
-    SELECT reply_id, ancestor_id, EXISTS (
+    SELECT reply_id, ancestor_id, (NOT fn_copyright_email_has_live_source(ancestor_id) OR EXISTS (
       SELECT 1 FROM copyright_notice_email_intake_notice_links link
       JOIN copyright_notice_thread_retention_activities retirement
         ON retirement.copyright_notice_id = link.copyright_notice_id
       WHERE link.copyright_notice_email_intake_id = reached.ancestor_id
         AND retirement.retired_before_intake_bound > reached.ancestor_id
-    ) AS retired
+    )) AS retired
     FROM reached LIMIT ${maxRows + 1}
   `)
   for (const row of incoming) {

@@ -92,20 +92,23 @@ async function findInboundCopyrightEmailThreadMatch(
         SELECT count(DISTINCT link.copyright_notice_id)::int
         FROM ancestors
         JOIN copyright_notice_email_intake_notice_links link
-          ON link.copyright_notice_email_intake_id = ancestors.intake_id
+          ON link.live_intake_id = ancestors.intake_id
+         AND fn_copyright_email_has_live_source(link.live_intake_id)
       ) AS "noticeCount",
       (
         SELECT count(*)::int FROM ancestors
         WHERE NOT EXISTS (
           SELECT 1 FROM copyright_notice_email_intake_notice_links link
-          WHERE link.copyright_notice_email_intake_id = ancestors.intake_id
+          WHERE link.live_intake_id = ancestors.intake_id
+            AND fn_copyright_email_has_live_source(link.live_intake_id)
         )
       ) AS "unlinkedCount",
       (
         SELECT min(link.copyright_notice_id::text)::uuid
         FROM ancestors
         JOIN copyright_notice_email_intake_notice_links link
-          ON link.copyright_notice_email_intake_id = ancestors.intake_id
+          ON link.live_intake_id = ancestors.intake_id
+         AND fn_copyright_email_has_live_source(link.live_intake_id)
       ) AS "noticeId",
       (
         SELECT min(direct_edge.ancestor_message_intake_receipt_id::text)::uuid
@@ -115,6 +118,7 @@ async function findInboundCopyrightEmailThreadMatch(
          AND parent_message.reference_kind = 'message_id'
          AND parent_message.token_id = ANY(${tokenIds}::uuid[])
         WHERE direct_edge.reply_message_intake_receipt_id = ${intakeId}
+          AND fn_copyright_email_has_live_source(direct_edge.ancestor_live_intake_id)
       ) AS "matchedIntakeId",
       (
         SELECT min(parent_message.token_id::text)::uuid
@@ -124,6 +128,7 @@ async function findInboundCopyrightEmailThreadMatch(
          AND parent_message.reference_kind = 'message_id'
          AND parent_message.token_id = ANY(${tokenIds}::uuid[])
         WHERE direct_edge.reply_message_intake_receipt_id = ${intakeId}
+          AND fn_copyright_email_has_live_source(direct_edge.ancestor_live_intake_id)
       ) AS "matchedTokenId",
       `
   matchQuery.append(copyrightEmailReferencedTokenIsAmbiguousSql(sql`${intakeId}`))

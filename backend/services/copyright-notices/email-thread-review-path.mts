@@ -44,6 +44,8 @@ export function copyrightEmailDuplicateMessageIdSql(): SQLStatement {
          AND second_claimant.copyright_notice_email_intake_id <> first_claimant.copyright_notice_email_intake_id
         WHERE first_claimant.token_id = own_reference.token_id
           AND first_claimant.reference_kind = 'message_id'
+          AND fn_copyright_email_has_live_source(first_claimant.copyright_notice_email_intake_id)
+          AND fn_copyright_email_has_live_source(second_claimant.copyright_notice_email_intake_id)
       )
   )`
 }
@@ -80,7 +82,8 @@ export function copyrightEmailAncestorNoticeConflictSql(maxRows: number): SQLSta
       JOIN LATERAL (
         SELECT copyright_notice_id
         FROM copyright_notice_email_intake_notice_links
-        WHERE copyright_notice_email_intake_id = bounded.ancestor_id
+        WHERE live_intake_id = bounded.ancestor_id
+          AND fn_copyright_email_has_live_source(live_intake_id)
         LIMIT 1
       ) link ON true
     ) END
@@ -108,6 +111,8 @@ export function copyrightEmailReferencedTokenIsAmbiguousSql(intakeId: SQLStateme
      AND second_claimant.reference_kind = 'message_id'
      AND second_claimant.copyright_notice_email_intake_id <> first_claimant.copyright_notice_email_intake_id
     WHERE reference.reference_kind IN ('in_reply_to', 'references')
+      AND fn_copyright_email_has_live_source(first_claimant.copyright_notice_email_intake_id)
+      AND fn_copyright_email_has_live_source(second_claimant.copyright_notice_email_intake_id)
       AND reference.copyright_notice_email_intake_id = `
   query.append(intakeId)
   query.append(sql`
@@ -119,6 +124,7 @@ export function copyrightEmailReferencedTokenIsAmbiguousSql(intakeId: SQLStateme
          AND recorded_parent.token_id = reference.token_id
          AND recorded_parent.reference_kind = 'message_id'
         WHERE existing_edge.reply_message_intake_receipt_id = reference.copyright_notice_email_intake_id
+          AND fn_copyright_email_has_live_source(existing_edge.ancestor_live_intake_id)
           AND NOT EXISTS (
             SELECT 1
             FROM unnest(ARRAY[

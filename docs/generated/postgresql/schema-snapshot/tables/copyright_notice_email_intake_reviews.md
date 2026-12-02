@@ -48,7 +48,7 @@ _none_
 
 **Triggers:**
 
-- `trigger_copyright_email_review_active_receipt`: `CREATE TRIGGER trigger_copyright_email_review_active_receipt BEFORE INSERT ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()`
+- `trigger_copyright_email_review_active_receipt`: `CREATE TRIGGER trigger_copyright_email_review_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id')`
 - `trigger_copyright_email_reviews_immutable`: `CREATE TRIGGER trigger_copyright_email_reviews_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_immutable_with_actor_erasure('reviewed_by_id')`
 - `trigger_copyright_email_reviews_require_actor`: `CREATE TRIGGER trigger_copyright_email_reviews_require_actor BEFORE INSERT ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')`
 - `trigger_copyright_thread_activity_on_intake_review`: `CREATE TRIGGER trigger_copyright_thread_activity_on_intake_review AFTER INSERT ON public.copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_intake_review()`

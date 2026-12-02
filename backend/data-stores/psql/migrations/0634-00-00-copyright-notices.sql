@@ -656,8 +656,7 @@ CREATE TYPE copyright_notice_operational_retention_kinds AS ENUM (
   'orphan_email_thread_tokens'
 );
 CREATE TYPE copyright_notice_thread_retention_phases AS ENUM (
-  'references', 'reply_edges', 'ancestor_edges',
-  'unlinked_reply_edges', 'unlinked_ancestor_edges'
+  'references', 'reply_edges', 'ancestor_edges'
 );
 CREATE TABLE copyright_notice_action_attempts (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -883,7 +882,11 @@ BEGIN
       -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: eraseCopyrightCaseEvidencePage claims copyright_notice_storage_objects.
       SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
       WHERE id = old_object_id FOR UPDATE;
-      IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN
+      IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME)
+        AND NOT (TG_TABLE_NAME = 'copyright_notice_email_intakes' AND object_id IS NULL
+          AND (to_jsonb(OLD) ->> 'id') = COALESCE(current_setting('app.copyright_unlinked_email_erasure_id', true), '')
+          AND EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts receipt
+            WHERE receipt.id = (to_jsonb(OLD) ->> 'id')::uuid AND receipt.erased_at IS NOT NULL)) THEN
         RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'
           USING ERRCODE = 'check_violation';
       END IF;

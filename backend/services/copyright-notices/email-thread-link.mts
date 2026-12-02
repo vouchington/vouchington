@@ -105,7 +105,8 @@ async function insertCopyrightEmailIntakeNoticeLinkInGenerationScope(
       SELECT 1 FROM unnest(${ancestors}::uuid[]) ancestor(intake_id)
       WHERE NOT EXISTS (
         SELECT 1 FROM copyright_notice_email_intake_notice_links link
-        WHERE link.copyright_notice_email_intake_id = ancestor.intake_id
+        WHERE link.live_intake_id = ancestor.intake_id
+          AND fn_copyright_email_has_live_source(link.live_intake_id)
           AND link.copyright_notice_id = ${input.noticeId}
       )
       LIMIT 1`)

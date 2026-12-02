@@ -113,8 +113,9 @@ export async function seedCopyrightStaffEmailQueue(eligibleCount: number) {
   await transaction(
     `/* seedCopyrightStaffEmailQueueThreadEdge */
     INSERT INTO copyright_notice_email_message_ancestors
-      (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id, reference_kind)
-    VALUES ($1::uuid, $2::uuid, 'in_reply_to')`,
+      (reply_message_intake_receipt_id, ancestor_message_intake_receipt_id,
+       reply_live_intake_id, ancestor_live_intake_id, reference_kind)
+    VALUES ($1::uuid, $2::uuid, $1::uuid, $2::uuid, 'in_reply_to')`,
     [replyId, ancestorId],
   )
   await transaction.commit()

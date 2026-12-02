@@ -9,7 +9,7 @@ RANGE partitioned on `id` (children: monthly, retention owner `cleanupPartitions
 | Column                                            | Type                                                   | Nullable | Default                      | Identity | Generated | Collation | Comment                                                           |
 | ------------------------------------------------- | ------------------------------------------------------ | -------- | ---------------------------- | -------- | --------- | --------- | ----------------------------------------------------------------- |
 | `id`                                              | `uuid`                                                 | no       | `uuidv7()`                   |          |           |           |                                                                   |
-| `copyright_notice_email_intake_id`                | `uuid`                                                 | no       |                              |          |           |           | Matched inbound email reviewed by staff.                          |
+| `copyright_notice_email_intake_id`                | `uuid`                                                 | no       |                              |          |           |           | Retained receipt for the matched inbound email reviewed by staff. |
 | `copyright_notice_id`                             | `uuid`                                                 | no       |                              |          |           |           | Copyright case to which the email was matched.                    |
 | `copyright_notice_email_intake_recommendation_id` | `uuid`                                                 | yes      |                              |          |           |           | Agent recommendation consulted by the moderator.                  |
 | `action`                                          | `copyright_notice_email_correspondence_review_actions` | no       |                              |          |           |           | Pending, admitted, or rejected human-review outcome.              |
@@ -40,8 +40,8 @@ _none_
 **Foreign keys:**
 
 - `fk_copyright_email_corresp_reviews__recommendation_intake`: `FOREIGN KEY (copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id) REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_receipt_id, id) ON DELETE RESTRICT`
+- `fk_copyright_email_correspondence_reviews__receipt`: `FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT`
 - `fk_copyright_notice_email_correspondenc_reviews__correspondence`: `FOREIGN KEY (copyright_notice_correspondence_message_id) REFERENCES copyright_notice_correspondence_messages(id) ON DELETE RESTRICT`
-- `fk_copyright_notice_email_correspondence_reviews__intake`: `FOREIGN KEY (copyright_notice_email_intake_id) REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT`
 - `fk_copyright_notice_email_correspondence_reviews__notice`: `FOREIGN KEY (copyright_notice_id) REFERENCES copyright_notices(id) ON DELETE RESTRICT`
 - `fk_copyright_notice_email_correspondence_reviews__reviewed_by`: `FOREIGN KEY (reviewed_by_id) REFERENCES retained_user_identities(id) ON DELETE RESTRICT`
 - `fk_copyright_notice_email_correspondence_reviews__submission`: `FOREIGN KEY (copyright_notice_submission_id) REFERENCES copyright_notice_submissions(id) ON DELETE RESTRICT`
@@ -58,7 +58,7 @@ _none_
 
 **Triggers:**
 
-- `trigger_copyright_email_correspondence_review_active_receipt`: `CREATE TRIGGER trigger_copyright_email_correspondence_review_active_receipt BEFORE INSERT ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()`
+- `trigger_copyright_email_correspondence_review_active_receipt`: `CREATE TRIGGER trigger_copyright_email_correspondence_review_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id')`
 - `trigger_copyright_email_correspondence_reviews_immutable`: `CREATE TRIGGER trigger_copyright_email_correspondence_reviews_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_immutable_with_actor_erasure('reviewed_by_id')`
 - `trigger_copyright_email_correspondence_reviews_require_actor`: `CREATE TRIGGER trigger_copyright_email_correspondence_reviews_require_actor BEFORE INSERT ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW WHEN ((new.action <> 'pending'::copyright_notice_email_correspondence_review_actions)) EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id')`
 - `trigger_copyright_thread_activity_on_correspondence_review`: `CREATE TRIGGER trigger_copyright_thread_activity_on_correspondence_review AFTER INSERT ON public.copyright_notice_email_correspondence_reviews FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_thread_activity_on_correspondence_review()`

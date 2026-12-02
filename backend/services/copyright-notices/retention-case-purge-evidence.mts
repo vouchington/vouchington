@@ -46,8 +46,9 @@ export async function eraseCopyrightCaseEvidencePage(
       : sql`/* readCopyrightCaseEmailEvidence */
         SELECT link.id, intake.id AS intake_id, intake.raw_storage_object_id AS storage_object_id
         FROM copyright_notice_email_intake_notice_links link
-        JOIN copyright_notice_email_intakes intake ON intake.id = link.copyright_notice_email_intake_id
-        WHERE link.copyright_notice_id = ${noticeId}::uuid`
+        JOIN copyright_notice_email_intakes intake ON intake.id = link.live_intake_id
+        JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
+        WHERE link.copyright_notice_id = ${noticeId}::uuid AND receipt.erased_at IS NULL`
           .append(afterId === null ? sql`` : sql` AND link.id > ${afterId}::uuid`)
           .append(sql` ORDER BY link.id LIMIT 1`)
   const { rows: sources } = await query<EvidenceSource>(sourceQuery)
@@ -92,8 +93,9 @@ export async function eraseCopyrightCaseEvidencePage(
       ownerQuery = sql`/* readCopyrightEvidenceIntakeOwners */
         SELECT intake.id, link.copyright_notice_id
         FROM copyright_notice_email_intakes intake
+        JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
         LEFT JOIN copyright_notice_email_intake_notice_links link
-          ON link.copyright_notice_email_intake_id = intake.id
+          ON link.live_intake_id = intake.id AND receipt.erased_at IS NULL
         WHERE intake.raw_storage_object_id = ${object.id}::uuid`
         .append(proof.afterId === null ? sql`` : sql` AND intake.id > ${proof.afterId}::uuid`)
         .append(sql` ORDER BY intake.id LIMIT ${workLimit}`)

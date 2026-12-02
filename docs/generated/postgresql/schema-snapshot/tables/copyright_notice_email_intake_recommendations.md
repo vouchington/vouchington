@@ -42,5 +42,5 @@ RANGE partitioned on `id` (children: monthly, retention owner `cleanupPartitions
 
 **Triggers:**
 
-- `trigger_copyright_email_recommendation_active_receipt`: `CREATE TRIGGER trigger_copyright_email_recommendation_active_receipt BEFORE INSERT ON public.copyright_notice_email_intake_recommendations FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_source_active_receipt()`
+- `trigger_copyright_email_recommendation_active_receipt`: `CREATE TRIGGER trigger_copyright_email_recommendation_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON public.copyright_notice_email_intake_recommendations FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id')`
 - `trigger_copyright_email_recommendations_immutable`: `CREATE TRIGGER trigger_copyright_email_recommendations_immutable BEFORE DELETE OR UPDATE ON public.copyright_notice_email_intake_recommendations FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_notice_immutable_evidence()`

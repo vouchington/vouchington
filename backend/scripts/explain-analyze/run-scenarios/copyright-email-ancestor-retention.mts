@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beginTransaction } from '@data-stores/psql'
-import { deleteUnlinkedAncestorEdgePage } from '@services/copyright-notices/operational-retention-email-intake-operations'
+import { drainCopyrightEmailAncestorOwnership } from '@services/copyright-notices/email-ancestor-live-ownership'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -22,8 +22,7 @@ const directions = [
     root: 'replyRoot',
     rootColumn: 'reply_message_intake_receipt_id',
     neighborColumn: 'ancestor_message_intake_receipt_id',
-    select: 'pageUnlinkedReplyAncestorEdges',
-    delete: 'deleteUnlinkedReplyAncestorEdges',
+    liveColumn: 'reply_live_intake_id',
   },
   {
     direction: 'ancestor',
@@ -31,8 +30,7 @@ const directions = [
     root: 'ancestorRoot',
     rootColumn: 'ancestor_message_intake_receipt_id',
     neighborColumn: 'reply_message_intake_receipt_id',
-    select: 'pageUnlinkedAncestorReplyEdges',
-    delete: 'deleteUnlinkedAncestorReplyEdges',
+    liveColumn: 'ancestor_live_intake_id',
   },
 ] as const
 
@@ -46,21 +44,17 @@ export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<voi
   for (const mode of directions) {
     const rootId = fixture[mode.root]
     registerScenarioContract(mode.scenario, {
-      // The DELETE returns a command count rather than RETURNING rows.
-      allowEmptyResult: true,
       seededRows: {
         [ancestorEdgeTable]: backgroundEdges + fixture.neighbors.length * 2,
         copyright_notice_email_intake_notice_links: fixture.linkCount,
       },
       expectations: [
-        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: pageSize + 1 },
-        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: 1, captureIndex: 2 },
-        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: 1, captureIndex: 3 },
+        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: pageSize },
+        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: 1, captureIndex: 1 },
         {
           kind: 'maxProcessedRows',
           relation: 'copyright_notice_email_intake_notice_links',
           max: pageSize,
-          captureIndex: 1,
         },
       ],
     })
@@ -71,38 +65,40 @@ export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<voi
         await query(sql`/* setEmailAncestorRetentionCapacity */
           SELECT set_config('app.copyright_retention_erasure', 'on', true),
             set_config('app.copyright_operational_retention', 'on', true)`)
+        await query(sql`/* markEmailAncestorRetentionRoot */
+          UPDATE copyright_notice_email_intake_receipts
+          SET erased_at = CURRENT_TIMESTAMP WHERE id = ${rootId}`)
         const readNeighbors = async () => {
-          const { rows } = await query<{ id: string }>(
+          const { rows } = await query<{ id: string; live_id: string | null }>(
             sql`/* readEmailAncestorRetentionNeighbors */ SELECT `
               .append(
-                `${mode.neighborColumn} AS id FROM ${ancestorEdgeTable} WHERE ${mode.rootColumn} = `,
+                `${mode.neighborColumn} AS id, ${mode.liveColumn} AS live_id FROM ${ancestorEdgeTable} WHERE ${mode.rootColumn} = `,
               )
               .append(sql`${rootId}::uuid ORDER BY id`),
           )
-          return rows.map(row => row.id)
+          return rows
         }
-        const first = await deleteUnlinkedAncestorEdgePage(
+        const first = await drainCopyrightEmailAncestorOwnership(
           query,
           rootId,
           mode.direction,
-          null,
           pageSize,
+          'case',
         )
-        assert.deepEqual(first, {
-          done: false,
-          lastId: fixture.protectedNeighbor,
-          scanned: pageSize,
-        })
-        assert.deepEqual(await readNeighbors(), [fixture.protectedNeighbor, continuationId])
-        const last = await deleteUnlinkedAncestorEdgePage(
+        assert.equal(first, pageSize)
+        assert.deepEqual(await readNeighbors(), [
+          { id: fixture.protectedNeighbor, live_id: null },
+          { id: continuationId, live_id: rootId },
+        ])
+        const last = await drainCopyrightEmailAncestorOwnership(
           query,
           rootId,
           mode.direction,
-          first.lastId,
           pageSize,
+          'case',
         )
-        assert.deepEqual(last, { done: true, lastId: continuationId, scanned: 1 })
-        assert.deepEqual(await readNeighbors(), [fixture.protectedNeighbor])
+        assert.equal(last, 1)
+        assert.deepEqual(await readNeighbors(), [{ id: fixture.protectedNeighbor, live_id: null }])
         const { rows } = await query<{ count: number }>(sql`
           /* countEmailAncestorRetentionBackground */
           SELECT count(*)::int AS count FROM copyright_notice_email_message_ancestors
@@ -113,16 +109,17 @@ export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<voi
         await query.rollback()
       },
       undefined,
-      [mode.select, mode.delete],
+      ['drainCopyrightEmailAncestorOwnership'],
       {
         localSettings: retentionSettings,
+        setupQueryNames: ['markEmailAncestorRetentionRoot'],
+        expectedSetupQueryCount: 1,
         exactCapturedNames: [
           'setEmailAncestorRetentionCapacity',
-          mode.select,
-          mode.delete,
+          'markEmailAncestorRetentionRoot',
+          'drainCopyrightEmailAncestorOwnership',
           'readEmailAncestorRetentionNeighbors',
-          mode.select,
-          mode.delete,
+          'drainCopyrightEmailAncestorOwnership',
           'readEmailAncestorRetentionNeighbors',
           'countEmailAncestorRetentionBackground',
         ],

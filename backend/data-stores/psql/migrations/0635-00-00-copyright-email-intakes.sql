@@ -210,7 +210,7 @@ ALTER TABLE copyright_notice_email_intakes
 ALTER TABLE copyright_notice_lifecycle_changes
   ADD CONSTRAINT copyright_lifecycle_event_email_intake_fk
   FOREIGN KEY (copyright_notice_email_intake_id)
-  REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT NOT VALID;
+  REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT NOT VALID;
 ALTER TABLE copyright_notice_lifecycle_changes
   VALIDATE CONSTRAINT copyright_lifecycle_event_email_intake_fk;
 
@@ -359,6 +359,18 @@ CREATE INDEX idx_copyright_notice_email_intake_reviews__promoted_notice
 CREATE INDEX idx_copyright_notice_email_intake_reviews__reviewer ON copyright_notice_email_intake_reviews(reviewed_by_id, id DESC);
 CREATE INDEX idx_copyright_notice_email_intake_reviews__recommendation ON copyright_notice_email_intake_reviews(copyright_notice_email_intake_recommendation_id) WHERE copyright_notice_email_intake_recommendation_id IS NOT NULL;
 
+-- Source admission uses a statement snapshot. Live foreign keys govern physical cleanup;
+-- retained receipt references alone never authorize processing.
+CREATE FUNCTION fn_copyright_email_has_live_source(intake_id uuid)
+RETURNS boolean LANGUAGE SQL STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM copyright_notice_email_intakes intake
+    JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
+    WHERE intake.id = intake_id AND intake.raw_storage_object_id IS NOT NULL
+      AND receipt.erased_at IS NULL
+  )
+$$;
+
 CREATE FUNCTION fn_reject_copyright_email_intake_current_recommendation()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
@@ -392,10 +404,7 @@ BEGIN
     OR NEW.recommendation_completed_at < COALESCE(OLD.recommendation_completed_at, '-infinity'::timestamptz) THEN
     RAISE EXCEPTION 'copyright email intake current recommendation is the only mutable live result' USING ERRCODE = 'check_violation';
   END IF;
-  -- lock-reason: prevents: persisting a private recommendation after evidence erasure; writer: eraseIntakePage marks copyright_notice_email_intake_receipts erased.
-  PERFORM 1 FROM copyright_notice_email_intake_receipts receipt
-    WHERE receipt.id = NEW.id AND receipt.erased_at IS NULL FOR SHARE;
-  IF NOT FOUND THEN
+  IF NOT fn_copyright_email_has_live_source(NEW.id) THEN
     RAISE EXCEPTION 'erased copyright email intake cannot accept a recommendation' USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
