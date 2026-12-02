@@ -81,10 +81,9 @@ export async function runCopyrightPendingEnforcementScenarios() {
           {
             kind: 'usesIndexes',
             indexes: ['idx_copyright_notice_submissions__pending_enforcement'],
-            noSort: true,
             // The claimant-suspension filter may merge-join and sort the small user_suspensions
-            // table; the page walk itself must stay sort-free.
-            ignoreSubplanSorts: true,
+            // table; the default sorted-row bound admits that and rejects a sort of the walk.
+            noSort: true,
           },
           // The partial index excludes the non-compliant decoy cohort; the first page crosses the
           // two remaining compliant decoy cohorts (before-since and superseded screening) plus

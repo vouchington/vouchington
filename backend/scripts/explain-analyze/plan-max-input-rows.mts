@@ -26,7 +26,7 @@ export function assertMaxInputRows(
     )
 }
 
-function matchesSort(node: PlanNode, sortKey: SortKey): boolean {
+export function matchesSort(node: PlanNode, sortKey: SortKey): boolean {
   if (node['Node Type'] !== 'Sort' && node['Node Type'] !== 'Incremental Sort') return false
   if (!sortKey) return true
   const keys = node['Sort Key']
@@ -35,7 +35,7 @@ function matchesSort(node: PlanNode, sortKey: SortKey): boolean {
 }
 
 // A top-N sort can emit fewer rows than it reads. Count only rows delivered by its outer input.
-function sortInputRows(queryName: string, node: PlanNode): number {
+export function sortInputRows(queryName: string, node: PlanNode): number {
   if (node['Actual Loops'] === 0) return 0
   const children = Array.isArray(node.Plans) ? (node.Plans as PlanNode[]) : []
   const input = children.find(child => child['Parent Relationship'] === 'Outer')
