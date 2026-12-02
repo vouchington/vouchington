@@ -83,7 +83,7 @@ test.describe('Community features', () => {
   }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}/settings/moderation`)
     await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
-    // The Moderation tab should render as a dropdown trigger (span, not link)
+    // The Moderation tab should render as a dropdown trigger (button, not link)
     await expect(page.getByTestId('community-nav-moderation')).toBeVisible()
     // Open the dropdown
     await page.getByTestId('community-nav-moderation').click()

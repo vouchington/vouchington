@@ -165,6 +165,7 @@ describe('EntityMenubarNav hydration', () => {
       .parseFromString(html, 'text/html')
       .querySelector('[data-pw="settings-trigger"]')
     expect(trigger).toHaveProperty('disabled', true)
+    expect(trigger?.getAttribute('aria-disabled')).toBe('true')
   })
 
   it('enables dropdown triggers once hydrated', () => {
@@ -175,6 +176,39 @@ describe('EntityMenubarNav hydration', () => {
       />,
     )
 
-    expect(screen.getByTestId('settings-trigger')).toBeEnabled()
+    const trigger = screen.getByTestId('settings-trigger')
+    expect(trigger).toBeEnabled()
+    expect(trigger).not.toHaveAttribute('aria-disabled')
+  })
+
+  it('sets aria-disabled on non-button dropdown triggers until hydrated', () => {
+    const spanItems = [
+      {
+        key: 'more',
+        content: <span data-pw='span-trigger'>More</span>,
+        dropdownItems,
+      },
+    ]
+
+    const html = renderToString(
+      <EntityMenubarNav
+        ariaLabel='Example navigation'
+        items={spanItems}
+      />,
+    )
+
+    const ssrTrigger = new DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('[data-pw="span-trigger"]')
+    expect(ssrTrigger?.getAttribute('aria-disabled')).toBe('true')
+
+    render(
+      <EntityMenubarNav
+        ariaLabel='Example navigation'
+        items={spanItems}
+      />,
+    )
+
+    expect(screen.getByTestId('span-trigger')).not.toHaveAttribute('aria-disabled')
   })
 })

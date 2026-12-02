@@ -72,6 +72,7 @@ export function EntityMenubarNav({
             <MenubarTrigger
               asChild
               disabled={!didHydrate}
+              aria-disabled={!didHydrate || undefined}
               aria-current={item.active ? 'page' : undefined}
               className={entityMenubarTriggerClassName}
               data-active={item.active ? 'true' : 'false'}

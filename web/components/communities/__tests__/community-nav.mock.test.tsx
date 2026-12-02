@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CommunityNav } from '../community-nav'
 
@@ -130,36 +131,52 @@ describe('CommunityNav', () => {
   })
 
   describe('role-gated tabs', () => {
-    it('shows Settings and Moderation tabs for owner', () => {
-      const { container } = render(
+    function roleNavElement(role: 'owner' | 'moderator' | 'member') {
+      return (
         <CommunityNav
           slug='rewards-watch'
           visibility='public'
           newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'owner' }}
-          currentUserRole='owner'
-        />,
+          membership={{ ...MEMBERSHIP_STUB, role }}
+          currentUserRole={role}
+        />
       )
+    }
+
+    it('shows Settings and Moderation tabs for owner', () => {
+      const { container } = render(roleNavElement('owner'))
 
       const settingsTab = navItem(container, 'settings')
       expect(settingsTab).toHaveAttribute('href', '/communities/rewards-watch/settings')
 
-      // Moderation is now a dropdown trigger (span), not a direct link
+      // Moderation is now a dropdown trigger (button), not a direct link
       const moderationTrigger = navItem(container, 'moderation')
       expect(moderationTrigger).toBeInTheDocument()
-      expect(moderationTrigger?.tagName.toLowerCase()).not.toBe('a')
+      expect(moderationTrigger?.tagName.toLowerCase()).toBe('button')
+    })
+
+    it('renders Moderation and Lists dropdown triggers as disabled buttons before hydration and enabled after', () => {
+      const element = roleNavElement('moderator')
+
+      const html = renderToString(element)
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      for (const name of ['moderation', 'lists']) {
+        const ssrTrigger = doc.querySelector(`[data-pw="community-nav-${name}"]`)
+        expect(ssrTrigger?.tagName.toLowerCase()).toBe('button')
+        expect(ssrTrigger).toHaveProperty('disabled', true)
+        expect(ssrTrigger?.getAttribute('aria-disabled')).toBe('true')
+      }
+
+      const { container } = render(element)
+      for (const name of ['moderation', 'lists']) {
+        const trigger = navItem(container, name)
+        expect(trigger).toBeEnabled()
+        expect(trigger).not.toHaveAttribute('aria-disabled')
+      }
     })
 
     it('does not show Settings tab for moderator', () => {
-      const { container } = render(
-        <CommunityNav
-          slug='rewards-watch'
-          visibility='public'
-          newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'moderator' }}
-          currentUserRole='moderator'
-        />,
-      )
+      const { container } = render(roleNavElement('moderator'))
 
       expect(navItem(container, 'settings')).toBeNull()
 
@@ -168,30 +185,14 @@ describe('CommunityNav', () => {
     })
 
     it('shows neither Settings nor Moderation for a regular member', () => {
-      const { container } = render(
-        <CommunityNav
-          slug='rewards-watch'
-          visibility='public'
-          newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'member' }}
-          currentUserRole='member'
-        />,
-      )
+      const { container } = render(roleNavElement('member'))
 
       expect(navItem(container, 'settings')).toBeNull()
       expect(navItem(container, 'moderation')).toBeNull()
     })
 
     it('shows the paid moderation transparency page to a regular member', () => {
-      const { container } = render(
-        <CommunityNav
-          slug='rewards-watch'
-          visibility='public'
-          newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'member' }}
-          currentUserRole='member'
-        />,
-      )
+      const { container } = render(roleNavElement('member'))
 
       expect(navItem(container, 'moderation-transparency')).toHaveAttribute(
         'href',
@@ -201,15 +202,7 @@ describe('CommunityNav', () => {
 
     it('marks Settings active on the /settings page for owner', () => {
       mockPathname = '/communities/rewards-watch/settings'
-      const { container } = render(
-        <CommunityNav
-          slug='rewards-watch'
-          visibility='public'
-          newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'owner' }}
-          currentUserRole='owner'
-        />,
-      )
+      const { container } = render(roleNavElement('owner'))
 
       expect(navItem(container, 'settings')).toHaveAttribute('data-active', 'true')
       expect(navItem(container, 'moderation')).toHaveAttribute('data-active', 'false')
@@ -217,15 +210,7 @@ describe('CommunityNav', () => {
 
     it('marks Moderation active on /settings/moderation for owner', () => {
       mockPathname = '/communities/rewards-watch/settings/moderation'
-      const { container } = render(
-        <CommunityNav
-          slug='rewards-watch'
-          visibility='public'
-          newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'owner' }}
-          currentUserRole='owner'
-        />,
-      )
+      const { container } = render(roleNavElement('owner'))
 
       expect(navItem(container, 'moderation')).toHaveAttribute('data-active', 'true')
       expect(navItem(container, 'settings')).toHaveAttribute('data-active', 'false')
@@ -233,15 +218,7 @@ describe('CommunityNav', () => {
 
     it('marks Settings active on /settings/invites for owner', () => {
       mockPathname = '/communities/rewards-watch/settings/invites'
-      const { container } = render(
-        <CommunityNav
-          slug='rewards-watch'
-          visibility='public'
-          newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'owner' }}
-          currentUserRole='owner'
-        />,
-      )
+      const { container } = render(roleNavElement('owner'))
 
       expect(navItem(container, 'settings')).toHaveAttribute('data-active', 'true')
       expect(navItem(container, 'moderation')).toHaveAttribute('data-active', 'false')
@@ -249,30 +226,14 @@ describe('CommunityNav', () => {
 
     it('marks Moderation active on /settings/moderation for moderator', () => {
       mockPathname = '/communities/rewards-watch/settings/moderation'
-      const { container } = render(
-        <CommunityNav
-          slug='rewards-watch'
-          visibility='public'
-          newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'moderator' }}
-          currentUserRole='moderator'
-        />,
-      )
+      const { container } = render(roleNavElement('moderator'))
 
       expect(navItem(container, 'moderation')).toHaveAttribute('data-active', 'true')
     })
 
     it('marks Moderation dropdown trigger active on /settings/moderation/analytics for moderator', () => {
       mockPathname = '/communities/rewards-watch/settings/moderation/analytics'
-      const { container } = render(
-        <CommunityNav
-          slug='rewards-watch'
-          visibility='public'
-          newsEnabled
-          membership={{ ...MEMBERSHIP_STUB, role: 'moderator' }}
-          currentUserRole='moderator'
-        />,
-      )
+      const { container } = render(roleNavElement('moderator'))
 
       // moderation-analytics is a dropdown item (portal-rendered, not in container when closed).
       // The parent moderation trigger should be active since a dropdown child path is active.

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { EntityMenubarNav, type EntityMenubarItem } from '@/components/shared/entity-menubar-nav'
+import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { createCommunityPathname } from '@/lib/links/entity-href'
 import { isActivePath } from '@/lib/utils/path'
@@ -48,12 +49,15 @@ export function CommunityNav({
       key: tab.name,
       active: isCommunityNavTabActive(tab, pathname, base),
       content: tab.dropdownItems ? (
-        <span
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
           // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from tab data
           data-pw={`community-nav-${tab.name}`}
         >
           {t(tab.label)}
-        </span>
+        </Button>
       ) : (
         <Link
           href={tab.path}
