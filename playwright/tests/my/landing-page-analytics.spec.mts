@@ -6,7 +6,8 @@ import { createTestLandingPage } from '../../../backend/test-helpers/index.mts'
 // Seeded test user ID (tests@voucha.ai)
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
-test.describe('Landing Page Analytics', () => {
+// Read-only server-rendered analytics dashboard with no interactive controls
+test.describe('Landing Page Analytics', { tag: '@smoke' }, () => {
   test.use({ storageState: AUTH_STATE })
 
   let analyticsSlug: string
@@ -28,5 +29,6 @@ test.describe('Landing Page Analytics', () => {
 
     const heading = page.getByRole('heading', { level: 1 })
     await expect(heading).toBeVisible()
+    await expect(heading).toContainText('Analytics')
   })
 })
