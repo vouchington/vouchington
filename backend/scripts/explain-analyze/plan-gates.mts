@@ -5,13 +5,13 @@ import {
   planNodeUsesIndex,
   processedRows,
 } from '@vouchington/explain-plan'
-import { sequentiallyScanned, baseRelationName, nodesOutsideSubplans } from './plan-nodes.mts'
+import { sequentiallyScanned, baseRelationName } from './plan-nodes.mts'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import { executingPartitionLeaves } from './pruning/plan-gate.mts'
 import { getScenarioContract, type PlanExpectation } from './plan-expectations.mts'
 import { assertCustomPlanCheck } from './plan-custom-checks.mts'
 import { assertFunctionCallCap } from './plan-function-calls.mts'
-import { assertMaxInputRows } from './plan-max-input-rows.mts'
+import { assertMaxInputRows, assertSortedRowsWithinBound } from './plan-max-input-rows.mts'
 import { assertMaxProcessedRows } from './plan-max-processed-rows.mts'
 import { assertUniversalPlanShape } from './plan-universal-shape.mts'
 export { assertScenarioFunctionCalls } from './plan-function-calls.mts'
@@ -85,16 +85,11 @@ function evaluateExpectation(
           ? []
           : expectation.indexes
         : expectation.indexes.filter(index => !used(index))
-      if (
-        missing.length ||
-        (expectation.noSort &&
-          (expectation.ignoreSubplanSorts ? nodesOutsideSubplans(result.plan) : nodes).some(node =>
-            stringFromUnknown(node['Node Type']).includes('Sort'),
-          ))
-      )
+      if (missing.length)
         throw new Error(
-          `${result.name} must use ${expectation.anyOf ? 'one of index(es)' : 'index(es)'} ${expectation.indexes.join(', ')}${expectation.noSort ? ' without an explicit Sort' : ''}`,
+          `${result.name} must use ${expectation.anyOf ? 'one of index(es)' : 'index(es)'} ${expectation.indexes.join(', ')}`,
         )
+      if (expectation.noSort) assertSortedRowsWithinBound(result, nodes, expectation)
       return
     }
     case 'queryBinds':

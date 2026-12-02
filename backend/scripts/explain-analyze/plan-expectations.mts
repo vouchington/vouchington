@@ -32,14 +32,15 @@ export type PlanExpectation =
       /** The listed indexes are equivalent access paths: using any one satisfies the gate. */
       anyOf?: boolean
       queryContains?: string
-      noSort?: boolean
       /**
-       * With noSort, reject a Sort on any node reachable from the plan root without entering a
-       * SubPlan or InitPlan child. A Sort inside such a child, such as a merge-joined filter over a
-       * small table, does not change the walk; maxProcessedRows still bounds the work, and a
-       * Sort row cap can use the same option.
+       * Reject an explicit Sort that sorts more than `maxSortedRows` rows (its measured input,
+       * per Sort node, wherever it sits in the plan). A Sort of a few rows costs nothing; a Sort
+       * over an unbounded set is the failure this gate exists for.
        */
-      ignoreSubplanSorts?: boolean
+      noSort?: boolean
+      /** Overrides DEFAULT_MAX_SORTED_ROWS; requires `maxSortedRowsReason`. */
+      maxSortedRows?: number
+      maxSortedRowsReason?: string
     }
   | { kind: 'queryBinds'; token: string; queryContains?: string }
   | { kind: 'noSeqScan'; relation: string; queryContains?: string }
@@ -48,6 +49,9 @@ export type PlanExpectation =
   | { kind: 'maxPartitionLeaves'; parent: string; max: number; captureIndex?: number }
   | { kind: 'maxFunctionCalls'; function: string; max: number; captureIndex?: number }
   | { kind: 'custom'; name: string }
+
+/** Strict default for noSort: rows one Sort node may sort, about one page. */
+export const DEFAULT_MAX_SORTED_ROWS = 50
 
 export interface ScenarioPlanContract {
   expectations: readonly PlanExpectation[]
@@ -134,6 +138,17 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
       throw new Error(`Unknown plan expectation kind: ${expectation.kind} in ${id}`)
     else if (expectation.kind === 'custom' && !isKnownCustomPlanCheck(expectation.name))
       throw new Error(`Unknown custom plan check: ${expectation.name} in ${id}`)
+    else if (
+      expectation.kind === 'usesIndexes' &&
+      expectation.maxSortedRows !== undefined &&
+      (!expectation.noSort ||
+        !Number.isSafeInteger(expectation.maxSortedRows) ||
+        expectation.maxSortedRows < 0 ||
+        !expectation.maxSortedRowsReason?.trim())
+    )
+      throw new Error(
+        `${id} needs noSort, a non-negative integer maxSortedRows and a maxSortedRowsReason`,
+      )
     else if (expectation.kind === 'noSeqScan' && expectation.relation.trim() === '')
       throw new Error(`${id} needs a relation for noSeqScan`)
     else if (
