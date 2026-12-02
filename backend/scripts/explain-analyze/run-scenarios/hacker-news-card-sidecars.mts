@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
 import { hackerNewsReferenceConfig } from '@services/urls/hacker-news-reference-limits'
 import { HACKER_NEWS_RELATED_URLS_PER_POST_MAX } from '@services/urls/hacker-news-references-types'
 import {
@@ -41,6 +40,7 @@ export async function runHackerNewsCardSidecarScenarios(): Promise<void> {
     hackerNewsReferenceConfig.waitForInitialization(),
     hackerNewsVisibilityConfig.waitForInitialization(),
   ])
+  const fixture = await seedHackerNewsCardSidecars(PAGE_SIZE)
   const restoreReferences = overrideDynamicConfigFieldsForTest(hackerNewsReferenceConfig, {
     url_batch_size: URL_BATCH_SIZE,
     stories_per_url: 25,
@@ -50,8 +50,6 @@ export async function runHackerNewsCardSidecarScenarios(): Promise<void> {
     references_visible: true,
   })
   try {
-    await using transaction = await beginTransaction()
-    const fixture = await seedHackerNewsCardSidecars(transaction, PAGE_SIZE)
     assert.equal(fixture.postIds.length, PAGE_SIZE)
     assert.equal(fixture.rssItems.length, PAGE_SIZE)
     registerScenarioContract(postScenario, {
@@ -72,14 +70,14 @@ export async function runHackerNewsCardSidecarScenarios(): Promise<void> {
       postScenario,
       async () => {
         assert.deepEqual(
-          await getPostHackerNewsSummaries(fixture.postIds, { query: transaction }),
+          await getPostHackerNewsSummaries(fixture.postIds),
           fixture.expectedPostSummaries,
         )
         assertCapturedBatchSizes([PAGE_SIZE, ...totalsSizes, ...itemSizes])
       },
       undefined,
       [postUrlsMarker, totalsMarker, itemsMarker],
-      { exactCapturedNames: postQueries, transaction },
+      { exactCapturedNames: postQueries },
     )
 
     registerScenarioContract(rssScenario, {
@@ -90,20 +88,18 @@ export async function runHackerNewsCardSidecarScenarios(): Promise<void> {
       rssScenario,
       async () => {
         assert.deepEqual(
-          await getRssFeedItemHackerNewsSummaries(fixture.rssItems, { query: transaction }),
+          await getRssFeedItemHackerNewsSummaries(fixture.rssItems),
           fixture.expectedRssSummaries,
         )
         assertCapturedBatchSizes([PAGE_SIZE])
       },
       undefined,
       totalsMarker,
-      { exactCapturedNames: [totalsMarker], transaction },
+      { exactCapturedNames: [totalsMarker] },
     )
   } finally {
     restoreVisibility()
     restoreReferences()
-    await write(
-      '/* restoreHackerNewsCardSidecarStats */ ANALYZE posts, relation__post__related__url, urls, url_hacker_news_totals, url_hacker_news_stories, url_hacker_news_comments',
-    )
+    await fixture.cleanup()
   }
 }

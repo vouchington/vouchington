@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import type { TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
 import { seedCopyrightFormDispatchEvidence } from './copyright-form-dispatch-evidence.mts'
@@ -7,7 +7,6 @@ import { seedCopyrightFormDispatchEvidence } from './copyright-form-dispatch-evi
 const stageHistory = 1_000
 
 export async function seedCopyrightFormDispatch(
-  query: TransactionQuery,
   timestamp: number,
   pendingCount: number,
   options: { effectsOnly?: boolean } = {},
@@ -25,6 +24,7 @@ export async function seedCopyrightFormDispatch(
   const effectIntakes = intakes.slice(screeningCount)
   const screenings = ids(3).slice(screeningCount)
   const received = new Date(timestamp)
+  await using query = await beginTransaction()
 
   const admitted = await query(
     `/* seedCopyrightFormDispatch:admissions */
@@ -94,6 +94,7 @@ export async function seedCopyrightFormDispatch(
     [screeningIntakes.slice(0, history)],
   )
   assert.equal(leases.rowCount, history)
+  await query.commit()
 
   return {
     intakeSubmissionIds: submissions,
@@ -117,6 +118,16 @@ export async function seedCopyrightFormDispatch(
       copyright_automatic_withholding_refusals: 0,
       copyright_restrictions: 0,
       copyright_notice_submission_assessment_identities: 0,
+    },
+    cleanup: async () => {
+      // Case facts are immutable. In this disposable shard retire the owned notices from dispatch.
+      const retired = await write(
+        `/* retireCopyrightFormDispatch */
+         UPDATE copyright_notices SET evidence_erased_at = CURRENT_TIMESTAMP
+         WHERE id = ANY($1::uuid[])`,
+        [notices],
+      )
+      assert.equal(retired.rowCount, count)
     },
   }
 }

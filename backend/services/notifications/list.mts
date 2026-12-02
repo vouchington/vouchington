@@ -96,11 +96,9 @@ export async function listNotifications(
 export async function getUnreadNotificationsSummary(
   userId: string,
   limit = 10,
-  options: QueryOptions = {},
 ): Promise<NotificationsUnreadSummaryResponseBody> {
   const safeLimit = Math.min(Math.max(limit, 1), 20)
-  const { rows } = await read(
-    sql`/* getUnreadNotificationsSummary */
+  const { rows } = await read(sql`/* getUnreadNotificationsSummary */
     SELECT
       COUNT(*) OVER()::int AS unread_count,
       id,
@@ -138,9 +136,7 @@ export async function getUnreadNotificationsSummary(
       AND read_at IS NULL
     ORDER BY id DESC
     LIMIT ${safeLimit}
-  `,
-    options,
-  )
+  `)
 
   const notifications = Object.fromEntries(
     rows.map(row => {
@@ -157,6 +153,6 @@ export async function getUnreadNotificationsSummary(
       read_at: (row.read_at as Date | null) ?? null,
     })),
     notifications,
-    ...(await hydrateNotifications(userId, Object.values(notifications), options)),
+    ...(await hydrateNotifications(userId, Object.values(notifications))),
   }
 }
