@@ -87,20 +87,19 @@ export function createFakeHerdr(options: {
       }
       case 'tab list':
         return {
-          tabs: [...tabs.entries()]
-            .filter(([, tab]) => tab.workspaceId === flag('--workspace'))
-            .map(([tabId, tab]) => ({ tab_id: tabId, label: tab.label, pane_count: 1 })),
+          tabs: [...tabs.entries()].flatMap(([tabId, tab]) =>
+            tab.workspaceId === flag('--workspace')
+              ? [{ tab_id: tabId, label: tab.label, pane_count: 1 }]
+              : [],
+          ),
         }
       case 'pane list':
         return {
-          panes: [...tabs.entries()]
-            .filter(([, tab]) => tab.workspaceId === flag('--workspace'))
-            .map(([tabId, tab]) => ({
-              pane_id: tab.paneId,
-              tab_id: tabId,
-              cwd: tab.cwd,
-              foreground_cwd: tab.cwd,
-            })),
+          panes: [...tabs.entries()].flatMap(([tabId, tab]) =>
+            tab.workspaceId === flag('--workspace')
+              ? [{ pane_id: tab.paneId, tab_id: tabId, cwd: tab.cwd, foreground_cwd: tab.cwd }]
+              : [],
+          ),
         }
       case 'tab get': {
         const tab = tabs.get(rest[0]!) ?? fail('tab_not_found')
