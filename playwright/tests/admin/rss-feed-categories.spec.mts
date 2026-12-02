@@ -1,12 +1,26 @@
+import { createHash } from 'node:crypto'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { loginAsTestUser as loginAsAdmin } from '../../helpers/auth.mts'
+import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
+import { withCleanUser } from '../../helpers/auth.mts'
+import { apiRequest } from '../../helpers/api-request.mts'
+import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
+import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
+import { insertTestUrl } from '../../../backend/test-helpers/entities/urls.mts'
+import {
+  insertTestRssFeedItem,
+  insertUnmappedRssFeedItemCategory,
+} from '../../../backend/test-helpers/entities/rss-feed-items.mts'
 import {
   navigateTo,
   openRadixDropdown,
+  randomSuffix,
   waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 
-async function selectCategoryStatus(page: Page, label: 'Rejected' | 'All'): Promise<void> {
+async function selectCategoryStatus(
+  page: Page,
+  label: 'Pending' | 'Rejected' | 'All',
+): Promise<void> {
   await waitForBelowFoldHydration(page)
   const statusFilter = page.getByRole('combobox', { name: 'Category status filter' })
   await expect(statusFilter).toBeVisible()
@@ -16,56 +30,140 @@ async function selectCategoryStatus(page: Page, label: 'Rejected' | 'All'): Prom
   await option.click()
 }
 
-// Seeded by backend/test-helpers/playwright-seed-rss-categories.mts
-const PENDING_CATEGORY = 'credit-cards-pw-test'
-const REJECTED_CATEGORY = 'news-pw-test'
+async function seedPendingCategory(categoryText: string, suffix: string): Promise<void> {
+  const topic = await insertTestTopic(
+    `RSS Cat Source ${suffix}`,
+    `rss-cat-source-${suffix}`,
+    'rss_feed',
+  )
+  const feed = await insertTestRssFeed(topic.id, `rss-cat-${suffix}`)
+
+  await Promise.all(
+    Array.from({ length: 6 }, async (_, index) => {
+      const urlId = await insertTestUrl({
+        url: `https://${feed.hostname}/item-${index}`,
+        hostnameId: feed.hostnameId,
+      })
+      const itemId = await insertTestRssFeedItem({
+        rssFeedId: feed.id,
+        urlId,
+        guid: `rss-cat-${suffix}-${index}`,
+        itemData: { title: `RSS Cat Item ${suffix} ${index}` },
+        contentSha256: createHash('sha256').update(`rss-cat-${suffix}-${index}`).digest(),
+      })
+      await insertUnmappedRssFeedItemCategory(itemId, categoryText)
+    }),
+  )
+}
 
 test.describe('Admin RSS Feed Categories', () => {
-  test('should redirect non-admin users to home', async ({ page }) => {
-    await navigateTo(page, '/rss-feed-categories')
-    await expect(page).toHaveURL('/')
-  })
+  test.use({ storageState: ADMIN_AUTH_STATE })
 
-  test('should display page header and pending category rows', async ({ page }) => {
-    await loginAsAdmin(page)
+  test('admin rejects and restores an RSS feed category across status filters', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+    const cat = `pw-reject-${suffix}`
+    await seedPendingCategory(cat, suffix)
+
     await navigateTo(page, '/rss-feed-categories')
     await expect(page.getByTestId('admin-page-header-title')).toHaveText('RSS Feed Categories')
-    await expect(page.getByTestId(`rss-category-row-${PENDING_CATEGORY}`)).toBeVisible()
-  })
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toBeVisible()
+    await waitForBelowFoldHydration(page)
 
-  test('should show row actions for a pending category', async ({ page }) => {
-    await loginAsAdmin(page)
-    await navigateTo(page, '/rss-feed-categories')
-    await expect(page.getByTestId(`category-row-actions-${PENDING_CATEGORY}`)).toBeVisible()
-    await expect(page.getByTestId(`category-reject-${PENDING_CATEGORY}`)).toBeVisible()
-    await expect(page.getByTestId(`category-create-topic-${PENDING_CATEGORY}`)).toBeVisible()
-  })
+    await page.getByTestId(`category-reject-${cat}`).click()
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Category rejected' }),
+    ).toBeVisible()
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toHaveCount(0)
 
-  test('should show rejected category row with unreject button', async ({ page }) => {
-    await loginAsAdmin(page)
-    await navigateTo(page, '/rss-feed-categories')
     await selectCategoryStatus(page, 'Rejected')
     await expect(page).toHaveURL('/rss-feed-categories?status=rejected')
-    await expect(page.getByTestId(`rss-category-row-${REJECTED_CATEGORY}`)).toBeVisible()
-    await expect(page.getByTestId(`category-unreject-${REJECTED_CATEGORY}`)).toBeVisible()
-  })
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toBeVisible()
+    await expect(page.getByTestId(`category-unreject-${cat}`)).toBeVisible()
 
-  test('should show empty state or results on all-status view', async ({ page }) => {
-    await loginAsAdmin(page)
-    await navigateTo(page, '/rss-feed-categories')
-    await selectCategoryStatus(page, 'All')
-    await expect(page).toHaveURL('/rss-feed-categories?status=all')
-    // Either results show or the empty state shows (depends on DB state)
+    await page.getByTestId(`category-unreject-${cat}`).click()
     await expect(
-      page
-        .getByTestId(`rss-category-row-${PENDING_CATEGORY}`)
-        .or(page.getByTestId('rss-categories-empty')),
+      page.locator('[data-sonner-toast]').filter({ hasText: 'Category restored' }),
     ).toBeVisible()
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toHaveCount(0)
+
+    await selectCategoryStatus(page, 'Pending')
+    await expect(page).toHaveURL('/rss-feed-categories')
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toBeVisible()
   })
 
-  test('should show status filter component', async ({ page }) => {
-    await loginAsAdmin(page)
+  test('admin assigns an RSS feed category to a topic and persists across reload', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+    const cat = `pw-assign-${suffix}`
+    const topicName = `RSS Assign ${suffix}`
+    const topicSlug = `rss-assign-${suffix}`
+    await seedPendingCategory(cat, suffix)
+    await insertTestTopic(topicName, topicSlug)
+
     await navigateTo(page, '/rss-feed-categories')
-    await expect(page.getByTestId('rss-category-status-filter')).toBeVisible()
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toBeVisible()
+    await waitForBelowFoldHydration(page)
+
+    const actions = page.getByTestId(`category-row-actions-${cat}`)
+    await actions.getByTestId('topic-autocomplete-input').fill(topicName)
+
+    const option = page.getByTestId('topic-autocomplete-item').filter({ hasText: topicName })
+    await expect(option).toBeVisible()
+
+    const assignResponse = page.waitForResponse(
+      res =>
+        res.url().includes('/api/v1/rss-feed-categories/assignments') &&
+        res.request().method() === 'POST',
+    )
+    await option.click()
+    expect((await assignResponse).status()).toBe(200)
+
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: /Assigned: 6 item/ }),
+    ).toBeVisible()
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toHaveCount(0)
+
+    await page.reload()
+    await expect(page.getByTestId('admin-page-header-title')).toBeVisible()
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toHaveCount(0)
   })
+
+  test('admin follows Create topic link from an RSS feed category with prefilled fields', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+    const cat = `pw-create-${suffix}`
+    await seedPendingCategory(cat, suffix)
+
+    await navigateTo(page, '/rss-feed-categories')
+    await expect(page.getByTestId(`rss-category-row-${cat}`)).toBeVisible()
+
+    await page.getByTestId(`category-create-topic-${cat}`).click()
+    await expect(page).toHaveURL(/\/topics\/create\?name=.*slug=/)
+
+    const expectedName = `Pw Create ${suffix.charAt(0).toUpperCase()}${suffix.slice(1)}`
+    await expect(page.getByTestId('create-topic-heading')).toBeVisible()
+    await expect(page.getByTestId('create-topic-name-input')).toHaveValue(expectedName)
+    await expect(page.getByTestId('create-topic-slug-input')).toHaveValue(cat)
+  })
+})
+
+test.describe('RSS Feed Categories Access Control', () => {
+  test(
+    'non-admin is redirected from /rss-feed-categories and refused on rejection API',
+    { tag: '@smoke' },
+    async ({ page }) => {
+      await withCleanUser(page)
+      await navigateTo(page, '/rss-feed-categories')
+      await expect(page).toHaveURL('/feed/news')
+
+      const res = await apiRequest(page, 'POST', '/api/v1/rss-feed-categories/rejections', {
+        category_text: 'pw-unauth',
+      })
+      expect(res.status()).toBe(403)
+    },
+  )
 })
