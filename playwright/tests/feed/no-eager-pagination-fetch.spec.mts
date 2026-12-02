@@ -54,7 +54,7 @@ async function attachSourcesFeedPaginationSpy(page: Page, userId: string): Promi
 }
 
 async function keepSentinelInViewportWhilePageScrollable(page: Page): Promise<void> {
-  await page.setViewportSize({ width: 1280, height: 4000 })
+  await page.setViewportSize({ width: 1280, height: 8000 })
   await page.addInitScript(() => {
     localStorage.setItem('feed-style', 'compact')
     const styleId = 'pw-in-viewport-sentinel-scrollable'
@@ -66,7 +66,7 @@ async function keepSentinelInViewportWhilePageScrollable(page: Page): Promise<vo
       style.id = styleId
       // Keep Load more inside the initial viewport while scrollHeight > innerHeight keeps the
       // short-page auto-load escape hatch closed (hasScrolledRef stays false).
-      style.textContent = 'main { padding-bottom: 5000px !important; }'
+      style.textContent = 'main { padding-bottom: 9000px !important; }'
       styleRoot.append(style)
     }
     if (document.readyState === 'loading') {
