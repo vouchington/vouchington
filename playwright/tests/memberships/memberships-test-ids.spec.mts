@@ -1,6 +1,7 @@
 import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
 
@@ -12,9 +13,11 @@ test.describe('Membership test ids', () => {
   test('member without a membership is offered the plans', async ({ page }) => {
     await withCleanUser(page)
     await navigateTo(page, '/my/membership')
-    await expect(page.getByTestId('membership-view-plans')).toBeVisible()
+    const viewPlansLink = page.getByTestId('membership-view-plans')
+    await expect(viewPlansLink).toBeVisible()
 
-    await navigateTo(page, '/plans')
+    await viewPlansLink.click()
+    await expect(page).toHaveURL('/plans')
     await expect(page.getByTestId('free-plan-card-current-plan')).toBeVisible()
     await expect(page.getByTestId('plan-feature-label-trigger').first()).toBeAttached()
   })
@@ -37,7 +40,9 @@ test.describe('Membership test ids', () => {
     await navigateTo(page, '/my/membership')
     await expect(page.getByTestId('membership-status-manage-billing-portal')).toBeVisible()
 
-    await navigateTo(page, '/plans')
+    const sidebar = await ensureSidebarOpen(page)
+    await sidebar.getByTestId('footer-site-link-plans').click()
+    await expect(page).toHaveURL('/plans')
     await expect(page.getByTestId('billing-portal-button-open-billing-portal')).toBeVisible()
   })
 })

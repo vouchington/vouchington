@@ -37,10 +37,19 @@ test.describe('Route coverage baseline', () => {
 
   test('covers /fediverse', async ({ page }) => {
     await setFeatureFlags(page, { fediverse: true })
-    await navigateTo(page, '/fediverse?q=test')
+    await navigateTo(page, '/fediverse')
+
+    await expect(page).toHaveURL('/fediverse')
+    const pageWrapper = page.getByTestId('page-content-wrapper')
+    await expect(pageWrapper).toBeVisible()
+    await expect(pageWrapper.getByRole('heading', { name: 'Fediverse' })).toBeVisible()
+    await expect(page.getByTestId('fediverse-submit')).toBeVisible()
+    await expect(page.getByTestId('fediverse-filter-link').first()).toBeVisible()
+
+    await page.getByRole('searchbox', { name: 'Search Fediverse' }).fill('test')
+    await page.getByTestId('fediverse-submit').click()
 
     await expect(page).toHaveURL('/fediverse?q=test')
-    const pageWrapper = page.getByTestId('page-content-wrapper')
     await expect(pageWrapper).toBeVisible()
     await expect(pageWrapper.getByRole('heading', { name: 'Fediverse' })).toBeVisible()
     await expect(page.getByTestId('fediverse-submit')).toBeVisible()
@@ -146,6 +155,7 @@ test.describe('Route coverage baseline', () => {
   })
 
   test('covers /auth/callback/github', async ({ page }) => {
+    // ast-grep-ignore: playwright-no-query-string-navigation -- OAuth callback deep link from external provider
     await navigateTo(page, '/auth/callback/github?code=coverage')
 
     const callback = page.getByTestId('oauth-callback-github')
@@ -153,6 +163,7 @@ test.describe('Route coverage baseline', () => {
   })
 
   test('covers /auth/callback/apple', async ({ page }) => {
+    // ast-grep-ignore: playwright-no-query-string-navigation -- OAuth callback deep link from external provider
     await navigateTo(page, '/auth/callback/apple?id_token=coverage')
 
     const callback = page.getByTestId('oauth-callback-apple')
@@ -160,6 +171,7 @@ test.describe('Route coverage baseline', () => {
   })
 
   test('covers /auth/callback/linkedin', async ({ page }) => {
+    // ast-grep-ignore: playwright-no-query-string-navigation -- OAuth callback deep link from external provider
     await navigateTo(page, '/auth/callback/linkedin?code=coverage')
 
     const callback = page.getByTestId('oauth-callback-linkedin')
@@ -167,6 +179,7 @@ test.describe('Route coverage baseline', () => {
   })
 
   test('covers /auth/callback/microsoft', async ({ page }) => {
+    // ast-grep-ignore: playwright-no-query-string-navigation -- OAuth callback deep link from external provider
     await navigateTo(page, '/auth/callback/microsoft?code=coverage')
 
     const callback = page.getByTestId('oauth-callback-microsoft')
@@ -174,6 +187,7 @@ test.describe('Route coverage baseline', () => {
   })
 
   test('covers /auth/callback/x', async ({ page }) => {
+    // ast-grep-ignore: playwright-no-query-string-navigation -- OAuth callback deep link from external provider
     await navigateTo(page, '/auth/callback/x?code=coverage')
 
     const callback = page.getByTestId('oauth-callback-x')

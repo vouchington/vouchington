@@ -5,7 +5,7 @@ import {
 } from '../../../backend/test-helpers/entities/households.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { test, expect } from '../../helpers/test.mts'
+import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
 
 let fixture: {
   ownerId: string
@@ -38,7 +38,10 @@ test.beforeEach(async () => {
   }
 })
 
-test('owner invites an existing user and revokes the pending invitation', async ({ page }) => {
+test('owner invites an existing user and revokes the pending invitation', async ({
+  browser,
+  page,
+}, testInfo) => {
   const { ownerId, ownerUsername, inviteeId, inviteeUsername, householdId, relationship } = fixture
   await loginAsUser(page, ownerId)
   await navigateTo(page, '/my/household')
@@ -73,25 +76,21 @@ test('owner invites an existing user and revokes the pending invitation', async 
   await expect(row).toContainText(relationship)
   await expect(page.locator('body')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
 
-  await loginAsUser(page, inviteeId)
-  await navigateTo(page, '/my/household')
-  const received = page
-    .getByTestId('household-invitations')
-    .filter({ hasNot: page.getByTestId('household-invitation-form') })
-  await expect(received.getByTestId('household-invitation-row')).toContainText(
-    `Invited by @${ownerUsername}`,
-  )
-  await expect(received.getByTestId('household-invitations-view-accept')).toBeVisible()
-  await expect(received.getByTestId('household-invitations-view-decline')).toBeVisible()
-  await expect(page.locator('body')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
+  await withMonitoredPage(browser, testInfo, async inviteePage => {
+    await loginAsUser(inviteePage, inviteeId)
+    await navigateTo(inviteePage, '/my/household')
+    const received = inviteePage
+      .getByTestId('household-invitations')
+      .filter({ hasNot: inviteePage.getByTestId('household-invitation-form') })
+    await expect(received.getByTestId('household-invitation-row')).toContainText(
+      `Invited by @${ownerUsername}`,
+    )
+    await expect(received.getByTestId('household-invitations-view-accept')).toBeVisible()
+    await expect(received.getByTestId('household-invitations-view-decline')).toBeVisible()
+    await expect(inviteePage.locator('body')).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
+  })
 
-  await loginAsUser(page, ownerId)
-  await navigateTo(page, '/my/household')
-  const ownerRow = page
-    .getByTestId('household-invitations')
-    .filter({ has: page.getByTestId('household-invitation-form') })
-    .getByTestId('household-invitation-row')
-  await expect(ownerRow).toHaveCount(1)
+  await expect(row).toHaveCount(1)
 
   const revokeResponse = page.waitForResponse(
     response =>
@@ -99,9 +98,9 @@ test('owner invites an existing user and revokes the pending invitation', async 
         `/api/v1/households/${householdId}/invitations/`,
       ) && response.request().method() === 'DELETE',
   )
-  await ownerRow.getByRole('button').click()
+  await row.getByRole('button').click()
   expect((await revokeResponse).status()).toBe(204)
-  await expect(ownerRow).toHaveCount(0)
+  await expect(row).toHaveCount(0)
   await expect(sent).toContainText('No pending invitations.')
 })
 

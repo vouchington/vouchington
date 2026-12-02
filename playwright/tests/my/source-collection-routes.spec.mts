@@ -1,10 +1,15 @@
 import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { readFileSync } from 'node:fs'
 
 test.describe('Personal source collections', () => {
-  test('empty collections open the matching add-source dialog', async ({ page }) => {
+  test('empty channels collection opens the add-channel dialog', async ({ page }) => {
     await withCleanUser(page)
     await navigateTo(page, '/my/channels')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No channels followed')
@@ -12,14 +17,20 @@ test.describe('Personal source collections', () => {
     await expect(page.getByTestId('add-source-dialog-title')).toHaveText('Add a channel')
     await expect(page.getByLabel('Channel URL')).toBeEditable()
     await page.keyboard.press('Escape')
+  })
 
+  test('empty podcasts collection opens the add-podcast dialog', async ({ page }) => {
+    await withCleanUser(page)
     await navigateTo(page, '/my/podcasts')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No podcasts followed')
     await page.getByTestId('add-source-button').click()
     await expect(page.getByTestId('add-source-dialog-title')).toHaveText('Add a podcast')
     await expect(page.getByLabel('Podcast RSS URL')).toBeEditable()
     await page.keyboard.press('Escape')
+  })
 
+  test('empty news sources collection opens the add-news-source dialog', async ({ page }) => {
+    await withCleanUser(page)
     await navigateTo(page, '/my/news-sources')
     await expect(page.getByTestId('empty-state-title')).toHaveText('No news sources followed')
     await page.getByTestId('add-source-button').click()
@@ -28,22 +39,28 @@ test.describe('Personal source collections', () => {
     await page.keyboard.press('Escape')
   })
 
-  test('country preference persists after navigating back to language settings', async ({
-    page,
-  }) => {
+  test('country preference persists after reloading language settings', async ({ page }) => {
     const user = await withCleanUser(page)
     await navigateTo(page, '/my/language')
+    await waitForBelowFoldHydration(page)
     const country = page.getByRole('combobox', { name: 'Country', exact: true })
-    await country.click()
+    await expect(country).toBeVisible()
+    await openRadixDropdown(country)
     const persisted = page.waitForResponse(
       response =>
         response.url().includes(`/api/v1/users/${user.id}`) &&
         response.request().method() === 'PATCH' &&
         response.ok(),
     )
-    await page.getByRole('option', { name: 'Canada', exact: true }).click()
+    const canadaOption = page.getByRole('option', { name: 'Canada', exact: true })
+    await expect(canadaOption).toBeAttached()
+    await canadaOption.click()
     await persisted
-    await navigateTo(page, '/my/language')
+    await expect(page).toHaveURL('/my/language')
+    await page.reload()
+    await page.waitForLoadState('load')
+    await waitForBelowFoldHydration(page)
+    await expect(page).toHaveURL('/my/language')
     await expect(country).toHaveText('Canada')
   })
 

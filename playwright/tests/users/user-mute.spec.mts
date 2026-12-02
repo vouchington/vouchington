@@ -1,6 +1,11 @@
 import { type Page, expect, test } from '../../helpers/test.mts'
 import { TEST_USER_USERNAME, withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { createTestUser, insertTestLocalFollow } from '../../../backend/test-helpers/index.mts'
 
@@ -76,8 +81,15 @@ test.describe('User mute row — list views', () => {
       await createTestUser({ username: `pw-mute-row-target-${randomSuffix()}` }),
       'Failed to create mute row target user',
     )
+    const targetUsername = requireTestValue(target.username, 'Expected mute row target username')
 
-    await navigateTo(page, `/users?q=${encodeURIComponent(target.username ?? '')}`)
+    await navigateTo(page, '/users')
+    await waitForBelowFoldHydration(page)
+    await page.getByTestId('client-search-input').fill(targetUsername)
+    await page.getByTestId('client-search-submit').click()
+    await expect(page).toHaveURL(
+      url => url.pathname === '/users' && url.searchParams.get('q') === targetUsername,
+    )
 
     const rowMuteButton = page.getByTestId('user-search-result-mute-button')
     await expect(rowMuteButton).toHaveCount(1)

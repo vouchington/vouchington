@@ -1,4 +1,9 @@
-import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import {
+  test,
+  expect,
+  protectPlaywrightHookTimeouts,
+  withMonitoredPage,
+} from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import {
@@ -160,7 +165,7 @@ test.describe('Group DM thread — member view', () => {
     await expect(page.getByTestId('add-participant-button')).toBeHidden()
   })
 
-  test('member can leave conversation', async ({ page }) => {
+  test('member can leave conversation', async ({ page, browser }, testInfo) => {
     await loginAsUser(page, memberUserId)
     await navigateTo(page, `/messages/${leaveConvId}`)
 
@@ -177,8 +182,10 @@ test.describe('Group DM thread — member view', () => {
 
     // The member must actually be removed from the conversation, not just
     // navigated away — confirm the owner now sees one fewer participant.
-    await loginAsUser(page, ownerUserId)
-    await navigateTo(page, `/messages/${leaveConvId}`)
-    await expect(page.getByTestId('participant-item')).toHaveCount(1)
+    await withMonitoredPage(browser, testInfo, async ownerPage => {
+      await loginAsUser(ownerPage, ownerUserId)
+      await navigateTo(ownerPage, `/messages/${leaveConvId}`)
+      await expect(ownerPage.getByTestId('participant-item')).toHaveCount(1)
+    })
   })
 })
