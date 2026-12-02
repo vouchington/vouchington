@@ -95,7 +95,7 @@ describe('EmailManager error handling', () => {
     fireEvent.click(screen.getByRole('button', { name: /send verification code/i }))
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(
-        'You can save up to 10 email addresses. Remove one before adding another.',
+        'You have reached the email address limit. Remove one before adding another.',
       ),
     )
   })

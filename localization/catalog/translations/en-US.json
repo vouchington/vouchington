@@ -6508,7 +6508,7 @@
 {"id":"copy.settings.apiKeys.rotateOrRevoke","value":"This administrator key cannot authenticate. Rotate or revoke it."},
 {"id":"copy.settings.apiKeys.rotationFailed","value":"Failed to rotate API key"},
 {"id":"copy.settings.apiKeys.year1","value":"1 year"},
-{"id":"copy.settings.emailLimit","value":"You can save up to 10 email addresses. Remove one before adding another."},
+{"id":"copy.settings.emailLimit","value":"You have reached the email address limit. Remove one before adding another."},
 {"id":"copy.settings.householdInvitations.accept","value":"Accept"},
 {"id":"copy.settings.householdInvitations.decline","value":"Decline"},
 {"id":"copy.settings.householdInvitations.invitationAccepted","value":"Household invitation accepted."},
