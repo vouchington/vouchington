@@ -1,14 +1,56 @@
-import { test, expect } from '../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
-import { AUTH_STATE } from '../helpers/auth-state.mts'
+import { expect, test } from '../helpers/test.mts'
+import { withCleanUser } from '../helpers/auth.mts'
+import { createTestUser } from '../../backend/test-helpers/index.mts'
+import { createFollowNotification } from '../../backend/services/notifications/create-follow-notification.mts'
+import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 test.describe('/my/notifications page', () => {
-  test.use({ storageState: AUTH_STATE })
+  test('opens a follow notification, lands on the follower profile, and marks it read', async ({
+    page,
+  }) => {
+    const viewer = await withCleanUser(page)
+    const follower = requireTestValue(
+      await createTestUser({ username: `pw-notif-follower-${randomSuffix()}` }),
+      'Failed to create follower',
+    )
+    const followerUsername = requireTestValue(follower.username, 'Follower username missing')
+    await createFollowNotification(viewer.id, follower.id, followerUsername)
 
-  test('renders notification list with follow notification', async ({ page }) => {
     await navigateTo(page, '/my/notifications')
 
-    // The seeded test user has a follow notification from test-friend (entity_type='follow')
-    await expect(page.getByTestId('notification-item-follow')).toBeVisible()
+    const item = page.getByTestId('notification-item-follow')
+    await expect(item).toBeVisible()
+    await expect(item.getByTestId('notification-item-title')).toContainText(`@${followerUsername}`)
+    await expect(item.getByTestId('notification-unread-indicator')).toBeVisible()
+
+    const openButton = item.getByTestId('notification-row-open-full')
+    await expect(openButton).toBeEnabled()
+    const inboxReadyPromise = page.waitForResponse(
+      response =>
+        response.url().includes('/api/v1/my/notifications/unread') &&
+        response.request().method() === 'GET' &&
+        response.status() === 200 &&
+        (response.request().headers().referer ?? '').includes(`/user/${followerUsername}`),
+    )
+    await openButton.click()
+
+    await expect(page).toHaveURL(`/user/${followerUsername}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await inboxReadyPromise
+
+    const inboxOpenButton = page.getByTestId('inbox-open-button')
+    await expect(inboxOpenButton).toBeVisible()
+    await expect(inboxOpenButton).toBeEnabled()
+    await inboxOpenButton.click()
+
+    const viewAllButton = page.getByTestId('inbox-view-all-button')
+    await expect(viewAllButton).toBeVisible()
+    await expect(viewAllButton).toBeEnabled()
+    await viewAllButton.click()
+
+    await expect(page).toHaveURL('/my/notifications')
+    const reloadedItem = page.getByTestId('notification-item-follow')
+    await expect(reloadedItem).toBeVisible()
+    await expect(reloadedItem.getByTestId('notification-unread-indicator')).toHaveCount(0)
   })
 })

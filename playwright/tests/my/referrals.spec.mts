@@ -1,21 +1,38 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test } from '../../helpers/test.mts'
-import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { withCleanUser } from '../../helpers/auth.mts'
+import { createTestUser } from '../../../backend/test-helpers/index.mts'
+import { insertSessionReferralAttribution } from '../../../backend/test-helpers/entities/attributions.mts'
+import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 test.describe('My Referrals', () => {
-  test.use({ storageState: AUTH_STATE })
+  test('shows a referred signup click and opens the referred user profile', async ({ page }) => {
+    const referrer = await withCleanUser(page)
+    const suffix = randomSuffix()
+    const referred = requireTestValue(
+      await createTestUser({ username: `pw-referred-${suffix}` }),
+      'Failed to create referred user',
+    )
+    await insertSessionReferralAttribution(
+      randomUUID(),
+      referrer.id,
+      'https://voucha.ai/referral-programs',
+      referred.id,
+    )
 
-  test('shows referrals page with heading and empty state', async ({ page }) => {
     await navigateTo(page, '/my/referrals')
 
     await expect(page.getByTestId('referrals-page-heading')).toBeVisible()
     await expect(page.getByTestId('referrals-page-description')).toBeVisible()
-  })
-
-  test('settings nav is not shown on referrals page', async ({ page }) => {
-    await navigateTo(page, '/my/referrals')
-
     // Referrals is a standalone page, not part of settings nav tab groups
     await expect(page.getByTestId('settings-nav-account-tab')).toBeHidden()
+    await expect(page.getByTestId('referral-clicks-landing-url')).toBeVisible()
+
+    const referredUserLink = page.getByRole('link', { name: `@${referred.username}` })
+    await expect(referredUserLink).toBeVisible()
+    await referredUserLink.click()
+
+    await expect(page).toHaveURL(`/user/${referred.username}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 })

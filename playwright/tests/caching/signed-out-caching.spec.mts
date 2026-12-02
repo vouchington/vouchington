@@ -2,42 +2,35 @@ import { navigateTo } from 'vouchington-tooling/playwright'
 import { test, expect } from '../../helpers/test.mts'
 
 test.describe('Signed-out caching', () => {
-  test('signed-out theme preference works via localStorage', async ({ page }) => {
-    await navigateTo(page, '/')
+  test('persists signed-out view mode via localStorage across reload and navigation without setting personalization cookies', async ({
+    page,
+    context,
+  }) => {
+    await context.clearCookies()
+    await navigateTo(page, '/discussions')
 
-    await page.evaluate(() => {
-      localStorage.setItem('theme', 'dark')
-    })
+    const viewToggle = page.getByTestId('post-view-toggle-trigger')
+    await expect(viewToggle).toBeVisible()
+    await expect(viewToggle).toBeEnabled()
+    await viewToggle.click()
+
+    const compactOption = page.getByTestId('post-view-toggle-compact')
+    await expect(compactOption).toBeVisible()
+    await expect(compactOption).toBeEnabled()
+    await compactOption.click()
+
+    await expect(viewToggle).toHaveAccessibleName(/Compact/i)
+
     await page.reload()
+    await expect(viewToggle).toHaveAccessibleName(/Compact/i)
 
-    await expect(page.locator('html')).toHaveClass(/dark/)
-  })
+    const signInLink = page.getByTestId('navbar-signin-link')
+    await expect(signInLink).toBeVisible()
+    await expect(signInLink).toBeEnabled()
+    await signInLink.click()
 
-  test('theme persists across navigations for signed-out user', async ({ page }) => {
-    await navigateTo(page, '/')
-
-    await page.evaluate(() => {
-      localStorage.setItem('theme', 'dark')
-    })
-    await page.reload()
-
-    await expect(page.locator('html')).toHaveClass(/dark/)
-
-    // Navigate to another page
-    await navigateTo(page, '/login')
-
-    await expect(page.locator('html')).toHaveClass(/dark/)
-  })
-
-  test('no personalization cookies set for signed-out user', async ({ page, context }) => {
-    await navigateTo(page, '/')
-
-    // Change theme via localStorage
-    await page.evaluate(() => {
-      localStorage.setItem('theme', 'dark')
-      localStorage.setItem('list-style', 'compact')
-    })
-    await page.reload()
+    await expect(page).toHaveURL(/\/login/)
+    expect(await page.evaluate(() => localStorage.getItem('list-style'))).toBe('compact')
 
     const cookies = await context.cookies()
     const cookiesByName = new Map(cookies.map(c => [c.name, c]))

@@ -1,7 +1,7 @@
-import { test, expect } from '../../helpers/test.mts'
-import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { type Page, test, expect } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestUserDirect } from '../../../backend/test-helpers/entities/users-direct.mts'
 import { insertTestFriend } from '../../../backend/test-helpers/entities/friends.mts'
 import {
@@ -9,91 +9,124 @@ import {
   insertTestOAuthAccount,
 } from '../../../backend/test-helpers/entities/oauth-accounts.mts'
 
+async function seedFriendRecommendation(page: Page) {
+  const user = await withCleanUser(page)
+  const friend = await createTestUserDirect()
+  const userGithubId = `pw-friend-${randomSuffix()}`
+  const friendGithubId = `pw-friend-${randomSuffix()}`
+  await insertTestOAuthAccount('github', userGithubId, null)
+  await connectTestOAuthAccount('github', user.id, userGithubId)
+  await insertTestOAuthAccount('github', friendGithubId, null)
+  await connectTestOAuthAccount('github', friend.id, friendGithubId)
+  await insertTestFriend('github', userGithubId, friendGithubId)
+  return { user, friend }
+}
+
+function waitForRecommendationAction(
+  page: Page,
+  method: 'PUT' | 'DELETE',
+  action: 'follow' | 'dismiss_recommendation',
+) {
+  return page.waitForResponse(
+    r =>
+      r.ok() &&
+      r.request().method() === method &&
+      r.url().includes('/api/v1/bookmarks/user/') &&
+      r.url().endsWith(`/${action}`),
+  )
+}
+
 test.describe('My Friend Recommendations', () => {
-  test.use({ storageState: AUTH_STATE })
+  test('follows a friend recommendation, persists across reload, and lists them in Following', async ({
+    page,
+  }) => {
+    const { friend } = await seedFriendRecommendation(page)
 
-  test.describe('Suggestions tab', () => {
-    test.beforeEach(async ({ page }) => {
-      await navigateTo(page, '/my/friend-recommendations')
-    })
+    await navigateTo(page, '/my/friend-recommendations')
 
-    test('displays page heading', async ({ page }) => {
-      await expect(page.getByRole('heading', { level: 1 })).toContainText('Find Friends')
-    })
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Find Friends')
+    await expect(page.getByTestId('friend-recommendations-description')).toBeVisible()
+    await expect(page.getByTestId('friend-recommendations-identity-link')).toHaveAttribute(
+      'href',
+      '/my/identity#social',
+    )
+    await expect(page.getByLabel('Settings navigation')).toBeHidden()
+    await expect(page.getByTestId('find-friends-tab-suggestions')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
 
-    test('displays page description', async ({ page }) => {
-      await expect(page.getByTestId('friend-recommendations-description')).toBeVisible()
-    })
+    const followButton = page.getByTestId('friend-recommendations-list-follow')
+    await expect(followButton).toBeEnabled()
 
-    test('description contains link to identity page social section', async ({ page }) => {
-      await expect(page.getByTestId('friend-recommendations-identity-link')).toBeVisible()
-      await expect(page.getByTestId('friend-recommendations-identity-link')).toHaveAttribute(
-        'href',
-        '/my/identity#social',
-      )
-    })
+    const followResponse = waitForRecommendationAction(page, 'PUT', 'follow')
+    await followButton.click()
+    await followResponse
 
-    test('empty state contains link to identity social section', async ({ page }) => {
-      const emptyLink = page.getByTestId('friend-recommendations-empty-identity-link')
-      await expect(emptyLink).toBeVisible()
-      await expect(emptyLink).toHaveAttribute('href', '/my/identity#social')
-    })
+    await expect(page.locator('[data-sonner-toast][data-type="success"]')).toContainText(
+      'Followed user',
+    )
+    await expect(followButton).toHaveCount(0)
 
-    test('does not show settings nav', async ({ page }) => {
-      await expect(page.getByLabel('Settings navigation')).toBeHidden()
-    })
+    const emptyIdentityLink = page.getByTestId('friend-recommendations-empty-identity-link')
+    await expect(emptyIdentityLink).toBeVisible()
+    await expect(emptyIdentityLink).toHaveAttribute('href', '/my/identity#social')
 
-    test('shows Suggestions tab as active', async ({ page }) => {
-      await expect(page.getByTestId('find-friends-tab-suggestions')).toHaveAttribute(
-        'aria-current',
-        'page',
-      )
-    })
+    await page.reload()
+    await expect(followButton).toHaveCount(0)
 
-    test('shows Dismissed tab', async ({ page }) => {
-      await expect(page.getByTestId('find-friends-tab-dismissed')).toBeVisible()
-    })
+    await ensureSidebarOpen(page)
+    const followingNavLink = page.getByTestId('sidebar-nav-my-users-following')
+    await expect(followingNavLink).toBeVisible()
+    await followingNavLink.click()
+
+    await expect(page).toHaveURL('/my/users/following')
+    await expect(
+      page.getByTestId('user-list-item').filter({ hasText: `@${friend.username}` }),
+    ).toBeVisible()
   })
 
-  test.describe('Suggestions with a recommendation', () => {
-    test('shows follow and dismiss controls', async ({ page }) => {
-      const user = await withCleanUser(page)
-      const friend = await createTestUserDirect()
-      const userGithubId = `pw-friend-${randomSuffix()}`
-      const friendGithubId = `pw-friend-${randomSuffix()}`
-      await insertTestOAuthAccount('github', userGithubId, null)
-      await connectTestOAuthAccount('github', user.id, userGithubId)
-      await insertTestOAuthAccount('github', friendGithubId, null)
-      await connectTestOAuthAccount('github', friend!.id, friendGithubId)
-      await insertTestFriend('github', userGithubId, friendGithubId)
-      await navigateTo(page, '/my/friend-recommendations')
+  test('dismisses a friend recommendation, shows it on Dismissed, and restores it', async ({
+    page,
+  }) => {
+    const { friend } = await seedFriendRecommendation(page)
 
-      await expect(page.getByTestId('friend-recommendations-list-follow')).toBeVisible()
-      await expect(page.getByTestId('friend-recommendations-list-dismiss')).toBeVisible()
-    })
-  })
+    await navigateTo(page, '/my/friend-recommendations')
 
-  test.describe('Dismissed tab', () => {
-    test.beforeEach(async ({ page }) => {
-      await navigateTo(page, '/my/friend-recommendations/dismissed')
-    })
+    const dismissButton = page.getByTestId('friend-recommendations-list-dismiss')
+    await expect(dismissButton).toBeEnabled()
 
-    test('shows Dismissed tab as active', async ({ page }) => {
-      await expect(page.getByTestId('find-friends-tab-dismissed')).toHaveAttribute(
-        'aria-current',
-        'page',
-      )
-    })
+    const dismissResponse = waitForRecommendationAction(page, 'PUT', 'dismiss_recommendation')
+    await dismissButton.click()
+    await dismissResponse
 
-    test('shows dismissed page content', async ({ page }) => {
-      await expect(page.getByTestId('find-friends-dismissed-page')).toBeVisible()
-    })
-  })
+    await expect(dismissButton).toHaveCount(0)
 
-  test.describe('dismissed-recommendations redirect', () => {
-    test('redirects /my/users/dismissed-recommendations to dismissed tab', async ({ page }) => {
-      await navigateTo(page, '/my/users/dismissed-recommendations')
-      await expect(page).toHaveURL('/my/friend-recommendations/dismissed')
-    })
+    const dismissedTab = page.getByTestId('find-friends-tab-dismissed')
+    await expect(dismissedTab).toBeVisible()
+    await dismissedTab.click()
+
+    await expect(page).toHaveURL('/my/friend-recommendations/dismissed')
+    await expect(dismissedTab).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByTestId('find-friends-dismissed-page')).toBeVisible()
+
+    const row = page.getByTestId('user-list-item').filter({ hasText: `@${friend.username}` })
+    await expect(row).toBeVisible()
+
+    const restoreButton = row.getByTestId('relation-management-action')
+    await expect(restoreButton).toBeEnabled()
+
+    const restoreResponse = waitForRecommendationAction(page, 'DELETE', 'dismiss_recommendation')
+    await restoreButton.click()
+    await restoreResponse
+
+    await expect(row).toHaveCount(0)
+
+    const suggestionsTab = page.getByTestId('find-friends-tab-suggestions')
+    await expect(suggestionsTab).toBeVisible()
+    await suggestionsTab.click()
+
+    await expect(page).toHaveURL('/my/friend-recommendations')
+    await expect(page.getByTestId('friend-recommendations-list-follow')).toBeVisible()
   })
 })

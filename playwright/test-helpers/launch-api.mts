@@ -20,4 +20,12 @@ if (!process.env.VERTEX_PROJECT_ID) installFakeVertex()
 // stack has no S3 or SES configuration, so the specs stub the submit itself.
 process.env.COPYRIGHT_INTAKE_ENABLED = 'true'
 
+// Enable local JSONL + DuckDB analytics so landing-page visit/click beacons persist for analytics views.
+if (!process.env.ANALYTICS_BACKEND) {
+  const analyticsDir = mkdtempSync(join(tmpdir(), 'voucha-playwright-analytics-'))
+  process.once('exit', () => rmSync(analyticsDir, { recursive: true, force: true }))
+  process.env.ANALYTICS_BACKEND = 'local'
+  process.env.ANALYTICS_LOCAL_DIR = analyticsDir
+}
+
 await import('../../backend/entrypoints/api/serve.mts')
