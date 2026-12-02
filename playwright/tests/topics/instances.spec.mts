@@ -1,5 +1,5 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
@@ -31,17 +31,18 @@ test.describe('Fediverse Instances Page', () => {
 
     await setFeatureFlags(page, { fediverse: true })
     await navigateTo(page, '/instances')
+    await waitForBelowFoldHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Fediverse Instances')
 
-    const searchInput = page.getByRole('searchbox', { name: 'Search list' })
+    const searchInput = page.getByTestId('list-filters-search-input')
     await searchInput.fill(hostname)
     await searchInput.press('Enter')
     await expect(page).toHaveURL(new RegExp(`q=${hostname.replace(/\./g, '\\.')}`))
     await expect(page).toHaveURL(/sort=relevance/)
 
-    await page.getByRole('combobox', { name: 'Sort list' }).press(' ')
-    await page.getByRole('option', { name: 'New' }).click()
+    await page.getByTestId('list-filters-sort-trigger').press(' ')
+    await page.getByTestId('list-filters-sort-option-new').click()
     await expect(page).toHaveURL(/sort=new/)
 
     const item = page.getByTestId('topic-card').filter({ hasText: hostname })
@@ -50,7 +51,22 @@ test.describe('Fediverse Instances Page', () => {
       'mastodon 4.4.0',
     )
     await expect(item.getByTestId('fediverse-instance-card-metadata')).toContainText('Trusted')
-    await expect(item.getByTestId('follow-button')).toBeVisible()
+    const followButton = item.getByTestId('follow-button')
+    await expect(followButton).toBeVisible()
     await expect(item.getByTestId('entity-bookmark-button')).toBeVisible()
+
+    const followResponse = page.waitForResponse(
+      r =>
+        r.request().method() === 'PUT' &&
+        r.url().includes(`/api/v1/bookmarks/topic/${topicId}/follow`) &&
+        r.ok(),
+    )
+    await followButton.click()
+    await followResponse
+    await expect(followButton).toHaveAttribute('aria-pressed', 'true')
+
+    await item.getByRole('link', { name: hostname }).click()
+    await expect(page).toHaveURL(new RegExp(`/instance/instance-${suffix}/posts$`))
+    await expect(page.getByTestId('fediverse-instance-metadata')).toBeVisible()
   })
 })

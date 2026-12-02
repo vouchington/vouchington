@@ -1,8 +1,8 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { voteTrigger } from '../../helpers/semantic-vote.mts'
+import { chooseVote, voteTrigger } from '../../helpers/semantic-vote.mts'
 import { insertSemanticTopicLikeVote } from '../../helpers/topic-fixtures.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
@@ -23,20 +23,57 @@ test.describe('Referral Programs Page', () => {
     await loginAsUser(page, contributorId)
   })
 
-  test('should display referral programs list page', async ({ page }) => {
+  test('searches referral programs and opens topic detail page', async ({ page }) => {
     await navigateTo(page, '/referral-programs')
+    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('page-header-title')).toContainText('Referral Programs')
-    await expect(page.getByTestId('list-filters-search-input')).toBeVisible()
+    const searchInput = page.getByTestId('list-filters-search-input')
+    await expect(searchInput).toBeVisible()
+
+    await searchInput.fill('Chase Sapphire Referral')
+    await page.getByTestId('list-filters-search-submit').click()
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === 'Chase Sapphire Referral')
+
+    await page
+      .getByTestId('topic-card')
+      .filter({ hasText: 'Chase Sapphire Referral' })
+      .first()
+      .getByRole('link', { name: 'Chase Sapphire Referral', exact: true })
+      .click()
+
+    await expect(page).toHaveURL(/\/referral-program\/.+\/posts$/)
+    await expect(page.getByTestId('topic-detail-header')).toBeVisible()
   })
 
-  test('should not show vote buttons for anonymous viewers', async ({ page }) => {
+  test('anonymous viewer searches referral programs without vote triggers and opens detail', async ({
+    page,
+  }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/referral-programs')
+    await waitForBelowFoldHydration(page)
+
     await expect(voteTrigger(page, 'score-vote')).toHaveCount(0)
+
+    const searchInput = page.getByTestId('list-filters-search-input')
+    await searchInput.fill('Chase Sapphire Referral')
+    await searchInput.press('Enter')
+
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === 'Chase Sapphire Referral')
+    await expect(voteTrigger(page, 'score-vote')).toHaveCount(0)
+
+    await page
+      .getByTestId('topic-card')
+      .filter({ hasText: 'Chase Sapphire Referral' })
+      .first()
+      .getByRole('link', { name: 'Chase Sapphire Referral', exact: true })
+      .click()
+
+    await expect(page).toHaveURL(/\/referral-program\/.+\/posts$/)
+    await expect(page.getByTestId('signed-out-follow-link')).toBeVisible()
   })
 
-  test('should show vote buttons and prior vote state for authenticated users', async ({
+  test('authenticated contributor sees prior vote state, updates vote, and persists across reload', async ({
     page,
   }) => {
     const suffix = randomSuffix()
@@ -52,10 +89,11 @@ test.describe('Referral Programs Page', () => {
     await insertSemanticTopicLikeVote(contributorId, topicId)
 
     await navigateTo(page, '/referral-programs')
+    await waitForBelowFoldHydration(page)
 
     const main = page.getByRole('main')
-    await main.getByRole('searchbox', { name: 'Search list' }).fill(topicName)
-    await main.getByRole('button', { name: 'Search', exact: true }).click()
+    await main.getByTestId('list-filters-search-input').fill(topicName)
+    await main.getByTestId('list-filters-search-submit').click()
 
     await expect(page).toHaveURL(url => url.searchParams.get('q') === topicName)
 
@@ -63,5 +101,21 @@ test.describe('Referral Programs Page', () => {
     const trigger = voteTrigger(card, 'score-vote')
     await expect(trigger).toBeVisible()
     await expect(trigger).toContainText('Like')
+
+    const voteResponse = page.waitForResponse(
+      r =>
+        r.request().method() === 'PUT' &&
+        r.url().includes(`/api/v1/topics/${topicId}/vote`) &&
+        r.ok(),
+    )
+    await chooseVote(card, 'score-vote', 'vouch')
+    await voteResponse
+
+    await expect(trigger).toContainText('Vouch')
+
+    await page.reload()
+    await waitForBelowFoldHydration(page)
+
+    await expect(trigger).toContainText('Vouch')
   })
 })
