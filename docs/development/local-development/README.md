@@ -18,6 +18,7 @@ auth, CSP, caching, and `/api/*` routing, so it is never valid for browsing or b
 - <a id="gemini-embeddings-local"></a>[Gemini Embeddings (local)](reference-gemini-embeddings-local.md)
 - <a id="miniflare-cache"></a>[Miniflare Cache](reference-miniflare-cache.md)
 - <a id="cleanup"></a>[Cleanup](reference-cleanup.md)
+- <a id="oauth-provider-testing"></a>[OAuth Provider Testing](reference-oauth-provider-testing.md)
 
 ## Reference index
 
