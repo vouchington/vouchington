@@ -1,42 +1,37 @@
 import { randomBytes } from 'node:crypto'
-import { read, write, type QueryOptions } from '@data-stores/psql'
+import { read, write, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
+import type { PostBroadcast, PostPrivacy, PostType } from '@voucha/types/entities/post'
 import type { BasicUser } from '@voucha/types/entities/user'
 import { buildPrivacyFilter } from '@modules/feed-query-builders/privacy-filter'
 import { setTestPostClearanceStatus } from './post-clearance.mts'
 
-export async function insertTestPost(data: {
-  id?: string
-  title: string
-  slug: string
-  createdById: string | null
-  markdown: string
-  postType?:
-    | 'discussion'
-    | 'review'
-    | 'data_point'
-    | 'story'
-    | 'topic_recommendation'
-    | 'comment'
-    | 'article'
-    | 'blog_post'
-    | 'link'
-  urlId?: string
-  creationSourceUrlId?: string
-  rootId?: string | null
-  parentId?: string | null
-  communityId?: string | null
-  broadcast?: 'everyone' | 'users' | 'followers' | 'mutual_followers'
-  privacy?: 'public' | 'private'
-  isAnonymous?: boolean
-  /** The channel and OAuth client that wrote the row; test posts default to `system`. */
-  provenance?: ContentProvenance
-  clearanceStatus?: 'pending' | 'approved' | 'rejected' | 'in_review'
-  createdAt?: Date
-  embeddingSha256?: string
-}): Promise<string> {
+export async function insertTestPost(
+  data: {
+    id?: string
+    title: string
+    slug: string
+    createdById: string | null
+    markdown: string
+    postType?: PostType
+    urlId?: string
+    creationSourceUrlId?: string
+    rootId?: string | null
+    parentId?: string | null
+    communityId?: string | null
+    broadcast?: PostBroadcast
+    privacy?: PostPrivacy
+    isAnonymous?: boolean
+    /** The channel and OAuth client that wrote the row; test posts default to `system`. */
+    provenance?: ContentProvenance
+    clearanceStatus?: 'pending' | 'approved' | 'rejected' | 'in_review'
+    createdAt?: Date
+    embeddingSha256?: string
+  },
+  options: { query?: TransactionQuery } = {},
+): Promise<string> {
   const embeddingSha256 = data.embeddingSha256 || `\\x${randomBytes(32).toString('hex')}`
   const id = data.id ?? (data.createdAt ? uuidv7({ msecs: data.createdAt.getTime() }) : null)
   const insertPostQuery = sql`/* insertTestPost */
@@ -63,21 +58,26 @@ export async function insertTestPost(data: {
   `)
   if (data.urlId) insertPostQuery.append(sql`, ${data.urlId}`)
   if (data.creationSourceUrlId) insertPostQuery.append(sql`, ${data.creationSourceUrlId}`)
-  insertPostQuery.append(sql`
-    )
-    RETURNING id
-  `)
-  const { rows: postRows } = await write<{ id: string }>(insertPostQuery)
+  insertPostQuery.append(') RETURNING id')
+  const { rows: postRows } = await write<{ id: string }>(insertPostQuery, options)
   const postId = postRows[0].id
   const clearanceStatus = data.clearanceStatus ?? 'approved'
   if (clearanceStatus !== 'pending') {
-    await setTestPostClearanceStatus(postId, clearanceStatus, data.createdById)
+    await setTestPostClearanceStatus(
+      postId,
+      clearanceStatus,
+      data.createdById,
+      undefined,
+      undefined,
+      options,
+    )
   }
   await write(
     sql`/* insertTestPost:slug */
     INSERT INTO post_slugs (post_id, slug)
     VALUES (${postId}, ${data.slug})
   `,
+    options,
   )
   return postId
 }

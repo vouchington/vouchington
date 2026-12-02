@@ -101,13 +101,15 @@ export type OAuthClientLabelColumns = {
 
 export async function insertContentProvenanceOAuthClient(
   columns: OAuthClientLabelColumns = {},
+  options: QueryOptions = {},
 ): Promise<string> {
   const metadataUrl = columns.metadataUrl ?? null
   const clientId = metadataUrl ?? `voucha_${randomBytes(24).toString('base64url')}`
   const refreshedAt = metadataUrl ? new Date() : null
   const refreshGeneration = metadataUrl ? 1 : null
   const expiresAt = refreshedAt ? new Date(refreshedAt.getTime() + 5 * 60_000) : null
-  const { rows } = await write<{ id: string }>(sql`/* insertContentProvenanceOAuthClient */
+  const { rows } = await write<{ id: string }>(
+    sql`/* insertContentProvenanceOAuthClient */
     INSERT INTO oauth_clients (
       client_id, client_name, client_type, token_endpoint_auth_method, redirect_uris, grant_types,
       response_types, scopes, metadata_url, metadata_refresh_generation, metadata_refreshed_at,
@@ -119,7 +121,9 @@ export async function insertContentProvenanceOAuthClient(
       ${metadataUrl}, ${refreshGeneration}, ${refreshedAt}, ${expiresAt},
       ${columns.verifiedAt ?? null}, ${columns.verifiedById ?? null}
     )
-    RETURNING id`)
+    RETURNING id`,
+    options,
+  )
   return rows[0]!.id
 }
 
