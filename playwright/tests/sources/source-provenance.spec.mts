@@ -82,7 +82,9 @@ test.beforeAll(async () => {
 })
 
 test.describe('Source provenance — public viewers', () => {
-  test('cards label API and MCP sources and leave web sources unlabeled', async ({ page }) => {
+  test('cards and source detail label API and MCP feeds once and omit staff-only provenance', async ({
+    page,
+  }) => {
     await search(page)
 
     await expect(card(page, mcpSource).getByTestId('source-provenance-badge')).toHaveText(
@@ -91,18 +93,10 @@ test.describe('Source provenance — public viewers', () => {
     await expect(card(page, apiSource).getByTestId('source-provenance-badge')).toHaveText('via API')
     await expect(card(page, webSource)).toBeVisible()
     await expect(card(page, webSource).getByTestId('source-provenance-badge')).toHaveCount(0)
-  })
-
-  test('cards show no staff-only provenance', async ({ page }) => {
-    await search(page)
-
-    await expect(card(page, apiSource)).toBeVisible()
     await expect(page.getByTestId('source-provenance-channel')).toHaveCount(0)
-  })
 
-  test('source detail shows the feed label once and no staff-only provenance', async ({ page }) => {
-    await navigateTo(page, `/source/${apiSource.topicId}/posts`)
-
+    await card(page, apiSource).getByRole('heading', { level: 2 }).getByRole('link').click()
+    await expect(page).toHaveURL(/\/source\//)
     await expect(header(page).getByTestId('source-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('source-provenance-badge')).toHaveCount(1)
     await expect(header(page).getByTestId('topic-provenance-badge')).toHaveCount(0)
@@ -112,8 +106,11 @@ test.describe('Source provenance — public viewers', () => {
   })
 
   test('source detail for a web feed has no provenance badge', async ({ page }) => {
-    await navigateTo(page, `/source/${webSource.topicId}/posts`)
+    await search(page)
 
+    await expect(card(page, webSource)).toBeVisible()
+    await card(page, webSource).getByRole('heading', { level: 2 }).getByRole('link').click()
+    await expect(page).toHaveURL(/\/source\//)
     await expect(header(page)).toBeVisible()
     await expect(header(page).getByTestId('source-provenance-badge')).toHaveCount(0)
     await expect(header(page).getByTestId('topic-provenance-badge')).toHaveCount(0)
@@ -123,7 +120,9 @@ test.describe('Source provenance — public viewers', () => {
 test.describe('Source provenance — staff viewers', () => {
   test.use({ storageState: AUTH_STATE })
 
-  test('cards show the raw channel of every source but not the client', async ({ page }) => {
+  test('cards show raw channels without client and verified feed detail names its OAuth client', async ({
+    page,
+  }) => {
     await search(page)
 
     await expect(card(page, mcpSource).getByTestId('source-provenance-channel')).toHaveText(
@@ -137,11 +136,9 @@ test.describe('Source provenance — staff viewers', () => {
     )
     await expect(card(page, webSource).getByTestId('source-provenance-badge')).toHaveCount(0)
     await expect(page.getByTestId('source-provenance-client')).toHaveCount(0)
-  })
 
-  test('source detail names a verified feed OAuth client', async ({ page }) => {
-    await navigateTo(page, `/source/${mcpSource.topicId}/posts`)
-
+    await card(page, mcpSource).getByRole('heading', { level: 2 }).getByRole('link').click()
+    await expect(page).toHaveURL(/\/source\//)
     await expect(header(page).getByTestId('source-provenance-badge')).toHaveText(
       `via ${clientName}`,
     )
@@ -156,8 +153,11 @@ test.describe('Source provenance — staff viewers', () => {
   })
 
   test('source detail marks an unverified feed OAuth client', async ({ page }) => {
-    await navigateTo(page, `/source/${apiSource.topicId}/posts`)
+    await search(page)
 
+    await expect(card(page, apiSource)).toBeVisible()
+    await card(page, apiSource).getByRole('heading', { level: 2 }).getByRole('link').click()
+    await expect(page).toHaveURL(/\/source\//)
     await expect(header(page).getByTestId('source-provenance-badge')).toHaveText('via API')
     await expect(header(page).getByTestId('source-provenance-channel')).toHaveText('Channel: api')
     await expect(header(page).getByTestId('source-provenance-client-verification')).toHaveText(

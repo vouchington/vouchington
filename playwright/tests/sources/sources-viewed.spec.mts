@@ -21,11 +21,26 @@ test.describe('Recently Viewed Sources', () => {
         r.request().method() === 'POST',
     )
     await navigateTo(page, `/source/${slug}`)
-    await viewsResponse
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+      `Viewed Test Feed ${suffix}`,
+    )
+    expect((await viewsResponse).ok()).toBe(true)
 
     await page.getByRole('link', { name: 'Recently Viewed News Sources', exact: true }).click()
     await expect(page).toHaveURL('/my/news-sources/viewed')
     await expect(page.getByTestId('my-news-sources-viewed-page')).toBeVisible()
-    await expect(page.getByText(`Test Feed ${suffix}`)).toBeVisible()
+    const viewedCard = page
+      .getByTestId('source-list-item')
+      .filter({ hasText: `Test Feed ${suffix}` })
+    await expect(viewedCard).toBeVisible()
+
+    await page.reload()
+    await expect(viewedCard).toBeVisible()
+
+    await viewedCard.getByRole('heading', { level: 2 }).getByRole('link').click()
+    await expect(page).toHaveURL(`/source/${slug}/latest`)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+      `Viewed Test Feed ${suffix}`,
+    )
   })
 })

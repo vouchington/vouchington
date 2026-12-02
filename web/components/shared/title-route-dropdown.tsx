@@ -9,12 +9,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { cn } from '@/lib/utils'
 
 export interface TitleRouteDropdownItem {
   label: string
   href: string
   active?: boolean
+  dataPw?: string
 }
 
 interface TitleRouteDropdownProps {
@@ -30,9 +32,14 @@ export function TitleRouteDropdown({
   dataPw = 'feed-title-dropdown-trigger',
   className,
 }: TitleRouteDropdownProps) {
+  const didHydrate = useDidHydrate()
+
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger
+        asChild
+        disabled={!didHydrate}
+      >
         <Button
           type='button'
           variant='ghost'
@@ -59,6 +66,8 @@ export function TitleRouteDropdown({
               href={item.href}
               prefetch={false}
               aria-current={item.active ? 'page' : undefined}
+              // oxlint-disable-next-line no-mistakes/playwright-literals -- route item IDs come from caller-provided item config; literals live on callers
+              data-pw={item.dataPw}
               className={cn('whitespace-normal', item.active && 'font-semibold')}
             >
               {item.label}

@@ -1,19 +1,75 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('BrowsePageHeader', () => {
-  test('news page renders browse heading and cross-intent dropdown', async ({ page }) => {
+  test('all-items dropdown navigates between News, Videos, and Podcast Episodes', async ({
+    page,
+  }) => {
     await navigateTo(page, '/news')
+    await waitForBelowFoldHydration(page)
 
-    await expect(page.getByTestId('browse-page-heading')).toBeVisible()
-    await expect(page.getByTestId('browse-title-dropdown-trigger')).toBeVisible()
+    const heading = page.getByTestId('browse-page-heading')
+    const trigger = page.getByTestId('browse-title-dropdown-trigger')
+
+    await expect(heading).toContainText('News')
     await expect(page.getByTestId('browse-page-description')).toBeVisible()
+    await expect(trigger).toBeVisible()
+    await expect(trigger).toBeEnabled()
+
+    await trigger.click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expect(page.getByTestId('browse-route-item-news')).toHaveAttribute('aria-current', 'page')
+    const videosItem = page.getByTestId('browse-route-item-videos')
+    await expect(videosItem).toBeVisible()
+    await videosItem.click()
+    await expect(page).toHaveURL('/videos')
+    await expect(heading).toContainText('Videos')
+
+    await expect(trigger).toBeVisible()
+    await expect(trigger).toBeEnabled()
+    await trigger.click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    const podcastEpisodesItem = page.getByTestId('browse-route-item-podcast-episodes')
+    await expect(podcastEpisodesItem).toBeVisible()
+    await podcastEpisodesItem.click()
+    await expect(page).toHaveURL('/podcast-episodes')
+    await expect(heading).toContainText('Podcast Episodes')
   })
 
-  test('news-sources page renders browse heading and cross-intent dropdown', async ({ page }) => {
+  test('all-sources dropdown navigates between News Sources, Channels, and Podcasts', async ({
+    page,
+  }) => {
     await navigateTo(page, '/news-sources')
+    await waitForBelowFoldHydration(page)
 
-    await expect(page.getByTestId('browse-page-heading')).toBeVisible()
-    await expect(page.getByTestId('browse-title-dropdown-trigger')).toBeVisible()
+    const heading = page.getByTestId('browse-page-heading')
+    const trigger = page.getByTestId('browse-title-dropdown-trigger')
+
+    await expect(heading).toContainText('News Sources')
+    await expect(page.getByTestId('browse-page-description')).toBeVisible()
+    await expect(trigger).toBeVisible()
+    await expect(trigger).toBeEnabled()
+
+    await trigger.click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expect(page.getByTestId('browse-route-item-news-sources')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    const channelsItem = page.getByTestId('browse-route-item-channels')
+    await expect(channelsItem).toBeVisible()
+    await channelsItem.click()
+    await expect(page).toHaveURL('/channels')
+    await expect(heading).toContainText('Channels')
+
+    await expect(trigger).toBeVisible()
+    await expect(trigger).toBeEnabled()
+    await trigger.click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    const podcastsItem = page.getByTestId('browse-route-item-podcasts')
+    await expect(podcastsItem).toBeVisible()
+    await podcastsItem.click()
+    await expect(page).toHaveURL('/podcasts')
+    await expect(heading).toContainText('Podcasts')
   })
 })
