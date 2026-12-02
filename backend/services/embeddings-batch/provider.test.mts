@@ -7,7 +7,7 @@ describe('Vertex batch HTTP contract', () => {
     const fixture = createVertexHttpFixture()
     const name = 'projects/123456/locations/us/batchPredictionJobs/synthetic-job'
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({
         method: 'POST',
         path: '/v1/projects/synthetic-project/locations/us/batchPredictionJobs',
@@ -43,7 +43,7 @@ describe('Vertex batch HTTP contract', () => {
       pageSize: '2',
     })
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({
         method: 'GET',
         path: `/v1/projects/synthetic-project/locations/us/batchPredictionJobs?${query.toString()}`,

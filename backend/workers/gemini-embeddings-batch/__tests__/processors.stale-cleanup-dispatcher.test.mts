@@ -36,7 +36,7 @@ describe('processStaleCleanupDispatcher', () => {
   beforeEach(() => {
     fixture = createVertexHttpFixture()
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({
         method: 'GET',
         path: /^\/v1\/projects\/123456\/locations\/us\/batchPredictionJobs\/[^/?]+$/,

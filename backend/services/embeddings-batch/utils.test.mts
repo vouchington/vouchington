@@ -88,7 +88,7 @@ describe('persisted entity title through real batch submission', () => {
         .reply(200, {})
         .times(2)
       fixture.agent
-        .get('https://us-aiplatform.googleapis.com')
+        .get('https://aiplatform.us.rep.googleapis.com')
         .intercept({ method: 'POST', path: /\/batchPredictionJobs$/ })
         .reply(200, { name: jobName, state: 'JOB_STATE_PENDING' })
       onTestFinished(async () => {

@@ -103,7 +103,7 @@ export function createVertexHttpFixture(
         .persist()
       let index = 0
       agent
-        .get('https://us-aiplatform.googleapis.com')
+        .get('https://aiplatform.us.rep.googleapis.com')
         .intercept({ method: 'POST', path: /\/batchPredictionJobs$/ })
         .reply(async () => {
           submissions()

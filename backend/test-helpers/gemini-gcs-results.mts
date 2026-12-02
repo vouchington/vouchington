@@ -52,7 +52,7 @@ export async function runWorkerResult(options: {
     output,
   })
   fixture.agent
-    .get('https://us-aiplatform.googleapis.com')
+    .get('https://aiplatform.us.rep.googleapis.com')
     .intercept({ method: 'GET', path: `/v1/${jobName}` })
     .reply(200, () => {
       polls++

@@ -47,7 +47,7 @@ describe('processBatchPolling', () => {
     const jobName = `projects/123456/locations/us/batchPredictionJobs/${id}`
     await insertTestEmbeddingsBatch({ id, vertexState: 'JOB_STATE_PENDING', jobName })
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({ method: 'GET', path: `/v1/${jobName}` })
       .reply(async () => {
         await cleanupTestEmbeddingsBatches([id])
@@ -71,7 +71,7 @@ describe('processBatchPolling', () => {
     })
     await insertBatchTopicMembership(id, topic.id)
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({ method: 'GET', path: `/v1/${jobName}` })
       .reply(200, { name: jobName, state: 'JOB_STATE_SUCCEEDED' })
       .times(3)
@@ -118,7 +118,7 @@ describe('processBatchPolling', () => {
       gemini_embedding_2_content_sha256: Buffer
     }
     fixture.agent
-      .get('https://us-aiplatform.googleapis.com')
+      .get('https://aiplatform.us.rep.googleapis.com')
       .intercept({ method: 'GET', path: `/v1/${jobName}` })
       .reply(200, { name: jobName, state: 'JOB_STATE_SUCCEEDED' })
     const storage = fixture.agent.get('https://storage.googleapis.com')

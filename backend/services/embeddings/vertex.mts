@@ -127,6 +127,9 @@ async function exchangeAwsIdentity(): Promise<{ token: string; expiresAt: number
   return { token: result.accessToken, expiresAt }
 }
 
+/** Vertex API v1 base URL for the `us` multi-region; online and batch calls share it. */
+export const VERTEX_API_BASE_URL = 'https://aiplatform.us.rep.googleapis.com/v1'
+
 /* no-mistakes: integration=vertex */
 export async function vertexRequest(
   path: string,
@@ -136,7 +139,7 @@ export async function vertexRequest(
   const signal = abortSignal ?? AbortSignal.timeout(30_000)
   const token = await accessTokenUntilAborted(signal)
   const response = await apiEgressProxyTransport.getRoutedFetch('gemini_embeddings_enabled')(
-    `https://aiplatform.us.rep.googleapis.com/v1/${path}`,
+    `${VERTEX_API_BASE_URL}/${path}`,
     {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
