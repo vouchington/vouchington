@@ -19,15 +19,21 @@ export async function eraseIntakePage(
   const { rows } = await transaction<{
     raw_storage_object_id: string | null
     erased_at: Date | null
+    preservation_blocks_continuation: boolean
   }>(
     sql`/* inspectUnlinkedCopyrightEmailIntake */
-      SELECT intake.raw_storage_object_id, receipt.erased_at
+      SELECT intake.raw_storage_object_id, receipt.erased_at,
+        (receipt.erased_at IS NOT NULL AND EXISTS (
+          SELECT 1 FROM copyright_email_receipt_preservation_holds hold
+          WHERE hold.copyright_notice_email_intake_receipt_id = receipt.id AND hold.released_at IS NULL
+        )) AS preservation_blocks_continuation
       FROM copyright_notice_email_intakes intake
       JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
       WHERE intake.id = ${intakeId}`,
   )
   const source = rows[0]
-  if (!source) return { complete: true, erased: false }
+  // Skip held evidence for this sweep. The marker stays set and a later sweep can resume.
+  if (!source || source.preservation_blocks_continuation) return { complete: true, erased: false }
   await transaction(sql`/* enableUnlinkedCopyrightEmailRetention */
     SELECT set_config('app.copyright_retention_erasure', 'on', true),
       set_config('app.copyright_operational_retention', 'on', true),

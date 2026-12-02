@@ -214,10 +214,12 @@ intake loses its original object and private MIME parse and attachment data afte
 minimal SES receipt remains to prevent re-admission on replay. Erasure intent is committed before
 the first object-version delete. Staff reads, source processing, and delivery require both an
 unerased receipt and a live raw-evidence pointer. An in-flight write can commit after the marker.
-Its private rows remain hidden, and a late link cannot interrupt cleanup. An exclusive storage
-object stays reserved for deletion across version pages. Shared objects remain with their other
-owners. Child pages drain from the start of each live ownership index, and the sweep advances
-past the intake only when its foreign keys allow the final delete. Case-linked ancestry can keep
+Its private rows remain hidden, and a late link cannot interrupt cleanup. An open receipt
+preservation hold pauses private deletion even after the marker. The intake stays hidden and a
+later sweep resumes deletion after release. An exclusive storage object stays reserved for
+deletion across version pages. Shared objects remain with their other owners. Child pages drain
+from the start of each live ownership index, and an intake being erased stays at the cursor until
+its foreign keys allow the final delete. Case-linked ancestry can keep
 receipt IDs after the private intake is removed. A standalone unlinked email receipt keeps its final review decision, reviewer, time, and
 encrypted explanation for six years from the latest receipt, review, delivery, or preservation
 release activity. An active legal preservation hold, a linked case, live private intake, or pending
