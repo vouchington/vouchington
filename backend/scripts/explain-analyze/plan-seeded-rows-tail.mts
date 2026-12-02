@@ -7,6 +7,7 @@ import { PURGE_EVIDENCE_ARTIFACT_SEEDED_ROWS } from './seed-data/copyright-case-
 import * as friendTrust from './seed-data/friend-trusted-hostnames.mts'
 import { ANCILLARY_SEED_ROW_UPPER_BOUND } from './plan-ancillary-seeded-rows.mts'
 import * as claimantMisuse from './seed-data/claimant-misuse-windows.mts'
+import { ASSOCIATION_BACKGROUND_NOTICE_COUNT } from './seed-data/admin-review-and-guest-reads.mts'
 
 export const TAIL_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>> = {
   hostname_votes: 1 + friendTrust.FRIEND_TRUST_VOTE_ROWS,
@@ -41,7 +42,10 @@ export const TAIL_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>> = {
   copyright_notice_submissions:
     claimantMisuse.CLAIMANT_MISUSE_EVENT_COUNT + ANCILLARY_SEED_ROW_UPPER_BOUND,
   copyright_claimant_misuse_events: claimantMisuse.CLAIMANT_MISUSE_EVENT_COUNT,
-  copyright_notices: claimantMisuse.CLAIMANT_MISUSE_NOTICE_COUNT + ANCILLARY_SEED_ROW_UPPER_BOUND,
+  copyright_notices:
+    ASSOCIATION_BACKGROUND_NOTICE_COUNT +
+    claimantMisuse.CLAIMANT_MISUSE_NOTICE_COUNT +
+    ANCILLARY_SEED_ROW_UPPER_BOUND,
   household_members: 101,
   image_placements: 5_000,
   images: UPLOAD_CLEANUP_TOTAL_ROWS + 5_000,

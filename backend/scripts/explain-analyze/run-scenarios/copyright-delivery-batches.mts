@@ -78,7 +78,8 @@ export async function runCopyrightDeliveryBatchScenarios(): Promise<void> {
 async function runDeliveryWrites(noticeId: string): Promise<void> {
   registerScenarioContract('copyright-delivery-batches', {
     expectations: [
-      { kind: 'maxProcessedRows', relation: 'copyright_notices', max: 4 },
+      // One index-only existence probe per input row once copyright_notices is seeded at scale.
+      { kind: 'maxProcessedRows', relation: 'copyright_notices', max: LISTED },
       { kind: 'maxProcessedRows', relation: 'copyright_notice_correspondence_messages', max: 12 },
     ],
   })

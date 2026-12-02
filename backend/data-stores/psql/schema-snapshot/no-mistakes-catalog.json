@@ -46480,6 +46480,38 @@
           "unique": true,
           "valid": true
         },
+        "idx_copyright_notices__accepted_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX idx_copyright_notices__accepted_id ON public.copyright_notices USING btree (accepted_at DESC, id DESC) WHERE (accepted_at IS NOT NULL)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "accepted_at",
+              "descending": true,
+              "expression": "accepted_at",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.timestamptz_ops",
+              "orderingSupported": true
+            },
+            {
+              "collation": null,
+              "column": "id",
+              "descending": true,
+              "expression": "id",
+              "nullsFirst": true,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(accepted_at IS NOT NULL)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "idx_copyright_notices__claimant_user": {
           "accessMethod": "btree",
           "constraintBacked": false,

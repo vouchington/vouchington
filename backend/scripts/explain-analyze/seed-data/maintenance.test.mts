@@ -84,4 +84,13 @@ describe('EXPLAIN ANALYZE seed maintenance', () => {
       expect(SEEDED_ROW_COUNT_TARGETS).toContainEqual(target)
     }
   })
+
+  it('analyzes and reports seeded copyright notices and their retained identities', () => {
+    expect(ANALYZE_TARGETS).toContain('copyright_notices')
+    expect(ANALYZE_TARGETS).toContain('retained_copyright_notice_identities')
+    expect(SEEDED_ROW_COUNT_TARGETS).toContainEqual({
+      table: 'copyright_notices',
+      column: 'id',
+    })
+  })
 })

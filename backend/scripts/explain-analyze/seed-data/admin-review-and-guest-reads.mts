@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { beginTransaction } from '@data-stores/psql'
-import { seedUuidAtTimestamp } from './common.mts'
+import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from './common.mts'
 
 const POST_BASE = 3_700_000
 const NOTICE_BASE = 3_730_000
@@ -8,7 +8,15 @@ const CAPABILITY_BASE = 3_740_000
 const FIXTURE_TIME = Date.UTC(2098, 0, 1)
 const EXPIRED_CAPABILITY_TIME = Date.UTC(2020, 0, 1)
 const ADMIN_REVIEW_FIXTURE_COUNT = 201
+export const ASSOCIATION_BACKGROUND_NOTICE_COUNT = 20_000
+const ASSOCIATION_BACKGROUND_HALF_COUNT = ASSOCIATION_BACKGROUND_NOTICE_COUNT / 2
+// Straddle `019e0000-d100` (copyright-accepted-pages) so accepted notices sit in the middle of the
+// UUIDv7 range rather than at a boundary that lets Merge Join underprice a full pkey scan.
+const ASSOCIATION_BACKGROUND_LOW_PREFIX = seedUuid(0, 'c8').slice(0, -12)
+const ASSOCIATION_BACKGROUND_HIGH_PREFIX = seedUuid(0, 'dd').slice(0, -12)
 export const ASSOCIATION_FIXTURE_COUNT = 2_001
+export const ASSOCIATION_SEEDED_NOTICE_COUNT =
+  ASSOCIATION_BACKGROUND_NOTICE_COUNT + ASSOCIATION_FIXTURE_COUNT
 export const GUEST_CAPABILITY_FIXTURE_COUNT = 101
 
 export const ADMIN_REVIEW_FIXTURE_IDS = Array.from(
@@ -56,6 +64,50 @@ export const ASSOCIATION_TERMINAL_CURSOR_ID = seedUuidAtTimestamp(0, 1)
 export const ASSOCIATION_TERMINAL_NOTICE_ID = seedUuidAtTimestamp(0, 0)
 const associationNoticeIds = [...ASSOCIATION_FIXTURE_IDS, ASSOCIATION_TERMINAL_NOTICE_ID]
 export const ASSOCIATION_MATCH_IDS = ASSOCIATION_FIXTURE_IDS.filter((_, index) => index % 5 !== 4)
+
+/**
+ * Bulk non-matching notices for the cached EXPLAIN seed snapshot so one 1,001-row association
+ * search page is a small fraction of `copyright_notices` and the backward primary-key scan wins
+ * cleanly even after earlier rolled-back fixtures bloat the index and autovacuum truncates the
+ * heap. Their UUIDv7 IDs sit strictly between `ASSOCIATION_TERMINAL_CURSOR_ID` and
+ * `ASSOCIATION_FIXTURE_IDS`, with `accepted_at` and `claimant_user_id` left NULL and recent
+ * `last_legal_activity_at` so unrelated copyright scenarios ignore them.
+ */
+export async function seedCopyrightAssociationBackgroundNotices(): Promise<void> {
+  console.log(
+    `Seeding ${ASSOCIATION_BACKGROUND_NOTICE_COUNT} copyright association background notices...`,
+  )
+  const receivedAt = new Date(postSeedTimestampMs(0)).toISOString()
+  await using transaction = await beginTransaction()
+  // Insert in UUIDv7 order so the cached snapshot heap matches ordinary intake layout.
+  await transaction(
+    `/* seedCopyrightAssociationBackgroundNotices */ INSERT INTO copyright_notices (
+       id, jurisdiction, legal_basis, received_at, last_legal_activity_at,
+       claimant_contact_ciphertext, claimant_display_name, work_description, policy_version
+     ) SELECT fixture.id, 'us_dmca', 'copyright', $5::timestamptz, $5::timestamptz,
+       'explain-fixture-contact', 'Other notice',
+       'Explain association background notice', 'explain-v1'
+     FROM (
+       SELECT (
+         CASE WHEN n < $2::int THEN $3::text ELSE $4::text END
+         || lpad(to_hex(CASE WHEN n < $2::int THEN n ELSE n - $2::int END), 12, '0')
+       )::uuid AS id
+       FROM generate_series(0, $1::int - 1) AS n
+     ) AS fixture
+     WHERE NOT EXISTS (
+       SELECT 1 FROM retained_copyright_notice_identities retained WHERE retained.id = fixture.id
+     )
+     ORDER BY fixture.id`,
+    [
+      ASSOCIATION_BACKGROUND_NOTICE_COUNT,
+      ASSOCIATION_BACKGROUND_HALF_COUNT,
+      ASSOCIATION_BACKGROUND_LOW_PREFIX,
+      ASSOCIATION_BACKGROUND_HIGH_PREFIX,
+      receivedAt,
+    ],
+  )
+  await transaction.commit()
+}
 
 /** Idempotent, token-free fixtures for explain runs against the disposable analysis database. */
 export async function seedAdminReviewAndGuestReadFixtures(seedUserId: string): Promise<void> {
