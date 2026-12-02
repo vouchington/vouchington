@@ -1,0 +1,7 @@
+# backend/test-helpers/** is unjudged by unboundedJobRetention (retention values and
+# defaultJobOptions are not statically known there): jonathanong/no-mistakes#4117.
+# Remove the allowPaths once that is fixed upstream.
+unboundedJobRetention:
+  allowPaths:
+    - backend/test-helpers/**
+jobStateAsRecord: true
