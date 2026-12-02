@@ -1,5 +1,5 @@
 import { TOPIC_MERGE_REFERENCE_GROUPS } from './merge-reference-inventory.mts'
-import type { MergeReferenceTable } from './merge-reference-sql.mts'
+import type { MergeReferenceTable, TopicMergeReferenceTableName } from './merge-reference-sql.mts'
 
 export const plainReferences = getPlainTopicMergeReferences()
 
@@ -48,5 +48,8 @@ function getPlainTopicMergeReferences(): readonly MergeReferenceTable[] {
     columns.push(column)
     columnsByTable.set(table, columns)
   }
-  return [...columnsByTable].map(([table, columns]) => ({ table, columns }))
+  return [...columnsByTable].map(([table, columns]) => ({
+    table: table as TopicMergeReferenceTableName,
+    columns,
+  }))
 }

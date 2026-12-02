@@ -1,37 +1,38 @@
 import { plainReferences, collisionReferences } from './merge-references.mts'
 import { subtypeReferences } from './merge-subtypes.mts'
 import { relationReferences, relationElectionTables } from './merge-relations.mts'
+import type {
+  MergeReferenceTable,
+  TopicMergeBookmarkTableName,
+  TopicMergeReferenceTableName,
+} from './merge-reference-sql.mts'
 
-export const topicMergePlainPages = plainReferences.flatMap(reference =>
-  reference.columns.map(column => ({ table: reference.table, columns: [column] })),
+export const topicMergePlainPages: readonly MergeReferenceTable[] = plainReferences.flatMap(
+  reference => reference.columns.map(column => ({ table: reference.table, columns: [column] })),
 )
-export const topicMergeSubtypePages = [
+export const topicMergeSubtypePages: readonly MergeReferenceTable[] = [
   ...subtypeReferences.flatMap(reference =>
-    reference.columns.map(column => ({ table: reference.table, columns: [column] })),
+    reference.columns.map(column => ({
+      table: reference.table as TopicMergeReferenceTableName,
+      columns: [column],
+    })),
   ),
   { table: 'rewards_program_status_topics', columns: ['lifetime_version_id'] },
 ]
 export { collisionReferences }
-export const topicMergeBookmarkPages = Object.entries(relationReferences).flatMap(
-  ([table, columns]) =>
+export const topicMergeBookmarkPages: readonly MergeReferenceTable<TopicMergeBookmarkTableName>[] =
+  Object.entries(relationReferences).flatMap(([table, columns]) =>
     relationElectionTables.has(table)
       ? []
       : [
           {
-            table,
+            table: table as TopicMergeBookmarkTableName,
             columns,
             collisionKey: ['subject_id', 'object_id'],
             live: 'deleted_at IS NULL',
           },
         ],
-)
-
-export const topicMergeReferencePageTables = [
-  ...topicMergePlainPages,
-  ...topicMergeSubtypePages,
-  ...collisionReferences,
-  ...topicMergeBookmarkPages,
-].map(reference => reference.table)
+  )
 
 export const topicMergeReferencePageColumns = [
   'lifetime_version_id',
