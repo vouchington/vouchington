@@ -16,7 +16,7 @@ export async function deleteCopyrightCaseEmailThreadLinkPage(
     SELECT link.id AS link_id,
       CASE WHEN receipt.erased_at IS NULL THEN link.live_intake_id END AS intake_id
     FROM copyright_notice_email_intake_notice_links link
-    JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = link.copyright_notice_email_intake_id
+    JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = link.copyright_notice_email_intake_receipt_id
     WHERE link.copyright_notice_id = ${noticeId}::uuid AND link.link_kind = 'thread'
     ORDER BY link.id LIMIT 1`)
   const row = rows[0]

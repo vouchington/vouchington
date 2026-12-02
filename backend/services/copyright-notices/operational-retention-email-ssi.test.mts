@@ -14,6 +14,7 @@ import {
 import { withCopyrightEmailErasureTransaction } from '@voucha/test-helpers/copyright-email-erasure-transaction'
 import {
   seedTestCopyrightAncestorEdge,
+  insertStandaloneCopyrightEmailReview,
   readCopyrightThreadReferenceState,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
 import {
@@ -29,6 +30,8 @@ import { getCopyrightStaffEmailIntake } from './read-models-staff-email-intake.m
 import { insertCopyrightEmailIntakeNoticeLink } from './email-thread-link.mts'
 import { admitCopyrightEmailRecommendationRun } from './email-recommendation-runs.mts'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
+import { hasLiveCopyrightEmailSource } from './email-thread-source.mts'
+import { rejectCopyrightEmailCorrespondence } from './email-correspondence-rejection.mts'
 import { recordCopyrightEmailThreadReferences } from './email-threading.mts'
 import { eraseIntakePage } from './operational-retention-email-intake-page.mts'
 
@@ -60,7 +63,6 @@ describe('copyright unlinked email erasure boundaries', () => {
     const intake = await createRetentionParsedEmail('late-link')
     const lateAncestor = await createRetentionParsedEmail('late-ancestor')
     const firstAncestor = await createRetentionParsedEmail('first-ancestor')
-    await seedTestCopyrightAncestorEdge(intake.id, firstAncestor.id)
     await bucket.put(intake.raw_storage_key)
     expect(await admitCopyrightEmailRecommendationRun(intake.id)).toEqual(expect.any(String))
 
@@ -73,12 +75,23 @@ describe('copyright unlinked email erasure boundaries', () => {
         linkKind: 'thread',
       }),
     ).toBe(true)
+    await seedTestCopyrightAncestorEdge(intake.id, firstAncestor.id)
     await seedTestCopyrightAncestorEdge(intake.id, lateAncestor.id, edge)
     await commitCopyrightEmailReceiptErasureMarker(intake.id)
     await link.commit()
     expect(await getCopyrightStaffEmailIntake(intake.id, moderator)).toBeNull()
     expect(await admitCopyrightEmailRecommendationRun(intake.id)).toBeNull()
     expect(await readCopyrightEmailIntakeNoticeLinks(intake.id)).toHaveLength(1)
+    await expect(
+      rejectCopyrightEmailCorrespondence({
+        currentUser: moderator,
+        intakeId: intake.id,
+        kind: 'supplement',
+        rationale: 'Reviewed reply',
+        recommendationId: null,
+        manualFallbackReason: 'Staff reviewed the email',
+      }),
+    ).rejects.toMatchObject({ status: 404 })
 
     await withCopyrightEmailErasureTransaction(transaction =>
       eraseIntakePage(transaction, intake.id, future(1), 20),
@@ -115,6 +128,38 @@ describe('copyright unlinked email erasure boundaries', () => {
       ancestorCount: 0,
     })
     await expect(seedTestCopyrightAncestorEdge(intake.id, lateAncestor.id)).rejects.toMatchObject({
+      code: '23514',
+      message: 'copyright email intake is under retention erasure',
+    })
+  })
+
+  it('rejects a writer with a stale source snapshot when the intake deletion commits first', async () => {
+    const intake = await createUnparsedCopyrightEmailIntake()
+    const ancestor = await createUnparsedCopyrightEmailIntake()
+    await using writer = await beginTransaction({ isolationLevel: 'repeatable read' })
+    expect(await hasLiveCopyrightEmailSource(writer, intake.id)).toBe(true)
+    await eraseCopyrightEmailIntakeThroughRetention(intake.id)
+    expect(await hasLiveCopyrightEmailSource(writer, intake.id)).toBe(true)
+    await expect(
+      seedTestCopyrightAncestorEdge(intake.id, ancestor.id, writer),
+    ).rejects.toMatchObject({ code: '40001' })
+    expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
+      intakeExists: false,
+      receiptExists: true,
+      ancestorCount: 0,
+    })
+  })
+
+  it('rejects receipt-only review inserts on the monthly partition after the marker', async () => {
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
+    const intake = await createUnparsedCopyrightEmailIntake()
+    await expect(insertStandaloneCopyrightEmailReview(intake.id, moderator.id)).resolves.toMatch(
+      /__p_\d{4}_\d{2}$/,
+    )
+    await commitCopyrightEmailReceiptErasureMarker(intake.id)
+    await expect(
+      insertStandaloneCopyrightEmailReview(intake.id, moderator.id),
+    ).rejects.toMatchObject({
       code: '23514',
       message: 'copyright email intake is under retention erasure',
     })

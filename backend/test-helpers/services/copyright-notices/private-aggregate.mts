@@ -144,7 +144,7 @@ async function selectLifecycleChanges(
       change.copyright_notice_evidence_artifact_id, change.copyright_notice_correspondence_id,
       change.copyright_notice_legal_hold_assessment_id, change.copyright_notice_legal_hold_resolution_id,
       change.copyright_notice_deadline_id, change.copyright_restriction_id,
-      change.copyright_notice_action_intent_id, change.copyright_notice_email_intake_id,
+      change.copyright_notice_action_intent_id, change.copyright_notice_email_intake_receipt_id,
       change.copyright_notice_delivery_work_item_id, change.media_delivery_registry_record_id,
       change.copyright_notice_guest_capability_id, change.review_action,
       change.review_rationale_ciphertext, change.is_counter_notice_accepted,

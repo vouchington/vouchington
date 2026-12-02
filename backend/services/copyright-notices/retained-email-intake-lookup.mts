@@ -48,7 +48,7 @@ export async function lookupRetainedCopyrightEmailIntakes(
     LEFT JOIN copyright_notice_email_intake_parses parse
       ON parse.copyright_notice_email_intake_id = intake.id
     LEFT JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = intake.id
+      ON link.copyright_notice_email_intake_receipt_id = intake.id
     WHERE intake.raw_storage_object_id IS NOT NULL`
   if (options.intakeIds) query.append(sql` AND intake.id = ANY(${[...options.intakeIds]}::uuid[])`)
   if (after)

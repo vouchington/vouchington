@@ -107,10 +107,10 @@ export async function cutCopyrightCasePointerPage(
       SELECT link.id, intake.id AS intake_id
       FROM copyright_notice_email_intake_notice_links link
       JOIN copyright_notice_email_intakes intake
-        ON intake.id = link.copyright_notice_email_intake_id
+        ON intake.id = link.copyright_notice_email_intake_receipt_id
       WHERE link.copyright_notice_id = ${noticeId}::uuid`
       .append(cursor)
-      .append(sql` ORDER BY link.id LIMIT ${limit} FOR UPDATE OF intake NOWAIT`),
+      .append(sql` ORDER BY link.id LIMIT ${limit}`),
   )
   const intakeIds = page.map(row => row.intake_id)
   if (intakeIds.length > 0)

@@ -174,12 +174,12 @@ async function assertNoThreadCorrespondenceDecision(
   const { rows } = await transaction(sql`/* rejectCopyrightEmailIntake:threadReview */
     SELECT 1
     FROM copyright_notice_email_intake_notice_links link
-    WHERE link.copyright_notice_email_intake_id = ${intakeId}
+    WHERE link.copyright_notice_email_intake_receipt_id = ${intakeId}
       AND link.link_kind = 'thread'
     UNION ALL
     SELECT 1
     FROM copyright_notice_email_intake_notice_links decided_link
-    WHERE decided_link.copyright_notice_email_intake_id = ${intakeId}
+    WHERE decided_link.copyright_notice_email_intake_receipt_id = ${intakeId}
       AND decided_link.correspondence_action IN ('admitted', 'rejected')
     LIMIT 1
   `)

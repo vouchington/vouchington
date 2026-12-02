@@ -62,7 +62,7 @@ export async function getCopyrightStaffEmailIntake(
       ON receipt.id = intake.id AND receipt.erased_at IS NULL
     LEFT JOIN copyright_notice_email_intake_parses parse ON parse.copyright_notice_email_intake_id = intake.id
     LEFT JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = intake.id
+      ON link.copyright_notice_email_intake_receipt_id = intake.id
     LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_email_intake_recommendation_runs
       WHERE copyright_notice_email_intake_receipt_id = intake.id ORDER BY id DESC LIMIT 1) run ON true
     WHERE intake.id = ${intakeId}

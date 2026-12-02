@@ -38,7 +38,7 @@ function rationaleRetentionAccounts(ids: readonly string[]) {
       SELECT link.copyright_notice_id
       FROM copyright_decision_rationales rationale
       JOIN copyright_notice_email_intake_notice_links link
-        ON link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id
+        ON link.copyright_notice_email_intake_receipt_id = rationale.copyright_notice_email_intake_receipt_id
       WHERE rationale.id = ANY(${ids}::uuid[])
     ) selected
     JOIN copyright_notices notice ON notice.id = selected.notice_id AND notice.jurisdiction IN ('eu_dsa', 'uk')

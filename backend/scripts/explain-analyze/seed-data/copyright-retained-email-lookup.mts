@@ -111,7 +111,7 @@ export async function seedCopyrightRetainedEmailLookup(pageSize: number, senderA
         SELECT set_config('app.copyright_operational_retention', 'on', true)`)
       await cleanup(
         `/* deleteRetainedEmailLookupParses */ DELETE FROM copyright_notice_email_intake_parses
-         WHERE copyright_notice_email_intake_id = ANY($1::uuid[])`,
+         WHERE copyright_notice_email_intake_receipt_id = ANY($1::uuid[])`,
         [allIds],
       )
       await cleanup(

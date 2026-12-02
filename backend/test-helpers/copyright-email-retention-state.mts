@@ -1,5 +1,11 @@
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { randomUUID } from 'node:crypto'
+import {
+  createCopyrightEmailIntake,
+  type CopyrightEmailIntake,
+} from '../services/copyright-notices/email-intakes.mts'
+import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from './services/copyright-notices/email-ses-verdicts.mts'
 import { eraseIntakePage } from '../services/copyright-notices/operational-retention-email-intake-page.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1_000
@@ -80,4 +86,21 @@ export async function eraseCopyrightEmailIntakeThroughRetention(intakeId: string
     if (page.complete) return
   }
   throw new Error(`Copyright email intake ${intakeId} was not erased in 30 pages`)
+}
+
+/** A distinct SES receipt proposing to own the same stored evidence object. */
+export function admitCopyrightIntakeSharingEvidence(
+  source: CopyrightEmailIntake,
+  preserveRawEvidence?: () => Promise<string>,
+) {
+  return createCopyrightEmailIntake({
+    sesMessageId: `shared-evidence-${randomUUID()}`,
+    receivedAt: source.received_at,
+    rawStorageKey: source.raw_storage_key,
+    rawSha256: source.raw_sha256,
+    rawMimeType: source.raw_mime_type,
+    rawByteSize: source.raw_byte_size,
+    sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
+    preserveRawEvidence,
+  })
 }

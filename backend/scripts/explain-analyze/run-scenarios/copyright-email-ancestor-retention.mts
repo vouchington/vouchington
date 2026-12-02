@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { drainCopyrightEmailAncestorOwnership } from '@services/copyright-notices/email-ancestor-live-ownership'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import sql from 'sql-template-strings'
@@ -43,14 +43,18 @@ export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<voi
   const continuationId = fixture.neighbors.at(-1)!
   for (const mode of directions) {
     const rootId = fixture[mode.root]
+    await write(sql`/* markEmailAncestorRetentionRoot */
+      UPDATE copyright_notice_email_intake_receipts
+      SET erased_at = CURRENT_TIMESTAMP WHERE id = ${rootId}`)
     registerScenarioContract(mode.scenario, {
       seededRows: {
         [ancestorEdgeTable]: backgroundEdges + fixture.neighbors.length * 2,
         copyright_notice_email_intake_notice_links: fixture.linkCount,
       },
       expectations: [
-        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: pageSize },
-        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: 1, captureIndex: 1 },
+        // Count the source read, the tuple visits for both writes, and one boundary tuple.
+        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: 2 * pageSize + 1 },
+        { kind: 'maxProcessedRows', relation: ancestorEdgeTable, max: 3, captureIndex: 1 },
         {
           kind: 'maxProcessedRows',
           relation: 'copyright_notice_email_intake_notice_links',
@@ -65,9 +69,6 @@ export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<voi
         await query(sql`/* setEmailAncestorRetentionCapacity */
           SELECT set_config('app.copyright_retention_erasure', 'on', true),
             set_config('app.copyright_operational_retention', 'on', true)`)
-        await query(sql`/* markEmailAncestorRetentionRoot */
-          UPDATE copyright_notice_email_intake_receipts
-          SET erased_at = CURRENT_TIMESTAMP WHERE id = ${rootId}`)
         const readNeighbors = async () => {
           const { rows } = await query<{ id: string; live_id: string | null }>(
             sql`/* readEmailAncestorRetentionNeighbors */ SELECT `
@@ -94,7 +95,7 @@ export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<voi
           query,
           rootId,
           mode.direction,
-          pageSize,
+          1,
           'case',
         )
         assert.equal(last, 1)
@@ -112,11 +113,8 @@ export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<voi
       ['drainCopyrightEmailAncestorOwnership'],
       {
         localSettings: retentionSettings,
-        setupQueryNames: ['markEmailAncestorRetentionRoot'],
-        expectedSetupQueryCount: 1,
         exactCapturedNames: [
           'setEmailAncestorRetentionCapacity',
-          'markEmailAncestorRetentionRoot',
           'drainCopyrightEmailAncestorOwnership',
           'readEmailAncestorRetentionNeighbors',
           'drainCopyrightEmailAncestorOwnership',

@@ -82,7 +82,7 @@ export async function seedCopyrightEmailAncestorRetention(pageSize: number) {
       RETURNING id
     )
     INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind
+      copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind
     )
     SELECT owners.intake_id, notices.id, 'initial' FROM owners JOIN notices ON notices.id = owners.notice_id
   `)

@@ -110,7 +110,7 @@ export async function insertAdmittedCopyrightEmailSubmission(
     id: string
   }>(sql`/* admitCopyrightEmailCorrespondence:correspondence */
     INSERT INTO copyright_notice_correspondence_messages (
-      copyright_notice_id, copyright_notice_submission_id, copyright_notice_email_intake_id,
+      copyright_notice_id, copyright_notice_submission_id, copyright_notice_email_intake_receipt_id,
       direction, composition_kind, correspondence_kind, body_ciphertext
     ) VALUES (${pending.notice_id}, ${submission.id}, ${input.intakeId}, 'inbound', 'inbound', 'inbound_message', ${pending.body_ciphertext})
     RETURNING id

@@ -11,7 +11,7 @@ export function copyrightEmailIntakeAwaitingReviewSql(): SQLStatement {
     EXISTS (
       SELECT 1 FROM copyright_notice_email_intake_receipts receipt
       LEFT JOIN copyright_notice_email_intake_notice_links link
-        ON link.copyright_notice_email_intake_id = receipt.id
+        ON link.copyright_notice_email_intake_receipt_id = receipt.id
       WHERE receipt.id = intake.id AND fn_copyright_email_intake_awaiting_review(
         receipt.review_decision, link.link_kind, link.correspondence_action
       )
@@ -71,7 +71,7 @@ export function buildCopyrightStaffEmailIntakeQueueQuery(options: {
     LEFT JOIN LATERAL (
       SELECT link_kind, correspondence_action, copyright_notice_id
       FROM copyright_notice_email_intake_notice_links
-      WHERE copyright_notice_email_intake_id = intake.id
+      WHERE copyright_notice_email_intake_receipt_id = intake.id
       LIMIT 1
     ) link ON true
     LEFT JOIN LATERAL (

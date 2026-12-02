@@ -466,7 +466,7 @@ CREATE TABLE copyright_notice_deadlines (
 
 CREATE TABLE copyright_notice_correspondence_messages (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
-  copyright_notice_email_intake_id uuid,
+  copyright_notice_email_intake_receipt_id uuid,
   copyright_notice_id uuid NOT NULL CONSTRAINT fk_copyright_notice_correspondence_messages__notice REFERENCES copyright_notices(id) ON DELETE RESTRICT,
   copyright_notice_submission_id uuid CONSTRAINT fk_copyright_notice_correspondence_messages__submission REFERENCES copyright_notice_submissions(id) ON DELETE RESTRICT,
   direction copyright_notice_correspondence_message_directions NOT NULL CHECK (direction IN ('inbound', 'outbound')),
@@ -514,7 +514,7 @@ CREATE TABLE copyright_notice_lifecycle_changes (
   copyright_notice_deadline_id uuid,
   copyright_restriction_id uuid,
   copyright_notice_action_intent_id uuid,
-  copyright_notice_email_intake_id uuid,
+  copyright_notice_email_intake_receipt_id uuid,
   copyright_notice_delivery_work_item_id uuid,
   media_delivery_registry_record_id uuid,
   copyright_notice_guest_capability_id uuid,
@@ -544,7 +544,7 @@ CREATE TABLE copyright_notice_lifecycle_changes (
       copyright_notice_evidence_artifact_id, copyright_notice_correspondence_id,
       copyright_notice_legal_hold_assessment_id, copyright_notice_legal_hold_resolution_id,
       copyright_notice_deadline_id, copyright_restriction_id, copyright_notice_action_intent_id,
-      copyright_notice_email_intake_id, copyright_notice_delivery_work_item_id, media_delivery_registry_record_id,
+      copyright_notice_email_intake_receipt_id, copyright_notice_delivery_work_item_id, media_delivery_registry_record_id,
       copyright_notice_guest_capability_id
     ) = CASE WHEN change_type = 'notice_received' THEN 0 ELSE 1 END
     AND CASE
@@ -566,7 +566,7 @@ CREATE TABLE copyright_notice_lifecycle_changes (
         'copyright_action_replayed', 'restoration_unavailable',
         'restriction_lifted_placement_retained', 'restoration_authorized_pending_delivery',
         'placement_withheld', 'placement_restored') THEN copyright_notice_action_intent_id IS NOT NULL
-      WHEN change_type IN ('email_correspondence_rejected', 'email_intake_manually_associated') THEN copyright_notice_email_intake_id IS NOT NULL
+      WHEN change_type IN ('email_correspondence_rejected', 'email_intake_manually_associated') THEN copyright_notice_email_intake_receipt_id IS NOT NULL
       WHEN change_type = 'delivery_intent_replayed' THEN copyright_notice_delivery_work_item_id IS NOT NULL
       WHEN change_type = 'media_delivery_registry_replayed' THEN media_delivery_registry_record_id IS NOT NULL
       WHEN change_type IN ('guest_capability_issued', 'guest_capability_revoked',
@@ -836,7 +836,7 @@ CREATE INDEX idx_copyright_notice_lifecycle_changes__hold_resolution ON copyrigh
 CREATE INDEX idx_copyright_notice_lifecycle_changes__deadline ON copyright_notice_lifecycle_changes(copyright_notice_deadline_id) WHERE copyright_notice_deadline_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__restriction ON copyright_notice_lifecycle_changes(copyright_restriction_id) WHERE copyright_restriction_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__action_intent ON copyright_notice_lifecycle_changes(copyright_notice_action_intent_id) WHERE copyright_notice_action_intent_id IS NOT NULL;
-CREATE INDEX idx_copyright_notice_lifecycle_changes__email_intake ON copyright_notice_lifecycle_changes(copyright_notice_email_intake_id) WHERE copyright_notice_email_intake_id IS NOT NULL;
+CREATE INDEX idx_copyright_notice_lifecycle_changes__email_intake ON copyright_notice_lifecycle_changes(copyright_notice_email_intake_receipt_id) WHERE copyright_notice_email_intake_receipt_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__delivery_intent ON copyright_notice_lifecycle_changes(copyright_notice_delivery_work_item_id) WHERE copyright_notice_delivery_work_item_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__media_registry ON copyright_notice_lifecycle_changes(media_delivery_registry_record_id) WHERE media_delivery_registry_record_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_lifecycle_changes__guest_capability ON copyright_notice_lifecycle_changes(copyright_notice_guest_capability_id, copyright_notice_id) WHERE copyright_notice_guest_capability_id IS NOT NULL;
@@ -1503,7 +1503,7 @@ COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_legal_hold
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_legal_hold_resolution_id IS 'Legal-hold resolution recorded by this event.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_deadline_id IS 'Counter-notice deadline started by this event.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_restriction_id IS 'Restriction imposed or reviewed by this event.';
-COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_email_intake_id IS 'Email intake cited by this event.';
+COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_email_intake_receipt_id IS 'Email intake cited by this event.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_delivery_work_item_id IS 'Delivery intent replayed by this event; a reply to a declined email intake is replayed with no case, and its intake is the intent''s own.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.media_delivery_registry_record_id IS 'Media delivery registry record replayed by this event.';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_guest_capability_id IS 'Guest capability issued or revoked by this event; the actor is NULL when a withdrawal revoked it.';

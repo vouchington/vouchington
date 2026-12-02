@@ -47,7 +47,7 @@ export type CopyrightLifecycleEventRecord = {
   copyright_notice_deadline_id: string | null
   copyright_restriction_id: string | null
   copyright_notice_action_intent_id: string | null
-  copyright_notice_email_intake_id: string | null
+  copyright_notice_email_intake_receipt_id: string | null
   copyright_notice_delivery_work_item_id: string | null
   media_delivery_registry_record_id: string | null
   copyright_notice_guest_capability_id: string | null
@@ -93,7 +93,7 @@ export type CopyrightCounterNoticeReviewRecord = {
 
 export type CopyrightEmailCorrespondenceReviewRecord = {
   id: string
-  copyright_notice_email_intake_id: string
+  copyright_notice_email_intake_receipt_id: string
   copyright_notice_id: string
   action: 'pending' | 'admitted' | 'rejected'
   kind: 'supplement' | 'appeal' | 'counter_notice' | 'withdrawal' | 'court_or_ccb_hold' | null

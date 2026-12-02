@@ -61,9 +61,9 @@ export function copyrightEmailIntakeErasureEligibilitySql(intakeId: string, cuto
     JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
     WHERE intake.id = ${intakeId} AND receipt.erased_at IS NULL
       AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links link
-        WHERE link.copyright_notice_email_intake_id = intake.id)
+        WHERE link.copyright_notice_email_intake_receipt_id = intake.id)
       AND NOT EXISTS (SELECT 1 FROM copyright_notice_correspondence_messages correspondence
-        WHERE correspondence.copyright_notice_email_intake_id = intake.id)
+        WHERE correspondence.copyright_notice_email_intake_receipt_id = intake.id)
       AND NOT EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds hold
         WHERE hold.copyright_notice_email_intake_receipt_id = intake.id AND hold.released_at IS NULL)
       AND (intake.raw_storage_object_id IS NULL OR NOT EXISTS (
@@ -108,10 +108,9 @@ export async function eraseStorage(
   if (!object.is_deletion_claimed) {
     // This existing registry lock is scoped to the object this transaction will change:
     // claim it, or unlink our shared pointer (which advances its reference generation).
-    const { rowCount } = await transaction(sql`/* lockUnlinkedCopyrightEmailStorageObject */
-      SELECT id FROM copyright_notice_storage_objects
-      WHERE id = ${storageObjectId} AND NOT is_deletion_claimed FOR UPDATE`)
-    if (!rowCount) return { complete: false, scanned: 0 }
+    await transaction(sql`/* lockUnlinkedCopyrightEmailStorageObject */
+    SELECT storage_key FROM copyright_notice_storage_objects
+    WHERE id = ${storageObjectId} FOR UPDATE`)
     const { rows: ownership } = await transaction<{ is_exclusive: boolean }>(sql`
       /* checkUnlinkedCopyrightEmailStorageOwnership */
       SELECT NOT EXISTS (
@@ -125,7 +124,7 @@ export async function eraseStorage(
       // Reuse the evidence registry's one-way deletion claim. Commit it before touching S3.
       await transaction(sql`/* claimUnlinkedCopyrightEmailStorageDeletion */
         UPDATE copyright_notice_storage_objects SET is_deletion_claimed = true
-        WHERE id = ${storageObjectId}`)
+        WHERE id = ${storageObjectId} AND NOT is_deletion_claimed`)
       return { complete: false, scanned: 0 }
     }
     await clearStoragePointer(transaction, intakeId, storageObjectId)

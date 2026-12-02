@@ -11,7 +11,7 @@ function pendingEmailIntakeEligibility() {
         FROM copyright_notices notice WHERE notice.id = link.copyright_notice_id
       )
       FROM copyright_notice_email_intake_notice_links link
-      WHERE link.copyright_notice_email_intake_id = intake.id
+      WHERE link.copyright_notice_email_intake_receipt_id = intake.id
     ) IS NOT TRUE`
 }
 

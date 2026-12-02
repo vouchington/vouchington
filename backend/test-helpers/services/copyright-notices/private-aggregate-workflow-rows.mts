@@ -53,7 +53,7 @@ export async function selectCopyrightReviews(noticeId: string, query: Transactio
       WHERE submission.copyright_notice_id = ${noticeId} ORDER BY review.id
     `),
     query<CopyrightEmailCorrespondenceReviewRecord>(sql`/* selectCopyrightReviews:email */
-      SELECT id, copyright_notice_email_intake_id, copyright_notice_id, action, kind,
+      SELECT id, copyright_notice_email_intake_receipt_id, copyright_notice_id, action, kind,
         reviewed_at, reviewed_by_id
       FROM copyright_notice_email_correspondence_reviews
       WHERE copyright_notice_id = ${noticeId} ORDER BY id

@@ -38,4 +38,4 @@ Not partitioned — growth: unbounded.
 
 **Triggers:**
 
-- `trigger_copyright_email_recommendation_identity_active_receipt`: `CREATE TRIGGER trigger_copyright_email_recommendation_identity_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_email_intake_recommendation_identities FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id')`
+- `trigger_copyright_email_recommendation_identity_active_receipt`: `CREATE TRIGGER trigger_copyright_email_recommendation_identity_active_receipt BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON public.copyright_notice_email_intake_recommendation_identities FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id')`

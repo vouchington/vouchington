@@ -10,7 +10,7 @@ export async function lockRejectionRowsAsHolder(holder: Holder, intakeId: string
     JOIN copyright_notice_email_intake_notice_links link
       ON link.copyright_notice_id = notice.id
     JOIN copyright_notice_email_intakes intake
-      ON intake.id = link.copyright_notice_email_intake_id
+      ON intake.id = link.copyright_notice_email_intake_receipt_id
     WHERE intake.id = ${intakeId} FOR UPDATE OF notice, link, intake`)
 }
 

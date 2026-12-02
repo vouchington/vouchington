@@ -132,7 +132,7 @@ export function copyrightEmailReferencedTokenIsAmbiguousSql(intakeId: SQLStateme
               existing_edge.ancestor_message_intake_receipt_id
             ]) endpoint(intake_id)
             JOIN copyright_notice_email_intake_notice_links endpoint_link
-              ON endpoint_link.copyright_notice_email_intake_id = endpoint.intake_id
+              ON endpoint_link.copyright_notice_email_intake_receipt_id = endpoint.intake_id
             JOIN copyright_notice_thread_retention_activities retirement
               ON retirement.copyright_notice_id = endpoint_link.copyright_notice_id
             WHERE retirement.retired_before_intake_bound > endpoint.intake_id
@@ -169,7 +169,7 @@ export async function assertCopyrightEmailUnresolvedReply(
     WHERE intake.id = ${intakeId}
       AND NOT EXISTS (
         SELECT 1 FROM copyright_notice_email_intake_notice_links link
-        WHERE link.copyright_notice_email_intake_id = intake.id AND link.link_kind = 'thread'
+        WHERE link.copyright_notice_email_intake_receipt_id = intake.id AND link.link_kind = 'thread'
       )
       AND `
   query.append(copyrightEmailReplyReferenceSql())

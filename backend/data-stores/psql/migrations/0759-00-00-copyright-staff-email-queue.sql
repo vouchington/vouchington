@@ -46,7 +46,7 @@ SELECT intake.id, intake.received_at, intake.raw_storage_object_id IS NOT NULL A
   )
 FROM copyright_notice_email_intakes intake
 JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
-LEFT JOIN copyright_notice_email_intake_notice_links link ON link.copyright_notice_email_intake_id = intake.id
+LEFT JOIN copyright_notice_email_intake_notice_links link ON link.copyright_notice_email_intake_receipt_id = intake.id
 WHERE intake_ids IS NULL OR intake.id = ANY(intake_ids)
 $$;
 

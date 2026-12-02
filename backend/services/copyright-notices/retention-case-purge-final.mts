@@ -35,18 +35,18 @@ export async function deleteCopyrightCaseFinalTail(
     SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
       set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[0]}, true)`)
   const { rows: initialLinks } = await query<{
-    copyright_notice_email_intake_id: string
+    copyright_notice_email_intake_receipt_id: string
   }>(sql`/* deleteCopyrightCaseFinalEmailLink */
     DELETE FROM copyright_notice_email_intake_notice_links
     WHERE copyright_notice_id = ${noticeId}::uuid AND link_kind = 'initial'
-    RETURNING copyright_notice_email_intake_id`)
+    RETURNING copyright_notice_email_intake_receipt_id`)
   if (initialLinks[0]) {
     await query(sql`/* scopeCopyrightCaseFinalEmailIntake */
       SELECT set_config('app.copyright_case_purge_table', ${COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER[1]}, true),
         set_config('app.copyright_operational_retention', 'on', true)`)
     await query(sql`/* deleteCopyrightCaseFinalEmailIntake */
       DELETE FROM copyright_notice_email_intakes
-      WHERE id = ${initialLinks[0].copyright_notice_email_intake_id}::uuid`)
+      WHERE id = ${initialLinks[0].copyright_notice_email_intake_receipt_id}::uuid`)
   }
 
   // ast-grep-ignore: no-three-sequential-awaits -- set each replay-anchor table permit before its guarded DELETE; finish each FK-ordered deletion before authorizing the next table

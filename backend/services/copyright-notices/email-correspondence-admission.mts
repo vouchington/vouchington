@@ -89,7 +89,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
   const { rows: owners } = await transaction<{ copyright_notice_id: string }>(sql`
     /* admitCopyrightEmailCorrespondence:identity */
     SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${intakeId} AND link_kind = 'thread'
+    WHERE copyright_notice_email_intake_receipt_id = ${intakeId} AND link_kind = 'thread'
       AND fn_copyright_email_has_live_source(live_intake_id)
   `)
   assertEmailReviewSource(owners[0], recommendationId, missingCorrespondence)
@@ -100,7 +100,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
     /* admitCopyrightEmailCorrespondence:lockNotice */
     SELECT notice.jurisdiction FROM copyright_notice_email_intake_notice_links link
     JOIN copyright_notices notice ON notice.id = link.copyright_notice_id
-    WHERE link.copyright_notice_email_intake_id = ${intakeId} AND link.link_kind = 'thread'
+    WHERE link.copyright_notice_email_intake_receipt_id = ${intakeId} AND link.link_kind = 'thread'
   `)
   assert(notices[0], 404, missingCorrespondence)
   const { rows } =
@@ -132,7 +132,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
       correspondence_message_id AS correspondence_id,
       correspondence_action AS action
     FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${intakeId}
+    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}
       AND correspondence_action IN ('admitted', 'rejected')
   `)
   const prior = admittedRows[0]

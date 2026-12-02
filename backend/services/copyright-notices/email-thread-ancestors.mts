@@ -170,7 +170,6 @@ export async function copyrightEmailMessageIdIsAmbiguous(
       ON other_message.token_id = own_message.token_id
      AND other_message.reference_kind = 'message_id'
      AND other_message.copyright_notice_email_intake_id <> own_message.copyright_notice_email_intake_id
-            AND fn_copyright_email_has_live_source(other_message.copyright_notice_email_intake_id)
     WHERE own_message.copyright_notice_email_intake_id = ${intakeId}
       AND own_message.reference_kind = 'message_id'
       AND fn_copyright_email_has_live_source(other_message.copyright_notice_email_intake_id)

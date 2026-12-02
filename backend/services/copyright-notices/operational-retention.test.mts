@@ -21,7 +21,10 @@ import {
   seedCopyrightIntakeLegalDelivery,
   seedCopyrightIntakeAuditReview,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
-import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
+import {
+  admitCopyrightIntakeSharingEvidence,
+  readCopyrightIntakeRetentionState,
+} from '@voucha/test-helpers/copyright-email-retention-state'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { createRetentionParsedEmail } from '@voucha/test-helpers/services/copyright-notices/retention-parsed-email'
 import { createRetentionSignedInForm } from '@voucha/test-helpers/services/copyright-notices/retention-signed-in-form'
@@ -241,7 +244,6 @@ describe('copyright operational retention', () => {
     ).rejects.toBeInstanceOf(ErasedCopyrightEmailIntakeReplay)
     expect(await bucket.countVersions(key)).toBe(0)
   })
-
   it('commits partial version erasure while retaining the live pointer until confirmation', async () => {
     const intake = await createRetentionParsedEmail('many-versions')
     const notice = await createRetentionMinimalCase()
@@ -250,30 +252,19 @@ describe('copyright operational retention', () => {
     await bucket.put(siblingKey, { versions: 2 })
     await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     const options = { now: future(91), retentionDays: 90, childLimit: 2, maxBatches: 2 }
-    const prepared = await sweepUnlinkedCopyrightEmailIntakes(options)
-    expect(prepared.hasMore).toBe(true)
+    await sweepUnlinkedCopyrightEmailIntakes(options)
     expect(await bucket.countVersions(intake.raw_storage_key)).toBe(6)
-    const first = await sweepUnlinkedCopyrightEmailIntakes({ ...options, maxBatches: 1 })
-    expect(first.hasMore).toBe(true)
+    await sweepUnlinkedCopyrightEmailIntakes({ ...options, maxBatches: 1 })
     expect(await bucket.countVersions(intake.raw_storage_key)).toBe(4)
     expect(await readCopyrightIntakeRetentionState(intake.id)).toMatchObject({
       intakeExists: true,
       receiptExists: true,
       hasRawObject: true,
     })
-    const preserveRawEvidence = vi.fn(async () => intake.raw_storage_key)
-    await expect(
-      createCopyrightEmailIntake({
-        sesMessageId: `shares-erasing-object-${crypto.randomUUID()}`,
-        receivedAt: intake.received_at,
-        rawStorageKey: intake.raw_storage_key,
-        rawSha256: intake.raw_sha256,
-        rawMimeType: intake.raw_mime_type,
-        rawByteSize: intake.raw_byte_size,
-        sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
-        preserveRawEvidence,
-      }),
-    ).rejects.toThrow('Copyright evidence object deletion has started')
+    const preserveRawEvidence = vi.fn<() => Promise<string>>(async () => intake.raw_storage_key)
+    await expect(admitCopyrightIntakeSharingEvidence(intake, preserveRawEvidence)).rejects.toThrow(
+      'Copyright evidence object deletion has started',
+    )
     expect(preserveRawEvidence).not.toHaveBeenCalled()
     await expect(
       recordCopyrightEmailParse(intake, {

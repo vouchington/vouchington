@@ -115,7 +115,7 @@ COMMENT ON COLUMN copyright_decision_rationales.rationale_ciphertext IS 'Validat
 
 -- Insert admission uses the statement's live source. Private rows have live ownership FKs;
 -- receipt-owned legal records can survive source deletion. Explicit arguments work on partitions.
-CREATE FUNCTION fn_require_copyright_email_source()
+CREATE FUNCTION fn_ensure_copyright_email_live_source()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE intake_id uuid := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;
 BEGIN
@@ -128,37 +128,37 @@ END;
 $$;
 CREATE TRIGGER trigger_copyright_email_parse_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_intake_parses
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_attachment_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_intake_attachments
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_recommendation_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_intake_recommendations
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_review_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_email_intake_reviews
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_delivery_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_delivery_work_items
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_rationale_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_decision_rationales
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_link_active_receipt
-  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_intake_notice_links
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_email_intake_notice_links
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_reference_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_thread_references
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_id');
 CREATE TRIGGER trigger_copyright_email_correspondence_review_active_receipt
-  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_id ON copyright_notice_email_correspondence_reviews
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_id');
+  BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_email_correspondence_reviews
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_recommendation_run_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_email_intake_recommendation_runs
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id');
 CREATE TRIGGER trigger_copyright_email_recommendation_identity_active_receipt
   BEFORE INSERT OR UPDATE OF copyright_notice_email_intake_receipt_id ON copyright_notice_email_intake_recommendation_identities
-  FOR EACH ROW EXECUTE FUNCTION fn_require_copyright_email_source('copyright_notice_email_intake_receipt_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_ensure_copyright_email_live_source('copyright_notice_email_intake_receipt_id');
 
 -- Each security-retention family has its own durable keyset position. A completed pass resets
 -- the position so rows that became eligible after an earlier scan are reconsidered.

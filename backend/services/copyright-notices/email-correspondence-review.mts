@@ -36,7 +36,7 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
     () =>
       transaction(sql`/* admitCopyrightEmailCorrespondence:review */
     INSERT INTO copyright_notice_email_correspondence_reviews (
-      copyright_notice_email_intake_id, copyright_notice_id, action, kind,
+      copyright_notice_email_intake_receipt_id, copyright_notice_id, action, kind,
       copyright_notice_email_intake_recommendation_id,
       copyright_notice_submission_id, copyright_notice_correspondence_message_id,
       reviewed_at, reviewed_by_id, rationale_ciphertext, manual_fallback_reason_ciphertext
@@ -59,8 +59,8 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
       correspondence_reviewed_by_id = ${input.currentUser.id},
       correspondence_rationale_ciphertext = ${rationaleCiphertext},
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}
-    RETURNING copyright_notice_email_intake_id AS id
+    WHERE copyright_notice_email_intake_receipt_id = ${input.intakeId}
+    RETURNING copyright_notice_email_intake_receipt_id AS id
     )`.append(closeCopyrightStaffEmailQueueReviewSql()),
       ),
   ])
@@ -87,7 +87,7 @@ export async function recordRejectedCopyrightCorrespondenceReview(
     () =>
       transaction(sql`/* rejectCopyrightEmailCorrespondence */
     INSERT INTO copyright_notice_email_correspondence_reviews (
-      copyright_notice_email_intake_id, copyright_notice_id, action, kind,
+      copyright_notice_email_intake_receipt_id, copyright_notice_id, action, kind,
       copyright_notice_email_intake_recommendation_id, reviewed_at, reviewed_by_id,
       rationale_ciphertext, manual_fallback_reason_ciphertext
     ) VALUES (${input.intakeId}, ${noticeId}, 'rejected', ${input.kind}::copyright_notice_email_correspondence_review_kinds,
@@ -105,8 +105,8 @@ export async function recordRejectedCopyrightCorrespondenceReview(
       correspondence_reviewed_by_id = ${input.currentUser.id},
       correspondence_rationale_ciphertext = ${rationaleCiphertext},
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}
-    RETURNING copyright_notice_email_intake_id AS id
+    WHERE copyright_notice_email_intake_receipt_id = ${input.intakeId}
+    RETURNING copyright_notice_email_intake_receipt_id AS id
     )`.append(closeCopyrightStaffEmailQueueReviewSql()),
       ),
   ])

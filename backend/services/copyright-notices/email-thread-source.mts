@@ -11,7 +11,7 @@ export async function hasRetiredCopyrightEmailThreadIntakes(
     SELECT 1
     FROM unnest(${[...intakeIds]}::uuid[]) source(intake_id)
     JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = source.intake_id
+      ON link.copyright_notice_email_intake_receipt_id = source.intake_id
     JOIN copyright_notice_thread_retention_activities retirement
       ON retirement.copyright_notice_id = link.copyright_notice_id
     WHERE retirement.retired_before_intake_bound > source.intake_id
@@ -38,7 +38,7 @@ export async function hasRetiredCopyrightEmailCaseLink(
   const { rows: links } = await transaction<{ copyright_notice_id: string }>(sql`
     /* recordCopyrightEmailThreadReferences:caseLink */
     SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${intakeId}`)
+    WHERE copyright_notice_email_intake_receipt_id = ${intakeId}`)
   if (!links[0]) return false
   const { rows: retired } = await transaction(sql`/* recordCopyrightEmailThreadReferences:retired */
     SELECT 1 FROM copyright_notice_thread_retention_activities

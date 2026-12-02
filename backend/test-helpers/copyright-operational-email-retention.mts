@@ -44,6 +44,15 @@ export async function readCopyrightIntakeLegalDelivery(id: string): Promise<{
   return rows[0] ?? null
 }
 
+export async function insertStandaloneCopyrightEmailReview(intakeId: string, reviewerId: string) {
+  const { rows } = await write<{ partition: string }>(sql`/* insertStandaloneCopyrightEmailReview */
+    INSERT INTO copyright_notice_email_intake_reviews (
+      copyright_notice_email_intake_receipt_id, reviewed_at, reviewed_by_id, decision, rationale_ciphertext
+    ) VALUES (${intakeId}, clock_timestamp(), ${reviewerId}, 'rejected', 'v1:test-rationale')
+    RETURNING tableoid::regclass::text AS partition`)
+  return rows[0]!.partition
+}
+
 export async function seedCopyrightIntakeAuditReview(
   intakeId: string,
   reviewedAt = new Date(),
@@ -134,7 +143,7 @@ export async function linkTestCopyrightEmailIntake(
   await using transaction = await beginTransaction()
   await transaction(sql`/* linkTestCopyrightEmailIntake */
     INSERT INTO copyright_notice_email_intake_notice_links
-      (copyright_notice_email_intake_id, copyright_notice_id, link_kind,
+      (copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind,
        correspondence_action, correspondence_kind, correspondence_reviewed_at,
        correspondence_reviewed_by_id, correspondence_rationale_ciphertext)
     VALUES (${intakeId}, ${noticeId}, ${linkKind},

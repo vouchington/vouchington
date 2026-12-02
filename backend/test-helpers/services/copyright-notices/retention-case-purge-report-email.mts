@@ -29,7 +29,7 @@ export async function readCopyrightCaseThreadPurgeState(intakeId: string) {
     SELECT
       EXISTS (SELECT 1 FROM copyright_notice_email_intakes WHERE id = ${intakeId}::uuid) AS intake,
       EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links
-        WHERE copyright_notice_email_intake_id = ${intakeId}::uuid) AS link,
+        WHERE copyright_notice_email_intake_receipt_id = ${intakeId}::uuid) AS link,
       EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts WHERE id = ${intakeId}::uuid) AS receipt`)
   return rows[0]!
 }

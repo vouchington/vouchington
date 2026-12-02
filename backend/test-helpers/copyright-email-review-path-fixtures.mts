@@ -31,7 +31,7 @@ export async function seedCommittedCopyrightEmailReviewGraph({
   if (noticeId) {
     await transaction(sql`/* seedCommittedCopyrightEmailReviewGraph:link */
       INSERT INTO copyright_notice_email_intake_notice_links (
-        copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
+        copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind, correspondence_action
       ) VALUES (${intakeId}, ${noticeId}, 'thread', 'pending')`)
     const ancestors = await readBoundedCopyrightEmailAncestorSourceIds(
       transaction,

@@ -74,7 +74,7 @@ export async function createDeterministicCopyrightCorrespondencesWithLockedGener
           WHERE submission.id = input.submission_id AND submission.copyright_notice_id = notice.id
         )
       ORDER BY input.notice_id, input.id
-      RETURNING id, copyright_notice_id, copyright_notice_submission_id, copyright_notice_email_intake_id,
+      RETURNING id, copyright_notice_id, copyright_notice_submission_id, copyright_notice_email_intake_receipt_id AS copyright_notice_email_intake_id,
         direction, correspondence_kind, composition_kind, body_ciphertext, drafted_by_id,
         approved_at, approved_by_id, sent_at
     `),
@@ -179,7 +179,7 @@ async function insertOutboundCopyrightCorrespondence(
             AND submission.copyright_notice_id = notice.id
         )
       )
-    RETURNING id, copyright_notice_id, copyright_notice_submission_id, copyright_notice_email_intake_id,
+    RETURNING id, copyright_notice_id, copyright_notice_submission_id, copyright_notice_email_intake_receipt_id AS copyright_notice_email_intake_id,
       direction, correspondence_kind,
       composition_kind, body_ciphertext, drafted_by_id, approved_at, approved_by_id, sent_at
   `),

@@ -51,8 +51,7 @@ export async function retireCopyrightIntakeDeliveries(
   await query(sql`/* retireCopyrightIntakeDeliveries */
     UPDATE copyright_notice_delivery_work_items
     SET source_live_intake_id = NULL,
-      intake_source_retired_at = CASE WHEN sent_at IS NULL THEN COALESCE(intake_source_retired_at, CURRENT_TIMESTAMP)
-        ELSE intake_source_retired_at END
+      intake_source_retired_at = COALESCE(intake_source_retired_at, CURRENT_TIMESTAMP)
     WHERE copyright_notice_email_intake_receipt_id = ${intakeId}
       AND delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information', 'email_intake_received')
       AND source_live_intake_id IS NOT NULL`)

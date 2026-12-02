@@ -117,11 +117,6 @@
       "category": "for-update"
     },
     {
-      "key": "1ec0fdfda0f3dade7daa5e281ce5df47#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
-      "category": "nowait"
-    },
-    {
       "key": "1f2a42043aa7d8a6db0d957acb29e5d2#1",
       "file": "backend/services/contribution-gating/admission-reservation-maintenance.mts",
       "category": "skip-locked"
@@ -167,11 +162,6 @@
       "category": "for-update"
     },
     {
-      "key": "33706008f7388538ce78447ea4493d76#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-email-links.mts",
-      "category": "nowait"
-    },
-    {
       "key": "3a7a04be31dd3e698d59e2fb96cead74#1",
       "file": "backend/services/copyright-notices/retention-erasure-preservation.mts",
       "category": "for-update"
@@ -204,11 +194,6 @@
     {
       "key": "4cd07184f7edc234b693216b54e58cb9#1",
       "file": "backend/services/post-publication/capture-author-deletion-batch.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "4db7ac4013b10b973209b74cc27a29d6#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-email-links.mts",
       "category": "for-update"
     },
     {
@@ -392,11 +377,6 @@
       "category": "for-update"
     },
     {
-      "key": "9317144039a59ac6227a689c815c567f#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
-      "category": "nowait"
-    },
-    {
       "key": "95d3662ec0af813b3a8d79f7614820a4#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
@@ -462,11 +442,6 @@
       "category": "for-no-key-update"
     },
     {
-      "key": "ac38aaf3ef1950d268de2b6e5161dddf#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
-      "category": "for-update"
-    },
-    {
       "key": "ae0ff848e87682fcba6cd0d2b8e8f895#1",
       "file": "backend/services/copyright-notices/last-legal-activity.mts",
       "category": "for-no-key-update"
@@ -504,11 +479,6 @@
     {
       "key": "b87d2acc1f9277f3a34141bff98d9074#1",
       "file": "backend/services/identity-verification/event-session-terminal.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "baae14b7f0f006752d7b51ec9a61bdd7#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "for-update"
     },
     {

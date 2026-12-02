@@ -46,7 +46,7 @@ export async function placeCopyrightEmailReceiptPreservationHold(
       // The standalone predicate and final explanation participate in the same SSI snapshot.
       const { rows: links } = await query(sql`/* requireStandaloneCopyrightReceiptPreservation */
     SELECT 1 FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${receiptId}
+    WHERE copyright_notice_email_intake_receipt_id = ${receiptId}
     UNION ALL
     SELECT 1 FROM copyright_notice_email_intake_reviews
     WHERE copyright_notice_email_intake_receipt_id = ${receiptId}
@@ -54,7 +54,7 @@ export async function placeCopyrightEmailReceiptPreservationHold(
       AND promoted_copyright_notice_id IS NOT NULL
     UNION ALL
     SELECT 1 FROM copyright_notice_correspondence_messages
-    WHERE copyright_notice_email_intake_id = ${receiptId}
+    WHERE copyright_notice_email_intake_receipt_id = ${receiptId}
     LIMIT 1`)
       assert(links.length === 0, 409, 'Linked email receipts use case preservation holds')
       assert(receipt.has_final_explanation, 410, 'Copyright email receipt review has expired')

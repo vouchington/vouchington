@@ -50,7 +50,7 @@ export async function seedCopyrightEmailDispatch(timestamp: number, pendingCount
         SELECT set_config('app.copyright_operational_retention', 'on', true)`)
       await cleanup(
         `/* cleanupCopyrightEmailDispatchParses */ DELETE FROM copyright_notice_email_intake_parses
-         WHERE copyright_notice_email_intake_id = ANY($1::uuid[])`,
+         WHERE copyright_notice_email_intake_receipt_id = ANY($1::uuid[])`,
         [ids],
       )
       await cleanup(

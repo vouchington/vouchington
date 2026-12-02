@@ -37,7 +37,7 @@ export async function rejectCopyrightEmailCorrespondence(input: {
   const { rows: owners } = await transaction<{ copyright_notice_id: string }>(sql`
     /* rejectCopyrightEmailCorrespondence:identity */
     SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${input.intakeId} AND link_kind = 'thread'
+    WHERE copyright_notice_email_intake_receipt_id = ${input.intakeId} AND link_kind = 'thread'
       AND fn_copyright_email_has_live_source(live_intake_id)
   `)
   assertEmailReviewSource(
@@ -72,7 +72,7 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     action: 'admitted' | 'rejected'
   }>(sql`/* rejectCopyrightEmailCorrespondence:existing */
     SELECT correspondence_action AS action FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${input.intakeId}
+    WHERE copyright_notice_email_intake_receipt_id = ${input.intakeId}
       AND correspondence_action IN ('admitted', 'rejected')
   `)
   if (existingRows[0]) {
@@ -102,7 +102,7 @@ export async function rejectCopyrightEmailCorrespondence(input: {
   })
   await transaction(sql`/* rejectCopyrightEmailCorrespondence:event */
     INSERT INTO copyright_notice_lifecycle_changes (copyright_notice_id, change_type, changed_by_id,
-      copyright_notice_email_intake_id)
+      copyright_notice_email_intake_receipt_id)
     VALUES (${pending.notice_id}, 'email_correspondence_rejected', ${input.currentUser.id}, ${input.intakeId})
   `)
   await transaction.commit()

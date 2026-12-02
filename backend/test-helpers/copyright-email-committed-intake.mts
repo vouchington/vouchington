@@ -131,7 +131,7 @@ export async function createCommittedWaitingCopyrightEmailThread(reviewedById: s
   await using transaction = await beginTransaction()
   await transaction(sql`/* seedCommittedCopyrightEmailWaitingLink */
     INSERT INTO copyright_notice_email_intake_notice_links (
-      copyright_notice_email_intake_id, copyright_notice_id, link_kind, correspondence_action
+      copyright_notice_email_intake_receipt_id, copyright_notice_id, link_kind, correspondence_action
     ) VALUES (${reply.id}, ${noticeId}, 'thread', 'pending')`)
   await transaction(sql`/* seedCommittedCopyrightEmailWaitingEdge */
     INSERT INTO copyright_notice_email_message_ancestors (

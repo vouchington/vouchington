@@ -249,6 +249,30 @@ CREATE OR REPLACE FUNCTION public.fn_ensure_active_topic_references()
  SET plan_cache_mode TO 'force_generic_plan'
 ```
 
+## `fn_ensure_copyright_email_ancestor_ownership`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_ancestor_ownership()
+ RETURNS trigger
+ LANGUAGE plpgsql
+```
+
+## `fn_ensure_copyright_email_lifecycle_link`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_lifecycle_link()
+ RETURNS trigger
+ LANGUAGE plpgsql
+```
+
+## `fn_ensure_copyright_email_live_source`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_ensure_copyright_email_live_source()
+ RETURNS trigger
+ LANGUAGE plpgsql
+```
+
 ## `fn_ensure_retained_actor_identity`
 
 ```sql
@@ -296,14 +320,6 @@ CREATE OR REPLACE FUNCTION public.fn_field_changes(before_fields jsonb, after_fi
  RETURNS jsonb
  LANGUAGE sql
  IMMUTABLE
-```
-
-## `fn_guard_copyright_email_ancestor_ownership`
-
-```sql
-CREATE OR REPLACE FUNCTION public.fn_guard_copyright_email_ancestor_ownership()
- RETURNS trigger
- LANGUAGE plpgsql
 ```
 
 ## `fn_lock_active_user_for_mutation(target_user_id uuid, for_update boolean)`
@@ -1505,14 +1521,6 @@ CREATE OR REPLACE FUNCTION public.fn_reject_web_push_endpoint_owner_subscription
 
 ```sql
 CREATE OR REPLACE FUNCTION public.fn_reject_web_push_subscription_owner()
- RETURNS trigger
- LANGUAGE plpgsql
-```
-
-## `fn_require_copyright_email_source`
-
-```sql
-CREATE OR REPLACE FUNCTION public.fn_require_copyright_email_source()
  RETURNS trigger
  LANGUAGE plpgsql
 ```
