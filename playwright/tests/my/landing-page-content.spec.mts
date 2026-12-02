@@ -48,12 +48,17 @@ test.describe('Landing page content editing', () => {
       'Landing page content saved',
     )
 
-    // Navigate to the public page and verify the link is rendered
-    await navigateTo(page, `/@${TEST_USER_USERNAME}/${slug}`)
-    await expect(page.getByTestId('landing-page-link')).toContainText('My Website')
+    // Open the public page via the editor's Preview link and verify the link is rendered
+    const publicPagePromise = page.context().waitForEvent('page')
+    await page.getByTestId('landing-page-editor-preview').click()
+    const publicPage = await publicPagePromise
+    await publicPage.waitForLoadState('load')
+    await expect(publicPage).toHaveURL(`/@${TEST_USER_USERNAME}/${slug}`)
+    await expect(publicPage.getByTestId('landing-page-link')).toContainText('My Website')
 
-    const href = await page.getByTestId('landing-page-link').getAttribute('href')
+    const href = await publicPage.getByTestId('landing-page-link').getAttribute('href')
     expect(href).toContain('example.com/test')
+    await publicPage.close()
   })
 
   test('add item button is disabled when link label or url is empty', async ({ page }) => {

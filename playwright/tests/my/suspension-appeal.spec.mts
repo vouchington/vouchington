@@ -90,7 +90,10 @@ test.describe('/my/account-status — suspension appeal', () => {
 
     await expect(page.getByTestId('appeal-form')).toBeHidden()
 
-    await navigateTo(page, '/my/appeals')
+    await page.getByTestId('settings-nav-moderation-tab').click()
+    await expect(page.getByTestId('settings-nav-dropdown-appeals')).toBeVisible()
+    await page.getByTestId('settings-nav-dropdown-appeals').click()
+    await expect(page).toHaveURL('/my/appeals')
     await expect(page.getByTestId('appeals-list')).toBeVisible()
     await expect(page.getByTestId('member-appeal-row').first()).toBeVisible()
     await expect(page.getByTestId('member-appeal-row').first()).toContainText('Platform suspension')

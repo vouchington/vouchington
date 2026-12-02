@@ -172,8 +172,11 @@ test.describe('/my/warnings — appeal filing', () => {
     // Dialog closes on success
     await expect(page.getByTestId('appeal-form')).toBeHidden()
 
-    // Navigate to /my/appeals and confirm the filed appeal is listed
-    await navigateTo(page, '/my/appeals')
+    // Navigate to /my/appeals via the Settings Moderation menu and confirm the filed appeal is listed
+    await page.getByTestId('settings-nav-moderation-tab').click()
+    await expect(page.getByTestId('settings-nav-dropdown-appeals')).toBeVisible()
+    await page.getByTestId('settings-nav-dropdown-appeals').click()
+    await expect(page).toHaveURL('/my/appeals')
     await expect(page.getByTestId('appeals-list')).toBeVisible()
     await expect(page.getByTestId('member-appeal-row').first()).toBeVisible()
   })
