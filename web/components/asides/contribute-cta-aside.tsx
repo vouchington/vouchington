@@ -86,10 +86,7 @@ export async function ContributeCtaAside() {
                 </Link>
               </Button>
               {wait && (
-                <p
-                  className='px-2 text-xs text-muted-foreground'
-                  data-pw='contribute-cta-aside-wait'
-                >
+                <p className='px-2 text-xs text-muted-foreground'>
                   {wait.kind === 'account'
                     ? t('shared.contributionAccountWaitPosting', {
                         wait: formatContributionWait(locale, wait.seconds),

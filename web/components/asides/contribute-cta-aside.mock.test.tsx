@@ -1,9 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import type { ReactElement, ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { configure, render, screen } from '@testing-library/react'
-
-configure({ testIdAttribute: 'data-pw' })
+import { render, screen } from '@testing-library/react'
 
 vi.mock(
   import('next/link'),
@@ -88,7 +86,7 @@ describe('ContributeCtaAside', () => {
   it('shows no wait on actions the server admits', async () => {
     mockGetCurrentUser.mockResolvedValue({ account_type: null, id: 'user-1', roles: [] })
     render((await ContributeCtaAside()) as ReactElement)
-    expect(screen.queryByTestId('contribute-cta-aside-wait')).toBeNull()
+    expect(screen.queryByText(/try again|New accounts can post/)).toBeNull()
   })
 
   it('shows the server-provided wait under each gated action only', async () => {
@@ -102,12 +100,11 @@ describe('ContributeCtaAside', () => {
         : allowed,
     )
     render((await ContributeCtaAside()) as ReactElement)
-    const waits = screen.getAllByTestId('contribute-cta-aside-wait')
-    expect(waits).toHaveLength(1)
-    expect(waits[0]).toHaveTextContent(
+    const wait = screen.getByText(
       'You have reached the posting limit. You can try again in 27 minutes.',
     )
-    expect(waits[0]!.closest('li')).toHaveTextContent('Start a discussion')
+    expect(wait.closest('li')).toHaveTextContent('Start a discussion')
+    expect(screen.getAllByText(/try again/)).toHaveLength(1)
   })
 
   it('shows the new-account wait from the status the server computed', async () => {
@@ -122,9 +119,7 @@ describe('ContributeCtaAside', () => {
       admission: { allowed: false },
     })
     render((await ContributeCtaAside()) as ReactElement)
-    const waits = screen.getAllByTestId('contribute-cta-aside-wait')
-    expect(waits).toHaveLength(3)
-    expect(waits[0]).toHaveTextContent('New accounts can post in 3 days.')
+    expect(screen.getAllByText('New accounts can post in 3 days.')).toHaveLength(3)
   })
 
   it('renders the actions without a wait when the status request fails', async () => {
@@ -132,6 +127,6 @@ describe('ContributeCtaAside', () => {
     mockStatus.mockRejectedValue(new Error('status unavailable'))
     render((await ContributeCtaAside()) as ReactElement)
     expect(screen.getAllByRole('link')).toHaveLength(3)
-    expect(screen.queryByTestId('contribute-cta-aside-wait')).toBeNull()
+    expect(screen.queryByText(/try again|New accounts can post/)).toBeNull()
   })
 })
