@@ -9,6 +9,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 import { PostCard } from '../post-card'
 
+import type { UrlEmbed } from '@/types/api-responses'
 import type { Post, PostElection } from '@/types/posts'
 
 import type { User } from '@/types/user'
@@ -142,6 +143,62 @@ describe('PostCard', () => {
     const title = screen.getByRole('heading', { level: 3, name: 'مرحبا بالعالم' })
     expect(title).toHaveAttribute('lang', '')
     expect(title).toHaveAttribute('dir', 'auto')
+  })
+
+  const articleLinkEmbed: UrlEmbed = {
+    rss_feed_item_id: null,
+    source_url: 'https://example.com/article',
+    media_type: 'article',
+    video_id: null,
+    video_platform: null,
+    player_url: null,
+    player_width: null,
+    player_height: null,
+    enclosure_url: null,
+    enclosure_type: null,
+    duration_seconds: null,
+    thumbnail_url: '/sideload/test-img.jpg',
+    title: 'Article Title',
+    description: null,
+    provider_name: 'example.com',
+    markdown: null,
+    show_id: null,
+    show_title: null,
+    show_topic_slug: null,
+    show_topic_type: null,
+    embed_metadata: null,
+    meta_tags: null,
+    embed_oembed_url: null,
+    embed_oembed_resolved_at: null,
+  }
+
+  describe('link post article embed layout', () => {
+    it('renders article embed inside the main flex-1 column in card view', () => {
+      const { container } = render(
+        <PostCard
+          post={{ ...mockPost, post_type: 'link', slug: 'my-link-post' }}
+          linkEmbed={articleLinkEmbed}
+        />,
+      )
+
+      const titleLink = container.querySelector('[data-pw="post-card-title-link"]')
+      const embedCard = container.querySelector('[data-pw="link-post-article-embed-card"]')
+      expect(titleLink).not.toBeNull()
+      expect(embedCard).not.toBeNull()
+      expect(titleLink?.closest('.flex-1')).toBe(embedCard?.parentElement)
+    })
+
+    it('omits article embed in compact view', () => {
+      const { container } = render(
+        <PostCard
+          post={{ ...mockPost, post_type: 'link', slug: 'my-link-post' }}
+          linkEmbed={articleLinkEmbed}
+          view='compact'
+        />,
+      )
+
+      expect(container.querySelector('[data-pw="link-post-article-embed-card"]')).toBeNull()
+    })
   })
 
   describe('floating kebab', () => {
