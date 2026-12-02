@@ -40,7 +40,7 @@ runs:
       with:
         path: .cache/aws-emulator
         key: aws-emulator-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/test-helpers/aws-emulator.mts') }}
-    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@90e878e740edd47d19dae5d0dd28866afd719a01 # v0.85.3
+    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
     - name: Build email-templates
       # Build explicitly so the backend can resolve @email-templates/core even
       # when generated output was absent before install.

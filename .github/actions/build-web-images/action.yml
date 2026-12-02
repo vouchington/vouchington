@@ -96,7 +96,7 @@ runs:
         IMAGE_TAG: ${{ env.SHA_TAG }}
       run: 'source "$GITHUB_ACTION_PATH/report-image-size.sh"'
 
-    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@90e878e740edd47d19dae5d0dd28866afd719a01 # v0.85.3
+    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
       env:
         # The web image and its smoke test never load language detection.
         LINGUA_RS_SKIP_DOWNLOAD: '1'
