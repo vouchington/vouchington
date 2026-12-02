@@ -60,6 +60,20 @@ export async function insertPreservationHoldForTest(
   return rows[0]!.id!
 }
 
+/**
+ * Closes whatever holds a test left open on its own accounts, so a partition guard probe in the
+ * shared database does not see an active hold on a case party that no later test owns.
+ */
+export async function releaseOpenPreservationHoldsForTest(
+  accountUserIds: readonly string[],
+  releasedById: string,
+): Promise<void> {
+  await runInTransaction(sql`/* releaseOpenTestPreservationHolds */
+    UPDATE user_legal_preservation_holds
+    SET released_at = CURRENT_TIMESTAMP, released_by_id = ${releasedById}
+    WHERE account_user_id = ANY(${accountUserIds}) AND released_at IS NULL`)
+}
+
 export async function releasePreservationHoldForTest(
   holdId: string,
   releasedById: string,
