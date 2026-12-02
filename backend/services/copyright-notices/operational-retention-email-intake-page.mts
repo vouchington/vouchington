@@ -141,7 +141,10 @@ async function deleteUnlinkedIntake(
       DELETE FROM copyright_notice_email_intakes WHERE id = ${intakeId}`)
   } catch (err) {
     const failure = err as { code?: string; constraint?: string } | null
-    if (failure?.code !== '23503' || !liveIntakeChildConstraints.has(failure.constraint ?? ''))
+    if (
+      (failure?.code !== '23001' && failure?.code !== '23503') ||
+      !liveIntakeChildConstraints.has(failure.constraint ?? '')
+    )
       throw err
     // A child won the FK race. Keep this intake at the cursor and commit the work already done.
     await transaction(sql`/* rollbackUnlinkedCopyrightEmailIntakeDelete */
