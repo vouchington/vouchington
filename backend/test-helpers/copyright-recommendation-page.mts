@@ -2,6 +2,10 @@ import { randomBytes } from 'node:crypto'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { deleteChildPage } from '../services/copyright-notices/operational-retention-email-intake-operations.mts'
+import {
+  type CopyrightReceiptReviewFixture,
+  seedBeforeCopyrightReceiptErasure,
+} from './copyright-receipt-review-retirement.mts'
 
 export async function readCurrentCopyrightEmailRecommendation(intakeId: string): Promise<{
   recommendation_id: string
@@ -34,21 +38,23 @@ export async function readReviewedCopyrightEmailRecommendation(intakeId: string)
   return rows[0] ?? null
 }
 
-/** Seeds the retained evidence after an old receipt's operational source has been erased. */
-export async function seedReviewedCopyrightEmailRecommendation(intakeId: string): Promise<void> {
-  await using transaction = await beginTransaction()
-  await transaction(sql`/* seedReviewedCopyrightEmailRecommendation */
+/** Creates the retained recommendation while the receipt still owns a live source. */
+export async function seedReviewedCopyrightEmailRecommendation(
+  receipt: CopyrightReceiptReviewFixture,
+) {
+  await seedBeforeCopyrightReceiptErasure(receipt, transaction =>
+    transaction(sql`/* seedReviewedCopyrightEmailRecommendation */
     WITH identity AS (
       INSERT INTO copyright_notice_email_intake_recommendation_identities (
         copyright_notice_email_intake_receipt_id, input_sha256, prompt_version
-      ) VALUES (${intakeId}, ${randomBytes(32)}, 'retention-test-v1') RETURNING id
+      ) VALUES (${receipt.id}, ${randomBytes(32)}, 'retention-test-v1') RETURNING id
     )
     INSERT INTO copyright_notice_email_reviewed_recommendations (
       copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
       structured_output_ciphertext
     )
-    SELECT ${intakeId}, id, 'v1:advisory' FROM identity`)
-  await transaction.commit()
+    SELECT ${receipt.id}, id, 'v1:advisory' FROM identity`),
+  )
 }
 
 /** Attempts to write disposable output using only the recommendation's retained identity. */

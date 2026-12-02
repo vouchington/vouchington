@@ -4,14 +4,13 @@ import { appendCopyrightEmailIntakeRecommendation } from '../services/copyright-
 import { admitCopyrightEmailCorrespondence } from '../services/copyright-notices/email-correspondence-admission.mts'
 import { runPoolObservationExclusively } from 'vouchington-tooling/postgres-test-faults'
 
-/** Hold the recommender's actual notice lock until admission requests its own notice lock. */
+/** Keep the recommendation's intake write open while admission starts acquiring its link. */
 export async function admitCopyrightEmailWithConcurrentRecommendation(
-  noticeId: string,
   admissionInput: Parameters<typeof admitCopyrightEmailCorrespondence>[0],
 ) {
   return runPoolObservationExclusively(async () => {
-    const noticeHeld = Promise.withResolvers<void>()
-    const admissionAtNotice = Promise.withResolvers<void>()
+    const recommendationWritten = Promise.withResolvers<void>()
+    const admissionAtLink = Promise.withResolvers<void>()
     const restorations = new Map<pg.PoolClient, () => void>()
     let held = false
     let requested = false
@@ -32,22 +31,22 @@ export async function admitCopyrightEmailWithConcurrentRecommendation(
           typeof statement.text !== 'string' ||
           !('values' in statement) ||
           !Array.isArray(statement.values) ||
-          !statement.values.some(value => value === noticeId || value === admissionInput.intakeId)
+          !statement.values.includes(admissionInput.intakeId)
         )
           return Reflect.apply(original, client, args)
         const pending = Reflect.apply(original, client, args)
-        if (statement.text.includes('/* admitCopyrightEmailCorrespondence:lockNotice */')) {
+        if (statement.text.includes('/* admitCopyrightEmailCorrespondence:lock */')) {
           requested = true
-          admissionAtNotice.resolve()
+          admissionAtLink.resolve()
         }
         if (
           !held &&
-          statement.text.includes('/* appendCopyrightEmailIntakeRecommendation:lockNotice */')
+          statement.text.includes('/* appendCopyrightEmailIntakeRecommendation:current */')
         ) {
           held = true
           return Promise.resolve(pending).then(async result => {
-            noticeHeld.resolve()
-            await admissionAtNotice.promise
+            recommendationWritten.resolve()
+            await admissionAtLink.promise
             return result
           })
         }
@@ -65,23 +64,24 @@ export async function admitCopyrightEmailWithConcurrentRecommendation(
     })
     void recommendation
       .then(() => {
-        if (!held) noticeHeld.reject(new Error('Recommendation never locked the notice'))
+        if (!held)
+          recommendationWritten.reject(new Error('Recommendation never updated its intake'))
       })
-      .catch((err: unknown) => noticeHeld.reject(err))
+      .catch((err: unknown) => recommendationWritten.reject(err))
     let admission: ReturnType<typeof admitCopyrightEmailCorrespondence> | undefined
     try {
-      await noticeHeld.promise
+      await recommendationWritten.promise
       admission = admitCopyrightEmailCorrespondence(admissionInput)
       void admission
         .then(() => {
           if (!requested)
-            admissionAtNotice.reject(new Error('Admission never requested the notice lock'))
+            admissionAtLink.reject(new Error('Admission never requested the source link lock'))
         })
-        .catch((err: unknown) => admissionAtNotice.reject(err))
+        .catch((err: unknown) => admissionAtLink.reject(err))
       const [result, stored] = await Promise.all([admission, recommendation])
       return { admission: result, recommendationStored: stored }
     } finally {
-      admissionAtNotice.resolve()
+      admissionAtLink.resolve()
       await Promise.allSettled([admission, recommendation])
       writePool.off('acquire', observe)
       for (const restore of restorations.values()) restore()

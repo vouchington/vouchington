@@ -5,7 +5,7 @@ import { linkCopyrightEmailIntakeToNotice } from './copyright-email-intake-link.
 import { markTestCopyrightNoticeErasedAndCommit } from './copyright-email-manual-association.mts'
 import { runPoolObservationExclusively } from 'vouchington-tooling/postgres-test-faults'
 
-/** Commit a real link after the writer reads its absent link, before it takes the intake lock. */
+/** Commit a real link after the source read, before the writer inserts the recommendation. */
 export async function appendCopyrightEmailAfterConcurrentLink(
   input: Parameters<typeof appendCopyrightEmailIntakeRecommendation>[0],
   noticeId: string,
@@ -24,20 +24,19 @@ export async function appendCopyrightEmailAfterConcurrentLink(
       })
       const query = ((...args: unknown[]) => {
         const statement = args[0]
-        const ownsLinkRead =
+        const writesRecommendation =
           !linked &&
           typeof statement === 'object' &&
           statement !== null &&
           'text' in statement &&
           typeof statement.text === 'string' &&
-          statement.text.includes('/* appendCopyrightEmailIntakeRecommendation:link */') &&
+          statement.text.includes('/* appendCopyrightEmailIntakeRecommendation:identity */') &&
           'values' in statement &&
           Array.isArray(statement.values) &&
           statement.values.includes(input.intakeId)
-        const pending = Reflect.apply(original, client, args)
-        if (!ownsLinkRead) return pending
+        if (!writesRecommendation) return Reflect.apply(original, client, args)
         linked = true
-        return Promise.resolve(pending).then(async result => {
+        const linkThenWrite = async () => {
           const inserted = await linkCopyrightEmailIntakeToNotice({
             intakeId: input.intakeId,
             noticeId,
@@ -45,15 +44,16 @@ export async function appendCopyrightEmailAfterConcurrentLink(
           })
           if (!inserted) throw new Error('Expected owned concurrent thread link')
           if (erased) await markTestCopyrightNoticeErasedAndCommit(noticeId)
-          return result
-        })
+          return Reflect.apply(original, client, args)
+        }
+        return linkThenWrite()
       }) as pg.PoolClient['query']
       Object.defineProperty(client, 'query', { configurable: true, writable: true, value: query })
     }
     writePool.on('acquire', observe)
     try {
       const result = await appendCopyrightEmailIntakeRecommendation(input)
-      if (!linked) throw new Error('Email writer never read the owned initial link')
+      if (!linked) throw new Error('Email writer never inserted its recommendation identity')
       return result
     } finally {
       writePool.off('acquire', observe)

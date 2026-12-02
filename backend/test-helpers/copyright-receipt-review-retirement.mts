@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { beginTransaction, read, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { runSequentially } from '@modules/utils/run-sequentially'
 import { v7 } from 'uuid'
@@ -7,11 +8,18 @@ import { onTestFinished } from 'vitest'
 import { upsertMediaTypes } from '../services/urls/media-types.mts'
 import { upsertCopyrightStorageObjectId } from '../services/copyright-notices/storage-objects.mts'
 
+export type CopyrightReceiptReviewFixture = {
+  id: string
+  sesMessageId: string
+  rawStorageKey: string
+  rawSha256: Buffer
+}
+
 export async function seedCopyrightReceiptReview(input: {
   reviewerId: string
   reviewedAt: Date
   erased?: boolean
-}): Promise<{ id: string; sesMessageId: string; rawStorageKey: string; rawSha256: Buffer }> {
+}): Promise<CopyrightReceiptReviewFixture> {
   const id = v7({ msecs: Math.max(0, input.reviewedAt.getTime() - 86_400_000) })
   const sesMessageId = `receipt-review-${randomUUID()}`
   const rawStorageKey = `email/${sesMessageId}/original.eml`
@@ -69,10 +77,24 @@ export async function attemptCopyrightReceiptReviewMutation(id: string) {
 }
 
 export async function seedOldCopyrightReceiptRationale(
-  receipt: { id: string; sesMessageId: string; rawStorageKey: string; rawSha256: Buffer },
+  receipt: CopyrightReceiptReviewFixture,
   reviewerId: string,
 ) {
   const id = v7({ msecs: new Date('2002-01-01T00:00:00.000Z').getTime() })
+  await seedBeforeCopyrightReceiptErasure(receipt, transaction =>
+    transaction(sql`/* seedOldCopyrightReceiptRationale */
+    INSERT INTO copyright_decision_rationales
+      (id, copyright_notice_email_intake_receipt_id, recorded_by_id, tool_name, rationale_ciphertext)
+    VALUES (${id}, ${receipt.id}, ${reviewerId}, 'review_copyright_email_intake', 'v1:attempt')`),
+  )
+  return id
+}
+
+/** Admit legal history through a live source, then erase the fixture's private intake. */
+export async function seedBeforeCopyrightReceiptErasure(
+  receipt: CopyrightReceiptReviewFixture,
+  writeHistory: (transaction: TransactionQuery) => Promise<unknown>,
+) {
   await using transaction = await beginTransaction()
   const mediaTypeId = await upsertMediaTypes('message/rfc822', { query: transaction })
   const storageObjectId = await upsertCopyrightStorageObjectId(receipt.rawStorageKey, transaction)
@@ -84,25 +106,20 @@ export async function seedOldCopyrightReceiptRationale(
     VALUES (${receipt.id}, ${receipt.sesMessageId}, ${new Date('2001-01-01T00:00:00.000Z')},
       ${storageObjectId}, ${receipt.rawSha256}, ${mediaTypeId}, 12,
       'pass', 'pass', 'pass', 'pass', 'pass')`)
-  await transaction(sql`/* seedOldCopyrightReceiptRationale */
-    INSERT INTO copyright_decision_rationales
-      (id, copyright_notice_email_intake_receipt_id, recorded_by_id, tool_name, rationale_ciphertext)
-    VALUES (${id}, ${receipt.id}, ${reviewerId}, 'review_copyright_email_intake', 'v1:attempt')`)
-  // This fixture owns no S3 object or parse children. Admit the rationale while its source is
-  // live, then commit the guarded retained-receipt state consumed by review retirement.
+  await writeHistory(transaction)
+  // This fixture owns no S3 object or parse children.
   await runSequentially([
     () =>
-      transaction(sql`/* seedOldCopyrightReceiptRationale:erasedReceipt */
+      transaction(sql`/* seedBeforeCopyrightReceiptErasure:erasedReceipt */
       UPDATE copyright_notice_email_intake_receipts SET erased_at = reviewed_at WHERE id = ${receipt.id}`),
     () =>
-      transaction(sql`/* seedOldCopyrightReceiptRationale:retentionPermit */
+      transaction(sql`/* seedBeforeCopyrightReceiptErasure:retentionPermit */
       SELECT set_config('app.copyright_operational_retention', 'on', true)`),
     () =>
-      transaction(sql`/* seedOldCopyrightReceiptRationale:removePrivateIntake */
+      transaction(sql`/* seedBeforeCopyrightReceiptErasure:removePrivateIntake */
       DELETE FROM copyright_notice_email_intakes WHERE id = ${receipt.id}`),
   ])
   await transaction.commit()
-  return id
 }
 
 export async function retireOldCopyrightReceiptRationale(id: string) {

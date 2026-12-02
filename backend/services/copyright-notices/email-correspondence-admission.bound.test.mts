@@ -8,7 +8,7 @@ import { admitCopyrightEmailCorrespondence } from './email-correspondence-admiss
 import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright-email-intake-link'
 
 describe('copyright correspondence lock order', () => {
-  it('commits manual-fallback admission alongside a recommendation holding the notice lock', async () => {
+  it('commits manual-fallback admission alongside a recommendation writing the intake', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const noticeId = await createCopyrightNoticeForManualAssociation(false)
     const intake = await createParsedCopyrightEmailIntake()
@@ -25,7 +25,7 @@ describe('copyright correspondence lock order', () => {
       recommendationId: null,
       manualFallbackReason: 'The agent recommendation is still running.',
     }
-    const result = await admitCopyrightEmailWithConcurrentRecommendation(noticeId, input)
+    const result = await admitCopyrightEmailWithConcurrentRecommendation(input)
     expect(result.recommendationStored).toBe(true)
     expect(result.admission).toMatchObject({ noticeId, isDuplicate: false })
     const aggregate = await getCopyrightNoticePrivateAggregate(noticeId)
