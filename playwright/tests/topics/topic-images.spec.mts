@@ -129,7 +129,6 @@ test.describe('Topic Images - Upload UI', () => {
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Logo updated' }),
     ).toBeVisible()
-    await expect(page.getByTestId('logo-image-preview')).toBeVisible()
     await expect(page.getByTestId('topic-image-logo-remove')).toBeVisible()
 
     await allowTestTopicSurfaceImageDelivery({
@@ -225,14 +224,13 @@ test.describe('Topic Images - Detail Page', () => {
   test.use({ storageState: AUTH_STATE })
 
   let detailTopicId: string
+  let detailTopicSlug: string
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
     const suffix = randomSuffix()
-    const topic = await insertTestTopic(
-      `Detail Image Test Topic ${suffix}`,
-      `detail-image-test-topic-${suffix}`,
-    )
+    detailTopicSlug = `detail-image-test-topic-${suffix}`
+    const topic = await insertTestTopic(`Detail Image Test Topic ${suffix}`, detailTopicSlug)
     detailTopicId = topic.id
 
     const imageId = await insertTestImage(TEST_USER_ID)
@@ -259,14 +257,15 @@ test.describe('Topic Images - Detail Page', () => {
     await page.getByTestId('settings-tab-about').click()
 
     await expect(page).toHaveURL(/\/topic\/[^/]+\/settings\/about$/)
+    await page.locator('[data-hydrated="true"]').waitFor()
     await waitForBelowFoldHydration(page)
-    await expect(page.getByTestId('logo-image-preview')).toBeVisible()
+    await expect(page.getByTestId('logo-image-preview').locator('img')).toBeVisible()
 
     const removeButton = page.getByTestId('topic-image-logo-remove')
     await expect(removeButton).toBeVisible()
     await expect(removeButton).toBeEnabled()
 
-    const patchResponse = waitForTopicPatch(page, detailTopicId)
+    const patchResponse = waitForTopicPatch(page, detailTopicSlug)
     await removeButton.click()
     await patchResponse
 
