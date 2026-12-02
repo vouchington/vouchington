@@ -32,7 +32,9 @@ clone therefore protects its resources without making a future protected main ch
 path disposable.
 
 `./dev/reset` recreates the DB, flushes Valkey, and re-migrates; `./dev/teardown` removes services,
-DB, and Valkey. Both, plus `./dev/reset-worktree` and `db:clean`, **refuse to run on the main
+DB, and Valkey. `./dev/db-clean` alone only drops and recreates the DB (and flushes Valkey): it
+leaves the DB empty and unmigrated, and refuses before flushing when the DB still has open
+connections from running dev servers (`./dev/stop-services` first). Both `reset` and `teardown`, plus `./dev/reset-worktree` and `db:clean`, **refuse to run on the main
 worktree** (which owns the shared `voucha` DB and `voucha-valkey` container). The
 `FORCE_MAIN_RESET=1` override is human-only: agent harnesses deny it, and the scripts ignore it when
 `CLAUDECODE=1` is set. A human sets it for one command and never exports it. Full clones under `.grok/worktrees`

@@ -66,6 +66,17 @@ if ! dev_db_target_local_or_allowed clean; then
     exit 1
 fi
 
+# Check before flushing Valkey: a running dev server holds connections, so dropdb would fail
+# after the flush and leave the clean half done.
+if command -v psql >/dev/null 2>&1; then
+    live_connections=$(psql -d postgres -Atq -v "db=$DB_NAME" -c "SELECT count(*) FROM pg_stat_activity WHERE datname = :'db' AND pid <> pg_backend_pid()" 2>/dev/null || true)
+    if [[ "$live_connections" =~ ^[0-9]+$ ]] && [ "$live_connections" -gt 0 ]; then
+        echo -e "${RED}Error: $DB_NAME has $live_connections open connection(s); dev servers are probably running.${NC}" >&2
+        echo "Run ./dev/stop-services first, or use ./dev/reset, which stops services, cleans and migrates." >&2
+        exit 1
+    fi
+fi
+
 if [[ "$DB_ONLY" != "true" ]]; then
     echo -e "${YELLOW}Flushing Valkey (${VALKEY_CONTAINER:-})...${NC}"
     flush_valkey
@@ -76,3 +87,6 @@ echo -e "${YELLOW}Dropping and recreating $DB_NAME...${NC}"
 dropdb --if-exists -- "$DB_NAME"
 createdb -- "$DB_NAME"
 echo -e "${GREEN}✓ $DB_NAME recreated${NC}"
+echo ""
+echo -e "${YELLOW}$DB_NAME is empty and unmigrated; the backend fails until migrations run.${NC}"
+echo "Next: (cd backend && pnpm run db:migrate), or use ./dev/reset to stop services, clean and migrate in one step."
