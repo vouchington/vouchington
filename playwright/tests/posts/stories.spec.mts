@@ -3,26 +3,47 @@ import {
   DESKTOP_VIEWPORT,
   navigateTo,
   randomSuffix,
+  requireTestValue,
   waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import { selectNewSort } from '../../helpers/list-filters.mts'
+import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
+import { createTestTopic } from '../../../backend/test-helpers/entities/create-test-entities.mts'
+import { createTestRssFeedItemWithUrl } from '../../../backend/test-helpers/entities/test-entities.mts'
 import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts'
-
-const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
+import { insertTestPostStory } from '../../../backend/test-helpers/entities/post-stories.mts'
+import {
+  insertTestStory,
+  setTestItemStoryId,
+} from '../../../backend/test-helpers/entities/stories.mts'
+import { createTestUser } from '../../../backend/test-helpers/index.mts'
 
 test.describe('Stories Page', () => {
   test('sorts, toggles view mode, searches stories, and opens story detail', async ({ page }) => {
     const suffix = randomSuffix()
     const title = `Playwright Story ${suffix}`
     const slug = `pw-story-${suffix}`
-
-    await insertTestPost({
+    const author = requireTestValue(
+      await createTestUser({ username: `pw-story-author-${suffix}` }),
+      'Failed to create story author',
+    )
+    const topic = await createTestTopic({
+      user: author,
+      name: `Story source ${suffix}`,
+      slug: `pw-story-source-${suffix}`,
+    })
+    const feed = await insertTestRssFeed(topic.id, suffix)
+    const story = await insertTestStory({ title })
+    const item = await createTestRssFeedItemWithUrl(feed.id)
+    await setTestItemStoryId(item.id, story.id)
+    const postId = await insertTestPost({
       title,
       slug,
-      createdById: TEST_USER_ID,
+      createdById: author.id,
       markdown: '',
       postType: 'story',
     })
+    await insertTestPostStory(postId, story.id, author.id)
 
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/stories')
