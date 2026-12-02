@@ -42,8 +42,8 @@ not submit; no CAPTCHA locally). `/login` redirects signed-in users: sign out vi
 next persona, or use a fresh incognito window. Never-logged-in emails need a real-MX domain (`@voucha.ai`) and
 network, so run that first call with the sandbox disabled; afterward they are DNS-free. No user is seeded
 locally: `login-as` creates the account, so its id changes after `./dev/reset`; look users up by email, never
-by a fixed id. Every email code (sign-in and the "Confirm it's you" step before changing sign-in methods) is
-also printed to the backend tab as `[local dev] email <purpose> code: <code>`; read it with
+by a fixed id. Every email code (sign-in, the "Confirm it's you" step before changing sign-in methods, and
+adding an email address) is also printed to the backend tab as `[local dev] email <purpose> code: <code>`; read it with
 `herdr pane read <backend pane> --source recent-unwrapped`. Source submit plus crawl needs IO/CPU workers;
 prefer `seed-source`.
 

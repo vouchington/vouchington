@@ -108,8 +108,8 @@ next rebuild cycle.
 
 There is no fixed test user or shared login code. `pnpm run login-as -- <email>` creates the
 account if needed and prints a `/login` link with a fresh email code. Local development has no
-inbox, so the backend also prints every email code it issues (sign-in and the step-up check before
-changing sign-in methods) when `NODE_ENV` is `development` and the environment is not deployed.
+inbox, so the backend also prints every email code it issues (sign-in, the step-up check before
+changing sign-in methods, and email address verification) when `NODE_ENV` is `development` and the environment is not deployed.
 
 ### OAuth Providers
 

@@ -7,15 +7,18 @@ describe('logLocalDevelopmentEmailCode', () => {
     vi.restoreAllMocks()
   })
 
-  it('prints the code in local development', () => {
-    vi.stubEnv('NODE_ENV', 'development')
-    vi.stubEnv('ENVIRONMENT', '')
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+  it.each(['login', 're_auth', 'email_verification'] as const)(
+    'prints the %s code in local development',
+    purpose => {
+      vi.stubEnv('NODE_ENV', 'development')
+      vi.stubEnv('ENVIRONMENT', '')
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {})
 
-    logLocalDevelopmentEmailCode('re_auth', 'ABCD1234')
+      logLocalDevelopmentEmailCode(purpose, 'ABCD1234')
 
-    expect(info).toHaveBeenCalledWith('[local dev] email re_auth code: ABCD1234')
-  })
+      expect(info).toHaveBeenCalledWith(`[local dev] email ${purpose} code: ABCD1234`)
+    },
+  )
 
   it.each([
     ['test', ''],
