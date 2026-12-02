@@ -1,50 +1,62 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('Web Search Page', () => {
-  test('renders the h1 heading on the web search landing page', async ({ page }) => {
+  test('shows empty state initially, for short queries, and clears the search input', async ({
+    page,
+  }) => {
     await navigateTo(page, '/web-search')
 
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  })
-
-  test('shows empty state when no query is given', async ({ page }) => {
-    await navigateTo(page, '/web-search')
-
-    // No query → empty state prompt; no results list rendered
     await expect(page.getByRole('heading', { level: 1, name: 'Web Search' })).toBeVisible()
     await expect(page.getByTestId('web-search-result-item')).toHaveCount(0)
-  })
-
-  test('shows empty state for a very short query', async ({ page }) => {
-    await navigateTo(page, '/web-search')
+    await waitForBelowFoldHydration(page)
 
     const main = page.getByRole('main')
-    await main.getByRole('searchbox', { name: 'Web Search' }).fill('ab')
-    await main.getByRole('button', { name: 'Search', exact: true }).click()
+    const searchInput = main.getByTestId('client-search-input')
+    await expect(searchInput).toBeEnabled()
+    await searchInput.pressSequentially('ab')
+    await main.getByTestId('client-search-submit').click()
 
     await expect(page).toHaveURL(url => url.searchParams.get('query') === 'ab')
     await expect(main.getByTestId('empty-state')).toBeVisible()
     await expect(page.getByTestId('web-search-result-item')).toHaveCount(0)
+
+    await searchInput.fill('')
+    await expect(searchInput).toHaveValue('')
   })
 
-  test('result items include a link and snippet', async ({ page }) => {
+  test('runs a web search, displays snippet, and opens the result', async ({ page }) => {
+    await page.context().route('https://example.com/**', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><html><body><h1>Example Crawled Page</h1></body></html>',
+      }),
+    )
+
     await navigateTo(page, '/web-search')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await waitForBelowFoldHydration(page)
 
     const main = page.getByRole('main')
-    await main.getByRole('searchbox', { name: 'Web Search' }).fill('pwwebsearchsnippet')
-    await main.getByRole('button', { name: 'Search', exact: true }).click()
+    const searchInput = main.getByTestId('client-search-input')
+    await expect(searchInput).toBeEnabled()
+    await searchInput.pressSequentially('pwwebsearchsnippet')
+    await main.getByTestId('client-search-submit').click()
 
     await expect(page).toHaveURL(url => url.searchParams.get('query') === 'pwwebsearchsnippet')
 
     const items = page.getByTestId('web-search-result-item')
     await expect(items).not.toHaveCount(0)
 
-    // Each result item must have a link to the URL detail page.
     const firstItem = items.first()
-    await expect(firstItem.getByTestId('web-search-result-link')).toBeVisible()
+    const resultLink = firstItem.getByTestId('web-search-result-link')
+    await expect(resultLink).toBeVisible()
+    await expect(firstItem.getByTestId('web-search-result-snippet')).toBeVisible()
 
-    const snippet = firstItem.getByTestId('web-search-result-snippet')
-    await expect(snippet).toBeVisible()
+    const [popup] = await Promise.all([page.waitForEvent('popup'), resultLink.click()])
+    await expect(popup).toHaveURL('https://example.com/page1')
+    await expect(popup.getByRole('heading', { level: 1 })).toHaveText('Example Crawled Page')
+    await popup.close()
   })
 })
