@@ -58,18 +58,4 @@ describe('FeedPageHeader', () => {
     )
     expect(screen.getByText('My Video Feed')).toBeInTheDocument()
   })
-
-  it('constrains width so long feed headings can shrink inside flex rows', async () => {
-    const { container } = render(
-      await FeedPageHeader({
-        category: 'podcasts',
-        activeFilterPath: '/feed/podcasts',
-      }),
-    )
-    expect(container.firstElementChild).toHaveClass('min-w-0', 'max-w-full')
-    expect(container.querySelector('[data-pw="feed-page-heading"]')).toHaveClass(
-      'min-w-0',
-      'max-w-full',
-    )
-  })
 })

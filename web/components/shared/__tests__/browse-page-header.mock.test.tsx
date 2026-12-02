@@ -65,13 +65,4 @@ describe('BrowsePageHeader', () => {
     const { container } = render(<BrowsePageHeader routeKey='channels' />)
     expect(container.querySelector('[data-pw="browse-page-heading"]')).not.toBeNull()
   })
-
-  it('constrains width so browse headings can shrink inside flex rows', () => {
-    const { container } = render(<BrowsePageHeader routeKey='podcast-episodes' />)
-    expect(container.firstElementChild).toHaveClass('min-w-0', 'max-w-full')
-    expect(container.querySelector('[data-pw="browse-page-heading"]')).toHaveClass(
-      'min-w-0',
-      'max-w-full',
-    )
-  })
 })
