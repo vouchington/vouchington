@@ -36,7 +36,7 @@ export async function runMediaDeliveryLockPlans(): Promise<void> {
     },
     {
       id: 'media-delivery-lock-placement',
-      input: { placementIds: [surfacePlacement(0)], placementOnly: true },
+      input: { placementIds: [surfacePlacement(0)] },
       postBound: 0,
       surfaceBound: 1,
       placementBound: 1,
@@ -61,63 +61,56 @@ export async function runMediaDeliveryLockPlans(): Promise<void> {
     },
   ] as const
   for (const scenario of cases) {
-    for (const [suffix, annotation] of [
-      ['find', 'lockImageDeliveryMutation:findBindings'],
-      ['placements', 'lockImageDeliveryMutation:lockPlacements'],
-    ] as const) {
-      const id = `${scenario.id}-${suffix}`
-      registerScenarioContract(id, {
-        allowEmptyResult: scenario.id === 'media-delivery-lock-empty',
-        expectations: [
-          ...(scenario.id === 'media-delivery-lock-post' ||
-          scenario.id === 'media-delivery-lock-mixed'
-            ? [{ kind: 'usesIndexes' as const, indexes: ['image_placements_post_id_image_id_key'] }]
-            : []),
-          ...(scenario.id === 'media-delivery-lock-image' ||
-          scenario.id === 'media-delivery-lock-mixed'
-            ? [
-                {
-                  kind: 'usesIndexes' as const,
-                  indexes: ['idx_image_placements__image', 'idx_image_surface_placements__image'],
-                },
-              ]
-            : []),
-          { kind: 'maxProcessedRows', relation: 'image_placements', max: scenario.postBound },
-          {
-            kind: 'maxProcessedRows',
-            relation: 'image_surface_placements',
-            max: scenario.surfaceBound,
-          },
-          { kind: 'maxProcessedRows', relation: 'media_placements', max: scenario.placementBound },
-          // Bitmap work includes binding probe hits and distinct parent primary-key hits.
-          {
-            kind: 'maxBitmapIndexRows',
-            max: scenario.postBound + scenario.surfaceBound + scenario.placementBound,
-          },
-        ],
-        seededRows: {
-          image_placements: NOISE_PER_FAMILY + TARGET_COUNT,
-          image_surface_placements: NOISE_PER_FAMILY,
-          media_placements: 2 * NOISE_PER_FAMILY + TARGET_COUNT,
+    const id = `${scenario.id}-placements`
+    registerScenarioContract(id, {
+      allowEmptyResult: scenario.id === 'media-delivery-lock-empty',
+      expectations: [
+        ...(scenario.id === 'media-delivery-lock-post' ||
+        scenario.id === 'media-delivery-lock-mixed'
+          ? [{ kind: 'usesIndexes' as const, indexes: ['image_placements_post_id_image_id_key'] }]
+          : []),
+        ...(scenario.id === 'media-delivery-lock-image' ||
+        scenario.id === 'media-delivery-lock-mixed'
+          ? [
+              {
+                kind: 'usesIndexes' as const,
+                indexes: ['idx_image_placements__image', 'idx_image_surface_placements__image'],
+              },
+            ]
+          : []),
+        { kind: 'maxProcessedRows', relation: 'image_placements', max: scenario.postBound },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'image_surface_placements',
+          max: scenario.surfaceBound,
         },
-      })
-      await runAndCapture(
-        id,
-        async () => {
-          await using query = await beginTransaction()
-          await lockImageDeliveryMutation(query, {
-            postIds: 'postIds' in scenario.input ? [...scenario.input.postIds] : undefined,
-            imageIds: 'imageIds' in scenario.input ? [...scenario.input.imageIds] : undefined,
-            placementIds:
-              'placementIds' in scenario.input ? [...scenario.input.placementIds] : undefined,
-            placementOnly:
-              'placementOnly' in scenario.input ? scenario.input.placementOnly : undefined,
-          })
+        { kind: 'maxProcessedRows', relation: 'media_placements', max: scenario.placementBound },
+        // Bitmap work includes binding probe hits and distinct parent primary-key hits.
+        {
+          kind: 'maxBitmapIndexRows',
+          max: scenario.postBound + scenario.surfaceBound + scenario.placementBound,
         },
-        undefined,
-        annotation,
-      )
-    }
+      ],
+      seededRows: {
+        image_placements: NOISE_PER_FAMILY + TARGET_COUNT,
+        image_surface_placements: NOISE_PER_FAMILY,
+        media_placements: 2 * NOISE_PER_FAMILY + TARGET_COUNT,
+      },
+    })
+    await runAndCapture(
+      id,
+      async () => {
+        await using query = await beginTransaction()
+        await lockImageDeliveryMutation(query, {
+          postIds: 'postIds' in scenario.input ? [...scenario.input.postIds] : undefined,
+          imageIds: 'imageIds' in scenario.input ? [...scenario.input.imageIds] : undefined,
+          placementIds:
+            'placementIds' in scenario.input ? [...scenario.input.placementIds] : undefined,
+        })
+      },
+      undefined,
+      'lockImageDeliveryMutation:lockPlacements',
+    )
   }
   await captureRecovery()
 }

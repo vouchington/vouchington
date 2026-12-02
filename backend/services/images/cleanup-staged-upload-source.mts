@@ -4,42 +4,29 @@ import {
   deleteImageUploadSourceFromS3,
   deleteKnownImageStorageFromS3,
 } from './s3-upload-lifecycle.mts'
-import { withImageStorageLifecycleLock } from './storage-lifecycle-lock.mts'
 
 interface RecoverableStagedSource {
   id: string
   s3_key: string
   sha_256: Buffer | null
   upload_staged_at: Date | null
+  upload_promoted_at: Date | null
   upload_completed_at: Date | null
   upload_failed_at: Date | null
   deleted_at: Date | null
 }
 
+/**
+ * Remove staged (and for terminal rows, final) per-image S3 objects, then conditionally
+ * acknowledge `upload_source_deleted_at`. Because every object key is immutable and never
+ * reused across rows, overlapping cleanups or failed-upload replacements cannot touch another
+ * image's S3 objects.
+ */
 export async function cleanupStagedUploadSource(imageId: string): Promise<boolean> {
-  const image = await readStagedUploadSource(imageId)
-  if (!image) return false
-  // A completed live image uses the promoted object. Its private staging key belongs to this ID.
-  if (
-    image.upload_completed_at !== null &&
-    image.deleted_at === null &&
-    image.upload_failed_at === null
-  )
-    return cleanupEligibleStagedUploadSource(image)
-
-  // The terminal path can delete the digest and final alias. Re-read after taking the lock.
-  return withImageStorageLifecycleLock(imageId, async () => {
-    const current = await readStagedUploadSource(imageId)
-    return current ? cleanupEligibleStagedUploadSource(current) : false
-  })
-}
-
-async function readStagedUploadSource(
-  imageId: string,
-): Promise<RecoverableStagedSource | undefined> {
   const { rows } = await write<RecoverableStagedSource>(
     `/* cleanupStagedUploadSource:read */
-    SELECT id, s3_key, sha_256, upload_staged_at, upload_completed_at, upload_failed_at, deleted_at
+    SELECT id, s3_key, sha_256, upload_staged_at, upload_promoted_at,
+      upload_completed_at, upload_failed_at, deleted_at
     FROM images
     WHERE id = $1
       AND upload_staged_at IS NOT NULL
@@ -49,10 +36,9 @@ async function readStagedUploadSource(
   `,
     [imageId],
   )
-  return rows[0]
-}
+  const image = rows[0]
+  if (!image) return false
 
-async function cleanupEligibleStagedUploadSource(image: RecoverableStagedSource): Promise<boolean> {
   const terminal = image.deleted_at !== null || image.upload_failed_at !== null
   try {
     if (terminal) {

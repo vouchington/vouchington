@@ -65,7 +65,6 @@ describe('copyright action persisted delivery authority', () => {
       await using transaction = await beginTransaction()
       await lockImageDeliveryMutation(transaction, {
         placementIds: [current.placementId],
-        placementOnly: true,
       })
       await prepublishImagePlacementDenial(
         {

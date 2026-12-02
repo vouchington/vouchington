@@ -31,7 +31,6 @@ export async function compensateCopyrightActionFailure(
         if (!(await renewCopyrightActionIntentLease(intent.id, intent.lease_token, denial))) return
         await lockImageDeliveryMutation(denial, {
           placementIds: [restorePublishedTuple.placementId],
-          placementOnly: true,
         })
         await prepublishCopyrightImagePlacementDenial(
           {

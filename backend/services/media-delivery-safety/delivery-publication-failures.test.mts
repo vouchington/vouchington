@@ -53,7 +53,6 @@ describe('publication failure and recovery boundaries', () => {
     await using transaction = await beginTransaction()
     await lockImageDeliveryMutation(transaction, {
       placementIds: [fixture.tuple.placementId],
-      placementOnly: true,
     })
     const claim = await claimMediaDeliveryProjection(
       transaction,

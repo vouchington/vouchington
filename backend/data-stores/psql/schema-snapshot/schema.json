@@ -58475,7 +58475,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 24,
+          "ordinalPosition": 25,
           "type": "halfvec(1536)"
         },
         "gemini_embedding_2_embedding_created_at": {
@@ -58486,7 +58486,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 25,
+          "ordinalPosition": 26,
           "type": "timestamp with time zone"
         },
         "id": {
@@ -58508,7 +58508,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 19,
+          "ordinalPosition": 20,
           "type": "boolean"
         },
         "openai_omni_moderation_created_at": {
@@ -58519,7 +58519,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 20,
+          "ordinalPosition": 21,
           "type": "timestamp with time zone"
         },
         "openai_omni_moderation_results": {
@@ -58530,7 +58530,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 18,
+          "ordinalPosition": 19,
           "type": "jsonb"
         },
         "quarantine_pending_at": {
@@ -58541,7 +58541,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 21,
+          "ordinalPosition": 22,
           "type": "timestamp with time zone"
         },
         "quarantine_s3_key": {
@@ -58552,7 +58552,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 23,
+          "ordinalPosition": 24,
           "type": "text"
         },
         "quarantined_at": {
@@ -58563,12 +58563,12 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 22,
+          "ordinalPosition": 23,
           "type": "timestamp with time zone"
         },
         "s3_key": {
           "collation": null,
-          "comment": "S3 object key where the image is stored.",
+          "comment": "Immutable S3 object key in the images bucket (images.id for staged uploads; never reused across rows).",
           "defaultExpression": null,
           "generated": null,
           "generatedExpression": null,
@@ -58607,7 +58607,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 13,
+          "ordinalPosition": 14,
           "type": "timestamp with time zone"
         },
         "upload_error": {
@@ -58618,7 +58618,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 15,
+          "ordinalPosition": 16,
           "type": "text"
         },
         "upload_failed_at": {
@@ -58629,7 +58629,18 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 14,
+          "ordinalPosition": 15,
+          "type": "timestamp with time zone"
+        },
+        "upload_promoted_at": {
+          "collation": null,
+          "comment": "When the verified frozen upload was promoted to its immutable final S3 key (images.id). NULL until promoted.",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 13,
           "type": "timestamp with time zone"
         },
         "upload_source_deleted_at": {
@@ -58640,7 +58651,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 17,
+          "ordinalPosition": 18,
           "type": "timestamp with time zone"
         },
         "upload_staged_at": {
@@ -58651,7 +58662,7 @@
           "generatedExpression": null,
           "identity": null,
           "nullable": true,
-          "ordinalPosition": 16,
+          "ordinalPosition": 17,
           "type": "timestamp with time zone"
         },
         "upload_started_at": {
@@ -58701,7 +58712,7 @@
         "idx_images__abandoned_uploads": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_images__abandoned_uploads ON public.images USING btree (upload_staged_at, id) WHERE ((upload_staged_at IS NOT NULL) AND (deleted_at IS NULL) AND (upload_completed_at IS NULL) AND (upload_failed_at IS NULL) AND (NOT ((upload_started_at IS NOT NULL) AND (sha_256 IS NOT NULL) AND (s3_key = encode(sha_256, 'hex'::text)))))",
+          "definition": "CREATE INDEX idx_images__abandoned_uploads ON public.images USING btree (upload_staged_at, id) WHERE ((upload_staged_at IS NOT NULL) AND (deleted_at IS NULL) AND (upload_completed_at IS NULL) AND (upload_failed_at IS NULL) AND (NOT ((upload_started_at IS NOT NULL) AND (sha_256 IS NOT NULL) AND (upload_promoted_at IS NOT NULL))))",
           "includedColumns": [],
           "keys": [
             {
@@ -58719,7 +58730,7 @@
               "opclass": "uuid_ops"
             }
           ],
-          "predicate": "((upload_staged_at IS NOT NULL) AND (deleted_at IS NULL) AND (upload_completed_at IS NULL) AND (upload_failed_at IS NULL) AND (NOT ((upload_started_at IS NOT NULL) AND (sha_256 IS NOT NULL) AND (s3_key = encode(sha_256, 'hex'::text)))))",
+          "predicate": "((upload_staged_at IS NOT NULL) AND (deleted_at IS NULL) AND (upload_completed_at IS NULL) AND (upload_failed_at IS NULL) AND (NOT ((upload_started_at IS NOT NULL) AND (sha_256 IS NOT NULL) AND (upload_promoted_at IS NOT NULL))))",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -58815,7 +58826,7 @@
         "idx_images__recoverable_uploads": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_images__recoverable_uploads ON public.images USING btree (upload_staged_at, id) WHERE ((upload_staged_at IS NOT NULL) AND (deleted_at IS NULL) AND (upload_started_at IS NOT NULL) AND (upload_completed_at IS NULL) AND (upload_failed_at IS NULL) AND (sha_256 IS NOT NULL) AND (s3_key = encode(sha_256, 'hex'::text)))",
+          "definition": "CREATE INDEX idx_images__recoverable_uploads ON public.images USING btree (upload_staged_at, id) WHERE ((upload_staged_at IS NOT NULL) AND (deleted_at IS NULL) AND (upload_started_at IS NOT NULL) AND (upload_completed_at IS NULL) AND (upload_failed_at IS NULL) AND (sha_256 IS NOT NULL) AND (upload_promoted_at IS NOT NULL))",
           "includedColumns": [],
           "keys": [
             {
@@ -58833,7 +58844,7 @@
               "opclass": "uuid_ops"
             }
           ],
-          "predicate": "((upload_staged_at IS NOT NULL) AND (deleted_at IS NULL) AND (upload_started_at IS NOT NULL) AND (upload_completed_at IS NULL) AND (upload_failed_at IS NULL) AND (sha_256 IS NOT NULL) AND (s3_key = encode(sha_256, 'hex'::text)))",
+          "predicate": "((upload_staged_at IS NOT NULL) AND (deleted_at IS NULL) AND (upload_started_at IS NOT NULL) AND (upload_completed_at IS NULL) AND (upload_failed_at IS NULL) AND (sha_256 IS NOT NULL) AND (upload_promoted_at IS NOT NULL))",
           "primary": false,
           "ready": true,
           "unique": false,
@@ -58842,7 +58853,7 @@
         "idx_images__staged_source_cleanup": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_images__staged_source_cleanup ON public.images USING btree (upload_staged_at, id) WHERE ((upload_staged_at IS NOT NULL) AND (upload_source_deleted_at IS NULL) AND ((deleted_at IS NULL) OR (deletion_posts_completed_at IS NOT NULL)) AND ((quarantine_pending_at IS NULL) OR (quarantined_at IS NOT NULL)) AND ((deleted_at IS NOT NULL) OR (upload_failed_at IS NOT NULL) OR (upload_completed_at IS NOT NULL) OR ((upload_started_at IS NOT NULL) AND (sha_256 IS NOT NULL) AND (s3_key = encode(sha_256, 'hex'::text)))))",
+          "definition": "CREATE INDEX idx_images__staged_source_cleanup ON public.images USING btree (upload_staged_at, id) WHERE ((upload_staged_at IS NOT NULL) AND (upload_source_deleted_at IS NULL) AND ((deleted_at IS NULL) OR (deletion_posts_completed_at IS NOT NULL)) AND ((quarantine_pending_at IS NULL) OR (quarantined_at IS NOT NULL)) AND ((deleted_at IS NOT NULL) OR (upload_failed_at IS NOT NULL) OR (upload_completed_at IS NOT NULL) OR ((upload_started_at IS NOT NULL) AND (sha_256 IS NOT NULL) AND (upload_promoted_at IS NOT NULL))))",
           "includedColumns": [],
           "keys": [
             {
@@ -58860,7 +58871,7 @@
               "opclass": "uuid_ops"
             }
           ],
-          "predicate": "((upload_staged_at IS NOT NULL) AND (upload_source_deleted_at IS NULL) AND ((deleted_at IS NULL) OR (deletion_posts_completed_at IS NOT NULL)) AND ((quarantine_pending_at IS NULL) OR (quarantined_at IS NOT NULL)) AND ((deleted_at IS NOT NULL) OR (upload_failed_at IS NOT NULL) OR (upload_completed_at IS NOT NULL) OR ((upload_started_at IS NOT NULL) AND (sha_256 IS NOT NULL) AND (s3_key = encode(sha_256, 'hex'::text)))))",
+          "predicate": "((upload_staged_at IS NOT NULL) AND (upload_source_deleted_at IS NULL) AND ((deleted_at IS NULL) OR (deletion_posts_completed_at IS NOT NULL)) AND ((quarantine_pending_at IS NULL) OR (quarantined_at IS NOT NULL)) AND ((deleted_at IS NOT NULL) OR (upload_failed_at IS NOT NULL) OR (upload_completed_at IS NOT NULL) OR ((upload_started_at IS NOT NULL) AND (sha_256 IS NOT NULL) AND (upload_promoted_at IS NOT NULL))))",
           "primary": false,
           "ready": true,
           "unique": false,

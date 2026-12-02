@@ -89,7 +89,9 @@ export async function promoteTestUploadInTransaction(
 ): Promise<void> {
   await query(sql`/* promoteTestUploadInTransaction */
     UPDATE images
-    SET upload_started_at = CURRENT_TIMESTAMP, sha_256 = ${sha256}, s3_key = ${sha256.toString('hex')}
+    SET upload_started_at = CURRENT_TIMESTAMP,
+        upload_promoted_at = CURRENT_TIMESTAMP,
+        sha_256 = ${sha256}
     WHERE id = ${imageId}`)
 }
 

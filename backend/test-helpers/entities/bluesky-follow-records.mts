@@ -1,4 +1,4 @@
-import { read, beginTransaction, write } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 } from 'uuid'
 
@@ -40,30 +40,4 @@ export async function getTestBlueskyFollowReceiptRecord(
     WHERE follower_user_id = ${followerUserId}
       AND followee_user_id = ${followeeUserId}`)
   return rows[0] ?? null
-}
-
-export async function acquireTestUserAdvisoryLock(userId: string): Promise<{
-  release: () => void
-  completed: Promise<void>
-}> {
-  let markAcquired: () => void = () => undefined
-  let releaseLock: () => void = () => undefined
-  const acquired = new Promise<void>(resolve => {
-    markAcquired = resolve
-  })
-  const released = new Promise<void>(resolve => {
-    releaseLock = resolve
-  })
-  const completed = holdUserAdvisoryLock()
-
-  async function holdUserAdvisoryLock(): Promise<void> {
-    await using transaction = await beginTransaction()
-    await transaction(sql`/* acquireTestUserAdvisoryLock */
-        SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`)
-    markAcquired()
-    await released
-    await transaction.commit()
-  }
-  await acquired
-  return { release: releaseLock, completed }
 }

@@ -84,7 +84,6 @@ export async function reconcileDeliveryRepairMarkers(
   // ast-grep-ignore: no-three-sequential-awaits -- The placement mutation lock must fence the authorization read; its allowed result selects the new registry delivery state before the repair markers are consumed.
   await lockImageDeliveryMutation(transaction, {
     placementIds: rows.map(row => row.placement_id),
-    placementOnly: true,
   })
   const allowed = await imageDeliveryAuthorizations(transaction, rows)
   await stageImagePlacementDeliveryRecords(

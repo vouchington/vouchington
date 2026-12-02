@@ -95,7 +95,6 @@ export async function activateLateCopyrightLegalHoldRestrictions(
   // placement IDs and runs in the same transaction, which has already marked delivery authority started.
   await lockImageDeliveryMutation(transaction, {
     placementIds: rows.map(restriction => restriction.placement_id),
-    placementOnly: true,
   })
   const placements = await getImagePlacementsForCopyright(
     rows.map(restriction => restriction.placement_id),

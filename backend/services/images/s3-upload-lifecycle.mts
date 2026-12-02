@@ -27,21 +27,13 @@ export async function getImageUploadSourceFromS3(image: ImageUploadSourceRecord)
   )
 }
 
+/**
+ * Promote verified frozen bytes to the image row's immutable, never-reused final key (`imageId`).
+ * The object is conditionally created and never overwritten, so cleanup of one image row can
+ * never delete another row's promoted object even when both uploads share the same SHA-256.
+ */
 /* no-mistakes: integration=aws */
 export async function promoteFrozenImageToS3(
-  image: FrozenImageFile,
-): Promise<{ created: boolean; s3Key: string }> {
-  const s3Key = image.sha256.toString('hex')
-  const created = await putFrozenImageToS3AtKey(s3Key, image)
-  return { created, s3Key }
-}
-
-/**
- * Preserve the public image-ID key without retaining browser-controlled bytes.
- * The alias is conditionally created from the same verified frozen file as the
- * digest object and is never overwritten.
- */
-export async function ensureImageDeliveryAliasInS3(
   imageId: string,
   image: FrozenImageFile,
 ): Promise<{ created: boolean; s3Key: string }> {
@@ -92,7 +84,7 @@ export async function deleteImageUploadSourceFromS3(image: ImageUploadSourceReco
 }
 
 /* no-mistakes: integration=aws */
-export async function deleteImageDeliveryAliasFromS3(imageId: string): Promise<void> {
+export async function deleteImageFinalObjectFromS3(imageId: string): Promise<void> {
   await S3ImagesClient.send(
     new DeleteObjectCommand({
       Bucket: S3Buckets.images,
@@ -103,7 +95,10 @@ export async function deleteImageDeliveryAliasFromS3(imageId: string): Promise<v
 
 /* no-mistakes: integration=aws */
 export async function deleteKnownImageStorageFromS3(
-  image: ImageUploadSourceRecord & { sha_256?: Buffer | null },
+  image: ImageUploadSourceRecord & {
+    sha_256?: Buffer | null
+    upload_promoted_at?: Date | null
+  },
 ): Promise<void> {
   const results = await Promise.allSettled(
     getKnownImageStorageTargets(image).map(target =>
@@ -121,7 +116,10 @@ export async function deleteKnownImageStorageFromS3(
 }
 
 function getKnownImageStorageTargets(
-  image: ImageUploadSourceRecord & { sha_256?: Buffer | null },
+  image: ImageUploadSourceRecord & {
+    sha_256?: Buffer | null
+    upload_promoted_at?: Date | null
+  },
 ): Array<{ bucket: string; client: typeof S3ImagesClient; key: string }> {
   const targets = new Map<string, { bucket: string; client: typeof S3ImagesClient; key: string }>()
   if (image.upload_staged_at !== null) {
@@ -144,13 +142,7 @@ function getKnownImageStorageTargets(
       key: image.s3_key,
     })
   }
-  if (image.sha_256) {
-    const digestKey = image.sha_256.toString('hex')
-    targets.set(`${S3Buckets.images}/${digestKey}`, {
-      bucket: S3Buckets.images,
-      client: S3ImagesClient,
-      key: digestKey,
-    })
+  if (image.sha_256 || image.upload_promoted_at) {
     targets.set(`${S3Buckets.images}/${image.id}`, {
       bucket: S3Buckets.images,
       client: S3ImagesClient,

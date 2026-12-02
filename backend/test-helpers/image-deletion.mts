@@ -83,27 +83,16 @@ export function quarantineBeforeImageDeletionTransaction(imageId: string) {
 /** Capture statements by transaction while preserving real commit and disposal behavior. */
 export function captureImageDeletionTransactions() {
   const statements: string[][] = []
-  const postScopeKeys: string[][] = []
   return {
     statements,
-    postScopeKeys,
     beginTransaction: async (...args: Parameters<typeof beginTransaction>) => {
       const transaction = await beginTransaction(...args)
       const captured: string[] = []
-      const scopes: string[] = []
       statements.push(captured)
-      postScopeKeys.push(scopes)
       return new Proxy(transaction, {
         apply(target, thisArgument, argumentsList: Parameters<typeof transaction>) {
-          const [input, parameters] = argumentsList
+          const [input] = argumentsList
           captured.push(typeof input === 'string' ? input : input.text)
-          const values = typeof input === 'string' ? (parameters ?? []) : input.values
-          for (const value of values.flatMap(parameter =>
-            Array.isArray(parameter) ? parameter : [parameter],
-          )) {
-            if (typeof value === 'string' && value.startsWith('media-delivery:post:'))
-              scopes.push(value)
-          }
           return Reflect.apply(target, thisArgument, argumentsList)
         },
       })

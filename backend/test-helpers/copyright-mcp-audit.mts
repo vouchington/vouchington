@@ -24,7 +24,7 @@ export async function insertTestAccountCopyrightRationale(
   return rationaleId
 }
 
-/** Same account advisory lock and encrypted hold write as the production hold placement path. */
+/** Same account row lock and encrypted hold write as the production hold placement path. */
 export async function placeTestAccountPreservationHold(
   query: TransactionQuery,
   accountUserId: string,
@@ -33,7 +33,7 @@ export async function placeTestAccountPreservationHold(
   const holdId = uuidv7()
   await query(
     `/* placeTestAccountPreservationHold:lock */
-     SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))`,
+     SELECT deleted_at FROM users WHERE id = $1::uuid FOR NO KEY UPDATE`,
     [accountUserId],
   )
   await query(

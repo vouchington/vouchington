@@ -13,12 +13,12 @@ import {
   claimImageUpload,
   markImageUploadSourceDeleted,
   persistPromotedImageKey,
+  reopenTerminalStorageCleanup,
 } from './complete-upload-state.mts'
 import { deriveUploadStatus } from './get-upload-state.mts'
 import { freezeImageUpload } from './freeze-upload.mts'
 import {
   deleteImageUploadSourceFromS3,
-  ensureImageDeliveryAliasInS3,
   getImageUploadSourceFromS3,
   promoteFrozenImageToS3,
 } from './s3-upload-lifecycle.mts'
@@ -67,12 +67,7 @@ export async function completeImageUpload(user: { id: string }, imageId: string)
       }
     }
 
-    const promotion = await promoteFrozenImageToS3({
-      filename: frozen.filename,
-      sha256: frozen.sha256,
-      contentType: source.ContentType,
-    })
-    const deliveryAlias = await ensureImageDeliveryAliasInS3(imageId, {
+    const promotion = await promoteFrozenImageToS3(imageId, {
       filename: frozen.filename,
       sha256: frozen.sha256,
       contentType: source.ContentType,
@@ -81,7 +76,7 @@ export async function completeImageUpload(user: { id: string }, imageId: string)
     try {
       processingImage = await persistPromotedImageKey(imageId, frozen.sha256, promotion.s3Key)
     } catch (err) {
-      await cleanupRejectedPromotionIfTerminal(imageId, promotion, deliveryAlias)
+      await cleanupRejectedPromotionIfTerminal(imageId, promotion)
       throw err
     }
 
@@ -116,15 +111,17 @@ export async function completeImageUpload(user: { id: string }, imageId: string)
 async function cleanupRejectedPromotionIfTerminal(
   imageId: string,
   promotion: { created: boolean; s3Key: string },
-  deliveryAlias: { created: boolean; s3Key: string },
 ): Promise<void> {
   try {
     const image = await getImageByIdFromPrimary(imageId, true)
     if (!image?.deleted_at && !image?.upload_failed_at) return
-    const createdKeys = [promotion, deliveryAlias]
-      .filter(result => result.created)
-      .map(({ s3Key }) => ({ s3_key: s3Key }))
-    if (createdKeys.length > 0) await deleteImagesFromS3(createdKeys)
+    if (!promotion.created) return
+    try {
+      await deleteImagesFromS3([{ s3_key: promotion.s3Key }])
+    } catch (err) {
+      onError(err as Error)
+      await reopenTerminalStorageCleanup(imageId).catch(onError)
+    }
   } catch (err) {
     onError(err as Error)
   }

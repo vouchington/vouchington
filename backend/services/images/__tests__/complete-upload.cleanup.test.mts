@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { chmod, rm, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,7 +31,6 @@ describe('completeImageUpload temporary-file cleanup', () => {
       contentLength: 1024,
     })
     const bytes = Buffer.from(`cleanup ${image_id}`)
-    const sha256 = createHash('sha256').update(bytes).digest()
     let spoolDirectory: string | undefined
     let spooledFile: string | undefined
     context.onTestFinished(async () => {
@@ -44,23 +42,21 @@ describe('completeImageUpload temporary-file cleanup', () => {
     // Storage stays real: this only observes the frozen file and makes its directory read-only
     // before the real promotion reads it.
     const promote = s3Module.promoteFrozenImageToS3
-    vi.spyOn(s3Module, 'promoteFrozenImageToS3').mockImplementation(async image => {
+    vi.spyOn(s3Module, 'promoteFrozenImageToS3').mockImplementation(async (id, image) => {
       // A spool directory that is no longer writable makes the real temporary-file removal fail.
       spooledFile = image.filename
       spoolDirectory = dirname(image.filename)
       await chmod(spoolDirectory, 0o500)
-      return promote(image)
+      return promote(id, image)
     })
 
     await expect(completeImageUpload(user, image_id)).resolves.toMatchObject({
       id: image_id,
-      s3_key: sha256.toString('hex'),
+      s3_key: image_id,
     })
 
     expect((await stat(spooledFile!)).size).toBe(bytes.byteLength)
-    expect((await getImageById(image_id))?.s3_key).toBe(sha256.toString('hex'))
-    await expect(readS3ObjectBytes(S3Buckets.images, sha256.toString('hex'))).resolves.toEqual(
-      bytes,
-    )
+    expect((await getImageById(image_id))?.s3_key).toBe(image_id)
+    await expect(readS3ObjectBytes(S3Buckets.images, image_id)).resolves.toEqual(bytes)
   })
 })

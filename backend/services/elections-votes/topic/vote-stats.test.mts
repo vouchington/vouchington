@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { beginTransaction, createTestTopic, insertTestRssFeedDirect } from '@voucha/test-helpers'
-import { holdRssFeedScopeLockForTest } from '@voucha/test-helpers/data-stores/psql/rss-feed-scope-lock'
+import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
 import type { PostPublicationEffectsJobData } from '@voucha/types/post-publication'
 import { updateTopicElectionVoteStats } from './vote-stats.mts'
@@ -35,22 +35,22 @@ describe('topic vote stats side effects', () => {
     }
   })
 
-  it('updates in a caller transaction without acquiring feed scope locks', async () => {
+  it('updates in a caller transaction without acquiring advisory locks', async () => {
     const topic = await createTestTopic({
       hostname: `vote-stage-${crypto.randomUUID()}.example.com`,
     })
-    const feed = await insertTestRssFeedDirect({ topicId: topic.id })
-    await using holder = await beginTransaction()
-    await holdRssFeedScopeLockForTest(holder, feed.id)
+    await insertTestRssFeedDirect({ topicId: topic.id })
     await using transaction = await beginTransaction()
-    await expect(
+    const { result, queries } = await withCapturedTestQueries(() =>
       updateElectionStatsIfChanged(
         TOPIC_ELECTION_CONFIG,
         topic.id,
         statsForNetScore(1),
         transaction,
       ),
-    ).resolves.toBeDefined()
+    )
+    expect(result).toBeDefined()
+    expect(queries.some(item => /pg_(?:try_)?advisory/i.test(item.text))).toBe(false)
     await transaction.commit()
   })
 })

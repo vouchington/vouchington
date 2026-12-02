@@ -28,7 +28,7 @@ export async function cleanupAbandonedUploads(
     const rows = page.slice(0, batchSize)
     if (phase === 'staged') {
       for (let offset = 0; offset < rows.length; offset += STAGED_SOURCE_CLEANUP_CONCURRENCY) {
-        // oxlint-disable-next-line no-await-in-loop -- cap dedicated advisory-lock sessions per process
+        // oxlint-disable-next-line no-await-in-loop -- bound concurrent S3 storage cleanups per process
         const results = await Promise.allSettled(
           rows
             .slice(offset, offset + STAGED_SOURCE_CLEANUP_CONCURRENCY)
@@ -108,7 +108,7 @@ async function readPhase(
         deletion_posts_completed_at = CURRENT_TIMESTAMP,
         upload_error = ${ABANDONED_UPLOAD_ERROR}
       FROM candidates WHERE images.id = candidates.id
-      RETURNING images.id, images.s3_key, images.sha_256, images.upload_staged_at`)
+      RETURNING images.id, images.s3_key, images.sha_256, images.upload_staged_at, images.upload_promoted_at`)
     const { rows } = await transaction<AbandonedUpload>(statement)
     abandoned = rows
   }
@@ -121,6 +121,7 @@ type AbandonedUpload = {
   s3_key: string
   sha_256: Buffer | null
   upload_staged_at: Date
+  upload_promoted_at: Date | null
 }
 
 async function deleteAbandonedStorage(image: AbandonedUpload): Promise<string | undefined> {

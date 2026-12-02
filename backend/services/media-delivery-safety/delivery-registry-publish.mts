@@ -51,7 +51,6 @@ export async function prepublishImagePlacementDenialBatch(
   if (!options.placementLocked)
     await lockImageDeliveryMutation(query, {
       placementIds: inputs.map(input => input.placementId),
-      placementOnly: true,
     })
   if (isMediaDeliveryRegistryPublicationEnabled()) await recordImageDeliveryRepairMarkers(inputs)
   const staged = await stageImagePlacementDeliveryRecords(
@@ -105,7 +104,6 @@ async function publishCommittedDeliveryRecord(
     )
   await lockImageDeliveryMutation(query, {
     placementIds: [record.placement_id],
-    placementOnly: true,
   })
   const current = await readCurrentPlacementDeliveryRecord(query, mediaDeliveryRegistryRecordId)
   if (!current)
