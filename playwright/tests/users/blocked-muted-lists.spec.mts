@@ -1,6 +1,8 @@
-import { expect, test } from '../../helpers/test.mts'
+import { type Page, expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { blockUser, createTestUser, muteUser } from '../../../backend/test-helpers/index.mts'
+import { getAsideLocator } from '../../helpers/aside-locator.mts'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
+import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 function randomUsernameSuffix(): string {
@@ -9,10 +11,22 @@ function randomUsernameSuffix(): string {
   )
 }
 
+function waitForBookmarkAction(page: Page, method: 'PUT' | 'DELETE', action: 'block' | 'mute') {
+  return page.waitForResponse(
+    r =>
+      r.ok() &&
+      r.request().method() === method &&
+      r.url().includes('/api/v1/bookmarks/user/') &&
+      r.url().endsWith(`/${action}`),
+  )
+}
+
 test.describe('Blocked and muted user lists', () => {
-  test('blocked users list shows the blocked user', async ({ page }) => {
+  test('blocks a user from their profile, sees them on the blocked list, and unblocks them', async ({
+    page,
+  }) => {
     const suffix = randomUsernameSuffix()
-    const viewer = await withCleanUser(page, {
+    await withCleanUser(page, {
       username: `bl-viewer-${suffix}`,
     })
 
@@ -21,18 +35,47 @@ test.describe('Blocked and muted user lists', () => {
       'Failed to create block target user',
     )
 
-    await blockUser(viewer, target)
+    await navigateTo(page, `/user/${target.username}`)
 
-    await navigateTo(page, '/my/users/blocked')
+    const blockButton = getAsideLocator(page, 'user-block-button')
+    await expect(blockButton).toBeEnabled()
+    await expect(blockButton).toContainText('Block')
 
-    await expect(
-      page.getByTestId('user-list-item').filter({ hasText: `@${target.username}` }),
-    ).toBeVisible()
+    const blockResponse = waitForBookmarkAction(page, 'PUT', 'block')
+    await blockButton.click()
+    await blockResponse
+
+    await expect(blockButton).toContainText('Blocked')
+
+    await ensureSidebarOpen(page)
+    const blockedNavLink = page.getByTestId('sidebar-nav-my-users-blocked')
+    await expect(blockedNavLink).toBeVisible()
+    await blockedNavLink.click()
+
+    await expect(page).toHaveURL('/my/users/blocked')
+    const row = page.getByTestId('user-list-item').filter({ hasText: `@${target.username}` })
+    await expect(row).toBeVisible()
+
+    const unblockButton = row.getByTestId('relation-management-action')
+    await expect(unblockButton).toBeEnabled()
+
+    const unblockResponse = waitForBookmarkAction(page, 'DELETE', 'block')
+    await unblockButton.click()
+    await unblockResponse
+
+    await expect(row).toHaveCount(0)
+    await expect(page.getByTestId('empty-state')).toBeVisible()
+    await expect(page.getByTestId('empty-state-title')).toContainText('No blocked users')
+
+    await page.reload()
+    await expect(page.getByTestId('empty-state-title')).toContainText('No blocked users')
   })
 
-  test('muted users list shows the muted user', async ({ page }) => {
+  test('mutes a user from their profile, sees them on the muted list, and unmutes them', async ({
+    page,
+  }) => {
     const suffix = randomUsernameSuffix()
-    const viewer = await withCleanUser(page, {
+    await withCleanUser(page, {
       username: `mu-viewer-${suffix}`,
     })
 
@@ -41,36 +84,39 @@ test.describe('Blocked and muted user lists', () => {
       'Failed to create mute target user',
     )
 
-    await muteUser(viewer, target)
+    await navigateTo(page, `/user/${target.username}`)
 
-    await navigateTo(page, '/my/users/muted')
+    const muteButton = getAsideLocator(page, 'user-mute-button')
+    await expect(muteButton).toBeEnabled()
+    await expect(muteButton).toContainText('Mute')
 
-    await expect(
-      page.getByTestId('user-list-item').filter({ hasText: `@${target.username}` }),
-    ).toBeVisible()
-  })
+    const muteResponse = waitForBookmarkAction(page, 'PUT', 'mute')
+    await muteButton.click()
+    await muteResponse
 
-  test('blocked users list shows empty state when no blocked users', async ({ page }) => {
-    const suffix = randomUsernameSuffix()
-    await withCleanUser(page, {
-      username: `bl-empty-viewer-${suffix}`,
-    })
+    await expect(muteButton).toContainText('Muted')
 
-    await navigateTo(page, '/my/users/blocked')
+    await ensureSidebarOpen(page)
+    const mutedNavLink = page.getByTestId('sidebar-nav-my-users-muted')
+    await expect(mutedNavLink).toBeVisible()
+    await mutedNavLink.click()
 
+    await expect(page).toHaveURL('/my/users/muted')
+    const row = page.getByTestId('user-list-item').filter({ hasText: `@${target.username}` })
+    await expect(row).toBeVisible()
+
+    const unmuteButton = row.getByTestId('relation-management-action')
+    await expect(unmuteButton).toBeEnabled()
+
+    const unmuteResponse = waitForBookmarkAction(page, 'DELETE', 'mute')
+    await unmuteButton.click()
+    await unmuteResponse
+
+    await expect(row).toHaveCount(0)
     await expect(page.getByTestId('empty-state')).toBeVisible()
-    await expect(page.getByTestId('empty-state-title')).toContainText('No blocked users')
-  })
+    await expect(page.getByTestId('empty-state-title')).toContainText('No muted users')
 
-  test('muted users list shows empty state when no muted users', async ({ page }) => {
-    const suffix = randomUsernameSuffix()
-    await withCleanUser(page, {
-      username: `mu-empty-viewer-${suffix}`,
-    })
-
-    await navigateTo(page, '/my/users/muted')
-
-    await expect(page.getByTestId('empty-state')).toBeVisible()
+    await page.reload()
     await expect(page.getByTestId('empty-state-title')).toContainText('No muted users')
   })
 })
