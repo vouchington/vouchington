@@ -62,10 +62,19 @@ export async function runViewDrivenHostnameScenarios(): Promise<void> {
   // depends on autovacuum timing. Flush it so the planner prices the index as steady-state
   // production leaves it.
   await write('/* flushUrlHostnameTrigramPendingList */ VACUUM (ANALYZE) url_hostnames')
+  // The generic plan prices the trigram bitmap scan and an ordered hostname_key walk within a few
+  // percent of each other at seed size, so the winner varies between runs on identical data and
+  // statistics. Both read about 30 rows here (the walk stops after the page because 111 of 1,000
+  // hostnames match); the row cap, not the index choice, is what the query guarantees.
   registerScenarioContract('url-hostname-search-text', {
     expectations: [
       { kind: 'queryBinds', token: 'candidate_hostnames' },
-      { kind: 'usesIndexes', indexes: ['idx_url_hostnames__hostname_trgm'] },
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_url_hostnames__hostname_trgm', 'url_hostnames_hostname_key'],
+        anyOf: true,
+      },
+      { kind: 'noSeqScan', relation: 'url_hostnames' },
       { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 2432 },
     ],
   })
@@ -88,7 +97,12 @@ export async function runViewDrivenHostnameScenarios(): Promise<void> {
   registerScenarioContract('url-hostname-search-text-cursor', {
     expectations: [
       { kind: 'queryBinds', token: 'candidate_hostnames' },
-      { kind: 'usesIndexes', indexes: ['idx_url_hostnames__hostname_trgm'] },
+      {
+        kind: 'usesIndexes',
+        indexes: ['idx_url_hostnames__hostname_trgm', 'url_hostnames_hostname_key'],
+        anyOf: true,
+      },
+      { kind: 'noSeqScan', relation: 'url_hostnames' },
       { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 2432 },
     ],
   })
