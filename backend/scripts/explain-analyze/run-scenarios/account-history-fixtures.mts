@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
+import { seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 export const OWNER_HISTORY = 175
 const BACKGROUND_OWNERS = 320
@@ -26,11 +26,15 @@ export async function seedAccountMembershipHistory(query: TransactionQuery) {
     VALUES (${products[0]}, 'plus', 'monthly', CURRENT_TIMESTAMP),
       (${products[1]}, 'pro', 'yearly', CURRENT_TIMESTAMP)
     ON CONFLICT (id) DO NOTHING`)
-  // The newest event is in a monthly child. The fixed seed IDs also cover historical paging.
+  const { rows: anchor } = await query<{
+    retired_at: Date
+  }>(sql`/* getAccountMembershipHistorySeedDate */
+    SELECT retired_at FROM membership_products WHERE id = ${products[0]}`)
+  // The product timestamp persists across runs and puts the newest event in a monthly child.
   const historyIds = Array.from({ length: OWNER_HISTORY - 1 }, (_, n) =>
     seedUuid(850_000 + n, '34'),
   )
-  historyIds.push(seedUuidAtTimestamp(postSeedTimestampMs(0), 850_000))
+  historyIds.push(seedUuidAtTimestamp(anchor[0]!.retired_at.getTime(), 850_000))
   await query(sql`/* seedAccountMembershipChanges */
     INSERT INTO membership_changes (id, membership_id, user_id, change_type,
       from_membership_product_id, to_membership_product_id)

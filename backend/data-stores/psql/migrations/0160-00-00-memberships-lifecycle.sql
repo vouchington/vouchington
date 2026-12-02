@@ -476,7 +476,7 @@ RETURNS VOID LANGUAGE SQL AS $$
   WHERE change.id = ANY(change_ids) AND source.source_kind = 'direct' AND context.provider = 'stripe'
     AND uuid_extract_timestamp(change.id) >= binding.bound_at
     AND (binding.released_at IS NULL OR uuid_extract_timestamp(change.id) < binding.released_at)
-    AND (binding.user_id IS NULL OR binding.user_id = change.user_id)
+    AND binding.user_id = change.user_id
   ORDER BY binding.id, change.membership_id, change.id DESC
   ON CONFLICT (membership_lineage_binding_id, membership_id) DO UPDATE
     SET latest_change_id = EXCLUDED.latest_change_id
