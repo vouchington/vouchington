@@ -485,6 +485,12 @@
       forbiddenValues: { fileParallelism: [false] }
       forbidLiteralKinds: { maxWorkers: [number] }
 
+- name: Vitest project excludes keep the default dependency-directory globs
+  rule: vitest-default-excludes
+  scope: repository
+  options:
+    files: ['vitest.config.mts', 'test-helpers/vitest-config/*projects.mts']
+
 - name: Tests use the shared database
   rule: forbidden-calls
   scope: repository
