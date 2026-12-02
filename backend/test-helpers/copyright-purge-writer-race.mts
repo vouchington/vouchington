@@ -2,7 +2,6 @@ import { vi } from 'vitest'
 import sql from 'sql-template-strings'
 import { psql, read, type QueryExecutor } from '@data-stores/psql'
 import { createOutboundCopyrightCorrespondence } from '../services/copyright-notices/correspondence.mts'
-import { writeThreadRaceCorrespondence } from './copyright-thread-race-correspondence.mts'
 import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
 import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
 
@@ -44,6 +43,19 @@ function interceptThreadTransaction(wrap: <Tx extends QueryExecutor>(transaction
     .spyOn(psql, 'beginTransaction')
     .mockImplementation(async options => wrap(await realBegin(options)))
   return () => spy.mockRestore()
+}
+
+async function writeThreadRaceCorrespondence(
+  input: Parameters<typeof createOutboundCopyrightCorrespondence>[0],
+) {
+  await using transaction = await psql.beginTransaction()
+  // The observer sets a 100 ms wait-notice threshold at checkout. Shorten it for this
+  // writer so the SERIALIZABLE sweep resumes promptly after the native wait is verified.
+  await transaction(sql`/* configureThreadRaceWaitNotice */
+    SELECT set_config('deadlock_timeout', '5ms', true)`)
+  const message = await createOutboundCopyrightCorrespondence(input, transaction)
+  await transaction.commit()
+  return message
 }
 
 /** A real correspondence writer contends with a purge page holding its checked case. */
@@ -90,25 +102,24 @@ async function raceCopyrightRetentionWithCorrespondence<Page>(
       bodyCiphertext: `purge-race-${crypto.randomUUID()}`,
       draftedById: null,
     } satisfies Parameters<typeof createOutboundCopyrightCorrespondence>[0]
-    if (kind === 'thread') {
-      const message = await writeThreadRaceCorrespondence(input, holderProcessId, release.resolve)
-      const [pageOutcome] = await pageSettled
-      return { pageOutcome, message }
-    }
     return await withTestOwnedPostgresWait(
       {
         holderProcessId,
         pool: 'write',
         lock: { kind: 'transaction' },
         // Observe the owned transaction wait, whether it is on GEN or the notice clock.
-        queryMarker: 'Copyright',
+        queryMarker:
+          kind === 'thread' ? '/* lockCopyrightActionGenerationsForWrite */' : 'Copyright',
         releaseHolder: async () => {
           release.resolve()
           await pageSettled
         },
       },
       async waitForWrite => {
-        const writer = createOutboundCopyrightCorrespondence(input)
+        const writer =
+          kind === 'thread'
+            ? writeThreadRaceCorrespondence(input)
+            : createOutboundCopyrightCorrespondence(input)
         const writerSettled = Promise.allSettled([writer])
         await waitForWrite(writer)
         release.resolve()
