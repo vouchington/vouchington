@@ -1,18 +1,19 @@
 import { beginTransaction } from '@data-stores/psql'
 import { TOPIC_SEED_COUNT } from './common.mts'
+import { SEMANTIC_HNSW_INDEXES } from './semantic-indexes.mts'
 
-const HNSW_INDEX = 'idx_topics__gemini_embedding_2_embedding'
 const SEMANTIC_COHORT_COUNT = 256
 
 /**
  * Attaches deterministic vectors across the full seeded topic corpus (40k topics) so semantic
  * topic search exercises the HNSW index at realistic capacity. The first 256 rows form a dense
  * near cluster; roughly 5% of the remaining topics match the query vector and 95% are unrelated.
+ * The HNSW index is dropped here and rebuilt once by `buildSemanticIndexes` after seed heap maintenance.
  */
 export async function seedSemanticTopics(): Promise<void> {
   console.log(`Seeding ${TOPIC_SEED_COUNT} semantic topics...`)
   await using transaction = await beginTransaction()
-  await transaction(`/* seedExplainData */ DROP INDEX ${HNSW_INDEX}`)
+  await transaction(`/* seedExplainData */ DROP INDEX ${SEMANTIC_HNSW_INDEXES.topics.name}`)
   await transaction(
     `/* seedExplainData */ WITH semantic_topics AS (
        SELECT id, row_number() OVER (ORDER BY id)::int - 1 AS row_index
@@ -42,13 +43,6 @@ export async function seedSemanticTopics(): Promise<void> {
      FROM semantic_topics
      WHERE topics.id = semantic_topics.id`,
     [TOPIC_SEED_COUNT, SEMANTIC_COHORT_COUNT],
-  )
-  await transaction(`/* seedExplainData */ SET LOCAL maintenance_work_mem = '512MB'`)
-  await transaction(`/* seedExplainData */ SET LOCAL max_parallel_maintenance_workers = 0`)
-  await transaction(
-    `/* seedExplainData */ CREATE INDEX ${HNSW_INDEX}
-     ON topics USING hnsw (gemini_embedding_2_embedding halfvec_cosine_ops)
-     WHERE gemini_embedding_2_embedding IS NOT NULL`,
   )
   await transaction.commit()
 }

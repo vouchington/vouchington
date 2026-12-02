@@ -1,7 +1,7 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { RSS_FEED_ITEM_SEED_COUNT, seedUuid } from './common.mts'
+import { SEMANTIC_HNSW_INDEXES } from './semantic-indexes.mts'
 
-const HNSW_INDEX = 'idx_rss_feed_items__gemini_embedding_2_embedding'
 const SEMANTIC_STORY_START_INDEX = 192
 const SEMANTIC_COHORT_COUNT = 256
 const SEMANTIC_STORY_PAIR_COUNT = 32
@@ -13,6 +13,7 @@ export const SEMANTIC_RSS_STORY_MEMBER_COUNT = SEMANTIC_STORY_PAIR_COUNT * 2
  * semantic search exercises the HNSW index at realistic capacity. The first 256 rows preserve the
  * deterministic story cohort (192 standalone + 32 story pairs); roughly 5% of the remaining items
  * match the query vector and 95% are unrelated.
+ * The HNSW index is dropped here and rebuilt once by `buildSemanticIndexes` after seed heap maintenance.
  */
 export async function seedSemanticRssFeedItems(): Promise<void> {
   console.log(`Seeding ${RSS_FEED_ITEM_SEED_COUNT} semantic RSS feed items...`)
@@ -48,7 +49,7 @@ async function seedSemanticStories(query: TransactionQuery): Promise<void> {
 }
 
 async function attachSemanticVectorsAndStories(query: TransactionQuery): Promise<void> {
-  await query(`/* seedExplainData */ DROP INDEX ${HNSW_INDEX}`)
+  await query(`/* seedExplainData */ DROP INDEX ${SEMANTIC_HNSW_INDEXES.rssFeedItems.name}`)
   await query(
     `/* seedExplainData */ WITH semantic_items AS (
        SELECT ids.id, row_number() OVER (ORDER BY ids.id)::int - 1 AS row_index
@@ -93,12 +94,5 @@ async function attachSemanticVectorsAndStories(query: TransactionQuery): Promise
       SEMANTIC_COHORT_COUNT,
       SEMANTIC_STORY_START_INDEX,
     ],
-  )
-  await query(`/* seedExplainData */ SET LOCAL maintenance_work_mem = '512MB'`)
-  await query(`/* seedExplainData */ SET LOCAL max_parallel_maintenance_workers = 0`)
-  await query(
-    `/* seedExplainData */ CREATE INDEX ${HNSW_INDEX}
-     ON rss_feed_items USING hnsw (gemini_embedding_2_embedding halfvec_cosine_ops)
-     WHERE gemini_embedding_2_embedding IS NOT NULL`,
   )
 }
