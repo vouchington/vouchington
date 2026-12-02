@@ -173,7 +173,10 @@ finds more work enqueues its own continuation. The `email_queue` stage is the ex
 indexed predicate: it re-derives the staff email queue projection of every live intake, because a
 rolling deploy or rollback leaves rows that the previous release did not maintain and no index finds
 them. It walks the intake primary key hourly, a capped page window per job, and writes only rows
-whose facts differ, so a converged queue costs reads and no writes.
+whose facts differ, so a converged queue costs reads and no writes. It is a permanent backstop,
+not a one-off repair: its cost grows with the intake count, and a window on `received_at` is not a
+safe narrowing because a rollback can leave stale rows on old intakes. Revisit it if the hourly
+walk becomes a measurable share of database load.
 Terminal ActivityPub identity cleanup can yield the same retained family job while work remains,
 so a daily seed is not a daily throughput ceiling. A finished fixed family id is reactivated by a
 later real cleanup pass; an active or delayed job keeps its claim. Each family has its own serial

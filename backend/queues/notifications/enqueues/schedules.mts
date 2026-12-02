@@ -37,7 +37,10 @@ function scheduleTemplate(job: BackgroundJobDefinition) {
 
 /**
  * The email queue stage re-derives every live intake, so it runs hourly; the other stages read
- * only rows that need work and run every five minutes.
+ * only rows that need work and run every five minutes. It is a permanent backstop: stale rows
+ * cannot be found through an index, and a rollback can leave them on old intakes, so no window
+ * narrows the walk. Its cost grows with the intake count; the page size and per-run page cap in
+ * DynamicConfig bound each job, not the hourly pass.
  */
 function copyrightActionReconcileSchedule(stage: CopyrightActionReconcileStage): string {
   return stage === 'email_queue' ? '17 * * * *' : '*/5 * * * *'
