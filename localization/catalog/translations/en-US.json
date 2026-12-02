@@ -3845,6 +3845,8 @@
 {"id":"copy.moderation.exposureCooldownModal.reviewedCount","value":"Sensitive items revealed this hour: {count}"},
 {"id":"copy.moderation.exposureCooldownModal.reviewedCountCapped","value":"Sensitive items revealed this hour: {count}+"},
 {"id":"copy.moderation.modlog.unknownModerator","value":"Unknown moderator"},
+{"id":"copy.moderation.notices.contentPendingReview.description","value":"This post is pending review. Only you can see it until it is approved."},
+{"id":"copy.moderation.notices.contentPendingReview.title","value":"Pending review"},
 {"id":"copy.moderation.penaltyReviews.confirm","value":"Confirm continued penalty"},
 {"id":"copy.moderation.penaltyReviews.description","value":"Active penalties remain in place after review until staff revokes them."},
 {"id":"copy.moderation.penaltyReviews.due","value":"Review due"},

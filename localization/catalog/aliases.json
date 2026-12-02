@@ -9536,6 +9536,8 @@
 {"alias":"moderation.exposureCooldownModal.reviewedCount","consumer":"web","copyId":"copy.moderation.exposureCooldownModal.reviewedCount"},
 {"alias":"moderation.exposureCooldownModal.reviewedCountCapped","consumer":"web","copyId":"copy.moderation.exposureCooldownModal.reviewedCountCapped"},
 {"alias":"moderation.modlog.unknownModerator","consumer":"web","copyId":"copy.moderation.modlog.unknownModerator"},
+{"alias":"moderation.notices.contentPendingReview.description","consumer":"web","copyId":"copy.moderation.notices.contentPendingReview.description"},
+{"alias":"moderation.notices.contentPendingReview.title","consumer":"web","copyId":"copy.moderation.notices.contentPendingReview.title"},
 {"alias":"moderation.penaltyReviews.confirm","consumer":"web","copyId":"copy.moderation.penaltyReviews.confirm"},
 {"alias":"moderation.penaltyReviews.description","consumer":"web","copyId":"copy.moderation.penaltyReviews.description"},
 {"alias":"moderation.penaltyReviews.due","consumer":"web","copyId":"copy.moderation.penaltyReviews.due"},
