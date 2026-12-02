@@ -4,7 +4,10 @@ import {
   getPartitionDropRefusal,
   getPartitionDropStatusRefusals,
 } from '@data-stores/psql/migration-runner/partition-drop-guard'
-import { buildMonthlyPartitionName } from '@vouchington/postgres/partitions'
+import {
+  assertSafeSqlIdentifier,
+  buildMonthlyPartitionName,
+} from '@vouchington/postgres/partitions'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
@@ -38,7 +41,7 @@ export async function insertCopyrightHistoryNotice(
   return rows[0]!.id
 }
 
-/** Every history row uses an existing monthly child; the transaction rolls back all fixture DML. */
+/** The probes see transaction-local copies of the fixture's rows in each named child. */
 export async function withCopyrightHistoryHoldScene(
   run: (scene: {
     placeHold: (party: Party) => Promise<string>
@@ -83,6 +86,7 @@ export async function withCopyrightHistoryHoldScene(
   ] as const)
     parties[party] = await insertCopyrightHistoryActor(query)
 
+  const lifecycleIds: string[] = []
   for (const party of ['claimant', 'submitter', 'incident', 'placement'] as const) {
     const noticeId = await insertCopyrightHistoryNotice(
       query,
@@ -118,22 +122,41 @@ export async function withCopyrightHistoryHoldScene(
           (copyright_notice_id, placement_id, placement_revision, surface_owner_user_id, hosted_use_url)
         VALUES (${noticeId}, ${placementId}, 0, ${parties.placement}, 'https://example.test/use')`)
     }
+    const eventId = uuidv7({ msecs: at.getTime() })
+    lifecycleIds.push(eventId)
     await query(sql`/* copyrightHistoryHoldSceneLifecycle */
       INSERT INTO copyright_notice_lifecycle_changes
         (id, copyright_notice_id, change_type, changed_by_id)
-      VALUES (${uuidv7({ msecs: at.getTime() })}, ${noticeId}, 'notice_received', ${parties.reviewer})`)
+      VALUES (${eventId}, ${noticeId}, 'notice_received', ${parties.reviewer})`)
   }
 
   const reviewIdentityId = uuidv7()
   await query(sql`/* copyrightHistoryHoldSceneReviewIdentity */
     INSERT INTO copyright_repeat_infringer_review_identities (id, account_user_id)
     VALUES (${reviewIdentityId}, ${parties.repeat})`)
+  const reviewEventId = uuidv7({ msecs: at.getTime() })
   await query(sql`/* copyrightHistoryHoldSceneReview */
     INSERT INTO copyright_repeat_infringer_reviews
       (id, account_user_id, copyright_repeat_infringer_review_identity_id,
        opened_at, outcome, outcome_at, outcome_by_id, rationale_ciphertext)
-    VALUES (${uuidv7({ msecs: at.getTime() })}, ${parties.repeat}, ${reviewIdentityId},
+    VALUES (${reviewEventId}, ${parties.repeat}, ${reviewIdentityId},
       ${at}, 'no_action', ${at}, ${parties.reviewer}, 'review')`)
+
+  // A hold on another file's history would also be visible in the shared physical month.
+  // These copies shadow the child names for the preview and recheck in this transaction.
+  await query(
+    `/* copyrightHistoryHoldSceneLifecycleChild */
+    CREATE TEMP TABLE ${assertSafeSqlIdentifier(lifecycle.partition)} ON COMMIT DROP AS
+    SELECT id, copyright_notice_id, copyright_notice_email_intake_id
+    FROM copyright_notice_lifecycle_changes WHERE id = ANY($1::uuid[])`,
+    [lifecycleIds],
+  )
+  await query(
+    `/* copyrightHistoryHoldSceneReviewChild */
+    CREATE TEMP TABLE ${assertSafeSqlIdentifier(repeat.partition)} ON COMMIT DROP AS
+    SELECT id, account_user_id FROM copyright_repeat_infringer_reviews WHERE id = $1`,
+    [reviewEventId],
+  )
 
   async function placeHold(party: Party): Promise<string> {
     const { rows } = await query<{ id: string }>(sql`/* copyrightHistoryHoldScenePlace */
