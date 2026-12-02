@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { insertTestPost, createTestUser } from '@voucha/test-helpers'
+import { hardDeleteTestPosts, insertTestPost, createTestUser } from '@voucha/test-helpers'
 import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
@@ -13,6 +13,14 @@ function createAdjacentReviewQueueIds() {
     newerId: `ffffffff-ffff-7fff-8000-${prefix}002`,
     afterId: `ffffffff-ffff-7fff-8000-${prefix}003`,
   }
+}
+
+// These ids sort after every UUIDv7, so a post left behind would count in every unbounded growth read.
+const insertedPostIds: string[] = []
+async function insertQueuePost(...args: Parameters<typeof insertTestPost>) {
+  const id = await insertTestPost(...args)
+  insertedPostIds.push(id)
+  return id
 }
 
 describe('review-queue', () => {
@@ -32,6 +40,8 @@ describe('review-queue', () => {
     moderatorUser = (await getPrivateUserByAny(moderatorUser.id))!
   })
 
+  afterAll(() => hardDeleteTestPosts(insertedPostIds))
+
   describe('GET /api/v1/posts/review-queue', () => {
     it('returns 403 for non-admin users', async () => {
       const request = createRequest()
@@ -49,7 +59,7 @@ describe('review-queue', () => {
       const suffix = randomSuffix()
       const { olderId: inReviewId, newerId: rejectedId, afterId } = createAdjacentReviewQueueIds()
       await Promise.all([
-        insertTestPost({
+        insertQueuePost({
           id: rejectedId,
           title: `review-queue-rejected-${suffix}`,
           slug: `review-queue-rejected-${suffix}`,
@@ -57,7 +67,7 @@ describe('review-queue', () => {
           markdown: 'Rejected post content',
           clearanceStatus: 'rejected',
         }),
-        insertTestPost({
+        insertQueuePost({
           id: inReviewId,
           title: `review-queue-in-review-${suffix}`,
           slug: `review-queue-in-review-${suffix}`,
@@ -88,7 +98,7 @@ describe('review-queue', () => {
       const suffix = randomSuffix()
       const { olderId: includedId, newerId: approvedId, afterId } = createAdjacentReviewQueueIds()
       await Promise.all([
-        insertTestPost({
+        insertQueuePost({
           id: approvedId,
           title: `review-queue-approved-${suffix}`,
           slug: `review-queue-approved-${suffix}`,
@@ -96,7 +106,7 @@ describe('review-queue', () => {
           markdown: 'Approved post content',
           clearanceStatus: 'approved',
         }),
-        insertTestPost({
+        insertQueuePost({
           id: includedId,
           title: `review-queue-approved-sentinel-${suffix}`,
           slug: `review-queue-approved-sentinel-${suffix}`,
@@ -123,7 +133,7 @@ describe('review-queue', () => {
       const suffix = randomSuffix()
       const { olderId: includedId, newerId: pendingId, afterId } = createAdjacentReviewQueueIds()
       await Promise.all([
-        insertTestPost({
+        insertQueuePost({
           id: pendingId,
           title: `review-queue-pending-${suffix}`,
           slug: `review-queue-pending-${suffix}`,
@@ -131,7 +141,7 @@ describe('review-queue', () => {
           markdown: 'Pending post content',
           clearanceStatus: 'pending',
         }),
-        insertTestPost({
+        insertQueuePost({
           id: includedId,
           title: `review-queue-pending-sentinel-${suffix}`,
           slug: `review-queue-pending-sentinel-${suffix}`,
@@ -157,7 +167,7 @@ describe('review-queue', () => {
     it('includes a provider-neutral moderation summary in results', async () => {
       const suffix = randomSuffix()
       const { newerId: postId, afterId } = createAdjacentReviewQueueIds()
-      await insertTestPost({
+      await insertQueuePost({
         id: postId,
         title: `review-queue-fields-${suffix}`,
         slug: `review-queue-fields-${suffix}`,
@@ -198,7 +208,7 @@ describe('review-queue', () => {
 
       await Promise.all(
         [oldestId, middleId, newestId].map((id, index) =>
-          insertTestPost({
+          insertQueuePost({
             id,
             title: `review-queue-pagination-${index}-${suffix}`,
             slug: `review-queue-pagination-${index}-${suffix}`,

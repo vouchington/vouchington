@@ -1,5 +1,8 @@
-import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
-import { describe, expect, it } from 'vitest'
+import {
+  createTestPreservationHold,
+  releaseOpenPreservationHoldsForTest,
+} from '@voucha/test-helpers/entities/user-legal-preservation-holds'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser, createTestUserDirect } from '@voucha/test-helpers'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import {
@@ -17,6 +20,11 @@ import {
 } from '../users/preservation-holds.mts'
 import { runCopyrightAccountClockSyncPage } from './retention-account-clock-sync.mts'
 
+/** An active hold on a case party makes every partition guard probe of that month report legal-hold. */
+function releaseHoldsAfterTest(releasedById: string, accountUserIds: readonly string[]) {
+  onTestFinished(() => releaseOpenPreservationHoldsForTest(accountUserIds, releasedById))
+}
+
 describe('copyright case account clock fan-out', () => {
   const setPageSize = useCopyrightCasePurgePageSize()
 
@@ -28,6 +36,7 @@ describe('copyright case account clock fan-out', () => {
       createRetentionMinimalCase(),
     ])
     await addCopyrightCasePurgeFixtureParty(entry.noticeId, entry.posterId)
+    releaseHoldsAfterTest(admin.id, [unrelated.id, entry.posterId])
     const before = await readCopyrightCasePurgeFixtureAccountClock(entry.posterId)
     expect(before).toMatchObject({ pending: false })
 
@@ -63,6 +72,7 @@ describe('copyright case account clock fan-out', () => {
       createRetentionMinimalCase(),
     ])
     await addCopyrightCasePurgeFixtureParty(entry.noticeId, entry.posterId)
+    releaseHoldsAfterTest(admin.id, [entry.posterId])
     await createTestPreservationHold(entry.posterId, admin.id, 'first-clock-source')
     const before = await readCopyrightCasePurgeFixtureAccountClock(entry.posterId)
     let replacement: Awaited<ReturnType<typeof placeUserPreservationHold>> | undefined
@@ -96,6 +106,7 @@ describe('copyright case account clock fan-out', () => {
       createRetentionMinimalCase(),
     ])
     await addCopyrightCasePurgeFixtureParty(entry.noticeId, entry.posterId)
+    releaseHoldsAfterTest(admin.id, [entry.posterId])
     const hold = await createTestPreservationHold(
       entry.posterId,
       admin.id,
@@ -124,6 +135,7 @@ describe('copyright case account clock fan-out', () => {
       createRetentionMinimalCase(),
     ])
     await addCopyrightCasePurgeFixtureParty(entry.noticeId, entry.posterId)
+    releaseHoldsAfterTest(admin.id, [entry.posterId])
     await createTestPreservationHold(entry.posterId, admin.id, 'later-release-clock')
     const first = await releaseAfterCopyrightAccountClockAcknowledgement(
       entry.posterId,

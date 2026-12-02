@@ -13,25 +13,17 @@ const CLOUDFLARE_TURNSTILE_TEST_SECRET_KEY = '1x0000000000000000000000000000000A
 const fetchSpy = vi.fn<VitestLooseMock>()
 
 describe('verifyCaptchaToken', () => {
-  let originalKey: string | undefined
-
   beforeEach(() => {
     vi.restoreAllMocks()
     fetchSpy.mockReset()
     vi.spyOn(http, 'getExternalFetch').mockReturnValue(fetchSpy)
     vi.unstubAllGlobals()
-    originalKey = process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY
-    process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY = 'test-secret'
+    vi.stubEnv('CLOUDFLARE_TURNSTILE_SECRET_KEY', 'test-secret')
     vi.stubEnv('SITE_ORIGIN', 'https://voucha.ai')
-    delete process.env.SKIP_CAPTCHA_VERIFICATION
+    vi.stubEnv('SKIP_CAPTCHA_VERIFICATION', undefined)
   })
 
   afterEach(() => {
-    if (originalKey === undefined) {
-      delete process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY
-    } else {
-      process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY = originalKey
-    }
     deleteDynamicConfigFieldsForTest(turnstileConfig, Object.keys(turnstileConfig.fieldTypes))
     vi.unstubAllEnvs()
   })
@@ -159,7 +151,7 @@ describe('verifyCaptchaToken', () => {
   })
 
   it('skips verification without calling siteverify when SKIP_CAPTCHA_VERIFICATION is set', async () => {
-    process.env.SKIP_CAPTCHA_VERIFICATION = 'true'
+    vi.stubEnv('SKIP_CAPTCHA_VERIFICATION', 'true')
     await expect(
       verifyCaptchaToken('valid-token', '1.2.3.4', 'posts.create'),
     ).resolves.toBeUndefined()
@@ -194,7 +186,7 @@ describe('verifyCaptchaToken', () => {
   })
 
   it('falls back to the public Cloudflare test secret when no env key is set', async () => {
-    delete process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY
+    vi.stubEnv('CLOUDFLARE_TURNSTILE_SECRET_KEY', undefined)
     fetchSpy.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ success: true, hostname: 'localhost', action: 'test' }),
@@ -206,7 +198,7 @@ describe('verifyCaptchaToken', () => {
   })
 
   it('falls back to the public test secret when env key is whitespace-only', async () => {
-    process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY = '   '
+    vi.stubEnv('CLOUDFLARE_TURNSTILE_SECRET_KEY', '   ')
     fetchSpy.mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ success: true, hostname: 'localhost', action: 'test' }),

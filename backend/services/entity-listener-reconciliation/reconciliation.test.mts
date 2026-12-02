@@ -5,7 +5,7 @@ import {
 } from '@voucha/test-helpers/entities/reconciliation-revisions'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { entityReconciliationConfig } from './work-limits.mts'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createTestPost,
   createTestUser,
@@ -13,6 +13,7 @@ import {
   createTestUserWithAge,
   createTestUserWithId,
   deleteTestPost,
+  hardDeleteTestUser,
   setUserReferrerId,
 } from '@voucha/test-helpers'
 import { createPostRevision } from '@services/post-revisions'
@@ -148,6 +149,8 @@ describe('entity-listener reconciliation', () => {
     // A UUIDv4 whose leading bytes sort after every UUIDv7 window start, whatever the account's age.
     const legacyId = `ffffffff${randomUUID().slice(8)}`
     await createTestUserWithId(legacyId, `legacy-${legacyId.slice(-12)}`)
+    // A non-UUIDv7 account has no created_at, and the growth metrics tool cannot report it.
+    onTestFinished(() => hardDeleteTestUser(legacyId))
     const now = new Date()
     const batches = streamCompleteWindow({
       start: new Date(now.getTime() - 60_000),
