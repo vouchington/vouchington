@@ -19,6 +19,12 @@ const mockImages = (page: Page) =>
     route => route.fulfill({ body: TEST_PNG, contentType: 'image/png', status: 200 }),
   )
 
+const waitForTopicPatch = (page: Page, topicId: string) =>
+  page.waitForResponse(
+    r =>
+      r.request().method() === 'PATCH' && r.url().includes(`/api/v1/topics/${topicId}`) && r.ok(),
+  )
+
 async function mockTopicImageUploads(page: Page, imageId: string) {
   await page.route('**/api/v1/images/upload-url', async route => {
     const origin = new URL(route.request().url()).origin
@@ -72,11 +78,6 @@ test.describe('Topic Images - Upload UI', () => {
     const plain = await insertTestTopic(`Upload UI Test ${s1}`, `upload-ui-test-${s1}`)
     plainTopicId = plain.id
     uploadedLogoId = await insertTestImage(TEST_USER_ID)
-    await allowTestTopicSurfaceImageDelivery({
-      topicId: plainTopicId,
-      imageId: uploadedLogoId,
-      surfaceKind: 'topic-logo-image',
-    })
 
     const s2 = randomSuffix()
     const logoTopic = await insertTestTopic(`Logo Test ${s2}`, `logo-test-${s2}`)
@@ -100,11 +101,6 @@ test.describe('Topic Images - Upload UI', () => {
       surfaceKind: 'topic-hero-image',
     })
     replacementHeroImageId = await insertTestImage(TEST_USER_ID)
-    await allowTestTopicSurfaceImageDelivery({
-      topicId: heroTopicId,
-      imageId: replacementHeroImageId,
-      surfaceKind: 'topic-hero-image',
-    })
   })
 
   test('uploads a topic logo in settings/about and persists it across reload', async ({ page }) => {
@@ -115,18 +111,15 @@ test.describe('Topic Images - Upload UI', () => {
     await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('topic-images-heading')).toBeVisible()
-    await expect(page.getByTestId('topic-image-logo-upload')).toHaveCount(1)
+    const logoUpload = page.getByTestId('topic-image-logo-upload')
+    await expect(logoUpload).toHaveCount(1)
+    await expect(logoUpload).toBeEnabled()
     await expect(page.getByTestId('topic-image-hero-upload')).toHaveCount(1)
     await expect(page.getByTestId('topic-image-logo-upload-trigger')).toBeVisible()
     await expect(page.getByTestId('topic-image-hero-upload-trigger')).toBeVisible()
 
-    const patchResponse = page.waitForResponse(
-      r =>
-        r.request().method() === 'PATCH' &&
-        r.url().includes(`/api/v1/topics/${plainTopicId}`) &&
-        r.ok(),
-    )
-    await page.getByTestId('topic-image-logo-upload').setInputFiles({
+    const patchResponse = waitForTopicPatch(page, plainTopicId)
+    await logoUpload.setInputFiles({
       name: 'logo.png',
       mimeType: 'image/png',
       buffer: Buffer.from(TEST_PNG),
@@ -139,7 +132,13 @@ test.describe('Topic Images - Upload UI', () => {
     await expect(page.getByTestId('logo-image-preview')).toBeVisible()
     await expect(page.getByTestId('topic-image-logo-remove')).toBeVisible()
 
+    await allowTestTopicSurfaceImageDelivery({
+      topicId: plainTopicId,
+      imageId: uploadedLogoId,
+      surfaceKind: 'topic-logo-image',
+    })
     await page.reload()
+    await expect(page.getByTestId('logo-image-preview').locator('img')).toBeVisible()
     await expect(page.getByTestId('topic-image-logo-remove')).toBeVisible()
   })
 
@@ -156,12 +155,7 @@ test.describe('Topic Images - Upload UI', () => {
     await expect(removeButton).toBeVisible()
     await expect(removeButton).toBeEnabled()
 
-    const patchResponse = page.waitForResponse(
-      r =>
-        r.request().method() === 'PATCH' &&
-        r.url().includes(`/api/v1/topics/${logoTopicId}`) &&
-        r.ok(),
-    )
+    const patchResponse = waitForTopicPatch(page, logoTopicId)
     await removeButton.click()
     await patchResponse
 
@@ -192,12 +186,7 @@ test.describe('Topic Images - Upload UI', () => {
     await expect(removeButton).toBeVisible()
     await expect(removeButton).toBeEnabled()
 
-    const removeResponse = page.waitForResponse(
-      r =>
-        r.request().method() === 'PATCH' &&
-        r.url().includes(`/api/v1/topics/${heroTopicId}`) &&
-        r.ok(),
-    )
+    const removeResponse = waitForTopicPatch(page, heroTopicId)
     await removeButton.click()
     await removeResponse
 
@@ -206,13 +195,10 @@ test.describe('Topic Images - Upload UI', () => {
     ).toBeVisible()
     await expect(page.getByTestId('hero-image-preview')).toBeHidden()
 
-    const uploadResponse = page.waitForResponse(
-      r =>
-        r.request().method() === 'PATCH' &&
-        r.url().includes(`/api/v1/topics/${heroTopicId}`) &&
-        r.ok(),
-    )
-    await page.getByTestId('topic-image-hero-upload').setInputFiles({
+    const heroUpload = page.getByTestId('topic-image-hero-upload')
+    await expect(heroUpload).toBeEnabled()
+    const uploadResponse = waitForTopicPatch(page, heroTopicId)
+    await heroUpload.setInputFiles({
       name: 'hero.png',
       mimeType: 'image/png',
       buffer: Buffer.from(TEST_PNG),
@@ -222,6 +208,15 @@ test.describe('Topic Images - Upload UI', () => {
     await expect(
       page.locator('[data-sonner-toast]').filter({ hasText: 'Hero image updated' }),
     ).toBeVisible()
+    await expect(page.getByTestId('topic-image-hero-remove')).toBeVisible()
+
+    await allowTestTopicSurfaceImageDelivery({
+      topicId: heroTopicId,
+      imageId: replacementHeroImageId,
+      surfaceKind: 'topic-hero-image',
+    })
+    await page.reload()
+    await expect(page.getByTestId('hero-image-preview').locator('img')).toBeVisible()
     await expect(page.getByTestId('topic-image-hero-remove')).toBeVisible()
   })
 })
@@ -257,7 +252,9 @@ test.describe('Topic Images - Detail Page', () => {
     await navigateTo(page, `/topic/${detailTopicId}`)
     await expect(page.getByTestId('topic-logo')).toBeVisible()
 
-    await page.getByTestId('topic-detail-tab-settings').click()
+    const settingsTab = page.getByTestId('topic-detail-tab-settings')
+    await expect(settingsTab).toBeEnabled()
+    await settingsTab.click()
     await expect(page.getByTestId('settings-tab-about')).toBeVisible()
     await page.getByTestId('settings-tab-about').click()
 
@@ -269,12 +266,7 @@ test.describe('Topic Images - Detail Page', () => {
     await expect(removeButton).toBeVisible()
     await expect(removeButton).toBeEnabled()
 
-    const patchResponse = page.waitForResponse(
-      r =>
-        r.request().method() === 'PATCH' &&
-        r.url().includes(`/api/v1/topics/${detailTopicId}`) &&
-        r.ok(),
-    )
+    const patchResponse = waitForTopicPatch(page, detailTopicId)
     await removeButton.click()
     await patchResponse
 
