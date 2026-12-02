@@ -2,22 +2,46 @@ export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { ApiError } from '@vouchington/api-client'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { getMembership } from '@/lib/api/server'
+import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { MembershipStatus } from '@/components/memberships/membership-status'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { isEntitledMembership } from './is-entitled-membership'
+import { MembershipActivationStatus } from './membership-activation-status'
 
 export const metadata: Metadata = createNoIndexMetadata('Membership')
 
-export default async function MembershipPage() {
-  const t = await getTranslations()
-  const { membership, management } = await getMembership().catch(() => ({
-    membership: null,
-    management: null,
-  }))
+interface MembershipPageProps {
+  searchParams: Promise<{ checkout?: string | string[] }>
+}
+
+function isCheckoutSuccess(checkout: string | string[] | undefined): boolean {
+  return checkout === 'success' || (Array.isArray(checkout) && checkout.includes('success'))
+}
+
+export default async function MembershipPage({ searchParams }: MembershipPageProps) {
+  await requireCurrentUser()
+  const [t, resolvedSearchParams] = await Promise.all([getTranslations(), searchParams])
+
+  let membershipData: Awaited<ReturnType<typeof getMembership>>
+  try {
+    membershipData = await getMembership()
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      redirect('/login')
+    }
+    throw err
+  }
+
+  const { membership, management } = membershipData
+  const isActivatingAfterCheckout =
+    isCheckoutSuccess(resolvedSearchParams.checkout) && !isEntitledMembership(membership)
 
   return (
     <div className='space-y-6'>
@@ -25,7 +49,9 @@ export default async function MembershipPage() {
         title={t('extracted.membership.page.membership_9feceb93')}
         description={t('extracted.membership.page.manageYourMembershipPlanAndBilling_2b3c4d5e')}
       />
-      {membership ? (
+      {isActivatingAfterCheckout ? (
+        <MembershipActivationStatus />
+      ) : membership ? (
         <MembershipStatus
           membership={membership}
           management={management}
