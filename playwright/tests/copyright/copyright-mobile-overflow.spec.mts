@@ -21,21 +21,13 @@ async function assertPublicRouteAt390(page: Page, path: string, title: RegExp) {
   await assertNoHorizontalScroll(page)
 }
 
-async function assertPosterRouteAt390(
-  page: Page,
-  posterId: string,
-  path: string,
-  title: RegExp,
-  checkOverflow = true,
-) {
+async function assertPosterRouteAt390(page: Page, posterId: string, path: string, title: RegExp) {
   await page.setViewportSize(MOBILE_VIEWPORT)
   await loginAsUser(page, posterId)
   await navigateTo(page, path)
   await expect(page.getByRole('main')).toHaveCount(1)
   await expect(page).toHaveTitle(title)
-  if (checkOverflow) {
-    await assertNoHorizontalScroll(page)
-  }
+  await assertNoHorizontalScroll(page)
 }
 
 // Covers every non-EU /copyright page at 390px, one test and one navigateTo per route.
@@ -128,23 +120,19 @@ test.describe('Copyright mobile overflow at 390px', () => {
     )
   })
 
-  test('/copyright/notices/[id] renders with one main and a specific title at 390px', async ({
+  test('/copyright/notices/[id] renders with one main, specific title, and no horizontal overflow', async ({
     page,
   }) => {
     const fixture = await createCopyrightCaseFixture()
-    // Overflow assertion deferred pending #7108 (test.fixme is forbidden by RunnablePlaywrightTest
-    // / test-no-skips): /copyright/notices/[id] overflows at 390px (scrollWidth=469) due to
-    // unwrapped URLs in CopyrightNoticeStatements and CopyrightNoticeDetailView.
     await assertPosterRouteAt390(
       page,
       fixture.poster.id,
       `/copyright/notices/${fixture.noticeId}`,
       /Copyright case/,
-      false,
     )
   })
 
-  test('/copyright/review-queue renders with one main and a specific title at 390px', async ({
+  test('/copyright/review-queue renders with one main, specific title, and no horizontal overflow', async ({
     page,
   }) => {
     const fixture = await createCopyrightCaseFixture()
@@ -159,8 +147,6 @@ test.describe('Copyright mobile overflow at 390px', () => {
 
     await expect(page.getByRole('main')).toHaveCount(1)
     await expect(page).toHaveTitle(/Copyright Review Queue/)
-    // Overflow assertion deferred pending #7108 (test.fixme is forbidden by RunnablePlaywrightTest
-    // / test-no-skips): /copyright/review-queue overflows at 390px (scrollWidth=434) due to
-    // non-wrapping action button rows in ReviewButtons pushing buttons to right=434.
+    await assertNoHorizontalScroll(page)
   })
 })
