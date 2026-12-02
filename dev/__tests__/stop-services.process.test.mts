@@ -45,7 +45,11 @@ describe('dev/stop-services (process termination)', () => {
       ['-e', 'process.on("SIGTERM", () => process.exit(0)); process.stdin.resume()'],
       { stdio: ['pipe', 'ignore', 'ignore'] },
     )
-    const exitPromise = new Promise<void>(resolve => child.once('exit', () => resolve()))
+    const exitPromise = new Promise<number | null>(resolve => {
+      child.once('exit', code => {
+        resolve(code)
+      })
+    })
     try {
       await runScript({
         binDir,
@@ -58,7 +62,7 @@ describe('dev/stop-services (process termination)', () => {
           FAKE_PS_OUTPUT: `${child.pid} node --watch backend/entrypoints/worker-cpu/serve.mts\\n`,
         },
       })
-      await exitPromise
+      expect([0, null]).toContain(await exitPromise)
     } finally {
       child.kill('SIGKILL')
     }
