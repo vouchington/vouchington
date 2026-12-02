@@ -1344,7 +1344,11 @@ print_lower_mode_next_steps() {
         web)
             echo "  Web capability remains available after this $requested_mode refresh."
             echo "  Load env:       source .env"
-            echo "  Start services: ./dev/servers"
+            if [ "${IS_MAIN:-false}" = true ]; then
+                echo "  Dev servers do not run in the main checkout; use a herdr worktree (herdr worktree create ... --no-focus)."
+            else
+                echo "  Start services: ./dev/servers"
+            fi
             return
             ;;
         backend)
@@ -1390,13 +1394,20 @@ print_mode_summary() {
 
             echo -e "${BLUE}Next Steps:${NC}"
             echo "  1. Load env:       source .env     (this shell; DB/Valkey-backed tests need it)"
-            echo "  2. Start services: ./dev/servers"
-            if [ -f "dev/certs/localhost.pem" ] && [ -f "dev/certs/localhost-key.pem" ]; then
-                echo "  3. Open browser:   https://localhost:$WORKER_PORT"
+            if [ "${IS_MAIN:-false}" = true ]; then
+                echo "  2. Dev servers do not run in the main checkout. Use a herdr worktree:"
+                echo "       herdr worktree create --workspace <primary workspace id> --branch <name> --base origin/main --label <label> --no-focus"
+                echo "       then ./dev/initialize web and ./dev/servers in that worktree"
+                echo "  3. Check status:   ./dev/status"
             else
-                echo "  3. Open browser:   http://localhost:$WORKER_PORT  (install mkcert for HTTPS)"
+                echo "  2. Start services: ./dev/servers"
+                if [ -f "dev/certs/localhost.pem" ] && [ -f "dev/certs/localhost-key.pem" ]; then
+                    echo "  3. Open browser:   https://localhost:$WORKER_PORT"
+                else
+                    echo "  3. Open browser:   http://localhost:$WORKER_PORT  (install mkcert for HTTPS)"
+                fi
+                echo "  4. Check status:   ./dev/status"
             fi
-            echo "  4. Check status:   ./dev/status"
             echo ""
             ;;
         backend)

@@ -56,6 +56,17 @@ describe('dev/initialize print_mode_summary', () => {
     expect(output).toContain('4. Check status:   ./dev/status')
   })
 
+  it('points the main checkout at a herdr worktree instead of ./dev/servers', async () => {
+    const output = await runInitializeHelper({
+      cwd: await makeWorktreeDir('feature-mode-summary-web-main'),
+      script: `${exportGlobals()} IS_MAIN=true print_mode_summary web`,
+    })
+
+    expect(output).toContain('herdr worktree create')
+    expect(output).not.toContain('Start services: ./dev/servers')
+    expect(output).not.toContain('Open browser:')
+  })
+
   it('still prints its own source .env reminder in backend mode', async () => {
     const output = await runInitializeHelper({
       cwd: await makeWorktreeDir('feature-mode-summary-backend-source-env'),
