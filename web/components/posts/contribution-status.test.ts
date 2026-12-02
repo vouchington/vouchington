@@ -15,6 +15,7 @@ describe('isContributionGated', () => {
           daily_window: { limit: 10, used: 1, window_seconds: 86_400 },
         },
         admission: { allowed: true },
+        can_upgrade: true,
       }),
     ).toBe(false)
   })
@@ -25,6 +26,7 @@ describe('isContributionGated', () => {
         contribution_status: { allowed: false, reason: 'account_too_new' },
         daily_quota: { limit: 10, used: 0 },
         admission: { allowed: true },
+        can_upgrade: true,
       }),
     ).toBe(true)
     expect(
@@ -32,6 +34,7 @@ describe('isContributionGated', () => {
         contribution_status: { allowed: true },
         daily_quota: { limit: 10, used: 0 },
         admission: { allowed: false, reason: 'type_limit' },
+        can_upgrade: false,
       }),
     ).toBe(true)
   })

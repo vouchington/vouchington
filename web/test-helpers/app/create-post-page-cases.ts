@@ -7,6 +7,7 @@ export const createPostPageUser = { id: 'user-1', roles: [] as string[] }
 const createPostPageAllowedStatus = {
   contribution_status: { allowed: true },
   admission: { allowed: true },
+  can_upgrade: true,
 }
 
 export const createPostPageEmptySearchParams: Promise<Record<string, string>> = Promise.resolve({})
@@ -14,6 +15,7 @@ export const createPostPageEmptySearchParams: Promise<Record<string, string>> = 
 const gatedStatus = {
   contribution_status: { allowed: false, reason: 'account_too_new' },
   admission: { allowed: true },
+  can_upgrade: true,
 }
 
 type CreatePage = (props: { searchParams: Promise<Record<string, string>> }) => Promise<ReactNode>
@@ -84,7 +86,9 @@ export function registerCreatePostPageCases(options: {
     mockGetMyContributionStatus.mockResolvedValue(gatedStatus)
     const result = await Page({ searchParams: createPostPageEmptySearchParams })
     render(result)
-    expect(screen.getByTestId('contribution-gated-cta')).toBeInTheDocument()
+    const cta = screen.getByTestId('contribution-gated-cta')
+    expect(cta).toBeInTheDocument()
+    expect(cta).toHaveAttribute('data-can-upgrade', 'true')
     expect(screen.queryByTestId('post-form')).toBeNull()
     expect(screen.getByText(actionNoun)).toBeInTheDocument()
   })
@@ -94,10 +98,13 @@ export function registerCreatePostPageCases(options: {
     mockGetMyContributionStatus.mockResolvedValue({
       contribution_status: { allowed: false, reason: 'email_verification_required' },
       admission: { allowed: true },
+      can_upgrade: false,
     })
     const result = await Page({ searchParams: createPostPageEmptySearchParams })
     render(result)
-    expect(screen.getByTestId('contribution-gated-cta')).toBeInTheDocument()
+    const cta = screen.getByTestId('contribution-gated-cta')
+    expect(cta).toBeInTheDocument()
+    expect(cta).toHaveAttribute('data-can-upgrade', 'false')
     expect(screen.queryByTestId('post-form')).toBeNull()
   })
 

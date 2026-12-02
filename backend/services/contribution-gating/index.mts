@@ -1,6 +1,7 @@
 export * from './types.mts'
 export * from './config.mts'
 export * from './assert.mts'
+export * from './can-upgrade.mts'
 export * from './email-verification.mts'
 export * from './quota.mts'
 export * from './limit-types.mts'

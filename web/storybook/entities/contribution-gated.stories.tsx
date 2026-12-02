@@ -32,6 +32,7 @@ export const AccountTooNew: Story = {
         <h1 className='text-2xl font-bold'>New Discussion</h1>
         <ContributionGatedCta
           status={accountTooNewStatus}
+          canUpgrade
           actionNoun='start a discussion'
         />
       </div>
@@ -46,6 +47,7 @@ export const EmailVerificationRequired: Story = {
         <h1 className='text-2xl font-bold'>New Review</h1>
         <ContributionGatedCta
           status={emailVerificationStatus}
+          canUpgrade
           actionNoun='write a review'
         />
       </div>
@@ -60,6 +62,7 @@ export const UnknownReason: Story = {
         <h1 className='text-2xl font-bold'>New Data Point</h1>
         <ContributionGatedCta
           status={unknownStatus}
+          canUpgrade={false}
           actionNoun='share a data point'
         />
       </div>
@@ -72,13 +75,22 @@ export const AllVariants: Story = {
     <EntityStoryFrame title='Contribution Gating — All Variants'>
       <div className='max-w-2xl space-y-8'>
         <StoryCard title='account_too_new'>
-          <ContributionGatedCta status={accountTooNewStatus} />
+          <ContributionGatedCta
+            status={accountTooNewStatus}
+            canUpgrade
+          />
         </StoryCard>
         <StoryCard title='email_verification_required'>
-          <ContributionGatedCta status={emailVerificationStatus} />
+          <ContributionGatedCta
+            status={emailVerificationStatus}
+            canUpgrade
+          />
         </StoryCard>
         <StoryCard title='unknown reason (fallback)'>
-          <ContributionGatedCta status={unknownStatus} />
+          <ContributionGatedCta
+            status={unknownStatus}
+            canUpgrade={false}
+          />
         </StoryCard>
       </div>
     </EntityStoryFrame>

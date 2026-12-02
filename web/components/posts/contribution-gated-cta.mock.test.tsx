@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { ContributionGatedCta } from './contribution-gated-cta'
 
 const { mockOpenEmailVerificationRecovery, mockRefresh } = vi.hoisted(() => ({
@@ -46,10 +46,11 @@ vi.mock(
 
 describe('ContributionGatedCta', () => {
   describe('account_too_new', () => {
-    it('renders upgrade CTA with View plans button linking to /plans', () => {
+    it('renders upgrade CTA with View plans button linking to /plans when canUpgrade is true', () => {
       render(
         <ContributionGatedCta
           status={{ allowed: false, reason: 'account_too_new' }}
+          canUpgrade
           actionNoun='start a discussion'
         />,
       )
@@ -60,36 +61,46 @@ describe('ContributionGatedCta', () => {
       expect(primaryBtn.getAttribute('data-pw')).toBe('contribution-gated-cta-primary')
     })
 
+    it('hides View plans when canUpgrade is false', () => {
+      render(
+        <ContributionGatedCta
+          status={{ allowed: false, reason: 'account_too_new' }}
+          canUpgrade={false}
+          actionNoun='start a discussion'
+        />,
+      )
+      expect(screen.getByText('Almost there. Just a short wait')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'View plans' })).toBeNull()
+    })
+
     it('shows how long a new account has to wait', () => {
       render(
         <ContributionGatedCta
           status={{ allowed: false, reason: 'account_too_new' }}
-          tier='just_joined'
+          canUpgrade
           waitSeconds={3 * 86_400}
         />,
       )
       expect(screen.getByText(/You can try again in 3 days\./)).toBeInTheDocument()
     })
 
-    it('does not render a secondary link', () => {
+    it('carries data-pw on the root card and omits secondary link', () => {
       const { container } = render(
-        <ContributionGatedCta status={{ allowed: false, reason: 'account_too_new' }} />,
-      )
-      expect(container.querySelector('[data-pw="contribution-gated-cta-secondary"]')).toBeNull()
-      expect(screen.queryByText(/skip verification/i)).toBeNull()
-    })
-
-    it('carries data-pw on the root card', () => {
-      const { container } = render(
-        <ContributionGatedCta status={{ allowed: false, reason: 'account_too_new' }} />,
+        <ContributionGatedCta
+          status={{ allowed: false, reason: 'account_too_new' }}
+          canUpgrade
+        />,
       )
       expect(container.querySelector('[data-pw="contribution-gated-cta"]')).not.toBeNull()
+      expect(container.querySelector('[data-pw="contribution-gated-cta-secondary"]')).toBeNull()
+      expect(screen.queryByText(/skip verification/i)).toBeNull()
     })
 
     it('mentions the actionNoun in the description', () => {
       render(
         <ContributionGatedCta
           status={{ allowed: false, reason: 'account_too_new' }}
+          canUpgrade
           actionNoun='write a review'
         />,
       )
@@ -98,21 +109,34 @@ describe('ContributionGatedCta', () => {
   })
 
   describe('email_verification_required', () => {
-    it('renders a verify email recovery button', () => {
+    it('renders a verify email recovery button that opens recovery and refreshes on verification', () => {
+      mockOpenEmailVerificationRecovery.mockClear()
+      mockRefresh.mockClear()
       render(
         <ContributionGatedCta
           status={{ allowed: false, reason: 'email_verification_required' }}
+          canUpgrade
           actionNoun='write a review'
         />,
       )
       expect(screen.getByText(/Verify your email to write a review/)).toBeInTheDocument()
       const primaryBtn = screen.getByRole('button', { name: 'Verify email' })
       expect(primaryBtn).toBeEnabled()
+      fireEvent.click(primaryBtn)
+      expect(mockOpenEmailVerificationRecovery).toHaveBeenCalledTimes(1)
+      const [{ onVerified }] = mockOpenEmailVerificationRecovery.mock.calls[0] as [
+        { onVerified: () => void },
+      ]
+      onVerified()
+      expect(mockRefresh).toHaveBeenCalledTimes(1)
     })
 
-    it('renders secondary plans link', () => {
+    it('renders secondary plans link when canUpgrade is true', () => {
       render(
-        <ContributionGatedCta status={{ allowed: false, reason: 'email_verification_required' }} />,
+        <ContributionGatedCta
+          status={{ allowed: false, reason: 'email_verification_required' }}
+          canUpgrade
+        />,
       )
       const secondary = screen.getByText(/Or upgrade to skip verification/i)
       expect(secondary).toBeInTheDocument()
@@ -121,26 +145,57 @@ describe('ContributionGatedCta', () => {
       expect(secondary.closest('[data-pw="contribution-gated-cta-secondary"]')).not.toBeNull()
     })
 
+    it('omits secondary plans link when canUpgrade is false', () => {
+      render(
+        <ContributionGatedCta
+          status={{ allowed: false, reason: 'email_verification_required' }}
+          canUpgrade={false}
+        />,
+      )
+      expect(screen.getByRole('button', { name: 'Verify email' })).toBeEnabled()
+      expect(screen.queryByText(/skip verification/i)).toBeNull()
+    })
+
     it('carries data-pw on the root card', () => {
       const { container } = render(
-        <ContributionGatedCta status={{ allowed: false, reason: 'email_verification_required' }} />,
+        <ContributionGatedCta
+          status={{ allowed: false, reason: 'email_verification_required' }}
+          canUpgrade
+        />,
       )
       expect(container.querySelector('[data-pw="contribution-gated-cta"]')).not.toBeNull()
     })
   })
 
   describe('unknown / no reason', () => {
-    it('renders generic fallback CTA linking to /plans', () => {
-      render(<ContributionGatedCta status={{ allowed: false }} />)
+    it('renders generic fallback CTA linking to /plans when canUpgrade is true', () => {
+      render(
+        <ContributionGatedCta
+          status={{ allowed: false }}
+          canUpgrade
+        />,
+      )
       expect(screen.getByText(/You can't post right now/)).toBeInTheDocument()
       const primaryBtn = screen.getByRole('link', { name: 'View plans' })
       expect(primaryBtn.getAttribute('href')).toBe('/plans')
+    })
+
+    it('hides View plans in generic fallback when canUpgrade is false', () => {
+      render(
+        <ContributionGatedCta
+          status={{ allowed: false }}
+          canUpgrade={false}
+        />,
+      )
+      expect(screen.getByText(/You can't post right now/)).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'View plans' })).toBeNull()
     })
 
     it('uses actionNoun in the fallback title', () => {
       render(
         <ContributionGatedCta
           status={{ allowed: false }}
+          canUpgrade={false}
           actionNoun='share a data point'
         />,
       )
@@ -148,18 +203,23 @@ describe('ContributionGatedCta', () => {
     })
 
     it('does not render a secondary link', () => {
-      render(<ContributionGatedCta status={{ allowed: false }} />)
+      render(
+        <ContributionGatedCta
+          status={{ allowed: false }}
+          canUpgrade
+        />,
+      )
       expect(screen.queryByText(/skip verification/i)).toBeNull()
     })
   })
 
   describe('admission limit', () => {
-    it('names the limit and the wait, and upsells a free member', () => {
+    it('names the limit and the wait, and shows View plans when canUpgrade is true', () => {
       render(
         <ContributionGatedCta
           status={{ allowed: true }}
           admission={{ allowed: false, reason: 'type_limit', retry_after_seconds: 1563 }}
-          tier='free'
+          canUpgrade
           waitSeconds={1563}
           actionNoun='write a review'
         />,
@@ -172,12 +232,12 @@ describe('ContributionGatedCta', () => {
       expect(screen.getByRole('link', { name: 'View plans' })).toBeInTheDocument()
     })
 
-    it.each(['plus', 'pro', 'admin'] as const)('does not upsell a %s member', tier => {
+    it('does not render View plans when canUpgrade is false', () => {
       render(
         <ContributionGatedCta
           status={{ allowed: true }}
           admission={{ allowed: false, reason: 'type_limit', retry_after_seconds: 60 }}
-          tier={tier}
+          canUpgrade={false}
           waitSeconds={60}
         />,
       )
@@ -191,11 +251,12 @@ describe('ContributionGatedCta', () => {
         <ContributionGatedCta
           status={{ allowed: true }}
           admission={{ allowed: false, reason: 'type_limit' }}
-          tier='plus'
+          canUpgrade={false}
         />,
       )
 
       expect(screen.getByText(/Please try again later\./)).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'View plans' })).toBeNull()
     })
 
     it('keeps account-age guidance when both account and action gates block', () => {
@@ -207,6 +268,7 @@ describe('ContributionGatedCta', () => {
             reason: 'type_limit',
             retry_after_seconds: 60,
           }}
+          canUpgrade
           actionNoun='write a review'
         />,
       )
@@ -218,7 +280,12 @@ describe('ContributionGatedCta', () => {
 
   describe('default actionNoun', () => {
     it('defaults to "post" when no actionNoun provided', () => {
-      render(<ContributionGatedCta status={{ allowed: false, reason: 'account_too_new' }} />)
+      render(
+        <ContributionGatedCta
+          status={{ allowed: false, reason: 'account_too_new' }}
+          canUpgrade
+        />,
+      )
       expect(screen.getByText(/before they can post\./)).toBeInTheDocument()
     })
   })

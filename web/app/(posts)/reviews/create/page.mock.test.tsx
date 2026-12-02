@@ -46,8 +46,19 @@ vi.mock(import('@/components/posts/post-form/community-options'), () => ({
   getEligibleCommunityPostOptions: mockGetEligibleCommunityPostOptions,
 }))
 vi.mock(import('@/components/posts/contribution-gated-cta'), () => ({
-  ContributionGatedCta: ({ actionNoun }: { actionNoun?: string }) => (
-    <div data-testid='contribution-gated-cta'>{actionNoun}</div>
+  ContributionGatedCta: ({
+    actionNoun,
+    canUpgrade,
+  }: {
+    actionNoun?: string
+    canUpgrade: boolean
+  }) => (
+    <div
+      data-testid='contribution-gated-cta'
+      data-can-upgrade={String(canUpgrade)}
+    >
+      {actionNoun}
+    </div>
   ),
 }))
 vi.mock(import('@/components/page-with-aside'), () => ({
@@ -96,10 +107,13 @@ describe('CreateReviewPage', () => {
         reason: 'type_limit',
         retry_after_seconds: 60,
       },
+      can_upgrade: false,
     })
     const result = await CreateReviewPage({ searchParams: createPostPageEmptySearchParams })
     render(result)
-    expect(screen.getByTestId('contribution-gated-cta')).toBeInTheDocument()
+    const cta = screen.getByTestId('contribution-gated-cta')
+    expect(cta).toBeInTheDocument()
+    expect(cta).toHaveAttribute('data-can-upgrade', 'false')
     expect(screen.queryByTestId('post-form')).toBeNull()
   })
 })
