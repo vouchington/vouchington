@@ -17,13 +17,12 @@ function emailUnsubscribeToken(userId: string, category: EmailUnsubscribeCategor
   return token
 }
 
-// Every describe in this file stubs the stored-secret keys; restore them so later files in the
-// worker keep the setup key their rows are encrypted under.
-afterEach(() => {
-  vi.unstubAllEnvs()
-})
-
 describe('GET /api/v1/my/email-preferences', () => {
+  // Restore the setup key so later files in the worker keep decrypting rows written under it.
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   let user: PrivateUser
 
   beforeEach(async () => {
@@ -46,6 +45,11 @@ describe('GET /api/v1/my/email-preferences', () => {
 })
 
 describe('PATCH /api/v1/my/email-preferences', () => {
+  // Restore the setup key so later files in the worker keep decrypting rows written under it.
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   let user: PrivateUser
 
   beforeEach(async () => {
@@ -95,6 +99,11 @@ describe('PATCH /api/v1/my/email-preferences', () => {
 })
 
 describe('POST /api/v1/email-unsubscribe', () => {
+  // Restore the setup key so later files in the worker keep decrypting rows written under it.
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   beforeEach(() => {
     vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', ENCRYPTION_KEYS)
   })

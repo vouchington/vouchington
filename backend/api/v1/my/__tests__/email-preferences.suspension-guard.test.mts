@@ -8,7 +8,10 @@ describe('email preference suspension guard', () => {
   const suspendedUserIds: string[] = []
 
   beforeEach(() => {
-    vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', 'test:raw32:this fake test key is not secret')
+    vi.stubEnv(
+      'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
+      'test:raw32:this fake test key is not secret',
+    )
   })
 
   afterEach(async () => {
