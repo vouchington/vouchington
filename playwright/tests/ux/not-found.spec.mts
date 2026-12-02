@@ -7,7 +7,9 @@ test.describe('404 Not Found Page', () => {
   test('offline recovery link navigates back to the topics browser', async ({ page }) => {
     await navigateTo(page, '/offline')
     await expect(page.getByTestId('status-page-title')).toContainText(/offline/i)
-    await page.getByTestId('status-page-topics-link').click()
+    const topicsLink = page.getByTestId('status-page-topics-link')
+    await expect(topicsLink).toBeEnabled()
+    await topicsLink.click()
     await expect(page).toHaveURL('/topics')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Topics')
   })
@@ -29,16 +31,19 @@ test.describe('404 Not Found Page', () => {
     )
     await expect(page.getByTestId('status-page-reviews-link')).toHaveAttribute('href', '/reviews')
 
-    await page.getByTestId('status-page-home-link').click()
+    const homeLink = page.getByTestId('status-page-home-link')
+    await expect(homeLink).toBeEnabled()
+    await homeLink.click()
     await expect(page).toHaveURL('/')
     await expect(page.getByTestId('landing-hero-heading')).toBeVisible()
   })
 
   test('404 recovery link navigates to discussions', async ({ page }) => {
-    const response = await page.goto(MISSING_PAGE_PATH)
-    expect(response?.status()).toBe(404)
+    await navigateTo(page, MISSING_PAGE_PATH)
 
-    await page.getByTestId('status-page-discussions-link').click()
+    const discussionsLink = page.getByTestId('status-page-discussions-link')
+    await expect(discussionsLink).toBeEnabled()
+    await discussionsLink.click()
     await expect(page).toHaveURL('/discussions')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })

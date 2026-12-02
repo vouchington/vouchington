@@ -124,7 +124,9 @@ test.describe('Viewport resize stability', () => {
       await page.setViewportSize(MOBILE)
       await navigateTo(page, '/discussions')
 
-      await page.getByTestId('sidebar-trigger').click()
+      const sidebarTrigger = page.getByTestId('sidebar-trigger')
+      await expect(sidebarTrigger).toBeEnabled()
+      await sidebarTrigger.click()
       await expect(page.getByRole('dialog')).toBeVisible()
 
       await page.setViewportSize(DESKTOP_VIEWPORT)
@@ -138,7 +140,9 @@ test.describe('Viewport resize stability', () => {
       await page.setViewportSize(MOBILE)
       await navigateTo(page, '/discussions')
 
-      await page.getByTestId('aside-toggle-button').click()
+      const asideToggle = page.getByTestId('aside-toggle-button')
+      await expect(asideToggle).toBeEnabled()
+      await asideToggle.click()
       await expect(page.getByRole('dialog')).toBeVisible()
 
       await page.setViewportSize(DESKTOP_VIEWPORT)

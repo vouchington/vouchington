@@ -21,7 +21,9 @@ test.describe('Home Page Redirect', () => {
   }) => {
     await navigateTo(page, '/topics')
 
-    await page.getByTestId('navbar-logo').click()
+    const navbarLogo = page.getByTestId('navbar-logo')
+    await expect(navbarLogo).toBeEnabled()
+    await navbarLogo.click()
 
     await expect(page).toHaveURL(/\/feed\/news/)
     await expect(page.getByTestId('feed-page-heading')).toBeVisible()
@@ -35,7 +37,9 @@ test.describe('Home Page Redirect', () => {
     await expect(page.getByTestId('landing-hero-heading')).toBeVisible()
     await expect(page.getByTestId('landing-hero-description')).toBeVisible()
 
-    await page.getByTestId('home-page-cta-get-started').click()
+    const getStartedCta = page.getByTestId('home-page-cta-get-started')
+    await expect(getStartedCta).toBeEnabled()
+    await getStartedCta.click()
     await expect(page).toHaveURL(/\/login/)
     await expect(page.getByTestId('login-form-heading')).toBeVisible()
   })
@@ -61,7 +65,9 @@ test.describe('Home Page Redirect', () => {
     const topCommunities = page.getByTestId('top-communities')
     await expect(topCommunities).toBeVisible()
 
-    await topCommunities.getByRole('link', { name: /browse all communities/i }).click()
+    const browseAllLink = topCommunities.getByRole('link', { name: /browse all communities/i })
+    await expect(browseAllLink).toBeEnabled()
+    await browseAllLink.click()
     await expect(page).toHaveURL(/\/communities$/)
     await expect(page.getByTestId('communities-page-heading')).toBeVisible()
   })

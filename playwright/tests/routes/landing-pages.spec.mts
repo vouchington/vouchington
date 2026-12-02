@@ -28,7 +28,9 @@ test.describe('Landing pages', () => {
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
     expect(canonical).toContain(`/@${TEST_USER_USERNAME}`)
 
-    await page.getByRole('link', { name: /My referral review/ }).click()
+    const reviewLink = page.getByRole('link', { name: /My referral review/ })
+    await expect(reviewLink).toBeEnabled()
+    await reviewLink.click()
     await expect(page).toHaveURL(/\/review\/019c64e6-b540-7000-b000-000000000001/)
     await expect(page.getByTestId('post-detail-heading')).toContainText('My referral review')
   })
@@ -50,10 +52,11 @@ test.describe('Landing pages', () => {
     await expect(page.getByLabel('Breadcrumb', { exact: true })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: /About|Activity|Posts/i })).toHaveCount(0)
     await expect(page.getByTestId('landing-page-title')).toBeVisible()
-    await expect(page.getByTestId('landing-page-voucha-cta')).toBeVisible()
-    await expect(page.getByTestId('landing-page-voucha-cta')).toHaveAttribute('href', '/login')
+    const cta = page.getByTestId('landing-page-voucha-cta')
+    await expect(cta).toBeEnabled()
+    await expect(cta).toHaveAttribute('href', '/login')
 
-    await page.getByTestId('landing-page-voucha-cta').click()
+    await cta.click()
     await expect(page).toHaveURL(/\/login/)
     await expect(page.getByTestId('login-form-heading')).toBeVisible()
   })
@@ -68,9 +71,15 @@ test.describe('Landing pages', () => {
     const suffix = randomSuffix()
     const slug = `pw-lp-${suffix}`
     const title = `Landing Page ${suffix}`
-    await page.getByLabel('Title', { exact: true }).pressSequentially(title)
-    await page.getByLabel('Slug', { exact: true }).pressSequentially(slug)
-    await page.getByTestId('landing-pages-create-button').click()
+    const titleInput = page.getByLabel('Title', { exact: true })
+    await expect(titleInput).toBeEnabled()
+    await titleInput.pressSequentially(title)
+    const slugInput = page.getByLabel('Slug', { exact: true })
+    await expect(slugInput).toBeEnabled()
+    await slugInput.pressSequentially(slug)
+    const createButton = page.getByTestId('landing-pages-create-button')
+    await expect(createButton).toBeEnabled()
+    await createButton.click()
 
     await expect(page).toHaveURL(new RegExp(`/my/landing-page/${slug}$`))
     await expect(page.getByTestId('landing-page-editor')).toBeVisible()
@@ -125,7 +134,7 @@ test.describe('Landing pages settings', () => {
     await expect(page.getByTestId('landing-pages-view-live-link').first()).toBeVisible()
 
     const editBonusButton = page.getByTestId('landing-pages-settings-page-button-bonus')
-    await expect(editBonusButton).toBeVisible()
+    await expect(editBonusButton).toBeEnabled()
     await editBonusButton.click()
 
     await expect(page).toHaveURL(/\/my\/landing-page\/bonus$/)
@@ -136,7 +145,9 @@ test.describe('Landing pages settings', () => {
       new RegExp(`/@${TEST_USER_USERNAME}/bonus$`),
     )
 
-    await page.getByTestId('landing-page-editor-back').click()
+    const backButton = page.getByTestId('landing-page-editor-back')
+    await expect(backButton).toBeEnabled()
+    await backButton.click()
     await expect(page).toHaveURL(/\/my\/landing-pages$/)
     await expect(page.getByTestId('settings-page-header-title')).toContainText('Landing Pages')
   })

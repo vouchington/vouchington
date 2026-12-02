@@ -153,11 +153,11 @@ test.describe('Mobile responsiveness', () => {
       )
 
       const input = page.getByTestId('search-input')
-      await expect(input).toBeVisible()
+      await expect(input).toBeEnabled()
       await input.pressSequentially('Sources')
 
       const sourcesShortcut = page.getByTestId('search-page-shortcut-sources')
-      await expect(sourcesShortcut).toBeVisible()
+      await expect(sourcesShortcut).toBeEnabled()
       await sourcesShortcut.click()
 
       await expect(page).toHaveURL(/\/sources$/)
