@@ -9,6 +9,7 @@ import {
   GEMINI_BATCH_MAX_VALUES,
   geminiEmbeddingsBatchConfig,
 } from '@services/embeddings/batch/config'
+import { acquireEmbeddingCreationCooldown } from '@voucha/test-helpers/embedding-creation-cooldown'
 import { acquireEmbeddingQuotaFixture } from '@voucha/test-helpers/embedding-creation-quota'
 import { createOwnedEmbeddingQueue } from '@voucha/test-helpers/embedding-creation-events'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
@@ -43,11 +44,15 @@ const ownedTextCursor = {
 
 describe('production embedding creation on real GlideMQ', () => {
   let fixture: Awaited<ReturnType<typeof acquireEmbeddingQuotaFixture>>
-  beforeEach(async () => {
+  let cooldown: Awaited<ReturnType<typeof acquireEmbeddingCreationCooldown>>
+  // no-mistakes-timeout-reason: advisory locks serialize shared embedding creation quota and cooldown fixtures across forks
+  beforeEach(async ({ signal }) => {
     vi.clearAllMocks()
     vi.stubEnv('ENVIRONMENT', 'staging')
     fixture = await acquireEmbeddingQuotaFixture()
-  })
+    cooldown = await acquireEmbeddingCreationCooldown(signal)
+    cooldown.beforeRelease(() => fixture.close())
+  }, 25_000)
   afterEach(() => vi.unstubAllEnvs())
 
   it('runs ready text before a quota-delayed image retry with the same image identity', async () => {
@@ -138,7 +143,7 @@ describe('production embedding creation on real GlideMQ', () => {
       expect((await owned.queue.getJob(image.id))?.data).toEqual({ cursor })
     } finally {
       restoreHttp()
-      await fixture.close()
+      await cooldown.close()
     }
   })
 
@@ -272,7 +277,7 @@ describe('production embedding creation on real GlideMQ', () => {
     } finally {
       releaseFirstSend.resolve(firstJobName)
       restoreHttp()
-      await fixture.close()
+      await cooldown.close()
     }
   })
 })

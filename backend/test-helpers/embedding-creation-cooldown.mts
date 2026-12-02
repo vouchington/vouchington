@@ -34,7 +34,7 @@ export async function acquireEmbeddingCreationCooldown(signal: AbortSignal) {
     client = await jobSerializationPool.connect()
     assertOpen()
     await client.query(
-      "/* acquireEmbeddingCreationCooldown:timeout */ SET statement_timeout = '5s'",
+      "/* acquireEmbeddingCreationCooldown:initialTimeout */ SET statement_timeout = '20s'",
     )
     assertOpen()
     await client.query(
@@ -49,6 +49,10 @@ export async function acquireEmbeddingCreationCooldown(signal: AbortSignal) {
     if ((await rateLimiterValkeyClient.pttl(cooldownKey)) !== -2)
       throw new Error('Creation cooldown already exists before the owned writer starts')
     initiallyAbsent = true
+    assertOpen()
+    await client.query(
+      "/* acquireEmbeddingCreationCooldown:testTimeout */ SET statement_timeout = '5s'",
+    )
     assertOpen()
   } catch (err) {
     prepared.resolve()
