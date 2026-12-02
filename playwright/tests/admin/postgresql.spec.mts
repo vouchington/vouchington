@@ -68,7 +68,7 @@ test.describe('PostgreSQL Dashboard', () => {
       route.fulfill({
         status: 200,
         contentType: 'text/event-stream',
-        body: 'event: status\ndata: {"status":"completed","result":{"summary":{"created":1,"updated":2,"skipped":3,"errored":0}}}\n\n',
+        body: 'event: status\ndata: {"status":"completed","result":{"results":[],"summary":{"created":1,"updated":2,"skipped":3,"errored":0}}}\n\n',
       }),
     )
 

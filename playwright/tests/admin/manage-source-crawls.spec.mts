@@ -9,15 +9,17 @@ test.describe('Admin Source Crawl Pages', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
   let sourceTopicId: string
+  let sourceTopicSlug: string
   let rssFeedId: string
   let crawlId: string
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
     const suffix = randomSuffix()
+    sourceTopicSlug = `source-crawl-test-${suffix}`
     const topic = await insertTestTopic(
       `Source Crawl Test Topic ${suffix}`,
-      `source-crawl-test-${suffix}`,
+      sourceTopicSlug,
       'rss_feed',
     )
     sourceTopicId = topic.id
@@ -70,13 +72,13 @@ test.describe('Admin Source Crawl Pages', () => {
     await expect(firstCrawlRow).toBeVisible()
 
     await firstCrawlRow.click()
-    await expect(page).toHaveURL(`/source/${sourceTopicId}/crawls/${crawlId}`)
+    await expect(page).toHaveURL(`/source/${sourceTopicSlug}/crawls/${crawlId}`)
     await expect(page.getByTestId('source-crawl-detail-heading')).toBeVisible()
     await expect(page.getByTestId('source-crawl-outcome-banner')).toBeVisible()
     await expect(page.getByTestId('source-crawl-feed-items')).toContainText('Test Crawl Item')
 
     await page.getByTestId('source-crawl-detail-view-items').click()
-    await expect(page).toHaveURL(`/source/${sourceTopicId}/latest`)
+    await expect(page).toHaveURL(`/source/${sourceTopicSlug}/latest`)
     await expect(page.getByTestId('topic-detail-header')).toBeVisible()
   })
 })
