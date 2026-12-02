@@ -1,6 +1,11 @@
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  openRadixDropdown,
+  randomSuffix,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestTopic } from '../../../backend/test-helpers/index.mts'
 import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
 import {
@@ -39,12 +44,28 @@ async function seedTopic(
 }
 
 async function filterTopics(page: Page) {
+  await page.waitForLoadState('load')
+  await waitForBelowFoldHydration(page)
+
   const query = `PW Provenance ${suffix}`
   const searchInput = page.getByRole('searchbox', { name: 'Search list' })
   await searchInput.fill(query)
   await searchInput.press('Enter')
   await expect(page).toHaveURL(
-    new RegExp(`/topics\\?.*q=PW(?:\\+|%20)Provenance(?:\\+|%20)${suffix}`),
+    url => url.pathname === '/topics' && url.searchParams.get('q') === query,
+  )
+
+  const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
+  await expect(sortTrigger).toBeVisible()
+  await openRadixDropdown(sortTrigger)
+  const newOption = page.getByRole('option', { name: 'New', exact: true })
+  await expect(newOption).toBeAttached()
+  await newOption.click()
+  await expect(page).toHaveURL(
+    url =>
+      url.pathname === '/topics' &&
+      url.searchParams.get('q') === query &&
+      url.searchParams.get('sort') === 'new',
   )
   await expect(page.getByTestId('topic-card')).toHaveCount(3)
 }

@@ -47,6 +47,9 @@ test.describe('Official Referral Links — admin management', () => {
 
     // Reload to verify the created official link persists and shows the badge on the public list
     await page.reload()
+    await expect(page).toHaveURL(
+      `/referral-program/${program.referralProgramTopicSlug}/referral-links`,
+    )
     // The card root, official badge, and clickable ExternalLink anchor should all be present
     const externalLinkForProgram = page
       .getByTestId('referral-link-card-external-link')

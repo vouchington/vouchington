@@ -157,8 +157,9 @@ test.describe('Topic Detail Pages', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page).toHaveURL(/\/rewards-program\/.+\/reviews/)
 
-    // ast-grep-ignore: playwright-no-mid-test-navigation -- test explicitly verifies direct URL navigation to both rewards-program sub-pages
-    await navigateTo(page, `/rewards-program/${id}/data-points`)
+    const dataPointsTab = page.getByTestId('topic-detail-tab-data-points')
+    await expect(dataPointsTab).toBeVisible()
+    await dataPointsTab.click()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page).toHaveURL(/\/rewards-program\/.+\/data-points/)
   })
