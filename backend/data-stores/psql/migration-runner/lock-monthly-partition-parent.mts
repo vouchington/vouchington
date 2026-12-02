@@ -1,5 +1,69 @@
+import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import type { QueryExecutor } from '../types.mts'
 import { lockCopyrightMonthlyParent } from './lock-copyright-partition-parent.mts'
+
+export type UnsupportedMonthlyPartitionLockCode =
+  | 'unsupported_monthly_partition_parent'
+  | 'unsupported_retirement_reference_tables'
+
+export class UnsupportedMonthlyPartitionLockError extends Error {
+  readonly code: UnsupportedMonthlyPartitionLockCode
+  readonly target: string
+
+  constructor(code: UnsupportedMonthlyPartitionLockCode, target: string) {
+    super(
+      code === 'unsupported_monthly_partition_parent'
+        ? `Unsupported monthly partition parent table: ${target}`
+        : `Unsupported retirement reference table set: ${target}`,
+    )
+    this.name = 'UnsupportedMonthlyPartitionLockError'
+    this.code = code
+    this.target = target
+  }
+}
+
+export async function lockRetirementReferenceTables(
+  transaction: QueryExecutor,
+  referenceTables: readonly string[],
+): Promise<void> {
+  const key = referenceTables
+    .map(referenceTable => assertSafeSqlIdentifier(referenceTable))
+    .join(', ')
+  switch (key) {
+    case 'moderation_training_feedbacks, posts, retained_user_identities':
+      await transaction(
+        '/* cleanupPartitions:lockReference */ LOCK TABLE moderation_training_feedbacks, posts, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
+      )
+      return
+    case 'communities, community_post_reviews, retained_user_identities':
+      await transaction(
+        '/* cleanupPartitions:lockReference */ LOCK TABLE communities, community_post_reviews, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
+      )
+      return
+    case 'ai_usage_provider_response_keys, communities, posts, classifier_run_identities, ai_service_tiers, currencies':
+      await transaction(
+        '/* cleanupPartitions:lockReference */ LOCK TABLE ai_usage_provider_response_keys, communities, posts, classifier_run_identities, ai_service_tiers, currencies IN ACCESS EXCLUSIVE MODE NOWAIT',
+      )
+      return
+    case 'topics, users':
+      await transaction(
+        '/* cleanupPartitions:lockReference */ LOCK TABLE topics, users IN ACCESS EXCLUSIVE MODE NOWAIT',
+      )
+      return
+    case 'posts, users':
+      await transaction(
+        '/* cleanupPartitions:lockReference */ LOCK TABLE posts, users IN ACCESS EXCLUSIVE MODE NOWAIT',
+      )
+      return
+    case 'review_disputes, retained_user_identities':
+      await transaction(
+        '/* cleanupPartitions:lockReference */ LOCK TABLE review_disputes, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
+      )
+      return
+    default:
+      throw new UnsupportedMonthlyPartitionLockError('unsupported_retirement_reference_tables', key)
+  }
+}
 
 async function lockCrawlMonthlyParent(
   transaction: QueryExecutor,
@@ -127,5 +191,5 @@ export async function lockMonthlyPartitionParent(
   if (await lockModerationMonthlyParent(transaction, table, useNowait)) return
   if (await lockOperationalMonthlyParent(transaction, table, useNowait)) return
   if (await lockCopyrightMonthlyParent(transaction, table, useNowait)) return
-  throw new Error(`Unsupported monthly partition parent table: ${table}`)
+  throw new UnsupportedMonthlyPartitionLockError('unsupported_monthly_partition_parent', table)
 }

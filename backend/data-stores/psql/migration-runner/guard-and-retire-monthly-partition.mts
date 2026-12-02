@@ -7,55 +7,15 @@ import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-
 import type { QueryExecutor } from '../types.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
-import { lockMonthlyPartitionParent } from './lock-monthly-partition-parent.mts'
+import {
+  lockMonthlyPartitionParent,
+  lockRetirementReferenceTables,
+} from './lock-monthly-partition-parent.mts'
 import {
   getPartitionDropRefusal,
   type PartitionDropCandidate,
   type PartitionDropRefusal,
 } from './partition-drop-guard.mts'
-
-async function lockRetirementReferenceTables(
-  transaction: QueryExecutor,
-  referenceTables: readonly string[],
-): Promise<void> {
-  const key = referenceTables
-    .map(referenceTable => assertSafeSqlIdentifier(referenceTable))
-    .join(', ')
-  switch (key) {
-    case 'moderation_training_feedbacks, posts, retained_user_identities':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE moderation_training_feedbacks, posts, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'communities, community_post_reviews, retained_user_identities':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE communities, community_post_reviews, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'ai_usage_provider_response_keys, communities, posts, classifier_run_identities, ai_service_tiers, currencies':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE ai_usage_provider_response_keys, communities, posts, classifier_run_identities, ai_service_tiers, currencies IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'topics, users':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE topics, users IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'posts, users':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE posts, users IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    case 'review_disputes, retained_user_identities':
-      await transaction(
-        '/* cleanupPartitions:lockReference */ LOCK TABLE review_disputes, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
-      )
-      return
-    default:
-      throw new Error(`Unsupported retirement reference table set: ${key}`)
-  }
-}
 
 /** The caller owns the transaction and commits only after this guarded detach succeeds. */
 export async function guardAndRetireMonthlyPartition(

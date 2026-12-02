@@ -26,6 +26,8 @@ export async function listCandidates(
   // lock-reason: prevents: unbounded SET NULL of newly attached hostname dependents after the capped drain; writer: hostname-block descendant attachment and penalty creation.
   let rows: OperationalTombstoneCandidate[]
   if (family === 'remote_actors') {
+    // Advance the bounded keyset over protected cache rows too. Child references are
+    // checked only by DELETE, after the raw page has already been capped.
     ;({ rows } = await query<OperationalTombstoneCandidate>(
       hasCursor
         ? `/* no-mistakes: deadlock-safe -- each fixed family locks one ordered indexed page with SKIP LOCKED, then deletes that page in the same transaction. */
