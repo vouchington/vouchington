@@ -1,4 +1,9 @@
-import { HNSW_SEARCH_DEFAULT_SETTINGS, read, write } from '@data-stores/psql'
+import {
+  beginTransaction,
+  HNSW_SEARCH_DEFAULT_SETTINGS,
+  read,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import { searchTopicsByPostEmbedding } from '@services/topics/tools/by-post-embedding'
 import { searchTopicsByRssFeedItemEmbedding } from '@services/topics/tools/by-rss-feed-item-embedding'
 import { toolsSearchTopicsByEmbedding } from '@services/topics/tools/semantic'
@@ -12,11 +17,12 @@ const TOOLS_SEMANTIC_TOPIC_EMBEDDING = [1, 0, ...Array<number>(1534).fill(0)]
 async function withInactiveTopicsAtAnchor(
   tag: string,
   anchorEmbeddingSql: string,
-  run: (inactiveTopicIds: readonly string[]) => Promise<void>,
+  run: (inactiveTopicIds: readonly string[], transaction: TransactionQuery) => Promise<void>,
 ): Promise<void> {
   const deletedHash = createHash('sha256').update(`explain-deleted-${tag}`).digest()
   const mergedHash = createHash('sha256').update(`explain-merged-${tag}`).digest()
-  const { rows } = await write<{ id: string }>(
+  await using transaction = await beginTransaction()
+  const { rows } = await transaction<{ id: string }>(
     `/* seedInactiveAnchorTopics */
      INSERT INTO topics (
        name,
@@ -66,18 +72,12 @@ async function withInactiveTopicsAtAnchor(
     ],
   )
   const inactiveIds = rows.map(row => row.id)
-  try {
-    if (inactiveIds.length !== TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT) {
-      throw new Error(
-        `Expected ${TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT} inactive anchor topics, seeded ${inactiveIds.length}`,
-      )
-    }
-    await run(inactiveIds)
-  } finally {
-    await write(`/* cleanupInactiveAnchorTopics */ DELETE FROM topics WHERE id = ANY($1::uuid[])`, [
-      inactiveIds,
-    ])
+  if (inactiveIds.length !== TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT) {
+    throw new Error(
+      `Expected ${TOOLS_SEMANTIC_INACTIVE_ANCHOR_TOPIC_COUNT} inactive anchor topics, seeded ${inactiveIds.length}`,
+    )
   }
+  await run(inactiveIds, transaction)
 }
 
 export async function runToolsSemanticTopicSearchScenario(): Promise<void> {
@@ -119,23 +119,27 @@ export async function runToolsSemanticTopicSearchScenario(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'posts', max: 1 },
     ],
   })
-  await withInactiveTopicsAtAnchor('post', postAnchorEmbedding, async inactiveIds => {
-    await runAndCapture(
-      'tools-topic-search-by-post-embedding',
-      async () => {
-        const results = await searchTopicsByPostEmbedding(seedPostId, 25)
-        if (results.length !== 25) {
-          throw new Error(`Expected 25 post-embedding topic tool results, got ${results.length}`)
-        }
-        if (results.some(row => inactiveIds.includes(row.id))) {
-          throw new Error('Inactive near-anchor topics must be filtered inside semantic_nearest')
-        }
-      },
-      undefined,
-      'searchTopicsByPostEmbedding',
-      { localSettings: HNSW_SEARCH_DEFAULT_SETTINGS },
-    )
-  })
+  await withInactiveTopicsAtAnchor(
+    'post',
+    postAnchorEmbedding,
+    async (inactiveIds, transaction) => {
+      await runAndCapture(
+        'tools-topic-search-by-post-embedding',
+        async () => {
+          const results = await searchTopicsByPostEmbedding(seedPostId, 25, transaction)
+          if (results.length !== 25) {
+            throw new Error(`Expected 25 post-embedding topic tool results, got ${results.length}`)
+          }
+          if (results.some(row => inactiveIds.includes(row.id))) {
+            throw new Error('Inactive near-anchor topics must be filtered inside semantic_nearest')
+          }
+        },
+        undefined,
+        'searchTopicsByPostEmbedding',
+        { localSettings: HNSW_SEARCH_DEFAULT_SETTINGS, transaction },
+      )
+    },
+  )
 
   const { rows } = await read<{ id: string; embedding: string }>(
     `/* readSeedSemanticRssFeedItemId */
@@ -161,11 +165,11 @@ export async function runToolsSemanticTopicSearchScenario(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'rss_feed_items', max: 1 },
     ],
   })
-  await withInactiveTopicsAtAnchor('rss', rssAnchorEmbedding, async inactiveIds => {
+  await withInactiveTopicsAtAnchor('rss', rssAnchorEmbedding, async (inactiveIds, transaction) => {
     await runAndCapture(
       'tools-topic-search-by-rss-feed-item-embedding',
       async () => {
-        const results = await searchTopicsByRssFeedItemEmbedding(seedRssFeedItemId, 25)
+        const results = await searchTopicsByRssFeedItemEmbedding(seedRssFeedItemId, 25, transaction)
         if (results.length !== 25) {
           throw new Error(
             `Expected 25 RSS-item-embedding topic tool results, got ${results.length}`,
@@ -177,7 +181,7 @@ export async function runToolsSemanticTopicSearchScenario(): Promise<void> {
       },
       undefined,
       'searchTopicsByRssFeedItemEmbedding',
-      { localSettings: HNSW_SEARCH_DEFAULT_SETTINGS },
+      { localSettings: HNSW_SEARCH_DEFAULT_SETTINGS, transaction },
     )
   })
 }

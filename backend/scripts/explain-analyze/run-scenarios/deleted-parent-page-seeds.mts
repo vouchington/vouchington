@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import { ensureCurrentPostModerationVersion } from '@services/post-clearance/moderation-ledger-versions'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import { seedUuid } from '../seed-data/common.mts'
@@ -17,8 +17,7 @@ const SELECTED_DISTRIBUTION_IDS = [
   ...Array.from({ length: 100 }, (_, index) => seedUuid(index, 'ce')),
 ]
 
-export async function seedSelectedRecipients(): Promise<void> {
-  await using transaction = await beginTransaction()
+export async function seedSelectedRecipients(transaction: TransactionQuery): Promise<void> {
   await transaction(
     `/* seedDeletedParentRecipients */
      INSERT INTO follower_distributions (id, sender_user_id, action, audience, post_id)
@@ -44,38 +43,27 @@ export async function seedSelectedRecipients(): Promise<void> {
      ORDER BY distribution.id, recipient.user_id ON CONFLICT DO NOTHING`,
     [SELECTED_DISTRIBUTION_IDS, SELECTED_RECIPIENT_IDS],
   )
-  await transaction.commit()
-  await write('/* analyzeDeletedParentRecipientUsers */ ANALYZE users')
-  await write(
+  await transaction('/* analyzeDeletedParentRecipientUsers */ ANALYZE users')
+  await transaction(
     '/* analyzeDeletedParentRecipientRows */ ANALYZE follower_distribution_selected_recipients',
   )
 }
 
-export async function seedSavedRssItems(): Promise<string[]> {
-  const { rows } = await write<{ object_id: string }>(
+export async function seedSavedRssItems(transaction: TransactionQuery): Promise<void> {
+  await transaction(
     `/* seedDeletedParentSavedItems */
      INSERT INTO relation__user__save__rss_feed_item (subject_id, object_id, created_by_id)
      SELECT $1, item.id, $1 FROM rss_feed_items item ORDER BY item.id LIMIT 250
-     ON CONFLICT DO NOTHING
-     RETURNING object_id`,
+     ON CONFLICT DO NOTHING`,
     [seedUser.id],
   )
-  await write('/* analyzeDeletedParentSavedItems */ ANALYZE relation__user__save__rss_feed_item')
-  return rows.map(row => row.object_id)
-}
-
-export async function deleteSavedRssItems(itemIds: string[]): Promise<void> {
-  if (itemIds.length === 0) return
-  await write(
-    `/* cleanupDeletedParentSavedItems */
-     DELETE FROM relation__user__save__rss_feed_item
-     WHERE subject_id = $1 AND object_id = ANY($2::uuid[])`,
-    [seedUser.id, itemIds],
+  await transaction(
+    '/* analyzeDeletedParentSavedItems */ ANALYZE relation__user__save__rss_feed_item',
   )
 }
 
-export async function seedFollowedFeedPage(): Promise<string[]> {
-  const { rows } = await write<{ object_id: string }>(
+export async function seedFollowedFeedPage(transaction: TransactionQuery): Promise<void> {
+  await transaction(
     `/* seedDeletedParentFollowedFeeds */
      WITH selected_feeds AS (
        SELECT id, row_number() OVER (ORDER BY (deleted_at IS NULL), id DESC) AS ordinal
@@ -88,26 +76,19 @@ export async function seedFollowedFeedPage(): Promise<string[]> {
      SELECT $1, feed.id, $1,
        CURRENT_TIMESTAMP - feed.ordinal * INTERVAL '1 second'
      FROM selected_feeds feed
-     ON CONFLICT DO NOTHING
-     RETURNING object_id`,
+     ON CONFLICT DO NOTHING`,
     [seedUser.id],
   )
-  await write('/* analyzeDeletedParentFollowedFeeds */ ANALYZE relation__user__follow__rss_feed')
-  return rows.map(row => row.object_id)
-}
-
-export async function deleteFollowedFeedPage(feedIds: string[]): Promise<void> {
-  if (feedIds.length === 0) return
-  await write(
-    `/* cleanupDeletedParentFollowedFeeds */
-     DELETE FROM relation__user__follow__rss_feed
-     WHERE subject_id = $1 AND object_id = ANY($2::uuid[])`,
-    [seedUser.id, feedIds],
+  await transaction(
+    '/* analyzeDeletedParentFollowedFeeds */ ANALYZE relation__user__follow__rss_feed',
   )
 }
 
-export async function seedSourceFeedPage(itemId: string): Promise<string[]> {
-  const { rows } = await write<{ rss_feed_id: string }>(
+export async function seedSourceFeedPage(
+  transaction: TransactionQuery,
+  itemId: string,
+): Promise<void> {
+  await transaction(
     `/* seedDeletedParentSourceFeeds */
      INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id, published_at)
      SELECT feed.id, item.id, item.published_at
@@ -117,22 +98,10 @@ export async function seedSourceFeedPage(itemId: string): Promise<string[]> {
        AND feed.deleted_at IS NULL
      ORDER BY feed.id
      LIMIT 1000
-     ON CONFLICT DO NOTHING
-     RETURNING rss_feed_id`,
+     ON CONFLICT DO NOTHING`,
     [itemId],
   )
-  await write('/* analyzeDeletedParentSourceFeeds */ ANALYZE rss_feed_item_sources')
-  return rows.map(row => row.rss_feed_id)
-}
-
-export async function deleteSourceFeedPage(itemId: string, feedIds: string[]): Promise<void> {
-  if (feedIds.length === 0) return
-  await write(
-    `/* cleanupDeletedParentSourceFeeds */
-     DELETE FROM rss_feed_item_sources
-     WHERE rss_feed_item_id = $1 AND rss_feed_id = ANY($2::uuid[])`,
-    [itemId, feedIds],
-  )
+  await transaction('/* analyzeDeletedParentSourceFeeds */ ANALYZE rss_feed_item_sources')
 }
 
 export async function seedDeletedParentModerationVersion(): Promise<void> {
@@ -149,21 +118,5 @@ export async function deleteDeletedParentModerationVersion(): Promise<void> {
      DELETE FROM post_moderation_versions
      WHERE post_id = $1 AND policy_revision = $2`,
     [DELETED_PARENT_MODERATION_POST_ID, POST_MODERATION_POLICY_REVISION],
-  )
-}
-
-export async function deleteSelectedRecipients(): Promise<void> {
-  await write(
-    `/* cleanupDeletedParentRecipients */
-     DELETE FROM follower_distribution_selected_recipients WHERE distribution_id = ANY($1::uuid[])`,
-    [SELECTED_DISTRIBUTION_IDS],
-  )
-  await write(
-    `/* cleanupDeletedParentDistribution */ DELETE FROM follower_distributions WHERE id = ANY($1::uuid[])`,
-    [SELECTED_DISTRIBUTION_IDS],
-  )
-  await write(
-    '/* cleanupDeletedParentRecipientUsers */ DELETE FROM users WHERE id = ANY($1::uuid[])',
-    [SELECTED_RECIPIENT_IDS],
   )
 }

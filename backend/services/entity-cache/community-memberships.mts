@@ -25,14 +25,19 @@ export const COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES = {
 const USER_CACHE_LIMIT = COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES.communities_per_user + 1
 const MODERATOR_CACHE_LIMIT = COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES.moderators_per_community + 1
 
-const loadUserMemberships = userCache.cacheGetByAny(async (userId: string) => {
-  const { rows } = await write<CommunityMember>(sql`/* membershipCache:user */
+async function readUserMemberships(userId: string, options?: QueryOptions) {
+  const { rows } = await write<CommunityMember>(
+    sql`/* membershipCache:user */
     SELECT id, community_id, user_id, role, approved_by_id, created_at, updated_at, removed_at, removed_by_id
     FROM community_members
     WHERE user_id = ${userId} AND removed_at IS NULL
-    ORDER BY id LIMIT ${USER_CACHE_LIMIT}`)
+    ORDER BY id LIMIT ${USER_CACHE_LIMIT}`,
+    options,
+  )
   return rows
-})
+}
+
+const loadUserMemberships = userCache.cacheGetByAny(readUserMemberships)
 
 async function readModerators(communityId: string, options: QueryOptions = {}): Promise<string[]> {
   const { rows } = await write<{ user_id: string }>(
@@ -47,8 +52,14 @@ async function readModerators(communityId: string, options: QueryOptions = {}): 
 
 const loadModerators = moderatorCache.cacheGetByAny(readModerators)
 
-export async function getCachedUserMemberships(userId: string): Promise<CommunityMember[] | null> {
-  const rows = await loadUserMemberships(userId)
+export async function getCachedUserMemberships(
+  userId: string,
+  options?: QueryOptions,
+): Promise<CommunityMember[] | null> {
+  // Transaction reads may see writes that must stay out of the shared cache.
+  const rows = options?.query
+    ? await readUserMemberships(userId, options)
+    : await loadUserMemberships(userId)
   if (!rows || rows.length >= USER_CACHE_LIMIT) return null
   return rows.map(row => ({
     ...row,

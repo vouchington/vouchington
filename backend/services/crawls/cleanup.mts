@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { getCrawlCleanupLimits } from './work-limits.mts'
 import sql from 'sql-template-strings'
@@ -10,11 +10,16 @@ export function getCrawlCleanupCutoff(): string {
 
 /** Deletion is the durable resume marker; each retained run removes only its configured allowance. */
 export async function deleteOldInvalidCrawls(
-  options: { cutoffId?: string; ids?: readonly string[]; limit?: number } = {},
+  options: {
+    cutoffId?: string
+    ids?: readonly string[]
+    limit?: number
+    query?: QueryExecutor
+  } = {},
 ): Promise<{ deleted: number; hasMore: boolean }> {
   const batchSize = Math.min(options.limit ?? Infinity, getCrawlCleanupLimits().batchSize)
   const cutoffId = options.cutoffId ?? getCrawlCleanupCutoff()
-  const { rows } = await write(sql`/* deleteOldInvalidCrawls */
+  const { rows } = await (options.query ?? write)(sql`/* deleteOldInvalidCrawls */
     WITH candidates AS MATERIALIZED (
       SELECT id FROM crawls
       WHERE id < ${cutoffId}::uuid

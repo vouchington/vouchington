@@ -1,4 +1,9 @@
-import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
+import {
+  beginTransaction,
+  write,
+  type QueryExecutor,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import { deriveUploadStatus } from './get-upload-state.mts'
 import { getImageById } from './get.mts'
@@ -31,8 +36,10 @@ type ImageCompletionRecord = Pick<
 export async function claimImageUpload(
   userId: string,
   imageId: string,
+  options?: { query?: TransactionQuery },
 ): Promise<{ claimed: boolean; image: ImageUploadRecord }> {
-  await using transaction = await beginTransaction()
+  await using owned = options?.query ? undefined : await beginTransaction()
+  const transaction = options?.query ?? owned!
   await assertActiveUploadUser(transaction, userId)
   const { rows } = await transaction<ImageUploadRecord>(
     `/* claimImageUpload:read */
@@ -51,7 +58,7 @@ export async function claimImageUpload(
 
   const status = deriveUploadStatus(image)
   if (status === 'complete') {
-    await transaction.commit()
+    await owned?.commit()
     return { claimed: false, image }
   }
   if (status === 'processing') throw createHttpError(409, 'Upload is already being processed')
@@ -76,7 +83,7 @@ export async function claimImageUpload(
   )
   const claimed = claimedRows[0]
   if (!claimed) throw createHttpError(409, 'Upload is already being processed')
-  await transaction.commit()
+  await owned?.commit()
   return { claimed: true, image: claimed }
 }
 
@@ -84,8 +91,10 @@ export async function persistPromotedImageKey(
   imageId: string,
   sha256: Buffer,
   s3Key: string,
+  options?: { query?: TransactionQuery },
 ): Promise<ImageCompletionRecord> {
-  await using transaction = await beginTransaction()
+  await using owned = options?.query ? undefined : await beginTransaction()
+  const transaction = options?.query ?? owned!
   const { rows: creatorRows } = await transaction<{ created_by_id: string }>(
     `/* persistPromotedImageKey:creator */ SELECT created_by_id FROM images WHERE id = $1`,
     [imageId],
@@ -108,12 +117,15 @@ export async function persistPromotedImageKey(
   )
   if (!updatedRows[0])
     throw createHttpError(409, 'Image upload is no longer eligible for promotion')
-  await transaction.commit()
+  await owned?.commit()
   return updatedRows[0]!
 }
 
-export async function markImageUploadSourceDeleted(imageId: string): Promise<void> {
-  await markImageUploadSourcesDeleted([imageId])
+export async function markImageUploadSourceDeleted(
+  imageId: string,
+  options?: { query?: TransactionQuery },
+): Promise<void> {
+  await markImageUploadSourcesDeleted([imageId], options)
 }
 
 /** Re-open bounded staged cleanup when rejecting a late promotion fails to delete its S3 object. */
@@ -131,14 +143,18 @@ export async function reopenTerminalStorageCleanup(imageId: string): Promise<voi
 }
 
 /** Acknowledge only storage deletions that succeeded, in one bounded transaction. */
-export async function markImageUploadSourcesDeleted(imageIds: readonly string[]): Promise<void> {
+export async function markImageUploadSourcesDeleted(
+  imageIds: readonly string[],
+  options?: { query?: TransactionQuery },
+): Promise<void> {
   const ids = [...new Set(imageIds)]
   if (ids.length === 0) return
   if (ids.length > imagesWorkMaxValues.cleanup_batch_size)
     throw new Error('Image source deletion acknowledgement exceeds its bounded page')
-  await using transaction = await beginTransaction()
+  await using owned = options?.query ? undefined : await beginTransaction()
+  const transaction = options?.query ?? owned!
   await acknowledgeImageUploadSources(transaction, ids)
-  await transaction.commit()
+  await owned?.commit()
 }
 
 async function acknowledgeImageUploadSources(query: QueryExecutor, ids: string[]): Promise<void> {

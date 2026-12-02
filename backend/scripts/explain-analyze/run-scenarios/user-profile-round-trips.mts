@@ -7,14 +7,11 @@ import {
   upsertUserFinancialProfile,
 } from '../run-services.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
-import { read, write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { runLandingPageCandidateScenarios } from './landing-page-candidates.mts'
-import {
-  deleteLandingPageCreateIndexFixture,
-  seedLandingPageCreateIndexFixture,
-} from '../seed-data/round-trip-shapes.mts'
+import { seedLandingPageCreateIndexFixture } from '../seed-data/round-trip-shapes.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 
 export async function runUserProfileRoundTripScenarios(): Promise<void> {
   await runLandingPageCandidateScenarios()
@@ -79,50 +76,47 @@ export async function runUserProfileRoundTripScenarios(): Promise<void> {
     ],
   })
   const landingPageSlug = `explain-${crypto.randomUUID()}`
-  const landingPageFixtureIds = await seedLandingPageCreateIndexFixture()
   try {
+    await using transaction = await beginTransaction()
+    await seedLandingPageCreateIndexFixture(transaction)
     await runAndCapture(
       'landing-page-create',
       () =>
-        createMyLandingPage(seedUser.id, {
-          title: 'Explain landing page',
-          slug: landingPageSlug,
-        }),
+        withRolledBackCapture(transaction, () =>
+          createMyLandingPage(
+            seedUser.id,
+            { title: 'Explain landing page', slug: landingPageSlug },
+            {
+              query: transaction,
+            },
+          ),
+        ),
       undefined,
       'createMyLandingPage',
-      {
-        afterCapture: async () => {
-          await write(sql`/* explain-cleanup-landing-page */
-            DELETE FROM user_landing_pages WHERE user_id = ${seedUser.id} AND slug = ${landingPageSlug}
-          `)
-        },
-      },
+      { transaction },
     )
   } finally {
-    await deleteLandingPageCreateIndexFixture(landingPageFixtureIds)
+    await write('/* analyzeAfterLandingPageCreateIndexFixture */ ANALYZE user_landing_pages')
   }
 
   registerScenarioContract('data-request-create', {
     // Both modes insert one data-request row; budget adds 20%.
     expectations: [{ kind: 'maxProcessedRows', relation: 'user_data_requests', max: 2 }],
   })
-  let dataRequestId: string | undefined
-  await runAndCapture(
-    'data-request-create',
-    async () => {
-      dataRequestId = (await createDataRequest(seedUser.id, seedUser.id)).id
-    },
-    undefined,
-    'createDataRequest',
-    {
-      afterCapture: async () => {
-        if (!dataRequestId) throw new Error('Data-request scenario did not return its created row')
-        await write(sql`/* explain-cleanup-data-request */
-          DELETE FROM user_data_requests WHERE id = ${dataRequestId}
-        `)
-      },
-    },
-  )
+  {
+    await using transaction = await beginTransaction()
+    await runAndCapture(
+      'data-request-create',
+      () =>
+        withRolledBackCapture(transaction, async () => {
+          const request = await createDataRequest(seedUser.id, seedUser.id, { query: transaction })
+          if (!request.id) throw new Error('Data-request scenario did not return its created row')
+        }),
+      undefined,
+      'createDataRequest',
+      { transaction },
+    )
+  }
 
   registerScenarioContract('financial-profile-upsert', {
     // Both modes touch one owner, individual, and financial-profile row per statement; +20%.

@@ -1,18 +1,21 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getActiveCommunityRestrictions } from '@services/communities/restrictions/get'
 import { COMMUNITY_RESTRICTION_TYPES } from '@services/communities/restrictions/types'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { ownedCommunities } from '../seed-data/owned-communities.mts'
+import { seedOwnedCommunities } from '../seed-data/owned-communities.mts'
 
 const SCENARIO = 'community-active-restrictions-at-cap'
 const QUERY = 'getActiveCommunityRestrictions'
 const EXPIRED_PER_KIND = 24
 const DECOY_COMMUNITIES = 24
 
-async function seedRestrictions(communityIds: string[]): Promise<string[]> {
-  const { rows } = await write<{ ids: string[] }>(
+async function seedRestrictions(
+  transaction: TransactionQuery,
+  communityIds: string[],
+): Promise<string[]> {
+  const { rows } = await transaction<{ ids: string[] }>(
     `/* seedCommunityRestrictionPlanHistory */
     WITH inserted AS (
       INSERT INTO community_restrictions (community_id, restriction_type, activated_at, expires_at,
@@ -35,39 +38,35 @@ async function seedRestrictions(communityIds: string[]): Promise<string[]> {
 }
 
 export async function runCommunityActiveRestrictionCapacity(): Promise<void> {
-  const fixture = ownedCommunities(DECOY_COMMUNITIES + 1)
-  const communityId = fixture.ids[0]!
-  try {
-    await fixture.seed()
-    const expected = await seedRestrictions(fixture.ids)
-    const cap = COMMUNITY_RESTRICTION_TYPES.length
-    assert.equal(cap, 4)
-    assert.equal(expected.length, cap)
-    registerScenarioContract(SCENARIO, {
-      expectations: [
-        { kind: 'usesIndexes', indexes: ['idx_community_restrictions__active_lookup'] },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'community_restrictions',
-          max: cap * (EXPIRED_PER_KIND + 1),
-        },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: cap },
-      ],
-    })
-    await runAndCapture(
-      SCENARIO,
-      async () => {
-        const restrictions = await getActiveCommunityRestrictions(communityId)
-        assert.deepEqual(
-          restrictions.map(row => row.id),
-          expected,
-        )
+  await using transaction = await beginTransaction()
+  const communityIds = await seedOwnedCommunities(transaction, DECOY_COMMUNITIES + 1)
+  const communityId = communityIds[0]!
+  const expected = await seedRestrictions(transaction, communityIds)
+  const cap = COMMUNITY_RESTRICTION_TYPES.length
+  assert.equal(cap, 4)
+  assert.equal(expected.length, cap)
+  registerScenarioContract(SCENARIO, {
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_community_restrictions__active_lookup'] },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'community_restrictions',
+        max: cap * (EXPIRED_PER_KIND + 1),
       },
-      undefined,
-      QUERY,
-      { exactCapturedNames: [QUERY] },
-    )
-  } finally {
-    await fixture.cleanup()
-  }
+      { kind: 'maxInputRows', nodeType: 'Sort', max: cap },
+    ],
+  })
+  await runAndCapture(
+    SCENARIO,
+    async () => {
+      const restrictions = await getActiveCommunityRestrictions(communityId, { query: transaction })
+      assert.deepEqual(
+        restrictions.map(row => row.id),
+        expected,
+      )
+    },
+    undefined,
+    QUERY,
+    { exactCapturedNames: [QUERY], transaction },
+  )
 }

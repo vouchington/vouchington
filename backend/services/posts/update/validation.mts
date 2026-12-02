@@ -23,6 +23,7 @@ export async function assertValidPostUpdate(
   changes: UpdatePostChanges,
   membershipPlan: ContributionLimitMembershipPlan = null,
   hashtagIntent = false,
+  options: QueryOptions = {},
 ) {
   assertPostUpdatePreflight(creator, post, changes, hashtagIntent)
   if (
@@ -45,7 +46,7 @@ export async function assertValidPostUpdate(
     )
   }
   if (changes.structured_data !== undefined || changes.data_point_vertical !== undefined) {
-    await assertValidDataPointUpdate(creator, membershipPlan, post, changes)
+    await assertValidDataPointUpdate(creator, membershipPlan, post, changes, options)
   }
 }
 
@@ -152,6 +153,7 @@ async function assertValidDataPointUpdate(
   membershipPlan: ContributionLimitMembershipPlan,
   post: Post,
   changes: UpdatePostChanges,
+  options: QueryOptions,
 ) {
   assert(
     post.post_type === 'data_point',
@@ -170,7 +172,7 @@ async function assertValidDataPointUpdate(
 
   const topicIds = (changes.structured_data as { topic_ids: string[] }).topic_ids
   const expectedTopicType = changes.data_point_vertical === 'credit_card' ? 'card' : 'bank_account'
-  const topics = await getTopicsByAnyBatch(topicIds)
+  const topics = await getTopicsByAnyBatch(topicIds, options)
   for (const [i, topic] of topics.entries()) {
     assert(topic, 422, `Topic not found: ${topicIds[i]}`)
     assert(

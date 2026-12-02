@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { invalidateCommunityMemberUserMetricsPage } from '@services/communities/members/invalidate-user-metrics'
 import { communitiesWorkConfig } from '@services/communities/work-limits'
 import { caches } from '@services/entity-cache/caches'
@@ -15,28 +15,31 @@ const BACKGROUND_ROWS = 1_000
 const CACHED_METRICS = { count: { communities_member: 1 } }
 
 export async function runCommunityMemberMetricPages(): Promise<void> {
-  const fixture = await seedMembershipPage()
   const cache = caches.user_metrics
   const restore = overrideDynamicConfigFieldsForTest(communitiesWorkConfig, {
     member_metric_invalidation_page_size: PAGE_SIZE,
   })
   try {
-    await cache.setBatch(fixture.userIds.map(key => ({ key, value: CACHED_METRICS })))
-    await write('/* analyzeCommunityMemberMetricPages */ ANALYZE community_members')
-    await capturePages(fixture)
+    await using transaction = await beginTransaction()
+    const fixture = await seedMembershipPage(transaction)
+    try {
+      await cache.setBatch(fixture.userIds.map(key => ({ key, value: CACHED_METRICS })))
+      await transaction('/* analyzeCommunityMemberMetricPages */ ANALYZE community_members')
+      await capturePages(fixture, transaction)
+    } finally {
+      await cache.invalidateCacheGetByAny(...fixture.userIds)
+    }
   } finally {
     restore()
-    await cache.invalidateCacheGetByAny(...fixture.userIds)
-    await using cleanup = await beginTransaction()
-    await cleanup(sql`/* cleanupCommunityMemberMetricCommunities */
-      DELETE FROM communities WHERE id = ANY(${fixture.communityIds}::uuid[])`)
-    await cleanup(sql`/* cleanupCommunityMemberMetricUsers */
-      DELETE FROM users WHERE id = ANY(${fixture.userIds}::uuid[])`)
-    await cleanup.commit()
+    // ANALYZE updates relation tuple counts even inside a rolled-back transaction.
+    await write('/* analyzeCommunityMemberMetricPagesRestoreStats */ ANALYZE community_members')
   }
 }
 
-async function capturePages(fixture: Awaited<ReturnType<typeof seedMembershipPage>>) {
+async function capturePages(
+  fixture: Awaited<ReturnType<typeof seedMembershipPage>>,
+  transaction: TransactionQuery,
+) {
   const scenario = 'community-member-metric-invalidation-at-cap'
   const queryName = 'readCommunityMemberMetricPage'
   const active = fixture.memberships
@@ -46,7 +49,7 @@ async function capturePages(fixture: Awaited<ReturnType<typeof seedMembershipPag
   assert.equal(active.length, PAGE_SIZE + 4)
   const data = {
     generation: randomUUID(),
-    communityId: fixture.communityIds[0]!,
+    communityId: fixture.memberships[0]!.community_id,
     upperBoundMembershipId: eligible.at(-1)!.id,
   }
   registerScenarioContract(scenario, {
@@ -59,19 +62,22 @@ async function capturePages(fixture: Awaited<ReturnType<typeof seedMembershipPag
   await runAndCapture(
     scenario,
     async () => {
-      const first = await invalidateCommunityMemberUserMetricsPage(data)
+      const first = await invalidateCommunityMemberUserMetricsPage(data, { query: transaction })
       assert.equal(first.invalidated, PAGE_SIZE)
       assert.deepEqual(first.nextPageData, {
         ...data,
         afterMembershipId: eligible[PAGE_SIZE - 1]!.id,
       })
       await assertCache(fixture.userIds, eligible.slice(0, PAGE_SIZE))
-      const last = await invalidateCommunityMemberUserMetricsPage(first.nextPageData!)
+      const last = await invalidateCommunityMemberUserMetricsPage(first.nextPageData!, {
+        query: transaction,
+      })
       assert.deepEqual(last, { invalidated: 1, nextPageData: null })
       await assertCache(fixture.userIds, eligible)
     },
     undefined,
     queryName,
+    { transaction },
   )
 }
 
@@ -83,8 +89,7 @@ async function assertCache(userIds: string[], invalidated: { user_id: string }[]
   )
 }
 
-async function seedMembershipPage() {
-  await using query = await beginTransaction()
+async function seedMembershipPage(query: TransactionQuery) {
   const slug = `metric-page-${randomUUID()}`
   const { rows: communities } = await query<{ id: string; slug: string }>(sql`
     /* seedCommunityMemberMetricCommunities */
@@ -116,9 +121,7 @@ async function seedMembershipPage() {
     FROM unnest(${userIds}::uuid[]) WITH ORDINALITY AS source(user_id, n)
     CROSS JOIN anchor
     RETURNING id, user_id, community_id, removed_at`)
-  await query.commit()
   return {
-    communityIds,
     userIds,
     memberships: members.filter(row => row.community_id === communityIds[0]),
   }

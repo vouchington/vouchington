@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
 import { getOAuthTokenPurpose } from '@services/oauth-accounts/upsert'
 
@@ -38,6 +38,7 @@ export async function persistXRefreshedTokens(
   userId: string,
   generation: XCredentialGeneration,
   refreshedTokens: { accessToken: string; refreshToken: string | null; expiresAt: Date | null },
+  options?: QueryOptions,
 ): Promise<boolean> {
   const { rowCount } = await write(
     `/* updateXTokens */ UPDATE x_accounts
@@ -65,6 +66,7 @@ export async function persistXRefreshedTokens(
       generation.refreshTokenCiphertext,
       generation.accessTokenExpiresAt,
     ],
+    options,
   )
   return (rowCount ?? 0) > 0
 }

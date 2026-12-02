@@ -1,5 +1,5 @@
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { crawlSeedUuid, SEED_PREFIX, seedUuid, seedUuidAtTimestamp } from './common.mts'
 import { resolveSeedAnchor } from './seed-anchor.mts'
 
@@ -12,43 +12,24 @@ const CRAWL_HISTORY_WINDOW_MS = 20 * 60 * 60 * 1000
 export const BOILERPLATE_BATCH_CURSOR = `${SEED_PREFIX}-9a00-7000-8000-000000000000`
 const HOSTNAME_TAG = '9a'
 
-/**
- * Seeds the batch only for the scenario and removes it afterwards: other scenarios scan the
- * shared urls corpus and budget their processed rows against its seeded size.
- */
-export async function withBoilerplateRemovalBatch(run: () => Promise<void>): Promise<void> {
+/** Keeps the batch visible only to its scenario and the captured plans. */
+export async function withBoilerplateRemovalBatch(
+  run: (transaction: TransactionQuery) => Promise<void>,
+): Promise<void> {
   try {
-    await seedBoilerplateRemovalBatch()
-    await run()
+    await using transaction = await beginTransaction()
+    await seedBoilerplateRemovalBatch(transaction)
+    await run(transaction)
   } finally {
-    await removeBoilerplateRemovalBatch()
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
+    await write(
+      '/* analyzeAfterBoilerplateRemovalBatch */ ANALYZE url_hostnames, urls, crawls, hostname_path_boilerplate_removals',
+    )
   }
 }
 
-async function removeBoilerplateRemovalBatch(): Promise<void> {
-  const ids = Array.from({ length: BOILERPLATE_BATCH_HOSTNAME_COUNT }, (_, hostIndex) =>
-    seedUuid(hostIndex + 1, HOSTNAME_TAG),
-  )
-  await write(
-    `/* removeBoilerplateRemovalBatch:crawls */ DELETE FROM crawls
-     WHERE url_id IN (SELECT id FROM urls WHERE hostname_id = ANY($1::uuid[]))`,
-    [ids],
-  )
-  await write(
-    `/* removeBoilerplateRemovalBatch:urls */ DELETE FROM urls WHERE hostname_id = ANY($1::uuid[])`,
-    [ids],
-  )
-  await write(
-    `/* removeBoilerplateRemovalBatch:hostnames */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])`,
-    [ids],
-  )
-  await write(
-    `/* removeBoilerplateRemovalBatch:cursor */ DELETE FROM boilerplate_removal_hostname_cursors`,
-  )
-}
-
 /** Fifty crawlable hostnames, each with three parent paths of four recently crawled HTML pages. */
-async function seedBoilerplateRemovalBatch(): Promise<void> {
+async function seedBoilerplateRemovalBatch(transaction: TransactionQuery): Promise<void> {
   const pagesPerHostname = BOILERPLATE_BATCH_PATHS_PER_HOSTNAME * URLS_PER_PATH
   const rows = Array.from({ length: BOILERPLATE_BATCH_HOSTNAME_COUNT }, (_, hostIndex) =>
     Array.from({ length: pagesPerHostname }, (_unused, pageIndex) => {
@@ -66,7 +47,7 @@ async function seedBoilerplateRemovalBatch(): Promise<void> {
     }),
   ).flat()
   const payload = JSON.stringify(rows)
-  await write(
+  await transaction(
     `/* seedBoilerplateRemovalBatch:hostnames */ INSERT INTO url_hostnames
       (id, hostname, is_crawlable, age_threshold_days, crawl_swept_at, publicly_introduced_at)
     SELECT DISTINCT hostname_id, hostname, TRUE, 7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
@@ -74,7 +55,7 @@ async function seedBoilerplateRemovalBatch(): Promise<void> {
     ON CONFLICT DO NOTHING`,
     [payload],
   )
-  await write(
+  await transaction(
     `/* seedBoilerplateRemovalBatch:urls */ INSERT INTO urls (id, url, hostname_id, pathname, search_params)
     SELECT url_id, url, hostname_id, pathname, '{}'::jsonb
     FROM jsonb_to_recordset($1::jsonb)
@@ -82,7 +63,7 @@ async function seedBoilerplateRemovalBatch(): Promise<void> {
     ON CONFLICT DO NOTHING`,
     [payload],
   )
-  await write(
+  await transaction(
     `/* seedBoilerplateRemovalBatch:crawls */ INSERT INTO crawls
       (id, url_id, markdown, response_status_code, completed_at, html_sha256,
        html_snapshot_uploaded_at)
@@ -93,7 +74,7 @@ async function seedBoilerplateRemovalBatch(): Promise<void> {
     [payload],
   )
   // Keep the first hostname's twelve selected pairs unchanged while representing unrelated crawl history.
-  // All noise uses the other owned batch URLs, so the existing fixture cleanup removes it.
+  // All noise uses the other owned batch URLs and rolls back with them.
   const historyUrls = rows.slice(pagesPerHostname)
   const anchorMs = resolveSeedAnchor(process.env.EXPLAIN_SEED_ANCHOR_DATE).dayAnchorMs
   const anchor = new Date(anchorMs)
@@ -107,7 +88,7 @@ async function seedBoilerplateRemovalBatch(): Promise<void> {
     ),
     url_id: historyUrls[index % historyUrls.length]!.url_id,
   }))
-  await write(
+  await transaction(
     `/* seedBoilerplateRemovalBatch:unrelatedCrawlHistory */ INSERT INTO crawls
       (id, url_id, markdown, response_status_code, completed_at, html_sha256,
        html_snapshot_uploaded_at)
@@ -118,17 +99,17 @@ async function seedBoilerplateRemovalBatch(): Promise<void> {
     [JSON.stringify(history)],
   )
   const oldPrefix = getMinUuidv7ForDate(new Date(Date.now() - 40 * 86_400_000)).slice(0, 24)
-  await write(
+  await transaction(
     `/* seedBoilerplateRemovalBatch:oldHistory */ INSERT INTO hostname_path_boilerplate_removals(id,hostname_id,parent_path)
      SELECT ($1 || lpad(n::text,12,'0'))::uuid,$2,'/section-0' FROM generate_series(1,10000)n`,
     [oldPrefix, seedUuid(1, HOSTNAME_TAG)],
   )
-  await write(
+  await transaction(
     `/* seedBoilerplateRemovalBatch:recentOtherPaths */ INSERT INTO hostname_path_boilerplate_removals(hostname_id,parent_path)
      SELECT $1,'/unrelated-' || n FROM generate_series(1,10000)n`,
     [seedUuid(1, HOSTNAME_TAG)],
   )
-  await write(
+  await transaction(
     `/* seedBoilerplateRemovalBatch:analyze */ ANALYZE url_hostnames, urls, crawls, hostname_path_boilerplate_removals`,
   )
 }

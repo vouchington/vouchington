@@ -1,4 +1,9 @@
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import {
+  beginTransaction,
+  write,
+  type QueryOptions,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import sql from 'sql-template-strings'
 import { getRetentionCutoffDate, normalizeRetentionDays } from './cleanup-options.mts'
@@ -6,7 +11,7 @@ import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { runBoundedBatches } from './run-bounded-batches.mts'
 
-export type TerminalNotificationPushIntentCleanupOptions = {
+export type TerminalNotificationPushIntentCleanupOptions = QueryOptions & {
   retentionDays?: number
   batchSize?: number
   maxBatches: number
@@ -126,15 +131,16 @@ export async function cleanupTerminalNotificationPushIntents(
   const retentionDays = normalizeRetentionDays(options.retentionDays, 90)
   const cutoffDate = getRetentionCutoffDate(retentionDays, options.now)
   return runBoundedBatches(options, async batchSize =>
-    deleteTerminalNotificationPushIntentBatch(cutoffDate, batchSize, options.lowerBoundDate),
+    deleteTerminalNotificationPushIntentBatch(cutoffDate, batchSize, options),
   )
 }
 
 async function deleteTerminalNotificationPushIntentBatch(
   cutoffDate: Date,
   batchSize: number,
-  lowerBoundDate?: Date,
+  options: TerminalNotificationPushIntentCleanupOptions,
 ): Promise<number> {
+  const { lowerBoundDate } = options
   const query = sql`/* deleteTerminalNotificationPushIntentBatch */
     DELETE FROM notification_push_intents
     WHERE id = ANY(ARRAY(
@@ -150,6 +156,6 @@ async function deleteTerminalNotificationPushIntentBatch(
       ORDER BY COALESCE(delivered_at, suppressed_at) ASC, user_id ASC, notification_id ASC
       LIMIT ${batchSize}
     ))`)
-  const { rowCount } = await write(query)
+  const { rowCount } = await write(query, options)
   return rowCount ?? 0
 }

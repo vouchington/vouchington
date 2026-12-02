@@ -1,3 +1,4 @@
+import type { QueryExecutor } from '@data-stores/psql'
 import { getFetchRetryIntervalMs } from '@services/crawlers/fetch-retry-config'
 import { readRssFeedDispatchLane } from './get-to-fetch-lane.mts'
 import type { RssFeedDispatchCursor, RssFeedDispatchPage } from './get-to-fetch-types.mts'
@@ -31,6 +32,7 @@ export async function getRssFeedsFailing(
   rawBudget: number,
   asOf: Date,
   cursor?: RssFeedDispatchCursor,
+  query?: QueryExecutor,
 ): Promise<RssFeedDispatchPage> {
   const retryCutoff = new Date(asOf.getTime() - getFetchRetryIntervalMs())
   const initialAfter =
@@ -39,24 +41,27 @@ export async function getRssFeedsFailing(
       : undefined
   const initialWalk = buildFailingWalk(retryCutoff, initialAfter)
 
-  return readRssFeedDispatchLane<string>({
-    queryName: 'getRssFeedsFailing',
-    lane: FAILING_DISPATCH_LANE,
-    priorityGroup: 1,
-    limit,
-    rawBudget,
-    walkOrder: FAILING_WALK_ORDER,
-    walkSortExpr: FAILING_SORT_EXPR,
-    walkCursorExpr: FAILING_CURSOR_EXPR,
-    walkWhere: initialWalk.where,
-    walkParams: initialWalk.params,
-    nextLaneCursor: {
-      nextCursor: { lane: FAILING_DISPATCH_LANE + 1, afterId: NIL_UUID },
-    },
-    buildCursor: row => ({
+  return readRssFeedDispatchLane<string>(
+    {
+      queryName: 'getRssFeedsFailing',
       lane: FAILING_DISPATCH_LANE,
-      afterId: row.raw_id,
-      afterLastFailedAt: row.raw_cursor_ts,
-    }),
-  })
+      priorityGroup: 1,
+      limit,
+      rawBudget,
+      walkOrder: FAILING_WALK_ORDER,
+      walkSortExpr: FAILING_SORT_EXPR,
+      walkCursorExpr: FAILING_CURSOR_EXPR,
+      walkWhere: initialWalk.where,
+      walkParams: initialWalk.params,
+      nextLaneCursor: {
+        nextCursor: { lane: FAILING_DISPATCH_LANE + 1, afterId: NIL_UUID },
+      },
+      buildCursor: row => ({
+        lane: FAILING_DISPATCH_LANE,
+        afterId: row.raw_id,
+        afterLastFailedAt: row.raw_cursor_ts,
+      }),
+    },
+    query,
+  )
 }

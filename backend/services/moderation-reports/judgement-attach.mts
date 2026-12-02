@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql'
 import type { ModerationReportEntityType } from './config.mts'
 import { getLatestJudgementsForEntitiesBatch } from './judgements.mts'
 import { getReportJudgementContextsForEntitiesBatch } from './judgement-context.mts'
@@ -7,7 +8,10 @@ export type { FullJudgementSummary } from './full-judgement-summary.mts'
 /** Attach `judgement` to each report-like object that has entity_type and entity_id. */
 export async function attachJudgements<
   T extends { entity_type: ModerationReportEntityType; entity_id: string },
->(items: T[]): Promise<Array<T & { judgement: FullJudgementSummary | null }>> {
+>(
+  items: T[],
+  options?: QueryOptions,
+): Promise<Array<T & { judgement: FullJudgementSummary | null }>> {
   if (items.length === 0) return []
 
   const seen = new Set<string>()
@@ -21,8 +25,8 @@ export async function attachJudgements<
   }
 
   const [judgementsMap, contextsMap] = await Promise.all([
-    getLatestJudgementsForEntitiesBatch(entities),
-    getReportJudgementContextsForEntitiesBatch(entities),
+    getLatestJudgementsForEntitiesBatch(entities, options),
+    getReportJudgementContextsForEntitiesBatch(entities, options),
   ])
   return items.map(item => {
     const key = `${item.entity_type}:${item.entity_id}`

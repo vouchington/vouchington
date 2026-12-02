@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { cleanupOrphanedOAuthAccounts } from '@services/data-retention/cleanup-orphaned-oauth-accounts'
 import { providerTableConfigs } from '@services/oauth/providers'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -37,24 +37,22 @@ export async function runOrphanedOAuthBatchScenarios(): Promise<void> {
     providers.length
   const now = new Date((anchorDay + startOffset) * DAY_MS)
   // The production call consumes one row, and the replay then needs several left to over-delete.
-  await write(
+  await using transaction = await beginTransaction()
+  await transaction(
     `/* explainAnalyzeRun */ INSERT INTO facebook_accounts (facebook_user_id, facebook_user_data, user_id, unlinked_at)
      SELECT $1 || g, '{}'::jsonb, NULL, $2::timestamptz + g * interval '1 minute'
      FROM generate_series(1, 5) g`,
     [ORPHAN_KEY_PREFIX, new Date(now.getTime() - 400 * DAY_MS)],
   )
-  try {
-    await runAndCapture(
-      'orphaned-oauth-account-batch-pick-once',
-      () => cleanupOrphanedOAuthAccounts({ batchSize: 1, maxBatches: 1, retentionDays: 90, now }),
-      undefined,
-      'deleteOrphanedOAuthAccountBatch',
-      { localSettings: FORCE_RESCAN_SETTINGS },
-    )
-  } finally {
-    await write(
-      `/* explainAnalyzeRun */ DELETE FROM facebook_accounts WHERE facebook_user_id LIKE $1`,
-      [`${ORPHAN_KEY_PREFIX}%`],
-    )
-  }
+  await runAndCapture(
+    'orphaned-oauth-account-batch-pick-once',
+    () =>
+      cleanupOrphanedOAuthAccounts(
+        { batchSize: 1, maxBatches: 1, retentionDays: 90, now },
+        { query: transaction },
+      ),
+    undefined,
+    'deleteOrphanedOAuthAccountBatch',
+    { localSettings: FORCE_RESCAN_SETTINGS, transaction },
+  )
 }

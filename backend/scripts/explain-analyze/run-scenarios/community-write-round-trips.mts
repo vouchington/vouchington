@@ -1,10 +1,11 @@
-import { read, write } from '@data-stores/psql'
+import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { hashCommunityInviteCode } from '@services/communities/invites/code'
 import { redeemInviteCode } from '@services/communities/invites/redeem'
 import { addConversationParticipant } from '@services/messaging'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 
 // The conversation row and its active participants come back in one read. The owner is already a
 // participant, so the call stops at the duplicate check after that read.
@@ -44,9 +45,8 @@ export async function runParticipantRead(): Promise<void> {
   )
 }
 
-// A pending invite is accepted and its member added by one statement. The capture redeems the
-// invite for real, so afterwards the fixture goes back to pending and the replay accepts it again
-// inside its rolled-back transaction. The fixed code replaces the previous run's fixture.
+// Accept the invite and add the member in one statement. Roll back the acceptance before EXPLAIN
+// replays it against the pending fixture.
 export async function runInviteRedeem(communityId: string): Promise<void> {
   const { rows: invitees } = await read<{ id: string }>(
     sql`/* explainInviteeFixture */
@@ -62,14 +62,10 @@ export async function runInviteRedeem(communityId: string): Promise<void> {
   if (!inviteeId) throw new Error('The invite scenario needs a user outside the seeded community')
   const code = 'explain-invite-fixture'
   const codeHash = hashCommunityInviteCode(code)
-  await write(sql`/* explainInviteFixture */
-    DELETE FROM community_invites WHERE code_hash = ${codeHash}`)
-  const { rows } = await write<{ id: string }>(
-    sql`/* explainInviteFixture */
-      INSERT INTO community_invites (community_id, invited_by_id, invited_user_id, code_hash)
-      VALUES (${communityId}, ${seedUser.id}, ${inviteeId}, ${codeHash})
-      RETURNING id`,
-  )
+  await using transaction = await beginTransaction()
+  await transaction(sql`/* explainInviteFixture */
+    INSERT INTO community_invites (community_id, invited_by_id, invited_user_id, code_hash)
+    VALUES (${communityId}, ${seedUser.id}, ${inviteeId}, ${codeHash})`)
   registerScenarioContract('community-invite-redeem', {
     expectations: [
       // Both modes find one invite and one inviter membership; budgets add 20%.
@@ -79,17 +75,12 @@ export async function runInviteRedeem(communityId: string): Promise<void> {
   })
   await runAndCapture(
     'community-invite-redeem',
-    () => redeemInviteCode(inviteeId, code),
+    () =>
+      withRolledBackCapture(transaction, () =>
+        redeemInviteCode(inviteeId, code, { query: transaction }),
+      ),
     undefined,
     'redeemInviteCode:accept',
-    {
-      afterCapture: async () => {
-        await write(sql`/* explainInviteReset */
-          DELETE FROM community_members WHERE community_id = ${communityId} AND user_id = ${inviteeId}`)
-        await write(sql`/* explainInviteReset */
-          UPDATE community_invites SET accepted_at = NULL, accepted_by_id = NULL
-          WHERE id = ${rows[0]!.id}`)
-      },
-    },
+    { transaction },
   )
 }

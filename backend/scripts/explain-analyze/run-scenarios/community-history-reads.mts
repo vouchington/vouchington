@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { listCommunityAgentPromptHistory } from '@services/community-agent-prompts/history'
 import { getCommunitySavedReplies } from '@services/modmail/saved-replies'
@@ -15,23 +15,27 @@ const pageSize = 100
 const promptHistoryPageSize = 20
 
 export async function runCommunityHistoryReadScenarios(): Promise<void> {
-  const fixture = await seedCommunityHistoryReads()
   try {
-    await write(`/* analyzeCommunityHistoryReads */
+    await using transaction = await beginTransaction()
+    const fixture = await seedCommunityHistoryReads(transaction)
+    await transaction(`/* analyzeCommunityHistoryReads */
       ANALYZE community_saved_replies, community_agent_prompt_revisions, moderator_actions, user_moderator_notes`)
-    await runSavedReplies(fixture)
-    await runPromptHistory(fixture)
-    await runModeratorActions(fixture)
-    await runUserModNotes(fixture)
-    await assertCommunityHistoryEndings(fixture, pageSize, promptHistoryPageSize)
+    await runSavedReplies(fixture, transaction)
+    await runPromptHistory(fixture, transaction)
+    await runModeratorActions(fixture, transaction)
+    await runUserModNotes(fixture, transaction)
+    await assertCommunityHistoryEndings(fixture, pageSize, promptHistoryPageSize, transaction)
   } finally {
-    await fixture.cleanup()
+    // Rollback restores statistics rows, but ANALYZE updates relation tuple counts in place.
+    await write(`/* analyzeCommunityHistoryReadsRestoreStats */
+      ANALYZE community_saved_replies, community_agent_prompt_revisions, moderator_actions, user_moderator_notes`)
   }
 }
 
 type Fixture = Awaited<ReturnType<typeof seedCommunityHistoryReads>>
 
-async function runSavedReplies({ communityId, replies, seededRows }: Fixture) {
+async function runSavedReplies(fixture: Fixture, transaction: TransactionQuery) {
+  const { communityId, replies, seededRows } = fixture
   const scenario = 'community-saved-replies-at-cap'
   const name = 'getCommunitySavedReplies'
   registerScenarioContract(scenario, {
@@ -43,7 +47,10 @@ async function runSavedReplies({ communityId, replies, seededRows }: Fixture) {
   await runAndCapture(
     scenario,
     async () => {
-      const first = await getCommunitySavedReplies(communityId, { limit: pageSize })
+      const first = await getCommunitySavedReplies(communityId, {
+        limit: pageSize,
+        query: transaction,
+      })
       assert.equal(first.length, pageSize + 1)
       assert.deepEqual(
         first.map(row => row.id),
@@ -52,6 +59,7 @@ async function runSavedReplies({ communityId, replies, seededRows }: Fixture) {
       const last = first[pageSize - 1]!
       const next = await getCommunitySavedReplies(communityId, {
         limit: pageSize,
+        query: transaction,
         after: { ranking: last.order_index, id: last.id },
       })
       assert.equal(next.length, pageSize + 1)
@@ -62,11 +70,12 @@ async function runSavedReplies({ communityId, replies, seededRows }: Fixture) {
     },
     undefined,
     name,
-    { exactCapturedNames: [name, name] },
+    { exactCapturedNames: [name, name], transaction },
   )
 }
 
-async function runPromptHistory({ communityId, revisionIds, seededRows }: Fixture) {
+async function runPromptHistory(fixture: Fixture, transaction: TransactionQuery) {
+  const { communityId, revisionIds, seededRows } = fixture
   const scenario = 'community-agent-prompt-history-at-caller-bound'
   const name = 'listCommunityAgentPromptHistory'
   registerScenarioContract(scenario, {
@@ -82,7 +91,7 @@ async function runPromptHistory({ communityId, revisionIds, seededRows }: Fixtur
   await runAndCapture(
     scenario,
     async () => {
-      const first = await listCommunityAgentPromptHistory(communityId)
+      const first = await listCommunityAgentPromptHistory(communityId, { query: transaction })
       assert.deepEqual(
         first.entries.map(row => row.id),
         revisionIds.slice(0, promptHistoryPageSize),
@@ -90,6 +99,7 @@ async function runPromptHistory({ communityId, revisionIds, seededRows }: Fixtur
       assert.equal(first.next_cursor, revisionIds[promptHistoryPageSize - 1])
       const next = await listCommunityAgentPromptHistory(communityId, {
         before: first.next_cursor!,
+        query: transaction,
       })
       assert.deepEqual(
         next.entries.map(row => row.id),
@@ -99,11 +109,12 @@ async function runPromptHistory({ communityId, revisionIds, seededRows }: Fixtur
     },
     undefined,
     name,
-    { exactCapturedNames: [name, name] },
+    { exactCapturedNames: [name, name], transaction },
   )
 }
 
-async function runModeratorActions({ communityId, actionIds, seededRows }: Fixture) {
+async function runModeratorActions(fixture: Fixture, transaction: TransactionQuery) {
+  const { communityId, actionIds, seededRows } = fixture
   const scenario = 'search-moderator-actions-community-at-cap'
   const name = 'searchModeratorActions'
   registerScenarioContract(scenario, {
@@ -116,7 +127,12 @@ async function runModeratorActions({ communityId, actionIds, seededRows }: Fixtu
   await runAndCapture(
     scenario,
     async () => {
-      const options = { communityId, limit: pageSize, actionType: 'warn' } as const
+      const options = {
+        communityId,
+        limit: pageSize,
+        actionType: 'warn',
+        query: transaction,
+      } as const
       const first = await searchModeratorActions(options)
       assert.deepEqual(
         first.results.map(row => row.id),
@@ -134,11 +150,12 @@ async function runModeratorActions({ communityId, actionIds, seededRows }: Fixtu
     },
     undefined,
     name,
-    { exactCapturedNames: [name, name] },
+    { exactCapturedNames: [name, name], transaction },
   )
 }
 
-async function runUserModNotes({ noteTargetId, noteIds, seededRows }: Fixture) {
+async function runUserModNotes(fixture: Fixture, transaction: TransactionQuery) {
+  const { noteTargetId, noteIds, seededRows } = fixture
   const scenario = 'list-user-mod-notes-at-cap'
   const name = 'listUserModNotes'
   registerScenarioContract(scenario, {
@@ -155,7 +172,10 @@ async function runUserModNotes({ noteTargetId, noteIds, seededRows }: Fixture) {
     scenario,
     async () => {
       const staff = { ...seedUser, roles: ['moderator'] }
-      const first = await listUserModNotes(staff, noteTargetId, { limit: pageSize })
+      const first = await listUserModNotes(staff, noteTargetId, {
+        limit: pageSize,
+        query: transaction,
+      })
       assert.deepEqual(
         first.notes.map(row => row.id),
         noteIds.slice(0, pageSize),
@@ -163,6 +183,7 @@ async function runUserModNotes({ noteTargetId, noteIds, seededRows }: Fixture) {
       assert.equal(first.hasNextPage, true)
       const next = await listUserModNotes(staff, noteTargetId, {
         limit: pageSize,
+        query: transaction,
         beforeId: first.notes.at(-1)!.id,
       })
       assert.deepEqual(
@@ -173,6 +194,6 @@ async function runUserModNotes({ noteTargetId, noteIds, seededRows }: Fixture) {
     },
     undefined,
     name,
-    { exactCapturedNames: [name, name] },
+    { exactCapturedNames: [name, name], transaction },
   )
 }

@@ -1,5 +1,5 @@
 import createError from 'http-errors'
-import { write, beginTransaction } from '@data-stores/psql'
+import { write, beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ModmailThread } from './types.mts'
 import { admitConversationParticipants } from '@services/messaging/participant-admission'
@@ -8,8 +8,16 @@ export async function openModmailThread(
   currentUserId: string,
   communityId: string,
   subjectUserId: string,
+  { query }: { query?: TransactionQuery } = {},
 ): Promise<ModmailThread> {
-  await using query = await beginTransaction()
+  if (!query) {
+    await using transaction = await beginTransaction()
+    const thread = await openModmailThread(currentUserId, communityId, subjectUserId, {
+      query: transaction,
+    })
+    await transaction.commit()
+    return thread
+  }
   const { rows: convRows } = await query<ModmailThread>(sql`/* openModmailThread */
       INSERT INTO conversations (
         channel_type, title, community_id, subject_user_id, created_by_id
@@ -55,7 +63,6 @@ export async function openModmailThread(
     ])
   }
 
-  await query.commit()
   return thread
 }
 

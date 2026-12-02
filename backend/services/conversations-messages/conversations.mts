@@ -1,4 +1,4 @@
-import { read, write, type QueryExecutor } from '@data-stores/psql'
+import { read, write, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { Conversation } from './types.mts'
 
@@ -38,7 +38,7 @@ async function fetchConversationById(
 
 export async function getConversationsByCreatedById(
   createdById: string,
-  options?: {
+  options?: QueryOptions & {
     limit?: number
     after?: SimpleCursor
   },
@@ -67,7 +67,7 @@ export async function getConversationsByCreatedById(
     LIMIT ${limit + 1}
   `)
 
-  const { rows } = await read<ConversationWithoutChannelType>(query)
+  const { rows } = await read<ConversationWithoutChannelType>(query, options)
   return rows
 }
 
@@ -75,8 +75,10 @@ export async function updateConversationTitle(
   conversationId: string,
   title: string,
   updatedById: string,
+  options?: QueryOptions,
 ): Promise<Conversation | null> {
-  const { rows } = await write<Conversation>(sql`/* updateConversationTitle */
+  const { rows } = await write<Conversation>(
+    sql`/* updateConversationTitle */
     UPDATE conversations
     SET last_activity_at = CURRENT_TIMESTAMP, title = ${title},
         updated_by_id = ${updatedById}
@@ -92,7 +94,9 @@ export async function updateConversationTitle(
       updated_by_id,
       deleted_at,
       deleted_by_id
-  `)
+  `,
+    options,
+  )
   return rows[0] ?? null
 }
 

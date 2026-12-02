@@ -1,5 +1,5 @@
 import { assertNever } from '@modules/utils/assert-never'
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
 import { moderatorMembershipSql } from './moderator-content-sql.mts'
@@ -33,6 +33,7 @@ export async function fetchBanEvasionReports(
   sort?: ModerationReportSort,
   afterCursor?: ModerationReportCursor,
   excludeUserId?: string | null,
+  options?: QueryOptions,
 ): Promise<PendingModerationReport[]> {
   const query = sql`/* fetchBanEvasionReports */
     SELECT
@@ -92,7 +93,7 @@ export async function fetchBanEvasionReports(
   `)
   if (afterCursor) query.append(banEvasionAfterCursor(sort, afterCursor))
   query.append(banEvasionOrderAndLimit(sort, limit))
-  const { rows } = await read<PendingModerationReport>(query)
+  const { rows } = await read<PendingModerationReport>(query, options)
   return rows
 }
 

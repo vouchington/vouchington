@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export type RssFeedWithTopicForDiscoverability = {
@@ -10,8 +10,10 @@ export type RssFeedWithTopicForDiscoverability = {
 
 export async function getRssFeedWithTopicForDiscoverability(
   rssFeedId: string,
+  options: QueryOptions = {},
 ): Promise<RssFeedWithTopicForDiscoverability | null> {
-  const { rows } = await read(sql`/* getRssFeedWithTopicForDiscoverability */
+  const { rows } = await read(
+    sql`/* getRssFeedWithTopicForDiscoverability */
     SELECT
       rss_feeds.id,
       rss_feeds.topic_id,
@@ -23,6 +25,8 @@ export async function getRssFeedWithTopicForDiscoverability(
       AND topics.deleted_at IS NULL
       AND topics.merged_into_topic_id IS NULL
     LIMIT 1
-  `)
+  `,
+    options,
+  )
   return (rows[0] as RssFeedWithTopicForDiscoverability | undefined) ?? null
 }

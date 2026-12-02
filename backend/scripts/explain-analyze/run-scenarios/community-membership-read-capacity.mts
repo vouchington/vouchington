@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import { listUserMemberCommunities } from '@services/communities/members/member-communities'
 import { getMyCommunityMemberships } from '@services/communities/members/list-mine'
 import {
   COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES,
   getCachedUserMemberships,
-  invalidateCommunityMembershipCaches,
 } from '@services/entity-cache/community-memberships'
 import sql from 'sql-template-strings'
 import { runAndCapture, seedUser } from '../run-support.mts'
@@ -16,9 +15,8 @@ import { runProfileCommunityMembershipCounts } from './profile-community-members
 const membershipLimit = COMMUNITY_MEMBERSHIP_LIMIT_MAX_VALUES.communities_per_user
 const pageLimit = 100
 
-async function seedMemberships() {
+async function seedMemberships(transaction: TransactionQuery) {
   const name = `explain-membership-read-${randomUUID()}`
-  await using transaction = await beginTransaction()
   const { rows: users } = await transaction<{ id: string }>(sql`
     /* seedMembershipReadUser */
     INSERT INTO users (username) VALUES (${name}) RETURNING id
@@ -43,13 +41,11 @@ async function seedMemberships() {
     FROM unnest(${communityIds}::uuid[]) AS input(community_id)
     RETURNING id, community_id
   `)
-  await transaction.commit()
   const publicCommunities = new Set(
     communities.filter(row => row.visibility === 'public').map(row => row.id),
   )
   return {
     userId,
-    communityIds,
     membershipIds: memberships.map(row => row.id).toSorted(),
     publicMembershipIds: memberships
       .filter(row => publicCommunities.has(row.community_id))
@@ -58,89 +54,80 @@ async function seedMemberships() {
   }
 }
 
-async function deleteMembershipFixture(userId: string, communityIds: string[]): Promise<void> {
-  await write(sql`/* deleteMembershipReadCommunities */
-    DELETE FROM communities WHERE id = ANY(${communityIds}::uuid[])`)
-  await write(sql`/* deleteMembershipReadUser */ DELETE FROM users WHERE id = ${userId}`)
+export async function runCommunityMembershipReadCapacityScenarios(): Promise<void> {
+  await captureCommunityMembershipReads()
+  await runProfileCommunityMembershipCounts()
 }
 
-export async function runCommunityMembershipReadCapacityScenarios(): Promise<void> {
-  const { userId, communityIds, membershipIds, publicMembershipIds } = await seedMemberships()
-  try {
-    assert.equal(membershipIds.length, membershipLimit)
-    await runAndCapture(
-      'community-membership-cache-user-at-cap',
-      async () => {
-        const cached = await getCachedUserMemberships(userId)
-        assert.deepEqual(
-          cached?.map(row => row.id),
-          membershipIds,
-        )
-      },
-      undefined,
-      'membershipCache:user',
-      { exactCapturedNames: ['membershipCache:user'] },
-    )
-
-    const start = membershipLimit - 2 * pageLimit
-    const scope = `my-communities:${userId}`
-    const after = encodeScopedUuidCursor(membershipIds[start - 1]!, scope)
-    const expectedIds = membershipIds.slice(start, start + pageLimit)
-    await runAndCapture(
-      'my-community-memberships-at-cap',
-      async () => {
-        await using transaction = await beginTransaction()
-        const page = await getMyCommunityMemberships(
-          userId,
-          { limit: pageLimit, after },
-          { query: transaction },
-        )
-        assert.deepEqual(
-          page.results.map(row => row.id),
-          expectedIds,
-        )
-        assert.equal(page.page_info.has_next_page, true)
-        assert.equal(page.page_info.end_cursor, encodeScopedUuidCursor(expectedIds.at(-1)!, scope))
-      },
-      undefined,
-      'getMyCommunityMemberships',
-      { exactCapturedNames: ['getMyCommunityMemberships'] },
-    )
-
-    const profileScope = `user:${userId}:communities:member`
-    const profileStart = Math.floor(publicMembershipIds.length / 2)
-    const profileAfter = encodeScopedUuidCursor(
-      publicMembershipIds[profileStart - 1]!,
-      profileScope,
-    )
-    const profileExpectedIds = publicMembershipIds.slice(profileStart, profileStart + pageLimit)
-    await runAndCapture(
-      'list-user-member-communities-at-cap',
-      async () => {
-        const page = await listUserMemberCommunities(userId, seedUser, {
+async function captureCommunityMembershipReads(): Promise<void> {
+  await using transaction = await beginTransaction()
+  const { userId, membershipIds, publicMembershipIds } = await seedMemberships(transaction)
+  assert.equal(membershipIds.length, membershipLimit)
+  await runAndCapture(
+    'community-membership-cache-user-at-cap',
+    async () => {
+      const cached = await getCachedUserMemberships(userId, { query: transaction })
+      assert.deepEqual(
+        cached?.map(row => row.id),
+        membershipIds,
+      )
+    },
+    undefined,
+    'membershipCache:user',
+    { exactCapturedNames: ['membershipCache:user'], transaction },
+  )
+  const start = membershipLimit - 2 * pageLimit
+  const scope = `my-communities:${userId}`
+  const after = encodeScopedUuidCursor(membershipIds[start - 1]!, scope)
+  const expectedIds = membershipIds.slice(start, start + pageLimit)
+  await runAndCapture(
+    'my-community-memberships-at-cap',
+    async () => {
+      const page = await getMyCommunityMemberships(
+        userId,
+        { limit: pageLimit, after },
+        { query: transaction },
+      )
+      assert.deepEqual(
+        page.results.map(row => row.id),
+        expectedIds,
+      )
+      assert.equal(page.page_info.has_next_page, true)
+      assert.equal(page.page_info.end_cursor, encodeScopedUuidCursor(expectedIds.at(-1)!, scope))
+    },
+    undefined,
+    'getMyCommunityMemberships',
+    { exactCapturedNames: ['getMyCommunityMemberships'], transaction },
+  )
+  const profileScope = `user:${userId}:communities:member`
+  const profileStart = Math.floor(publicMembershipIds.length / 2)
+  const profileAfter = encodeScopedUuidCursor(publicMembershipIds[profileStart - 1]!, profileScope)
+  const profileExpectedIds = publicMembershipIds.slice(profileStart, profileStart + pageLimit)
+  await runAndCapture(
+    'list-user-member-communities-at-cap',
+    async () => {
+      const page = await listUserMemberCommunities(
+        userId,
+        seedUser,
+        {
           limit: pageLimit,
           after: profileAfter,
-        })
-        assert.equal(page.results.length, pageLimit)
-        assert.deepEqual(
-          page.results.map(row => row.id),
-          profileExpectedIds,
-        )
-        assert.deepEqual(page.page_info, {
-          has_next_page: true,
-          start_cursor: encodeScopedUuidCursor(profileExpectedIds[0]!, profileScope),
-          end_cursor: encodeScopedUuidCursor(profileExpectedIds.at(-1)!, profileScope),
-        })
-      },
-      undefined,
-      'listUserMemberCommunities',
-      { exactCapturedNames: ['listUserMemberCommunities'] },
-    )
-  } finally {
-    await Promise.all([
-      deleteMembershipFixture(userId, communityIds),
-      invalidateCommunityMembershipCaches([userId], []),
-    ])
-  }
-  await runProfileCommunityMembershipCounts()
+        },
+        { query: transaction },
+      )
+      assert.equal(page.results.length, pageLimit)
+      assert.deepEqual(
+        page.results.map(row => row.id),
+        profileExpectedIds,
+      )
+      assert.deepEqual(page.page_info, {
+        has_next_page: true,
+        start_cursor: encodeScopedUuidCursor(profileExpectedIds[0]!, profileScope),
+        end_cursor: encodeScopedUuidCursor(profileExpectedIds.at(-1)!, profileScope),
+      })
+    },
+    undefined,
+    'listUserMemberCommunities',
+    { exactCapturedNames: ['listUserMemberCommunities'], transaction },
+  )
 }

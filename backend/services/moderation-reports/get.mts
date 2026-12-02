@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 export type { CommunityBanEvasionContext } from './config.mts'
 import { assertMutableSortCursorIsCurrent } from './cursor-sort-keys.mts'
 import { applyDeletedTargetLabel } from './deleted-target-label.mts'
@@ -35,7 +35,10 @@ export type RedactedModerationReport = Omit<
 
 export type ListModerationReportsOptions = ListModerationReportsQueryOptions
 
-export async function listModerationReports(options: ListModerationReportsOptions) {
+export async function listModerationReports(
+  options: ListModerationReportsOptions,
+  queryOptions?: QueryOptions,
+) {
   const {
     limit,
     status = 'pending',
@@ -47,20 +50,21 @@ export async function listModerationReports(options: ListModerationReportsOption
   } = options
   if (beforeCursor) {
     await assertMutableSortCursorIsCurrent(beforeCursor, sort, status, {
+      ...queryOptions,
       excludeSystemGenerated,
       reporterUserId,
     })
   }
 
   const query = buildListModerationReportsQuery(options)
-  const { rows } = await read<PendingModerationReport>(query)
+  const { rows } = await read<PendingModerationReport>(query, queryOptions)
   const hasNextPage = rows.length > limit
   let pageRows = hasNextPage ? (rows as PendingModerationReport[]).slice(0, limit) : rows
   if (cursorDirection === 'before') pageRows = pageRows.toReversed()
   // ast-grep-ignore: no-three-sequential-awaits -- attachJudgements returns withJudgements consumed by attachPostModerationContext, whose withContext rows feed attachBanEvasionContext
-  const withJudgements = await attachJudgements(pageRows.map(applyDeletedTargetLabel))
-  const withContext = await attachPostModerationContext(withJudgements, 'staff')
-  const reports = await attachBanEvasionContext(withContext)
+  const withJudgements = await attachJudgements(pageRows.map(applyDeletedTargetLabel), queryOptions)
+  const withContext = await attachPostModerationContext(withJudgements, 'staff', queryOptions)
+  const reports = await attachBanEvasionContext(withContext, queryOptions)
   return {
     reports,
     hasNextPage: cursorDirection === 'before' ? Boolean(beforeCursor) : hasNextPage,

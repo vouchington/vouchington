@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import {
   claimStoryPostRelatedUrlProjectionWork,
   releaseStoryPostRelatedUrlProjectionWork,
@@ -24,7 +24,7 @@ export async function runStoryProjectionWorkScenarios(): Promise<void> {
   )
 
   console.log('Running: story-projection-global-dispatcher')
-  const fixture = await seedStoryProjectionDispatcherWitness()
+  const fixture = await createCommittedDispatcherWitness()
   const [firstId, secondId, activeId] = fixture.postIds
   try {
     const first = await claimStoryPostRelatedUrlProjectionWork()
@@ -74,13 +74,14 @@ export async function runStoryProjectionWorkScenarios(): Promise<void> {
     await removeStoryProjectionDispatcherWitness(fixture)
   }
 
-  const { rows: planStories } = await write<{ id: string }>(
-    `/* seedStoryProjectionClaimPlan:story */ INSERT INTO stories (title)
-     VALUES ('EXPLAIN global claim') RETURNING id`,
-  )
-  const planStoryId = planStories[0]!.id
   try {
-    await write(
+    await using transaction = await beginTransaction()
+    const { rows: planStories } = await transaction<{ id: string }>(
+      `/* seedStoryProjectionClaimPlan:story */ INSERT INTO stories (title)
+       VALUES ('EXPLAIN global claim') RETURNING id`,
+    )
+    const planStoryId = planStories[0]!.id
+    await transaction(
       `/* seedStoryProjectionClaimPlan:jobs */
        INSERT INTO story_post_related_url_projection_jobs
          (post_id, story_id, lease_token, leased_at, lease_expires_at, last_claimed_at)
@@ -93,7 +94,7 @@ export async function runStoryProjectionWorkScenarios(): Promise<void> {
              FROM posts ORDER BY id LIMIT 2000) candidates`,
       [planStoryId],
     )
-    await write(
+    await transaction(
       `/* seedStoryProjectionClaimPlan:analyze */ ANALYZE story_post_related_url_projection_jobs`,
     )
     registerScenarioContract('story-projection-global-claim', {
@@ -109,21 +110,25 @@ export async function runStoryProjectionWorkScenarios(): Promise<void> {
     })
     await runAndCapture(
       'story-projection-global-claim',
-      claimStoryPostRelatedUrlProjectionWork,
+      () => claimStoryPostRelatedUrlProjectionWork({ query: transaction }),
       undefined,
       'claimStoryPostRelatedUrlProjection',
+      { transaction },
     )
   } finally {
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
     await write(
-      `/* seedStoryProjectionClaimPlan:removeJobs */
-       DELETE FROM story_post_related_url_projection_jobs WHERE story_id = $1::uuid`,
-      [planStoryId],
-    )
-    await write(
-      `/* seedStoryProjectionClaimPlan:removeStory */ DELETE FROM stories WHERE id = $1::uuid`,
-      [planStoryId],
+      '/* analyzeAfterStoryProjectionClaim */ ANALYZE story_post_related_url_projection_jobs',
     )
   }
+}
+
+/** The behavioral dispatcher opens its own transactions to process committed leases. */
+async function createCommittedDispatcherWitness() {
+  await using transaction = await beginTransaction()
+  const fixture = await seedStoryProjectionDispatcherWitness(transaction)
+  await transaction.commit()
+  return fixture
 }
 
 /** One empty-prefix dispatcher pass and the jobs still waiting after it. */

@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import crypto from 'node:crypto'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getModerationReportsWorkLimit } from './work-limits.mts'
@@ -42,13 +42,18 @@ type ReportContextRow = {
 export async function getReportJudgementContextForEntity(
   entityType: ModerationReportEntityType,
   entityId: string,
+  options?: QueryOptions,
 ): Promise<ReportJudgementContext> {
-  const contexts = await getReportJudgementContextsForEntitiesBatch([{ entityType, entityId }])
+  const contexts = await getReportJudgementContextsForEntitiesBatch(
+    [{ entityType, entityId }],
+    options,
+  )
   return contexts.get(`${entityType}:${entityId}`) ?? buildReportJudgementContext([], 0, false)
 }
 
 export async function getReportJudgementContextsForEntitiesBatch(
   entities: Array<{ entityType: ModerationReportEntityType; entityId: string }>,
+  options?: QueryOptions,
 ): Promise<Map<string, ReportJudgementContext>> {
   const result = new Map<string, ReportJudgementContext>()
   if (entities.length === 0) return result
@@ -69,7 +74,7 @@ export async function getReportJudgementContextsForEntitiesBatch(
   const cap = getModerationReportsWorkLimit('cluster_report_count_cap')
   // Bounds prompt size / cost for popular entities.
   const sampleCap = Math.min(cap, getModerationReportsWorkLimit('judgement_report_sample_cap'))
-  const rows = await selectReportContextRows(byFk, cap, sampleCap)
+  const rows = await selectReportContextRows(byFk, cap, sampleCap, options)
   for (const row of rows) {
     const context = buildReportJudgementContext(
       row.reports.slice(0, sampleCap),
@@ -101,6 +106,7 @@ async function selectReportContextRows(
   byFk: Map<string, string[]>,
   cap: number,
   sampleCap: number,
+  options?: QueryOptions,
 ): Promise<ReportContextRow[]> {
   const query = sql`/* getReportJudgementContextsForEntitiesBatch */ `
   let first = true
@@ -127,7 +133,7 @@ async function selectReportContextRows(
     query.append(sql`) outcomes ORDER BY id DESC LIMIT ${cap + 1}) bounded) sample ON true
       GROUP BY entity.id`)
   }
-  const { rows } = await read<ReportContextRow>(query)
+  const { rows } = await read<ReportContextRow>(query, options)
   return rows
 }
 

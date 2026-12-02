@@ -1,11 +1,12 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import type { ProjectionWork } from './story-post-related-url-projection-types.mts'
 
 export async function cleanupStaleStoryPostRelatedUrlProjectionReceipts(
   work: ProjectionWork,
   limit: number,
+  { query = write }: { query?: QueryExecutor } = {},
 ): Promise<number> {
-  const { rowCount } = await write(
+  const { rowCount } = await query(
     `/* cleanupStaleStoryPostRelatedUrlProjectionReceipts */
       WITH stale AS (
         SELECT receipt.post_id, receipt.generation, receipt.url_id

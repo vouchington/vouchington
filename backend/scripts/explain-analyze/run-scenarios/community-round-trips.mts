@@ -133,8 +133,11 @@ export async function runCommunityRoundTripScenarios(): Promise<void> {
   await runCommunityCreate()
   await runParticipantRead()
   await runConversationParticipantAdmission(communityId)
-  await runModmailOpeningScenario()
-  await runModmailFirstReplyScenario()
+  {
+    await using transaction = await beginTransaction()
+    await runModmailOpeningScenario(transaction)
+    await runModmailFirstReplyScenario(transaction)
+  }
   await runCommunityInviteCleanupCapacity()
   await runInviteRedeem(communityId)
   await runApplicationQuestionListScenario()

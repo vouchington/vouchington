@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { reportCursorScope } from '@services/moderation-reports/cursor'
 import { buildReportPageInfo } from '@services/moderation-reports/pagination'
 import { listModerationReportPage } from '@services/moderation-reports/list-page'
@@ -13,18 +13,19 @@ const PAGE_SIZE = 100
 const SEEDED_REPORTS = 420
 
 export async function runModerationReportListCapacity(): Promise<void> {
-  const fixture = await seedReports()
   try {
-    await write(
+    await using transaction = await beginTransaction()
+    const fixture = await seedReports(transaction)
+    await transaction(
       '/* analyzeModerationReportListCapacity */ ANALYZE moderation_reports, moderation_report_judgements',
     )
-    await captureReportPages('staff', fixture.staffIds, fixture.upperId)
-    await captureReportPages('member', fixture.memberIds, fixture.upperId)
+    await captureReportPages('staff', fixture.staffIds, fixture.upperId, transaction)
+    await captureReportPages('member', fixture.memberIds, fixture.upperId, transaction)
   } finally {
-    await using cleanup = await beginTransaction()
-    await cleanup(sql`/* cleanupModerationReportListUsers */
-      DELETE FROM users WHERE id = ANY(${fixture.targetIds}::uuid[])`)
-    await cleanup.commit()
+    // Rollback restores statistics rows, but ANALYZE updates relation tuple counts in place.
+    await write(
+      '/* analyzeModerationReportListCapacityRestoreStats */ ANALYZE moderation_reports, moderation_report_judgements',
+    )
   }
 }
 
@@ -32,6 +33,7 @@ async function captureReportPages(
   audience: 'staff' | 'member',
   expected: string[],
   upperId: string,
+  transaction: TransactionQuery,
 ) {
   const scenario = `moderation-reports-${audience}-unclustered-at-cap`
   const name = 'listModerationReports'
@@ -66,8 +68,8 @@ async function captureReportPages(
         const args = { limit: PAGE_SIZE, after, sort: 'created_at_desc' as const }
         const page =
           audience === 'staff'
-            ? await listModerationReportPage('staff', null, args)
-            : await listModerationReportPage('member', seedUser.id, args)
+            ? await listModerationReportPage('staff', null, args, { query: transaction })
+            : await listModerationReportPage('member', seedUser.id, args, { query: transaction })
         assert.deepEqual(
           page.results.map(row => row.id),
           expected.slice(offset, offset + PAGE_SIZE),
@@ -80,11 +82,11 @@ async function captureReportPages(
     },
     undefined,
     name,
+    { transaction },
   )
 }
 
-async function seedReports() {
-  await using query = await beginTransaction()
+async function seedReports(query: TransactionQuery) {
   const prefix = `report-capacity-${randomUUID()}`
   const { rows: users } = await query<{ id: string; username: string }>(sql`
     /* seedModerationReportListUsers */
@@ -117,11 +119,9 @@ async function seedReports() {
     JOIN cases ON cases.reported_user_id = target.id
     CROSS JOIN system_reporter CROSS JOIN anchor
     RETURNING id, reporter_user_id, reviewed_at IS NULL AS pending`)
-  await query.commit()
   const pending = rows.filter(row => row.pending).toSorted((a, b) => b.id.localeCompare(a.id))
   assert.equal(rows.length, SEEDED_REPORTS)
   return {
-    targetIds,
     // The list is global. The fence keeps unrelated newer seed rows outside the page.
     upperId: `${pending[0]!.id.slice(0, 30)}ffffff`,
     staffIds: pending.map(row => row.id),

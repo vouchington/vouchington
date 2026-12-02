@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql'
 import {
   listModerationReports,
   type ListModerationReportsOptions,
@@ -16,16 +17,20 @@ export { applyDeletedTargetLabel } from './deleted-target-label.mts'
  */
 export async function listRedactedModerationReports(
   options: ListModerationReportsOptions,
+  queryOptions?: QueryOptions,
 ): Promise<{
   reports: RedactedModerationReport[]
   hasNextPage: boolean
   hasPreviousPage: boolean
 }> {
-  const { reports, hasNextPage, hasPreviousPage } = await listModerationReports({
-    ...options,
-    excludeSystemGenerated: true,
-    allowUnpublishedCommunityPosts: true,
-  })
+  const { reports, hasNextPage, hasPreviousPage } = await listModerationReports(
+    {
+      ...options,
+      excludeSystemGenerated: true,
+      allowUnpublishedCommunityPosts: true,
+    },
+    queryOptions,
+  )
   // Strip staff-tier fields; downgrade post_moderation_context to public tier in memory
   // (no extra DB queries — listModerationReports already loaded the staff context).
   // System-generated reports (ban-evasion detector) are staff-only — exclude them to avoid

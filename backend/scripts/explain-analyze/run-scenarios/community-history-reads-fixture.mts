@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { heavyFollowUser, seedUser } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
@@ -7,9 +7,8 @@ import { seedUuid } from '../seed-data/common.mts'
 const backgroundCommunities = 24
 const backgroundUsers = Array.from({ length: 48 }, (_, i) => seedUuid(i + 2_000, '01'))
 
-export async function seedCommunityHistoryReads() {
+export async function seedCommunityHistoryReads(query: TransactionQuery) {
   const prefix = `explain-community-history-${randomUUID()}`
-  await using query = await beginTransaction()
   const { rows: communities } = await query<{ id: string; slug: string }>(sql`
     /* seedCommunityHistoryReads:communities */
     INSERT INTO communities (name, slug, created_by_id, created_via)
@@ -100,7 +99,6 @@ export async function seedCommunityHistoryReads() {
     ORDER BY n, ordinal
     RETURNING id, target_user_id, deleted_at
   `)
-  await query.commit()
 
   return {
     communityId,
@@ -120,20 +118,6 @@ export async function seedCommunityHistoryReads() {
       community_agent_prompt_revisions: revisions.length,
       moderator_actions: actions.length,
       user_moderator_notes: notes.length,
-    },
-    async cleanup() {
-      await using cleanup = await beginTransaction()
-      await cleanup(sql`/* cleanupCommunityHistoryReads:actions */
-        DELETE FROM moderator_actions WHERE id = ANY(${actions.map(row => row.id)}::uuid[])`)
-      await cleanup(sql`/* cleanupCommunityHistoryReads:prompts */
-        DELETE FROM agent_prompts WHERE id IN (
-          SELECT id FROM community_agent_prompts WHERE community_id = ANY(${communityIds}::uuid[])
-        )`)
-      await cleanup(sql`/* cleanupCommunityHistoryReads:communities */
-        DELETE FROM communities WHERE id = ANY(${communityIds}::uuid[])`)
-      await cleanup(sql`/* cleanupCommunityHistoryReads:noteTarget */
-        DELETE FROM users WHERE id = ${target!.id}`)
-      await cleanup.commit()
     },
   }
 }

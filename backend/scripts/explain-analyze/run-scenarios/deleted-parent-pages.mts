@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { searchCommunityMembers } from '@services/communities/members/get'
 import { listUserMemberCommunities } from '@services/communities/members/member-communities'
 import { getNextRecipientBatch } from '@services/follower-distributions/process-state'
@@ -16,11 +16,7 @@ import { runModerationVersionPageScenarios } from './moderation-version-pages.mt
 import { runCommunityMemberRolePageScenarios } from './community-member-role-pages.mts'
 import { runCommunityEligiblePageScenarios } from './community-eligible-pages.mts'
 import { runRssDeletedParentPageScenarios } from './deleted-parent-rss-pages.mts'
-import {
-  deleteSelectedRecipients,
-  seedSelectedRecipients,
-  SELECTED_DISTRIBUTION_ID,
-} from './deleted-parent-page-seeds.mts'
+import { seedSelectedRecipients, SELECTED_DISTRIBUTION_ID } from './deleted-parent-page-seeds.mts'
 
 export async function runDeletedParentPageScenarios(): Promise<void> {
   registerScenarioContract('deleted-parent-community-members', {
@@ -39,10 +35,7 @@ export async function runDeletedParentPageScenarios(): Promise<void> {
   await runAndCapture('deleted-parent-community-members', () =>
     searchCommunityMembers(COMMUNITY_MEMBERSHIP_CAP_COMMUNITY_ID, { limit: 25 }),
   )
-  await runCommunityMemberRolePageScenarios()
-  await runCommunityEligiblePageScenarios()
-  await runRssDeletedParentPageScenarios()
-
+  // Capture permanent seed reads before the temporary eligibility cohort analyzes shared tables.
   const memberViewer = { id: COMMUNITY_MEMBERSHIP_CAP_USER_ID } as PrivateUser
   registerScenarioContract('deleted-parent-member-communities', {
     expectations: [
@@ -59,25 +52,33 @@ export async function runDeletedParentPageScenarios(): Promise<void> {
     listUserMemberCommunities(COMMUNITY_MEMBERSHIP_CAP_USER_ID, memberViewer, { limit: 25 }),
   )
 
-  await seedSelectedRecipients()
-  registerScenarioContract('deleted-parent-selected-recipients', {
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'follower_distribution_selected_recipients', max: 80 },
-      { kind: 'maxProcessedRows', relation: 'users', max: 110 },
-    ],
-  })
+  await runCommunityMemberRolePageScenarios()
+  await runCommunityEligiblePageScenarios()
+  await runRssDeletedParentPageScenarios()
+
   try {
+    await using transaction = await beginTransaction()
+    await seedSelectedRecipients(transaction)
+    registerScenarioContract('deleted-parent-selected-recipients', {
+      expectations: [
+        {
+          kind: 'maxProcessedRows',
+          relation: 'follower_distribution_selected_recipients',
+          max: 80,
+        },
+        { kind: 'maxProcessedRows', relation: 'users', max: 110 },
+      ],
+    })
     await runAndCapture(
       'deleted-parent-selected-recipients',
       async () => {
-        await using query = await beginTransaction()
-        const page = await getNextRecipientBatch(selectedDistribution(), 21, query)
+        const page = await getNextRecipientBatch(selectedDistribution(), 21, transaction)
         assert.equal(page.ids.length, 21)
         assert.equal(page.hasMore, true)
-        await query.rollback()
       },
       undefined,
       'getNextRecipientBatch:selected',
+      { transaction },
     )
     registerScenarioContract('deleted-parent-selected-recipients-cursor', {
       expectations: [
@@ -92,21 +93,23 @@ export async function runDeletedParentPageScenarios(): Promise<void> {
     await runAndCapture(
       'deleted-parent-selected-recipients-cursor',
       async () => {
-        await using query = await beginTransaction()
         const page = await getNextRecipientBatch(
           selectedDistribution(seedUuid(62, 'cf')),
           21,
-          query,
+          transaction,
         )
         assert.equal(page.ids.length, 12)
         assert.equal(page.hasMore, false)
-        await query.rollback()
       },
       undefined,
       'getNextRecipientBatch:selected',
+      { transaction },
     )
   } finally {
-    await deleteSelectedRecipients()
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
+    await write(
+      '/* analyzeAfterDeletedParentRecipients */ ANALYZE users, follower_distribution_selected_recipients',
+    )
   }
 
   await runModerationVersionPageScenarios()

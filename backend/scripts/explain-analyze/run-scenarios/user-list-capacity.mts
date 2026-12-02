@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { searchUserLists } from '@services/lists/lists'
 import sql from 'sql-template-strings'
@@ -27,20 +27,16 @@ export async function runUserListCapacityScenario(): Promise<void> {
     removed: index % 13 === 0,
   }))
   const lists = [...ownerLists, ...otherLists]
-  const cleanup = () =>
-    write(sql`/* cleanupUserListCapacity */
-      DELETE FROM user_lists WHERE id = ANY(${lists.map(list => list.id)}::uuid[])
-    `)
-  await cleanup()
   try {
-    await write(sql`/* seedUserListCapacity */
+    await using transaction = await beginTransaction()
+    await transaction(sql`/* seedUserListCapacity */
       INSERT INTO user_lists (id, created_via, owner_user_id, name, visibility, removed_at)
       SELECT list.id, 'system', list.owner_id, 'Capacity fixture ' || list.id::text,
         list.visibility, CASE WHEN list.removed THEN CURRENT_TIMESTAMP END
       FROM jsonb_to_recordset(${JSON.stringify(lists)}::jsonb)
         AS list(id uuid, owner_id uuid, visibility list_visibilities, removed boolean)
     `)
-    await write('/* analyzeUserListCapacity */ ANALYZE user_lists')
+    await transaction('/* analyzeUserListCapacity */ ANALYZE user_lists')
     registerScenarioContract(SCENARIO_ID, {
       expectations: [
         // Owner first page with lookahead, then the remaining key range (including removed lists).
@@ -60,7 +56,11 @@ export async function runUserListCapacityScenario(): Promise<void> {
           const expectedIds = ownerLists
             .filter(list => !list.removed && (includePrivate || list.visibility !== 'private'))
             .map(list => list.id)
-          const first = await searchUserLists(OWNER_ID, { limit: PAGE_LIMIT, includePrivate })
+          const first = await searchUserLists(OWNER_ID, {
+            limit: PAGE_LIMIT,
+            includePrivate,
+            query: transaction,
+          })
           assert.deepEqual(
             first.results.map(list => list.id),
             expectedIds.slice(0, PAGE_LIMIT),
@@ -73,6 +73,7 @@ export async function runUserListCapacityScenario(): Promise<void> {
             limit: PAGE_LIMIT,
             includePrivate,
             after: after!,
+            query: transaction,
           })
           assert.deepEqual(
             next.results.map(list => list.id),
@@ -84,10 +85,9 @@ export async function runUserListCapacityScenario(): Promise<void> {
       },
       undefined,
       QUERY_NAME,
-      { exactCapturedNames: [QUERY_NAME, QUERY_NAME, QUERY_NAME, QUERY_NAME] },
+      { exactCapturedNames: [QUERY_NAME, QUERY_NAME, QUERY_NAME, QUERY_NAME], transaction },
     )
   } finally {
-    await cleanup()
     await write('/* analyzeAfterUserListCapacity */ ANALYZE user_lists')
   }
 }

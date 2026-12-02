@@ -1,4 +1,8 @@
-import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
+import {
+  createAsyncGeneratorFromCursor,
+  resolveCursorOptionsFromQueryOptions,
+  type QueryOptions,
+} from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -13,17 +17,17 @@ import type {
 export async function getReferralLinksFeed(
   currentUser: PrivateUser,
   feedType: ReferralLinksFeedType,
-  options?: { limit?: number; after?: string },
+  options: QueryOptions & { limit?: number; after?: string } = {},
 ): Promise<{
   results: ReferralLinkFeedRow[]
   users: Record<string, ReferralLinkFeedUserRow>
   page_info: PageInfo
 }> {
-  const limit = clampLimit(options?.limit)
+  const limit = clampLimit(options.limit)
   const inspectionLimit = limit * 10
 
   let cursorId: string | undefined
-  if (options?.after) {
+  if (options.after) {
     const cursor = decodeUuidCursor(options.after, isSimpleCursor, 'Invalid cursor format')
     cursorId = cursor.id
   }
@@ -39,7 +43,7 @@ export async function getReferralLinksFeed(
   for await (const row of createAsyncGeneratorFromCursor<InspectedRow>(
     `/* getReferralLinksFeed */ ${query.text}`,
     query.values,
-    { batchSize: limit, readOnly: true },
+    resolveCursorOptionsFromQueryOptions(options, limit),
   )) {
     inspected++
     lastInspected = row.id

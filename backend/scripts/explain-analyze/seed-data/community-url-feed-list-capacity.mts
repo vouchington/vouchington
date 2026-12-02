@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { getCommunityListItemStorageConfig } from '@services/communities/list-items/catalog'
 import { getCommunityListFeedLimit } from '@services/lists/import-config'
 import { seedTopicId, seedUser } from '../run-support.mts'
@@ -7,12 +7,13 @@ export const COMMUNITY_URL_PAGE_MAX = 100
 const REMOVED_MEMBERSHIPS = 24
 
 async function seedMemberships(
+  transaction: TransactionQuery,
   communityIds: string[],
   kind: 'url' | 'rss_feed',
   entityIds: string[],
 ) {
   const { table, entityColumn } = getCommunityListItemStorageConfig(kind)
-  const { rows } = await write<{ membership_ids: string[] }>(
+  const { rows } = await transaction<{ membership_ids: string[] }>(
     `/* seedCommunityUrlFeedListMemberships */
     WITH inserted AS (
       INSERT INTO ${table} (community_id, ${entityColumn}, order_index, added_by_id, removed_at)
@@ -29,8 +30,11 @@ async function seedMemberships(
   return rows[0]!.membership_ids
 }
 
-async function seedCountSiblings(communityId: string): Promise<number> {
-  const { rows } = await write<{ hostname_membership_count: number }>(
+async function seedCountSiblings(
+  transaction: TransactionQuery,
+  communityId: string,
+): Promise<number> {
+  const { rows } = await transaction<{ hostname_membership_count: number }>(
     `/* seedCommunityUrlFeedCountSiblings */
     WITH topic_memberships AS (
       INSERT INTO community_list_topics (community_id, topic_id, removed_at)
@@ -61,11 +65,14 @@ async function seedCountSiblings(communityId: string): Promise<number> {
   return rows[0]!.hostname_membership_count
 }
 
-export async function seedCommunityUrlFeedLists(communityIds: string[]) {
+export async function seedCommunityUrlFeedLists(
+  transaction: TransactionQuery,
+  communityIds: string[],
+) {
   const feedCap = getCommunityListFeedLimit()
   const {
     rows: [ids],
-  } = await write<{ urls: string[]; rss_feeds: string[] }>(
+  } = await transaction<{ urls: string[]; rss_feeds: string[] }>(
     `/* selectCommunityUrlFeedListTargets */
     SELECT
       ARRAY(SELECT id FROM urls ORDER BY id LIMIT $1) AS urls,
@@ -73,8 +80,8 @@ export async function seedCommunityUrlFeedLists(communityIds: string[]) {
         ORDER BY id LIMIT $2) AS rss_feeds`,
     [COMMUNITY_URL_PAGE_MAX + 1 + REMOVED_MEMBERSHIPS, feedCap + REMOVED_MEMBERSHIPS],
   )
-  const urlIds = await seedMemberships(communityIds, 'url', ids!.urls)
-  const rssFeedIds = await seedMemberships(communityIds, 'rss_feed', ids!.rss_feeds)
-  const hostnameMemberships = await seedCountSiblings(communityIds[0]!)
+  const urlIds = await seedMemberships(transaction, communityIds, 'url', ids!.urls)
+  const rssFeedIds = await seedMemberships(transaction, communityIds, 'rss_feed', ids!.rss_feeds)
+  const hostnameMemberships = await seedCountSiblings(transaction, communityIds[0]!)
   return { urlIds, rssFeedIds, feedCap, hostnameMemberships }
 }

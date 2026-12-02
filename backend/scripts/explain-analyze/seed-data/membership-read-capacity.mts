@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import type { MembershipCatalogProduct } from '@services/memberships/provider-catalog'
 import { membershipAdditionalWorkMaxValues } from '@services/memberships/work-limits'
 import { getMembershipProviderContext } from '@voucha/config/membership-providers'
@@ -89,11 +89,10 @@ export async function seedHeavyOutstandingMembershipGrantCapacity() {
   )
 }
 
-export async function seedMembershipCatalogReadCapacity(): Promise<{
+export async function seedMembershipCatalogReadCapacity(query: TransactionQuery): Promise<{
   prefix: string
   products: MembershipCatalogProduct[]
 }> {
-  await using query = await beginTransaction()
   const { rows: products } = await query<Omit<MembershipCatalogProduct, 'providers'>>(sql`
     /* seedMembershipCatalogCapacity:activeProducts */
     SELECT id, plan, billing_interval AS interval FROM membership_products
@@ -162,13 +161,7 @@ export async function seedMembershipCatalogReadCapacity(): Promise<{
         AS context(id, suffix)
       ON CONFLICT (membership_provider_context_id, provider_product_id, base_plan_id, offer_id, sku_id) DO NOTHING`)
   }
-  await query.commit()
-  await write(`/* analyzeMembershipCatalogReadCapacity */ ANALYZE
+  await query(`/* analyzeMembershipCatalogReadCapacity */ ANALYZE
     membership_products, membership_provider_contexts, membership_provider_products`)
   return { prefix: catalogPrefix, products: expected }
-}
-
-export async function deleteMembershipCatalogReadCapacityMappings(prefix: string): Promise<void> {
-  await write(sql`/* deleteMembershipCatalogReadCapacityMappings */
-    DELETE FROM membership_provider_products WHERE starts_with(provider_product_id, ${prefix})`)
 }

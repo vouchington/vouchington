@@ -1,6 +1,5 @@
-import { read } from '@data-stores/psql'
+import { beginTransaction, read, type TransactionQuery } from '@data-stores/psql'
 import {
-  deleteSelectiveDataPointMatches,
   seedSelectiveDataPointMatches,
   SELECTIVE_IN_WINDOW_COUNT,
   SELECTIVE_OUT_OF_WINDOW_COUNT,
@@ -57,63 +56,72 @@ async function filterIndexLeaves(indexName: string): Promise<readonly string[]> 
 export async function runDataPointSearchScenarios(): Promise<void> {
   const resultHotIndexes = await filterIndexLeaves(RESULT_HOT_INDEX)
   const creditHotIndexes = await filterIndexLeaves(CREDIT_HOT_INDEX)
-  await seedSelectiveDataPointMatches(seedUser.id)
-  try {
-    await capture(
-      'search-data-points-filtered-page',
-      'new',
-      { data_point_vertical: 'bank_account' },
-      SELECTIVE_POST_MAX,
-      VERTICAL_INDEXES,
-    )
-    await capture('search-data-points-vertical-best', 'best', {
-      data_point_vertical: 'bank_account',
-    })
-    await capture('search-data-points-vertical-hot', 'hot', { data_point_vertical: 'bank_account' })
-    await capture('search-data-points-result-new', 'new', { data_point_result: 'pending' })
-    await capture('search-data-points-result-best', 'best', { data_point_result: 'pending' })
-    await capture(
-      'search-data-points-result-hot',
-      'hot',
-      { data_point_result: 'pending' },
-      SELECTIVE_POST_MAX,
-      resultHotIndexes,
-    )
-    await capture(
-      'search-data-points-credit-new',
-      'new',
-      { data_point_credit_score_range: '300-579' },
-      SELECTIVE_POST_MAX,
-      await filterIndexLeaves('idx_posts__structured_data__credit_score_range__id'),
-    )
-    await capture(
-      'search-data-points-credit-best',
-      'best',
-      { data_point_credit_score_range: '300-579' },
-      CREDIT_POST_MAX,
-    )
-    await capture(
-      'search-data-points-credit-hot',
-      'hot',
-      { data_point_credit_score_range: '300-579' },
-      CREDIT_POST_MAX,
-      creditHotIndexes,
-    )
-    await capture('search-data-points-topic-new', 'new', {
-      data_point_topic_ids: [SELECTIVE_TOPIC_ID],
-    })
-    await capture('search-data-points-topic-best', 'best', {
-      data_point_topic_ids: [SELECTIVE_TOPIC_ID],
-    })
-    await capture('search-data-points-topic-hot', 'hot', {
-      data_point_topic_ids: [SELECTIVE_TOPIC_ID],
-    })
-  } finally {
-    await deleteSelectiveDataPointMatches()
-  }
+  await using transaction = await beginTransaction()
+  await seedSelectiveDataPointMatches(seedUser.id, transaction)
+  await capture(
+    transaction,
+    'search-data-points-filtered-page',
+    'new',
+    { data_point_vertical: 'bank_account' },
+    SELECTIVE_POST_MAX,
+    VERTICAL_INDEXES,
+  )
+  await capture(transaction, 'search-data-points-vertical-best', 'best', {
+    data_point_vertical: 'bank_account',
+  })
+  await capture(transaction, 'search-data-points-vertical-hot', 'hot', {
+    data_point_vertical: 'bank_account',
+  })
+  await capture(transaction, 'search-data-points-result-new', 'new', {
+    data_point_result: 'pending',
+  })
+  await capture(transaction, 'search-data-points-result-best', 'best', {
+    data_point_result: 'pending',
+  })
+  await capture(
+    transaction,
+    'search-data-points-result-hot',
+    'hot',
+    { data_point_result: 'pending' },
+    SELECTIVE_POST_MAX,
+    resultHotIndexes,
+  )
+  await capture(
+    transaction,
+    'search-data-points-credit-new',
+    'new',
+    { data_point_credit_score_range: '300-579' },
+    SELECTIVE_POST_MAX,
+    await filterIndexLeaves('idx_posts__structured_data__credit_score_range__id'),
+  )
+  await capture(
+    transaction,
+    'search-data-points-credit-best',
+    'best',
+    { data_point_credit_score_range: '300-579' },
+    CREDIT_POST_MAX,
+  )
+  await capture(
+    transaction,
+    'search-data-points-credit-hot',
+    'hot',
+    { data_point_credit_score_range: '300-579' },
+    CREDIT_POST_MAX,
+    creditHotIndexes,
+  )
+  await capture(transaction, 'search-data-points-topic-new', 'new', {
+    data_point_topic_ids: [SELECTIVE_TOPIC_ID],
+  })
+  await capture(transaction, 'search-data-points-topic-best', 'best', {
+    data_point_topic_ids: [SELECTIVE_TOPIC_ID],
+  })
+  await capture(transaction, 'search-data-points-topic-hot', 'hot', {
+    data_point_topic_ids: [SELECTIVE_TOPIC_ID],
+  })
 }
 
 async function capture(
+  transaction: TransactionQuery,
   scenario: string,
   sort: DataPointSort,
   filters: {
@@ -143,7 +151,16 @@ async function capture(
         'A selective data-point filter reads the 30-day id window, which can span id partitions.',
     },
   })
-  await runAndCapture(scenario, () =>
-    getPostIds(undefined, { post_types: ['data_point'], sort, limit: PAGE_LIMIT, ...filters }),
+  await runAndCapture(
+    scenario,
+    () =>
+      getPostIds(
+        undefined,
+        { post_types: ['data_point'], sort, limit: PAGE_LIMIT, ...filters },
+        { query: transaction },
+      ),
+    undefined,
+    undefined,
+    { transaction },
   )
 }

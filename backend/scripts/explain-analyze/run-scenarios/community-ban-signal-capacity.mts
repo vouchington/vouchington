@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { BAN_EVASION_BAN_LOOKBACK_DAYS } from '@services/communities/ban-evasion/config'
 import { checkContentHashMatchToBannedPosts } from '@services/communities/ban-evasion/signals'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -15,25 +15,28 @@ const HISTORY_SCENARIO = 'community-ban-hash-candidate-history'
 const HISTORICAL_POSTS = 128
 const ACTIVE_BANS = 64
 
-async function seedBanSignalPosts(userIds: string[], communityIds: string[]) {
+async function seedBanSignalPosts(
+  transaction: TransactionQuery,
+  userIds: string[],
+  communityIds: string[],
+) {
   const suffix = randomUUID().slice(0, 12)
   const { dayAnchorMs } = resolveSeedAnchor(process.env[SEED_ANCHOR_DATE_ENV])
-  await using query = await beginTransaction()
-  await query(
+  await transaction(
     `/* seedCommunityBanHashUsers */
     INSERT INTO users (id, username)
     SELECT id, 'explain-hash-' || $2 || '-' || n
     FROM unnest($1::uuid[]) WITH ORDINALITY AS fixture(id, n)`,
     [userIds, suffix],
   )
-  await query(
+  await transaction(
     `/* seedCommunityBanHashScopes */
     INSERT INTO communities (id, name, slug, created_by_id, created_via)
     SELECT id, 'Ban hash fixture', 'explain-hash-' || $2 || '-' || n, $3, 'system'
     FROM unnest($1::uuid[]) WITH ORDINALITY AS fixture(id, n)`,
     [communityIds, suffix, seedUser.id],
   )
-  await query(
+  await transaction(
     `/* seedCommunityBanHashBans */
     WITH cases AS (
       INSERT INTO moderation_cases (reported_user_id)
@@ -49,7 +52,7 @@ async function seedBanSignalPosts(userIds: string[], communityIds: string[]) {
     FROM unnest($1::uuid[]) WITH ORDINALITY AS users(id, n) JOIN cases ON users.id = cases.reported_user_id`,
     [userIds, communityIds, seedUser.id, BAN_EVASION_BAN_LOOKBACK_DAYS, new Date(dayAnchorMs)],
   )
-  const { rows } = await query<{ id: string; title: string }>(
+  const { rows } = await transaction<{ id: string; title: string }>(
     `/* seedCommunityBanHashPosts */
     INSERT INTO posts
       (id, community_id, created_by_id, post_type, title, markdown, created_via, approved_at,
@@ -71,7 +74,6 @@ async function seedBanSignalPosts(userIds: string[], communityIds: string[]) {
     RETURNING id, title`,
     [userIds, communityIds, HISTORICAL_POSTS, suffix],
   )
-  await query.commit()
   return rows
 }
 
@@ -81,101 +83,95 @@ export async function runCommunityBanSignalCapacity(): Promise<void> {
   const communityIds = [randomUUID(), randomUUID()]
   const [communityId] = communityIds
   assert.ok(communityId && candidateId && bannedId)
-  const posts = await seedBanSignalPosts(userIds, communityIds)
-  try {
-    const stalePostId = posts.find(post => post.title === '1-1')?.id
-    const matchingPostId = posts.find(post => post.title === `1-${HISTORICAL_POSTS}`)?.id
-    assert.ok(stalePostId && matchingPostId)
-    const match = { matched: true, score: 1, sourceUserId: bannedId }
-    registerScenarioContract(TRIGGER_SCENARIO, {
-      allowEmptyResult: true,
-      expectations: [
-        { kind: 'maxProcessedRows', relation: 'posts', max: 3, captureIndex: 0 },
-        { kind: 'maxProcessedRows', relation: 'community_bans', max: 1, captureIndex: 0 },
-        // Main's custom miss probes the post hash for every active ban.
-        // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192123257
-        { kind: 'maxProcessedRows', relation: 'posts', max: 321, captureIndex: 1 },
-        { kind: 'maxProcessedRows', relation: 'community_bans', max: 66, captureIndex: 1 },
-      ],
-      crossPartition: {
-        posts: 'The source post can predate both the triggering post and its ban.',
-      },
-    })
-    await runAndCapture(
-      TRIGGER_SCENARIO,
-      async () => {
-        assert.deepEqual(
-          await checkContentHashMatchToBannedPosts(communityId, candidateId, matchingPostId),
-          match,
-        )
-        assert.deepEqual(
-          await checkContentHashMatchToBannedPosts(communityId, candidateId, stalePostId),
-          { matched: false, score: 0 },
-        )
-      },
-      undefined,
-      QUERY,
-      { exactCapturedNames: [QUERY, QUERY] },
-    )
+  await using transaction = await beginTransaction()
+  const posts = await seedBanSignalPosts(transaction, userIds, communityIds)
+  const stalePostId = posts.find(post => post.title === '1-1')?.id
+  const matchingPostId = posts.find(post => post.title === `1-${HISTORICAL_POSTS}`)?.id
+  assert.ok(stalePostId && matchingPostId)
+  const match = { matched: true, score: 1, sourceUserId: bannedId }
+  registerScenarioContract(TRIGGER_SCENARIO, {
+    allowEmptyResult: true,
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'posts', max: 3, captureIndex: 0 },
+      { kind: 'maxProcessedRows', relation: 'community_bans', max: 1, captureIndex: 0 },
+      // Main's custom miss probes the post hash for every active ban.
+      // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192123257
+      { kind: 'maxProcessedRows', relation: 'posts', max: 321, captureIndex: 1 },
+      { kind: 'maxProcessedRows', relation: 'community_bans', max: 66, captureIndex: 1 },
+    ],
+    crossPartition: {
+      posts: 'The source post can predate both the triggering post and its ban.',
+    },
+  })
+  await runAndCapture(
+    TRIGGER_SCENARIO,
+    async () => {
+      assert.deepEqual(
+        await checkContentHashMatchToBannedPosts(communityId, candidateId, matchingPostId, {
+          query: transaction,
+        }),
+        match,
+      )
+      assert.deepEqual(
+        await checkContentHashMatchToBannedPosts(communityId, candidateId, stalePostId, {
+          query: transaction,
+        }),
+        { matched: false, score: 0 },
+      )
+    },
+    undefined,
+    QUERY,
+    { transaction, exactCapturedNames: [QUERY, QUERY] },
+  )
 
-    registerScenarioContract(HISTORY_SCENARIO, {
-      expectations: [
-        { kind: 'maxProcessedRows', relation: 'posts', max: 3 },
-        { kind: 'maxProcessedRows', relation: 'community_bans', max: 1 },
-      ],
-      crossPartition: { posts: 'Candidate and banned-user posts can span historical partitions.' },
-    })
-    await runAndCapture(
-      HISTORY_SCENARIO,
-      async () => {
-        assert.deepEqual(await checkContentHashMatchToBannedPosts(communityId, candidateId), match)
-      },
-      undefined,
-      QUERY,
-      { exactCapturedNames: [QUERY] },
-    )
+  registerScenarioContract(HISTORY_SCENARIO, {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'posts', max: 3 },
+      { kind: 'maxProcessedRows', relation: 'community_bans', max: 1 },
+    ],
+    crossPartition: { posts: 'Candidate and banned-user posts can span historical partitions.' },
+  })
+  await runAndCapture(
+    HISTORY_SCENARIO,
+    async () => {
+      assert.deepEqual(
+        await checkContentHashMatchToBannedPosts(communityId, candidateId, undefined, {
+          query: transaction,
+        }),
+        match,
+      )
+    },
+    undefined,
+    QUERY,
+    { transaction, exactCapturedNames: [QUERY] },
+  )
 
-    await write(
-      `/* seedCommunityBanEmbeddingVectors */
-      UPDATE posts
-      SET gemini_embedding_2_embedding = (
-        CASE WHEN id = $2 OR created_by_id = $3 THEN ARRAY[1,0,0]
-          WHEN id = $4 OR created_by_id = ANY($5::uuid[]) THEN ARRAY[0,1,0]
-          WHEN created_by_id = $6 THEN ARRAY[0,-1,0]
-          ELSE ARRAY[0,0,1] END || array_fill(0, ARRAY[1533])
-      )::halfvec(1536)
-      WHERE id = ANY($1::uuid[])`,
-      [
-        posts.map(post => post.id),
-        matchingPostId,
-        bannedId,
-        stalePostId,
-        userIds.slice(2, 6),
-        candidateId,
-      ],
-    )
-    await runCommunityBanEmbeddingCapacity(
-      communityId,
-      candidateId,
-      bannedId,
-      matchingPostId,
-      stalePostId,
-    )
-    await runCommunityBanReferralSignalCapacity(communityId, userIds)
-  } finally {
-    await write('/* cleanupCommunityBanHashPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])', [
+  await transaction(
+    `/* seedCommunityBanEmbeddingVectors */
+    UPDATE posts
+    SET gemini_embedding_2_embedding = (
+      CASE WHEN id = $2 OR created_by_id = $3 THEN ARRAY[1,0,0]
+        WHEN id = $4 OR created_by_id = ANY($5::uuid[]) THEN ARRAY[0,1,0]
+        WHEN created_by_id = $6 THEN ARRAY[0,-1,0]
+        ELSE ARRAY[0,0,1] END || array_fill(0, ARRAY[1533])
+    )::halfvec(1536)
+    WHERE id = ANY($1::uuid[])`,
+    [
       posts.map(post => post.id),
-    ])
-    await write(
-      '/* cleanupCommunityBanHashScopes */ DELETE FROM communities WHERE id = ANY($1::uuid[])',
-      [communityIds],
-    )
-    await write(
-      '/* cleanupCommunityBanHashCases */ DELETE FROM moderation_cases WHERE reported_user_id = ANY($1::uuid[])',
-      [userIds],
-    )
-    await write('/* cleanupCommunityBanHashUsers */ DELETE FROM users WHERE id = ANY($1::uuid[])', [
-      userIds,
-    ])
-  }
+      matchingPostId,
+      bannedId,
+      stalePostId,
+      userIds.slice(2, 6),
+      candidateId,
+    ],
+  )
+  await runCommunityBanEmbeddingCapacity(
+    transaction,
+    communityId,
+    candidateId,
+    bannedId,
+    matchingPostId,
+    stalePostId,
+  )
+  await runCommunityBanReferralSignalCapacity(transaction, communityId, userIds)
 }

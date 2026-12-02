@@ -1,13 +1,18 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 
-export async function reorderProfileLinks(userId: string, orderedIds: string[]): Promise<void> {
+export async function reorderProfileLinks(
+  userId: string,
+  orderedIds: string[],
+  options: QueryOptions = {},
+): Promise<void> {
   assert(orderedIds.length > 0, 400, 'orderedIds must not be empty')
   const { rows } = await write<{
     existing_count: number
     invalid_id: string | null
-  }>(sql`/* reorderProfileLinks */
+  }>(
+    sql`/* reorderProfileLinks */
     WITH existing AS MATERIALIZED (
       SELECT id
       FROM user_profile_links
@@ -47,7 +52,9 @@ export async function reorderProfileLinks(userId: string, orderedIds: string[]):
       RETURNING user_profile_links.id
     )
     SELECT existing_count, invalid_id FROM validation
-  `)
+  `,
+    options,
+  )
   const existingCount = rows[0]?.existing_count ?? 0
   assert(
     orderedIds.length === existingCount,

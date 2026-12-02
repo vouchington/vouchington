@@ -1,5 +1,5 @@
 import { getAccountDataRequestsWorkLimit, getDataRequestLimits } from './work-limits.mts'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockUsersForShare } from '@services/user-deletions/active-user-mutation-lock'
 
@@ -12,6 +12,7 @@ export type RecoverableDataRequest = {
 export async function claimRecoverableDataRequests(
   requestIds?: readonly string[],
   batchSize = getDataRequestLimits().batchSize,
+  options?: { query?: TransactionQuery },
 ): Promise<{
   requests: RecoverableDataRequest[]
   hasMore: boolean
@@ -22,7 +23,8 @@ export async function claimRecoverableDataRequests(
   const ACCOUNT_DATA_REQUESTS_PROCESSING_TIMEOUT_MINUTES = getAccountDataRequestsWorkLimit(
     'processing_timeout_minutes',
   )
-  await using transaction = await beginTransaction()
+  await using owned = options?.query ? undefined : await beginTransaction()
+  const transaction = options?.query ?? owned!
   // This is the final work page: failing a deleted-owner request and reclaiming an active
   // request both consume the processing batch. Lifecycle locks fence those actions after selection.
   const { rows: workRows } = await transaction<{ id: string; user_id: string | null }>(sql`
@@ -63,7 +65,7 @@ export async function claimRecoverableDataRequests(
     WHERE id IN (SELECT id FROM candidates)
   `)
   if (activeUserIds.length === 0) {
-    await transaction.commit()
+    await owned?.commit()
     return {
       requests: [],
       hasMore: workRows.length === batchSize || workRows.length > (deletedCount ?? 0),
@@ -102,7 +104,7 @@ export async function claimRecoverableDataRequests(
     WHERE request.id = candidates.id
     RETURNING request.id, request.user_id, request.processing_attempt_id
     `)
-  await transaction.commit()
+  await owned?.commit()
   const requests = rows.map(row => {
     const typed = row as { id: string; user_id: string; processing_attempt_id: string }
     return {

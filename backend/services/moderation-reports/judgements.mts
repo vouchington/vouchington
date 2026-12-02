@@ -1,5 +1,11 @@
-import { beginTransaction, read, write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
+import {
+  beginTransaction,
+  read,
+  write,
+  type QueryOptions,
+  type TransactionQuery,
+} from '@data-stores/psql'
+import sql, { type SQLStatement } from 'sql-template-strings'
 import {
   type ModerationReportEntityType,
   ENTITY_TYPE_TO_REPORT_FK,
@@ -50,6 +56,7 @@ export type InsertReportJudgementInput = {
 
 export async function insertReportJudgement(
   input: InsertReportJudgementInput,
+  options: { query?: TransactionQuery } = {},
 ): Promise<ModerationReportJudgement> {
   if (input.runId && !input.triggeringReportId)
     throw new Error('A manual judgement run requires its triggering report')
@@ -57,17 +64,22 @@ export async function insertReportJudgement(
   if (!resolvedCaseId && input.triggeringReportId) {
     const { rows: reportRows } = await read<{ case_id: string | null }>(
       sql`/* insertReportJudgement:caseId */ SELECT case_id FROM moderation_reports WHERE id = ${input.triggeringReportId}::uuid LIMIT 1`,
+      options,
     )
     resolvedCaseId = reportRows[0]?.case_id ?? null
   }
   if (!resolvedCaseId) {
-    resolvedCaseId = await openOrGetOpenCase({
-      entityType: input.entityType,
-      entityId: input.entityId,
-    })
+    resolvedCaseId = await openOrGetOpenCase(
+      {
+        entityType: input.entityType,
+        entityId: input.entityId,
+      },
+      options,
+    )
   }
   const context =
-    input.context ?? (await getReportJudgementContextForEntity(input.entityType, input.entityId))
+    input.context ??
+    (await getReportJudgementContextForEntity(input.entityType, input.entityId, options))
   const fkColumn = reportEntityFkColumn(input.entityType)
   const query = sql`/* insertReportJudgement */ INSERT INTO moderation_report_judgements (`
   query.append(fkColumn)
@@ -80,13 +92,24 @@ export async function insertReportJudgement(
   )
 
   if (!input.runId) {
-    const { rows } = await write<ModerationReportJudgement>(query)
+    const { rows } = await write<ModerationReportJudgement>(query, options)
     return rows[0]
   }
 
   // The saved judgement and its run outcome become visible in one commit.
+  if (options.query) return insertCompletedReportJudgement(options.query, query, input)
   await using transaction = await beginTransaction()
-  const { rows } = await transaction<ModerationReportJudgement>(query)
+  const judgement = await insertCompletedReportJudgement(transaction, query, input)
+  await transaction.commit()
+  return judgement
+}
+
+async function insertCompletedReportJudgement(
+  transaction: TransactionQuery,
+  statement: SQLStatement,
+  input: InsertReportJudgementInput,
+): Promise<ModerationReportJudgement> {
+  const { rows } = await transaction<ModerationReportJudgement>(statement)
   const completion = await transaction(sql`/* insertReportJudgement:completeRun */
     UPDATE moderation_report_judgement_runs
     SET completed_at = now()
@@ -95,7 +118,6 @@ export async function insertReportJudgement(
     RETURNING id
   `)
   if (completion.rowCount !== 1) throw new Error('Judgement run disappeared before completion')
-  await transaction.commit()
   return rows[0]
 }
 
@@ -117,6 +139,7 @@ export async function getLatestJudgementForEntity(
 
 export async function getLatestJudgementsForEntitiesBatch(
   entities: Array<{ entityType: ModerationReportEntityType; entityId: string }>,
+  options?: QueryOptions,
 ): Promise<Map<string, ModerationReportJudgement>> {
   if (entities.length === 0) return new Map()
 
@@ -162,7 +185,7 @@ export async function getLatestJudgementsForEntitiesBatch(
     }),
   )
 
-  const { rows } = await read<ModerationReportJudgement>(query)
+  const { rows } = await read<ModerationReportJudgement>(query, options)
   const result = new Map<string, ModerationReportJudgement>()
   for (const row of rows) {
     result.set(`${row.entity_type}:${row.entity_id}`, row)

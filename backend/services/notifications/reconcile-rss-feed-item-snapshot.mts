@@ -1,10 +1,11 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
 import sql from 'sql-template-strings'
 import type { RssFeedItemSnapshot } from './reconcile-rss-feed-item-writes.mts'
 
 export async function getRssFeedItemNotificationSnapshot(
   rssFeedItemId: string,
+  options: QueryOptions = {},
 ): Promise<RssFeedItemSnapshot | null> {
   const query = sql`/* getRssFeedItemNotificationSnapshot */
     SELECT
@@ -22,6 +23,6 @@ export async function getRssFeedItemNotificationSnapshot(
     ORDER BY rss_feed_item_sources.created_at ASC
     LIMIT 1
   `)
-  const { rows } = await write(query)
+  const { rows } = await write(query, options)
   return (rows[0] as RssFeedItemSnapshot | undefined) ?? null
 }

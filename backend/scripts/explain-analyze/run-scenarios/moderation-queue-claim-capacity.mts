@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { CLAIM_EXPIRY_MINUTES } from '@services/moderation-claims/config'
 import { attachPostClaims, attachReportClaims } from '@services/moderation-claims/get'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -20,8 +20,12 @@ function claimSidecarItems(targetId: string, items: QueueItem[]) {
   return { foreground, all: [...foreground, ...background] }
 }
 
-async function seedQueueClaims(reportRows: QueueItem[], postRows: QueueItem[]) {
-  const { rows } = await write<{
+async function seedQueueClaims(
+  reportRows: QueueItem[],
+  postRows: QueueItem[],
+  transaction: TransactionQuery,
+) {
+  const { rows } = await transaction<{
     id: string
     item_id: string
     ordinal: number
@@ -65,10 +69,11 @@ export async function runModerationQueueClaimCapacity(
   communityId: string,
   reportRows: QueueItem[],
   postRows: QueueItem[],
+  transaction: TransactionQuery,
 ): Promise<void> {
   const reports = claimSidecarItems(communityId, reportRows)
   const posts = claimSidecarItems(communityId, postRows)
-  const seeded = await seedQueueClaims(reports.all, posts.all)
+  const seeded = await seedQueueClaims(reports.all, posts.all, transaction)
   const liveClaims = new Map(
     seeded
       .filter(row => row.generation === 3 && row.ordinal % 4 === 0)
@@ -98,8 +103,8 @@ export async function runModerationQueueClaimCapacity(
     async () => {
       const reportBatch = reports.foreground.map(({ id }) => ({ id }))
       const postBatch = posts.foreground.map(({ id }) => ({ id }))
-      const reportClaims = await attachReportClaims(reportBatch)
-      const postClaims = await attachPostClaims(postBatch)
+      const reportClaims = await attachReportClaims(reportBatch, { query: transaction })
+      const postClaims = await attachPostClaims(postBatch, { query: transaction })
       assert.deepEqual(
         reportClaims.map(({ id, claim }) => [id, claim?.id ?? null]),
         reportBatch.map(({ id }) => [id, liveClaims.get(id) ?? null]),
@@ -111,6 +116,6 @@ export async function runModerationQueueClaimCapacity(
     },
     undefined,
     STATEMENTS,
-    { exactCapturedNames: STATEMENTS },
+    { exactCapturedNames: STATEMENTS, transaction },
   )
 }

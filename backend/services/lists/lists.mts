@@ -1,4 +1,10 @@
-import { beginTransaction, read, write, type QueryExecutor } from '@data-stores/psql'
+import {
+  beginTransaction,
+  read,
+  write,
+  type QueryExecutor,
+  type QueryOptions,
+} from '@data-stores/psql'
 import assert from 'http-assert'
 import { buildPageInfo, decodeUuidCursor, isSimpleCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -124,7 +130,7 @@ export async function softDeleteList(currentUserId: string, listId: string): Pro
 
 export async function searchUserLists(
   ownerUserId: string,
-  options: { limit?: number; after?: string; includePrivate?: boolean } = {},
+  options: QueryOptions & { limit?: number; after?: string; includePrivate?: boolean } = {},
 ): Promise<{ results: List[]; page_info: PageInfo }> {
   const limit = options.limit ?? 20
   assert(Number.isInteger(limit), 422, 'limit must be an integer')
@@ -155,7 +161,7 @@ export async function searchUserLists(
   sql += ` ORDER BY id DESC LIMIT (SELECT $${params.length + 1}::bigint)`
   params.push(limit + 1)
 
-  const { rows } = await read(sql, params)
+  const { rows } = await read(sql, params, options)
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit).map(rowToList)
 

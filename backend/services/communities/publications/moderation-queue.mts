@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { ModerationReportTargetContent } from '@services/moderation-reports/target-metadata'
 import type { ModerationReportStatus } from '@services/moderation-reports/config'
@@ -39,7 +39,7 @@ export type CommunityModerationQueueEntry =
         reporter_user_id: null
       })
 
-export type SearchCommunityModerationQueueOptions = {
+export type SearchCommunityModerationQueueOptions = QueryOptions & {
   status?: ModerationReportStatus
   limit?: number
   after?: string | null
@@ -114,7 +114,7 @@ export async function searchCommunityModerationQueue(
 
   unionQuery.append(sql` ORDER BY created_at DESC, id DESC LIMIT ${page.limit}`)
 
-  const { rows } = await read(unionQuery)
+  const { rows } = await read(unionQuery, options)
   const hasNextPage = rows.length > limit
   // Soft-deleted report targets render as "[deleted content]" with no dead links,
   // matching the global queue (applyDeletedTargetLabel preserves the queue_source field).
@@ -126,8 +126,8 @@ export async function searchCommunityModerationQueue(
     target_is_restricted: row.target_is_restricted,
     target_is_anonymous: row.target_is_anonymous,
   }))
-  const withJudgements = await attachJudgements(labelled)
+  const withJudgements = await attachJudgements(labelled, options)
   const contextTier = viewerTier === 'moderator' ? 'staff' : 'public'
-  const entries = await attachPostModerationContext(withJudgements, contextTier)
+  const entries = await attachPostModerationContext(withJudgements, contextTier, options)
   return { entries, hasNextPage }
 }

@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import createHttpError from 'http-errors'
 import { getCommunityListFeedLimit } from '@services/lists/import-config'
@@ -10,6 +10,7 @@ async function assertEntityExists(
   itemType: CommunityListItemType,
   entityId: string,
   isAdministrator: boolean,
+  options?: QueryOptions,
 ): Promise<void> {
   const { entityTable, activeEntityFilter } = getCommunityListItemStorageConfig(itemType)
   const hostnameVisibilityFilter =
@@ -21,6 +22,7 @@ async function assertEntityExists(
     SELECT id FROM ${entityTable} WHERE id = $1 ${activeEntityFilter}${hostnameVisibilityFilter} LIMIT 1
     `,
     [entityId],
+    options,
   )
   assert(rows.length > 0, 404, `${itemType} not found`)
 }
@@ -30,19 +32,19 @@ export async function addCommunityListItem(
   communityId: string,
   itemType: CommunityListItemType,
   entityId: string,
-  options?: { isAdministrator?: boolean },
+  options?: QueryOptions & { isAdministrator?: boolean },
 ): Promise<CommunityListItem> {
-  const community = await getCommunity(communityId)
+  const community = await getCommunity(communityId, options)
   assert(community, 404, 'Community not found')
   assert(!community.archived_at, 409, 'Archived communities cannot be updated')
 
-  await assertEntityExists(itemType, entityId, options?.isAdministrator ?? false)
+  await assertEntityExists(itemType, entityId, options?.isAdministrator ?? false, options)
 
   const { table, entityColumn } = getCommunityListItemStorageConfig(itemType)
 
   const { rows } =
     itemType === 'rss_feed'
-      ? await addCommunityListFeedWithLimit(currentUserId, communityId, entityId)
+      ? await addCommunityListFeedWithLimit(currentUserId, communityId, entityId, options)
       : await write(
           `/* addCommunityListItem */
     -- Dynamic table and column come from the closed list-item storage catalog; VALUES is one row.
@@ -52,6 +54,7 @@ export async function addCommunityListItem(
     RETURNING id, community_id, ${entityColumn} AS entity_id, order_index, added_by_id, created_at
     `,
           [communityId, entityId, currentUserId],
+          options,
         )
 
   const row = rows[0]!
@@ -71,6 +74,7 @@ async function addCommunityListFeedWithLimit(
   currentUserId: string,
   communityId: string,
   entityId: string,
+  options?: QueryOptions,
 ) {
   const limit = getCommunityListFeedLimit()
   const result = await write(
@@ -84,6 +88,7 @@ async function addCommunityListFeedWithLimit(
            ) active_feeds) < $4
     RETURNING id, community_id, rss_feed_id AS entity_id, order_index, added_by_id, created_at`,
     [communityId, entityId, currentUserId, limit],
+    options,
   )
   if (result.rows.length === 0) {
     throw createHttpError(422, 'Community list feed limit reached', {

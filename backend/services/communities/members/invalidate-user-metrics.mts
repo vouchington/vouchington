@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { createHash } from 'node:crypto'
 import { enqueueInvalidateCommunityMemberUserMetrics } from '@queues/background/enqueues/communities'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
@@ -22,12 +22,13 @@ export async function invalidateCommunityMemberUserMetrics(...userIds: string[])
 
 export async function invalidateCommunityMemberUserMetricsPage(
   data: InvalidateCommunityMemberUserMetricsData,
+  options?: QueryOptions,
 ): Promise<{
   invalidated: number
   nextPageData: InvalidateCommunityMemberUserMetricsData | null
 }> {
   const pageSize = getCommunitiesWorkLimit('member_metric_invalidation_page_size')
-  const rows = await readPrimaryCommunityMemberMetricPage(data, pageSize)
+  const rows = await readPrimaryCommunityMemberMetricPage(data, pageSize, options)
   await invalidateCommunityMemberUserMetrics(...rows.map(row => row.user_id))
   const last = rows.at(-1)
   return {
@@ -77,10 +78,12 @@ export async function enqueueCommunityMemberMetricInvalidationBestEffort(
 async function readPrimaryCommunityMemberMetricPage(
   data: InvalidateCommunityMemberUserMetricsData,
   pageSize: number,
+  options?: QueryOptions,
 ): Promise<CommunityMemberMetricPageRow[]> {
   const statement = communityMemberMetricPageStatement(data, pageSize)
   return (
     await read<CommunityMemberMetricPageRow>(statement.text, statement.values, {
+      ...options,
       readOnly: false,
     })
   ).rows

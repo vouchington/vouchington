@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { getTopicsBySlugBatch } from '@services/topics/get-batch'
 import { searchPrimaryEnabledRssFeedIdsByTopicIds } from '@services/rss-feeds/search-by-topic-ids'
 import { getPendingApplicationCommunityIds } from '@services/communities/applications/pending'
@@ -48,36 +48,29 @@ async function capturePendingApplication(): Promise<void> {
   const applicationId = seedUuid(0, '6e')
   const userId = seedUuid(100, '01')
   const communityId = seedUuid(0, '14')
-  const inserted = await write<{ id: string }>(
+  await using transaction = await beginTransaction()
+  await transaction(
     `/* seedQueryShapeNoOps:pendingApplication */
       INSERT INTO community_applications (id, community_id, user_id, created_via)
       VALUES ($1, $2, $3, 'system')
       ON CONFLICT DO NOTHING RETURNING id`,
     [applicationId, communityId, userId],
   )
-  try {
-    registerScenarioContract('pending-application-community-unique', {
-      expectations: [{ kind: 'maxProcessedRows', relation: 'community_applications', max: 3 }],
-    })
-    await runAndCapture(
-      'pending-application-community-unique',
-      async () => {
-        const results = await getPendingApplicationCommunityIds(userId, [
-          communityId,
-          seedUuid(1, '14'),
-          communityId,
-        ])
-        assert.deepEqual([...results], [communityId])
-      },
-      undefined,
-      'getPendingApplicationCommunityIds',
-    )
-  } finally {
-    if (inserted.rows.length > 0) {
-      await write(
-        '/* seedQueryShapeNoOps:cleanup */ DELETE FROM community_applications WHERE id = $1',
-        [applicationId],
+  registerScenarioContract('pending-application-community-unique', {
+    expectations: [{ kind: 'maxProcessedRows', relation: 'community_applications', max: 3 }],
+  })
+  await runAndCapture(
+    'pending-application-community-unique',
+    async () => {
+      const results = await getPendingApplicationCommunityIds(
+        userId,
+        [communityId, seedUuid(1, '14'), communityId],
+        { query: transaction },
       )
-    }
-  }
+      assert.deepEqual([...results], [communityId])
+    },
+    undefined,
+    'getPendingApplicationCommunityIds',
+    { transaction },
+  )
 }

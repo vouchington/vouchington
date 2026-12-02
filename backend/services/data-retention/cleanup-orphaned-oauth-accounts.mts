@@ -1,4 +1,5 @@
 import { providerTableConfigs } from '@services/oauth/providers'
+import type { QueryOptions } from '@data-stores/psql'
 import { DEFAULT_BATCH_SIZE, deleteOrphanedOAuthAccountBatch } from './cleanup-batches.mts'
 import { getRetentionCutoffDate, normalizeRetentionDays } from './cleanup-options.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
@@ -10,6 +11,7 @@ import type { CleanupOptions, CleanupResult } from './cleanup-run-shapes.mts'
 // OAuth provider would add significant boilerplate for a single use case.
 export async function cleanupOrphanedOAuthAccounts(
   options: CleanupOptions,
+  queryOptions?: QueryOptions,
 ): Promise<CleanupResult> {
   const retentionDays = normalizeRetentionDays(options.retentionDays, 90)
   const batchSize = normalizePositiveInteger(options.batchSize, DEFAULT_BATCH_SIZE, 'batchSize')
@@ -40,6 +42,7 @@ export async function cleanupOrphanedOAuthAccounts(
         cutoffDate,
         batchSize,
         options.lowerBoundDate,
+        queryOptions,
       )
       batchesRun += 1
       deleted += batchDeleted

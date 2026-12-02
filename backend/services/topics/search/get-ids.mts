@@ -3,7 +3,12 @@ import type { TopicSearchOptions, TopicSearchResult } from './types.mts'
 import { buildTopicSearchQueryBody } from './query-builder.mts'
 import sql from 'sql-template-strings'
 import { detectTopicSort } from '@modules/search-utils'
-import { HNSW_SEARCH_DEFAULT_SETTINGS, read, readWithHnswSettings } from '@data-stores/psql'
+import {
+  HNSW_SEARCH_DEFAULT_SETTINGS,
+  read,
+  readWithHnswSettings,
+  type QueryExecutor,
+} from '@data-stores/psql'
 import { getCachedSearchEmbedding } from '@services/embeddings/search/get-cached'
 import { getTopicSearchState } from './query-builder-state.mts'
 import createHttpError from 'http-errors'
@@ -20,7 +25,10 @@ type TopicSearchResponse = {
   page_info: ReturnType<typeof buildTopicSearchPageInfo>
 }
 
-export async function getTopicIds(options: TopicSearchOptions = {}): Promise<TopicSearchResponse> {
+export async function getTopicIds(
+  options: TopicSearchOptions = {},
+  { query = read }: { query?: QueryExecutor } = {},
+): Promise<TopicSearchResponse> {
   if (options.similar_rss_feed_item_id !== undefined && !isUUID(options.similar_rss_feed_item_id)) {
     throw createHttpError(400, 'similar_rss_feed_item_id must be a valid UUID')
   }
@@ -28,7 +36,7 @@ export async function getTopicIds(options: TopicSearchOptions = {}): Promise<Top
   const sort = detectTopicSort(options)
   if (sort === 'link_count') {
     assertActiveLinkCountSortStandsAlone(options)
-    const page = await readActiveLinkCountTopicPage({ limit, after: options.after })
+    const page = await readActiveLinkCountTopicPage({ limit, after: options.after }, { query })
     const resultRows: TopicSearchRow[] = page.rows.map(row => ({
       id: row.id,
       name: row.name,
@@ -86,12 +94,12 @@ export async function getTopicIds(options: TopicSearchOptions = {}): Promise<Top
     },
     sort,
   )
-  const query = sql`/* buildTopicSearchQuery */`
-  query.append(body)
+  const statement = sql`/* buildTopicSearchQuery */`
+  statement.append(body)
 
   const { rows } = state.hasSemanticSignal
-    ? await readWithHnswSettings<TopicSearchRow>(query, HNSW_SEARCH_DEFAULT_SETTINGS)
-    : await read<TopicSearchRow>(query)
+    ? await readWithHnswSettings<TopicSearchRow>(statement, HNSW_SEARCH_DEFAULT_SETTINGS, query)
+    : await query<TopicSearchRow>(statement)
 
   // Detect if there's a next page
   const hasNextPage = rows.length > limit

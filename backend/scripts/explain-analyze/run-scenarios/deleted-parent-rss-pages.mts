@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { read } from '@data-stores/psql'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import { listLiveItemSourceFeedsPage } from '@services/post-publication/live-topic-merge-pages'
 import { getPostPublicationWorkLimit } from '@services/post-publication/work-limits'
 import {
@@ -13,9 +13,6 @@ import {
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
-  deleteFollowedFeedPage,
-  deleteSavedRssItems,
-  deleteSourceFeedPage,
   seedFollowedFeedPage,
   seedSavedRssItems,
   seedSourceFeedPage,
@@ -33,13 +30,14 @@ const followExpectations = [
 ]
 
 export async function runRssDeletedParentPageScenarios(): Promise<void> {
-  const followedFeedIds = await seedFollowedFeedPage()
   try {
+    await using transaction = await beginTransaction()
+    await seedFollowedFeedPage(transaction)
     const firstFollowedPage = await getRssFeedRelationRows(
       RSS_FEED_LIST_TABLES.following,
       seedUser.id,
       PAGE_SIZE,
-      {},
+      { query: transaction },
     )
     assert.equal(firstFollowedPage.length, PAGE_SIZE)
     const laterCursor = {
@@ -52,7 +50,7 @@ export async function runRssDeletedParentPageScenarios(): Promise<void> {
           RSS_FEED_LIST_TABLES.following,
           seedUser.id,
           PAGE_SIZE,
-          {},
+          { query: transaction },
           { after: laterCursor },
         )
       ).length,
@@ -63,9 +61,13 @@ export async function runRssDeletedParentPageScenarios(): Promise<void> {
     })
     await runAndCapture(
       'deleted-parent-followed-feeds',
-      () => getRssFeedRelationRows(RSS_FEED_LIST_TABLES.following, seedUser.id, PAGE_SIZE, {}),
+      () =>
+        getRssFeedRelationRows(RSS_FEED_LIST_TABLES.following, seedUser.id, PAGE_SIZE, {
+          query: transaction,
+        }),
       undefined,
       'getRssFeedRelationRows',
+      { transaction },
     )
     registerScenarioContract('deleted-parent-followed-feeds-cursor', {
       expectations: followExpectations,
@@ -77,20 +79,25 @@ export async function runRssDeletedParentPageScenarios(): Promise<void> {
           RSS_FEED_LIST_TABLES.following,
           seedUser.id,
           PAGE_SIZE,
-          {},
+          { query: transaction },
           {
             after: laterCursor,
           },
         ),
       undefined,
       'getRssFeedRelationRows',
+      { transaction },
     )
   } finally {
-    await deleteFollowedFeedPage(followedFeedIds)
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
+    await write(
+      '/* analyzeAfterDeletedParentFollowedFeeds */ ANALYZE relation__user__follow__rss_feed',
+    )
   }
 
-  const savedItemIds = await seedSavedRssItems()
   try {
+    await using transaction = await beginTransaction()
+    await seedSavedRssItems(transaction)
     registerScenarioContract('deleted-parent-saved-items', {
       expectations: [
         {
@@ -103,12 +110,19 @@ export async function runRssDeletedParentPageScenarios(): Promise<void> {
     })
     await runAndCapture(
       'deleted-parent-saved-items',
-      () => getRssFeedItemRelationRows(RSS_FEED_ITEM_LIST_TABLES.saved, seedUser.id, PAGE_SIZE, {}),
+      () =>
+        getRssFeedItemRelationRows(RSS_FEED_ITEM_LIST_TABLES.saved, seedUser.id, PAGE_SIZE, {
+          query: transaction,
+        }),
       undefined,
       'getRssFeedItemRelationRows',
+      { transaction },
     )
   } finally {
-    await deleteSavedRssItems(savedItemIds)
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
+    await write(
+      '/* analyzeAfterDeletedParentSavedItems */ ANALYZE relation__user__save__rss_feed_item',
+    )
   }
 
   const { rows: sourceItems } = await read<{ id: string }>(
@@ -117,8 +131,9 @@ export async function runRssDeletedParentPageScenarios(): Promise<void> {
   )
   const sourceItemId = sourceItems[0]?.id
   assert.ok(sourceItemId, 'Source-feed page requires a seeded item source')
-  const sourceFeedIds = await seedSourceFeedPage(sourceItemId)
   try {
+    await using transaction = await beginTransaction()
+    await seedSourceFeedPage(transaction, sourceItemId)
     const sourcePageRows = Math.ceil((getPostPublicationWorkLimit('capture_batch_size') + 1) * 1.2)
     registerScenarioContract('deleted-parent-source-feeds', {
       expectations: [
@@ -134,15 +149,19 @@ export async function runRssDeletedParentPageScenarios(): Promise<void> {
     await runAndCapture(
       'deleted-parent-source-feeds',
       async () => {
-        const page = await listLiveItemSourceFeedsPage(sourceItemId, null)
+        const page = await listLiveItemSourceFeedsPage(sourceItemId, null, false, {
+          query: transaction,
+        })
         assert.equal(page.ids.length, getPostPublicationWorkLimit('capture_batch_size'))
         assert.ok(page.cursor)
         return page
       },
       undefined,
       'listLiveItemSourceFeedsPage',
+      { transaction },
     )
   } finally {
-    await deleteSourceFeedPage(sourceItemId, sourceFeedIds)
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
+    await write('/* analyzeAfterDeletedParentSourceFeeds */ ANALYZE rss_feed_item_sources')
   }
 }

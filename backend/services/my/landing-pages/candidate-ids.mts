@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export type LandingPageCandidateId = { id: string; tier: number; sort_order: number | null }
@@ -8,6 +8,7 @@ export async function getLandingPageCandidateIds(
   userId: string,
   limit: number,
   cursor: LandingPageCandidateId | null,
+  options: QueryOptions = {},
 ): Promise<LandingPageCandidateId[]> {
   const query = sql`/* getLandingPageCandidateIds */
     SELECT COALESCE(candidate.profile_link_id, candidate.review_post_id, candidate.referral_link_id) AS id,
@@ -49,6 +50,6 @@ export async function getLandingPageCandidateIds(
     ORDER BY candidate.tier_sort, candidate.position_sort, candidate.source_sort_key
     LIMIT ${limit}
   `)
-  const { rows } = await read<LandingPageCandidateId>(query)
+  const { rows } = await read<LandingPageCandidateId>(query, options)
   return rows
 }

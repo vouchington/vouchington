@@ -1,4 +1,9 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import {
+  beginTransaction,
+  registerPostCommitAction,
+  write,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import {
   CrawlerHttpClientError,
   CrawlerInvalidContentTypeError,
@@ -144,20 +149,16 @@ const RESET_FAILURE_FIELDS = `consecutive_dns_failures = CASE WHEN $2 THEN 0 ELS
   consecutive_network_failures = 0,
   network_backoff_ends_at = NULL,
   network_backoff_probe_claimed_at = NULL`
-
 const HAS_FAILURES_TO_RESET = `(($2 AND consecutive_dns_failures > 0)
   OR consecutive_network_failures > 0 OR network_backoff_step > 0)`
 
-/**
- * Resets failure state after the hostname answered. Any HTTP response closes the network
- * backoff; only a successful crawl or fetch (includeDns) also resets the DNS counter.
- */
+// An HTTP response closes network backoff. Only success (includeDns) resets the DNS counter.
 export async function resetHostnameFailures(
   hostnameId: string,
-  options: { crawlerType: BackoffCrawlerType; includeDns: boolean },
+  options: { crawlerType: BackoffCrawlerType; includeDns: boolean; query?: TransactionQuery },
 ): Promise<void> {
   // A concurrent opening can defeat the UPDATE while the snapshot still shows counters to reset.
-  const { rows: pending } = await write(
+  const { rows: pending } = await (options.query ?? write)(
     `/* resetHostnameFailures */
     WITH needs_reset AS (
       SELECT id FROM url_hostnames WHERE id = $1 AND ${HAS_FAILURES_TO_RESET}
@@ -170,7 +171,8 @@ export async function resetHostnameFailures(
     [hostnameId, options.includeDns],
   )
   if (pending.length === 0) return
-  await using transaction = await beginTransaction()
+  await using owned = options.query ? undefined : await beginTransaction()
+  const transaction = options.query ?? owned!
   // Leave the step intact until RETURNING captures it, then clear it before commit.
   const { rows } = await transaction<{ hostname: string; closed_step: number }>(
     `/* resetHostnameFailures:prepareBackoffReset */
@@ -188,12 +190,11 @@ export async function resetHostnameFailures(
       WHERE id = $1 AND network_backoff_step > 0`,
       [hostnameId],
     )
+    const { hostname } = row
+    const durationMs = getNetworkBackoffDurationMs(row.closed_step)
+    registerPostCommitAction(transaction, async () => {
+      trackNetworkBackoffClosed(options.crawlerType, hostname, durationMs)
+    })
   }
-  await transaction.commit()
-  if (!row || row.closed_step === 0) return
-  trackNetworkBackoffClosed(
-    options.crawlerType,
-    row.hostname,
-    getNetworkBackoffDurationMs(row.closed_step),
-  )
+  await owned?.commit()
 }

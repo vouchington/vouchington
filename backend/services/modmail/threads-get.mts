@@ -82,8 +82,12 @@ export async function hasOpenModmailThread(
   return rows.length > 0
 }
 
-export async function getModmailThread(conversationId: string): Promise<ModmailThread | null> {
-  const { rows } = await read<ModmailThread>(sql`/* getModmailThread */
+export async function getModmailThread(
+  conversationId: string,
+  options: QueryOptions = {},
+): Promise<ModmailThread | null> {
+  const { rows } = await read<ModmailThread>(
+    sql`/* getModmailThread */
     SELECT
       id, channel_type, title, community_id, subject_user_id,
       assigned_moderator_user_id, assigned_at, resolved_at, resolved_by_id,
@@ -93,6 +97,8 @@ export async function getModmailThread(conversationId: string): Promise<ModmailT
       AND channel_type = 'modmail'
       AND deleted_at IS NULL
     LIMIT 1
-  `)
+  `,
+    options,
+  )
   return rows[0] ?? null
 }

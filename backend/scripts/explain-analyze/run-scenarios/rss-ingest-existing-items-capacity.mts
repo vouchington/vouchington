@@ -1,28 +1,25 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { getExistingRssFeedItems } from '@services/rss-feed-items/upsert-existing'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
-import {
-  cleanupRssWriteCapacity,
-  rssWriteItemCapacity,
-  seedRssWriteCapacity,
-} from './rss-write-capacity-fixture.mts'
+import { rssWriteItemCapacity, seedRssWriteCapacity } from './rss-write-capacity-fixture.mts'
 
 export async function runRssIngestExistingItemsCapacity(): Promise<void> {
   const scenario = 'rss-ingest-existing-items-at-cap'
-  const fixture = await seedRssWriteCapacity()
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedRssWriteCapacity(transaction)
     const {
       rows: [eligibleFeed],
-    } = await write<{ id: string }>(sql`/* readExplainRssIngestEligibleFeed */
+    } = await transaction<{ id: string }>(sql`/* readExplainRssIngestEligibleFeed */
       SELECT id FROM rss_feeds WHERE id = ${seedUuid(2200, '08')}
         AND is_enabled AND is_discoverable AND deleted_at IS NULL`)
     assert.ok(eligibleFeed)
-    const { rows: identities } = await write<{ id: string; guid: string }>(
+    const { rows: identities } = await transaction<{ id: string; guid: string }>(
       sql`/* readExplainRssIngestExistingGuids */
         SELECT id, guid FROM rss_feed_item_guids
         WHERE url_hostname_id = ${fixture.hostnameId} AND id = ANY(${fixture.itemIds}::uuid[])
@@ -35,22 +32,22 @@ export async function runRssIngestExistingItemsCapacity(): Promise<void> {
       is_linked_to_current_feed: index % 2 === 0,
       has_eligible_source: index % 3 === 0,
     }))
-    await write(sql`/* seedExplainRssIngestExistingSources */
+    await transaction(sql`/* seedExplainRssIngestExistingSources */
       INSERT INTO rss_feed_item_sources (rss_feed_id, rss_feed_item_id)
       SELECT ${fixture.feedId}::uuid, item.id
       FROM unnest(${expected.filter(row => row.is_linked_to_current_feed).map(row => row.id)}::uuid[]) AS item(id)
       UNION ALL
       SELECT ${eligibleFeed.id}::uuid, item.id
       FROM unnest(${expected.filter(row => row.has_eligible_source).map(row => row.id)}::uuid[]) AS item(id)`)
-    await write(sql`/* seedExplainRssIngestDeletedItem */
+    await transaction(sql`/* seedExplainRssIngestDeletedItem */
       UPDATE rss_feed_items SET deleted_at = CURRENT_TIMESTAMP WHERE id = ${deleted.id}`)
-    await write(
+    await transaction(
       '/* analyzeExplainRssIngestExisting */ ANALYZE rss_feed_item_guids, rss_feed_items, rss_feed_item_sources',
     )
     const guids = [...identities.slice(0, -1).map(row => row.guid), `${fixture.prefix}-missing`]
     const {
       rows: [corpus],
-    } = await write<{
+    } = await transaction<{
       feeds: number
       guids: number
       items: number
@@ -82,7 +79,9 @@ export async function runRssIngestExistingItemsCapacity(): Promise<void> {
     await runAndCapture(
       scenario,
       async () => {
-        const rows = await getExistingRssFeedItems(fixture.feedId, fixture.hostnameId, guids)
+        const rows = await getExistingRssFeedItems(fixture.feedId, fixture.hostnameId, guids, {
+          query: transaction,
+        })
         const actual = rows
           .map(({ id, guid, is_linked_to_current_feed, has_eligible_source }) => ({
             id,
@@ -95,8 +94,12 @@ export async function runRssIngestExistingItemsCapacity(): Promise<void> {
       },
       undefined,
       'upsertRssFeedItems',
+      { transaction },
     )
   } finally {
-    await cleanupRssWriteCapacity(fixture)
+    // ANALYZE updates relation estimates in place, so refresh them after rolling back the rows.
+    await write(
+      '/* analyzeAfterExplainRssIngestExisting */ ANALYZE rss_feed_item_guids, rss_feed_items, rss_feed_item_sources',
+    )
   }
 }

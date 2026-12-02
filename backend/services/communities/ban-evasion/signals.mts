@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import onError from '@modules/on-error'
 import { getMaxUuidv7ForDate } from '@modules/utils/ids'
@@ -18,6 +18,7 @@ export async function checkEmbeddingSimilarityToBannedPosts(
   communityId: string,
   candidateUserId: string,
   triggeringPostId?: string,
+  options: QueryOptions = {},
 ): Promise<BanEvasionSignalResult> {
   try {
     const query = sql`
@@ -45,12 +46,14 @@ export async function checkEmbeddingSimilarityToBannedPosts(
     if (triggeringPostId) {
       query.append(sql` AND candidate_posts.id = ${triggeringPostId}`)
     }
-    query.append(sql`
+    query.append(
+      sql`
       GROUP BY banned_posts.created_by_id
       ORDER BY similarity DESC
       LIMIT 1
-    `)
-    const { rows } = await read<{ source_user_id: string; similarity: number }>(query)
+    `,
+    )
+    const { rows } = await read<{ source_user_id: string; similarity: number }>(query, options)
 
     if (rows.length === 0 || rows[0]!.similarity < BAN_EVASION_EMBEDDING_SIMILARITY_THRESHOLD) {
       return { matched: false, score: 0 }
@@ -73,6 +76,7 @@ export async function checkContentHashMatchToBannedPosts(
   communityId: string,
   candidateUserId: string,
   triggeringPostId?: string,
+  options: QueryOptions = {},
 ): Promise<BanEvasionSignalResult> {
   const query = sql`
     /* checkContentHashMatchToBannedPosts */
@@ -98,10 +102,12 @@ export async function checkContentHashMatchToBannedPosts(
   if (triggeringPostId) {
     query.append(sql` AND candidate_posts.id = ${triggeringPostId}`)
   }
-  query.append(sql`
+  query.append(
+    sql`
     LIMIT 1
-  `)
-  const { rows } = await read<{ source_user_id: string }>(query)
+  `,
+  )
+  const { rows } = await read<{ source_user_id: string }>(query, options)
 
   if (rows.length === 0) {
     return { matched: false, score: 0 }
@@ -117,9 +123,11 @@ export async function checkContentHashMatchToBannedPosts(
 export async function checkReferralLinksToBannedPosts(
   communityId: string,
   candidateUserId: string,
+  options: QueryOptions = {},
 ): Promise<BanEvasionSignalResult> {
   // Check if the candidate user shares referral program links with banned community members
-  const { rows } = await read<{ source_user_id: string }>(sql`
+  const { rows } = await read<{ source_user_id: string }>(
+    sql`
     /* checkReferralLinksToBannedPosts */
     SELECT DISTINCT cb.user_id AS source_user_id
     FROM community_bans cb
@@ -140,7 +148,9 @@ export async function checkReferralLinksToBannedPosts(
       AND (cb.expires_at IS NULL OR cb.expires_at > NOW())
       AND cb.id > ${getBanLookbackId()}::uuid
     LIMIT 1
-  `)
+  `,
+    options,
+  )
 
   if (rows.length === 0) {
     return { matched: false, score: 0 }

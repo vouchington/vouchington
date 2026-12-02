@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
 
@@ -10,9 +10,8 @@ const dueCount = 101
 const unrelatedCount = 3_800
 const totalCount = dueCount + unrelatedCount
 
-export async function seedMembershipRefundDispatch() {
+export async function seedMembershipRefundDispatch(query: TransactionQuery) {
   const prefix = `explain-refund-dispatch-${randomUUID()}`
-  await using query = await beginTransaction()
   const { rows } = await query<{
     id: string
     ordinal: number
@@ -79,8 +78,7 @@ export async function seedMembershipRefundDispatch() {
     FROM unnest(${ids}::uuid[]) WITH ORDINALITY AS fixture(id, ordinal)
     WHERE work.membership_operation_id = fixture.id`)
   assert.equal(work.rowCount, totalCount - unrelatedCount / 4)
-  await query.commit()
-  await write(
+  await query(
     '/* analyzeMembershipRefundDispatch */ ANALYZE membership_operations, membership_operation_execution_work_items',
   )
   return { ids, eligibleIds: ids.slice(0, dueCount), workRows: work.rowCount }
@@ -109,10 +107,4 @@ export async function readMembershipRefundDispatchState(query: TransactionQuery,
     LEFT JOIN membership_operation_execution_work_items work ON work.membership_operation_id = operation.id
     WHERE operation.id = ANY(${ids}::uuid[]) ORDER BY operation.id`)
   return rows
-}
-
-export async function deferMembershipRefundDispatch(ids: string[]) {
-  await write(sql`/* deferMembershipRefundDispatchFixture */
-    UPDATE membership_operation_execution_work_items SET available_at = 'infinity'::timestamptz
-    WHERE membership_operation_id = ANY(${ids}::uuid[])`)
 }

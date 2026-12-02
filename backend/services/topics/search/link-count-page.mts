@@ -1,5 +1,5 @@
 import createHttpError from 'http-errors'
-import { read } from '@data-stores/psql'
+import { read, type QueryExecutor } from '@data-stores/psql'
 import { decodeUuidCursor, isScoreCursor } from '@modules/pagination'
 import { clampLimit } from '@services/pagination'
 import sql from 'sql-template-strings'
@@ -58,13 +58,13 @@ function decodeActiveLinkCountCursor(after: string | undefined): {
 
 // Counts reflect the latest refresh; current program and topic eligibility is checked live.
 // Stale ineligible rows may require scanning more than a page of the ranking index.
-export async function readActiveLinkCountTopicPage(options: {
-  limit?: number
-  after?: string
-}): Promise<ActiveLinkCountPage> {
+export async function readActiveLinkCountTopicPage(
+  options: { limit?: number; after?: string },
+  { query = read }: { query?: QueryExecutor } = {},
+): Promise<ActiveLinkCountPage> {
   const limit = clampLimit(options.limit)
   const cursor = decodeActiveLinkCountCursor(options.after)
-  const query = sql`/* readActiveLinkCountTopicPage */
+  const statement = sql`/* readActiveLinkCountTopicPage */
     SELECT
       t.id,
       t.name,
@@ -80,22 +80,22 @@ export async function readActiveLinkCountTopicPage(options: {
     WHERE rp.active_link_count > 0`
 
   if (cursor.count !== null && cursor.id !== null) {
-    query.append(sql`
+    statement.append(sql`
       AND (rp.active_link_count, rp.topic_id) < (${cursor.count}::bigint, ${cursor.id}::uuid)`)
   }
 
-  query.append(sql`
+  statement.append(sql`
     ORDER BY rp.active_link_count DESC, rp.topic_id DESC
     LIMIT ${limit + 1}
   `)
 
-  const { rows } = await read<{
+  const { rows } = await query<{
     id: string
     name: string
     slug: string
     topic_type: string
     active_link_count: number | string
-  }>(query)
+  }>(statement)
   const hasNextPage = rows.length > limit
   return {
     hasNextPage,

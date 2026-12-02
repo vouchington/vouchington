@@ -1,7 +1,7 @@
 import { runModerationBanEvasionContextCapacity } from './moderation-ban-evasion-context-capacity.mts'
 import { runModerationQueueClaimCapacity } from './moderation-queue-claim-capacity.mts'
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import { getPinnedPosts } from '@services/communities/publications/pinned'
 import { searchCommunityAgentModerations } from '@services/community-agent-prompts/moderations'
@@ -13,29 +13,40 @@ import { runCommunityPendingReportCapacity } from './community-pending-report-ca
 const limit = 100
 
 export async function runCommunityPublicationCapacityScenarios(): Promise<void> {
-  const fixture = await seedCommunityPublicationCapacity()
   try {
-    await write(`/* analyzeCommunityPublicationCapacity */
+    await using transaction = await beginTransaction()
+    const fixture = await seedCommunityPublicationCapacity(transaction)
+    await transaction(`/* analyzeCommunityPublicationCapacity */
       ANALYZE posts, moderation_reports, moderation_report_judgements, community_members,
         community_pinned_posts, community_post_reviews, agent_moderations, community_agent_prompts`)
-    await runCommunityPendingReportCapacity(fixture)
-    await runAgentModerations(fixture)
-    await runPinnedPosts(fixture)
-    await runModerationQueueClaimCapacity(fixture.communityId, fixture.reports, fixture.posts)
-    await runModerationBanEvasionContextCapacity(fixture.communityId, fixture.otherCommunityId)
+    await runCommunityPendingReportCapacity(fixture, transaction)
+    await runAgentModerations(fixture, transaction)
+    await runPinnedPosts(fixture, transaction)
+    await runModerationQueueClaimCapacity(
+      fixture.communityId,
+      fixture.reports,
+      fixture.posts,
+      transaction,
+    )
+    await runModerationBanEvasionContextCapacity(
+      fixture.communityId,
+      fixture.otherCommunityId,
+      transaction,
+    )
   } finally {
-    await fixture.cleanup()
+    // Rollback restores statistics rows, but ANALYZE updates relation tuple counts in place.
+    await write(`/* analyzeCommunityPublicationCapacityRestoreStats */
+      ANALYZE posts, moderation_reports, moderation_report_judgements, community_members,
+        community_pinned_posts, community_post_reviews, agent_moderations, community_agent_prompts`)
   }
 }
 
 type Fixture = Awaited<ReturnType<typeof seedCommunityPublicationCapacity>>
 
-async function runAgentModerations({
-  communityId,
-  agentPostId,
-  moderationIds,
-  seededRows,
-}: Fixture) {
+async function runAgentModerations(
+  { communityId, agentPostId, moderationIds, seededRows }: Fixture,
+  transaction: TransactionQuery,
+) {
   const scenario = 'community-agent-moderations-cap'
   const name = 'searchCommunityAgentModerations'
   const scope = `community:${communityId}:post:${agentPostId}:agent-moderations`
@@ -47,7 +58,10 @@ async function runAgentModerations({
   await runAndCapture(
     scenario,
     async () => {
-      const first = await searchCommunityAgentModerations(agentPostId, communityId, { limit })
+      const first = await searchCommunityAgentModerations(agentPostId, communityId, {
+        limit,
+        query: transaction,
+      })
       assert.deepEqual(
         first.results.map(row => row.id),
         moderationIds.slice(0, limit),
@@ -59,6 +73,7 @@ async function runAgentModerations({
       )
       const next = await searchCommunityAgentModerations(agentPostId, communityId, {
         limit,
+        query: transaction,
         after: first.page_info.end_cursor!,
       })
       assert.deepEqual(
@@ -71,10 +86,12 @@ async function runAgentModerations({
     undefined,
     name,
     {
+      transaction,
       exactCapturedNames: [name, name],
       afterCapture: async () => {
         const last = await searchCommunityAgentModerations(agentPostId, communityId, {
           limit,
+          query: transaction,
           after: finalPageCursor,
         })
         assert.deepEqual(
@@ -88,7 +105,10 @@ async function runAgentModerations({
   )
 }
 
-async function runPinnedPosts({ communityId, pinnedIds, seededRows }: Fixture) {
+async function runPinnedPosts(
+  { communityId, pinnedIds, seededRows }: Fixture,
+  transaction: TransactionQuery,
+) {
   const scenario = 'community-pinned-posts-cap'
   const name = 'getPinnedPosts'
   registerScenarioContract(scenario, {
@@ -99,7 +119,7 @@ async function runPinnedPosts({ communityId, pinnedIds, seededRows }: Fixture) {
   await runAndCapture(
     scenario,
     async () => {
-      const pins = await getPinnedPosts(communityId)
+      const pins = await getPinnedPosts(communityId, undefined, { query: transaction })
       assert.deepEqual(
         pins.map(row => row.post_id),
         pinnedIds,
@@ -111,6 +131,6 @@ async function runPinnedPosts({ communityId, pinnedIds, seededRows }: Fixture) {
     },
     undefined,
     name,
-    { exactCapturedNames: [name] },
+    { exactCapturedNames: [name], transaction },
   )
 }

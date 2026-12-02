@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import type { Money } from '@ts-shared/money'
 import { parsePostgresMoneyAmount } from '@vouchington/utils/money'
 import { getMembershipProviderContext } from '@voucha/config/membership-providers'
@@ -42,10 +42,13 @@ type CatalogRow = {
   currency_code: string | null
 }
 
-export async function getActiveMembershipCatalogFromPrimary(): Promise<MembershipCatalogProduct[]> {
+export async function getActiveMembershipCatalogFromPrimary(
+  options: QueryOptions = {},
+): Promise<MembershipCatalogProduct[]> {
   const [stripe, apple, google, microsoft] = CATALOG_PROVIDERS.map(getMembershipProviderContext)
   // The partial index serves the newest-first LIMIT for each selected context and active product.
-  const { rows } = await write<CatalogRow>(sql`/* getActiveMembershipCatalogFromPrimary */
+  const { rows } = await write<CatalogRow>(
+    sql`/* getActiveMembershipCatalogFromPrimary */
     SELECT product.id, product.plan, product.billing_interval AS interval,
       selected.provider, selected.environment, selected.application_id,
       selected.provider_product_id, selected.base_plan_id, selected.offer_id, selected.sku_id,
@@ -77,7 +80,9 @@ export async function getActiveMembershipCatalogFromPrimary(): Promise<Membershi
     ) selected ON TRUE
     WHERE product.retired_at IS NULL
     ORDER BY product.plan, product.billing_interval, selected.provider, selected.application_id,
-      selected.mapping_id DESC`)
+      selected.mapping_id DESC`,
+    options,
+  )
   const products = new Map<string, MembershipCatalogProduct>()
   for (const row of rows) {
     const product = products.get(row.id) ?? {

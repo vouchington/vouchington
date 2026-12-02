@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { buildPublicPostEligibilityFilter } from '@modules/feed-query-builders'
 import { getMinUuidv7ForDate } from '@modules/utils'
@@ -120,14 +120,14 @@ function buildTopicDataPointInsightsQuery(
 
 export async function getTopicDataPointInsights(
   topicId: string,
-  options?: { vertical?: string },
+  options?: QueryOptions & { vertical?: string },
 ): Promise<TopicDataPointInsights> {
   return (await getTopicDataPointInsightsBatch([topicId], options)).get(topicId)!
 }
 
 export async function getTopicDataPointInsightsBatch(
   topicIds: string[],
-  options?: { vertical?: string },
+  options?: QueryOptions & { vertical?: string },
 ): Promise<Map<string, TopicDataPointInsights>> {
   const uniqueIds = [...new Set(topicIds)]
   if (uniqueIds.length === 0) return new Map()
@@ -140,7 +140,7 @@ export async function getTopicDataPointInsightsBatch(
     },
     options,
   )
-  const { rows } = await read(query.text, query.values)
+  const { rows } = await read(query.text, query.values, options)
   return new Map(rows.map(row => [row.topic_id as string, mapTopicDataPointInsights(row)]))
 }
 

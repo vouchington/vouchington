@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { searchCommunityModerationQueue } from '@services/communities/publications/moderation-queue'
 import { encodeCommunityModerationQueueCursor } from '@services/communities/publications/moderation-queue-cursor'
 import { registerScenarioContract, type PlanExpectation } from '../plan-expectations.mts'
@@ -25,9 +25,10 @@ function queueCursor(row: { id: string; created_at: Date }): string {
 }
 
 export async function runCommunityModerationQueueCapacityScenarios(): Promise<void> {
-  const fixture = await seedCommunityModerationQueue()
   try {
-    await write(`/* analyzeCommunityModerationQueue */
+    await using transaction = await beginTransaction()
+    const fixture = await seedCommunityModerationQueue(transaction)
+    await transaction(`/* analyzeCommunityModerationQueue */
       ANALYZE posts, community_post_reviews, moderation_reports`)
     for (const source of [undefined, 'report'] as const) {
       const mode = source ?? 'merged'
@@ -77,6 +78,7 @@ export async function runCommunityModerationQueueCapacityScenarios(): Promise<vo
               limit,
               source,
               after,
+              query: transaction,
             })
             assert.deepEqual(
               result.entries.map(row => ({ id: row.id, source: row.queue_source })),
@@ -87,10 +89,13 @@ export async function runCommunityModerationQueueCapacityScenarios(): Promise<vo
           },
           undefined,
           queryName,
+          { transaction },
         )
       }
     }
   } finally {
-    await fixture.cleanup()
+    // Rollback restores statistics rows, but ANALYZE updates relation tuple counts in place.
+    await write(`/* analyzeCommunityModerationQueueRestoreStats */
+      ANALYZE posts, community_post_reviews, moderation_reports`)
   }
 }

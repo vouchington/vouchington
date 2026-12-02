@@ -1,5 +1,5 @@
 import { getDataRequestLimits } from './work-limits.mts'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockActiveDataRequestUser } from './active-user-lock.mts'
 
@@ -162,8 +162,10 @@ export async function markDataRequestFailed(
 export async function expireDataRequests(
   batchSize = getDataRequestLimits().batchSize,
   requestIds?: readonly string[],
+  options?: QueryOptions,
 ): Promise<string[]> {
-  const { rows } = await write(sql`/* expireDataRequests */
+  const { rows } = await write(
+    sql`/* expireDataRequests */
     WITH reclaimable AS (
       -- cross-partition: completed exports can still hold S3 keys in older request partitions
       -- no-mistakes-disable-next-line postgres-required-predicates: expiry is independent of the request ID partition
@@ -181,7 +183,9 @@ export async function expireDataRequests(
     FROM reclaimable
     WHERE user_data_requests.id = reclaimable.id
     RETURNING reclaimable.s3_key
-  `)
+  `,
+    options,
+  )
   return rows.flatMap(row => {
     const key = (row as { s3_key: string | null }).s3_key
     return key ? [key] : []

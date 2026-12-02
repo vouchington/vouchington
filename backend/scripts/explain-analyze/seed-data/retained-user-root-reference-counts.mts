@@ -1,8 +1,10 @@
-import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { ROOT_FAMILIES } from '@services/data-retention/cleanup-retained-identities'
 
 /** Actual fixture sizes for every table checked by the retained-user root delete. */
-export async function countRetainedUserRootReferenceRows(): Promise<Record<string, number>> {
+export async function countRetainedUserRootReferenceRows(
+  query: TransactionQuery,
+): Promise<Record<string, number>> {
   const tables = [
     ...new Set([
       'retained_user_identities',
@@ -17,7 +19,7 @@ export async function countRetainedUserRootReferenceRows(): Promise<Record<strin
     (table, index) =>
       `SELECT $${index + 1}::text AS relation, COUNT(*)::text AS count FROM "${table}"`,
   )
-  const result = await write<{ relation: string; count: string }>(
+  const result = await query<{ relation: string; count: string }>(
     `/* countRetainedUserRootReferenceRows */ ${counts.join(' UNION ALL ')}`,
     tables,
   )

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomInt, randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import {
   claimPendingMembershipEntitlementEffects,
   completeMembershipEntitlementEffects,
@@ -19,8 +19,8 @@ const complete = 'completeMembershipEntitlementEffects'
 const scenarioClaim = 'membership-entitlement-effect-claim-at-default'
 const scenarioComplete = 'membership-entitlement-effect-complete-at-default'
 
-function inspectEffects(ids: string[]) {
-  return write<{
+function inspectEffects(transaction: TransactionQuery, ids: string[]) {
+  return transaction<{
     id: string
     user_id: string
     delivery_claim_token: string | null
@@ -31,8 +31,13 @@ function inspectEffects(ids: string[]) {
     FROM membership_entitlement_effects WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
 }
 
-async function seedEffects(ids: string[], changes: string[], existingToken: string) {
-  const { rowCount } = await write(sql`/* seedExplainMembershipEntitlementEffects */
+async function seedEffects(
+  transaction: TransactionQuery,
+  ids: string[],
+  changes: string[],
+  existingToken: string,
+) {
+  const { rowCount } = await transaction(sql`/* seedExplainMembershipEntitlementEffects */
     WITH fixture AS (
       SELECT id, change_id, CASE WHEN ordinality <= ${retainedCount}::int THEN 0
         ELSE 1 + (ordinality - ${retainedCount}::int - 1) % 4 END AS state
@@ -54,8 +59,11 @@ async function seedEffects(ids: string[], changes: string[], existingToken: stri
   assert.equal(rowCount, ids.length)
 }
 
-async function restoreEffects(rows: Awaited<ReturnType<typeof inspectEffects>>['rows']) {
-  const { rowCount } = await write(sql`/* restoreExplainMembershipEntitlementEffects */
+async function restoreEffects(
+  transaction: TransactionQuery,
+  rows: Awaited<ReturnType<typeof inspectEffects>>['rows'],
+) {
+  const { rowCount } = await transaction(sql`/* restoreExplainMembershipEntitlementEffects */
     UPDATE membership_entitlement_effects effect SET
       delivered_at = input.delivered_at, delivery_claim_token = input.claim_token,
       delivery_claimed_at = input.claimed_at
@@ -70,21 +78,21 @@ export async function runMembershipEntitlementEffectCapacityScenarios(): Promise
   const timestamp = Date.UTC(2000, 0, 1) + randomInt(2 ** 31)
   const count = retainedCount + cohortCount
   const ids = Array.from({ length: count }, (_, index) => seedUuidAtTimestamp(timestamp, index))
-  const changes = Array.from({ length: count }, (_, index) =>
-    seedUuidAtTimestamp(timestamp, index + count),
-  )
+  const changes = ids.map((_, index) => seedUuidAtTimestamp(timestamp, index + count))
   const existingToken = randomUUID()
   const expectedIds = ids
     .slice(retainedCount)
     .filter((_, index) => index % 4 < 2)
     .slice(0, batchSize)
   const expected = new Set(expectedIds)
-  await seedEffects(ids, changes, existingToken)
   try {
-    await write(
-      '/* analyzeExplainMembershipEntitlementEffects */ ANALYZE membership_entitlement_effects',
+    await using transaction = await beginTransaction()
+    const queryOptions = { query: transaction }
+    await seedEffects(transaction, ids, changes, existingToken)
+    await transaction(
+      '/* analyzeExplainMembershipEffects */ ANALYZE membership_entitlement_effects',
     )
-    const { rows: before } = await inspectEffects(ids)
+    const { rows: before } = await inspectEffects(transaction, ids)
     const target = before.filter(row => expected.has(row.id))
     assert.equal(target.length, batchSize)
     let claimed: MembershipEntitlementEffect[] = []
@@ -104,7 +112,7 @@ export async function runMembershipEntitlementEffectCapacityScenarios(): Promise
     await runAndCapture(
       scenarioClaim,
       async () => {
-        claimed = await claimPendingMembershipEntitlementEffects()
+        claimed = await claimPendingMembershipEntitlementEffects(undefined, queryOptions)
         const token = claimed[0]?.deliveryClaimToken
         assert.ok(token && token !== existingToken)
         assert.deepEqual(
@@ -117,8 +125,9 @@ export async function runMembershipEntitlementEffectCapacityScenarios(): Promise
       {
         exactCapturedNames: [claim],
         useWallClock: true,
+        transaction,
         afterCapture: async () => {
-          const { rows } = await inspectEffects(ids)
+          const { rows } = await inspectEffects(transaction, ids)
           assert.deepEqual(
             rows.filter(row => !expected.has(row.id)),
             before.filter(row => !expected.has(row.id)),
@@ -128,17 +137,14 @@ export async function runMembershipEntitlementEffectCapacityScenarios(): Promise
             claimedRows.map(row => [row.id, row.delivery_claim_token, row.delivered_at]),
             expectedIds.map(id => [id, claimed[0]!.deliveryClaimToken, null]),
           )
-          assert.equal(
-            claimedRows.filter(row => row.delivery_claimed_at !== null).length,
-            batchSize,
-          )
+          assert(claimedRows.every(row => row.delivery_claimed_at !== null))
           // Recreate the same unclaimed snapshot for both rollback-wrapped EXPLAIN modes.
-          await restoreEffects(target)
+          await restoreEffects(transaction, target)
         },
       },
     )
     if (claimedRows.length !== batchSize) return
-    await restoreEffects(claimedRows)
+    await restoreEffects(transaction, claimedRows)
     const mismatchedCount = 5
     const completions = claimed.map((row, index) =>
       index < mismatchedCount ? { ...row, deliveryClaimToken: existingToken } : row,
@@ -155,18 +161,17 @@ export async function runMembershipEntitlementEffectCapacityScenarios(): Promise
     await runAndCapture(
       scenarioComplete,
       async () => {
-        assert.equal(
-          await completeMembershipEntitlementEffects(completions),
-          batchSize - mismatchedCount,
-        )
+        const completedCount = await completeMembershipEntitlementEffects(completions, queryOptions)
+        assert.equal(completedCount, batchSize - mismatchedCount)
       },
       undefined,
       complete,
       {
         exactCapturedNames: [complete],
         useWallClock: true,
+        transaction,
         afterCapture: async () => {
-          const { rows } = await inspectEffects(ids)
+          const { rows } = await inspectEffects(transaction, ids)
           const completedRows = rows.filter(row => completed.has(row.id))
           assert.equal(completedRows.length, batchSize - mismatchedCount)
           assert.ok(
@@ -182,14 +187,14 @@ export async function runMembershipEntitlementEffectCapacityScenarios(): Promise
             rows.filter(row => !completed.has(row.id)),
             before.filter(row => !completed.has(row.id)).map(row => claimedById.get(row.id) ?? row),
           )
-          // The real completion committed. Restore its leases before explaining that same batch.
-          await restoreEffects(claimedRows)
+          // Restore the leases before explaining the same completion batch.
+          await restoreEffects(transaction, claimedRows)
         },
       },
     )
   } finally {
-    const { rowCount } = await write(sql`/* cleanupExplainMembershipEntitlementEffects */
-      DELETE FROM membership_entitlement_effects WHERE id = ANY(${ids}::uuid[])`)
-    assert.equal(rowCount, count)
+    await write(
+      '/* analyzeAfterExplainMembershipEntitlementEffects */ ANALYZE membership_entitlement_effects',
+    )
   }
 }

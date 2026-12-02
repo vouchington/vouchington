@@ -24,13 +24,14 @@ export async function deleteAbandonedBlueskyLinkSessionBatch(
 
 export async function deleteExpiredBlueskyHandoffBatch(
   batchSize: number,
-  options: { lowerBoundDate?: Date; now?: Date } = {},
+  options: { lowerBoundDate?: Date; now?: Date; query?: TransactionQuery } = {},
 ): Promise<number> {
   const cutoffDate = options.now ?? new Date()
   const completionDeletes = await deleteExpiredNonHandoffCompletions(
     cutoffDate,
     batchSize,
     options.lowerBoundDate,
+    options.query,
   )
   if (completionDeletes === batchSize) return completionDeletes
   const authorizationDeletes = await deleteExpiredAuthorizations(
@@ -38,6 +39,7 @@ export async function deleteExpiredBlueskyHandoffBatch(
     cutoffDate,
     batchSize - completionDeletes,
     options.lowerBoundDate,
+    options.query,
   )
   return completionDeletes + authorizationDeletes
 }
@@ -46,8 +48,10 @@ async function deleteExpiredNonHandoffCompletions(
   cutoffDate: Date,
   batchSize: number,
   lowerBoundDate?: Date,
+  transaction?: TransactionQuery,
 ): Promise<number> {
-  await using query = await beginTransaction()
+  await using owned = transaction ? undefined : await beginTransaction()
+  const query = transaction ?? owned!
   const statement = sql`/* deleteExpiredNonHandoffCompletions */
     DELETE FROM bluesky_link_completions completion
     WHERE completion.account_link_authorization_id = ANY(ARRAY(
@@ -69,7 +73,7 @@ async function deleteExpiredNonHandoffCompletions(
   const { rowCount } = await query(statement)
   const result = rowCount ?? 0
 
-  await query.commit()
+  await owned?.commit()
   return result
 }
 
@@ -78,8 +82,10 @@ async function deleteExpiredAuthorizations(
   cutoffDate: Date,
   batchSize: number,
   lowerBoundDate?: Date,
+  transaction?: TransactionQuery,
 ): Promise<number> {
-  await using query = await beginTransaction()
+  await using owned = transaction ? undefined : await beginTransaction()
+  const query = transaction ?? owned!
 
   const targets = await findExpiredAuthorizations(
     statuses,
@@ -89,7 +95,7 @@ async function deleteExpiredAuthorizations(
     query,
   )
   if (targets.length === 0) {
-    await query.commit()
+    await owned?.commit()
     return 0
   }
   await lockAuthorizationOwners(targets, query)
@@ -100,7 +106,7 @@ async function deleteExpiredAuthorizations(
     lowerBoundDate,
     query,
   )
-  await query.commit()
+  await owned?.commit()
   return expiredAuthorizations
 }
 

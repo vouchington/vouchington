@@ -1,5 +1,5 @@
 import createError from 'http-errors'
-import type { TransactionQuery } from '@data-stores/psql'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import { assertNotSuspended } from '@services/users/suspension-guard'
 import { getPrivateUserByAny } from '@services/users/get'
@@ -52,11 +52,12 @@ export async function loadModmailReplyAccess(
   currentUser: PrivateUser,
   idOrSlug: string,
   conversationId: string,
+  options?: QueryOptions,
 ) {
   assertNotSuspended(currentUser)
   const [{ community, membership }, thread] = await Promise.all([
-    loadCommunityWithViewer(idOrSlug, currentUser.id),
-    getModmailThread(conversationId),
+    loadCommunityWithViewer(idOrSlug, currentUser.id, options),
+    getModmailThread(conversationId, options),
   ])
   if (!thread || thread.community_id !== community.id) {
     throw createError(404, 'Modmail thread not found')
@@ -75,8 +76,10 @@ export async function replyToModmailThread(
   access: Awaited<ReturnType<typeof loadModmailReplyAccess>>,
   provenance: Parameters<typeof createConversationMessage>[1],
   text: string,
+  options?: { query?: TransactionQuery },
 ) {
   return createConversationMessage(currentUser.id, provenance, access.thread.id, text, {
+    query: options?.query,
     ...(access.isMod
       ? {
           beforeInsert: async (query: TransactionQuery) => {

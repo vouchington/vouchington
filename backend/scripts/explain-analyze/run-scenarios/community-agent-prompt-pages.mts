@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import { searchCommunityAgentPrompts } from '@services/community-agent-prompts/get'
@@ -11,7 +11,6 @@ import { runAndCapture } from '../run-support.mts'
 import {
   COMMUNITY_AGENT_PROMPT_SLOT_COUNT_NOISE_CREATORS,
   seedCommunityAgentPromptSlotCountNoise,
-  cleanupCommunityAgentPromptSlotCountNoise,
 } from '../seed-data/community-agent-prompt-slot-counts.mts'
 import {
   COMMUNITY_AGENT_PROMPT_DEEP_BOUNDARY_ID,
@@ -23,6 +22,7 @@ import {
 } from '../community-agent-prompt-page-ids.mts'
 import { runSlotRetainedRootCleanupScenario } from './community-agent-prompt-slot-retained-root.mts'
 import { runActiveCandidatePages } from './community-agent-prompt-active-pages.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 
 export async function runCommunityAgentPromptPageScenarios(): Promise<void> {
   const promptSeededRows = COMMUNITY_AGENT_PROMPT_TOTAL_ROWS + 4
@@ -61,15 +61,18 @@ export async function runCommunityAgentPromptPageScenarios(): Promise<void> {
   )
   await runActiveCandidatePages(promptSeededRows)
   try {
-    await seedCommunityAgentPromptSlotCountNoise()
-    await runSlotScenarios()
-    await runSlotRetainedRootCleanupScenario()
+    await using transaction = await beginTransaction()
+    await seedCommunityAgentPromptSlotCountNoise(transaction)
+    await runSlotScenarios(transaction)
+    await runSlotRetainedRootCleanupScenario(transaction)
   } finally {
-    await cleanupCommunityAgentPromptSlotCountNoise()
+    // ANALYZE updates relation tuple counts even inside a rolled-back transaction.
+    await write(`/* analyzeCommunityAgentPromptSlotCountsRestoreStats */
+      ANALYZE users, community_agent_prompt_slot_counts, community_agent_prompts, individuals`)
   }
 }
 
-async function runSlotScenarios(): Promise<void> {
+async function runSlotScenarios(query: TransactionQuery): Promise<void> {
   const seededRows = {
     community_agent_prompts:
       COMMUNITY_AGENT_PROMPT_TOTAL_ROWS + COMMUNITY_AGENT_PROMPT_SLOT_COUNT_NOISE_CREATORS + 4,
@@ -87,9 +90,11 @@ async function runSlotScenarios(): Promise<void> {
   })
   await runAndCapture(
     'community-agent-prompt-slot-count',
-    async () => assert.equal(await getUsedSlotsForUser(COMMUNITY_AGENT_PROMPT_PAGE_CREATOR_ID), 1),
+    async () =>
+      assert.equal(await getUsedSlotsForUser(COMMUNITY_AGENT_PROMPT_PAGE_CREATOR_ID, { query }), 1),
     undefined,
     'getUsedSlotsForUser',
+    { transaction: query },
   )
 
   registerScenarioContract('community-agent-prompt-slot-allocation', {
@@ -113,26 +118,26 @@ async function runSlotScenarios(): Promise<void> {
   })
   await runAndCapture(
     'community-agent-prompt-slot-allocation',
-    async () => {
-      await using query = await beginTransaction()
-      const state = await allocateCommunityAgentPromptSlotInTransaction(
-        COMMUNITY_AGENT_PROMPT_PAGE_CREATOR_ID,
-        COMMUNITY_AGENT_PROMPT_ALLOCATION_TARGET_ID,
-        3,
-        query,
-      )
-      assert.equal(state.is_slot_allocated, true)
-      const { rows } = await query<{
-        allocated_count: number
-      }>(sql`/* verifyPromptSlotAllocationProjection */
+    () =>
+      withRolledBackCapture(query, async () => {
+        const state = await allocateCommunityAgentPromptSlotInTransaction(
+          COMMUNITY_AGENT_PROMPT_PAGE_CREATOR_ID,
+          COMMUNITY_AGENT_PROMPT_ALLOCATION_TARGET_ID,
+          3,
+          query,
+        )
+        assert.equal(state.is_slot_allocated, true)
+        const { rows } = await query<{
+          allocated_count: number
+        }>(sql`/* verifyPromptSlotAllocationProjection */
         SELECT allocated_count FROM community_agent_prompt_slot_counts
         WHERE creator_user_id = ${COMMUNITY_AGENT_PROMPT_PAGE_CREATOR_ID}
       `)
-      assert.equal(rows[0]?.allocated_count, 2)
-      await query.rollback()
-    },
+        assert.equal(rows[0]?.allocated_count, 2)
+      }),
     undefined,
     ['allocateCommunityAgentPromptSlot', 'allocateCommunityAgentPromptSlot:count'],
+    { transaction: query },
   )
 }
 

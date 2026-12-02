@@ -1,28 +1,32 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import {
   getCommunityAutoTaggerAgentRows,
   getCommunityAutoTaggerAgentSlugs,
 } from '@services/moderation/community-auto-tagger-data'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
-import { ownedCommunities } from '../seed-data/owned-communities.mts'
+import { seedOwnedCommunities } from '../seed-data/owned-communities.mts'
 
 const SCENARIO = 'community-auto-tagger-catalog-at-cap'
 const QUERY = 'getCommunityAutoTaggerAgentRows'
 const BACKGROUND_AGENTS = 300
 
-async function seedOtherModerators(userIds: string[], otherCommunityId: string): Promise<void> {
+async function seedOtherModerators(
+  transaction: TransactionQuery,
+  userIds: string[],
+  otherCommunityId: string,
+): Promise<void> {
   const name = `explain-tagger-${userIds[0]!.slice(0, 12)}`
-  await write(
+  await transaction(
     `/* seedCommunityTaggerBackgroundUsers */
     INSERT INTO users (id, username, platform_account_kind)
     SELECT id, $2 || '-' || n, 'system'
     FROM unnest($1::uuid[]) WITH ORDINALITY AS fixture(id, n)`,
     [userIds, name],
   )
-  await write(
+  await transaction(
     `/* seedCommunityTaggerBackgroundAgents */
     WITH seeded_agents AS (
       INSERT INTO agents (system_user_id, agent_type, activated_at)
@@ -39,9 +43,9 @@ async function seedOtherModerators(userIds: string[], otherCommunityId: string):
   )
 }
 
-async function seedCommunityTaggerToggles(communityIds: string[]) {
+async function seedCommunityTaggerToggles(transaction: TransactionQuery, communityIds: string[]) {
   const slugs = getCommunityAutoTaggerAgentSlugs()
-  const { rows } = await write<{
+  const { rows } = await transaction<{
     agent_id: string
     slug: string
     catalog_rows: number
@@ -80,59 +84,51 @@ async function seedCommunityTaggerToggles(communityIds: string[]) {
 }
 
 export async function runCommunityAutoTaggerCatalogCapacity(): Promise<void> {
-  const fixture = ownedCommunities(2)
+  await using transaction = await beginTransaction()
+  const communityIds = await seedOwnedCommunities(transaction, 2)
   const noiseUserIds = Array.from({ length: BACKGROUND_AGENTS }, () => randomUUID())
-  try {
-    await fixture.seed()
-    await seedOtherModerators(noiseUserIds, fixture.ids[1]!)
-    const { slugs, expected, catalogRows, activeModerators, toggleRows } =
-      await seedCommunityTaggerToggles(fixture.ids)
-    assert.equal(slugs.length, 7)
-    assert.deepEqual(
-      expected.map(row => row.slug),
-      slugs,
-    )
-    // Main can scan the catalog once and revisit toggle rows for each requested slug.
-    // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7188861892
-    registerScenarioContract(SCENARIO, {
-      seededRows: { moderator_agents: catalogRows, community_auto_tagger_agents: toggleRows },
-      expectations: [
-        { kind: 'maxProcessedRows', relation: 'moderator_agents', max: catalogRows },
-        { kind: 'maxProcessedRows', relation: 'agents', max: activeModerators },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'community_auto_tagger_agents',
-          max: slugs.length * toggleRows,
-        },
-        { kind: 'maxInputRows', nodeType: 'Sort', max: slugs.length },
-      ],
-    })
-    await runAndCapture(
-      SCENARIO,
-      async () => {
-        const rows = await getCommunityAutoTaggerAgentRows(fixture.ids[0]!)
-        assert.deepEqual(
-          rows.map(row => ({ agent_id: row.agent_id, slug: row.slug })),
-          expected,
-        )
-        assert.deepEqual(
-          rows.map(row => [row.enabled_at !== null, row.disabled_at !== null, row.enabled_by_id]),
-          [
-            [true, false, seedUser.id],
-            [true, true, seedUser.id],
-            ...slugs.slice(2).map(() => [false, false, null]),
-          ],
-        )
+  await seedOtherModerators(transaction, noiseUserIds, communityIds[1]!)
+  const { slugs, expected, catalogRows, activeModerators, toggleRows } =
+    await seedCommunityTaggerToggles(transaction, communityIds)
+  assert.equal(slugs.length, 7)
+  assert.deepEqual(
+    expected.map(row => row.slug),
+    slugs,
+  )
+  // Main can scan the catalog once and revisit toggle rows for each requested slug.
+  // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7188861892
+  registerScenarioContract(SCENARIO, {
+    seededRows: { moderator_agents: catalogRows, community_auto_tagger_agents: toggleRows },
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'moderator_agents', max: catalogRows },
+      { kind: 'maxProcessedRows', relation: 'agents', max: activeModerators },
+      {
+        kind: 'maxProcessedRows',
+        relation: 'community_auto_tagger_agents',
+        max: slugs.length * toggleRows,
       },
-      undefined,
-      QUERY,
-      { exactCapturedNames: [QUERY] },
-    )
-  } finally {
-    await fixture.cleanup()
-    await write(
-      '/* cleanupCommunityTaggerBackground */ DELETE FROM users WHERE id = ANY($1::uuid[])',
-      [noiseUserIds],
-    )
-  }
+      { kind: 'maxInputRows', nodeType: 'Sort', max: slugs.length },
+    ],
+  })
+  await runAndCapture(
+    SCENARIO,
+    async () => {
+      const rows = await getCommunityAutoTaggerAgentRows(communityIds[0]!, { query: transaction })
+      assert.deepEqual(
+        rows.map(row => ({ agent_id: row.agent_id, slug: row.slug })),
+        expected,
+      )
+      assert.deepEqual(
+        rows.map(row => [row.enabled_at !== null, row.disabled_at !== null, row.enabled_by_id]),
+        [
+          [true, false, seedUser.id],
+          [true, true, seedUser.id],
+          ...slugs.slice(2).map(() => [false, false, null]),
+        ],
+      )
+    },
+    undefined,
+    QUERY,
+    { exactCapturedNames: [QUERY], transaction },
+  )
 }

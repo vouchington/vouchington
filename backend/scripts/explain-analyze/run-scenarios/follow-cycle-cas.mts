@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { getEntityRelationMetadataOrThrow, upsertEntityRelation } from '@services/entity-relations'
 import {
   markRemoteFollowUndone,
@@ -11,6 +11,7 @@ import {
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 
 const relation = getEntityRelationMetadataOrThrow({
   subjectType: 'remote_actor',
@@ -21,16 +22,10 @@ const actor = { id: seedUuid(0, '19'), actor_uri: 'https://remote-follower-0.exa
 const targetId = seedUuid(19_991, '01')
 const activity = () => `${actor.actor_uri}/activities/explain-${randomUUID()}`
 
-async function reserve(id: string): Promise<string> {
-  await using query = await beginTransaction()
-  const cycle = await reserveRemoteFollowCycle(id, actor.id, targetId, { query })
-  await query.commit()
-  return cycle.id
-}
-
 /** Capture fresh insert, replacement CAS, and Undo-before-Follow confirmation. */
 export async function runFollowCycleCasScenarios(): Promise<void> {
-  const existing = await write<{ present: boolean }>(
+  await using query = await beginTransaction()
+  const existing = await query<{ present: boolean }>(
     `/* checkExplainFollowPair */ SELECT EXISTS (SELECT 1 FROM relation__remote_actor__follow__user
      WHERE subject_id = $1::uuid AND object_id = $2::uuid) AS present`,
     [actor.id, targetId],
@@ -39,8 +34,9 @@ export async function runFollowCycleCasScenarios(): Promise<void> {
   const firstActivity = activity()
   const secondActivity = activity()
   const undoActivity = activity()
-  const firstId = await reserve(firstActivity)
-  const secondId = await reserve(secondActivity)
+  const firstId = (await reserveRemoteFollowCycle(firstActivity, actor.id, targetId, { query })).id
+  const secondId = (await reserveRemoteFollowCycle(secondActivity, actor.id, targetId, { query }))
+    .id
   const scopes = [
     'activitypub-follow-cas-insert',
     'activitypub-follow-cas-replace',
@@ -54,11 +50,10 @@ export async function runFollowCycleCasScenarios(): Promise<void> {
         { kind: 'maxProcessedRows', relation: 'activitypub_remote_follow_activities', max: 4 },
       ],
     })
-  try {
-    await runAndCapture(
-      'activitypub-follow-cas-insert',
-      async () => {
-        await using query = await beginTransaction()
+  await runAndCapture(
+    'activitypub-follow-cas-insert',
+    () =>
+      withRolledBackCapture(query, async () => {
         const prior = await readRemoteFollowCyclePointer(actor.id, targetId, { query })
         assert.equal(prior, null)
         const rows = await upsertEntityRelation(null, relation, actor, [{ id: targetId }], {
@@ -67,30 +62,20 @@ export async function runFollowCycleCasScenarios(): Promise<void> {
           remoteFollowCycle: { expectedId: prior, nextId: firstId },
         })
         assert.equal(rows.length, 1)
-        await query.commit()
-      },
-      undefined,
-      ['readRemoteFollowCyclePointer', 'installRemoteFollowCycle'],
-      {
-        afterCapture: async () => {
-          await write(
-            `/* resetExplainFollowInsert */ DELETE FROM relation__remote_actor__follow__user WHERE subject_id = $1::uuid AND object_id = $2::uuid`,
-            [actor.id, targetId],
-          )
-        },
-      },
-    )
-    await using install = await beginTransaction()
-    await upsertEntityRelation(null, relation, actor, [{ id: targetId }], {
-      query: install,
-      origin: 'remote',
-      remoteFollowCycle: { expectedId: null, nextId: firstId },
-    })
-    await install.commit()
-    await runAndCapture(
-      'activitypub-follow-cas-replace',
-      async () => {
-        await using query = await beginTransaction()
+      }),
+    undefined,
+    ['readRemoteFollowCyclePointer', 'installRemoteFollowCycle'],
+    { transaction: query },
+  )
+  await upsertEntityRelation(null, relation, actor, [{ id: targetId }], {
+    query,
+    origin: 'remote',
+    remoteFollowCycle: { expectedId: null, nextId: firstId },
+  })
+  await runAndCapture(
+    'activitypub-follow-cas-replace',
+    () =>
+      withRolledBackCapture(query, async () => {
         const prior = await readRemoteFollowCyclePointer(actor.id, targetId, { query })
         assert.equal(prior, firstId)
         await retireRemoteFollowCycle(firstId, { query })
@@ -100,55 +85,23 @@ export async function runFollowCycleCasScenarios(): Promise<void> {
           remoteFollowCycle: { expectedId: prior, nextId: secondId },
         })
         assert.equal(rows.length, 1)
-        await query.commit()
-      },
-      undefined,
-      ['readRemoteFollowCyclePointer', 'retireRemoteFollowCycle', 'installRemoteFollowCycle'],
-      {
-        afterCapture: async () => {
-          await write(
-            `/* resetExplainFollowActivity */ UPDATE activitypub_remote_follow_activities SET undone_at = NULL WHERE id = $1::uuid`,
-            [firstId],
-          )
-          await write(
-            `/* resetExplainFollowRelation */ UPDATE relation__remote_actor__follow__user SET inbound_follow_activity_row_id = $3::uuid WHERE subject_id = $1::uuid AND object_id = $2::uuid`,
-            [actor.id, targetId, firstId],
-          )
-        },
-      },
-    )
-    await using tombstone = await beginTransaction()
-    assert.ok(await markRemoteFollowUndone(undoActivity, actor, targetId, { query: tombstone }))
-    await tombstone.commit()
-    await runAndCapture(
-      'activitypub-follow-confirm-tombstone',
-      async () => {
-        await using query = await beginTransaction()
+      }),
+    undefined,
+    ['readRemoteFollowCyclePointer', 'retireRemoteFollowCycle', 'installRemoteFollowCycle'],
+    { transaction: query },
+  )
+  assert.ok(await markRemoteFollowUndone(undoActivity, actor, targetId, { query }))
+  await runAndCapture(
+    'activitypub-follow-confirm-tombstone',
+    () =>
+      withRolledBackCapture(query, async () => {
         assert.equal(
           (await reserveRemoteFollowCycle(undoActivity, actor.id, targetId, { query })).isUndone,
           true,
         )
-        await query.commit()
-      },
-      undefined,
-      'confirmRemoteFollowActivity',
-      {
-        afterCapture: async () => {
-          await write(
-            `/* resetExplainFollowConfirmation */ UPDATE activitypub_remote_follow_activities SET confirmed_at = NULL WHERE activity_id = $1`,
-            [undoActivity],
-          )
-        },
-      },
-    )
-  } finally {
-    await write(
-      `/* cleanupExplainFollowRelation */ DELETE FROM relation__remote_actor__follow__user WHERE subject_id = $1::uuid AND object_id = $2::uuid`,
-      [actor.id, targetId],
-    )
-    await write(
-      `/* cleanupExplainFollowActivities */ DELETE FROM activitypub_remote_follow_activities WHERE remote_actor_identity_id = $1::uuid AND activity_id = ANY($2::text[])`,
-      [actor.id, [firstActivity, secondActivity, undoActivity]],
-    )
-  }
+      }),
+    undefined,
+    'confirmRemoteFollowActivity',
+    { transaction: query },
+  )
 }

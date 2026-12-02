@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import sql from 'sql-template-strings'
 import { getRetentionCutoffDate, normalizeRetentionDays } from './cleanup-options.mts'
@@ -10,6 +10,7 @@ export type AiRerunOutcomeCleanupOptions = {
   retentionDays?: number
   now?: Date
   runIds?: readonly string[]
+  query?: QueryExecutor
 }
 
 export function cleanupReportJudgementRuns(options: AiRerunOutcomeCleanupOptions) {
@@ -17,7 +18,7 @@ export function cleanupReportJudgementRuns(options: AiRerunOutcomeCleanupOptions
     getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
   )
   return runBoundedBatches(options, batchSize =>
-    deleteReportJudgementRunBatch(cutoffId, batchSize, options.runIds),
+    deleteReportJudgementRunBatch(cutoffId, batchSize, options.runIds, options.query),
   )
 }
 
@@ -26,7 +27,7 @@ export function cleanupAppealResolutionRuns(options: AiRerunOutcomeCleanupOption
     getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
   )
   return runBoundedBatches(options, batchSize =>
-    deleteAppealResolutionRunBatch(cutoffId, batchSize, options.runIds),
+    deleteAppealResolutionRunBatch(cutoffId, batchSize, options.runIds, options.query),
   )
 }
 
@@ -35,14 +36,15 @@ export function cleanupReviewDisputeResolutionRuns(options: AiRerunOutcomeCleanu
     getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
   )
   return runBoundedBatches(options, batchSize =>
-    deleteReviewDisputeResolutionRunBatch(cutoffId, batchSize, options.runIds),
+    deleteReviewDisputeResolutionRunBatch(cutoffId, batchSize, options.runIds, options.query),
   )
 }
 
 async function deleteReportJudgementRunBatch(
   cutoffId: string,
   batchSize: number,
-  runIds?: readonly string[],
+  runIds: readonly string[] | undefined,
+  execute: QueryExecutor = write,
 ): Promise<number> {
   const query = sql`/* deleteOldReportJudgementRunBatch */
     WITH candidates AS (
@@ -56,7 +58,7 @@ async function deleteReportJudgementRunBatch(
     WHERE run.id = ANY(ARRAY(SELECT id FROM candidates))
       AND run.id < ${cutoffId}::uuid
     RETURNING run.id`)
-  const { rowCount } = await write(query)
+  const { rowCount } = await execute(query)
   return rowCount ?? 0
 }
 
@@ -72,7 +74,8 @@ async function deleteReportJudgementRunBatch(
 async function deleteAppealResolutionRunBatch(
   cutoffId: string,
   batchSize: number,
-  runIds?: readonly string[],
+  runIds: readonly string[] | undefined,
+  execute: QueryExecutor = write,
 ): Promise<number> {
   const query = sql`/* deleteOldAppealResolutionRunBatch */
     WITH candidates AS (
@@ -92,7 +95,7 @@ async function deleteAppealResolutionRunBatch(
       AND run.id < ${cutoffId}::uuid
       AND (run.completed_at IS NOT NULL OR run.failed_at IS NOT NULL OR run.expired_at IS NOT NULL)
     RETURNING run.id`)
-  const { rowCount } = await write(query)
+  const { rowCount } = await execute(query)
   return rowCount ?? 0
 }
 
@@ -100,7 +103,8 @@ async function deleteAppealResolutionRunBatch(
 async function deleteReviewDisputeResolutionRunBatch(
   cutoffId: string,
   batchSize: number,
-  runIds?: readonly string[],
+  runIds: readonly string[] | undefined,
+  execute: QueryExecutor = write,
 ): Promise<number> {
   const query = sql`/* deleteOldReviewDisputeResolutionRunBatch */
     WITH candidates AS (
@@ -120,6 +124,6 @@ async function deleteReviewDisputeResolutionRunBatch(
       AND NOT EXISTS (SELECT 1 FROM review_disputes rd WHERE rd.ai_draft_run_id = run.id)
       AND NOT EXISTS (SELECT 1 FROM review_disputes rd WHERE rd.ai_draft_requested_run_id = run.id)
     RETURNING run.id`)
-  const { rowCount } = await write(query)
+  const { rowCount } = await execute(query)
   return rowCount ?? 0
 }
