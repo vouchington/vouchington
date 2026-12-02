@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
+import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { cn } from '@/lib/utils'
 
 export interface TitleRouteDropdownItem {
@@ -30,9 +31,14 @@ export function TitleRouteDropdown({
   dataPw = 'feed-title-dropdown-trigger',
   className,
 }: TitleRouteDropdownProps) {
+  const didHydrate = useDidHydrate()
+
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger
+        asChild
+        disabled={!didHydrate}
+      >
         <Button
           type='button'
           variant='ghost'
