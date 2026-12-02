@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { deleteUnlinkedAncestorEdgePage } from '@services/copyright-notices/operational-retention-email-intake-operations'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
+import { createUnparsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
+  analyzeCopyrightEmailAncestorRetention,
   ancestorEdgeTable,
   seedCopyrightEmailAncestorRetention,
 } from '../seed-data/copyright-email-ancestor-retention.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 
 const pageSize = DEFAULT_DATA_RETENTION_CONFIG.batch_size
 const retentionSettings = {
@@ -37,7 +40,20 @@ const directions = [
 ] as const
 
 export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<void> {
-  const fixture = await seedCopyrightEmailAncestorRetention(pageSize)
+  const template = await createUnparsedCopyrightEmailIntake()
+  try {
+    await using query = await beginTransaction()
+    const fixture = await seedCopyrightEmailAncestorRetention(query, template.id, pageSize)
+    await captureDirections(query, fixture)
+  } finally {
+    await write(analyzeCopyrightEmailAncestorRetention)
+  }
+}
+
+async function captureDirections(
+  query: TransactionQuery,
+  fixture: Awaited<ReturnType<typeof seedCopyrightEmailAncestorRetention>>,
+): Promise<void> {
   assert.equal(fixture.neighbors.length, pageSize + 1)
   const backgroundEdges =
     fixture.neighbors.length *
@@ -66,55 +82,55 @@ export async function runCopyrightEmailAncestorRetentionScenarios(): Promise<voi
     })
     await runAndCapture(
       mode.scenario,
-      async () => {
-        await using query = await beginTransaction()
-        await query(sql`/* setEmailAncestorRetentionCapacity */
+      () =>
+        withFixtureSavepoint(query, async () => {
+          await query(sql`/* setEmailAncestorRetentionCapacity */
           SELECT set_config('app.copyright_retention_erasure', 'on', true),
             set_config('app.copyright_operational_retention', 'on', true)`)
-        const readNeighbors = async () => {
-          const { rows } = await query<{ id: string }>(
-            sql`/* readEmailAncestorRetentionNeighbors */ SELECT `
-              .append(
-                `${mode.neighborColumn} AS id FROM ${ancestorEdgeTable} WHERE ${mode.rootColumn} = `,
-              )
-              .append(sql`${rootId}::uuid ORDER BY id`),
+          const readNeighbors = async () => {
+            const { rows } = await query<{ id: string }>(
+              sql`/* readEmailAncestorRetentionNeighbors */ SELECT `
+                .append(
+                  `${mode.neighborColumn} AS id FROM ${ancestorEdgeTable} WHERE ${mode.rootColumn} = `,
+                )
+                .append(sql`${rootId}::uuid ORDER BY id`),
+            )
+            return rows.map(row => row.id)
+          }
+          const first = await deleteUnlinkedAncestorEdgePage(
+            query,
+            rootId,
+            mode.direction,
+            null,
+            pageSize,
           )
-          return rows.map(row => row.id)
-        }
-        const first = await deleteUnlinkedAncestorEdgePage(
-          query,
-          rootId,
-          mode.direction,
-          null,
-          pageSize,
-        )
-        assert.deepEqual(first, {
-          done: false,
-          lastId: fixture.protectedNeighbor,
-          scanned: pageSize,
-        })
-        assert.deepEqual(await readNeighbors(), [fixture.protectedNeighbor, continuationId])
-        const last = await deleteUnlinkedAncestorEdgePage(
-          query,
-          rootId,
-          mode.direction,
-          first.lastId,
-          pageSize,
-        )
-        assert.deepEqual(last, { done: true, lastId: continuationId, scanned: 1 })
-        assert.deepEqual(await readNeighbors(), [fixture.protectedNeighbor])
-        const { rows } = await query<{ count: number }>(sql`
+          assert.deepEqual(first, {
+            done: false,
+            lastId: fixture.protectedNeighbor,
+            scanned: pageSize,
+          })
+          assert.deepEqual(await readNeighbors(), [fixture.protectedNeighbor, continuationId])
+          const last = await deleteUnlinkedAncestorEdgePage(
+            query,
+            rootId,
+            mode.direction,
+            first.lastId,
+            pageSize,
+          )
+          assert.deepEqual(last, { done: true, lastId: continuationId, scanned: 1 })
+          assert.deepEqual(await readNeighbors(), [fixture.protectedNeighbor])
+          const { rows } = await query<{ count: number }>(sql`
           /* countEmailAncestorRetentionBackground */
           SELECT count(*)::int AS count FROM copyright_notice_email_message_ancestors
           WHERE reply_message_intake_receipt_id = ANY(${fixture.backgroundReplies}::uuid[])
              OR ancestor_message_intake_receipt_id = ANY(${fixture.backgroundAncestors}::uuid[])
         `)
-        assert.equal(rows[0]!.count, backgroundEdges)
-        await query.rollback()
-      },
+          assert.equal(rows[0]!.count, backgroundEdges)
+        }),
       undefined,
       [mode.select, mode.delete],
       {
+        transaction: query,
         localSettings: retentionSettings,
         exactCapturedNames: [
           'setEmailAncestorRetentionCapacity',

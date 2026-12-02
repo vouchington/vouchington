@@ -87,6 +87,7 @@ export async function seedAdminReviewAndGuestReadFixtures(seedUserId: string): P
      VALUES ($1, 'seed-association-search-claimant') ON CONFLICT (id) DO NOTHING`,
     [ASSOCIATION_CLAIMANT_ID],
   )
+  // Insert in UUIDv7 order to model the heap layout of ordinary notice intake.
   await transaction(
     `/* seedAssociationSearchNotices */ INSERT INTO copyright_notices (
        id, jurisdiction, legal_basis, received_at, claimant_contact_ciphertext,
@@ -98,7 +99,8 @@ export async function seedAdminReviewAndGuestReadFixtures(seedUserId: string): P
      FROM unnest($1::uuid[]) AS fixture(id)
      WHERE NOT EXISTS (
        SELECT 1 FROM retained_copyright_notice_identities retained WHERE retained.id = fixture.id
-     )`,
+     )
+     ORDER BY fixture.id`,
     [
       associationNoticeIds,
       [...ASSOCIATION_MATCH_IDS, ASSOCIATION_TERMINAL_NOTICE_ID],

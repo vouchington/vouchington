@@ -1,18 +1,22 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
-import { createUnparsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 const backgroundRootsPerDirection = 8
 const linkedReceiptsPerNeighbor = 4
 export const ancestorEdgeTable = 'copyright_notice_email_message_ancestors'
 
-export async function seedCopyrightEmailAncestorRetention(pageSize: number) {
-  const template = await createUnparsedCopyrightEmailIntake()
+export const analyzeCopyrightEmailAncestorRetention = `/* analyzeEmailAncestorRetentionCapacity */
+  ANALYZE copyright_notice_email_message_ancestors, copyright_notice_email_intake_notice_links`
+
+export async function seedCopyrightEmailAncestorRetention(
+  query: TransactionQuery,
+  templateId: string,
+  pageSize: number,
+) {
   const backgroundLinkCount = pageSize * linkedReceiptsPerNeighbor
   const cohortSize = pageSize + 1 + backgroundLinkCount
   const prefix = `explain-ancestor-retention-${randomUUID()}`
-  await using query = await beginTransaction()
   // Scale the graph from one valid intake, sharing its live raw object. At this boundary
   // only distinct receipt identities, ordered graph edges and notice links affect the sweep.
   const { rows } = await query<{ id: string }>(sql`
@@ -24,7 +28,7 @@ export async function seedCopyrightEmailAncestorRetention(pageSize: number) {
       receipt.raw_byte_size
     FROM copyright_notice_email_intake_receipts receipt
     CROSS JOIN generate_series(1, ${cohortSize + 2 + 2 * backgroundRootsPerDirection}::int) AS fixture(n)
-    WHERE receipt.id = ${template.id}
+    WHERE receipt.id = ${templateId}
     RETURNING id
   `)
   const ids = rows.map(row => row.id).toSorted()
@@ -53,7 +57,7 @@ export async function seedCopyrightEmailAncestorRetention(pageSize: number) {
       template.spam_verdict, template.virus_verdict
     FROM copyright_notice_email_intake_receipts receipt
     CROSS JOIN copyright_notice_email_intakes template
-    WHERE receipt.id = ANY(${ids}::uuid[]) AND template.id = ${template.id}
+    WHERE receipt.id = ANY(${ids}::uuid[]) AND template.id = ${templateId}
   `)
   await query(sql`
     /* seedEmailAncestorRetentionEdges */
@@ -85,15 +89,13 @@ export async function seedCopyrightEmailAncestorRetention(pageSize: number) {
     )
     SELECT owners.intake_id, notices.id, 'initial' FROM owners JOIN notices ON notices.id = owners.notice_id
   `)
-  await query(`/* analyzeEmailAncestorRetentionCapacity */
-    ANALYZE copyright_notice_email_message_ancestors, copyright_notice_email_intake_notice_links`)
+  await query(analyzeCopyrightEmailAncestorRetention)
   const {
     rows: [links],
   } = await query<{ count: number }>(sql`
     /* countEmailAncestorRetentionSeedLinks */
     SELECT count(*)::int AS count FROM copyright_notice_email_intake_notice_links
   `)
-  await query.commit()
   return {
     ancestorRoot,
     replyRoot,
