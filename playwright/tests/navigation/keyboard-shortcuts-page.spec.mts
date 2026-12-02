@@ -44,16 +44,17 @@ test.describe('Keyboard shortcuts article', () => {
     await expect(dialog).toBeVisible()
 
     const input = page.getByTestId('search-input')
+    await expect(input).toBeEnabled()
     await input.pressSequentially('keyboard')
 
     const shortcut = page.getByTestId('search-page-shortcut-article-keyboard-shortcuts')
-    await expect(shortcut).toBeVisible({ timeout: SHORT_WAIT_TIMEOUT_MS })
+    await expect(shortcut).toBeEnabled({ timeout: SHORT_WAIT_TIMEOUT_MS })
     await shortcut.click()
 
     await expect(page).toHaveURL(/\/article\/keyboard-shortcuts$/)
-    const h1 = page.getByRole('heading', { level: 1 })
-    await expect(h1).toBeVisible()
-    await expect(h1).toContainText('Keyboard Shortcuts')
+    const heading = page.getByTestId('post-detail-heading')
+    await expect(heading).toBeVisible()
+    await expect(heading).toContainText('Keyboard Shortcuts')
   })
 
   test('page is reachable from footer Shortcuts link', async ({ page }) => {
@@ -62,13 +63,13 @@ test.describe('Keyboard shortcuts article', () => {
     await ensureSidebarOpen(page)
 
     const link = page.getByTestId('footer-site-link-shortcuts')
-    await expect(link).toBeVisible()
+    await expect(link).toBeEnabled()
     await expect(link).toHaveAttribute('href', '/article/keyboard-shortcuts')
     await link.click()
 
     await expect(page).toHaveURL(/\/article\/keyboard-shortcuts$/)
-    const h1 = page.getByRole('heading', { level: 1 })
-    await expect(h1).toBeVisible()
-    await expect(h1).toContainText('Keyboard Shortcuts')
+    const heading = page.getByTestId('post-detail-heading')
+    await expect(heading).toBeVisible()
+    await expect(heading).toContainText('Keyboard Shortcuts')
   })
 })

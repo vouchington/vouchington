@@ -42,8 +42,12 @@ test.describe('Footer links', () => {
     await navigateTo(page, '/')
     await ensureSidebarOpen(page)
 
-    const links = [
-      { testId: 'footer-site-link-about', url: /\/article\/about$/, heading: 'About' },
+    const articleLinks = [
+      {
+        testId: 'footer-site-link-about',
+        url: /\/article\/about$/,
+        heading: 'About',
+      },
       {
         testId: 'footer-site-link-terms',
         url: /\/article\/terms-of-service$/,
@@ -54,28 +58,39 @@ test.describe('Footer links', () => {
         url: /\/article\/privacy-policy$/,
         heading: 'Privacy Policy',
       },
-      { testId: 'footer-site-link-copyright', url: /\/copyright$/, heading: 'Copyright' },
     ] as const
 
-    for (const target of links) {
-      await page.getByTestId(target.testId).click()
+    for (const target of articleLinks) {
+      const link = page.getByTestId(target.testId)
+      await expect(link).toBeEnabled()
+      await link.click()
       await expect(page).toHaveURL(target.url)
-      const h1 = page.getByRole('heading', { level: 1 })
-      await expect(h1).toBeVisible()
-      await expect(h1).toContainText(target.heading)
+      const heading = page.getByTestId('post-detail-heading')
+      await expect(heading).toBeVisible()
+      await expect(heading).toContainText(target.heading)
     }
+
+    const copyrightLink = page.getByTestId('footer-site-link-copyright')
+    await expect(copyrightLink).toBeEnabled()
+    await copyrightLink.click()
+    await expect(page).toHaveURL(/\/copyright$/)
+    const copyrightHeading = page.getByRole('heading', { level: 1 })
+    await expect(copyrightHeading).toBeVisible()
+    await expect(copyrightHeading).toContainText('Copyright')
   })
 
   test('Copyright footer link remains usable on mobile', async ({ page }) => {
     await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
     await navigateTo(page, '/')
 
-    await page.getByTestId('sidebar-trigger').click()
+    const sidebarTrigger = page.getByTestId('sidebar-trigger')
+    await expect(sidebarTrigger).toBeEnabled()
+    await sidebarTrigger.click()
 
     const copyrightLink = page.getByTestId('footer-site-link-copyright')
-    await expect(copyrightLink).toBeVisible()
+    await expect(copyrightLink).toBeEnabled()
     await copyrightLink.click()
     await expect(page).toHaveURL(/\/copyright$/)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Copyright')
   })
 })
