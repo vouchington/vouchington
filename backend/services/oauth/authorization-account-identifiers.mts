@@ -1,5 +1,3 @@
-import { assertWhitelistedSqlIdentifier } from '@data-stores/psql/sql-fragments'
-import { providerTableConfigs } from '@services/oauth-accounts/providers'
 import type { BrokerOAuthProvider } from './broker-config.mts'
 
 const authorizationAccountIdentifiers = {
@@ -56,7 +54,7 @@ const authorizationAccountIdentifiers = {
   {
     table: string
     providerUserIdColumn: string
-    accountIdColumn?: string
+    accountIdColumn: 'id'
     authorizationAccountColumn: string
     emailColumn: string
     dataColumn: string
@@ -64,39 +62,5 @@ const authorizationAccountIdentifiers = {
 >
 
 export function getAuthorizationAccountIdentifiers(provider: BrokerOAuthProvider) {
-  const config = providerTableConfigs[provider]
-  const allowed = authorizationAccountIdentifiers[provider]
-  const accountIdColumn = 'accountIdColumn' in allowed ? allowed.accountIdColumn : undefined
-  return {
-    table: assertWhitelistedSqlIdentifier(
-      config.table,
-      [allowed.table],
-      'OAuth authorization account table',
-    ),
-    providerUserIdColumn: assertWhitelistedSqlIdentifier(
-      config.providerUserIdColumn,
-      [allowed.providerUserIdColumn],
-      'OAuth authorization account user ID column',
-    ),
-    accountIdColumn: assertWhitelistedSqlIdentifier(
-      accountIdColumn ?? config.providerUserIdColumn,
-      [accountIdColumn ?? config.providerUserIdColumn],
-      'OAuth authorization account lookup column',
-    ),
-    authorizationAccountColumn: assertWhitelistedSqlIdentifier(
-      allowed.authorizationAccountColumn,
-      [allowed.authorizationAccountColumn],
-      'OAuth authorization account reference column',
-    ),
-    emailColumn: assertWhitelistedSqlIdentifier(
-      config.emailColumn,
-      [allowed.emailColumn],
-      'OAuth authorization account email column',
-    ),
-    dataColumn: assertWhitelistedSqlIdentifier(
-      config.dataColumn,
-      [allowed.dataColumn],
-      'OAuth authorization account data column',
-    ),
-  }
+  return authorizationAccountIdentifiers[provider]
 }

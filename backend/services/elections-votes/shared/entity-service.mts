@@ -4,6 +4,7 @@ import { isUUID } from '@modules/utils'
 import { validateUUID } from '@modules/utils/ids'
 import createError from 'http-errors'
 import type { PageInfo } from '@voucha/types/pagination'
+import { readElectionById } from './election-read-queries.mts'
 import type {
   ElectionVote,
   ElectionVoteMutationResult,
@@ -141,17 +142,9 @@ export function createElectionGetter<T extends ViewBaseElection>(config: EntityE
     throw new Error(
       `BUG: createElectionGetter requires a non-null entityTable (got: ${config.entityType})`,
     )
-  const deletedAtClause = config.deletedAtFilter ? ' AND deleted_at IS NULL' : ''
   return async function getElectionById(entityId: string): Promise<T | null> {
     validateUUID(entityId)
-    const { rows } = await read<T>(
-      `/* getElectionById */
-      SELECT '${config.entityType}' AS __entity_type, id, votes_score_net, votes_count_up, votes_count_down
-      FROM ${config.entityTable}
-      WHERE id = $1${deletedAtClause}`,
-      [entityId],
-    )
-    return rows[0] ?? null
+    return readElectionById<T>(config, entityId)
   }
 }
 

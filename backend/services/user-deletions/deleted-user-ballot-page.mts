@@ -5,20 +5,63 @@ import {
   getEntityRelationVoteTableName,
 } from '@voucha/types/entities/entity-relations-metadata'
 
-const ballotFamilies = [
+type DeletedUserBallotTable =
+  | 'post_votes'
+  | 'topic_votes'
+  | 'hostname_votes'
+  | 'rss_feed_item_votes'
+  | 'agent_moderation_votes'
+  | 'user_vouch_votes'
+  | 'relation__user__category__topic__votes'
+  | 'relation__post__category__topic__votes'
+  | 'relation__post__category__topic_alias__votes'
+  | 'relation__post__related__post__votes'
+  | 'relation__post__related__url__votes'
+  | 'relation__topic__related__topic__votes'
+  | 'relation__topic__category__topic__votes'
+  | 'relation__topic__publisher_type__topic__votes'
+  | 'relation__topic__faq__post__votes'
+  | 'relation__topic__related__post__votes'
+  | 'relation__topic__related__url__votes'
+  | 'relation__topic__faq__url__votes'
+  | 'relation__topic__guide__url__votes'
+  | 'relation__topic__landing_page__url__votes'
+  | 'relation__topic__terms_of_service__url__votes'
+  | 'relation__rss_feed_item__category__topic__votes'
+  | 'relation__rss_feed_item__category__topic_alias__votes'
+
+type DeletedUserBallotEntityColumn =
+  | 'post_id'
+  | 'topic_id'
+  | 'hostname_id'
+  | 'rss_feed_item_id'
+  | 'agent_moderation_id'
+  | 'target_user_id'
+  | 'entity_relation_id'
+
+type BallotFamily = {
+  table: DeletedUserBallotTable
+  entityColumn: DeletedUserBallotEntityColumn
+}
+
+const ballotFamilies: readonly BallotFamily[] = [
   ...VOTE_SCHEMA_CONFIGS.map(({ voteTable, entityIdColumn }) => ({
-    table: voteTable,
-    entityColumn: entityIdColumn,
+    table: voteTable as DeletedUserBallotTable,
+    entityColumn: entityIdColumn as DeletedUserBallotEntityColumn,
   })),
   ...entityRelationMetadatum.flatMap(metadata =>
     metadata.election
-      ? [{ table: getEntityRelationVoteTableName(metadata), entityColumn: 'entity_relation_id' }]
+      ? [
+          {
+            table: getEntityRelationVoteTableName(metadata) as DeletedUserBallotTable,
+            entityColumn: 'entity_relation_id' as const,
+          },
+        ]
       : [],
   ),
 ]
-export const deletedUserBallotFamilies = ballotFamilies.map(({ table }) => table)
+export const deletedUserBallotFamilies: readonly string[] = ballotFamilies.map(({ table }) => table)
 
-type BallotFamily = { table: string; entityColumn: string }
 type BallotKey = { entity_id: string; id: string }
 export function getDeletedUserBallotFamily(table: string): BallotFamily {
   const family = ballotFamilies.find(candidate => candidate.table === table)

@@ -79,18 +79,34 @@ async function retractUnsupportedCategorizerVotesForKind(
   query: QueryExecutor,
 ): Promise<void> {
   if (mappings.length === 0) return
-  const categoryColumn = metadata.object_type === 'topic' ? 'topic_id' : 'topic_alias_id'
-  const { rows } = await query<{ id: string }>(
-    `/* reconcileRssFeedItemCategorySnapshots unsupportedRelations */
-      SELECT relation.id FROM ${metadata.table_name} relation
+  const params = [
+    mappings.map(mapping => mapping.rss_feed_item_id),
+    mappings.map(mapping => mapping.object_id),
+  ]
+  const { rows } =
+    metadata.object_type === 'topic'
+      ? await query<{ id: string }>(
+          `/* reconcileRssFeedItemCategorySnapshots unsupportedRelations */
+      SELECT relation.id FROM relation__rss_feed_item__category__topic relation
       JOIN unnest($1::uuid[], $2::uuid[]) AS mapping(rss_feed_item_id, object_id)
         ON relation.subject_id = mapping.rss_feed_item_id AND relation.object_id = mapping.object_id
       WHERE relation.deleted_at IS NULL AND NOT EXISTS (
         SELECT 1 FROM rss_feed_item_categories category
-        WHERE category.rss_feed_item_id = mapping.rss_feed_item_id AND category.${categoryColumn} = mapping.object_id)
+        WHERE category.rss_feed_item_id = mapping.rss_feed_item_id AND category.topic_id = mapping.object_id)
       ORDER BY relation.id`,
-    [mappings.map(mapping => mapping.rss_feed_item_id), mappings.map(mapping => mapping.object_id)],
-  )
+          params,
+        )
+      : await query<{ id: string }>(
+          `/* reconcileRssFeedItemCategorySnapshots unsupportedRelations */
+      SELECT relation.id FROM relation__rss_feed_item__category__topic_alias relation
+      JOIN unnest($1::uuid[], $2::uuid[]) AS mapping(rss_feed_item_id, object_id)
+        ON relation.subject_id = mapping.rss_feed_item_id AND relation.object_id = mapping.object_id
+      WHERE relation.deleted_at IS NULL AND NOT EXISTS (
+        SELECT 1 FROM rss_feed_item_categories category
+        WHERE category.rss_feed_item_id = mapping.rss_feed_item_id AND category.topic_alias_id = mapping.object_id)
+      ORDER BY relation.id`,
+          params,
+        )
   await upsertEntityRelationElectionVotes(
     categorizerId,
     rows.map(row => ({ entityId: row.id, score: 0 as const })),

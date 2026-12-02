@@ -13,40 +13,71 @@ export type AccountSyncSweepOptions = {
 }
 export type { FriendSyncProvider }
 
-function providerUserIdColumn(provider: FriendSyncProvider): string {
-  switch (provider) {
-    case 'facebook':
-      return 'facebook_user_id'
-    case 'x':
-      return 'x_user_id'
-    case 'github':
-      return 'github_user_id'
-    default:
-      return assertNever(provider, 'Unknown friend sync provider')
-  }
-}
-
 export async function getFriendAccountSweepUpperId(
   provider: FriendSyncProvider,
 ): Promise<string | null> {
-  const { rows } = await read<{ id: string }>(
-    `/* getFriendAccountSweepUpperId */ SELECT id FROM ${provider}_accounts ORDER BY id DESC LIMIT 1`,
-  )
-  return rows[0]?.id ?? null
+  switch (provider) {
+    case 'facebook': {
+      const { rows } = await read<{ id: string }>(
+        '/* getFriendAccountSweepUpperId */ SELECT id FROM facebook_accounts ORDER BY id DESC LIMIT 1',
+      )
+      return rows[0]?.id ?? null
+    }
+    case 'x': {
+      const { rows } = await read<{ id: string }>(
+        '/* getFriendAccountSweepUpperId */ SELECT id FROM x_accounts ORDER BY id DESC LIMIT 1',
+      )
+      return rows[0]?.id ?? null
+    }
+    case 'github': {
+      const { rows } = await read<{ id: string }>(
+        '/* getFriendAccountSweepUpperId */ SELECT id FROM github_accounts ORDER BY id DESC LIMIT 1',
+      )
+      return rows[0]?.id ?? null
+    }
+    default:
+      return assertNever(provider, 'Unknown friend sync provider')
+  }
 }
 
 export async function getFriendSyncProviderUserId(
   provider: FriendSyncProvider,
   accountId: string,
 ): Promise<string | null> {
-  const { rows } = await read<{ provider_user_id: string }>(
-    `/* getFriendSyncProviderUserId */ SELECT account.${providerUserIdColumn(provider)} AS provider_user_id
-     FROM ${provider}_accounts account
-     JOIN users linked_user ON linked_user.id = account.user_id
-     WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`,
-    [accountId],
-  )
-  return rows[0]?.provider_user_id ?? null
+  switch (provider) {
+    case 'facebook': {
+      const { rows } = await read<{ provider_user_id: string }>(
+        `/* getFriendSyncProviderUserId */ SELECT account.facebook_user_id AS provider_user_id
+         FROM facebook_accounts account
+         JOIN users linked_user ON linked_user.id = account.user_id
+         WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`,
+        [accountId],
+      )
+      return rows[0]?.provider_user_id ?? null
+    }
+    case 'x': {
+      const { rows } = await read<{ provider_user_id: string }>(
+        `/* getFriendSyncProviderUserId */ SELECT account.x_user_id AS provider_user_id
+         FROM x_accounts account
+         JOIN users linked_user ON linked_user.id = account.user_id
+         WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`,
+        [accountId],
+      )
+      return rows[0]?.provider_user_id ?? null
+    }
+    case 'github': {
+      const { rows } = await read<{ provider_user_id: string }>(
+        `/* getFriendSyncProviderUserId */ SELECT account.github_user_id AS provider_user_id
+         FROM github_accounts account
+         JOIN users linked_user ON linked_user.id = account.user_id
+         WHERE account.id = $1::uuid AND linked_user.deleted_at IS NULL`,
+        [accountId],
+      )
+      return rows[0]?.provider_user_id ?? null
+    }
+    default:
+      return assertNever(provider, 'Unknown friend sync provider')
+  }
 }
 
 async function* streamAccounts(

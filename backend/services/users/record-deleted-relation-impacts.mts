@@ -5,22 +5,92 @@ import { addUserDeletionRelationEffects } from '@services/user-deletions/externa
 import type { EntityRelationVoteTarget } from './delete-entity-relation-votes.mts'
 import { getElectedRelationMetadata } from './relation-impact-targets.mts'
 
+type ElectedRelationSubjectFamily = 'user' | 'post' | 'topic' | 'rss_feed_item'
+
+type ElectedRelationTable =
+  | 'relation__user__category__topic'
+  | 'relation__post__category__topic'
+  | 'relation__post__category__topic_alias'
+  | 'relation__post__related__post'
+  | 'relation__post__related__url'
+  | 'relation__topic__related__topic'
+  | 'relation__topic__category__topic'
+  | 'relation__topic__publisher_type__topic'
+  | 'relation__topic__faq__post'
+  | 'relation__topic__related__post'
+  | 'relation__topic__related__url'
+  | 'relation__topic__faq__url'
+  | 'relation__topic__guide__url'
+  | 'relation__topic__landing_page__url'
+  | 'relation__topic__terms_of_service__url'
+  | 'relation__rss_feed_item__category__topic'
+  | 'relation__rss_feed_item__category__topic_alias'
+
+type RetainedRelationTable = `retained_${ElectedRelationTable}`
+type ImpactTargetColumn = `${ElectedRelationTable}_id`
+
+async function ensureDeletedRelationSubjectRoots(
+  query: TransactionQuery,
+  family: ElectedRelationSubjectFamily,
+  ids: readonly string[],
+): Promise<void> {
+  switch (family) {
+    case 'user':
+      await query(
+        `/* ensureDeletedRelationSubjectRoots */
+         INSERT INTO retained_user_identities (id)
+         SELECT id FROM UNNEST($1::uuid[]) AS root(id)
+         ORDER BY id ON CONFLICT (id) DO NOTHING`,
+        [ids],
+      )
+      return
+    case 'post':
+      await query(
+        `/* ensureDeletedRelationSubjectRoots */
+         INSERT INTO retained_post_identities (id)
+         SELECT id FROM UNNEST($1::uuid[]) AS root(id)
+         ORDER BY id ON CONFLICT (id) DO NOTHING`,
+        [ids],
+      )
+      return
+    case 'topic':
+      await query(
+        `/* ensureDeletedRelationSubjectRoots */
+         INSERT INTO retained_topic_identities (id)
+         SELECT id FROM UNNEST($1::uuid[]) AS root(id)
+         ORDER BY id ON CONFLICT (id) DO NOTHING`,
+        [ids],
+      )
+      return
+    case 'rss_feed_item':
+      await query(
+        `/* ensureDeletedRelationSubjectRoots */
+         INSERT INTO retained_rss_feed_item_identities (id)
+         SELECT id FROM UNNEST($1::uuid[]) AS root(id)
+         ORDER BY id ON CONFLICT (id) DO NOTHING`,
+        [ids],
+      )
+  }
+}
+
 /** The deleted vote tuple, not a pre-delete candidate, authorizes each retained relation identity. */
 export async function recordDeletedRelationImpacts(
   query: TransactionQuery,
   requestId: string,
   deleted: readonly EntityRelationVoteTarget[],
 ): Promise<void> {
-  const byTable = new Map<string, EntityRelationVoteTarget[]>()
-  const rootsByFamily = new Map<string, Set<string>>()
+  const byTable = new Map<ElectedRelationTable, EntityRelationVoteTarget[]>()
+  const rootsByFamily = new Map<ElectedRelationSubjectFamily, Set<string>>()
   for (const target of deleted) {
     const metadata = getElectedRelationMetadata(target.relationTable)
-    const roots = rootsByFamily.get(metadata.subject_type) ?? new Set<string>()
+    const family = metadata.subject_type as ElectedRelationSubjectFamily
+    const roots = rootsByFamily.get(family) ?? new Set<string>()
     roots.add(target.subjectId)
-    rootsByFamily.set(metadata.subject_type, roots)
-    const targets = byTable.get(target.relationTable) ?? []
+    rootsByFamily.set(family, roots)
+    const table = metadata.table_name as ElectedRelationTable
+    const targets = byTable.get(table) ?? []
     targets.push(target)
-    byTable.set(target.relationTable, targets)
+    byTable.set(table, targets)
   }
   await runSequentially(
     [...rootsByFamily]
@@ -28,13 +98,7 @@ export async function recordDeletedRelationImpacts(
       .map(
         ([family, ids]) =>
           () =>
-            query(
-              `/* ensureDeletedRelationSubjectRoots */
-           INSERT INTO retained_${family}_identities (id)
-           SELECT id FROM UNNEST($1::uuid[]) AS root(id)
-           ORDER BY id ON CONFLICT (id) DO NOTHING`,
-              [[...ids]],
-            ),
+            ensureDeletedRelationSubjectRoots(query, family, [...ids]),
       ),
   )
   for (const [relationTable, targets] of [...byTable].toSorted(([left], [right]) =>
@@ -48,12 +112,12 @@ export async function recordDeletedRelationImpacts(
 async function recordRelationTableImpacts(
   query: TransactionQuery,
   requestId: string,
-  relationTable: string,
+  relationTable: ElectedRelationTable,
   targets: readonly EntityRelationVoteTarget[],
 ): Promise<void> {
   const metadata = getElectedRelationMetadata(relationTable)
-  const retained = `retained_${metadata.table_name}`
-  const column = getEntityRelationIntegrityTargetColumn(metadata)
+  const retained = `retained_${metadata.table_name}` as RetainedRelationTable
+  const column = getEntityRelationIntegrityTargetColumn(metadata) as ImpactTargetColumn
   const unique = [
     ...new Map(
       targets.map(target => [`${target.subjectId}:${target.entityRelationId}`, target]),

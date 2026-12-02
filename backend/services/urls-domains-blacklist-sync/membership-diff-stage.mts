@@ -11,6 +11,10 @@ export type MembershipDiffPaths = {
   removedPath: string
 }
 
+type DomainDiffTempTable =
+  | 'tmp_domain_blacklist_added_domains'
+  | 'tmp_domain_blacklist_removed_domains'
+
 export async function stageBothDiffFiles(
   client: PoolClient,
   addedPath: string,
@@ -20,7 +24,11 @@ export async function stageBothDiffFiles(
   await stageDiffFile(client, REMOVED_DOMAINS_TABLE, removedPath)
 }
 
-async function stageDiffFile(client: PoolClient, table: string, path: string): Promise<void> {
+async function stageDiffFile(
+  client: PoolClient,
+  table: DomainDiffTempTable,
+  path: string,
+): Promise<void> {
   await client.query(
     `/* syncDomainsWithDatabase */ CREATE TEMP TABLE ${table} (domain TEXT NOT NULL)`,
   )
