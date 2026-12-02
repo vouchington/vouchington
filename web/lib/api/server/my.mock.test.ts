@@ -13,6 +13,7 @@ import {
   getMyBans,
   getMyRemovedPosts,
   getMyLandingPages,
+  getMyContributionStatus,
 } from './my'
 
 const { mockGet } = vi.hoisted(() => ({
@@ -33,6 +34,27 @@ describe('my server api helpers', () => {
   beforeEach(() => {
     mockGet.mockReset()
     mockGet.mockResolvedValue({})
+  })
+
+  describe('getMyContributionStatus', () => {
+    it('reads the status for one action', async () => {
+      await getMyContributionStatus({ action: 'review' })
+      expect(mockGet).toHaveBeenCalledWith('/api/v1/my/contribution-status?action=review')
+    })
+
+    it('reads the unscoped status when no action is given', async () => {
+      await getMyContributionStatus({})
+      expect(mockGet).toHaveBeenCalledWith('/api/v1/my/contribution-status')
+    })
+
+    it('forwards request headers', async () => {
+      const options = { headers: { cookie: 'a=b' } }
+      await getMyContributionStatus({ action: 'discussion' }, options)
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/my/contribution-status?action=discussion',
+        options,
+      )
+    })
   })
 
   describe('getMyNotifications', () => {

@@ -91,7 +91,7 @@ describe('ContributeCtaAside', () => {
 
   it('shows the server-provided wait under each gated action only', async () => {
     mockGetCurrentUser.mockResolvedValue({ account_type: null, id: 'user-1', roles: [] })
-    mockStatus.mockImplementation(async action =>
+    mockStatus.mockImplementation(async ({ action }) =>
       action === 'discussion'
         ? {
             ...allowed,
@@ -146,7 +146,7 @@ describe('ContributeCtaAside', () => {
     await ContributeCtaAside({ showWaits: true })
     expect(
       mockStatus.mock.calls
-        .map(([action]) => action)
+        .map(([{ action }]) => action)
         .toSorted((a, b) => String(a).localeCompare(String(b))),
     ).toEqual(['data_point', 'discussion', 'review'])
   })

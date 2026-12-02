@@ -30,7 +30,7 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
   if (!user) redirect('/login')
 
   const [contributionData, topicData, communityData] = await Promise.all([
-    getMyContributionStatus('review').catch(() => null),
+    getMyContributionStatus({ action: 'review' }).catch(() => null),
     topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
     getEligibleCommunityPostOptions('review', requestedCommunitySlug),
   ])

@@ -56,7 +56,7 @@ export async function ContributeCtaAside({ showWaits = false }: { showWaits?: bo
   // The server computes each wait; the aside only renders it.
   const statuses = await Promise.all(
     contributionLinks.map(({ action }) =>
-      showWaits ? getMyContributionStatus(action).catch(() => null) : Promise.resolve(null),
+      showWaits ? getMyContributionStatus({ action }).catch(() => null) : Promise.resolve(null),
     ),
   )
   const nowMs = Date.now()

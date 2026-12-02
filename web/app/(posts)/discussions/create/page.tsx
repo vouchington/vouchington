@@ -36,7 +36,7 @@ export default async function CreateDiscussionPage({ searchParams }: CreateDiscu
 
   const [initialRelatedUrls, contributionData, topicData, communityData] = await Promise.all([
     urlIds.length > 0 ? getUrlsByIds(urlIds) : Promise.resolve([]),
-    getMyContributionStatus('discussion').catch(() => null),
+    getMyContributionStatus({ action: 'discussion' }).catch(() => null),
     topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
     getEligibleCommunityPostOptions('discussion', requestedCommunitySlug),
   ])
