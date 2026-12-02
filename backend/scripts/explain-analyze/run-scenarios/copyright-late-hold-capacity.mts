@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { activateLateCopyrightLegalHoldRestrictions } from '@services/copyright-notices/holds-late-restrictions'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedCopyrightLateHoldRestrictions } from '../seed-data/copyright-late-hold-restrictions.mts'
+import {
+  ANALYZE_HOLDS_SQL,
+  seedCopyrightLateHoldRestrictions,
+} from '../seed-data/copyright-late-hold-restrictions.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 
 const HOLDS_SCENARIO = 'copyright-late-hold-restrictions-at-cap'
 const HOLDS_OP = 'activateLateCopyrightLegalHoldRestrictions'
@@ -18,9 +22,10 @@ const MEDIA_ENFORCEMENT_ENV = {
 }
 
 export async function runCopyrightLateHoldCapacity(): Promise<void> {
-  const holds = await seedCopyrightLateHoldRestrictions()
   const previousEnv = process.env
   try {
+    await using transaction = await beginTransaction()
+    const holds = await seedCopyrightLateHoldRestrictions(transaction)
     process.env = { ...previousEnv, ...MEDIA_ENFORCEMENT_ENV }
     registerScenarioContract(HOLDS_SCENARIO, {
       seededRows: holds.seededRows,
@@ -40,17 +45,20 @@ export async function runCopyrightLateHoldCapacity(): Promise<void> {
     })
     await runAndCapture(
       HOLDS_SCENARIO,
-      async () => {
-        await using tx = await beginTransaction()
-        const intentIds = await activateLateCopyrightLegalHoldRestrictions(
-          holds.assessmentId,
-          holds.chunkTargetIds,
-          holds.receivedAt,
-          tx,
-        )
-        assert.deepEqual(intentIds, [])
-        const { rows: stateRows } = await tx<{ active_count: number; bound_count: number }>(
-          `/* verifyLateHoldState */
+      () =>
+        withFixtureSavepoint(transaction, async () => {
+          const intentIds = await activateLateCopyrightLegalHoldRestrictions(
+            holds.assessmentId,
+            holds.chunkTargetIds,
+            holds.receivedAt,
+            transaction,
+          )
+          assert.deepEqual(intentIds, [])
+          const { rows: stateRows } = await transaction<{
+            active_count: number
+            bound_count: number
+          }>(
+            `/* verifyLateHoldState */
           SELECT
             COUNT(*)::int AS active_count,
             COUNT(*) FILTER (WHERE EXISTS (
@@ -61,16 +69,16 @@ export async function runCopyrightLateHoldCapacity(): Promise<void> {
           FROM copyright_restrictions r
           WHERE r.copyright_notice_target_id = ANY($1::uuid[])
             AND r.lifted_at IS NULL`,
-          [holds.chunkTargetIds, holds.assessmentId],
-        )
-        assert.deepEqual(stateRows[0], { active_count: 100, bound_count: 100 })
-        await tx.rollback()
-      },
+            [holds.chunkTargetIds, holds.assessmentId],
+          )
+          assert.deepEqual(stateRows[0], { active_count: 100, bound_count: 100 })
+        }),
       undefined,
       HOLDS_OP,
+      { transaction },
     )
   } finally {
     process.env = previousEnv
-    await holds.cleanup()
+    await write(ANALYZE_HOLDS_SQL)
   }
 }

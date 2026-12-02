@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { getPendingCopyrightAgentDispatches } from '@services/copyright-notices/reconcile-agent-dispatches'
 import {
@@ -55,11 +55,13 @@ function screeningPlanCaps(first: boolean): PlanExpectation[] {
 export async function runCopyrightEmailFormDispatchCapacityScenarios() {
   // These IDs precede the shared EXPLAIN fixtures without adding a test-only IDs predicate.
   const timestamp = Date.UTC(1970, 0, 2) + randomInt(86_400_000)
-  const form = await seedCopyrightFormDispatch(timestamp, 2 * pageSize + 1)
   try {
-    const emailSeededRows = await runEmailDispatchPages(timestamp)
-    await analyzeCopyrightFormDispatch()
-    const seededRows = { ...emailSeededRows, ...form.seededRows }
+    await using transaction = await beginTransaction()
+    const email = await seedCopyrightEmailDispatch(transaction, timestamp, 2 * pageSize + 1)
+    const form = await seedCopyrightFormDispatch(transaction, timestamp, 2 * pageSize + 1)
+    await analyzeCopyrightEmailFormDispatch(transaction)
+    await runCopyrightEmailDispatchPages(transaction, email, pageSize)
+    const seededRows = { ...email.seededRows, ...form.seededRows }
     const screeningCap = getCopyrightNoticesWorkLimit('agent_form_screening_inspected_row_cap')
     assert.equal(screeningCap, 1_000)
     const lastLiveScreeningId = form.intakeSubmissionIds[screeningCap - 1]!
@@ -87,6 +89,7 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
         async () => {
           const page = await getPendingCopyrightAgentDispatches({
             kind,
+            query: transaction,
             limit: batchSize,
             after: cursor.after,
           })
@@ -104,36 +107,26 @@ export async function runCopyrightEmailFormDispatchCapacityScenarios() {
         `${kind}-${suffix}`,
         operation,
         // Screening work leases are seeded relative to the database's wall clock.
-        { exactCapturedNames: [operation], useWallClock: true },
+        { exactCapturedNames: [operation], useWallClock: true, transaction },
       )
     }
-    await runCopyrightFormEffectPages(form, seededRows)
-    const dense = await seedCopyrightFormDispatch(timestamp + 2, 1_201, { effectsOnly: true })
-    try {
-      await analyzeCopyrightFormDispatch()
-      await runCopyrightDenseFormEffectPage(dense, form.intakeSubmissionIds.at(-1)!)
-    } finally {
-      await dense.cleanup()
-    }
+    await runCopyrightFormEffectPages(transaction, form, seededRows)
+    const dense = await seedCopyrightFormDispatch(transaction, timestamp + 2, 1_201, {
+      effectsOnly: true,
+    })
+    await analyzeCopyrightEmailFormDispatch(transaction)
+    await runCopyrightDenseFormEffectPage(transaction, dense, form.intakeSubmissionIds.at(-1)!)
   } finally {
-    await form.cleanup()
+    await analyzeCopyrightEmailFormDispatch(write)
   }
 }
 
-async function runEmailDispatchPages(timestamp: number) {
-  await using transaction = await beginTransaction()
-  const email = await seedCopyrightEmailDispatch(transaction, timestamp, 2 * pageSize + 1)
-  await transaction(`/* analyzeCopyrightEmailDispatch */
+async function analyzeCopyrightEmailFormDispatch(query: QueryExecutor) {
+  await query(`/* analyzeCopyrightEmailFormDispatch */
     ANALYZE copyright_notice_email_intake_receipts, copyright_notice_email_intakes,
-      copyright_notice_email_intake_parses`)
-  await runCopyrightEmailDispatchPages(transaction, email, pageSize)
-  return email.seededRows
-}
-
-async function analyzeCopyrightFormDispatch() {
-  await write(`/* analyzeCopyrightFormDispatch */
-    ANALYZE copyright_notices, copyright_notice_submissions, copyright_notice_form_intakes,
-      copyright_notice_form_screening_attempts, copyright_notice_form_screening_work_items,
-      copyright_notice_form_screenings, copyright_notice_targets, copyright_notice_target_images,
+      copyright_notice_email_intake_parses, copyright_notices, copyright_notice_submissions,
+      copyright_notice_form_intakes, copyright_notice_form_screening_attempts,
+      copyright_notice_form_screening_work_items, copyright_notice_form_screenings,
+      copyright_notice_targets, copyright_notice_target_images,
       copyright_notice_delivery_work_items, copyright_notice_delivery_recipients`)
 }

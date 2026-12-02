@@ -25,9 +25,10 @@ const setOperationalRetention = `/* enableCopyrightOperationalRetention */ SET L
 const checkMarker = 'checkCopyrightExecutionRetentionSurvivors'
 
 export async function runCopyrightExecutionRetentionScenarios(): Promise<void> {
+  // Keep the immutable work-item cohort available for the later form dispatch plans.
+  await seedCopyrightExecutionWork()
   try {
     await using query = await beginTransaction()
-    await seedCopyrightExecutionWork(query)
     const fixture = copyrightExecutionRows()
     for (const lane of copyrightExecutionLanes) {
       // Capture is process-wide, and the lanes share the immutable work-item fixtures.

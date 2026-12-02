@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 
@@ -71,8 +71,9 @@ export function copyrightExecutionRows() {
 type ExecutionRows = ReturnType<typeof copyrightExecutionRows>['rows']
 
 /** Reuse immutable legal and work-item anchors on repeat runs of this disposable harness. */
-export async function seedCopyrightExecutionWork(query: TransactionQuery): Promise<void> {
+export async function seedCopyrightExecutionWork(): Promise<void> {
   const received = new Date(oldTime - 86_400_000)
+  await using query = await beginTransaction()
   await query(
     `/* seedCopyrightExecutionNotice */
      INSERT INTO copyright_notices (id, jurisdiction, legal_basis, received_at, last_legal_activity_at,
@@ -127,6 +128,7 @@ export async function seedCopyrightExecutionWork(query: TransactionQuery): Promi
      FROM unnest($1::uuid[]) AS input(id) ON CONFLICT (id) DO NOTHING`,
     [workIds, notice, restriction],
   )
+  await query.commit()
 }
 
 export async function seedCopyrightExecutionRows(

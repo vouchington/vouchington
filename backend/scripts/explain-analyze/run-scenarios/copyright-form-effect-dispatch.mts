@@ -1,3 +1,4 @@
+import type { TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { getPendingCopyrightAgentDispatches } from '@services/copyright-notices/reconcile-agent-dispatches'
@@ -12,6 +13,7 @@ import type { seedCopyrightFormDispatch } from '../seed-data/copyright-form-disp
 const pageSize = 100
 
 export async function runCopyrightFormEffectPages(
+  transaction: TransactionQuery,
   form: Awaited<ReturnType<typeof seedCopyrightFormDispatch>>,
   seededRows: Readonly<Record<string, number>>,
 ) {
@@ -53,16 +55,18 @@ export async function runCopyrightFormEffectPages(
   ]
   for (const [index, page] of pages.entries()) {
     const after = index === 0 ? undefined : encodeCursor({ id: pages[index - 1]!.endId })
-    await captureFormEffectPage({ ...page, after }, seededRows)
+    await captureFormEffectPage(transaction, { ...page, after }, seededRows)
   }
 }
 
 export async function runCopyrightDenseFormEffectPage(
+  transaction: TransactionQuery,
   dense: Awaited<ReturnType<typeof seedCopyrightFormDispatch>>,
   afterId: string,
 ) {
   const expected = dense.pendingByStage['form-effect'].slice(0, pageSize)
   await captureFormEffectPage(
+    transaction,
     {
       suffix: 'dense',
       after: encodeCursor({ id: afterId }),
@@ -76,6 +80,7 @@ export async function runCopyrightDenseFormEffectPage(
 }
 
 async function captureFormEffectPage(
+  transaction: TransactionQuery,
   spec: {
     suffix: string
     after: string | undefined
@@ -110,7 +115,12 @@ async function captureFormEffectPage(
     scenario,
     async () => {
       const kind = 'form-effect'
-      const page = await getPendingCopyrightAgentDispatches({ kind, limit: pageSize, after })
+      const page = await getPendingCopyrightAgentDispatches({
+        kind,
+        limit: pageSize,
+        after,
+        query: transaction,
+      })
       assert.deepEqual(
         page.results,
         expected.map(submissionId => ({ kind, submissionId })),
@@ -123,6 +133,6 @@ async function captureFormEffectPage(
     },
     suffix,
     operationName,
-    { exactCapturedNames: [operationName], useWallClock: true },
+    { exactCapturedNames: [operationName], useWallClock: true, transaction },
   )
 }
