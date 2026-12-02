@@ -4593,3 +4593,14 @@
 - name: Actions jobs do not inherit workflow write permissions
   rule: github-actions-job-permissions
   scope: repository
+
+# Retries hide flaky tests. Playwright's shared config sets none; fix flakes at the root.
+- name: tests do not retry
+  rule: test-no-retries
+  scope: repository
+  options:
+    testCommands:
+      - [pnpm, test]
+      - [pnpm, run, test]
+      - [node, ci/run-vitest-project-group.mts]
+    files: [playwright/config/shared-config.mts]
