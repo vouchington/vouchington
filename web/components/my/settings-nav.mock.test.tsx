@@ -244,13 +244,13 @@ describe('SettingsNav', () => {
     expect(hrefs).toContain('/my/data')
   })
 
-  it('group triggers are spans with data-pw, not links', () => {
+  it('group triggers are buttons with data-pw, not links', () => {
     mockPathname = '/my/identity'
     const { container } = render(<SettingsNav />)
     const triggers = container.querySelectorAll('[data-pw$="-tab"]')
     expect(triggers.length).toBe(5)
     for (const trigger of triggers) {
-      expect(trigger.tagName.toLowerCase()).toBe('span')
+      expect(trigger.tagName.toLowerCase()).toBe('button')
     }
   })
 

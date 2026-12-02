@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { isActivePath } from '@/lib/utils/path'
 import { EntityMenubarNav, type EntityMenubarItem } from '@/components/shared/entity-menubar-nav'
+import { Button } from '@/components/ui/button'
 import { tabGroups, getActiveTab } from './settings-routes'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
@@ -19,12 +20,15 @@ export function SettingsNav() {
     key: value,
     active: value === activeTab,
     content: (
-      <span
+      <Button
+        type='button'
+        variant='ghost'
+        size='sm'
         // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
         data-pw={`settings-nav-${value}-tab`}
       >
         {t(label)}
-      </span>
+      </Button>
     ),
     dropdownItems: items.map(({ href, label: itemLabel, dataPw }) => ({
       key: href,
