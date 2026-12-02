@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { dsaTestPayload } from '@voucha/test-helpers/dsa-transparency-database-fixtures'
 import sql from 'sql-template-strings'
 import { seedUuid, seedUuidAtTimestamp } from './common.mts'
@@ -18,7 +18,11 @@ const otherStates = [
 ] as const
 
 /** Bulk inserts retained case facts without contacting the delivery edge or DSA database. */
-export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
+export async function seedCopyrightDsaRecovery(
+  query: TransactionQuery,
+  from: Date,
+  dueCount: number,
+) {
   const timestamp = from.getTime() + 60_000
   const offset = randomInt(1_000, 2 ** 44)
   const notice = seedUuidAtTimestamp(timestamp, offset)
@@ -49,7 +53,6 @@ export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
     seedUuidAtTimestamp(timestamp, offset + 7 + index * 5),
   )
 
-  await using query = await beginTransaction()
   await query(sql`/* seedExplainDsaRecoveryNotice */
     INSERT INTO copyright_notices
       (id, jurisdiction, legal_basis, received_at, claimant_contact_ciphertext,
@@ -147,18 +150,7 @@ export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
     states.filter(state => state === 'exhausted').length * 5 +
     states.filter(state => state === 'replayed').length * 2
   assert.equal(attempts.rowCount, attemptCount)
-  await query(
-    '/* analyzeExplainDsaRecovery */ ANALYZE copyright_restrictions, copyright_dsa_statement_submissions, copyright_dsa_statement_submission_attempts',
-  )
-  await query.commit()
-
-  const openCount = states.filter(
-    state =>
-      state !== 'submitted' &&
-      state !== 'build_failed' &&
-      state !== 'permanent_failure' &&
-      state !== 'exhausted',
-  ).length
+  await analyzeCopyrightDsaRecovery(query)
 
   return {
     eligible: submissions.filter((_, index) =>
@@ -169,15 +161,11 @@ export async function seedCopyrightDsaRecovery(from: Date, dueCount: number) {
       copyright_dsa_statement_submission_attempts: attemptCount,
       copyright_restrictions: states.length,
     },
-    async retireFixtures() {
-      // The attempt ledger and legal facts are immutable. Keep owned rows but remove pending work
-      // from the next capture if this disposable database is reused.
-      const retired = await write(sql`/* retireExplainDsaRecovery */
-        UPDATE copyright_dsa_statement_submissions SET available_at = 'infinity'
-        WHERE id = ANY(${submissions}::uuid[]) AND submitted_at IS NULL AND failed_at IS NULL
-          AND dead_lettered_at IS NULL
-      `)
-      assert.equal(retired.rowCount, openCount)
-    },
   }
+}
+
+export async function analyzeCopyrightDsaRecovery(query: QueryExecutor): Promise<void> {
+  await query(
+    '/* analyzeExplainDsaRecovery */ ANALYZE copyright_restrictions, copyright_dsa_statement_submissions, copyright_dsa_statement_submission_attempts',
+  )
 }

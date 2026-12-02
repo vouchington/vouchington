@@ -1,8 +1,7 @@
 import { randomInt } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
-import { cleanupCopyrightRestoreFixtures } from './copyright-restore-cleanup.mts'
 
 const caseCount = 25
 const assessedCases = 2
@@ -10,11 +9,8 @@ const targetsPerCase = 40
 const intentsPerTarget = 5
 const targetCount = caseCount * targetsPerCase
 const intentCount = targetCount * intentsPerTarget
-const analyzeSql = `/* analyzeCopyrightHoldRestoreRecovery */ ANALYZE
-  copyright_notice_targets, copyright_restrictions, copyright_notice_action_work_items,
-  copyright_notice_submissions, copyright_notice_legal_hold_assessments`
 
-export async function seedCopyrightHoldRestoreRecovery() {
+export async function seedCopyrightHoldRestoreRecovery(transaction: TransactionQuery) {
   const timestamp = Date.UTC(1970, 0, 4) + randomInt(86_400_000)
   const ids = (count: number, offset: number) =>
     Array.from({ length: count }, (_, index) => seedUuidAtTimestamp(timestamp + offset, index))
@@ -30,7 +26,6 @@ export async function seedCopyrightHoldRestoreRecovery() {
   const targetPlacements = notices.flatMap(() => placements)
   const intentRestrictions = restrictions.flatMap(id => Array<string>(intentsPerTarget).fill(id))
 
-  await using transaction = await beginTransaction()
   await transaction(
     `/* seedCopyrightHoldRestoreRecovery:notices */ INSERT INTO copyright_notices
       (id, jurisdiction, legal_basis, received_at, accepted_at, claimant_contact_ciphertext,
@@ -97,8 +92,7 @@ export async function seedCopyrightHoldRestoreRecovery() {
       ) AS fixture`,
     [intents, intentRestrictions, intentsPerTarget],
   )
-  await transaction(analyzeSql)
-  await transaction.commit()
+  await analyzeCopyrightHoldRestoreRecovery(transaction)
 
   return {
     eligibleIds: intents
@@ -108,10 +102,11 @@ export async function seedCopyrightHoldRestoreRecovery() {
     intentCount,
     caseCount,
     assessedCases,
-    cleanup: () =>
-      cleanupCopyrightRestoreFixtures(notices, placements, imageId!, {
-        analyzeSql,
-        hasLegalHoldAssessments: true,
-      }),
   }
+}
+
+export async function analyzeCopyrightHoldRestoreRecovery(query: QueryExecutor): Promise<void> {
+  await query(`/* analyzeCopyrightHoldRestoreRecovery */ ANALYZE
+  copyright_notice_targets, copyright_restrictions, copyright_notice_action_work_items,
+  copyright_notice_submissions, copyright_notice_legal_hold_assessments`)
 }

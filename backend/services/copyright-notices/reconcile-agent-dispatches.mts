@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { buildPageInfo, decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import assert from 'http-assert'
@@ -39,12 +39,14 @@ type CopyrightAgentDispatchPage = {
  * intake or submission ID. With an eligible lookahead, the cursor encodes the last returned ID
  * so the next page can include the lookahead.
  */
-export async function getPendingCopyrightAgentDispatches(options: {
-  after?: string
-  limit?: number
-  ids?: readonly string[]
-  kind: CopyrightAgentDispatch['kind']
-}): Promise<CopyrightAgentDispatchPage> {
+export async function getPendingCopyrightAgentDispatches(
+  options: QueryOptions & {
+    after?: string
+    limit?: number
+    ids?: readonly string[]
+    kind: CopyrightAgentDispatch['kind']
+  },
+): Promise<CopyrightAgentDispatchPage> {
   const limit = options.limit ?? 100
   assert(
     Number.isInteger(limit) && limit > 0 && limit <= 100,
@@ -59,16 +61,16 @@ export async function getPendingCopyrightAgentDispatches(options: {
     options.ids === undefined ? sharedDbCursorScope(cursor?.id) : sharedDbIdsScope(options.ids),
   )
   if (options.kind !== 'email') {
-    return getPendingSubmissionDispatches(options.kind, cursor?.id, options.ids, limit)
+    return getPendingSubmissionDispatches(options.kind, cursor?.id, options.ids, limit, options)
   }
   if (options.ids === undefined) {
-    return walkPendingCopyrightEmailDispatches(cursor?.id, limit)
+    return walkPendingCopyrightEmailDispatches(cursor?.id, limit, options)
   }
   const query = buildPendingCopyrightEmailDispatchesQuery()
   query.append(sql` AND intake.id = ANY(${[...options.ids]}::uuid[])`)
   if (cursor) query.append(sql` AND intake.id > ${cursor.id}`)
   query.append(sql`\n    ORDER BY intake.id LIMIT ${limit + 1}`)
-  const { rows } = await read<{ id: string }>(query)
+  const { rows } = await read<{ id: string }>(query, options)
   const page = rows.slice(0, limit)
   return {
     results: page.map(({ id }) => ({ kind: 'email', intakeId: id })),
@@ -84,6 +86,7 @@ async function getPendingSubmissionDispatches(
   after: string | undefined,
   ids: readonly string[] | undefined,
   limit: number,
+  options: QueryOptions,
 ): Promise<CopyrightAgentDispatchPage> {
   const query =
     kind === 'form-screening'
@@ -95,7 +98,7 @@ async function getPendingSubmissionDispatches(
     id: string
     is_pending: boolean | null
     reached_scan_cap: boolean
-  }>(query)
+  }>(query, options)
   const pending = rows.filter(row => row.is_pending)
   const page = pending.slice(0, limit)
   const tail = rows.at(-1)
@@ -115,6 +118,7 @@ async function getPendingSubmissionDispatches(
 async function walkPendingCopyrightEmailDispatches(
   after: string | undefined,
   limit: number,
+  options: QueryOptions,
 ): Promise<CopyrightAgentDispatchPage> {
   const inspectedRowCap = getCopyrightNoticesWorkLimit('agent_email_inspected_row_cap')
   const query = buildPendingCopyrightEmailDispatchWalk(
@@ -122,7 +126,7 @@ async function walkPendingCopyrightEmailDispatches(
     inspectedRowCap,
     copyrightNoticesAdditionalMaxValues.agent_email_inspected_row_cap,
   )
-  const { rows } = await read<{ id: string; eligible: boolean }>(query)
+  const { rows } = await read<{ id: string; eligible: boolean }>(query, options)
   const eligible = rows.filter(row => row.eligible)
   const page = eligible.slice(0, limit)
   const hasLookahead = eligible.length > limit

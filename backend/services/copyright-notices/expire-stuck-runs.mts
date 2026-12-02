@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 /**
@@ -15,6 +15,7 @@ export async function expireStuckCopyrightEmailRecommendationRunPage(
   cutoffId: string,
   batchSize: number,
   runIds?: readonly string[],
+  options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* expireStuckCopyrightEmailRecommendationRuns */
     UPDATE copyright_notice_email_intake_recommendation_runs SET failed_at = clock_timestamp()
@@ -26,13 +27,14 @@ export async function expireStuckCopyrightEmailRecommendationRunPage(
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
   query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int))
     RETURNING id`)
-  return (await write<{ id: string }>(query)).rows.length
+  return (await write<{ id: string }>(query, options)).rows.length
 }
 
 export async function expireStuckCopyrightAppealRecommendationRunPage(
   cutoffId: string,
   batchSize: number,
   runIds?: readonly string[],
+  options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* expireStuckCopyrightAppealRecommendationRuns */
     UPDATE copyright_notice_appeal_recommendation_runs SET failed_at = clock_timestamp()
@@ -44,13 +46,14 @@ export async function expireStuckCopyrightAppealRecommendationRunPage(
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
   query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int))
     RETURNING id`)
-  return (await write<{ id: string }>(query)).rows.length
+  return (await write<{ id: string }>(query, options)).rows.length
 }
 
 export async function expireStuckCopyrightSubmissionGuidanceRunPage(
   cutoffId: string,
   batchSize: number,
   runIds?: readonly string[],
+  options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* expireStuckCopyrightSubmissionGuidanceRuns */
     UPDATE copyright_notice_submission_guidance_runs SET failed_at = clock_timestamp()
@@ -62,5 +65,5 @@ export async function expireStuckCopyrightSubmissionGuidanceRunPage(
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
   query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int))
     RETURNING id`)
-  return (await write<{ id: string }>(query)).rows.length
+  return (await write<{ id: string }>(query, options)).rows.length
 }

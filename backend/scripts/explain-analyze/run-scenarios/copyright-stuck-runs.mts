@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import {
   expireStuckCopyrightAppealRecommendationRunPage,
   expireStuckCopyrightEmailRecommendationRunPage,
@@ -41,9 +41,13 @@ const scenarios = [
 
 type RunRelation = (typeof scenarios)[number]['relation']
 
-async function readRunStatuses(relation: RunRelation, ids: readonly string[]) {
+async function readRunStatuses(
+  transaction: TransactionQuery,
+  relation: RunRelation,
+  ids: readonly string[],
+) {
   return (
-    await write<{ id: string; status: string }>(
+    await transaction<{ id: string; status: string }>(
       `/* readCopyrightStuckRunFixtureStatuses */
        SELECT id, status FROM ${relation} WHERE id = ANY($1::uuid[]) ORDER BY id`,
       [ids],
@@ -58,12 +62,13 @@ export async function runCopyrightStuckRunCapacityScenarios(): Promise<void> {
 }
 
 async function runCopyrightStuckRunCapacityScenario(scenario: (typeof scenarios)[number]) {
-  const fixture = await seedCopyrightStuckRuns(scenario.kind, PAGE_SIZE)
   const relation = scenario.relation
   try {
-    await write(`/* analyzeCopyrightStuckRunFixture */ ANALYZE ${relation}`)
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightStuckRuns(transaction, scenario.kind, PAGE_SIZE)
+    await transaction(`/* analyzeCopyrightStuckRunFixture */ ANALYZE ${relation}`)
     const survivors = [fixture.nextId, ...fixture.survivorIds]
-    const before = await readRunStatuses(relation, survivors)
+    const before = await readRunStatuses(transaction, relation, survivors)
     assert.equal(before.length, survivors.length)
     assert.equal(before.find(row => row.id === fixture.nextId)?.status, 'active')
     assert(before.some(row => row.id > fixture.cutoffId && row.status === 'active'))
@@ -81,18 +86,22 @@ async function runCopyrightStuckRunCapacityScenario(scenario: (typeof scenarios)
     await runAndCapture(
       scenario.id,
       async () => {
-        assert.equal(await scenario.expire(fixture.cutoffId, PAGE_SIZE), PAGE_SIZE)
+        assert.equal(
+          await scenario.expire(fixture.cutoffId, PAGE_SIZE, undefined, { query: transaction }),
+          PAGE_SIZE,
+        )
         assert.deepEqual(
-          await readRunStatuses(relation, fixture.firstIds),
+          await readRunStatuses(transaction, relation, fixture.firstIds),
           fixture.firstIds.toSorted().map(id => ({ id, status: 'failed' })),
         )
-        assert.deepEqual(await readRunStatuses(relation, survivors), before)
+        assert.deepEqual(await readRunStatuses(transaction, relation, survivors), before)
       },
       undefined,
       scenario.queryName,
       {
+        transaction,
         afterCapture: async () => {
-          await write(
+          await transaction(
             `/* restoreCopyrightStuckRunCapacityPage */
              UPDATE ${relation} SET failed_at = NULL WHERE id = ANY($1::uuid[])`,
             [fixture.firstIds],
@@ -101,6 +110,6 @@ async function runCopyrightStuckRunCapacityScenario(scenario: (typeof scenarios)
       },
     )
   } finally {
-    await fixture.cleanup()
+    await write(`/* analyzeCopyrightStuckRunRestoreStats */ ANALYZE ${relation}`)
   }
 }

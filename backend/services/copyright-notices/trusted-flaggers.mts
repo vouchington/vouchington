@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import { isUniqueViolation } from '@vouchington/postgres'
 import { assertNotSuspended } from '@services/users'
 import type { PrivateUser } from '@services/users/types'
@@ -160,7 +160,7 @@ export async function getCopyrightTrustedFlagger(
 
 export async function listCopyrightTrustedFlaggers(
   currentUser: PrivateUser,
-  options: { limit: number; afterId?: string },
+  options: QueryOptions & { limit: number; afterId?: string },
 ): Promise<{ results: CopyrightTrustedFlagger[]; hasNextPage: boolean }> {
   assertNotSuspended(currentUser)
   assert(currentUserCanReviewCopyrightNotices(currentUser), 403, 'Forbidden')
@@ -168,9 +168,7 @@ export async function listCopyrightTrustedFlaggers(
   const query = flaggerRowsSql().append(sql` WHERE true`)
   if (options.afterId) query.append(sql` AND flagger.id < ${options.afterId}`)
   query.append(sql` ORDER BY flagger.id DESC LIMIT ${options.limit + 1}`)
-  await using transaction = await beginTransaction()
-  const { rows } = await transaction<EntryRow>(query)
-  await transaction.commit()
+  const { rows } = await write<EntryRow>(query, options)
   return {
     results: rows.slice(0, options.limit).map(toTrustedFlagger),
     hasNextPage: rows.length > options.limit,

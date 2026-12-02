@@ -1,3 +1,4 @@
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { getPendingCopyrightAgentDispatches } from '@services/copyright-notices/reconcile-agent-dispatches'
@@ -15,18 +16,20 @@ const operation = 'getPendingCopyrightSubmissionDispatches'
 type Stage = (typeof copyrightAgentDispatchStages)[number]
 
 export async function runCopyrightAgentDispatchCapacityScenarios() {
-  const fixture = await seedCopyrightAgentDispatch(2 * pageSize + 1)
   try {
-    await analyzeCopyrightAgentDispatch()
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightAgentDispatch(transaction, 2 * pageSize + 1)
+    await analyzeCopyrightAgentDispatch(transaction)
     for (const kind of copyrightAgentDispatchStages) {
-      await captureStage(kind, fixture)
+      await captureStage(transaction, kind, fixture)
     }
   } finally {
-    await fixture.cleanup()
+    await analyzeCopyrightAgentDispatch(write)
   }
 }
 
 async function captureStage(
+  transaction: TransactionQuery,
   kind: Stage,
   fixture: Awaited<ReturnType<typeof seedCopyrightAgentDispatch>>,
 ) {
@@ -122,7 +125,12 @@ async function captureStage(
     await runAndCapture(
       scenario,
       async () => {
-        const result = await getPendingCopyrightAgentDispatches({ kind, after, limit: pageSize })
+        const result = await getPendingCopyrightAgentDispatches({
+          kind,
+          after,
+          limit: pageSize,
+          query: transaction,
+        })
         assert.deepEqual(
           result.results,
           page.expected.map(submissionId => ({ kind, submissionId })),
@@ -135,7 +143,7 @@ async function captureStage(
       },
       page.name,
       operation,
-      { exactCapturedNames: [operation] },
+      { exactCapturedNames: [operation], transaction },
     )
   }
 }

@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 
 // Bearer admission needs current identity, suspension, plan, and rate-limit trust signals.
@@ -26,7 +26,10 @@ export type McpAdmissionUser = Pick<
     boolean
   >
 
-export async function getMcpAdmissionUser(userId: string): Promise<McpAdmissionUser | null> {
+export async function getMcpAdmissionUser(
+  userId: string,
+  options: QueryOptions = {},
+): Promise<McpAdmissionUser | null> {
   const { rows } = await write<McpAdmissionUser>(
     `/* getMcpAdmissionUser */
     SELECT u.id, u.username, embedded.account_type, u.profile_image_id,
@@ -58,6 +61,7 @@ export async function getMcpAdmissionUser(userId: string): Promise<McpAdmissionU
     LIMIT 1
   `,
     [userId],
+    options,
   )
   return rows[0] ?? null
 }

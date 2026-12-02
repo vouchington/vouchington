@@ -1,15 +1,20 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { listCopyrightTrustedFlaggers } from '@services/copyright-notices/trusted-flaggers'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
-import { seedCopyrightTrustedFlaggers } from '../seed-data/copyright-trusted-flaggers.mts'
+import {
+  analyzeCopyrightTrustedFlaggers,
+  seedCopyrightTrustedFlaggers,
+} from '../seed-data/copyright-trusted-flaggers.mts'
 
 const pageSize = 100
 const operation = 'flaggerRowsSql'
 
 export async function runCopyrightTrustedFlaggerCapacityScenarios(): Promise<void> {
-  const fixture = await seedCopyrightTrustedFlaggers(seedUser.id)
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightTrustedFlaggers(transaction, seedUser.id)
     const moderator = { ...seedUser, roles: ['moderator'] }
     const cursor: { afterId?: string } = {}
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
@@ -29,6 +34,7 @@ export async function runCopyrightTrustedFlaggerCapacityScenarios(): Promise<voi
           const page = await listCopyrightTrustedFlaggers(moderator, {
             limit: pageSize,
             afterId: cursor.afterId,
+            query: transaction,
           })
           assert.deepEqual(page, {
             results: fixture.expected.slice(index * pageSize, (index + 1) * pageSize),
@@ -38,10 +44,10 @@ export async function runCopyrightTrustedFlaggerCapacityScenarios(): Promise<voi
         },
         suffix,
         operation,
-        { exactCapturedNames: [operation] },
+        { exactCapturedNames: [operation], transaction },
       )
     }
   } finally {
-    await fixture.cleanup()
+    await analyzeCopyrightTrustedFlaggers(write)
   }
 }

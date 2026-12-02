@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import {
   createPaginationParser,
   decodeScopedPreciseTimestampCursor,
@@ -17,6 +18,7 @@ export const copyrightEmailIntakeQueueParser = createPaginationParser({
 export async function listCopyrightStaffEmailIntakePage(
   currentUser: PrivateUser,
   args: { after?: string; limit: number; intakeIds?: readonly string[] },
+  options: QueryOptions = {},
 ) {
   const after = args.after
     ? decodeScopedPreciseTimestampCursor(
@@ -26,6 +28,7 @@ export async function listCopyrightStaffEmailIntakePage(
       )
     : undefined
   const { intakes, hasNextPage, endCursor } = await searchCopyrightStaffEmailIntakes(currentUser, {
+    ...options,
     limit: args.limit,
     after,
     intakeIds: args.intakeIds,

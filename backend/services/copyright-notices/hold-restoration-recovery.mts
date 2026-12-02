@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
 import { beginTransaction, read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -11,7 +12,7 @@ import {
 
 /** One keyset page of blocked restore intents. Candidate selection is not authority: each is rechecked after owning its trigger-written generation. */
 export function searchBlockedCopyrightHoldRestorationIntentIds(
-  options: CopyrightSweepPageOptions,
+  options: CopyrightSweepPageOptions & QueryOptions,
 ): Promise<CopyrightSweepIdPage> {
   return queryCopyrightSweepIdPage(
     options,
@@ -35,7 +36,7 @@ export function searchBlockedCopyrightHoldRestorationIntentIds(
         )
     ) SELECT id FROM candidates WHERE TRUE
   `,
-    statement => read(statement),
+    statement => read(statement, options),
   )
 }
 

@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { postSeedTimestampMs, seedUuidAtTimestamp } from './common.mts'
 
 type Kind = 'email' | 'appeal' | 'guidance'
@@ -13,7 +13,6 @@ const kinds = {
   email: {
     relation: 'copyright_notice_email_intake_recommendation_runs',
     subjectColumn: 'copyright_notice_email_intake_receipt_id',
-    resultRelation: 'copyright_notice_email_intake_recommendation_identities',
     resultColumn: 'copyright_notice_email_intake_recommendation_id',
     seedResult: `/* seedCopyrightStuckEmailResult */
       INSERT INTO copyright_notice_email_intake_recommendation_identities
@@ -24,7 +23,6 @@ const kinds = {
   appeal: {
     relation: 'copyright_notice_appeal_recommendation_runs',
     subjectColumn: 'copyright_notice_submission_id',
-    resultRelation: 'copyright_notice_appeal_recommendations',
     resultColumn: 'copyright_notice_appeal_recommendation_id',
     seedResult: `/* seedCopyrightStuckAppealResult */
       INSERT INTO copyright_notice_appeal_recommendations
@@ -37,7 +35,6 @@ const kinds = {
   guidance: {
     relation: 'copyright_notice_submission_guidance_runs',
     subjectColumn: 'copyright_notice_submission_id',
-    resultRelation: 'copyright_notice_submission_guidance',
     resultColumn: 'copyright_notice_submission_guidance_id',
     seedResult: `/* seedCopyrightStuckGuidanceResult */
       INSERT INTO copyright_notice_submission_guidance
@@ -51,6 +48,7 @@ const kinds = {
 
 /** A full old page, one more old run, and terminal/recent rows that must survive the expiry. */
 export async function seedCopyrightStuckRuns(
+  transaction: TransactionQuery,
   kind: Kind,
   batchSize: number,
 ): Promise<{
@@ -59,11 +57,10 @@ export async function seedCopyrightStuckRuns(
   survivorIds: string[]
   cutoffId: string
   seededRows: number
-  cleanup: () => Promise<void>
 }> {
   if (!Number.isSafeInteger(batchSize) || batchSize < 1)
     throw new Error('Invalid copyright stuck-run batch size')
-  const { relation, subjectColumn, resultRelation, resultColumn, seedResult, offset } = kinds[kind]
+  const { relation, subjectColumn, resultColumn, seedResult, offset } = kinds[kind]
   const oldActiveIds = Array.from({ length: batchSize + 1 }, (_, index) =>
     seedUuidAtTimestamp(activeAt, offset + index),
   )
@@ -89,7 +86,6 @@ export async function seedCopyrightStuckRuns(
 
   // This early cutoff isolates the page from every other EXPLAIN fixture. Verify that assumption
   // before the unscoped production query runs, so an unrelated old row cannot be changed.
-  await using transaction = await beginTransaction()
   const { rows: existing } = await transaction<{ count: number }>(
     `/* checkCopyrightStuckRunCutoff */ SELECT count(*)::integer AS count FROM ${relation}
      WHERE id < $1::uuid AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`,
@@ -140,7 +136,6 @@ export async function seedCopyrightStuckRuns(
      FROM unnest($1::uuid[], $2::uuid[]) AS runs(id, subject_id)`,
     [runIds, runSubjectIds, terminalIds, completedRunId, resultId],
   )
-  await transaction.commit()
 
   return {
     firstIds: oldActiveIds.slice(0, batchSize),
@@ -148,48 +143,5 @@ export async function seedCopyrightStuckRuns(
     survivorIds: [...terminalIds, ...recentIds],
     cutoffId,
     seededRows: runIds.length,
-    cleanup: async () => {
-      await using cleanupTransaction = await beginTransaction()
-      await cleanupTransaction(
-        `/* cleanupCopyrightStuckRuns */ DELETE FROM ${relation} WHERE id = ANY($1::uuid[])`,
-        [runIds],
-      )
-      await cleanupTransaction(
-        `/* cleanupCopyrightStuckResult:permit */
-         SELECT set_config('app.copyright_case_purge_notice_id', $1::text, true),
-           set_config('app.copyright_case_purge_table', $2::text, true)`,
-        [noticeId, resultRelation],
-      )
-      await cleanupTransaction(
-        `/* cleanupCopyrightStuckResult */ DELETE FROM ${resultRelation} WHERE id = $1::uuid`,
-        [resultId],
-      )
-      if (kind !== 'email') {
-        await cleanupTransaction(
-          `/* cleanupCopyrightStuckSubmissions:permit */
-           SELECT set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true)`,
-        )
-        await cleanupTransaction(
-          `/* cleanupCopyrightStuckSubmissions */
-           DELETE FROM copyright_notice_submissions WHERE id = ANY($1::uuid[])`,
-          [subjectIds],
-        )
-        await cleanupTransaction(
-          `/* cleanupCopyrightStuckNotice:permit */
-           SELECT set_config('app.copyright_case_purge_table', 'copyright_notices', true)`,
-        )
-        await cleanupTransaction(
-          `/* cleanupCopyrightStuckNotice */ DELETE FROM copyright_notices WHERE id = $1::uuid`,
-          [noticeId],
-        )
-        await cleanupTransaction(
-          `/* cleanupCopyrightStuckIdentity */
-           DELETE FROM retained_copyright_notice_identities WHERE id = $1::uuid`,
-          [noticeId],
-        )
-      }
-      // Email replay receipts are retained legal identities and reject DELETE by design.
-      await cleanupTransaction.commit()
-    },
   }
 }

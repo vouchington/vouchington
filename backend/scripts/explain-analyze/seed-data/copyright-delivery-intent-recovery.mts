@@ -1,15 +1,12 @@
 import { randomInt } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
-import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cleanup.mts'
 
 const noticeCount = 2_500
 const recoveryWindow = 600
-const analyzeSql = `/* analyzeCopyrightDeliveryIntentRecovery */
-  ANALYZE copyright_notice_delivery_work_items`
 
-export async function seedCopyrightDeliveryIntentRecovery() {
+export async function seedCopyrightDeliveryIntentRecovery(transaction: TransactionQuery) {
   const timestamp = Date.UTC(1970, 0, 2) + randomInt(86_400_000)
   const ids = (offset: number) =>
     Array.from({ length: noticeCount }, (_, index) =>
@@ -24,7 +21,6 @@ export async function seedCopyrightDeliveryIntentRecovery() {
     seedUuidAtTimestamp(timestamp + 2, index * 2 + 1),
   )
 
-  await using transaction = await beginTransaction()
   await transaction(
     `/* seedCopyrightDeliveryIntentRecovery:notices */
       INSERT INTO copyright_notices
@@ -95,21 +91,13 @@ export async function seedCopyrightDeliveryIntentRecovery() {
       SELECT id, 'v1:explain-recipient' FROM inserted WHERE channel = 'email'`,
     [notices, submissions, emails, inApp, seedUser.id, recoveryWindow],
   )
-  await transaction(analyzeSql)
-  await transaction.commit()
+  await transaction(`/* analyzeCopyrightDeliveryIntentRecovery */
+  ANALYZE copyright_notice_delivery_work_items`)
 
   const eligible = (workIds: string[]) =>
     workIds.slice(0, recoveryWindow).filter((_, index) => index % 5 < 2)
   return {
     intentCount: emails.length + inApp.length,
     eligibleIds: { email: eligible(emails), in_app: eligible(inApp) },
-    cleanup: () => cleanupCopyrightDeliveryIntentRecovery(notices),
   }
-}
-
-async function cleanupCopyrightDeliveryIntentRecovery(notices: string[]): Promise<void> {
-  await using transaction = await beginTransaction()
-  await cleanupCopyrightRecoveryFixture(transaction, notices)
-  await transaction(analyzeSql)
-  await transaction.commit()
 }

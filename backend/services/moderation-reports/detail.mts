@@ -1,4 +1,4 @@
-import { read, withPrimaryReads } from '@data-stores/psql'
+import { read, withPrimaryReads, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { reportEntityFkColumn, type ModerationReport } from './config.mts'
 import type { ModerationReportJudgement } from './judgements.mts'
@@ -35,10 +35,11 @@ export interface ModerationReportDetail {
  */
 export function getModerationReportDetail(
   reportId: string,
+  options: QueryOptions = {},
 ): Promise<ModerationReportDetail | null> {
   return withPrimaryReads(async () => {
-    const { rows } =
-      await read<ModerationReportDetailReport>(sql`/* getModerationReportDetail:report */
+    const { rows } = await read<ModerationReportDetailReport>(
+      sql`/* getModerationReportDetail:report */
       SELECT
         r.id, r.case_id, r.created_at, r.reviewed_at, r.reporter_user_id,
         r.reason, r.note, r.resolved_by_id,
@@ -72,7 +73,9 @@ export function getModerationReportDetail(
           OR (r.rss_feed_item_id IS NOT NULL AND target_rss_item.id IS NOT NULL AND target_rss_item.deleted_at IS NULL)
         )
       LIMIT 1
-    `)
+    `,
+      options,
+    )
     const report = rows[0]
     if (!report) return null
 
@@ -83,7 +86,10 @@ export function getModerationReportDetail(
       WHERE `
     judgementQuery.append(fkColumn)
     judgementQuery.append(sql` = ${report.entity_id}::uuid ORDER BY id DESC LIMIT 1`)
-    const { rows: judgements } = await read<ModerationReportDetailJudgement>(judgementQuery)
+    const { rows: judgements } = await read<ModerationReportDetailJudgement>(
+      judgementQuery,
+      options,
+    )
     return { report, judgement: judgements[0] ?? null }
   })
 }

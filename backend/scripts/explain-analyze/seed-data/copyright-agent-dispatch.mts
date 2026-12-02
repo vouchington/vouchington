@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { seedUuidAtTimestamp } from './common.mts'
 
 export const copyrightAgentDispatchStages = ['appeal', 'submission-guidance'] as const
 
 const historyPerStage = 3_000
 
-export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
+export async function seedCopyrightAgentDispatch(
+  transaction: TransactionQuery,
+  pendingPerStage: number,
+) {
   // Seek past the permanent seed before inspecting this fixture, including on dense pages.
   const timestamp = Date.UTC(2100, 0, 3) + randomInt(86_400_000)
   const noticeId = seedUuidAtTimestamp(timestamp, 0)
@@ -18,7 +21,6 @@ export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
   const guidanceIds = Array.from({ length: countPerStage }, (_, index) =>
     seedUuidAtTimestamp(timestamp, 2 * index + 2),
   )
-  await using transaction = await beginTransaction()
   await transaction(
     `/* seedCopyrightAgentDispatchNotice */
      INSERT INTO copyright_notices
@@ -62,7 +64,6 @@ export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
     [guidanceIds.slice(0, historyPerStage)],
   )
   assert.equal(resolvedGuidance.rowCount, historyPerStage)
-  await transaction.commit()
 
   return {
     startAfterId: noticeId,
@@ -77,60 +78,11 @@ export async function seedCopyrightAgentDispatch(pendingPerStage: number) {
       copyright_notice_appeal_recommendations: historyPerStage,
       copyright_notice_submission_guidance: historyPerStage,
     },
-    cleanup: async () => {
-      await using cleanup = await beginTransaction()
-      await cleanup(
-        `/* permitCopyrightAgentDispatchCleanup */
-         SELECT set_config('app.copyright_case_purge_notice_id', $1::text, true),
-           set_config('app.copyright_case_purge_table', 'copyright_notice_appeal_recommendations', true)`,
-        [noticeId],
-      )
-      await cleanup(
-        `/* deleteCopyrightAgentDispatchAppealHistory */
-         DELETE FROM copyright_notice_appeal_recommendations
-         WHERE copyright_notice_submission_id = ANY($1::uuid[])`,
-        [appealIds.slice(0, historyPerStage)],
-      )
-      await cleanup(
-        `/* permitCopyrightAgentDispatchGuidanceCleanup */
-         SELECT set_config('app.copyright_case_purge_table', 'copyright_notice_submission_guidance', true)`,
-      )
-      await cleanup(
-        `/* deleteCopyrightAgentDispatchGuidanceHistory */
-         DELETE FROM copyright_notice_submission_guidance
-         WHERE copyright_notice_submission_id = ANY($1::uuid[])`,
-        [guidanceIds.slice(0, historyPerStage)],
-      )
-      await cleanup(
-        `/* permitCopyrightAgentDispatchSubmissionCleanup */
-         SELECT set_config('app.copyright_case_purge_table', 'copyright_notice_submissions', true)`,
-      )
-      await cleanup(
-        `/* deleteCopyrightAgentDispatchSubmissions */
-         DELETE FROM copyright_notice_submissions WHERE copyright_notice_id = $1::uuid`,
-        [noticeId],
-      )
-      await cleanup(
-        `/* permitCopyrightAgentDispatchNoticeCleanup */
-         SELECT set_config('app.copyright_case_purge_table', 'copyright_notices', true)`,
-      )
-      await cleanup(
-        '/* deleteCopyrightAgentDispatchNotice */ DELETE FROM copyright_notices WHERE id = $1::uuid',
-        [noticeId],
-      )
-      await cleanup(
-        `/* deleteCopyrightAgentDispatchIdentity */
-         DELETE FROM retained_copyright_notice_identities WHERE id = $1::uuid`,
-        [noticeId],
-      )
-      await cleanup.commit()
-      await analyzeCopyrightAgentDispatch()
-    },
   }
 }
 
-export async function analyzeCopyrightAgentDispatch() {
-  await write(`/* analyzeCopyrightAgentDispatch */
+export async function analyzeCopyrightAgentDispatch(query: QueryExecutor): Promise<void> {
+  await query(`/* analyzeCopyrightAgentDispatch */
     ANALYZE copyright_notices, copyright_notice_submissions,
       copyright_notice_appeal_recommendations, copyright_notice_submission_guidance`)
 }

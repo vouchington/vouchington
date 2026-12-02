@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { seedUuid, seedUuidAtTimestamp } from './common.mts'
 
 const flaggerCount = 640
@@ -14,7 +14,7 @@ const histories = [
   },
 ] as const
 
-export async function seedCopyrightTrustedFlaggers(actorId: string) {
+export async function seedCopyrightTrustedFlaggers(transaction: TransactionQuery, actorId: string) {
   const now = Date.now()
   const firstIdOffset = randomInt(1, 2 ** 32)
   const listings = Array.from({ length: flaggerCount }, (_, index) => {
@@ -39,7 +39,6 @@ export async function seedCopyrightTrustedFlaggers(actorId: string) {
     }))
   })
 
-  await using transaction = await beginTransaction()
   const insertedFlaggers = await transaction(
     `/* seedCopyrightTrustedFlaggers */
      INSERT INTO copyright_trusted_flaggers (
@@ -70,11 +69,7 @@ export async function seedCopyrightTrustedFlaggers(actorId: string) {
     ],
   )
   assert.equal(insertedChanges.rowCount, transitions.length)
-  await transaction(
-    `/* analyzeCopyrightTrustedFlaggerFixture */
-     ANALYZE copyright_trusted_flaggers, copyright_trusted_flagger_changes`,
-  )
-  await transaction.commit()
+  await analyzeCopyrightTrustedFlaggers(transaction)
 
   return {
     expected: listings.toReversed().map(({ id, name, userId, history }) => ({
@@ -93,29 +88,10 @@ export async function seedCopyrightTrustedFlaggers(actorId: string) {
       copyright_trusted_flaggers: listings.length,
       copyright_trusted_flagger_changes: transitions.length,
     },
-    cleanup: async () => {
-      await using cleanup = await beginTransaction()
-      // The disposable corpus owns these immutable histories. Scope the purge to their flagger IDs.
-      await cleanup(
-        `/* permitCopyrightTrustedFlaggerCleanup */
-         SELECT set_config('app.copyright_case_purge_notice_id', $1::text, true),
-           set_config('app.copyright_case_purge_table', 'copyright_trusted_flagger_changes', true)`,
-        [ids[0]!],
-      )
-      const deletedChanges = await cleanup(
-        `/* deleteCopyrightTrustedFlaggerChanges */
-         DELETE FROM copyright_trusted_flagger_changes
-         WHERE copyright_trusted_flagger_id = ANY($1::uuid[])`,
-        [ids],
-      )
-      assert.equal(deletedChanges.rowCount, transitions.length)
-      const deletedFlaggers = await cleanup(
-        `/* deleteCopyrightTrustedFlaggers */
-         DELETE FROM copyright_trusted_flaggers WHERE id = ANY($1::uuid[])`,
-        [ids],
-      )
-      assert.equal(deletedFlaggers.rowCount, listings.length)
-      await cleanup.commit()
-    },
   }
+}
+
+export async function analyzeCopyrightTrustedFlaggers(query: QueryExecutor): Promise<void> {
+  await query(`/* analyzeCopyrightTrustedFlaggerFixture */
+     ANALYZE copyright_trusted_flaggers, copyright_trusted_flagger_changes`)
 }

@@ -1,10 +1,14 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { searchBlockedCopyrightHoldRestorationIntentIds } from '@services/copyright-notices/hold-restoration-recovery'
 import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedCopyrightHoldRestoreRecovery } from '../seed-data/copyright-hold-restore-recovery.mts'
+import {
+  analyzeCopyrightHoldRestoreRecovery,
+  seedCopyrightHoldRestoreRecovery,
+} from '../seed-data/copyright-hold-restore-recovery.mts'
 
 const operation = 'searchBlockedCopyrightHoldRestorationIntentIds'
 const pageSize = 100
@@ -13,8 +17,9 @@ const assessmentSortColumn = 'assessment.copyright_notice_submission_id'
 export async function runCopyrightHoldRestoreRecoveryCapacityScenarios(): Promise<void> {
   const { batchSize } = getCopyrightSweepLimits('blocked')
   assert.equal(batchSize, pageSize)
-  const fixture = await seedCopyrightHoldRestoreRecovery()
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightHoldRestoreRecovery(transaction)
     assert.equal(fixture.eligibleIds.length, 240)
     let after: string | undefined
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
@@ -57,6 +62,7 @@ export async function runCopyrightHoldRestoreRecoveryCapacityScenarios(): Promis
           const page = await searchBlockedCopyrightHoldRestorationIntentIds({
             limit: batchSize,
             after: cursor.after,
+            query: transaction,
           })
           assert.deepEqual(page, {
             results: ids,
@@ -70,12 +76,12 @@ export async function runCopyrightHoldRestoreRecoveryCapacityScenarios(): Promis
         },
         suffix,
         operation,
-        { exactCapturedNames: [operation] },
+        { exactCapturedNames: [operation], transaction },
       )
       assert.ok(cursor.next)
       after = cursor.next
     }
   } finally {
-    await fixture.cleanup()
+    await analyzeCopyrightHoldRestoreRecovery(write)
   }
 }
