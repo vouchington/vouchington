@@ -5,6 +5,7 @@ type StoryPage = Parameters<typeof navigateTo>[0]
 
 async function openStory(page: StoryPage, id: string) {
   expect(await storybookBundleHasStory(page, id), `Storybook bundle is missing ${id}.`).toBe(true)
+  // ast-grep-ignore: playwright-no-query-string-navigation -- Storybook selects isolated story canvases via /storybook/iframe.html?id=<id>&viewMode=story
   await navigateTo(page, `/storybook/iframe.html?id=${id}&viewMode=story`)
 }
 

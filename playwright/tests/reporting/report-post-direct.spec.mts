@@ -1,7 +1,8 @@
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { selectNewSort } from '../../helpers/list-filters.mts'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
 
 test.beforeAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
@@ -21,8 +22,8 @@ test.describe('Report post card — always-present affordance', () => {
   test.use({ storageState: AUTH_STATE })
 
   test('post-card-report-button is visible on post cards for non-owner', async ({ page }) => {
-    await navigateTo(page, '/discussions?sort=new')
-    await waitForBelowFoldHydration(page)
+    await navigateTo(page, '/discussions')
+    await selectNewSort(page)
     // Scope to the seeded post card to avoid non-determinism from concurrent test posts.
     // data-post-slug is on the same element as data-pw="post-card-root", so use .and()
     // to intersect locators on the same element (filter({ has }) matches descendants only).

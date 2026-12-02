@@ -38,6 +38,7 @@ test.describe('EU copyright navigation with unapproved intake', () => {
     await expect(
       page.getByRole('link', { name: 'Submit an EU copyright notice', exact: true }),
     ).toHaveCount(0)
+    // ast-grep-ignore: playwright-no-mid-test-navigation -- direct navigation to the gated /copyright/eu-notices/new deep link after visiting /copyright is the feature under test (the UI intentionally hides the link when unapproved and the test asserts page.goBack() still returns to /copyright)
     await navigateTo(page, '/copyright/eu-notices/new')
     await expect(page).toHaveURL(/\/copyright\/eu-notices\/new$/)
     await expect(page.getByTestId('copyright-eu-notice-form')).toHaveCount(0)
