@@ -135,6 +135,9 @@ describe('plan expectation registry', () => {
     ]
     const unpruned = result('post-search-new', { 'Node Type': 'Append', Plans: scans })
     expect(() => assertRequiredPlanShape(unpruned)).toThrow('without crossPartition reason')
+    expect(() => assertRequiredPlanShape(unpruned)).toThrow(
+      /Plan it got:\nResult rows=1\n {2}Append\n {4}Index Scan posts__default rows=1/,
+    )
     scans[1]!['Actual Loops'] = 0
     expect(() => assertRequiredPlanShape(unpruned)).not.toThrow()
   })

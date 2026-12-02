@@ -35,17 +35,15 @@ export function assertRequiredPlanShape(result: ExplainResult): void {
     (typeof root?.['Actual Rows'] !== 'number' || root['Actual Rows'] <= 0)
   )
     throw new Error(`${result.name} (${scenarioId}) produced no analyzable plan with real rows`)
-  for (const expectation of contract.expectations) {
-    try {
-      evaluateExpectation(result, nodes, expectation)
-    } catch (err) {
-      if (err instanceof Error) err.message += `\nPlan it got:\n${summarizePlan(result.plan)}`
-      throw err
-    }
+  try {
+    for (const expectation of contract.expectations) evaluateExpectation(result, nodes, expectation)
+    if (result.query_text.includes('view_rss_feed_current_states'))
+      assertCustomPlanCheck('rssStateProjection', result)
+    assertUniversalPlanShape(result, nodes, contract)
+  } catch (err) {
+    if (err instanceof Error) err.message += `\nPlan it got:\n${summarizePlan(result.plan)}`
+    throw err
   }
-  if (result.query_text.includes('view_rss_feed_current_states'))
-    assertCustomPlanCheck('rssStateProjection', result)
-  assertUniversalPlanShape(result, nodes, contract)
 }
 
 function evaluateExpectation(
