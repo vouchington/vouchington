@@ -1,5 +1,10 @@
 import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { getAsideLocator } from '../../helpers/aside-locator.mts'
@@ -8,10 +13,12 @@ import { linkTopicHostname } from '../../helpers/link-topic-hostname.mts'
 import { insertTestReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 import { linkTopicToReferralProgram } from '../../helpers/topic-fixtures.mts'
 import { insertTestFediverseInstanceMetadata } from '../../helpers/insert-test-fediverse-instance.mts'
+import { createTestUser, insertTestReview } from '../../../backend/test-helpers/index.mts'
 
-async function assertFilteredInstanceTab(
+async function assertInstanceTabSearchUpdatesUrl(
   page: Page,
   expectedTab: 'posts' | 'reviews' | 'data-points' | 'news',
+  query = 'instance-filter-query',
 ): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`/instance/[^/]+/${expectedTab}$`))
   const heading = page.getByRole('heading', { level: 1 })
@@ -24,9 +31,9 @@ async function assertFilteredInstanceTab(
   await search.scrollIntoViewIfNeeded()
   await waitForBelowFoldHydration(page)
   await expect(search).toBeEnabled()
-  await search.pressSequentially('instance-filter-query')
+  await search.pressSequentially(query)
   await search.press('Enter')
-  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe('instance-filter-query')
+  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(query)
   await expect(heading).toBeVisible()
 }
 
@@ -35,6 +42,9 @@ test.describe('Instance Detail Routes', () => {
 
   let topicId: string
   let topicSlug: string
+  let reviewMatchToken: string
+  let matchingReviewTitle: string
+  let otherReviewTitle: string
   let referralTopicId: string
   let referralProgram: Awaited<ReturnType<typeof insertTestReferralProgram>>
 
@@ -53,6 +63,23 @@ test.describe('Instance Detail Routes', () => {
       totalUsers: 1200,
       monthlyActiveUsers: 340,
       openRegistrations: true,
+    })
+
+    const reviewer = requireTestValue(await createTestUser(), 'Failed to create reviewer')
+    reviewMatchToken = `instmatch${suffix}`
+    matchingReviewTitle = `Instance review ${reviewMatchToken}`
+    otherReviewTitle = `Instance review other${suffix}`
+    await insertTestReview({
+      userId: reviewer.id,
+      topicRatings: [{ topicId, rating: 4 }],
+      title: matchingReviewTitle,
+      markdown: `Matching review body ${reviewMatchToken}`,
+    })
+    await insertTestReview({
+      userId: reviewer.id,
+      topicRatings: [{ topicId, rating: 3 }],
+      title: otherReviewTitle,
+      markdown: `Non-matching review body other${suffix}`,
     })
 
     // Separate topic so setting referral_program_id doesn't change the base
@@ -126,19 +153,26 @@ test.describe('Instance Detail Routes', () => {
     await expect(muteButton).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('reviews tab filters by search query', async ({ page }) => {
+  test('reviews tab filters reviews by search query', async ({ page }) => {
     await navigateTo(page, `/instance/${topicId}/reviews`)
-    await assertFilteredInstanceTab(page, 'reviews')
+    const reviewTitles = page.getByTestId('post-card-title-link')
+    const matchingReview = reviewTitles.filter({ hasText: matchingReviewTitle })
+    const otherReview = reviewTitles.filter({ hasText: otherReviewTitle })
+    await expect(matchingReview).toBeVisible()
+    await expect(otherReview).toBeVisible()
+    await assertInstanceTabSearchUpdatesUrl(page, 'reviews', reviewMatchToken)
+    await expect(matchingReview).toBeVisible()
+    await expect(otherReview).toHaveCount(0)
   })
 
-  test('data-points tab filters by search query', async ({ page }) => {
+  test('data-points tab submits search query and updates URL', async ({ page }) => {
     await navigateTo(page, `/instance/${topicId}/data-points`)
-    await assertFilteredInstanceTab(page, 'data-points')
+    await assertInstanceTabSearchUpdatesUrl(page, 'data-points')
   })
 
-  test('discussions redirects to posts and filters by search query', async ({ page }) => {
+  test('discussions redirects to posts and submits search query', async ({ page }) => {
     await navigateTo(page, `/instance/${topicId}/discussions`)
-    await assertFilteredInstanceTab(page, 'posts')
+    await assertInstanceTabSearchUpdatesUrl(page, 'posts')
   })
 
   test('latest tab links back to posts via heading link', async ({ page }) => {
@@ -155,9 +189,9 @@ test.describe('Instance Detail Routes', () => {
     await expect(page.getByTestId('topic-detail-tab-posts')).toHaveAttribute('aria-current', 'page')
   })
 
-  test('news tab filters by search query', async ({ page }) => {
+  test('news tab submits search query and updates URL', async ({ page }) => {
     await navigateTo(page, `/instance/${topicId}/news`)
-    await assertFilteredInstanceTab(page, 'news')
+    await assertInstanceTabSearchUpdatesUrl(page, 'news')
   })
 
   test('topic tags tab attaches a related topic', async ({ page }) => {
