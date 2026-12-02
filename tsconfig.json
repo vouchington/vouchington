@@ -48,7 +48,8 @@
     "monitors/**/*.mts",
     "monitors/**/*.ts",
     "monitors/**/*.d.ts",
-    "commitlint.config.mts"
+    "commitlint.config.mts",
+    "backend/types/http-assert.d.ts"
   ],
   "exclude": ["node_modules", "**/node_modules"]
 }
