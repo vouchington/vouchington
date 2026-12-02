@@ -8,15 +8,18 @@ test.describe('Source detail page', () => {
   let suffix = ''
   let topicId = ''
   let slug = ''
+  let feedTitle = ''
   let feedHostname = ''
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
     suffix = randomSuffix()
     slug = `source-detail-${suffix}`
+    const feedSuffix = `source-detail-${suffix}`
     const topic = await insertTestTopic(`Source Detail ${suffix}`, slug, 'rss_feed')
     topicId = topic.id
-    const feed = await insertTestRssFeed(topic.id, `source-detail-${suffix}`)
+    const feed = await insertTestRssFeed(topic.id, feedSuffix)
+    feedTitle = `Test Feed ${feedSuffix}`
     feedHostname = feed.hostname
   })
 
@@ -39,8 +42,9 @@ test.describe('Source detail page', () => {
     await expect(page).toHaveURL(`/source/${slug}/latest`)
 
     const aside = page.getByRole('complementary')
-    const domainLink = aside.getByRole('link', { name: feedHostname })
-    await expect(domainLink).toBeVisible()
+    const sourceDomainLink = aside.getByRole('link', { name: feedTitle })
+    await expect(sourceDomainLink).toBeVisible()
+    await expect(sourceDomainLink).toHaveAttribute('href', `/domain/${feedHostname}`)
     await expect(aside.getByTestId('topic-rss-feed-aside')).toHaveAttribute(
       'href',
       new RegExp(`/rss/posts\\?topics=${slug}`),
@@ -53,9 +57,9 @@ test.describe('Source detail page', () => {
     await expect(aside.getByTestId('topic-actions-aside-start-discussion')).toHaveCount(0)
     await expect(aside.getByTestId('topic-actions-aside-share-data-point')).toHaveCount(0)
 
-    await domainLink.click()
+    await sourceDomainLink.click()
     await expect(page).toHaveURL(`/domain/${feedHostname}`)
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByTestId('domain-detail-heading')).toContainText(feedHostname)
   })
 
   test('anon clicking Mute CTA in aside redirects to login with mute intent', async ({ page }) => {
