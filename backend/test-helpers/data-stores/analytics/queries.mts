@@ -1,5 +1,9 @@
 import { query } from '@data-stores/analytics/query'
 
+// Drops the cached DuckDB connection so the next query rebuilds its views under the current
+// ANALYTICS_LOCAL_DIR; tests in shared-registry projects call it after switching analytics dirs.
+export { closeConnection } from '@data-stores/analytics/query'
+
 export function queryTestAnalyticsAiCallsByKindAndModel(
   kind: string,
   model: string,
