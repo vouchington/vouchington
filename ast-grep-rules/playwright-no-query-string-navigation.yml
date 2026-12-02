@@ -15,19 +15,12 @@ files:
 ignores:
   - 'playwright/tests/admin/reports.spec.mts'
   - 'playwright/tests/admin/user-warnings.spec.mts'
-  - 'playwright/tests/agents/account-label-displays.spec.mts'
-  - 'playwright/tests/auth/login.spec.mts'
-  - 'playwright/tests/auth/session-persistence.spec.mts'
-  - 'playwright/tests/login-next-redirect.spec.mts'
-  - 'playwright/tests/oauth/consent.spec.mts'
-  - 'playwright/tests/rate-limiting/rate-limit-error-page.spec.mts'
   - 'playwright/tests/reporting/report-post.spec.mts'
   - 'playwright/tests/storybook/design-system.spec.mts'
   - 'playwright/tests/storybook/foundation-test-ids.spec.mts'
   - 'playwright/tests/storybook/pure-components.spec.mts'
   - 'playwright/tests/topic-recommendations-admin.spec.mts'
   - 'playwright/tests/topic-recommendations.spec.mts'
-  - 'playwright/tests/ux-fixes.spec.mts'
 rule:
   kind: call_expression
   any:

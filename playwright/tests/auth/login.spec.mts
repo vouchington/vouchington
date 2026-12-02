@@ -204,6 +204,7 @@ test.describe('Login Page', () => {
     })
 
     await installTurnstileStub(page)
+    // ast-grep-ignore: playwright-no-query-string-navigation -- emailed login link (/login?emailAddress=...&otp=...) is the deep-link feature under test
     await navigateTo(page, '/login?emailAddress=tests%2Buser%40voucha.ai&otp=abcdefg234')
 
     await expect(page.getByTestId('login-verification-code-input')).toBeVisible()
@@ -266,17 +267,15 @@ test.describe('Login Page', () => {
     expect(dtBefore?.value).toBeTruthy()
     expect(stBefore?.value).toBeTruthy()
 
-    // Logout via API call — await the fetch before navigating to avoid abort errors
-    await page.evaluate(async () => {
-      await fetch('/api/v1/auth/logout', {
-        method: 'POST',
-        credentials: 'same-origin',
-      })
-    })
-    await navigateTo(page, '/login')
+    // Sign out through the profile menu — logout reloads /my/preferences, which redirects to /login.
+    await waitForBelowFoldHydration(page)
+    await page.getByTestId('navbar-profile-menu-button').click()
+    await expect(page.getByTestId('profile-menu-signout')).toBeVisible()
+    await page.getByTestId('profile-menu-signout').click()
 
-    // Should be on login page
+    // Should redirect to login page
     await expect(page).toHaveURL('/login')
+    await expect(page.getByTestId('login-form')).toBeVisible()
 
     // The logout API clears the authenticated session. The CF Worker then issues a
     // fresh anonymous session on the next navigation, so st will exist but with a

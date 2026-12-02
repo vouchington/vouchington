@@ -12,10 +12,7 @@ files:
   - 'playwright/tests/**/*.mts'
 # Legacy violations. This list only shrinks: fix a file's mid-test navigations, then delete it here.
 ignores:
-  - 'playwright/tests/auth/login.spec.mts'
-  - 'playwright/tests/auth/session-persistence.spec.mts'
   - 'playwright/tests/copyright/copyright-eu-gates.spec.mts'
-  - 'playwright/tests/oauth/consent.spec.mts'
   - 'playwright/tests/posts/post-archive.spec.mts'
   - 'playwright/tests/reporting/copyright-case-routes.spec.mts'
   - 'playwright/tests/topic-recommendations-admin.spec.mts'

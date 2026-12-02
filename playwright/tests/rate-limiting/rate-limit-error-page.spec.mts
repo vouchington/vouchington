@@ -11,6 +11,7 @@ async function requireStory(page: Parameters<typeof navigateTo>[0], id: string) 
 }
 
 async function openStory(page: Parameters<typeof navigateTo>[0], id: string) {
+  // ast-grep-ignore: playwright-no-query-string-navigation -- Storybook selects isolated story canvases via /storybook/iframe.html?id=<id>&viewMode=story; SSR error boundaries cannot be triggered via browser UI or page.route()
   await navigateTo(page, `/storybook/iframe.html?id=${id}&viewMode=story`)
 }
 

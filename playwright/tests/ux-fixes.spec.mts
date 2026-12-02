@@ -1,5 +1,6 @@
 import { test, expect } from '../helpers/test.mts'
 import { AUTH_STATE } from '../helpers/auth-state.mts'
+import { searchCommunities } from '../helpers/search-communities.mts'
 import { navigateTo } from 'vouchington-tooling/playwright'
 
 /**
@@ -117,7 +118,8 @@ test.describe('Empty States — Communities', () => {
   test.use({ storageState: AUTH_STATE })
 
   test('/communities shows empty state text when no communities found', async ({ page }) => {
-    await navigateTo(page, '/communities?q=nonexistent-xyz-12345')
+    await navigateTo(page, '/communities')
+    await searchCommunities(page, 'nonexistent-xyz-12345')
 
     // Check for title and description text from EmptyState component
     await expect(page.getByTestId('empty-state-title')).toContainText(/No communities found/i)
