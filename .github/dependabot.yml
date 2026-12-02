@@ -212,8 +212,12 @@ updates:
   # Note: jonathanong/exec is currently private so the composite action cannot be used
   # directly. Its release version is pinned in .execrc.yml and bumped by the
   # exec release updater until exec is made public.
+  # '/' covers .github/workflows only; the glob adds each composite action
+  # directory so their pins move with the workflow pins.
   - package-ecosystem: 'github-actions'
-    directory: '/'
+    directories:
+      - '/'
+      - '/.github/actions/*'
     schedule:
       interval: 'cron'
       cronjob: '0 4 * * *'
