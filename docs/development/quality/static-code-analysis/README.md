@@ -127,6 +127,13 @@ its catalog comment. Use one of the reason tokens in the
 [machinery policy](../../../../.no-mistakes/rules/postgres-machinery.yml), alongside a short
 explanation of what the table must preserve.
 
+The [SQL analysis skip inventory](../../../../.no-mistakes/rules/sql-analysis-skips.yml)
+contains every rule block configured to ignore unanalyzable SQL. Static CI compares its
+rule names with the [owner-reviewed baseline](../../../../static-code-analysis/sql-analysis-skips.json).
+When a rule can report or advise on unresolved inputs, remove its entry from both files.
+Per-rule `advise` and `report` overrides go in
+[analysis-overrides.yml](../../../../.no-mistakes/rules/analysis-overrides.yml).
+
 ## Effective Vitest project timeout admission
 
 The root Vitest config installs a `configureVitest` plugin that rejects an effective selected-project test or hook budget that is disabled, non-finite, or above the suite cap before application global setup imports. It does not cover per-test overrides or later runtime changes; source-carrier analysis (`no-mistakes/vitest-timeout-cap`) owns those, and unresolved findings stay open rather than gaining new ignores.
