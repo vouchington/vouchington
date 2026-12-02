@@ -2,9 +2,11 @@ import { recordModeratorAction } from '@services/moderator-actions'
 import {
   registerPostCommitAction,
   runWithTransaction,
+  write,
   type TransactionQuery,
 } from '@data-stores/psql'
 import { markJwtStale } from '@services/jwt-session/invalidation'
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
 import type { ReportAbusePenalty } from './get-penalties.mts'
@@ -23,7 +25,16 @@ export async function revokeReportAbusePenalty(
   currentUserId: string,
   penaltyId: string,
 ): Promise<RevokeReportAbusePenaltyResult> {
-  return runWithTransaction(undefined, async (query: TransactionQuery) => {
+  // Two revocations can each see the other's penalty as active. SERIALIZABLE
+  // rolls one back so they cannot both commit without clearing the stamp.
+  const revoked = await conflictOnSerializationFailure(
+    () => runWithTransaction(undefined, revokePenaltyInTransaction, { serializable: true }),
+    'Report abuse penalties changed concurrently',
+  )
+  const [labelledPenalty] = await attachReportIntegrityPenaltyLabels([revoked], write)
+  return { penalty: labelledPenalty!, penaltyId: revoked.id, userId: revoked.user_id }
+
+  async function revokePenaltyInTransaction(query: TransactionQuery) {
     const { rows } = await query(sql`/* revokeReportAbusePenalty */
       UPDATE report_abuse_penalties
       SET
@@ -48,16 +59,6 @@ export async function revokeReportAbusePenalty(
 
     const penalty = rows[0] as ReportAbusePenalty | undefined
     if (!penalty) throw createHttpError(404, 'Report abuse penalty not found or already revoked')
-
-    // Serialize the final active-penalty check for this user. Different penalty rows do not
-    // conflict with each other, so without this user lock two concurrent revocations could each
-    // observe the other's uncommitted penalty as active and both leave the trust stamp behind.
-    await query(sql`/* revokeReportAbusePenalty_lockUser */
-      SELECT id
-      FROM users
-      WHERE id = ${penalty.user_id}
-      FOR UPDATE
-    `)
 
     const cleared = await query(sql`/* revokeReportAbusePenalty_clearStamp */
       UPDATE users
@@ -90,7 +91,6 @@ export async function revokeReportAbusePenalty(
       })
     }
 
-    const [labelledPenalty] = await attachReportIntegrityPenaltyLabels([penalty], query)
-    return { penalty: labelledPenalty!, penaltyId: penalty.id, userId: penalty.user_id }
-  })
+    return penalty
+  }
 }

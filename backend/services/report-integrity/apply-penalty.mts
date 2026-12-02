@@ -1,5 +1,11 @@
 import { recordModeratorAction } from '@services/moderator-actions'
-import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
+import {
+  registerPostCommitAction,
+  runWithTransaction,
+  write,
+  type TransactionQuery,
+} from '@data-stores/psql'
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { markJwtStaleBatch } from '@services/jwt-session/invalidation'
 import createHttpError from 'http-errors'
 import sql from 'sql-template-strings'
@@ -36,7 +42,25 @@ export async function applyReportAbusePenalty(
   currentUserId: string,
   flagId: string,
 ): Promise<ApplyReportAbusePenaltyResult> {
-  await using query = await beginTransaction()
+  // Revocation reads the active set before clearing the stamp. Both writers must
+  // use SERIALIZABLE so a concurrent insert cannot leave an active penalty unstamped.
+  const result = await conflictOnSerializationFailure(
+    () =>
+      runWithTransaction(undefined, query => applyAndRecordPenalty(currentUserId, flagId, query), {
+        serializable: true,
+      }),
+    'Report abuse penalties changed concurrently',
+  )
+  // Presentation reads do not participate in deciding the effective penalty set.
+  const [flag] = await attachReportFlagEntityLabels([result.flag], write)
+  return { flag: flag!, penalized_user_count: result.penalties.length, penalties: result.penalties }
+}
+
+async function applyAndRecordPenalty(
+  currentUserId: string,
+  flagId: string,
+  query: TransactionQuery,
+) {
   const result = await applyPenaltyInTransaction()
   await recordModeratorAction(
     currentUserId,
@@ -57,13 +81,7 @@ export async function applyReportAbusePenalty(
     })
   }
 
-  const applied = {
-    flag: (await attachReportFlagEntityLabels([result.flag], query))[0]!,
-    penalized_user_count: result.penalties.length,
-    penalties: result.penalties,
-  }
-  await query.commit()
-  return applied
+  return result
 
   async function applyPenaltyInTransaction(): Promise<{
     flag: ReportIntegrityFlag & { hostname: string | null }
