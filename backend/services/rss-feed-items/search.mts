@@ -5,7 +5,7 @@ import { clampLimit } from '@services/pagination'
  * When `semantic_search_query` is provided, delegates to searchRssFeedItemsBySemantic
  * for embedding-ranked results with relevance cursor pagination.
  */
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import type { RssFeedItemsResult } from './types.mts'
 
 import sql, { type SQLStatement } from 'sql-template-strings'
@@ -27,10 +27,7 @@ type RecencySearchRow = {
   has_next_page: boolean
 }
 
-export async function searchRssFeedItems(
-  options: SearchRssFeedItemsOptions = {},
-  queryOptions: QueryOptions = {},
-): Promise<{
+export async function searchRssFeedItems(options: SearchRssFeedItemsOptions = {}): Promise<{
   results: RssFeedItemsResult[]
   page_info: PageInfo
 }> {
@@ -39,7 +36,6 @@ export async function searchRssFeedItems(
     const { text_search_query: _text, ...rest } = options
     return searchRssFeedItemsBySemantic({
       ...rest,
-      ...queryOptions,
       semantic_search_query: options.semantic_search_query,
       dependencies: options.dependencies,
     })
@@ -90,7 +86,7 @@ export async function searchRssFeedItems(
   `)
   appendRssFeedItemsPageClauses(query, safeLimit)
 
-  const { rows } = await read<RecencySearchRow>(query, queryOptions)
+  const { rows } = await read<RecencySearchRow>(query)
   const hasNextPage = rows.some(row => row.has_next_page)
 
   const results = rows.map(row => ({

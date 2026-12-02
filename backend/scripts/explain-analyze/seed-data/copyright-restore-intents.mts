@@ -1,7 +1,8 @@
 import { randomInt } from 'node:crypto'
-import type { TransactionQuery } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
+import { cleanupCopyrightRestoreFixtures } from './copyright-restore-cleanup.mts'
 
 const caseCount = 21
 const targetsPerCase = 40
@@ -11,7 +12,7 @@ const intentCount = targetCount * intentsPerTarget
 const analyzeSql = `/* analyzeCopyrightRestoreIntents */ ANALYZE
   copyright_notice_targets, copyright_restrictions, copyright_notice_action_work_items`
 
-export async function seedCopyrightRestoreIntents(transaction: TransactionQuery) {
+export async function seedCopyrightRestoreIntents() {
   const timestamp = Date.UTC(2000, 0, 1) + randomInt(86_400_000)
   const ids = (count: number, offset: number) =>
     Array.from({ length: count }, (_, index) => seedUuidAtTimestamp(timestamp + offset, index))
@@ -27,6 +28,7 @@ export async function seedCopyrightRestoreIntents(transaction: TransactionQuery)
   const targetPlacements = notices.flatMap(() => placements)
   const intentRestrictions = restrictions.flatMap(id => Array<string>(intentsPerTarget).fill(id))
 
+  await using transaction = await beginTransaction()
   await transaction(
     `/* seedCopyrightRestoreIntents:notices */ INSERT INTO copyright_notices
       (id, jurisdiction, legal_basis, received_at, accepted_at, claimant_contact_ciphertext,
@@ -84,6 +86,7 @@ export async function seedCopyrightRestoreIntents(transaction: TransactionQuery)
     [intents, intentRestrictions, intentsPerTarget],
   )
   await transaction(analyzeSql)
+  await transaction.commit()
 
   return {
     noticeId: notices.at(-1)!,
@@ -92,5 +95,6 @@ export async function seedCopyrightRestoreIntents(transaction: TransactionQuery)
       .filter((_, index) => [1, 3, 4].includes(index % intentsPerTarget)),
     targetCount,
     intentCount,
+    cleanup: () => cleanupCopyrightRestoreFixtures(notices, placements, imageId!, analyzeSql),
   }
 }

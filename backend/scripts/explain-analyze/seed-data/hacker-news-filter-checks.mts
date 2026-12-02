@@ -54,3 +54,47 @@ export async function verifyHackerNewsFilterFixtureTruth(
 }
 
 /** Exact owned cleanup, with a finite number of capped deletion statements. */
+export async function cleanupHackerNewsFilterFixture(
+  query: QueryExecutor,
+  f: HackerNewsFilterFixture,
+) {
+  const q = <Row extends Record<string, unknown> = Record<string, unknown>>(
+    text: string,
+    values?: unknown[],
+  ) => query<Row>(`/* cleanupHackerNewsFilterFixture */ ${text}`, values)
+  for (let offset = 0; offset < f.postCount; offset += f.batchSize) {
+    const { rows } = await q<{ id: string }>(
+      `WITH candidates AS(SELECT id FROM posts WHERE created_by_id=$1 ORDER BY id LIMIT $2)
+      DELETE FROM posts USING candidates WHERE posts.id=candidates.id RETURNING posts.id`,
+      [f.actorId, f.batchSize],
+    )
+    if (rows.length)
+      await q('DELETE FROM retained_post_identities WHERE id=ANY($1::uuid[])', [
+        rows.map(row => row.id),
+      ])
+  }
+  for (let offset = 0; offset < f.rssCount; offset += f.batchSize) {
+    const { rows } = await q<{ id: string }>(
+      `WITH candidates AS(SELECT id FROM rss_feed_item_guids WHERE url_hostname_id=$1 ORDER BY id LIMIT $2)
+      DELETE FROM rss_feed_item_guids USING candidates WHERE rss_feed_item_guids.id=candidates.id RETURNING rss_feed_item_guids.id`,
+      [f.hostnameId, f.batchSize],
+    )
+    if (rows.length)
+      await q('DELETE FROM retained_rss_feed_item_identities WHERE id=ANY($1::uuid[])', [
+        rows.map(row => row.id),
+      ])
+  }
+  await q('DELETE FROM rss_feeds WHERE id=$1', [f.feedId])
+  await q('DELETE FROM topics WHERE id=$1', [f.topicId])
+  await q('DELETE FROM retained_topic_identities WHERE id=$1', [f.topicId])
+  for (let offset = 0; offset < 6000; offset += f.batchSize) {
+    await q(
+      `WITH candidates AS(SELECT id FROM urls WHERE hostname_id=$1 ORDER BY id LIMIT $2)
+      DELETE FROM urls USING candidates WHERE urls.id=candidates.id`,
+      [f.hostnameId, f.batchSize],
+    )
+  }
+  await q('DELETE FROM url_hostnames WHERE id=$1', [f.hostnameId])
+  await q('DELETE FROM users WHERE id=$1', [f.actorId])
+  await q('DELETE FROM retained_user_identities WHERE id=$1', [f.actorId])
+}

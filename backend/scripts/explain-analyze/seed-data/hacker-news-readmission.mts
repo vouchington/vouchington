@@ -1,26 +1,27 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import type { buildHackerNewsReadmissionPageQuery } from '@services/urls/hacker-news-lookup-readmission'
 type LookupReadmissionWindow = Parameters<typeof buildHackerNewsReadmissionPageQuery>[0]
+import { deleteOwnedUrlsInBatches } from './hacker-news-readmission-cleanup.mts'
 import { seedUuid, seedUuidAtTimestamp } from './common.mts'
 
-const READMISSION_FIXTURE_ROWS = 100_000
+export const READMISSION_FIXTURE_ROWS = 100_000
 const HOSTNAME_ID = seedUuid(620_000, '02')
 
 /** Most lookup facts are fresh; only a small leading timestamp range can need work. */
 export async function seedHackerNewsReadmissionFixture(
-  transaction: TransactionQuery,
   window: LookupReadmissionWindow,
   candidates: number,
 ) {
+  await cleanupHackerNewsReadmissionFixture()
   const prefix = seedUuidAtTimestamp(window.decisionInstant - 86_400_000, 0).slice(0, 24)
   const lookedUpAt = new Date(Date.parse(window.cutoff) - 3_600_000).toISOString()
-  await transaction(
+  await write(
     `/* seedHackerNewsReadmissionFixture:hostname */
     INSERT INTO url_hostnames(id,hostname) VALUES($1,'hn-readmission-plan.example.com')
     ON CONFLICT DO NOTHING`,
     [HOSTNAME_ID],
   )
-  await transaction(
+  await write(
     `/* seedHackerNewsReadmissionFixture:urls */
     INSERT INTO urls(id,url,hostname_id,search_params)
     SELECT ($3::text||lpad(to_hex(i),12,'0'))::uuid,
@@ -30,7 +31,7 @@ export async function seedHackerNewsReadmissionFixture(
     [READMISSION_FIXTURE_ROWS, HOSTNAME_ID, prefix],
   )
   const lastCandidateId = `${prefix}${(600_000 + candidates - 1).toString(16).padStart(12, '0')}`
-  await transaction(
+  await write(
     `/* seedHackerNewsReadmissionFixture:totals */
     INSERT INTO url_hacker_news_totals(url_id,story_count,comment_count,looked_up_at)
     SELECT id,0,0,CASE WHEN id<=$2::uuid THEN $3::timestamptz ELSE $4::timestamptz END
@@ -45,22 +46,22 @@ export async function seedHackerNewsReadmissionFixture(
     ],
   )
   // Leave realistic update churn before ANALYZE; ordered plans must not rely on a pristine visibility map.
-  await transaction(
+  await write(
     `/* churnHackerNewsReadmissionFixture */
     UPDATE url_hacker_news_totals SET looked_up_at=looked_up_at+interval '1 microsecond'
     WHERE url_id IN(SELECT id FROM urls WHERE hostname_id=$1 LIMIT $2)`,
     [HOSTNAME_ID, READMISSION_FIXTURE_ROWS],
   )
-  await transaction(
+  await write(
     `/* restoreHackerNewsReadmissionFixture */
     UPDATE url_hacker_news_totals SET looked_up_at=looked_up_at-interval '1 microsecond'
     WHERE url_id IN(SELECT id FROM urls WHERE hostname_id=$1 LIMIT $2)`,
     [HOSTNAME_ID, READMISSION_FIXTURE_ROWS],
   )
-  await transaction(
+  await write(
     '/* analyzeHackerNewsReadmissionFixture */ ANALYZE url_hacker_news_totals,urls,url_hostnames',
   )
-  const { rows } = await transaction<{ total: string; candidates: string }>(
+  const { rows } = await write<{ total: string; candidates: string }>(
     `/* countHackerNewsReadmissionFixture */ SELECT count(*)::text AS total,
       count(*) FILTER(WHERE looked_up_at <= $1::timestamptz)::text AS candidates
     FROM url_hacker_news_totals`,
@@ -75,4 +76,22 @@ export async function seedHackerNewsReadmissionFixture(
     remaining: candidates - Math.floor(candidates / 2),
     density: rows[0]!,
   }
+}
+
+export async function cleanupHackerNewsReadmissionFixture(): Promise<void> {
+  await deleteOwnedUrlsInBatches(
+    (hostnameId, limit) =>
+      write(
+        `/* deleteOwnedUrlsInBatches */
+        WITH owned AS (SELECT id FROM urls WHERE hostname_id=$1 ORDER BY id LIMIT $2)
+        DELETE FROM urls USING owned WHERE urls.id=owned.id`,
+        [hostnameId, limit],
+      ),
+    HOSTNAME_ID,
+    READMISSION_FIXTURE_ROWS,
+  )
+  await write(
+    '/* cleanupHackerNewsReadmissionFixture:hostname */ DELETE FROM url_hostnames WHERE id=$1',
+    [HOSTNAME_ID],
+  )
 }

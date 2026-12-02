@@ -1,7 +1,7 @@
 import { clampLimit } from '@services/pagination'
 import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '../types.mts'
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import createHttpError from 'http-errors'
 import {
@@ -16,7 +16,6 @@ export async function getRssFeedItemFeedIds(
   currentUser: PrivateUser | null,
   options: RssFeedItemFeedOptions = {},
   asOf: Date = new Date(),
-  queryOptions: QueryOptions = {},
 ): Promise<RssFeedItemFeedResponse> {
   const decisionInstant = new Date(asOf)
   if (!Number.isFinite(decisionInstant.getTime()))
@@ -64,11 +63,7 @@ export async function getRssFeedItemFeedIds(
     includeDirectItems,
     includeSharedItems,
   })
-  const { rows } = await read(
-    `/* getRssFeedItemFeedIds */ WITH ${query.text}`,
-    query.values,
-    queryOptions,
-  )
+  const { rows } = await read(`/* getRssFeedItemFeedIds */ WITH ${query.text}`, query.values)
   const hasNextPage = rows.length > safeLimit
   const pageRows = rows.slice(0, safeLimit)
   return {

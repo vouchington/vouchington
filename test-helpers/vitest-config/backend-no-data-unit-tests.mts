@@ -27,6 +27,7 @@ export const backendNoDataUnitTestFiles = [
   'backend/scripts/explain-analyze/pruning/migration-command-failure.test.mts',
   'backend/scripts/explain-analyze/pruning/migration-control-clients.test.mts',
   'backend/scripts/explain-analyze/scenario-failures.test.mts',
+  'backend/scripts/explain-analyze/seed-data/hacker-news-readmission-cleanup.test.mts',
   'backend/scripts/explain-analyze/seed-data/materialized-view-maintenance.test.mts',
   'backend/scripts/explain-analyze/seq-scan-ties.test.mts',
   'backend/services/oauth/__tests__/authorization-provider-url.test.mts',
