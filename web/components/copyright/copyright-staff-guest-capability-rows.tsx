@@ -57,7 +57,7 @@ export function CopyrightGuestCapabilityRows({
           >
             <span>{describeCapability(row, uiLocale)}</span>
             {row.status === 'active' && (
-              <span className='flex gap-2'>
+              <span className='flex flex-wrap gap-2'>
                 <Button
                   data-pw='copyright-staff-guest-capability-rows-request'
                   type='button'

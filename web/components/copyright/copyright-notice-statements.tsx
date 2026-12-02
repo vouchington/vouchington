@@ -29,7 +29,7 @@ export function CopyrightNoticeStatements({
               ? ` · Sent ${formatUtcDateTime(statement.sent_at, uiLocale)}`
               : null}
           </p>
-          <p className='whitespace-pre-wrap'>{statement.text}</p>
+          <p className='whitespace-pre-wrap [overflow-wrap:anywhere]'>{statement.text}</p>
         </article>
       ))}
     </section>

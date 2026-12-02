@@ -153,4 +153,24 @@ describe('CopyrightStaffCase restriction decisions', () => {
     expect(within(section).queryByRole('link')).not.toBeInTheDocument()
     expect(section).not.toHaveTextContent('missing-target')
   })
+
+  it('breaks long hosted-use URLs in restriction review links and wraps guest access text', async () => {
+    await act(async () => {
+      render(
+        <CopyrightStaffCase
+          notice={notice}
+          pending={false}
+          rationale='Reviewed evidence.'
+          submit={submit}
+          submitRecovery={submit}
+        />,
+      )
+    })
+    const targetUrl = notice.targets[0]!.hosted_use_url
+    const section = screen.getByRole('region', { name: `Restriction review for ${targetUrl}` })
+    expect(within(section).getByRole('link', { name: targetUrl })).toHaveClass('break-all')
+    expect(screen.getByRole('link', { name: 'guest filing page' }).parentElement).toHaveClass(
+      '[overflow-wrap:anywhere]',
+    )
+  })
 })

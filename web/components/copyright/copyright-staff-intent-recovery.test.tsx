@@ -4,6 +4,7 @@ import { makeCopyrightStaffQueueItem } from '@/test-helpers/api-responses/copyri
 import { CopyrightStaffIntentRecovery } from './copyright-staff-intent-recovery'
 
 const noopRecovery = () => undefined
+const LONG_HOSTED_URL = 'https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
 
 const ALL_DELIVERY_KIND_LABELS: ReadonlyArray<readonly [string, string]> = [
   ['owner_information_notice', 'Owner information notice'],
@@ -125,5 +126,44 @@ describe('CopyrightStaffIntentRecovery', () => {
     expect(container).not.toHaveTextContent('1 attempts')
     expect(container).not.toHaveTextContent('poster_restriction_notice')
     expect(container).not.toHaveTextContent('claimant_receipt')
+  })
+
+  it('wraps failed recovery rows and breaks long hosted-use URLs on narrow viewports', () => {
+    const notice = makeCopyrightStaffQueueItem({
+      targets: [
+        {
+          id: 'target-1',
+          placement_key: 'image-placement:1',
+          placement_revision: 1,
+          image_id: 'image-1',
+          surface: 'post-image',
+          provenance: null,
+          hosted_use_url: LONG_HOSTED_URL,
+        },
+      ],
+      action_intents: [
+        {
+          id: 'action-1',
+          target_id: 'target-1',
+          action: 'withhold',
+          state: 'failed',
+          failure_message: 'timeout',
+        },
+      ],
+    })
+
+    render(
+      <CopyrightStaffIntentRecovery
+        notice={notice}
+        pending={false}
+        submitRecovery={noopRecovery}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Retry' }).parentElement).toHaveClass(
+      'flex',
+      'flex-wrap',
+    )
+    expect(screen.getByRole('link', { name: LONG_HOSTED_URL })).toHaveClass('break-all')
   })
 })

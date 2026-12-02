@@ -81,8 +81,8 @@ export function CopyrightStaffComplaint({ notice }: { notice: CopyrightStaffQueu
     <>
       <section>
         <h3 className='font-medium'>Complaint</h3>
-        <p>{notice.work_description}</p>
-        <p className='text-sm'>
+        <p className='[overflow-wrap:anywhere]'>{notice.work_description}</p>
+        <p className='text-sm [overflow-wrap:anywhere]'>
           {notice.claimant.display_name ?? 'No display name'} · {notice.claimant.contact}
         </p>
       </section>
@@ -95,7 +95,10 @@ export function CopyrightStaffComplaint({ notice }: { notice: CopyrightStaffQueu
         <h3 className='font-medium'>Targets</h3>
         <ul className='text-sm'>
           {notice.targets.map(target => (
-            <li key={target.id}>
+            <li
+              key={target.id}
+              className='[overflow-wrap:anywhere]'
+            >
               {copyrightImageSurfaceLabel(target.surface)} · {target.hosted_use_url} · placement
               revision {target.placement_revision}
               {target.surface !== 'post-image' && (
@@ -114,7 +117,10 @@ export function CopyrightStaffComplaint({ notice }: { notice: CopyrightStaffQueu
           <h3 className='font-medium'>Evidence metadata</h3>
           <ul className='text-sm'>
             {notice.evidence.map(evidence => (
-              <li key={evidence.id}>
+              <li
+                key={evidence.id}
+                className='[overflow-wrap:anywhere]'
+              >
                 {evidence.mime_type} · {evidence.byte_size} bytes · SHA-256 {evidence.sha256}
               </li>
             ))}

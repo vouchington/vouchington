@@ -52,7 +52,7 @@ export function CopyrightEuNoticeDetail({
                   <TextLink
                     data-pw='copyright-eu-notice-hosted-use-url'
                     href={target.hosted_use_url}
-                    className='underline'
+                    className='break-all underline'
                   >
                     {target.hosted_use_url}
                   </TextLink>
@@ -97,7 +97,9 @@ export function CopyrightEuNoticeDetail({
                 ? 'Your complaint was upheld.'
                 : 'The original decision was maintained.'}
             </p>
-            <p className='whitespace-pre-wrap'>{eu.complaint.decision.rationale}</p>
+            <p className='whitespace-pre-wrap [overflow-wrap:anywhere]'>
+              {eu.complaint.decision.rationale}
+            </p>
           </div>
         )}
       </section>

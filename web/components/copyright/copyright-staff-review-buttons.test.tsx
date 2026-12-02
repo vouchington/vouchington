@@ -25,4 +25,27 @@ describe('ReviewButtons', () => {
     expect(submit).toHaveBeenNthCalledWith(1, approve, 'Approve intake recorded.')
     expect(submit).toHaveBeenNthCalledWith(2, reject, 'Reject intake recorded.')
   })
+
+  it('wraps action button rows and descriptions so narrow mobile viewports do not overflow', () => {
+    const description = 'Review https://voucha.ai/discussion/019f0000-0000-7000-8000-000000000001'
+    render(
+      <ReviewButtons
+        pending={false}
+        canSubmit
+        submit={vi.fn<() => void>()}
+        approve={vi.fn<() => Promise<unknown>>()}
+        reject={vi.fn<() => Promise<unknown>>()}
+        heading='Pending restriction review'
+        description={description}
+        approveLabel='Confirm restriction'
+        rejectLabel='Reverse restriction'
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Confirm restriction' }).parentElement).toHaveClass(
+      'flex',
+      'flex-wrap',
+    )
+    expect(screen.getByText(description)).toHaveClass('[overflow-wrap:anywhere]')
+  })
 })
