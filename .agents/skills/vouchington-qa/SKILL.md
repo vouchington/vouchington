@@ -40,9 +40,12 @@ pnpm run seed-source                             # deterministic source at /sour
 `login-as` mints an OTP deep-link; load it, then click **Log in** on the prefilled step (focusing the tab does
 not submit; no CAPTCHA locally). `/login` redirects signed-in users: sign out via the account menu before the
 next persona, or use a fresh incognito window. Never-logged-in emails need a real-MX domain (`@voucha.ai`) and
-network, so run that first call with the sandbox disabled; afterward they are DNS-free. Seeded admin
-`tests@voucha.ai` (`00000000-0000-0000-0000-000000000000`) is always DNS-free. Source submit plus crawl needs
-IO/CPU workers; prefer `seed-source`.
+network, so run that first call with the sandbox disabled; afterward they are DNS-free. No user is seeded
+locally: `login-as` creates the account, so its id changes after `./dev/reset`; look users up by email, never
+by a fixed id. Every email code (sign-in and the "Confirm it's you" step before changing sign-in methods) is
+also printed to the backend tab as `[local dev] email <purpose> code: <code>`; read it with
+`herdr pane read <backend pane> --source recent-unwrapped`. Source submit plus crawl needs IO/CPU workers;
+prefer `seed-source`.
 
 ## Staging
 
