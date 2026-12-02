@@ -4614,3 +4614,88 @@
   options:
     singleExportPattern: '^enqueue[A-Z]'
     bulkExportPattern: 'Bulk'
+
+# Retries hide flaky tests. Playwright's shared config sets none; fix flakes at the root.
+- name: tests do not retry
+  rule: test-no-retries
+  scope: repository
+  options:
+    testCommands:
+      - [pnpm, test]
+      - [pnpm, run, test]
+      - [node, ci/run-vitest-project-group.mts]
+    files: [playwright/config/shared-config.mts]
+
+# Serial mode couples a spec's tests to their order. Burn-down: vouchington/vouchington#7137.
+# Source: playwright-authoring, "Keep each scenario independent of test order and of earlier state".
+- name: Playwright specs do not run serial
+  rule: playwright-no-serial
+  scope: repository
+  options:
+    fixtures:
+      - { module: playwright/helpers/test.mts, export: test }
+    allowlist:
+      - {
+          path: playwright/tests/admin/crawlers.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/manage-source.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/manage-source-crawls.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/oauth-clients.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/report-integrity.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/reports.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/site-moderator-boundaries.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/topic-recommendations.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/topics-edit.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/admin/topics-types-consolidation.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/copyright/copyright-eu-gates.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/moderation/ban-evasion-badge.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/my/identity-image.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/topics/aliases.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/topics/create.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
+      - {
+          path: playwright/tests/topics/topic-images.spec.mts,
+          reason: 'describe.configure mode serial couples tests to order and shared seeded state; isolate state per test (#7137)',
+        }
