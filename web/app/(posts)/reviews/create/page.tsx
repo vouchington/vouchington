@@ -30,7 +30,7 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
   if (!user) redirect('/login')
 
   const [contributionData, topicData, communityData] = await Promise.all([
-    getMyContributionStatus({ action: 'review' }).catch(() => null),
+    getMyContributionStatus('review').catch(() => null),
     topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
     getEligibleCommunityPostOptions('review', requestedCommunitySlug),
   ])
@@ -46,7 +46,7 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
 
   return (
     <PageWithAside
-      aside={PostsDiscoveryAside}
+      aside={<PostsDiscoveryAside showContributionWaits />}
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>

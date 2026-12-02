@@ -6,15 +6,18 @@ import { EntityActionIcons } from '@/components/shared/entity-action-icons'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getMyContributionStatus } from '@/lib/api/server'
 import {
-  formatContributionWait,
-  getContributionLimitSentence,
   getContributionWait,
+  getContributionWaitSentence,
 } from '@/lib/api/contribution-limit-message'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import type { ContributionLimitAction } from '@/types/api-responses/urls-onboarding-and-trends'
 
-export async function ContributeCtaAside() {
+/**
+ * `showWaits` is for the create pages, which already read these statuses; elsewhere the aside
+ * stays a plain list of links and makes no status calls.
+ */
+export async function ContributeCtaAside({ showWaits = false }: { showWaits?: boolean }) {
   const t = await getTranslations()
   const user = await getCurrentUser()
   if (!user) return null
@@ -51,7 +54,9 @@ export async function ContributeCtaAside() {
   const locale = await getResolvedUiLocale()
   // The server computes each wait; the aside only renders it.
   const statuses = await Promise.all(
-    contributionLinks.map(({ action }) => getMyContributionStatus({ action }).catch(() => null)),
+    contributionLinks.map(({ action }) =>
+      showWaits ? getMyContributionStatus(action).catch(() => null) : Promise.resolve(null),
+    ),
   )
   const nowMs = Date.now()
 
@@ -87,11 +92,7 @@ export async function ContributeCtaAside() {
               </Button>
               {wait && (
                 <p className='px-2 text-xs text-muted-foreground'>
-                  {wait.kind === 'account'
-                    ? t('shared.contributionAccountWaitPosting', {
-                        wait: formatContributionWait(locale, wait.seconds),
-                      })
-                    : getContributionLimitSentence(t, locale, 'post', wait.seconds)}
+                  {getContributionWaitSentence(t, locale, wait)}
                 </p>
               )}
             </li>

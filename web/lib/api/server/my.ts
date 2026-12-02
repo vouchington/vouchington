@@ -136,17 +136,13 @@ export const getMyFinancialProfile = cache(
     serverApi.get<FinancialProfileResponseBody>('/api/v1/my/financial-profile', options),
 )
 
+/** Primitive argument so React `cache` dedupes the create page's read with the sidebar's. */
 export const getMyContributionStatus = cache(
-  async (
-    options?: HeaderOptions & {
-      action?: ContributionLimitAction
-    },
-  ): Promise<ContributionStatusResponseBody> => {
-    const { action, ...rest } = options ?? {}
+  async (action?: ContributionLimitAction): Promise<ContributionStatusResponseBody> => {
     const path = action
       ? `/api/v1/my/contribution-status?action=${encodeURIComponent(action)}`
       : '/api/v1/my/contribution-status'
-    return serverApi.get<ContributionStatusResponseBody>(path, rest)
+    return serverApi.get<ContributionStatusResponseBody>(path)
   },
 )
 

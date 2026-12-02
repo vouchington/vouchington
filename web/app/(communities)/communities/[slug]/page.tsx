@@ -85,7 +85,7 @@ export default async function CommunityPage({ params, searchParams }: PageProps)
       return { error: message }
     }),
     canCreatePost && currentUser
-      ? getMyContributionStatus({ action: 'discussion' }).catch(() => null)
+      ? getMyContributionStatus('discussion').catch(() => null)
       : Promise.resolve(null),
   ])
   const hasSearchError = isListSearchErrorResult(postsDataResult)

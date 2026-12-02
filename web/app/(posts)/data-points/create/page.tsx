@@ -32,7 +32,7 @@ export default async function CreateDataPointPage({ searchParams }: CreateDataPo
 
   const [financialProfileData, contributionData, topicData, communityData] = await Promise.all([
     getMyFinancialProfile().catch(() => null),
-    getMyContributionStatus({ action: 'data_point' }).catch(() => null),
+    getMyContributionStatus('data_point').catch(() => null),
     topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
     getEligibleCommunityPostOptions('data_point', requestedCommunitySlug),
   ])
@@ -45,7 +45,7 @@ export default async function CreateDataPointPage({ searchParams }: CreateDataPo
 
   return (
     <PageWithAside
-      aside={PostsDiscoveryAside}
+      aside={<PostsDiscoveryAside showContributionWaits />}
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>

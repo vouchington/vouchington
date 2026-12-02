@@ -36,7 +36,7 @@ export default async function CreateDiscussionPage({ searchParams }: CreateDiscu
 
   const [initialRelatedUrls, contributionData, topicData, communityData] = await Promise.all([
     urlIds.length > 0 ? getUrlsByIds(urlIds) : Promise.resolve([]),
-    getMyContributionStatus({ action: 'discussion' }).catch(() => null),
+    getMyContributionStatus('discussion').catch(() => null),
     topicId ? getTopic(topicId).catch(() => null) : Promise.resolve(null),
     getEligibleCommunityPostOptions('discussion', requestedCommunitySlug),
   ])
@@ -49,7 +49,7 @@ export default async function CreateDiscussionPage({ searchParams }: CreateDiscu
 
   return (
     <PageWithAside
-      aside={PostsDiscoveryAside}
+      aside={<PostsDiscoveryAside showContributionWaits />}
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>
