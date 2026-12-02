@@ -21,7 +21,6 @@ ignores:
   - 'playwright/tests/auth/session-persistence.spec.mts'
   - 'playwright/tests/email-unsubscribe.spec.mts'
   - 'playwright/tests/feed/feed.spec.mts'
-  - 'playwright/tests/layout/foundation-test-ids.spec.mts'
   - 'playwright/tests/login-next-redirect.spec.mts'
   - 'playwright/tests/moderation/moderation-notices.spec.mts'
   - 'playwright/tests/oauth/consent.spec.mts'

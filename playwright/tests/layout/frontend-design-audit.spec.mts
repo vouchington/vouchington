@@ -36,7 +36,7 @@ test.describe('frontend design audit coverage', () => {
   test.describe('authenticated', () => {
     test.use({ storageState: AUTH_STATE })
 
-    test('authenticated settings and admin shared shells render without mobile overflow', async ({
+    test('authenticated settings shared shell renders without mobile overflow', async ({
       page,
     }) => {
       await page.setViewportSize(mobileViewport)
@@ -44,7 +44,12 @@ test.describe('frontend design audit coverage', () => {
 
       await assertNoHorizontalScroll(page)
       await expect(page.getByTestId('settings-page-header')).toBeVisible()
+    })
 
+    test('authenticated admin user search shell renders without mobile overflow', async ({
+      page,
+    }) => {
+      await page.setViewportSize(mobileViewport)
       await navigateTo(page, '/users')
 
       await assertNoHorizontalScroll(page)

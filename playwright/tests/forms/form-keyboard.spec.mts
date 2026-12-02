@@ -46,7 +46,7 @@ test.describe('Site-wide form keyboard submit', () => {
     await expect(page).toHaveURL(/\/communities\/form-keyboard-smoke-/)
   })
 
-  test('Plain Enter inserts a newline in the description textarea; Cmd+Enter and Ctrl+Enter submit', async ({
+  test('Plain Enter inserts a newline in the description textarea and ControlOrMeta+Enter submits', async ({
     page,
   }) => {
     await navigateTo(page, '/communities/create')
@@ -71,16 +71,18 @@ test.describe('Site-wide form keyboard submit', () => {
 
     await description.press('ControlOrMeta+Enter')
     await expect(page).toHaveURL(/\/communities\/form-keyboard-textarea-/)
+  })
 
-    // Reload to retest with Control+Enter on a fresh form (router.push'd after success).
+  test('Control+Enter submits from the description textarea', async ({ page }) => {
     await navigateTo(page, '/communities/create')
+
     await page
       .getByTestId('create-community-name-input')
       .pressSequentially(`Form Keyboard Textarea Control ${Date.now().toString(36)}`)
-    const description2 = page.getByTestId('create-community-description-textarea')
-    await description2.click()
-    await description2.pressSequentially('only line')
-    await description2.press('Control+Enter')
+    const description = page.getByTestId('create-community-description-textarea')
+    await description.click()
+    await description.pressSequentially('only line')
+    await description.press('Control+Enter')
     await expect(page).toHaveURL(/\/communities\/form-keyboard-textarea-control-/)
   })
 })

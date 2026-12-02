@@ -46,6 +46,7 @@ test.describe('Signed-out foundation test ids', () => {
   })
 
   test('referral visitors see the sign up aside on topic pages', async ({ page }) => {
+    // ast-grep-ignore: playwright-no-query-string-navigation -- external ?referrer= deep link is the feature under test; ReferralCtaAside only renders for signed-out visitors arriving with a ?referrer query parameter
     await navigateTo(page, `/topic/${topicId}/posts?referrer=tests`)
     await expect(page.getByTestId('referral-cta-aside-link').first()).toBeAttached()
     await expect(page.getByTestId('referral-cta-aside-dismiss').first()).toBeAttached()
