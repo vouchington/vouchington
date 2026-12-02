@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { encodeScopedUuidCursor } from '@modules/pagination'
 import { searchRssFeedCrawls } from '@services/rss-feeds/crawls'
 import sql from 'sql-template-strings'
@@ -37,7 +37,9 @@ export async function runRssFeedCrawlCapacityScenario(): Promise<void> {
   )
   const allIds = [...targetIds, ...backgroundIds]
 
-  await write(sql`/* seedRssFeedCrawlCapacity */
+  try {
+    await using transaction = await beginTransaction()
+    await transaction(sql`/* seedRssFeedCrawlCapacity */
     INSERT INTO rss_feed_crawls (id, rss_feed_id, response_code)
     SELECT fixture.id, fixture.feed_id, 200
     FROM unnest(
@@ -45,8 +47,7 @@ export async function runRssFeedCrawlCapacityScenario(): Promise<void> {
       ${targetIds.map(() => feedId)}::uuid[] || ${backgroundFeedIds}::uuid[]
     ) AS fixture(id, feed_id)`)
 
-  try {
-    await write('/* analyzeRssFeedCrawlCapacity */ ANALYZE rss_feed_crawls')
+    await transaction('/* analyzeRssFeedCrawlCapacity */ ANALYZE rss_feed_crawls')
     const orderedTargetIds = targetIds.toSorted().toReversed()
     const cursorScope = `rss-feed:${feedId}:crawls`
     const after = encodeScopedUuidCursor(orderedTargetIds[0]!, cursorScope)
@@ -62,7 +63,11 @@ export async function runRssFeedCrawlCapacityScenario(): Promise<void> {
     await runAndCapture(
       'rss-feed-crawls-at-page-cap',
       async () => {
-        const first = await searchRssFeedCrawls(feedId, { after, limit: PAGE_SIZE })
+        const first = await searchRssFeedCrawls(feedId, {
+          after,
+          limit: PAGE_SIZE,
+          query: transaction,
+        })
         assert.deepEqual(
           first.results.map(crawl => crawl.id),
           expectedFirstPage,
@@ -75,6 +80,7 @@ export async function runRssFeedCrawlCapacityScenario(): Promise<void> {
         const last = await searchRssFeedCrawls(feedId, {
           after: first.page_info.end_cursor!,
           limit: PAGE_SIZE,
+          query: transaction,
         })
         assert.deepEqual(
           last.results.map(crawl => crawl.id),
@@ -88,10 +94,9 @@ export async function runRssFeedCrawlCapacityScenario(): Promise<void> {
       },
       undefined,
       'searchRssFeedCrawls',
-      { exactCapturedNames: ['searchRssFeedCrawls', 'searchRssFeedCrawls'] },
+      { exactCapturedNames: ['searchRssFeedCrawls', 'searchRssFeedCrawls'], transaction },
     )
   } finally {
-    await write(sql`/* deleteRssFeedCrawlCapacity */
-      DELETE FROM rss_feed_crawls WHERE id = ANY(${allIds}::uuid[])`)
+    await write('/* restoreRssFeedCrawlCapacityStats */ ANALYZE rss_feed_crawls')
   }
 }

@@ -1,5 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import {
+  beginTransaction,
+  write,
+  type QueryOptions,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 } from 'uuid'
 import { withTestOwnedPostgresWait } from '../postgres-client-lock-observer.mts'
@@ -22,16 +27,19 @@ export async function insertTextEmbeddingForRetentionTest(
   return hash
 }
 
-export async function seedTextEmbeddingRetentionCapacityForTest(options: {
-  prefix: string
-  olderCount: number
-  eligibleCount: number
-  freshCount: number
-  lowerBoundDate: Date
-  now: Date
-}): Promise<void> {
+export async function seedTextEmbeddingRetentionCapacityForTest(
+  options: {
+    prefix: string
+    olderCount: number
+    eligibleCount: number
+    freshCount: number
+    lowerBoundDate: Date
+    now: Date
+  } & QueryOptions,
+): Promise<void> {
   const { prefix, olderCount, eligibleCount, freshCount, lowerBoundDate, now } = options
-  await write(sql`
+  await write(
+    sql`
     /* seedTextEmbeddingRetentionCapacity */
     INSERT INTO gemini_embedding_2_embeddings (content_sha256, embedding, updated_at)
     SELECT digest(${prefix}::text || ':' || n, 'sha256'), ${ZERO_VECTOR}::halfvec(1536),
@@ -42,7 +50,9 @@ export async function seedTextEmbeddingRetentionCapacityForTest(options: {
       END
     FROM generate_series(1, ${olderCount + eligibleCount + freshCount}::int) AS input(n)
     ON CONFLICT (content_sha256) DO NOTHING
-  `)
+  `,
+    options,
+  )
 }
 
 export async function refreshTextEmbeddingDuringRetentionForTest<T>(

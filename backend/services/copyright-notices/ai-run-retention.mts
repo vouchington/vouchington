@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 const AI_RUN_TABLES = {
@@ -19,6 +19,7 @@ export async function deleteExpiredCopyrightAiRunBatch(
   kind: CopyrightAiRunKind,
   cutoffId: string,
   batchSize: number,
+  options: QueryOptions = {},
 ): Promise<number> {
   const table = AI_RUN_TABLES[kind]
   const query = sql`/* deleteOldCopyrightAiRunBatch */
@@ -33,6 +34,6 @@ export async function deleteExpiredCopyrightAiRunBatch(
     WHERE run.id = ANY(ARRAY(SELECT id FROM candidates))
       AND run.id < ${cutoffId}::uuid
     RETURNING run.id`)
-  const { rowCount } = await write(query)
+  const { rowCount } = await write(query, options)
   return rowCount ?? 0
 }

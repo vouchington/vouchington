@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { CommunityModerationSummaryEmailProps } from '@email-templates/core'
 import type { ModerationSummaryRankedCommunity } from '@queues/background/enqueues/email-digests-domain'
@@ -7,6 +7,7 @@ export async function isCommunityEligible(
   userId: string,
   communityId: string,
   eligibilityAt: Date,
+  options: QueryOptions = {},
 ) {
   const { rows } = await read(
     sql`/* isModerationSummaryCommunityEligible */ SELECT cm.id
@@ -17,7 +18,7 @@ export async function isCommunityEligible(
         SELECT 1 FROM community_member_vacations v WHERE v.community_id=cm.community_id
           AND v.user_id=cm.user_id AND v.starts_at<=${eligibilityAt}
           AND (v.ends_at IS NULL OR v.ends_at>${eligibilityAt}))) LIMIT 1`,
-    { readOnly: false },
+    { ...options, readOnly: false },
   )
   return rows.length > 0
 }

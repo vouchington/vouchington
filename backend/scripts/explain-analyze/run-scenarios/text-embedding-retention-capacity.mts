@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { cleanupTextEmbeddingCache } from '@services/data-retention/cleanup-text-embeddings'
 import { DATA_RETENTION_MAX_VALUES } from '@services/data-retention/config'
 import { seedTextEmbeddingRetentionCapacityForTest } from '@voucha/test-helpers/entities/ai-retention'
@@ -18,30 +18,34 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
   const scenario = 'text-embedding-retention-at-cap'
   const queryName = 'deleteTextEmbeddingRetentionPage'
   const prefix = randomUUID()
-  const seedRows = () =>
-    seedTextEmbeddingRetentionCapacityForTest({
-      prefix,
-      olderCount: excludedRows,
-      eligibleCount: pageSize + 1,
-      freshCount: excludedRows,
-      lowerBoundDate,
-      now,
-    })
+  try {
+    await using transaction = await beginTransaction()
+    const seedRows = () =>
+      seedTextEmbeddingRetentionCapacityForTest({
+        prefix,
+        query: transaction,
+        olderCount: excludedRows,
+        eligibleCount: pageSize + 1,
+        freshCount: excludedRows,
+        lowerBoundDate,
+        now,
+      })
 
-  async function survivingOrdinals() {
-    const { rows } = await write<{ n: number }>(sql`
+    const survivingOrdinals = async () => {
+      const { rows } = await transaction<{ n: number }>(sql`
       /* inspectTextEmbeddingRetentionCapacity */
       SELECT input.n FROM generate_series(1, ${totalRows}::int) AS input(n)
       JOIN gemini_embedding_2_embeddings embedding
         ON embedding.content_sha256 = digest(${prefix}::text || ':' || input.n, 'sha256')
       ORDER BY input.n
     `)
-    return rows.map(row => row.n)
-  }
+      return rows.map(row => row.n)
+    }
 
-  await seedRows()
-  try {
-    await write('/* analyzeTextEmbeddingRetentionCapacity */ ANALYZE gemini_embedding_2_embeddings')
+    await seedRows()
+    await transaction(
+      '/* analyzeTextEmbeddingRetentionCapacity */ ANALYZE gemini_embedding_2_embeddings',
+    )
     registerScenarioContract(scenario, {
       expectations: [
         // The custom plan visits the 501-row eligible range twice and returns 500 deletes.
@@ -58,7 +62,7 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
       ...Array.from({ length: excludedRows }, (_, i) => i + 1),
       ...Array.from({ length: excludedRows + 1 }, (_, i) => i + excludedRows + pageSize + 1),
     ]
-    const options = { lowerBoundDate, now, batchSize: pageSize, maxBatches: 1 }
+    const options = { lowerBoundDate, now, batchSize: pageSize, maxBatches: 1, query: transaction }
     await runAndCapture(
       scenario,
       async () => {
@@ -68,7 +72,7 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
       },
       undefined,
       queryName,
-      { afterCapture: seedRows },
+      { afterCapture: seedRows, transaction },
     )
     const next = await cleanupTextEmbeddingCache({ ...options, maxBatches: 2 })
     assert.deepEqual(next, { deleted: pageSize + 1, hasMore: false, continuation: null })
@@ -77,13 +81,8 @@ export async function runTextEmbeddingRetentionCapacityScenario(): Promise<void>
       expectedSurvivors.filter(n => n !== excludedRows + pageSize + 1),
     )
   } finally {
-    await write(sql`
-      /* cleanupTextEmbeddingRetentionCapacity */
-      DELETE FROM gemini_embedding_2_embeddings
-      WHERE content_sha256 IN (
-        SELECT digest(${prefix}::text || ':' || n, 'sha256')
-        FROM generate_series(1, ${totalRows}::int) AS input(n)
-      )
-    `)
+    await write(
+      '/* restoreTextEmbeddingRetentionCapacityStats */ ANALYZE gemini_embedding_2_embeddings',
+    )
   }
 }

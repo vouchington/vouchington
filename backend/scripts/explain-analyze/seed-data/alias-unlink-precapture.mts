@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { postPublicationWorkMaxValues } from '@services/post-publication/work-limits'
 import { seedUuid } from './common.mts'
 import { PUBLICATION_SCOPE_SEED as seed } from './publication-scope-pages.mts'
@@ -9,8 +9,10 @@ const ALIAS_NOISE_COUNT = 4000
 export const ALIAS_UNLINK_HASHTAG_ID = seedUuid(ALIAS_NOISE_COUNT + 2, 'e3')
 export const ALIAS_UNLINK_MARK_ID = seedUuid(ALIAS_NOISE_COUNT + 3, 'e3')
 
-export async function seedAliasUnlinkFixture(): Promise<void> {
-  await using query = await beginTransaction()
+export const ALIAS_UNLINK_ANALYZE_SQL =
+  '/* analyzeAliasUnlinkFixture */ ANALYZE post_topic_alias_sources, relation__post__category__topic_alias, rss_feed_item_categories, relation__rss_feed_item__category__topic_alias, topic_aliases'
+
+export async function seedAliasUnlinkFixture(query: TransactionQuery): Promise<void> {
   await query(
     `/* seedAliasUnlinkAliasNoise */
      INSERT INTO topic_aliases (id, topic_id, alias)
@@ -103,54 +105,7 @@ export async function seedAliasUnlinkFixture(): Promise<void> {
      WHERE id = ANY($1::uuid[])`,
     [[seed.alias, ALIAS_UNLINK_HASHTAG_ID], seed.topic],
   )
-  await query.commit()
-  await write(
-    '/* analyzeAliasUnlinkFixture */ ANALYZE post_topic_alias_sources, relation__post__category__topic_alias, rss_feed_item_categories, relation__rss_feed_item__category__topic_alias, topic_aliases',
-  )
-}
-
-export async function cleanupAliasUnlinkFixture(): Promise<void> {
-  await using query = await beginTransaction()
-  const bounds = ['019e0000-ed00-7000-8000-000000000000', itemEndId()]
-  await query(
-    `/* cleanupAliasUnlinkRelations */ DELETE FROM relation__rss_feed_item__category__topic_alias WHERE object_id = ANY($1::uuid[])`,
-    [[seed.alias, ALIAS_UNLINK_MARK_ID]],
-  )
-  await query(
-    `/* cleanupAliasUnlinkHashtagSource */ DELETE FROM post_topic_alias_sources
-     WHERE topic_alias_id = $1::uuid`,
-    [ALIAS_UNLINK_HASHTAG_ID],
-  )
-  await query(
-    `/* cleanupAliasUnlinkCategories */ DELETE FROM rss_feed_item_categories WHERE rss_feed_item_id >= $1::uuid AND rss_feed_item_id < $2::uuid`,
-    bounds,
-  )
-  await query(
-    `/* cleanupAliasUnlinkItems */ DELETE FROM rss_feed_items WHERE id >= $1::uuid AND id < $2::uuid`,
-    bounds,
-  )
-  await query(
-    `/* cleanupAliasUnlinkGuids */ DELETE FROM rss_feed_item_guids WHERE id >= $1::uuid AND id < $2::uuid`,
-    bounds,
-  )
-  await query(
-    `/* cleanupAliasUnlinkPending */ UPDATE topic_aliases SET topic_id = $2::uuid, unlink_topic_id = NULL, unlink_requested_at = NULL WHERE id = $1::uuid AND unlink_requested_at IS NOT NULL`,
-    [seed.alias, seed.topic],
-  )
-  await query(
-    `/* cleanupAliasUnlinkControlAliases */ DELETE FROM topic_aliases
-     WHERE id = ANY($1::uuid[])`,
-    [[ALIAS_UNLINK_HASHTAG_ID, ALIAS_UNLINK_MARK_ID]],
-  )
-  await query(
-    `/* cleanupAliasUnlinkAliasNoise */ DELETE FROM topic_aliases
-     WHERE id >= $1::uuid AND id < $2::uuid`,
-    [seedUuid(2, 'e3'), seedUuid(ALIAS_NOISE_COUNT + 2, 'e3')],
-  )
-  await query.commit()
-  await write(
-    '/* analyzeCleanedAliasUnlinkFixture */ ANALYZE post_topic_alias_sources, relation__post__category__topic_alias, rss_feed_item_categories, relation__rss_feed_item__category__topic_alias, topic_aliases',
-  )
+  await query(ALIAS_UNLINK_ANALYZE_SQL)
 }
 
 function itemEndId(): string {

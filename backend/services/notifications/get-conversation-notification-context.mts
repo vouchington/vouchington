@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getCachedCommunityModerators } from '@services/entity-cache/community-memberships'
 import { getNotificationsWorkLimit } from './work-limits.mts'
@@ -13,15 +13,19 @@ export type ConversationNotificationContext = {
 export async function getConversationNotificationContext(
   conversationId: string,
   excludeSenderId: string | null,
+  options: QueryOptions = {},
 ): Promise<ConversationNotificationContext | null> {
-  const { rows: convRows } = await read(sql`/* getConversationNotificationContext:conversation */
+  const { rows: convRows } = await read(
+    sql`/* getConversationNotificationContext:conversation */
     SELECT c.channel_type, comm.slug AS community_slug, c.community_id, c.subject_user_id
     FROM conversations c
     LEFT JOIN communities comm ON comm.id = c.community_id
     WHERE c.id = ${conversationId}
       AND c.deleted_at IS NULL
     LIMIT 1
-  `)
+  `,
+    options,
+  )
 
   if (convRows.length === 0) return null
 
@@ -34,7 +38,7 @@ export async function getConversationNotificationContext(
 
   let participantRows: Array<{ user_id: string }>
   if (conv.channel_type === 'modmail' && conv.community_id) {
-    const moderators = await getCachedCommunityModerators(conv.community_id)
+    const moderators = await getCachedCommunityModerators(conv.community_id, options)
     // Recheck membership and vacations live, including after a concurrent removal.
     // Also union conversation_participants to include non-member staff (e.g. site admins
     // who opened or replied via the report-modmail endpoint).
@@ -91,13 +95,14 @@ export async function getConversationNotificationContext(
     if (excludeSenderId) {
       modQuery.append(sql` AND cp.user_id != ${excludeSenderId}`)
     }
-    const { rows } = await write(modQuery)
+    const { rows } = await write(modQuery, options)
     participantRows = rows as Array<{ user_id: string }>
   } else if (conv.channel_type === 'mod_internal' && conv.community_id) {
     participantRows = await readModInternalRecipients(
       conversationId,
       conv.community_id,
       excludeSenderId,
+      options,
     )
   } else {
     const participantQuery = sql`/* getConversationNotificationContext:participants */
@@ -110,7 +115,7 @@ export async function getConversationNotificationContext(
     if (excludeSenderId) {
       participantQuery.append(sql` AND cp.user_id != ${excludeSenderId}`)
     }
-    const { rows } = await read(participantQuery)
+    const { rows } = await read(participantQuery, options)
     participantRows = rows as Array<{ user_id: string }>
   }
 
@@ -126,8 +131,9 @@ async function readModInternalRecipients(
   conversationId: string,
   communityId: string,
   excludeSenderId: string | null,
+  options: QueryOptions,
 ): Promise<Array<{ user_id: string }>> {
-  const moderators = await getCachedCommunityModerators(communityId)
+  const moderators = await getCachedCommunityModerators(communityId, options)
   const modQuery = sql`/* getConversationNotificationContext:mod-internal-recipients */
     SELECT user_id FROM (
       SELECT cm.user_id
@@ -161,6 +167,6 @@ async function readModInternalRecipients(
   modQuery.append(sql`
       LIMIT ${getNotificationsWorkLimit('mod_internal_participant_read_limit')}
     ) participants`)
-  const { rows } = await read(modQuery)
+  const { rows } = await read(modQuery, options)
   return rows as Array<{ user_id: string }>
 }

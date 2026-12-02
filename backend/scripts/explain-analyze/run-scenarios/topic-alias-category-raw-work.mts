@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import {
   readAliasCategoryRawPage,
   type AliasCategoryPhase,
@@ -8,20 +8,26 @@ import { runAndCapture } from '../run-support.mts'
 
 const MAX_UUID = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
 
-export async function runTopicAliasRawPageScenarios(aliasId: string): Promise<void> {
+export async function runTopicAliasRawPageScenarios(
+  transaction: TransactionQuery,
+  aliasId: string,
+): Promise<void> {
   await captureRawPhase(
+    transaction,
     aliasId,
     'rss_item_categories',
     'readAliasCategoryRawPage authoredItems',
     'idx_rss_feed_item_categories__topic_alias_id',
   )
   await captureRawPhase(
+    transaction,
     aliasId,
     'rss_item_text_categories',
     'readAliasCategoryRawPage textItems',
     'idx_rss_feed_item_categories__category_identity_id',
   )
   await captureRawPhase(
+    transaction,
     aliasId,
     'rss_feed_text_categories',
     'readAliasCategoryRawPage textFeeds',
@@ -30,6 +36,7 @@ export async function runTopicAliasRawPageScenarios(aliasId: string): Promise<vo
 }
 
 async function captureRawPhase(
+  transaction: TransactionQuery,
   aliasId: string,
   phase: Exclude<AliasCategoryPhase, 'completed'>,
   queryName: string,
@@ -60,7 +67,6 @@ async function captureRawPhase(
   await runAndCapture(
     label,
     async () => {
-      await using transaction = await beginTransaction()
       const page = await readAliasCategoryRawPage(
         transaction,
         aliasId,
@@ -70,10 +76,10 @@ async function captureRawPhase(
       )
       if (page.rows.length !== 100 || !page.hasMore)
         throw new Error(`${label} needs a full raw page with continuation`)
-      await transaction.commit()
       return page
     },
     undefined,
     queryName,
+    { transaction },
   )
 }

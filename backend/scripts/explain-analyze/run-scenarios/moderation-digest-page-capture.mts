@@ -1,3 +1,4 @@
+import type { TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import type {
   ModerationSummaryStageArgs,
@@ -50,6 +51,7 @@ function expectations(stage: ModerationSummaryPagedStage): PlanExpectation[] {
 }
 
 export async function captureModerationDigestPages(
+  transaction: TransactionQuery,
   stage: ModerationSummaryPagedStage,
   initial: ModerationSummaryStageArgs,
   queries: readonly string[],
@@ -77,6 +79,6 @@ export async function captureModerationDigestPages(
     },
     undefined,
     queries,
-    { exactCapturedNames: captures },
+    { exactCapturedNames: captures, transaction },
   )
 }

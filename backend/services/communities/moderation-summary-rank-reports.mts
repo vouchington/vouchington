@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   readModerationSummaryChildUpper,
@@ -17,19 +17,23 @@ import {
 export async function collectRankReportPostPage(
   scan: ModerationSummaryScan,
   size: number,
+  options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
   const { pending_reports: pending, escalated_items: escalated } = scan.metrics
   if (pending === 100 && escalated === 100)
     return { state: startModerationSummarySource(scan), next: 'evaders' }
-  const upperId = await readModerationSummarySourceUpper(scan, 'report-posts')
+  const upperId = await readModerationSummarySourceUpper(scan, 'report-posts', options)
   const { rows } = await read<{
     id: string
     has_pending: boolean
-  }>(sql`/* collectModerationSummaryReportPostPage */
+  }>(
+    sql`/* collectModerationSummaryReportPostPage */
       SELECT post.id,COALESCE((SELECT TRUE FROM moderation_reports report WHERE report.post_id=post.id
         AND report.reviewed_at IS NULL AND report.resolution_action IS NULL ORDER BY report.id LIMIT 1),FALSE) AS has_pending
       FROM posts post WHERE post.community_id=${scan.communityId} AND post.id>${scan.afterId} AND post.id<=${upperId}
-      ORDER BY post.id LIMIT ${size}`)
+      ORDER BY post.id LIMIT ${size}`,
+    options,
+  )
   const pendingIndex = rows.findIndex(row => row.has_pending)
   if (pendingIndex >= 0) {
     const parentId = rows[pendingIndex]!.id
@@ -54,21 +58,25 @@ export async function collectRankReportPostPage(
 export async function collectRankReportPage(
   scan: ModerationSummaryScan,
   size: number,
+  options: QueryOptions = {},
 ): Promise<PageStep<ModerationSummaryScan>> {
-  const upperId = await readModerationSummaryChildUpper(scan)
+  const upperId = await readModerationSummaryChildUpper(scan, options)
   const { rows } = await read<{
     id: string
     escalated_at: Date | null
     latest_escalates: boolean
     current_community_id: string | null
-  }>(sql`/* collectModerationSummaryReportPage */
+  }>(
+    sql`/* collectModerationSummaryReportPage */
       SELECT report.id,report.escalated_at,(SELECT post.community_id FROM posts post WHERE post.id=${scan.parentId}) AS current_community_id,COALESCE((SELECT judgement.recommended_action='escalate'
         FROM moderation_report_judgements judgement WHERE judgement.post_id=${scan.parentId}
         ORDER BY judgement.id DESC LIMIT 1),FALSE) AS latest_escalates
       FROM moderation_reports report WHERE report.post_id=${scan.parentId}
         AND report.reviewed_at IS NULL AND report.resolution_action IS NULL
         AND report.id>${scan.afterChildId} AND report.id<=${upperId}
-      ORDER BY report.id LIMIT ${size}`)
+      ORDER BY report.id LIMIT ${size}`,
+    options,
+  )
   let { pending_reports: pending, escalated_items: escalated } = scan.metrics
   for (const row of rows) {
     if (row.current_community_id !== scan.communityId) continue

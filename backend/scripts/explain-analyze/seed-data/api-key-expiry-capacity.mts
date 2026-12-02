@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomInt, randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { seedUuid, seedUuidAtTimestamp } from './common.mts'
 
@@ -10,7 +10,11 @@ const currentStatesPerGroup = 5
 const fixtureSize = dueCount * (1 + currentStatesPerGroup)
 const dayMs = 86_400_000
 
-export async function seedApiKeyExpiryCapacity(seedUserId: string, batchSize: number) {
+export async function seedApiKeyExpiryCapacity(
+  transaction: TransactionQuery,
+  seedUserId: string,
+  batchSize: number,
+) {
   const longDueEnd = fixtureSize - (batchSize - 1) * currentStatesPerGroup
   const now = Date.now() - randomInt(3_600_000)
   const ids = Array.from({ length: fixtureSize }, (_, index) => {
@@ -19,7 +23,10 @@ export async function seedApiKeyExpiryCapacity(seedUserId: string, batchSize: nu
     return seedUuidAtTimestamp(now - ageDays * dayMs, index)
   })
   const salt = randomUUID()
-  const { rows } = await write<{ id: string; expires_at: string }>(sql`/* seedExplainApiKeyExpiry */
+  const { rows } = await transaction<{
+    id: string
+    expires_at: string
+  }>(sql`/* seedExplainApiKeyExpiry */
     INSERT INTO api_keys
       (id, user_id, prefix, key_hash, label, expires_at, revoked_at,
         replaced_by_api_key_id, expiry_reminder_sent_at)
@@ -58,14 +65,5 @@ export async function seedApiKeyExpiryCapacity(seedUserId: string, batchSize: nu
     dueKeys,
     firstDueIndex: dueCount,
     firstSentIndex: dueCount + 4,
-    async cleanup() {
-      await using query = await beginTransaction()
-      await query(
-        sql`/* cleanupExplainApiKeyExpiry */ DELETE FROM api_keys WHERE id = ANY(${ids}::uuid[])`,
-      )
-      await query(sql`/* cleanupExplainApiKeyExpiryIdentities */
-        DELETE FROM retained_api_key_identities WHERE id = ANY(${ids}::uuid[])`)
-      await query.commit()
-    },
   }
 }

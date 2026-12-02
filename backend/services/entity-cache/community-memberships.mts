@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import { ValkeyCache } from '@data-stores/valkey/cache'
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import type { CommunityMember } from '@voucha/types/entities/community'
@@ -34,13 +34,18 @@ const loadUserMemberships = userCache.cacheGetByAny(async (userId: string) => {
   return rows
 })
 
-const loadModerators = moderatorCache.cacheGetByAny(async (communityId: string) => {
-  const { rows } = await write<{ user_id: string }>(sql`/* membershipCache:moderators */
+async function readModerators(communityId: string, options: QueryOptions = {}): Promise<string[]> {
+  const { rows } = await write<{ user_id: string }>(
+    sql`/* membershipCache:moderators */
     SELECT user_id FROM community_members
     WHERE community_id = ${communityId} AND role IN ('owner', 'moderator') AND removed_at IS NULL
-    LIMIT ${MODERATOR_CACHE_LIMIT}`)
+    LIMIT ${MODERATOR_CACHE_LIMIT}`,
+    options,
+  )
   return rows.map(row => row.user_id)
-})
+}
+
+const loadModerators = moderatorCache.cacheGetByAny(readModerators)
 
 export async function getCachedUserMemberships(userId: string): Promise<CommunityMember[] | null> {
   const rows = await loadUserMemberships(userId)
@@ -53,8 +58,14 @@ export async function getCachedUserMemberships(userId: string): Promise<Communit
   }))
 }
 
-export async function getCachedCommunityModerators(communityId: string): Promise<string[]> {
-  const rows = await loadModerators(communityId)
+export async function getCachedCommunityModerators(
+  communityId: string,
+  options: QueryOptions = {},
+): Promise<string[]> {
+  const rows =
+    options.query || options.client || options.readOnly === false
+      ? await readModerators(communityId, options)
+      : await loadModerators(communityId)
   if (!rows || rows.length >= MODERATOR_CACHE_LIMIT) {
     throw new Error('Community moderator list exceeds the supported limit')
   }

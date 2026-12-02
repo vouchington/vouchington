@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { listModerationAppealPage } from '@services/moderation-appeals/list-page'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -13,34 +13,30 @@ const APPEAL_COUNT = 2_401
 const APPELLANT_COUNT = 24
 
 export async function runModerationAppealListCapacity(): Promise<void> {
-  const fixture = await seedAppeals()
   try {
-    await write('/* analyzeModerationAppealListCapacity */ ANALYZE moderation_appeals')
-    await captureAppealPages('moderation-appeals-staff-at-cap', fixture.pendingIds)
+    await using transaction = await beginTransaction()
+    const fixture = await seedAppeals(transaction)
+    await transaction('/* analyzeModerationAppealListCapacity */ ANALYZE moderation_appeals')
+    await captureAppealPages(transaction, 'moderation-appeals-staff-at-cap', fixture.pendingIds)
     await captureAppealPages(
+      transaction,
       'moderation-appeals-appellant-at-cap',
       fixture.appellantPendingIds,
       fixture.appellantId,
     )
   } finally {
-    await using cleanup = await beginTransaction()
-    await cleanup(sql`
-      /* cleanupModerationAppealListPosts */
-      DELETE FROM posts WHERE id = ANY(${fixture.postIds}::uuid[])`)
-    await cleanup(sql`
-      /* cleanupModerationAppealListUsers */
-      DELETE FROM users WHERE id = ANY(${fixture.userIds}::uuid[])`)
-    await cleanup.commit()
+    await write('/* restoreModerationAppealListStats */ ANALYZE moderation_appeals')
   }
 }
 
 async function captureAppealPages(
+  transaction: TransactionQuery,
   scenario: string,
   expectedIds: string[],
   appellantUserId?: string,
 ) {
   const name = 'listModerationAppeals'
-  const args = { appellantUserId, limit: PAGE_SIZE }
+  const args = { appellantUserId, limit: PAGE_SIZE, query: transaction }
   // The compact 2,401-row fixture puts all 201 of the user's pending rows on ~40 heap pages, so
   // forced custom plans can bitmap-scan and sort those 201 indexed pending rows on page 1 instead
   // of 101 random heap fetches; continuation and forced generic plans stay at PAGE_SIZE + 1 (101).
@@ -103,6 +99,7 @@ async function captureAppealPages(
     name,
     {
       exactCapturedNames: [name, name],
+      transaction,
       afterCapture: async () => {
         if (!appellantUserId) return
         assert.ok(continuation)
@@ -118,8 +115,7 @@ async function captureAppealPages(
   )
 }
 
-async function seedAppeals() {
-  await using query = await beginTransaction()
+async function seedAppeals(query: TransactionQuery) {
   const prefix = `appeal-capacity-${randomUUID()}`
   const { rows: users } = await query<{ id: string; username: string }>(sql`
     /* seedModerationAppealListUsers */
@@ -163,12 +159,9 @@ async function seedAppeals() {
     FROM targets
     ORDER BY n % 11, n
     RETURNING id, appellant_user_id, resolved_at IS NULL AS pending`)
-  await query.commit()
   const pending = appeals.filter(row => row.pending).toSorted((a, b) => b.id.localeCompare(a.id))
   return {
     appellantId,
-    userIds: [appellantId, ...userIds],
-    postIds,
     pendingIds: pending.map(row => row.id),
     appellantPendingIds: pending
       .filter(row => row.appellant_user_id === appellantId)

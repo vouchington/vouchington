@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { selectBlockedCopyrightRestoreIntentIds } from '@services/copyright-notices/court-hold-restore-replay'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -10,8 +10,9 @@ const scenario = 'copyright-blocked-restore-intents-at-cap'
 const operation = 'selectBlockedCopyrightRestoreIntentIds'
 
 export async function runCopyrightRestoreIntentCapacityScenario(): Promise<void> {
-  const fixture = await seedCopyrightRestoreIntents()
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightRestoreIntents(transaction)
     registerScenarioContract(scenario, {
       seededRows: {
         copyright_notice_action_work_items: fixture.intentCount,
@@ -31,7 +32,6 @@ export async function runCopyrightRestoreIntentCapacityScenario(): Promise<void>
     await runAndCapture(
       scenario,
       async () => {
-        await using transaction = await beginTransaction()
         assert.equal(fixture.eligibleIds.length, 120)
         assert.deepEqual(
           await selectBlockedCopyrightRestoreIntentIds(fixture.noticeId, transaction),
@@ -40,9 +40,11 @@ export async function runCopyrightRestoreIntentCapacityScenario(): Promise<void>
       },
       undefined,
       operation,
-      { exactCapturedNames: [operation] },
+      { exactCapturedNames: [operation], transaction },
     )
   } finally {
-    await fixture.cleanup()
+    await write(
+      '/* restoreCopyrightRestoreIntentStats */ ANALYZE copyright_notice_targets, copyright_restrictions, copyright_notice_action_work_items',
+    )
   }
 }

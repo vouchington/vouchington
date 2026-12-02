@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { hashToken } from '@modules/token-secrets'
 import { encodeScopedPreciseTimestampCursor } from '@modules/pagination'
 import { lookupRetainedCopyrightEmailIntakes } from '@services/copyright-notices/retained-email-intake-lookup'
@@ -18,9 +18,10 @@ const firstScenario = 'copyright-retained-email-lookup-first'
 const nextScenario = 'copyright-retained-email-lookup-continuation'
 
 export async function runCopyrightRetainedEmailLookupScenarios(): Promise<void> {
-  const fixture = await seedCopyrightRetainedEmailLookup(pageSize, senderAddress)
   try {
-    await write(`/* analyzeRetainedEmailLookup */
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightRetainedEmailLookup(transaction, pageSize, senderAddress)
+    await transaction(`/* analyzeRetainedEmailLookup */
       ANALYZE copyright_notice_email_intakes, copyright_notice_email_intake_receipts,
         copyright_notice_email_intake_parses, copyright_notice_email_intake_notice_links`)
     const staff = { ...seedUser, roles: ['moderator'] }
@@ -56,6 +57,7 @@ export async function runCopyrightRetainedEmailLookupScenarios(): Promise<void> 
               senderAddress: ` ${senderAddress.toUpperCase()} `,
               limit: pageSize,
               after,
+              query: transaction,
             }),
             {
               matches: ids.filter(id => fixture.matches.has(id)).map(reference),
@@ -69,6 +71,7 @@ export async function runCopyrightRetainedEmailLookupScenarios(): Promise<void> 
         operation,
         {
           exactCapturedNames: [operation],
+          transaction,
           afterCapture: async () => {
             const [query] = getCapturedQueries()
             assert.deepEqual(
@@ -86,6 +89,8 @@ export async function runCopyrightRetainedEmailLookupScenarios(): Promise<void> 
       cursorFor(firstEndId),
     )
   } finally {
-    await fixture.cleanup()
+    await write(
+      '/* restoreCopyrightRetainedEmailLookupStats */ ANALYZE copyright_notice_email_intakes, copyright_notice_email_intake_receipts, copyright_notice_email_intake_parses, copyright_notice_email_intake_notice_links',
+    )
   }
 }

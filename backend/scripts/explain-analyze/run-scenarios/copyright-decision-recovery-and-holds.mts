@@ -1,39 +1,33 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { recoverMissingDecisionAssessments } from '@services/copyright-notices/enforcement-recovery'
-import { activateLateCopyrightLegalHoldRestrictions } from '@services/copyright-notices/holds-late-restrictions'
 import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { runCopyrightLateHoldCapacity } from './copyright-late-hold-capacity.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedCopyrightDecisionRecovery } from '../seed-data/copyright-decision-recovery.mts'
-import { seedCopyrightLateHoldRestrictions } from '../seed-data/copyright-late-hold-restrictions.mts'
+import {
+  RECOVERY_ANALYZE_SQL,
+  seedCopyrightDecisionRecovery,
+} from '../seed-data/copyright-decision-recovery.mts'
 
 const PAGE_SIZE = 100
-const HOLDS_SCENARIO = 'copyright-late-hold-restrictions-at-cap'
 const RECOVERY_FIRST_SCENARIO = 'copyright-decision-assessment-recovery-first'
 const RECOVERY_CONTINUATION_SCENARIO = 'copyright-decision-assessment-recovery-continuation'
 const RECOVERY_EMAIL_TAIL_SCENARIO = 'copyright-decision-assessment-recovery-email-tail'
-const HOLDS_OP = 'activateLateCopyrightLegalHoldRestrictions'
 const RECOVERY_OP = 'recoverMissingCopyrightDecisionAssessments'
 
-// activateLateCopyrightLegalHoldRestrictions asserts legal edge enforcement once inserted returns rows.
-const MEDIA_ENFORCEMENT_ENV = {
-  MEDIA_DELIVERY_EDGE_ENFORCEMENT_MODE: 'enforce',
-  MEDIA_DELIVERY_REGISTRY_PUBLICATION_ENABLED: 'true',
-  MEDIA_DELIVERY_REGISTRY_TABLE: 'explain-only',
-  MEDIA_DELIVERY_REGISTRY_REGION: 'us-east-1',
-  MEDIA_DELIVERY_CLOUDFRONT_DISTRIBUTION_ID: 'explain-only',
-}
-
-async function captureRecoveryPage(options: {
-  scenario: string
-  tag: string
-  seededRows: Record<string, number>
-  expectedIds: string[]
-  after?: string
-  maxSubmissions: number
-}): Promise<string> {
+async function captureRecoveryPage(
+  transaction: TransactionQuery,
+  options: {
+    scenario: string
+    tag: string
+    seededRows: Record<string, number>
+    expectedIds: string[]
+    after?: string
+    maxSubmissions: number
+  },
+): Promise<string> {
   const emailTail = options.scenario === RECOVERY_EMAIL_TAIL_SCENARIO
   const emailRows = emailTail ? 101 : 51
   // Summing EXPLAIN's per-loop averages can yield fractional work estimates.
@@ -85,10 +79,13 @@ async function captureRecoveryPage(options: {
   await runAndCapture(
     options.scenario,
     async () => {
-      const page = await recoverMissingDecisionAssessments({
-        limit: PAGE_SIZE,
-        ...(options.after !== undefined ? { after: options.after } : {}),
-      })
+      const page = await recoverMissingDecisionAssessments(
+        {
+          limit: PAGE_SIZE,
+          ...(options.after !== undefined ? { after: options.after } : {}),
+        },
+        transaction,
+      )
       assert.deepEqual(page, {
         results: options.expectedIds,
         page_info: {
@@ -101,6 +98,7 @@ async function captureRecoveryPage(options: {
     },
     options.tag,
     RECOVERY_OP,
+    { transaction },
   )
   assert.ok(endCursor)
   return endCursor
@@ -110,72 +108,19 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
   const { batchSize } = getCopyrightSweepLimits()
   assert.equal(batchSize, PAGE_SIZE)
 
-  const holds = await seedCopyrightLateHoldRestrictions()
-  const previousEnv = process.env
-  try {
-    process.env = { ...previousEnv, ...MEDIA_ENFORCEMENT_ENV }
-    registerScenarioContract(HOLDS_SCENARIO, {
-      seededRows: holds.seededRows,
-      expectations: [
-        { kind: 'queryBinds', token: 'LIMIT' },
-        { kind: 'maxProcessedRows', relation: 'copyright_restrictions', max: 1_450 },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_targets', max: 50 },
-        { kind: 'noSeqScan', relation: 'copyright_notice_targets' },
-        {
-          kind: 'usesIndexes',
-          indexes: [
-            'idx_copyright_restrictions__target',
-            'idx_copyright_restrictions__one_active_per_target',
-          ],
-        },
-      ],
-    })
-    await runAndCapture(
-      HOLDS_SCENARIO,
-      async () => {
-        await using tx = await beginTransaction()
-        const intentIds = await activateLateCopyrightLegalHoldRestrictions(
-          holds.assessmentId,
-          holds.chunkTargetIds,
-          holds.receivedAt,
-          tx,
-        )
-        assert.deepEqual(intentIds, [])
-        const { rows: stateRows } = await tx<{ active_count: number; bound_count: number }>(
-          `/* verifyLateHoldState */
-          SELECT
-            COUNT(*)::int AS active_count,
-            COUNT(*) FILTER (WHERE EXISTS (
-              SELECT 1 FROM copyright_legal_hold_restrictions b
-              WHERE b.copyright_restriction_id = r.id
-                AND b.copyright_notice_legal_hold_assessment_id = $2::uuid
-            ))::int AS bound_count
-          FROM copyright_restrictions r
-          WHERE r.copyright_notice_target_id = ANY($1::uuid[])
-            AND r.lifted_at IS NULL`,
-          [holds.chunkTargetIds, holds.assessmentId],
-        )
-        assert.deepEqual(stateRows[0], { active_count: 100, bound_count: 100 })
-        await tx.rollback()
-      },
-      undefined,
-      HOLDS_OP,
-    )
-  } finally {
-    process.env = previousEnv
-    await holds.cleanup()
-  }
+  await runCopyrightLateHoldCapacity()
 
-  const recovery = await seedCopyrightDecisionRecovery()
   try {
-    const firstEndCursor = await captureRecoveryPage({
+    await using transaction = await beginTransaction()
+    const recovery = await seedCopyrightDecisionRecovery(transaction)
+    const firstEndCursor = await captureRecoveryPage(transaction, {
       scenario: RECOVERY_FIRST_SCENARIO,
       tag: 'first',
       seededRows: recovery.seededRows,
       expectedIds: recovery.unassessedSubmissionIds.slice(0, PAGE_SIZE),
       maxSubmissions: 205,
     })
-    await captureRecoveryPage({
+    await captureRecoveryPage(transaction, {
       scenario: RECOVERY_CONTINUATION_SCENARIO,
       tag: 'continuation',
       seededRows: recovery.seededRows,
@@ -185,7 +130,7 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
     })
     // The sweep assesses 100 of the 500 email-only rows before EXPLAIN replays the candidate query.
     // The replay probes the remaining email-only rows on its way to the next eligible form row.
-    await captureRecoveryPage({
+    await captureRecoveryPage(transaction, {
       scenario: RECOVERY_EMAIL_TAIL_SCENARIO,
       tag: 'email-tail',
       seededRows: recovery.seededRows,
@@ -194,6 +139,6 @@ export async function runCopyrightDecisionRecoveryAndHoldsScenarios(): Promise<v
       maxSubmissions: 502,
     })
   } finally {
-    await recovery.cleanup()
+    await write(RECOVERY_ANALYZE_SQL)
   }
 }

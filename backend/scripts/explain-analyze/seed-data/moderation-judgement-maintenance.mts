@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { seedUuidAtTimestamp } from './common.mts'
 
 // Defaults from moderation-reports/work-limits.mts.
@@ -7,17 +7,26 @@ export const DECISION_INSTANT = new Date('2024-04-15T12:00:00.000Z')
 const EXCLUDED_DISPATCH_TARGETS = 5
 const REPORTED_TARGETS = DISPATCH + 1 + EXCLUDED_DISPATCH_TARGETS
 
-export async function seedJudgementMaintenanceFixture(fixtureTag: string) {
-  const reporterIds = await seedReporters(fixtureTag)
-  const targetIds = await seedUsers(fixtureTag)
-  await seedReports(targetIds, reporterIds)
+export async function seedJudgementMaintenanceFixture(
+  transaction: TransactionQuery,
+  fixtureTag: string,
+) {
+  const reporterIds = await seedReporters(transaction, fixtureTag)
+  const targetIds = await seedUsers(transaction, fixtureTag)
+  await seedReports(transaction, targetIds, reporterIds)
   const dispatchTargets = targetIds.slice(0, DISPATCH + 1)
-  const dispatchIds = await seedJudgements(dispatchTargets, targetIds, fixtureTag, reporterIds[0]!)
+  const dispatchIds = await seedJudgements(
+    transaction,
+    dispatchTargets,
+    targetIds,
+    fixtureTag,
+    reporterIds[0]!,
+  )
   return { dispatchTargets, dispatchIds }
 }
 
-async function seedUsers(tag: string): Promise<string[]> {
-  const { rows } = await write<{ id: string; username: string }>(
+async function seedUsers(transaction: TransactionQuery, tag: string): Promise<string[]> {
+  const { rows } = await transaction<{ id: string; username: string }>(
     `/* seedJudgementMaintenanceUsers */
     INSERT INTO users (username, deleted_at)
     SELECT $1 || '-' || lpad(n::text, 4, '0'),
@@ -28,8 +37,8 @@ async function seedUsers(tag: string): Promise<string[]> {
   return rows.toSorted((a, b) => a.username.localeCompare(b.username)).map(row => row.id)
 }
 
-async function seedReporters(tag: string): Promise<string[]> {
-  const { rows } = await write<{ id: string }>(
+async function seedReporters(transaction: TransactionQuery, tag: string): Promise<string[]> {
+  const { rows } = await transaction<{ id: string }>(
     `/* seedJudgementMaintenanceReporters */
     INSERT INTO users (username) VALUES ($1 || '-reporter-1'), ($1 || '-reporter-2')
     RETURNING id`,
@@ -38,8 +47,12 @@ async function seedReporters(tag: string): Promise<string[]> {
   return rows.map(row => row.id)
 }
 
-async function seedReports(targetIds: string[], reporterIds: string[]) {
-  await write(
+async function seedReports(
+  transaction: TransactionQuery,
+  targetIds: string[],
+  reporterIds: string[],
+) {
+  await transaction(
     `/* seedJudgementMaintenanceReports */
     WITH cases AS (
       INSERT INTO moderation_cases (reported_user_id)
@@ -53,6 +66,7 @@ async function seedReports(targetIds: string[], reporterIds: string[]) {
 }
 
 async function seedJudgements(
+  transaction: TransactionQuery,
   dispatchTargets: string[],
   targetIds: string[],
   fixtureTag: string,
@@ -79,7 +93,7 @@ async function seedJudgements(
     ...ineligibleIds.map((_, index) => dispatchTargets[index % dispatchTargets.length]!),
     ...olderIds.map((_, index) => dispatchTargets[index % dispatchTargets.length]!),
   ]
-  await write(
+  await transaction(
     `/* seedJudgementMaintenanceJudgements */
     INSERT INTO moderation_report_judgements
       (id, reported_user_id, recommended_action, public_response, internal_response, model, dispatched_at, rerun_by_id)

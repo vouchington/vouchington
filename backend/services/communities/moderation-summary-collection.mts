@@ -1,5 +1,5 @@
 import pMap from 'p-map'
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   createModerationSummaryScan,
@@ -41,7 +41,8 @@ export async function runModerationSummaryMemberships(
   const { collection } = args
   const start: ModerationSummaryCollection = {
     ...collection,
-    upperMembershipId: collection.upperMembershipId ?? (await readMembershipUpper(args.userId)),
+    upperMembershipId:
+      collection.upperMembershipId ?? (await readMembershipUpper(args.userId, args.queryOptions)),
     activityWindowEnd: collection.activityWindowEnd ?? args.windowEnd.toISOString(),
   }
   const step = await walkModerationSummaryPages(start, maxBatches, state =>
@@ -54,10 +55,13 @@ export async function runModerationSummaryMemberships(
   }
 }
 
-async function readMembershipUpper(userId: string): Promise<string> {
-  const { rows } = await read<{ id: string }>(sql`/* moderationSummaryMembershipUpper */
+async function readMembershipUpper(userId: string, options: QueryOptions = {}): Promise<string> {
+  const { rows } = await read<{ id: string }>(
+    sql`/* moderationSummaryMembershipUpper */
       SELECT id FROM community_members WHERE user_id=${userId} AND removed_at IS NULL
-      ORDER BY user_id DESC,id DESC LIMIT 1`)
+      ORDER BY user_id DESC,id DESC LIMIT 1`,
+    options,
+  )
   return rows[0]?.id ?? MODERATION_SUMMARY_ZERO_ID
 }
 
@@ -78,12 +82,13 @@ async function collectMembershipPage(
         AND (user_id, id) <= ($1, $3)
       ORDER BY user_id, id LIMIT $4`,
     [args.userId, state.afterMembershipId, state.upperMembershipId, size],
+    args.queryOptions,
   )
   const eligible = await pMap(
     rows,
     row =>
       ['owner', 'moderator'].includes(row.role)
-        ? isCommunityEligible(args.userId, row.community_id, args.eligibilityAt)
+        ? isCommunityEligible(args.userId, row.community_id, args.eligibilityAt, args.queryOptions)
         : Promise.resolve(false),
     { concurrency: 1 },
   )
@@ -152,16 +157,29 @@ export async function runModerationSummaryCard(
     id: string
     name: string
     slug: string
-  }>(sql`/* readModerationSummaryCommunity */
-        SELECT id,name,slug FROM communities WHERE id=${selected.communityId} AND deleted_at IS NULL AND archived_at IS NULL LIMIT 1`)
+  }>(
+    sql`/* readModerationSummaryCommunity */
+        SELECT id,name,slug FROM communities WHERE id=${selected.communityId} AND deleted_at IS NULL AND archived_at IS NULL LIMIT 1`,
+    args.queryOptions,
+  )
   const live =
-    rows[0] && (await isCommunityEligible(args.userId, selected.communityId, args.eligibilityAt))
+    rows[0] &&
+    (await isCommunityEligible(
+      args.userId,
+      selected.communityId,
+      args.eligibilityAt,
+      args.queryOptions,
+    ))
   const cards = live
     ? [
         toCard(
           { ...rows[0], ...scan.metrics },
           scan.bestDiscussion,
-          await readDiscussionTitle(selected.communityId, selected.discussionPostId),
+          await readDiscussionTitle(
+            selected.communityId,
+            selected.discussionPostId,
+            args.queryOptions,
+          ),
         ),
       ]
     : []

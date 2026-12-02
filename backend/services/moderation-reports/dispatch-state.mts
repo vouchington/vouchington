@@ -1,4 +1,5 @@
 import { getModerationReportsWorkLimit } from './work-limits.mts'
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getMaxUuidv7ForDate, getMinUuidv7ForDate } from '@modules/utils/ids'
@@ -13,7 +14,7 @@ export async function markJudgementDispatched(judgementId: string): Promise<void
   )
 }
 
-export async function getUndispatchedJudgements(): Promise<
+export async function getUndispatchedJudgements(options: QueryOptions = {}): Promise<
   Array<{
     judgement_id: string
     entity_type: string
@@ -34,7 +35,8 @@ export async function getUndispatchedJudgements(): Promise<
     entity_type: string
     entity_id: string
     community_id: string | null
-  }>(sql`/* getUndispatchedJudgements */
+  }>(
+    sql`/* getUndispatchedJudgements */
     SELECT
       j.id AS judgement_id,
       COALESCE(j.post_id, j.reported_user_id, j.hostname_id, j.rss_feed_item_id) AS entity_id,
@@ -54,6 +56,8 @@ export async function getUndispatchedJudgements(): Promise<
       AND j.id > ${newerThanId}::uuid
     ORDER BY j.id
     LIMIT ${WORK_PAGE_SIZE}
-  `)
+  `,
+    options,
+  )
   return rows
 }

@@ -3,6 +3,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { resolveFriendReferencePage } from '@services/oauth-accounts/resolve-friend-reference-page'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
@@ -40,14 +41,15 @@ export async function runOAuthFriendResolutionCapacityScenarios(): Promise<void>
     const firstPageIds = new Set(edgeIds.slice(0, connectBatchSize))
     const allAccountIds = [...ownerIds, targetId]
 
-    const user = await write<{ id: string }>(
-      '/* seedExplainOAuthFriendResolutionUser */ INSERT INTO users (username) VALUES ($1) RETURNING id',
-      [prefix],
-    )
-    const userId = user.rows[0]!.id
-
     try {
-      const seededAccounts = await write(
+      await using transaction = await beginTransaction()
+      const user = await transaction<{ id: string }>(
+        '/* seedExplainOAuthFriendResolutionUser */ INSERT INTO users (username) VALUES ($1) RETURNING id',
+        [prefix],
+      )
+      const userId = user.rows[0]!.id
+
+      const seededAccounts = await transaction(
         `/* seedExplainOAuthFriendResolutionAccounts */
          INSERT INTO ${accounts} (id, ${provider}_user_id, ${provider}_user_data, user_id,
            unlinked_at, friend_edges_invalidated_at, friend_references_resolve_pending_at)
@@ -58,7 +60,7 @@ export async function runOAuthFriendResolutionCapacityScenarios(): Promise<void>
       )
       assert.equal(seededAccounts.rowCount, allAccountIds.length)
 
-      const seededEdges = await write(
+      const seededEdges = await transaction(
         `/* seedExplainOAuthFriendResolutionEdges */
          INSERT INTO ${friends} (id, ${ownerColumn}, ${externalFriendColumn}, ${linkedAccountColumn},
            last_observed_at)
@@ -80,7 +82,7 @@ export async function runOAuthFriendResolutionCapacityScenarios(): Promise<void>
         ],
       )
       assert.equal(seededEdges.rowCount, totalEdges)
-      await write(`/* analyzeExplainOAuthFriendResolution */ ANALYZE ${accounts}, ${friends}`)
+      await transaction(`/* analyzeExplainOAuthFriendResolution */ ANALYZE ${accounts}, ${friends}`)
 
       const scenario = `oauth-${provider}-friend-resolution-at-connect-cap`
       registerScenarioContract(scenario, {
@@ -121,57 +123,51 @@ export async function runOAuthFriendResolutionCapacityScenarios(): Promise<void>
 
       await runAndCapture(
         scenario,
-        async () => {
-          await using query = await beginTransaction()
-          const before = await inspect(query)
-          assert.deepEqual(
-            before.map(row => row.id),
-            edgeIds,
-          )
-          assert.deepEqual(
-            await resolveFriendReferencePage(query, provider, targetId, connectBatchSize),
-            { resolved: connectBatchSize, hasMore: true },
-          )
-          assert.deepEqual(
-            await inspect(query),
-            before.map(row => (firstPageIds.has(row.id) ? { ...row, target_id: targetId } : row)),
-          )
-        },
-        undefined,
-        [updateName, probeName],
-        {
-          exactCapturedNames: [inspectName, updateName, probeName, inspectName],
-          // EXPLAIN replays the statements independently from the restored fixture.
-          // Verify the final drain in the same transaction as its preceding page.
-          afterCapture: async () => {
-            await using query = await beginTransaction()
-            const before = await inspect(query)
+        () =>
+          withFixtureSavepoint(transaction, async () => {
+            const before = await inspect(transaction)
             assert.deepEqual(
-              await resolveFriendReferencePage(query, provider, targetId, connectBatchSize),
+              before.map(row => row.id),
+              edgeIds,
+            )
+            assert.deepEqual(
+              await resolveFriendReferencePage(transaction, provider, targetId, connectBatchSize),
               { resolved: connectBatchSize, hasMore: true },
             )
             assert.deepEqual(
-              await resolveFriendReferencePage(query, provider, targetId, connectBatchSize),
-              { resolved: 1, hasMore: false },
+              await inspect(transaction),
+              before.map(row => (firstPageIds.has(row.id) ? { ...row, target_id: targetId } : row)),
             )
-            assert.deepEqual(
-              await inspect(query),
-              before.map(row => (eligibleIds.has(row.id) ? { ...row, target_id: targetId } : row)),
-            )
-          },
+          }),
+        undefined,
+        [updateName, probeName],
+        {
+          transaction,
+          exactCapturedNames: [inspectName, updateName, probeName, inspectName],
+          // EXPLAIN replays the statements independently from the restored fixture.
+          // Verify the final drain in the same transaction as its preceding page.
+          afterCapture: () =>
+            withFixtureSavepoint(transaction, async () => {
+              const before = await inspect(transaction)
+              assert.deepEqual(
+                await resolveFriendReferencePage(transaction, provider, targetId, connectBatchSize),
+                { resolved: connectBatchSize, hasMore: true },
+              )
+              assert.deepEqual(
+                await resolveFriendReferencePage(transaction, provider, targetId, connectBatchSize),
+                { resolved: 1, hasMore: false },
+              )
+              assert.deepEqual(
+                await inspect(transaction),
+                before.map(row =>
+                  eligibleIds.has(row.id) ? { ...row, target_id: targetId } : row,
+                ),
+              )
+            }),
         },
       )
     } finally {
-      const deletedAccounts = await write(
-        `/* cleanupExplainOAuthFriendResolutionAccounts */ DELETE FROM ${accounts} WHERE id = ANY($1::uuid[])`,
-        [allAccountIds],
-      )
-      assert.ok(deletedAccounts.rowCount === allAccountIds.length || deletedAccounts.rowCount === 0)
-      const deletedUser = await write(
-        '/* cleanupExplainOAuthFriendResolutionUser */ DELETE FROM users WHERE id = $1::uuid',
-        [userId],
-      )
-      assert.equal(deletedUser.rowCount, 1)
+      await write(`/* restoreOAuthFriendResolutionStats */ ANALYZE ${accounts}, ${friends}`)
     }
   }
 }

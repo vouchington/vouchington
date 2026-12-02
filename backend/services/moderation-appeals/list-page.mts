@@ -1,13 +1,16 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/pagination'
 import { listModerationAppeals } from './get.mts'
 import type { ModerationAppealStatus } from './config.mts'
 
-export async function listModerationAppealPage(args: {
-  appellantUserId?: string
-  status?: ModerationAppealStatus
-  limit?: number
-  after?: string
-}) {
+export async function listModerationAppealPage(
+  args: {
+    appellantUserId?: string
+    status?: ModerationAppealStatus
+    limit?: number
+    after?: string
+  } & QueryOptions,
+) {
   const status = args.status ?? 'pending'
   const cursorScope = `appeals:${status}:${args.appellantUserId ?? 'staff-all'}:id-desc`
   const beforeId = args.after
@@ -18,6 +21,8 @@ export async function listModerationAppealPage(args: {
     appellantUserId: args.appellantUserId,
     limit: args.limit ?? 25,
     beforeId,
+    query: args.query,
+    readOnly: args.readOnly,
   })
   return {
     appeals,

@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getSiteUrl } from '@modules/utils'
 import type { CommunityModerationSummaryEmailProps } from '@email-templates/core'
@@ -40,6 +40,7 @@ export function toCard(
 export async function readDiscussionTitle(
   communityId: string,
   postId: string | null,
+  options: QueryOptions = {},
 ): Promise<string | null> {
   if (postId === null) return null
   const { rows } = await read<{ title: string }>(
@@ -48,7 +49,7 @@ export async function readDiscussionTitle(
       AND c.deleted_at IS NULL AND c.archived_at IS NULL
     WHERE p.id=${postId} AND p.community_id=${communityId}
       AND p.post_type='discussion' AND p.deleted_at IS NULL LIMIT 1`,
-    { readOnly: false },
+    { ...options, readOnly: false },
   )
   return rows[0]?.title ?? null
 }

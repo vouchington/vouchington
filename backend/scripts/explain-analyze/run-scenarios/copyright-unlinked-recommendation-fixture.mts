@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 
@@ -58,8 +58,7 @@ const recommendationOwners = [
 ]
 
 /** The immutable review and its receipt remain reusable in the disposable harness. */
-export async function seedCopyrightUnlinkedRecommendations(): Promise<void> {
-  await using query = await beginTransaction()
+export async function seedCopyrightUnlinkedRecommendations(query: TransactionQuery): Promise<void> {
   await query(
     `/* seedCopyrightUnlinkedRecommendationReceipts */
      INSERT INTO copyright_notice_email_intake_receipts
@@ -134,21 +133,4 @@ export async function seedCopyrightUnlinkedRecommendations(): Promise<void> {
      WHERE id = input.receipt_id AND review_decision IS NULL`,
     [[targetReceipt, crossMonthReceipt], [targetReview, crossMonthReview], seedUuid(0, '01')],
   )
-  await query.commit()
-}
-
-export async function cleanupCopyrightUnlinkedRecommendations(): Promise<void> {
-  await using query = await beginTransaction()
-  await query(enableRecommendationRetention)
-  await query(
-    `/* cleanupCopyrightUnlinkedRecommendations */
-     DELETE FROM ${recommendationRelation} WHERE id = ANY($1::uuid[])`,
-    [recommendationIds],
-  )
-  await query(
-    `/* cleanupCopyrightUnlinkedRecommendationIntakes */
-     DELETE FROM copyright_notice_email_intakes WHERE id = ANY($1::uuid[])`,
-    [receiptIds],
-  )
-  await query.commit()
 }

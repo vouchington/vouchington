@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { getReportingWindows } from '@services/reporting-daily-rollups/windows'
 import { read } from '@data-stores/psql'
@@ -107,6 +108,7 @@ export async function getModeratorWorkload(
   periodStart: Date,
   scope: ModerationAnalyticsScope,
   now = new Date(),
+  options: QueryOptions = {},
 ): Promise<ModeratorWorkloadMetrics> {
   const communityId = getCommunityId(scope)
   const windows = getReportingWindows(periodStart, now)
@@ -127,8 +129,8 @@ export async function getModeratorWorkload(
   ]
   const { rows } =
     communityId !== null
-      ? await read(COMMUNITY_WORKLOAD_SQL, [communityId, ...sharedParams])
-      : await read(GLOBAL_WORKLOAD_SQL, sharedParams)
+      ? await read(COMMUNITY_WORKLOAD_SQL, [communityId, ...sharedParams], options)
+      : await read(GLOBAL_WORKLOAD_SQL, sharedParams, options)
   return {
     moderators: (rows[0]!.moderators as ModeratorWorkloadMetrics['moderators']) ?? [],
     users: {},

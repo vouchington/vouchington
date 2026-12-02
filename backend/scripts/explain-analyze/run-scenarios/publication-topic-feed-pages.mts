@@ -1,3 +1,4 @@
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { listTopicPublicationFeedsPage } from '@services/post-publication/topic-feed-pages'
 import {
@@ -11,21 +12,21 @@ import {
   publicationTopicFeedCount,
   publicationTopicFeedIds,
   seedPublicationTopicFeedPages,
-  cleanupPublicationTopicFeedPages,
 } from '../seed-data/publication-topic-feed-pages.mts'
 
 export async function capturePublicationTopicFeedPages(): Promise<void> {
   const limit = postPublicationWorkMaxValues.capture_batch_size
   try {
-    await cleanupPublicationTopicFeedPages()
-    await seedPublicationTopicFeedPages()
+    await using transaction = await beginTransaction()
+    await seedPublicationTopicFeedPages(transaction)
     await postPublicationWorkConfig.waitForInitialization()
     const restore = overrideDynamicConfigFieldsForTest(postPublicationWorkConfig, {
       capture_batch_size: limit,
     })
     try {
-      await capturePage('publication-topic-feed-first-page', null, limit - 1)
+      await capturePage(transaction, 'publication-topic-feed-first-page', null, limit - 1)
       await capturePage(
+        transaction,
         'publication-topic-feed-continuation',
         publicationTopicFeedIds[limit - 1]!,
         limit * 2 - 1,
@@ -34,11 +35,16 @@ export async function capturePublicationTopicFeedPages(): Promise<void> {
       restore()
     }
   } finally {
-    await cleanupPublicationTopicFeedPages()
+    await write('/* restorePublicationTopicFeedStats */ ANALYZE rss_feeds')
   }
 }
 
-async function capturePage(name: string, after: string | null, lastIndex: number): Promise<void> {
+async function capturePage(
+  transaction: TransactionQuery,
+  name: string,
+  after: string | null,
+  lastIndex: number,
+): Promise<void> {
   const limit = postPublicationWorkMaxValues.capture_batch_size
   registerScenarioContract(name, {
     seededRows: { rss_feeds: publicationTopicFeedCount * 2 },
@@ -47,10 +53,18 @@ async function capturePage(name: string, after: string | null, lastIndex: number
       { kind: 'maxProcessedRows', relation: 'rss_feeds', max: limit + 1 },
     ],
   })
-  await runAndCapture(name, async () => {
-    const page = await listTopicPublicationFeedsPage(publicationTopicFeedIds, after)
-    assert.equal(page.ids.length, limit)
-    assert.equal(page.hasMore, true)
-    assert.equal(page.cursor, publicationTopicFeedIds[lastIndex])
-  })
+  await runAndCapture(
+    name,
+    async () => {
+      const page = await listTopicPublicationFeedsPage(publicationTopicFeedIds, after, {
+        query: transaction,
+      })
+      assert.equal(page.ids.length, limit)
+      assert.equal(page.hasMore, true)
+      assert.equal(page.cursor, publicationTopicFeedIds[lastIndex])
+    },
+    undefined,
+    undefined,
+    { transaction },
+  )
 }

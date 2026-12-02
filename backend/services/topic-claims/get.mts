@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql/types'
 import { read, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createHash } from 'node:crypto'
@@ -66,7 +67,8 @@ export type TopicClaimPageOptions = { limit?: number; after?: string }
 
 export async function listTopicClaimsForTopic(
   topicId: string,
-  options: TopicClaimPageOptions & { claimantUserId?: string; activeOnly?: boolean } = {},
+  options: TopicClaimPageOptions &
+    QueryOptions & { claimantUserId?: string; activeOnly?: boolean } = {},
 ): Promise<TopicClaimPage> {
   const limit = parseBoundedIntegerLimit(options.limit, { min: 1, ...getPaginationLimits() })
   const scope = `topic-claims:topic:${topicId}:${options.claimantUserId ?? 'staff'}:${options.activeOnly === true}:id-desc`
@@ -88,13 +90,14 @@ export async function listTopicClaimsForTopic(
     } else query.append(sql` AND tc.id < ${afterId}`)
   }
   query.append(sql` ORDER BY tc.id DESC LIMIT ${limit + 1}`)
-  const { rows } = await read<TopicClaim>(query)
+  const { rows } = await read<TopicClaim>(query, options)
   return buildClaimPage(rows, limit, scope)
 }
 
 export async function listTopicClaimsForUser(
   userId: string,
-  options: TopicClaimPageOptions & { topicIds?: readonly string[]; verifiedOnly?: boolean } = {},
+  options: TopicClaimPageOptions &
+    QueryOptions & { topicIds?: readonly string[]; verifiedOnly?: boolean } = {},
 ): Promise<TopicClaimPage> {
   const limit = parseBoundedIntegerLimit(options.limit, { min: 1, ...getPaginationLimits() })
   const topicIds = options.topicIds ? [...new Set(options.topicIds)].toSorted() : undefined
@@ -117,7 +120,7 @@ export async function listTopicClaimsForUser(
     query.append(sql` AND tc.verified_at IS NOT NULL AND tc.revoked_at IS NULL`)
   if (afterId) query.append(sql` AND tc.id < ${afterId}`)
   query.append(sql` ORDER BY tc.id DESC LIMIT ${limit + 1}`)
-  const { rows } = await read<TopicClaim>(query)
+  const { rows } = await read<TopicClaim>(query, options)
   return buildClaimPage(rows, limit, scope)
 }
 

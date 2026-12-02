@@ -83,7 +83,7 @@ export type ListModerationAppealsOptions = {
 }
 
 export async function listModerationAppeals(
-  options: ListModerationAppealsOptions = {},
+  options: ListModerationAppealsOptions & QueryOptions = {},
 ): Promise<{ appeals: ModerationAppealSummary[]; hasNextPage: boolean }> {
   const { status = 'pending', limit = 25, beforeId, appellantUserId, now = new Date() } = options
   const fetchLimit = limit + 1
@@ -117,7 +117,7 @@ export async function listModerationAppeals(
       : sql` ORDER BY ma.id DESC`
   query.append(order).append(sql` LIMIT ${fetchLimit}`)
 
-  const { rows } = await read(query)
+  const { rows } = await read(query, options)
   const appeals = (rows as ModerationAppealSummary[]).map(appeal => addIsOverdue(appeal, now))
   const hasNextPage = appeals.length > limit
   return { appeals: appeals.slice(0, limit), hasNextPage }

@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
-import { cleanupHackerNewsCardSidecars } from './hacker-news-card-sidecars-cleanup.mts'
+import type { TransactionQuery } from '@data-stores/psql'
 
 const RELATED_URL_COUNT = 10
 const URLS_PER_POST = 1 + RELATED_URL_COUNT
@@ -14,7 +13,7 @@ type ReferenceSeed = {
   firstStoryId: number
 }
 
-export async function seedHackerNewsCardSidecars(pageSize: number) {
+export async function seedHackerNewsCardSidecars(query: TransactionQuery, pageSize: number) {
   if (!Number.isInteger(pageSize) || pageSize < 3 || pageSize > 100) {
     throw new RangeError('Hacker News card fixture requires 3 to 100 cards per page')
   }
@@ -24,7 +23,6 @@ export async function seedHackerNewsCardSidecars(pageSize: number) {
   const postUrlCount = pageSize * URLS_PER_POST
   const foregroundUrlCount = postUrlCount + pageSize
   const urlCount = foregroundUrlCount + BACKGROUND_URL_COUNT
-  await using query = await beginTransaction()
   const { rows } = await query<{
     actor_id: string
     hostname_id: string
@@ -170,7 +168,6 @@ export async function seedHackerNewsCardSidecars(pageSize: number) {
   await query(`/* seedHackerNewsCardSidecars:analyze */
     ANALYZE posts, relation__post__related__url, urls, url_hacker_news_totals,
       url_hacker_news_stories, url_hacker_news_comments`)
-  await query.commit()
 
   return {
     postIds,
@@ -184,6 +181,5 @@ export async function seedHackerNewsCardSidecars(pageSize: number) {
       url_hacker_news_stories: stories ?? 0,
       url_hacker_news_comments: comments ?? 0,
     },
-    cleanup: () => cleanupHackerNewsCardSidecars(postIds, hostnameId, actorId),
   }
 }

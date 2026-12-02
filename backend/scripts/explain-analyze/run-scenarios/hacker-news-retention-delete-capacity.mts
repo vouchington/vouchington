@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { cleanupHackerNewsReferences } from '@services/data-retention/cleanup-hacker-news'
 import {
   getHackerNewsWorkLimit,
@@ -9,6 +9,7 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 import { runAndCapture } from '../run-support.mts'
 
 const recentUrls = 8_000
@@ -23,12 +24,13 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
   const scenario = 'hacker-news-retention-deletes-at-cap'
   await hackerNewsWorkConfig.waitForInitialization()
   const batchSize = getHackerNewsWorkLimit('retention_batch_size')
-  const fixture = await seedFixture(batchSize)
   const restore = overrideDynamicConfigFieldsForTest(hackerNewsWorkConfig, {
     retention_max_batches: 1,
   })
   try {
-    await write(`/* analyzeHackerNewsRetentionDeleteCapacity */
+    await using query = await beginTransaction()
+    const fixture = await seedFixture(query, batchSize)
+    await query(`/* analyzeHackerNewsRetentionDeleteCapacity */
       ANALYZE url_hacker_news_totals, url_hacker_news_stories, url_hacker_news_comments`)
     registerScenarioContract(scenario, {
       allowEmptyResult: true,
@@ -51,15 +53,15 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
     })
     await runAndCapture(
       scenario,
-      async () => {
-        await using query = await beginTransaction()
-        const result = await cleanupHackerNewsReferences({ query, now })
-        assert.deepEqual(result, { deleted: batchSize, hasMore: true })
-        const { rows } = await query<{
-          url_id: string
-          stories: number
-          comments: number
-        }>(sql`
+      () =>
+        withFixtureSavepoint(query, async () => {
+          const result = await cleanupHackerNewsReferences({ query, now })
+          assert.deepEqual(result, { deleted: batchSize, hasMore: true })
+          const { rows } = await query<{
+            url_id: string
+            stories: number
+            comments: number
+          }>(sql`
           /* inspectHackerNewsRetentionDeleteCapacity */
           SELECT input.url_id, stories.n AS stories, comments.n AS comments
           FROM unnest(${fixture.urlIds}::uuid[]) WITH ORDINALITY AS input(url_id, ordinal)
@@ -72,43 +74,43 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
           ) AS comments
           ORDER BY input.ordinal
         `)
-        assert.deepEqual(
-          rows,
-          fixture.urlIds.slice(batchSize).map((id, i) => ({
-            url_id: id,
-            stories: i === 0 ? 12 : 3,
-            comments: i === 0 ? 18 : 4,
-          })),
-        )
-        const {
-          rows: [removed],
-        } = await query<{
-          stories: number
-          comments: number
-          urls: number
-        }>(sql`
+          assert.deepEqual(
+            rows,
+            fixture.urlIds.slice(batchSize).map((id, i) => ({
+              url_id: id,
+              stories: i === 0 ? 12 : 3,
+              comments: i === 0 ? 18 : 4,
+            })),
+          )
+          const {
+            rows: [removed],
+          } = await query<{
+            stories: number
+            comments: number
+            urls: number
+          }>(sql`
           /* inspectHackerNewsRetentionDeletedChildren */
           SELECT
             (SELECT count(*)::int FROM url_hacker_news_stories WHERE url_id = ANY(${fixture.urlIds.slice(0, batchSize)}::uuid[])) AS stories,
             (SELECT count(*)::int FROM url_hacker_news_comments WHERE url_id = ANY(${fixture.urlIds.slice(0, batchSize)}::uuid[])) AS comments,
             (SELECT count(*)::int FROM urls WHERE id = ANY(${fixture.urlIds.slice(0, batchSize)}::uuid[])) AS urls
         `)
-        assert.deepEqual(removed, { stories: 0, comments: 0, urls: batchSize })
-        await query.rollback()
-      },
+          assert.deepEqual(removed, { stories: 0, comments: 0, urls: batchSize })
+        }),
       undefined,
       queryNames,
+      { transaction: query },
     )
   } finally {
     restore()
-    await fixture.cleanup()
+    await write(`/* restoreHackerNewsRetentionDeleteCapacityStats */
+      ANALYZE url_hacker_news_totals, url_hacker_news_stories, url_hacker_news_comments`)
   }
 }
 
-async function seedFixture(batchSize: number) {
+async function seedFixture(query: TransactionQuery, batchSize: number) {
   const host = `hn-retention-capacity-${randomUUID()}.example.invalid`
   const expiredWithNext = batchSize + 1
-  await using query = await beginTransaction()
   const {
     rows: [hostname],
   } = await query<{ id: string }>(sql`
@@ -153,19 +155,12 @@ async function seedFixture(batchSize: number) {
     FROM unnest(${urlIds}::uuid[]) WITH ORDINALITY AS fixture(id, n)
     CROSS JOIN LATERAL generate_series(1, CASE WHEN n <= ${expiredWithNext} THEN 18 ELSE 4 END) AS comment(item)
   `)
-  await query.commit()
   return {
     urlIds,
     seededRows: {
       url_hacker_news_totals: urlIds.length,
       url_hacker_news_stories: expiredWithNext * 12 + recentUrls * 3,
       url_hacker_news_comments: expiredWithNext * 18 + recentUrls * 4,
-    },
-    async cleanup() {
-      await write(sql`/* cleanupHackerNewsRetentionDeleteCapacity:urls */
-        DELETE FROM urls WHERE id = ANY(${urlIds}::uuid[])`)
-      await write(sql`/* cleanupHackerNewsRetentionDeleteCapacity:hostname */
-        DELETE FROM url_hostnames WHERE id = ${hostnameId}`)
     },
   }
 }

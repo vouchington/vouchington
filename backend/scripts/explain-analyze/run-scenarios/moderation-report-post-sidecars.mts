@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { selectPostIndicators } from '@services/moderation-reports/clustered-indicators'
 import type { ClusterRow } from '@services/moderation-reports/clustered-types'
 import { getPostModerationContextBatch } from '@services/moderation-reports/post-moderation-context'
@@ -17,9 +18,10 @@ const CONTEXT_QUERIES = [
 ] as const
 
 type SidecarFixture = Awaited<ReturnType<typeof loadReportPostSidecars>>
-type SidecarCounts = Awaited<ReturnType<SidecarFixture['countCandidates']>>
+type SidecarCounts = SidecarFixture['counts']
 
 async function captureModerationContext(
+  transaction: TransactionQuery,
   postIds: string[],
   moderator: SidecarFixture['moderator'],
   counts: SidecarCounts,
@@ -59,7 +61,7 @@ async function captureModerationContext(
   await runAndCapture(
     scenario,
     async () => {
-      const contexts = await getPostModerationContextBatch(postIds, 'staff')
+      const contexts = await getPostModerationContextBatch(postIds, 'staff', { query: transaction })
       assert.deepEqual([...contexts.keys()].toSorted(), postIds)
       for (const context of contexts.values()) {
         assert.deepEqual(context, {
@@ -73,7 +75,7 @@ async function captureModerationContext(
     // The existing agent-moderation scan gate rejects the custom plan.
     // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7188127514
     [CONTEXT_QUERIES[0], CONTEXT_QUERIES[2]],
-    { exactCapturedNames: CONTEXT_QUERIES },
+    { exactCapturedNames: CONTEXT_QUERIES, transaction },
   )
 }
 
@@ -100,7 +102,11 @@ function postCluster(entityId: string): ClusterRow {
   }
 }
 
-async function captureClusterIndicators(postIds: string[], counts: SidecarCounts) {
+async function captureClusterIndicators(
+  transaction: TransactionQuery,
+  postIds: string[],
+  counts: SidecarCounts,
+) {
   const scenario = 'moderation-report-post-indicators-at-cap'
   const query = 'listClusteredModerationReports:postIndicators'
   registerScenarioContract(scenario, {
@@ -124,7 +130,7 @@ async function captureClusterIndicators(postIds: string[], counts: SidecarCounts
   await runAndCapture(
     scenario,
     async () => {
-      const results = await selectPostIndicators(postIds.map(postCluster))
+      const results = await selectPostIndicators(postIds.map(postCluster), { query: transaction })
       const liveIds = postIds.slice(0, -1)
       assert.deepEqual([...results.keys()].toSorted(), liveIds)
       for (const [i, id] of liveIds.entries()) {
@@ -140,18 +146,14 @@ async function captureClusterIndicators(postIds: string[], counts: SidecarCounts
     },
     undefined,
     query,
-    { exactCapturedNames: [query] },
+    { exactCapturedNames: [query], transaction },
   )
 }
 
 export async function runModerationReportPostSidecars(): Promise<void> {
-  const { reportPostIds, moderator, cleanup, countCandidates } = await loadReportPostSidecars()
-  try {
-    assert.equal(reportPostIds.length, REPORT_POST_PAGE_CAP)
-    const counts = await countCandidates()
-    await captureModerationContext(reportPostIds, moderator, counts)
-    await captureClusterIndicators(reportPostIds, counts)
-  } finally {
-    await cleanup()
-  }
+  await using transaction = await beginTransaction()
+  const { reportPostIds, moderator, counts } = await loadReportPostSidecars(transaction)
+  assert.equal(reportPostIds.length, REPORT_POST_PAGE_CAP)
+  await captureModerationContext(transaction, reportPostIds, moderator, counts)
+  await captureClusterIndicators(transaction, reportPostIds, counts)
 }

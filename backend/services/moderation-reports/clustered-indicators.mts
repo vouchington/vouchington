@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import sql from 'sql-template-strings'
 import type { ClusterRow, PostIndicatorsById } from './clustered-types.mts'
@@ -12,7 +12,10 @@ type PostIndicatorRow = {
   content_hash_hex: string | null
 }
 
-export async function selectPostIndicators(clusters: ClusterRow[]): Promise<PostIndicatorsById> {
+export async function selectPostIndicators(
+  clusters: ClusterRow[],
+  options: QueryOptions = {},
+): Promise<PostIndicatorsById> {
   const postIds = clusters.flatMap(cluster =>
     cluster.entity_type === 'post' ? [cluster.entity_id] : [],
   )
@@ -74,7 +77,7 @@ export async function selectPostIndicators(clusters: ClusterRow[]): Promise<Post
   query.append(sql`)
       AND p.deleted_at IS NULL`)
 
-  const { rows } = await read<PostIndicatorRow>(query)
+  const { rows } = await read<PostIndicatorRow>(query, options)
   return new Map(
     rows.map(row => [
       row.id,

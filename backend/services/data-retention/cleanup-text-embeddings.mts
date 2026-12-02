@@ -1,8 +1,8 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import { getRetentionCutoffDate, normalizeRetentionDays } from './cleanup-options.mts'
 import { runPersistedRetentionPages, type PersistedPage } from './run-persisted-pages.mts'
 
-type Options = {
+type Options = QueryOptions & {
   retentionDays?: number
   batchSize?: number
   maxBatches: number
@@ -44,6 +44,7 @@ async function deleteTextEmbeddingCachePage(
       ${lowerBoundPredicate}
     RETURNING content_sha256`,
     [cutoff, batchSize, ...(options.lowerBoundDate ? [options.lowerBoundDate] : [])],
+    options,
   )
   return {
     deleted: rows.length,

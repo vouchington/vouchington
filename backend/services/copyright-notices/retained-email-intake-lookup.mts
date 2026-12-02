@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import { decryptSecret, hashToken } from '@modules/token-secrets'
 import {
   decodeScopedPreciseTimestampCursor,
@@ -15,7 +15,12 @@ import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 /** One bounded scan page, independent of staff decisions and delivery states. */
 export async function lookupRetainedCopyrightEmailIntakes(
   currentUser: PrivateUser,
-  options: { senderAddress: string; limit: number; after?: string; intakeIds?: readonly string[] },
+  options: {
+    senderAddress: string
+    limit: number
+    after?: string
+    intakeIds?: readonly string[]
+  } & QueryOptions,
 ) {
   assertNotSuspended(currentUser)
   assert(currentUserCanReviewCopyrightNotices(currentUser), 403, 'Forbidden')
@@ -56,16 +61,14 @@ export async function lookupRetainedCopyrightEmailIntakes(
       sql` AND (intake.received_at, intake.id) > (${after.timestamp}::timestamptz, ${after.id})`,
     )
   query.append(sql` ORDER BY intake.received_at, intake.id LIMIT ${options.limit + 1}`)
-  await using transaction = await beginTransaction()
-  const { rows } = await transaction<{
+  const { rows } = await write<{
     id: string
     amazon_ses_message_id: string
     raw_storage_object_id: string | null
     sender_email_ciphertext: string | null
     linked_notice_id: string | null
     cursor_received_at: string
-  }>(query)
-  await transaction.commit()
+  }>(query, options)
   const page = rows.slice(0, options.limit)
   const matches: Array<{ id: string; linked_notice_id: string | null }> = []
   const rawReviewCandidates: Array<{ id: string; linked_notice_id: string | null }> = []

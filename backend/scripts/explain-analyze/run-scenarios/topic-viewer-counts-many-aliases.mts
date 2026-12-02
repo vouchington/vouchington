@@ -1,9 +1,9 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import { getTopicViewerCounts } from '@services/topics/metrics'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { SEEDED_ROWS_BY_RELATION } from '../plan-seeded-rows.mts'
 import {
-  cleanupManyAliasTopicViewerCounts,
   manyAliasViewerInputCounts,
   MANY_ALIAS_VIEWER_TOPIC_ID,
   seedManyAliasTopicViewerCounts,
@@ -13,9 +13,9 @@ const SCENARIO_ID = 'topic-viewer-counts-many-aliases'
 
 export async function runManyAliasTopicViewerCountsScenario(): Promise<void> {
   const { aliasCount, positiveCount } = manyAliasViewerInputCounts()
-  await cleanupManyAliasTopicViewerCounts()
-  await seedManyAliasTopicViewerCounts()
   try {
+    await using transaction = await beginTransaction()
+    await seedManyAliasTopicViewerCounts(transaction)
     registerScenarioContract(SCENARIO_ID, {
       expectations: [
         { kind: 'maxBitmapIndexRows', max: 5_000 },
@@ -45,22 +45,32 @@ export async function runManyAliasTopicViewerCountsScenario(): Promise<void> {
       },
     })
 
-    await runAndCapture(SCENARIO_ID, async () => {
-      const counts = await getTopicViewerCounts(seedUser, MANY_ALIAS_VIEWER_TOPIC_ID)
-      if (
-        counts.discussions !== positiveCount ||
-        !counts.count_capped.discussions ||
-        counts.reviews !== 0 ||
-        counts['data-points'] !== 0 ||
-        counts.count_capped.reviews ||
-        counts.count_capped['data-points']
-      ) {
-        throw new Error(
-          `Many-alias topic viewer counts returned ${JSON.stringify(counts)}; expected ${positiveCount} eligible discussions and an input lower-bound flag across ${aliasCount} aliases`,
-        )
-      }
-    })
+    await runAndCapture(
+      SCENARIO_ID,
+      async () => {
+        const counts = await getTopicViewerCounts(seedUser, MANY_ALIAS_VIEWER_TOPIC_ID, {
+          query: transaction,
+        })
+        if (
+          counts.discussions !== positiveCount ||
+          !counts.count_capped.discussions ||
+          counts.reviews !== 0 ||
+          counts['data-points'] !== 0 ||
+          counts.count_capped.reviews ||
+          counts.count_capped['data-points']
+        ) {
+          throw new Error(
+            `Many-alias topic viewer counts returned ${JSON.stringify(counts)}; expected ${positiveCount} eligible discussions and an input lower-bound flag across ${aliasCount} aliases`,
+          )
+        }
+      },
+      undefined,
+      undefined,
+      { transaction },
+    )
   } finally {
-    await cleanupManyAliasTopicViewerCounts()
+    await write(
+      '/* restoreManyAliasTopicViewerCountsStats */ ANALYZE topic_aliases, relation__post__category__topic_alias, posts',
+    )
   }
 }

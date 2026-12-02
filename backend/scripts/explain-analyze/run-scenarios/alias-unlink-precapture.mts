@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   postPublicationWorkConfig,
@@ -14,11 +14,12 @@ import { resolveHashtagTopicSearch } from '@services/search-params'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { captureAliasUnlinkControlScenarios } from './alias-unlink-controls.mts'
 import { SEEDED_ROWS_BY_RELATION } from '../plan-seeded-rows.mts'
+import { withFixtureSavepoint } from './with-fixture-savepoint.mts'
 import { runAndCapture } from '../run-support.mts'
 import { PUBLICATION_SCOPE_SEED as seed } from '../seed-data/publication-scope-pages.mts'
 import {
   ALIAS_UNLINK_ITEM_COUNT as ITEM_COUNT,
-  cleanupAliasUnlinkFixture,
+  ALIAS_UNLINK_ANALYZE_SQL,
   seedAliasUnlinkFixture,
 } from '../seed-data/alias-unlink-precapture.mts'
 
@@ -68,8 +69,8 @@ const phases = [
 export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
   let restore: (() => void) | undefined
   try {
-    await cleanupAliasUnlinkFixture()
-    await seedAliasUnlinkFixture()
+    await using transaction = await beginTransaction()
+    await seedAliasUnlinkFixture(transaction)
     registerScenarioContract('search-hashtag-topic-resolution-five', {
       expectations: [
         { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 5 },
@@ -81,6 +82,7 @@ export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
       async () => {
         const resolution = await resolveHashtagTopicSearch(
           '#seed-alias-0 #seed-alias-1 #seed-topic-2 #seed-topic-3 #seed-publication-alias-guard',
+          { query: transaction },
         )
         if (
           resolution.hasUnknown ||
@@ -94,6 +96,7 @@ export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
       },
       undefined,
       'resolveHashtagTopicSearch',
+      { transaction },
     )
     await postPublicationWorkConfig.waitForInitialization()
     restore = overrideDynamicConfigFieldsForTest(postPublicationWorkConfig, {
@@ -101,7 +104,7 @@ export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
     })
     for (const { phase, relation, index, deleteName, key } of phases) {
       const page = { topicAliasId: seed.alias, phase, pageCursor: '' } as TopicAliasUnlinkPage
-      const staged = await stageTopicAliasUnlinkPage(page)
+      const staged = await stageTopicAliasUnlinkPage(page, { query: transaction })
       assert(staged.phase !== 'finalize', `${phase} fixture stages a child page`)
       assert.equal(staged.rows.length, PAGE_SIZE, `hot ${phase} fixture needs a full page`)
       const first = staged.rows[0]!
@@ -116,10 +119,16 @@ export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
           { kind: 'maxProcessedRows', relation, max: PAGE_SIZE },
         ],
       })
-      await runAndCapture(stageId, async () => {
-        const selected = await stageTopicAliasUnlinkPage(page)
-        assert.equal(selected.rows.length, PAGE_SIZE)
-      })
+      await runAndCapture(
+        stageId,
+        async () => {
+          const selected = await stageTopicAliasUnlinkPage(page, { query: transaction })
+          assert.equal(selected.rows.length, PAGE_SIZE)
+        },
+        undefined,
+        undefined,
+        { transaction },
+      )
 
       const writeId = `publication-alias-unlink-${phase}-write`
       registerScenarioContract(writeId, {
@@ -132,19 +141,19 @@ export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
       })
       await runAndCapture(
         writeId,
-        async () => {
-          await using transaction = await beginTransaction()
-          const changed = await deleteTopicAliasUnlinkPhase(
-            transaction,
-            { id: seed.alias, alias: 'seed-publication-scope', unlink_topic_id: seed.topic },
-            page,
-            staged,
-          )
-          assert.equal(changed[key].length, PAGE_SIZE)
-          await transaction.rollback()
-        },
+        () =>
+          withFixtureSavepoint(transaction, async () => {
+            const changed = await deleteTopicAliasUnlinkPhase(
+              transaction,
+              { id: seed.alias, alias: 'seed-publication-scope', unlink_topic_id: seed.topic },
+              page,
+              staged,
+            )
+            assert.equal(changed[key].length, PAGE_SIZE)
+          }),
         undefined,
         phase === 'rss_item_categories' ? undefined : deleteName,
+        { transaction },
       )
     }
     registerScenarioContract('publication-alias-unlink-finalize-guard', {
@@ -164,22 +173,22 @@ export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
     })
     await runAndCapture(
       'publication-alias-unlink-finalize-guard',
-      async () => {
-        await using transaction = await beginTransaction()
-        const finalized = await finalizeTopicAliasUnlink(
-          transaction,
-          { id: seed.alias, alias: 'seed-publication-scope', unlink_topic_id: seed.topic },
-          false,
-        )
-        assert.equal(finalized, false)
-        await transaction.rollback()
-      },
+      () =>
+        withFixtureSavepoint(transaction, async () => {
+          const finalized = await finalizeTopicAliasUnlink(
+            transaction,
+            { id: seed.alias, alias: 'seed-publication-scope', unlink_topic_id: seed.topic },
+            false,
+          )
+          assert.equal(finalized, false)
+        }),
       undefined,
       'finalizeTopicAliasUnlink deleteOrdinaryAlias',
+      { transaction },
     )
-    await captureAliasUnlinkControlScenarios()
+    await captureAliasUnlinkControlScenarios(transaction)
   } finally {
     restore?.()
-    await cleanupAliasUnlinkFixture()
+    await write(ALIAS_UNLINK_ANALYZE_SQL)
   }
 }

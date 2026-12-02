@@ -7,7 +7,6 @@ import { runAndCapture } from '../run-support.mts'
 import {
   attachmentPageSize,
   attachmentRelation,
-  cleanupCopyrightUnlinkedEmailRetention,
   emailChildDeleteSetting,
   enableEmailChildDelete,
   seedCopyrightUnlinkedEmailRetention,
@@ -20,10 +19,11 @@ const marker = 'deleteUnlinkedCopyrightEmailIntakeChildPage'
 
 export async function runCopyrightUnlinkedEmailRetentionScenario(): Promise<void> {
   const scenario = 'copyright-unlinked-email-intake-attachment-retention-at-cap'
-  await seedCopyrightUnlinkedEmailRetention()
   try {
-    await write(`/* analyzeCopyrightUnlinkedEmailRetention */ ANALYZE ${attachmentRelation}`)
-    const { rows } = await write<{ count: number }>(
+    await using query = await beginTransaction()
+    await seedCopyrightUnlinkedEmailRetention(query)
+    await query(`/* analyzeCopyrightUnlinkedEmailRetention */ ANALYZE ${attachmentRelation}`)
+    const { rows } = await query<{ count: number }>(
       `/* countCopyrightUnlinkedEmailRetention */ SELECT COUNT(*)::int AS count FROM ${attachmentRelation}`,
     )
     registerScenarioContract(scenario, {
@@ -35,11 +35,13 @@ export async function runCopyrightUnlinkedEmailRetentionScenario(): Promise<void
         { kind: 'maxProcessedRows', relation: attachmentRelation, max: attachmentPageSize * 2 },
       ],
     })
-    await using query = await beginTransaction()
     await query(enableEmailChildDelete)
     await runAndCapture(
       scenario,
       async () => {
+        await query.client.query(
+          '/* beginCopyrightUnlinkedEmailRetentionWrite */ SAVEPOINT observed_unlinked_email',
+        )
         assert.equal(
           await deleteChildPage(query, targetIntake, attachmentPageSize, attachmentRelation),
           attachmentPageSize,
@@ -49,6 +51,7 @@ export async function runCopyrightUnlinkedEmailRetentionScenario(): Promise<void
       marker,
       {
         exactCapturedNames: [marker],
+        transaction: query,
         localSettings: { [emailChildDeleteSetting]: 'on' },
         afterCapture: async () => {
           await checkSurvivors(query, [targetAttachments.at(-1)!, ...unrelatedAttachments])
@@ -72,12 +75,17 @@ export async function runCopyrightUnlinkedEmailRetentionScenario(): Promise<void
             0,
           )
           // Both plan modes replay from the original attachment cohort.
-          await query.rollback()
+          await query.client.query(
+            '/* rollbackCopyrightUnlinkedEmailRetentionWrite */ ROLLBACK TO SAVEPOINT observed_unlinked_email',
+          )
+          await query.client.query(
+            '/* releaseCopyrightUnlinkedEmailRetentionWrite */ RELEASE SAVEPOINT observed_unlinked_email',
+          )
         },
       },
     )
   } finally {
-    await cleanupCopyrightUnlinkedEmailRetention()
+    await write(`/* restoreCopyrightUnlinkedEmailRetentionStats */ ANALYZE ${attachmentRelation}`)
   }
 }
 

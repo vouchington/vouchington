@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export type NotificationPushIntent = {
@@ -10,8 +10,10 @@ export type NotificationPushIntent = {
 export async function claimNotificationPushIntent(
   intent: Pick<NotificationPushIntent, 'user_id' | 'notification_id'>,
   leaseSeconds: number,
+  options: QueryOptions = {},
 ): Promise<NotificationPushIntent | undefined> {
-  const { rows } = await write<NotificationPushIntent & { claimed: boolean }>(sql`
+  const { rows } = await write<NotificationPushIntent & { claimed: boolean }>(
+    sql`
     /* claimNotificationPushIntent */
     WITH notification_state AS MATERIALIZED (
       SELECT notification.deleted_at,
@@ -66,7 +68,9 @@ export async function claimNotificationPushIntent(
       AND (push_intent.lease_expires_at IS NULL OR push_intent.lease_expires_at <= CURRENT_TIMESTAMP)
     RETURNING push_intent.user_id, push_intent.notification_id, push_intent.lease_token,
       EXISTS (SELECT 1 FROM claimed_notification) AS claimed
-  `)
+  `,
+    options,
+  )
   return rows[0]?.claimed ? rows[0] : undefined
 }
 

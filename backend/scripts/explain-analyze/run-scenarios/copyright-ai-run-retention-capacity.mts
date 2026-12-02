@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { deleteExpiredCopyrightAiRunBatch } from '@services/copyright-notices/ai-run-retention'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
@@ -64,32 +64,39 @@ export async function runCopyrightAiRunRetentionCapacityScenario(): Promise<void
     seededRows: Object.fromEntries(fixtures.map(({ table }) => [table, fixtureIds.length])),
   })
   try {
+    await using transaction = await beginTransaction()
     // The global sweep has no scope predicate. The historical IDs isolate this fixture's
     // eligible window from ordinary run traffic in the disposable EXPLAIN database.
     for (const fixture of fixtures) {
-      const { rows } = await write<{ id: string }>(
+      const { rows } = await transaction<{ id: string }>(
         sql`/* checkCopyrightAiRunRetentionWindow */ SELECT id FROM `
           .append(fixture.table)
           .append(sql` WHERE id < ${cutoffId}::uuid LIMIT 1`),
       )
       assert.deepEqual(rows, [])
-      await insertRuns(fixture, fixtureIds)
-      await write(`/* analyzeCopyrightAiRunRetentionCapacity */ ANALYZE ${fixture.table}`)
+      await insertRuns(transaction, fixture, fixtureIds)
+      await transaction(`/* analyzeCopyrightAiRunRetentionCapacity */ ANALYZE ${fixture.table}`)
     }
 
     await runAndCapture(
       scenario,
       async () => {
         for (const { kind } of fixtures)
-          assert.equal(await deleteExpiredCopyrightAiRunBatch(kind, cutoffId, pageSize), pageSize)
+          assert.equal(
+            await deleteExpiredCopyrightAiRunBatch(kind, cutoffId, pageSize, {
+              query: transaction,
+            }),
+            pageSize,
+          )
       },
       undefined,
       queryName,
       {
+        transaction,
         exactCapturedNames: fixtures.map(() => queryName),
         afterCapture: async () => {
           for (const fixture of fixtures) {
-            const { rows } = await write<{ id: string }>(
+            const { rows } = await transaction<{ id: string }>(
               sql`/* inspectCopyrightAiRunRetentionSurvivors */ SELECT id FROM `
                 .append(fixture.table)
                 .append(sql` WHERE id = ANY(${fixtureIds}::uuid[]) ORDER BY id`),
@@ -99,28 +106,24 @@ export async function runCopyrightAiRunRetentionCapacityScenario(): Promise<void
               survivorIds,
             )
             // EXPLAIN ANALYZE rolls back each replay. Restore the first page once for both modes.
-            await insertRuns(fixture, deleteIds)
-            await write(`/* analyzeCopyrightAiRunRetentionReplay */ ANALYZE ${fixture.table}`)
+            await insertRuns(transaction, fixture, deleteIds)
+            await transaction(`/* analyzeCopyrightAiRunRetentionReplay */ ANALYZE ${fixture.table}`)
           }
         },
       },
     )
   } finally {
-    for (const { table, subjectColumn, subjectId } of fixtures)
-      await write(
-        sql`/* cleanupCopyrightAiRunRetentionCapacity */ DELETE FROM `
-          .append(table)
-          .append(` WHERE ${subjectColumn} = `)
-          .append(sql`${subjectId}::uuid AND id = ANY(${fixtureIds}::uuid[])`),
-      )
+    for (const { table } of fixtures)
+      await write(`/* restoreCopyrightAiRunRetentionStats */ ANALYZE ${table}`)
   }
 }
 
 async function insertRuns(
+  transaction: TransactionQuery,
   fixture: { table: string; subjectColumn: string; subjectId: string },
   ids: readonly string[],
 ): Promise<void> {
-  await write(
+  await transaction(
     sql`/* seedCopyrightAiRunRetentionCapacity */ INSERT INTO `.append(
       `${fixture.table} (id, ${fixture.subjectColumn}, failed_at)`,
     ).append(sql` SELECT id, ${fixture.subjectId}::uuid, CURRENT_TIMESTAMP

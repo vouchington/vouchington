@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { postPublicationWorkMaxValues } from '@services/post-publication/work-limits'
 import { seedUuid } from './common.mts'
 
@@ -12,17 +12,20 @@ export const publicationTopicFeedIds = Array.from(
 )
 
 /** Each active feed owns a distinct topic and URL; alternating rows are excluded noise. */
-export async function seedPublicationTopicFeedPages(): Promise<void> {
+export async function seedPublicationTopicFeedPages(query: TransactionQuery): Promise<void> {
   for (let offset = 0; offset < total; offset += fixtureBatchSize) {
     const from = start + offset
     const to = Math.min(from + fixtureBatchSize, start + total)
-    await seedPublicationTopicFeedBatch(from, to)
+    await seedPublicationTopicFeedBatch(query, from, to)
   }
-  await write('/* analyzePublicationTopicFeedPages */ ANALYZE rss_feeds')
+  await query('/* analyzePublicationTopicFeedPages */ ANALYZE rss_feeds')
 }
 
-async function seedPublicationTopicFeedBatch(from: number, to: number): Promise<void> {
-  await using query = await beginTransaction()
+async function seedPublicationTopicFeedBatch(
+  query: TransactionQuery,
+  from: number,
+  to: number,
+): Promise<void> {
   await query(
     `/* seedPublicationTopicFeedPages:topics */
     INSERT INTO topics (id, name, slug, created_via, gemini_embedding_2_content_sha256)
@@ -49,30 +52,4 @@ async function seedPublicationTopicFeedBatch(from: number, to: number): Promise<
     FROM generate_series($1::int, $2::int - 1) n`,
     [from, to],
   )
-  await query.commit()
-}
-
-/** Delete only reserved fixture ranges, including identities retained by topic deletion. */
-export async function cleanupPublicationTopicFeedPages(): Promise<void> {
-  for (let offset = 0; offset < total; offset += fixtureBatchSize) {
-    const from = start + offset
-    const to = Math.min(from + fixtureBatchSize, start + total)
-    await cleanupPublicationTopicFeedBatch(from, to)
-  }
-}
-
-async function cleanupPublicationTopicFeedBatch(from: number, to: number): Promise<void> {
-  await using query = await beginTransaction()
-  for (const [table, tag] of [
-    ['rss_feeds', 'f2'],
-    ['urls', 'f1'],
-    ['topics', 'f0'],
-    ['retained_topic_identities', 'f0'],
-  ] as const) {
-    await query(
-      `/* cleanupPublicationTopicFeedPages */ DELETE FROM ${table} WHERE id >= $1::uuid AND id < $2::uuid`,
-      [seedUuid(from, tag), seedUuid(to, tag)],
-    )
-  }
-  await query.commit()
 }
