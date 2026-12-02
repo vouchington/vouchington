@@ -212,7 +212,7 @@ describe('composite build infrastructure shell scripts', () => {
     expect(dockerCalls).toContain('<exec><voucha-valkey-test><valkey-cli><config><set><save><>')
     expect(dockerCalls).toContain('<port><voucha-valkey-test><6379/tcp>')
     expect(readFileSync(timeoutLog, 'utf8')).toBe(
-      `<--kill-after=2s><90s><docker><pull><${image}>\n<20><sh><-c><until docker exec "$0" valkey-cli ping >/dev/null 2>&1; do sleep 0.5; done><voucha-valkey-test>\n`,
+      `<--kill-after=2s><40s><docker><pull><${image}>\n<20><sh><-c><until docker exec "$0" valkey-cli ping >/dev/null 2>&1; do sleep 0.5; done><voucha-valkey-test>\n`,
     )
     expect(readFileSync(githubEnv, 'utf8')).toBe('VALKEY_URL=redis://127.0.0.1:49152\n')
     expect(readFileSync(githubOutput, 'utf8')).toBe('url=redis://127.0.0.1:49152\n')
