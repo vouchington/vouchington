@@ -1,50 +1,90 @@
 import { randomUUID } from 'node:crypto'
 import { SEEDED_IDS } from '../../../integration-tests/web/helpers/constants.mts'
-import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
-import { expect, test, type Page } from '../../helpers/test.mts'
-
-interface BrowserFetchResult {
-  status: number
-  cacheControl: string | null
-  cacheStatus: string | null
-  vary: string | null
-  body: Record<string, unknown>
-}
-
-async function browserFetch(page: Page, path: string): Promise<BrowserFetchResult> {
-  return page.evaluate(async requestPath => {
-    const response = await window.fetch(requestPath)
-    return {
-      status: response.status,
-      cacheControl: response.headers.get('cache-control'),
-      cacheStatus: response.headers.get('x-voucha-cache'),
-      vary: response.headers.get('vary'),
-      body: (await response.json()) as Record<string, unknown>,
-    } satisfies BrowserFetchResult
-  }, path)
-}
+import { insertEmailAddressLoginToken } from '../../../backend/test-helpers/entities/email-addresses.mts'
+import { createLoginToken } from '../../../backend/services/users/login-token.mts'
+import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { expect, test } from '../../helpers/test.mts'
 
 test.describe('Signed-out to signed-in caching', () => {
-  test('does not reuse an anonymous API response after sign-in', async ({ page }) => {
-    await navigateTo(page, '/login')
+  test('signs in from a signed-out cached discussion page and shows personalized controls without stale HTML', async ({
+    page,
+    context,
+  }) => {
+    const emailAddress = `tests+cache-signin-${Date.now()}-${randomUUID()}@voucha.ai`
+    const token = createLoginToken()
+    await insertEmailAddressLoginToken(emailAddress, token)
 
-    const requestPath = `/api/v1/posts/${SEEDED_IDS.discussion}?cache-transition=${randomUUID()}`
-    const anonymousResponse = await browserFetch(page, requestPath)
-
-    expect(anonymousResponse.status).toBe(200)
-    expect(anonymousResponse.cacheStatus).toBe('DISPATCHED')
-    expect(anonymousResponse.cacheControl).toBe(
-      'public, max-age=30, stale-while-revalidate=60, stale-if-error=86400',
+    await page.route('**/api/v1/auth/email-address/tokens', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ email_address: emailAddress }),
+      }),
     )
-    expect(anonymousResponse.body).not.toHaveProperty('election_vote')
 
-    await withCleanUser(page)
+    await context.clearCookies()
+    await navigateTo(page, `/discussion/${SEEDED_IDS.discussion}`)
 
-    const authenticatedResponse = await browserFetch(page, requestPath)
-    expect(authenticatedResponse.status).toBe(200)
-    expect(authenticatedResponse.cacheStatus).toBe('BYPASS')
-    expect(authenticatedResponse.cacheControl).toBe('private, no-store')
-    expect(authenticatedResponse.body).toHaveProperty('election_vote')
+    await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
+    const voteSignInLink = page.getByTestId('score-vote-sign-in')
+    await expect(voteSignInLink).toBeVisible()
+    await expect(voteSignInLink).toBeEnabled()
+    await expect(page.getByTestId('navbar-profile-menu-button')).toHaveCount(0)
+    await expect(page.getByTestId('post-save-button')).toHaveCount(0)
+    await expect(page.getByTestId('hide-button')).toHaveCount(0)
+
+    await voteSignInLink.click()
+
+    await expect(page).toHaveURL(/\/login\?.*next=/)
+    const emailInput = page.getByTestId('login-email-input')
+    await expect(emailInput).toBeVisible()
+
+    await emailInput.scrollIntoViewIfNeeded()
+    await waitForBelowFoldHydration(page)
+    await emailInput.pressSequentially(emailAddress)
+
+    const emailSubmitButton = page.getByTestId('login-continue-with-email-button')
+    await expect(emailSubmitButton).toBeEnabled()
+    const tokenResponsePromise = page.waitForResponse(
+      response =>
+        response.url().includes('/api/v1/auth/email-address/tokens') &&
+        response.request().method() === 'POST',
+    )
+    await emailSubmitButton.click()
+    await tokenResponsePromise
+
+    const otpInput = page.getByTestId('login-verification-code-input')
+    await expect(otpInput).toBeVisible()
+    await otpInput.scrollIntoViewIfNeeded()
+    await waitForBelowFoldHydration(page)
+    await otpInput.pressSequentially(token)
+
+    const codeSubmitButton = page.getByTestId('login-code-submit-button')
+    await expect(codeSubmitButton).toBeEnabled()
+    const loginResponsePromise = page.waitForResponse(
+      response =>
+        response.url().includes('/api/v1/auth/email-address/login') &&
+        response.request().method() === 'POST',
+    )
+    await codeSubmitButton.click()
+    await loginResponsePromise
+
+    await expect(page).toHaveURL(new RegExp(`/discussion/${SEEDED_IDS.discussion}`))
+
+    await expect(page.getByTestId('navbar-profile-menu-button')).toBeVisible()
+    await expect(page.getByTestId('navbar-signin-link')).toHaveCount(0)
+    await expect(page.getByTestId('score-vote-sign-in')).toHaveCount(0)
+    await expect(page.getByTestId('post-save-button')).toBeVisible()
+    await expect(page.getByTestId('hide-button')).toBeVisible()
+
+    const reloadResponse = await page.reload()
+    expect(reloadResponse?.status()).toBe(200)
+    expect(reloadResponse?.headers()['x-voucha-cache']).toBe('BYPASS')
+    expect(reloadResponse?.headers()['cache-control']).toContain('no-store')
+
+    await expect(page.getByTestId('navbar-profile-menu-button')).toBeVisible()
+    await expect(page.getByTestId('post-save-button')).toBeVisible()
+    await expect(page.getByTestId('hide-button')).toBeVisible()
+    await expect(page.getByTestId('navbar-signin-link')).toHaveCount(0)
   })
 })
