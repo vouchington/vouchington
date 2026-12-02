@@ -1,0 +1,98 @@
+- name: inventory PostgreSQL locks across backend services
+  rule: postgres-lock-inventory
+  scope: repository
+  severity: error
+  include: ['backend/services/**/*.{ts,mts,js,sql}']
+  exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
+  options:
+    importSpecifier: '@data-stores/psql'
+    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+    extraExecutorNames: [readPool, writePool]
+    sqlInclude: ['backend/services/**/*.sql']
+    # Unresolved inputs are tracked by file and reason. Their counts can only decrease.
+    baselineUnanalyzed: true
+
+- name: PostgreSQL schema machinery stays within the reviewed catalog baseline
+  rule: postgres-catalog-counts
+  scope: repository
+  severity: error
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    baselineFile: static-code-analysis/postgres-catalog-counts.json
+    shapes:
+      - name: leaseTables
+        select: { kind: table-columns, columns: [lease_token, lease_expires_at] }
+      - name: cursorTables
+        select: { kind: table-name, pattern: '_cursors$' }
+      - name: attemptTables
+        select: { kind: table-name, pattern: '_attempts$' }
+      - name: attemptResultTables
+        select: { kind: table-name, pattern: '_attempt_results$' }
+      - name: generationColumns
+        select: { kind: column-name, pattern: '(^|_)generation$' }
+      - name: fenceColumns
+        select: { kind: column-name, pattern: '(^|_)fence(_|$)' }
+      - name: latestPointerColumns
+        select: { kind: column-name, pattern: '^latest_.+_id$' }
+      - name: crossTableTriggerFunctions
+        select: { kind: trigger-cross-table-write }
+      - name: rowLockTriggerFunctions
+        select: { kind: trigger-row-lock }
+      - name: tables
+        select: { kind: tables }
+      - name: triggers
+        select: { kind: triggers }
+      - name: indexes
+        select: { kind: indexes }
+
+- name: lease and outbox tables declare a persistence reason
+  rule: postgres-table-shape
+  scope: repository
+  severity: error
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    shapes:
+      - name: lease-persistence-reason
+        tablePattern: '.'
+        matchColumns: [lease_token, lease_expires_at]
+        commentReasonTokens: &persistence_reasons
+          - legal-record
+          - stripe-record
+          - value-vanishes-at-commit
+          - outcome-committed-with-domain-rows
+      - name: outbox-persistence-reason
+        tablePattern: '(^|_)outbox(_|$)'
+        commentReasonTokens: *persistence_reasons
+    # Existing tables have descriptive catalog comments. Require a reason token for new tables.
+    allow:
+      - object: table:classifier_runs
+        reason: The existing run receipt preserves remote classifier results and votes.
+      - object: table:copyright_dsa_statement_submissions
+        reason: The existing statement receipt freezes the public DSA payload across retries.
+      - object: table:copyright_notice_action_work_items
+        reason: The existing work item fences an action against stale placement revisions.
+      - object: table:copyright_notice_delivery_work_items
+        reason: The existing delivery intent preserves legal-notice obligations for transport retries.
+      - object: table:copyright_notice_form_screening_work_items
+        reason: The existing current task supports screening retries while terminal attempts remain in history.
+      - object: table:media_delivery_registry_projection_work_items
+        reason: The existing work item records current-generation projection ownership and failed replay membership.
+      - object: table:membership_google_play_acknowledgment_work_items
+        reason: The existing provider work stays with its receipt for exact replay.
+      - object: table:membership_operation_execution_work_items
+        reason: The existing pending work ends at terminal execution while refund evidence and attempts remain.
+      - object: table:membership_pause_collection_work_items
+        reason: The existing work resumes the Stripe pause or lift sync after interruption.
+      - object: table:membership_renewal_price_increase_notification_work_items
+        reason: The existing generation fence prevents repeated renewal notices.
+      - object: table:notification_push_intents
+        reason: The existing intent recovers browser-push delivery after worker loss.
+      - object: table:post_admission_claims
+        reason: The existing short-lived claim serializes execution of one admission reservation.
+      - object: table:story_post_related_url_projection_jobs
+        reason: The existing generation-fenced job projects one story snapshot onto each story post.
+      - object: table:stripe_event_processing_work_items
+        reason: The existing processing work expires separately from the immutable Stripe event receipt.
+      - object: table:url_hostname_cache_invalidation_work_items
+        reason: The existing work coalesces invalidation of both hostname-policy caches.

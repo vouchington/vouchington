@@ -113,6 +113,20 @@ After removing a lock or resolving previously opaque SQL, run
 `pnpm exec no-mistakes postgres lock-inventory --write-baseline` and review the baseline diff.
 Any newly detected lock requires review before its fingerprint enters the inventory.
 
+## PostgreSQL machinery baselines
+
+`postgres-catalog-counts` compares the generated schema catalog with the checked-in
+[object inventory](../../../../static-code-analysis/postgres-catalog-counts.json). A count increase
+requires a reviewed baseline edit. A decrease fails until the baseline reflects the surviving
+objects. Use the reported added and removed keys for the affected shape, and keep baseline changes
+in the same PR as the schema change. [CODEOWNERS](../../../../.github/CODEOWNERS) routes changes to
+both PostgreSQL inventories and their rule configuration to the owner.
+
+A new table with both lease columns, or a table named as an outbox, needs a persistence reason in
+its catalog comment. Use one of the reason tokens in the
+[machinery policy](../../../../.no-mistakes/rules/postgres-machinery.yml), alongside a short
+explanation of what the table must preserve.
+
 ## Effective Vitest project timeout admission
 
 The root Vitest config installs a `configureVitest` plugin that rejects an effective selected-project test or hook budget that is disabled, non-finite, or above the suite cap before application global setup imports. It does not cover per-test overrides or later runtime changes; source-carrier analysis (`no-mistakes/vitest-timeout-cap`) owns those, and unresolved findings stay open rather than gaining new ignores.

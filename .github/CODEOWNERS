@@ -1,0 +1,4 @@
+/.github/CODEOWNERS @jonathanong
+/.no-mistakes/postgres-locks.json @jonathanong
+/.no-mistakes/rules/postgres-machinery.yml @jonathanong
+/static-code-analysis/postgres-catalog-counts.json @jonathanong
