@@ -1,6 +1,7 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { searchNews } from '../../helpers/search-news.mts'
 
 import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts'
 
@@ -29,6 +30,7 @@ test.describe('News Page', () => {
   let storyTitle: string
 
   let storySlug: string
+  let youtubeTopicSlug!: string
   let youtubeItemId!: string
   let youtubeFeedId!: string
   let youtubeUrlId!: string
@@ -56,10 +58,8 @@ test.describe('News Page', () => {
     await createEntityRelationWithElection(postId, TEST_ITEM_1_URL_ID, TEST_USER_ID, 1)
 
     const suffix = `youtube-summary-${randomSuffix()}`
-    const topic = await insertTestTopic(
-      `YouTube Summary Test Topic ${suffix}`,
-      `youtube-summary-test-${suffix}`,
-    )
+    youtubeTopicSlug = `youtube-summary-test-${suffix}`
+    const topic = await insertTestTopic(`YouTube Summary Test Topic ${suffix}`, youtubeTopicSlug)
 
     const feed = await insertTestRssFeed(topic.id, suffix)
     youtubeFeedId = feed.id
@@ -135,7 +135,16 @@ test.describe('News Page', () => {
   })
 
   test('/news modal renders YouTube media description and metadata row', async ({ page }) => {
-    await navigateTo(page, `/news?rss_item=${youtubeItemId}`)
+    await navigateTo(page, '/news')
+    await searchNews(page, `#${youtubeTopicSlug} Playwright YouTube Summary Item`)
+
+    const youtubeCard = page
+      .getByTestId('news-item-card')
+      .filter({ hasText: 'Playwright YouTube Summary Item' })
+      .first()
+    await expect(youtubeCard).toBeVisible()
+    await youtubeCard.getByRole('link', { name: 'Show more' }).click()
+    await expect(page).toHaveURL(url => url.searchParams.get('rss_item') === youtubeItemId)
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
@@ -195,11 +204,19 @@ test.describe('News Page', () => {
     // This test verifies the URL shape of existing discussion links — it does NOT trigger
     // the story-teller agent. The story post was seeded in beforeAll and linked to
     // test-item-1's URL, so the card renders a Discuss button immediately on page load.
-    // Use ?q= to surface test-item-1 which has an old isoDate and would otherwise be buried.
-    await navigateTo(page, '/news?q=Test+News+Article+1')
+    // Search via the UI control to surface test-item-1 which has an old isoDate and would
+    // otherwise be buried.
+    await navigateTo(page, '/news')
+    await searchNews(page, 'Test News Article 1')
+
+    const articleCard = page
+      .getByTestId('news-item-card')
+      .filter({ hasText: 'Test News Article 1' })
+      .first()
+    await expect(articleCard).toBeVisible()
 
     // Discussion links are now inside the Discuss dropdown. Open it first.
-    const discussButton = page.getByTestId('news-discuss-button').first()
+    const discussButton = articleCard.getByTestId('news-discuss-button')
     await expect(discussButton).toBeVisible()
     await discussButton.click()
 

@@ -23,7 +23,8 @@ test.describe('Recently Viewed Sources', () => {
     await navigateTo(page, `/source/${slug}`)
     await viewsResponse
 
-    await navigateTo(page, '/my/news-sources/viewed')
+    await page.getByRole('link', { name: 'Recently Viewed News Sources', exact: true }).click()
+    await expect(page).toHaveURL('/my/news-sources/viewed')
     await expect(page.getByTestId('my-news-sources-viewed-page')).toBeVisible()
     await expect(page.getByText(`Test Feed ${suffix}`)).toBeVisible()
   })

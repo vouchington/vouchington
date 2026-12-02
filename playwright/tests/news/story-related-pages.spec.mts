@@ -1,5 +1,6 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { searchNews } from '../../helpers/search-news.mts'
 import {
   createTestStoryMembers,
   setTestStoryMemberTitle,
@@ -20,10 +21,12 @@ test.describe('bounded related story articles', () => {
   test('expands prefetched articles without a request and preserves cards on continuation', async ({
     page,
   }) => {
-    await navigateTo(page, `/news?q=${encodeURIComponent(searchTitle)}`)
-    const toggle = page.getByTestId('news-item-cluster-related-toggle')
+    await navigateTo(page, '/news')
+    await searchNews(page, searchTitle)
+    const cluster = page.getByTestId('news-item-cluster').filter({ hasText: searchTitle })
+    const toggle = cluster.getByTestId('news-item-cluster-related-toggle')
     await expect(toggle).toBeVisible()
-    const panel = page.getByTestId('news-item-cluster-related-panel')
+    const panel = cluster.getByTestId('news-item-cluster-related-panel')
     const panelId = await panel.getAttribute('id')
     expect(panelId).not.toBeNull()
     await expect(toggle).toHaveAttribute('aria-controls', panelId!)

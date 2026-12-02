@@ -8,6 +8,7 @@ import {
   waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { searchNews } from '../../helpers/search-news.mts'
 
 import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts'
 
@@ -102,7 +103,14 @@ test.describe('News Page', () => {
 
   test('/news shows feed view toggle and it controls excerpt visibility', async ({ page }) => {
     await resetAnonymousBrowserStateBeforeNavigation(page, ['feed-style'])
-    await navigateTo(page, '/news?topics=doctor-of-credit-news')
+    await navigateTo(page, '/news')
+    await searchNews(page, '#doctor-of-credit-news Hilton')
+    await expect(
+      page
+        .getByTestId('news-item-card')
+        .filter({ hasText: 'Hilton Honors Points Devaluation Coming March 2025' })
+        .first(),
+    ).toBeVisible()
 
     // The shared feed trigger waits for hydration before its first pointer interaction.
     const feedViewToggle = page.getByTestId('feed-view-toggle-trigger')
@@ -124,10 +132,11 @@ test.describe('News Page', () => {
   })
 
   test('/news shows "Show more" that opens modal', async ({ page }) => {
-    // Scope to the seeded source so the 2099 modal story stays on page 1 when
-    // other suites insert newer /news items (same crowding the related-articles
-    // test already documents for doctor-of-credit-news).
-    await navigateTo(page, '/news?topics=test-news-source')
+    // Scope to the seeded source via the search control so the modal story stays on page 1
+    // when other suites insert newer /news items (same crowding the related-articles test
+    // already documents for doctor-of-credit-news).
+    await navigateTo(page, '/news')
+    await searchNews(page, '#test-news-source Playwright Modal Story Primary')
 
     const modalStory = page
       .getByTestId('news-item-card')
@@ -161,15 +170,18 @@ test.describe('News Page', () => {
   })
 
   test('related articles button expands when clicked', async ({ page }) => {
-    // Use the seeded Doctor of Credit News topic to guarantee the cluster items
-    // appear on page 1; the global /news feed may be crowded with newer test-created
-    // items from other suites (e.g. no-eager-pagination-fetch creates 30 fresh items).
-    await navigateTo(page, '/news?topics=doctor-of-credit-news')
+    // Filter to the seeded Doctor of Credit News topic via the search control to guarantee the
+    // cluster items appear on page 1; the global /news feed may be crowded with newer
+    // test-created items from other suites (e.g. no-eager-pagination-fetch creates 30 fresh items).
+    await navigateTo(page, '/news')
+    await searchNews(page, '#doctor-of-credit-news Chase')
 
-    const relatedButton = page.getByTestId('news-item-cluster-related-toggle')
-    await expect(relatedButton.first()).toBeVisible()
-
-    const firstButton = relatedButton.first()
+    const chaseCluster = page
+      .getByTestId('news-item-cluster')
+      .filter({ hasText: 'Chase Sapphire Preferred Now Offering 75K Bonus Points' })
+      .first()
+    const firstButton = chaseCluster.getByTestId('news-item-cluster-related-toggle')
+    await expect(firstButton).toBeVisible()
     await expect(firstButton).toHaveAttribute('aria-controls')
     const controlledId = await firstButton.evaluate(el => el.getAttribute('aria-controls'))
     expect(controlledId).not.toBeNull()
@@ -191,7 +203,8 @@ test.describe('News Page', () => {
   })
 
   test('/news modal renders article content without raw HTML tags', async ({ page }) => {
-    await navigateTo(page, '/news?topics=test-news-source')
+    await navigateTo(page, '/news')
+    await searchNews(page, '#test-news-source Playwright Modal Story Primary')
 
     const modalStory = page
       .getByTestId('news-item-card')

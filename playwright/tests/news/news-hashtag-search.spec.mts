@@ -1,5 +1,6 @@
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { searchNews } from '../../helpers/search-news.mts'
 import {
   insertTestRssFeedItem,
   addCategoryToRssFeedItem,
@@ -19,11 +20,13 @@ test.describe('News Hashtag Search', () => {
   // The RSS feed is owned by a *different* topic so that only the
   // category branch of the hashtag_topic_ids union filter can match.
   let contentTopicSlug: string
+  let articleTitle: string
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
     const random = randomSuffix()
     contentTopicSlug = `pw-news-hashtag-${random}`
+    articleTitle = `Playwright Hashtag News Article ${random}`
 
     const contentTopicId = await insertTestTopic({
       name: `Playwright News Hashtag ${random}`,
@@ -50,7 +53,7 @@ test.describe('News Hashtag Search', () => {
       urlId: TEST_ITEM_1_URL_ID,
       guid: `pw-hashtag-item-${random}`,
       itemData: {
-        title: `Playwright Hashtag News Article ${random}`,
+        title: articleTitle,
         link: `https://example.com/pw-hashtag-${random}`,
         isoDate: new Date().toISOString(),
       },
@@ -63,23 +66,27 @@ test.describe('News Hashtag Search', () => {
   })
 
   test('#hashtag search on /news returns categorized items', async ({ page }) => {
-    // Navigate directly to the pre-filled URL to test the backend union filter
-    // without coupling to autocomplete UI timing. The item's feed is owned by
-    // a different topic (feedOwnerTopicId), so results can only appear via the
-    // category branch of the hashtag_topic_ids union filter.
-    await navigateTo(page, `/news?q=%23${contentTopicSlug}`)
+    // Submit the #hashtag search directly via the form submit button so we test
+    // the backend union filter without coupling to autocomplete UI timing. The
+    // item's feed is owned by a different topic (feedOwnerTopicId), so results
+    // can only appear via the category branch of the hashtag_topic_ids union filter.
+    await navigateTo(page, '/news')
+    await searchNews(page, `#${contentTopicSlug}`)
 
-    await expect(page.getByTestId('news-item-card').first()).toBeVisible()
+    await expect(
+      page.getByTestId('news-item-card').filter({ hasText: articleTitle }).first(),
+    ).toBeVisible()
   })
 
   test('clear button on /news search removes query from URL', async ({ page }) => {
-    await navigateTo(page, `/news?q=%23${contentTopicSlug}`)
+    await navigateTo(page, '/news')
+    await searchNews(page, `#${contentTopicSlug}`)
 
     const clearButton = page.getByTestId('search-input-clear')
     await expect(clearButton).toBeVisible()
     await clearButton.click()
 
-    await page.waitForURL(url => !url.searchParams.has('q'))
+    await expect(page).toHaveURL(url => !url.searchParams.has('q'))
     await expect(clearButton).toBeHidden()
   })
 })
