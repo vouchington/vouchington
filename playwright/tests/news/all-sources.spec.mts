@@ -7,7 +7,6 @@ import { insertTestRssFeed } from '../../../backend/test-helpers/entities/rss-fe
 
 let channelSlug = ''
 let channelTitle = ''
-let channelTopicId = ''
 let channelFeedId = ''
 
 test.beforeAll(async () => {
@@ -18,7 +17,6 @@ test.beforeAll(async () => {
   channelTitle = `${feedTitle} (Video)`
 
   const topic = await insertTestTopic(feedTitle, channelSlug, 'rss_feed')
-  channelTopicId = topic.id
   channelFeedId = await insertTestRssFeed({
     topicId: topic.id,
     title: feedTitle,
@@ -30,7 +28,6 @@ test.afterAll(async () => {
   protectPlaywrightHookTimeouts(test.info())
   await cleanupTestRssFeedFixture({
     feedId: channelFeedId,
-    topicId: channelTopicId,
     errorContext: 'all-sources video channel cleanup failed',
   })
 })
