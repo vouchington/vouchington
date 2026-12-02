@@ -13,7 +13,7 @@ describe('./dev/servers', () => {
     (...args) => {
       const prepare = vi.fn<() => number>(() => 0)
       const herdr = vi.fn<HerdrRun>(() => ({}))
-      launchCli(args, { prepare, herdr, env: { HERDR_ENV: '1' }, ...output() })
+      launchCli(args, { prepare, herdr, isMain: () => false, env: { HERDR_ENV: '1' }, ...output() })
       expect(prepare).not.toHaveBeenCalled()
       expect(herdr).not.toHaveBeenCalled()
     },
@@ -22,14 +22,22 @@ describe('./dev/servers', () => {
   it('fails with a clear message outside herdr', () => {
     const io = output()
     const prepare = vi.fn<() => number>(() => 0)
-    expect(launchCli([], { prepare, env: {}, ...io })).toBe(1)
+    expect(launchCli([], { prepare, isMain: () => false, env: {}, ...io })).toBe(1)
     expect(io.lines.join('')).toContain('Run ./dev/servers from a herdr pane')
     expect(prepare).not.toHaveBeenCalled()
   })
 
   it('does not touch herdr when preparation fails', () => {
     const herdr = vi.fn<HerdrRun>(() => ({}))
-    expect(launchCli([], { prepare: () => 3, herdr, env: { HERDR_ENV: '1' }, ...output() })).toBe(3)
+    expect(
+      launchCli([], {
+        prepare: () => 3,
+        herdr,
+        isMain: () => false,
+        env: { HERDR_ENV: '1' },
+        ...output(),
+      }),
+    ).toBe(3)
     expect(herdr).not.toHaveBeenCalled()
   })
 
@@ -38,7 +46,27 @@ describe('./dev/servers', () => {
     const herdr: HerdrRun = () => {
       throw new Error('socket closed')
     }
-    expect(launchCli([], { prepare: () => 0, herdr, env: { HERDR_ENV: '1' }, ...io })).toBe(1)
+    expect(
+      launchCli([], {
+        prepare: () => 0,
+        herdr,
+        isMain: () => false,
+        env: { HERDR_ENV: '1' },
+        ...io,
+      }),
+    ).toBe(1)
     expect(io.lines.join('')).toContain('socket closed')
+  })
+
+  it('refuses in the main checkout before preparing or touching herdr', () => {
+    const io = output()
+    const prepare = vi.fn<() => number>(() => 0)
+    const herdr = vi.fn<HerdrRun>(() => ({}))
+    expect(
+      launchCli([], { prepare, herdr, isMain: () => true, env: { HERDR_ENV: '1' }, ...io }),
+    ).toBe(1)
+    expect(io.lines.join('')).toContain('herdr worktree create')
+    expect(prepare).not.toHaveBeenCalled()
+    expect(herdr).not.toHaveBeenCalled()
   })
 })
