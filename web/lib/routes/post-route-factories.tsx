@@ -122,7 +122,9 @@ export function createPostDetailPage(postType: PostType, slug: string) {
               path: getPostPath(slug, post),
               createdAt: post.created_at,
               updatedAt: post.updated_at,
-              authorName: post.is_anonymous ? undefined : post.created_by?.username,
+              authorName: post.is_anonymous
+                ? undefined
+                : post.created_by?.display_account?.name || post.created_by?.username || undefined,
               authorUrl: post.created_by ? userHref(post.created_by) : undefined,
               imagePath: buildPlacementImagePath(post.images?.[0]),
               reviewRating: firstRating?.rating,

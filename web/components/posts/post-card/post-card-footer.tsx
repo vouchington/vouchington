@@ -100,13 +100,17 @@ export function PostCardFooter({
         <CommentCountIcon className='h-3 w-3' />
         <span>{t('shared.countLabel.format', { count: commentCount, unit: 'comment' })}</span>
       </Link>
-      {post.created_by?.username ? (
+      {post.created_by?.username || post.created_by?.display_account?.name ? (
         <UserLink
           data-pw='post-card-footer-user-link'
           user={post.created_by}
           tab={userTabForPostType(post.post_type)}
           className='hover:text-foreground'
-        />
+        >
+          {post.created_by.username
+            ? `@${post.created_by.username}`
+            : post.created_by.display_account?.name}
+        </UserLink>
       ) : null}
       <UserAccountBadge accountType={post.created_by?.account_type} />
       <TimeAgo date={post.created_at} />

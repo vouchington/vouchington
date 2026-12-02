@@ -5,16 +5,19 @@ import { UserLink } from '@/components/users/user-link'
 import type { PublicUser } from '@/types/user'
 
 export function PostDetailMetadata({
-  authorName,
   author,
   createdAt,
   bylineLabel,
   separatorLabel,
 }: {
-  authorName: string
   author?: Pick<
     PublicUser,
-    'id' | 'username' | 'profile_image_id' | 'profile_image_placement' | 'account_type'
+    | 'id'
+    | 'username'
+    | 'display_account'
+    | 'profile_image_id'
+    | 'profile_image_placement'
+    | 'account_type'
   > | null
   createdAt: string
   bylineLabel: string
@@ -31,7 +34,7 @@ export function PostDetailMetadata({
         >
           <UserAvatar
             profileImagePlacement={author.profile_image_placement}
-            username={author.username ?? authorName}
+            username={author.display_account?.name || author.username}
             size='sm'
           />
           {byline}

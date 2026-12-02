@@ -136,7 +136,7 @@ function CommentAuthorAvatar(props: CommentNodeHeaderProps) {
     >
       <UserAvatar
         profileImagePlacement={post.created_by.profile_image_placement}
-        username={props.username}
+        username={post.created_by.display_account?.name || post.created_by.username}
         size='sm'
       />
     </UserLink>

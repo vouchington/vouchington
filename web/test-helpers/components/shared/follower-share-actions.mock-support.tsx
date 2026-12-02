@@ -56,7 +56,7 @@ vi.mock(
   import('@/components/shared/user-avatar'),
   () =>
     ({
-      UserAvatar: ({ username }: { username: string }) => <div>{username}</div>,
+      UserAvatar: ({ username }: { username?: string | null }) => <div>{username}</div>,
     }) as unknown as typeof import('@/components/shared/user-avatar'),
 )
 

@@ -5,6 +5,7 @@ import { UserLink } from '@/components/users/user-link'
 import { MARKDOWN_CONTENT_FEATURES_UTM } from '@/components/shared/markdown-content-features'
 import { UserBioCopy } from '@/components/users/user-bio-copy'
 import { UserProfileLinks } from '@/components/users/profile-links'
+import { getUserLabel } from '@/lib/users/user-helpers'
 
 import type { AuthorAside, PostCreatedBy, PostType } from '@/types/posts'
 import { userTabForPostType } from '@/lib/links/entity-href'
@@ -25,6 +26,8 @@ interface PostAuthorAsideProps {
 export function PostAuthorAside({ t, author, aside, postType }: PostAuthorAsideProps) {
   const tab = userTabForPostType(postType)
   const showFollow = !!aside
+  const authorDisplayName = author.display_account?.name || author.username || null
+  const authorLabel = getUserLabel(author, t('shared.user.deletedUser'))
 
   return (
     <Card className='p-4'>
@@ -43,10 +46,10 @@ export function PostAuthorAside({ t, author, aside, postType }: PostAuthorAsideP
         >
           <UserAvatar
             profileImagePlacement={author.profile_image_placement}
-            username={author.username}
+            username={authorDisplayName}
             size='sm'
           />
-          <span className='text-sm font-medium'>{author.username}</span>
+          <span className='text-sm font-medium'>{authorLabel}</span>
         </UserLink>
 
         {aside?.about_html && (

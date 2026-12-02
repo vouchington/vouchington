@@ -1,3 +1,4 @@
+import { User } from 'lucide-react'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { getPlacementImageUrl } from '@/lib/utils/image-url'
 import { cn } from '@/lib/utils'
@@ -17,9 +18,15 @@ const SIZE_PIXELS: Record<AvatarSize, number> = {
   lg: 128,
 }
 
+const FALLBACK_ICON_CLASSES: Record<AvatarSize, string> = {
+  sm: 'h-3.5 w-3.5',
+  md: 'h-5 w-5',
+  lg: 'h-8 w-8',
+}
+
 interface UserAvatarProps {
   profileImagePlacement?: ImagePlacementTuple | null
-  username: string
+  username?: string | null
   size?: AvatarSize
   className?: string
 }
@@ -30,7 +37,8 @@ export function UserAvatar({
   size = 'md',
   className,
 }: UserAvatarProps) {
-  const initials = username.slice(0, 2).toUpperCase()
+  const trimmedUsername = username?.trim() ?? ''
+  const initials = trimmedUsername.slice(0, 2).toUpperCase()
 
   return (
     <Avatar
@@ -45,10 +53,17 @@ export function UserAvatar({
             profileImagePlacement.image_id,
             { width: SIZE_PIXELS[size] },
           )}
-          alt={username}
+          alt={trimmedUsername}
         />
       )}
-      <AvatarFallback className='bg-muted text-xs'>{initials}</AvatarFallback>
+      <AvatarFallback className='bg-muted text-xs'>
+        {initials || (
+          <User
+            className={FALLBACK_ICON_CLASSES[size]}
+            aria-hidden='true'
+          />
+        )}
+      </AvatarFallback>
     </Avatar>
   )
 }

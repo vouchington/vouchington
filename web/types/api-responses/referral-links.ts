@@ -26,7 +26,8 @@ export interface ReferralLinkUser {
   display_name: string | null
 }
 
-export type ReferralLinkFeedUser = ReferralLinkUser & {
+export type ReferralLinkFeedUser = Omit<ReferralLinkUser, 'username'> & {
+  username: string | null
   profile_image_id: string | null
   profile_image_placement?: ImagePlacementTuple | null
 }

@@ -219,4 +219,38 @@ describe('PostAuthorAside', () => {
     )
     expect(screen.queryByRole('link', { name: 'GitHub' })).toBeNull()
   })
+
+  it('renders fallback label and icon avatar when username is null', () => {
+    const { container } = render(
+      <PostAuthorAside
+        t={t}
+        author={{ ...author, username: null, display_account: null }}
+        aside={makeAside()}
+        postType='discussion'
+      />,
+    )
+
+    const link = screen.getByRole('link', { name: 'Deleted user' })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/user/author-1'))
+    const avatar = container.querySelector('[data-pw="user-avatar"]')
+    expect(avatar).not.toBeNull()
+    expect(avatar?.textContent).toBe('')
+    expect(avatar?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('renders display name and its initials when username is null', () => {
+    const { container } = render(
+      <PostAuthorAside
+        t={t}
+        author={{ ...author, username: null, display_account: { name: 'Ada Lovelace' } }}
+        aside={makeAside()}
+        postType='discussion'
+      />,
+    )
+
+    const link = screen.getByRole('link', { name: /Ada Lovelace/ })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/user/author-1'))
+    const avatar = container.querySelector('[data-pw="user-avatar"]')
+    expect(avatar?.textContent).toBe('AD')
+  })
 })

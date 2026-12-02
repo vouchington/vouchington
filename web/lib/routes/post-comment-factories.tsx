@@ -22,7 +22,7 @@ import { buildCommentsForSchema, buildInteractionStats } from '@/lib/seo/post-sc
 import { createPostSchema } from '@/lib/seo/post-schema'
 import { buildBreadcrumbsForPath } from '@/lib/navigation/breadcrumbs'
 import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
-import { communityHref, createUserPathname } from '@/lib/links/entity-href'
+import { communityHref, userHref } from '@/lib/links/entity-href'
 import { getPostPath } from '@/lib/post-helpers'
 import { getEffectiveContentLanguage } from '@ts-shared/languages/content-languages'
 import type { Post, PostType } from '@/types/posts'
@@ -59,6 +59,8 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       const targetPost = ancestors.posts[commentId] ?? rootPost
 
       const rootPostPath = getPostPath(slug, rootPost)
+      const targetAuthorName =
+        targetPost.created_by?.display_account?.name || targetPost.created_by?.username
       return createPageMetadata({
         title: `Comment on ${rootPost.title || 'Untitled Post'}`,
         description: createExcerpt(
@@ -73,7 +75,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
         type: 'article',
         publishedTime: targetPost.created_at,
         modifiedTime: targetPost.updated_at,
-        authors: targetPost.created_by?.username ? [targetPost.created_by.username] : undefined,
+        authors: targetAuthorName ? [targetAuthorName] : undefined,
         contentLanguage: getEffectiveContentLanguage({
           declaredLanguage: targetPost.declared_language,
           detectedLanguage: targetPost.lingua_rs_detected_language,
@@ -133,9 +135,11 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       ],
     })
 
-    const authorUsername =
-      (targetPost?.is_anonymous ? undefined : targetPost?.created_by?.username) ??
-      (rootPost.is_anonymous ? undefined : rootPost.created_by?.username)
+    const author =
+      (!targetPost?.is_anonymous && targetPost?.created_by) ||
+      (!rootPost.is_anonymous && rootPost.created_by) ||
+      undefined
+    const authorName = author?.display_account?.name || author?.username || undefined
 
     return (
       <div className='space-y-6'>
@@ -147,8 +151,8 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
             path: canonicalPath,
             createdAt: targetPost?.created_at ?? rootPost.created_at,
             updatedAt: targetPost?.updated_at ?? rootPost.updated_at,
-            authorName: authorUsername,
-            authorUrl: authorUsername ? createUserPathname(authorUsername) : undefined,
+            authorName,
+            authorUrl: author ? userHref(author) : undefined,
             comments: buildCommentsForSchema(descendants),
             interactionStats: buildInteractionStats(
               ancestors.post_elections?.[targetPost?.id ?? rootPost.id],

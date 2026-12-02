@@ -61,7 +61,13 @@ export function CommentNode({
       : undefined
 
   const username =
-    localPost.created_by?.username ?? (localPost.is_anonymous ? 'Anonymous' : 'deleted')
+    localPost.created_by?.display_account?.name ||
+    localPost.created_by?.username ||
+    (localPost.is_anonymous
+      ? 'Anonymous'
+      : localPost.created_by
+        ? t('shared.user.deletedUser')
+        : 'deleted')
   const isAnonymous = localPost.is_anonymous && !localPost.created_by
 
   function handleEditSave(updatedPost: Post) {

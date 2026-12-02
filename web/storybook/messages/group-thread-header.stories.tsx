@@ -17,7 +17,7 @@ const conversationId = 'conversation-card-chat'
 function participant(
   id: string,
   userId: string,
-  username: string | undefined,
+  username: string | null | undefined,
   role: DirectMessageParticipant['role'],
 ): DirectMessageParticipant {
   return {

@@ -149,7 +149,7 @@ export type UseDisplayNameFrom =
 
 export interface PrivateIdentity {
   id: string
-  username: string
+  username: string | null
   profile_image_id: string | null
   profile_image_placement?: import('./user').ImagePlacementTuple | null
   use_display_name_from: UseDisplayNameFrom
