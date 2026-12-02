@@ -39,8 +39,7 @@ function isFollowRssFeedsNextPageUrl(rawUrl: string): boolean {
   )
 }
 
-async function setupSourcesFeedPaginationSpy(page: Page, userId: string): Promise<string[]> {
-  await forceMainScrollableBeforeHydration(page)
+async function attachSourcesFeedPaginationSpy(page: Page, userId: string): Promise<string[]> {
   await loginAsUser(page, userId)
 
   const paginatedRequests: string[] = []
@@ -52,6 +51,29 @@ async function setupSourcesFeedPaginationSpy(page: Page, userId: string): Promis
     return route.continue()
   })
   return paginatedRequests
+}
+
+async function keepSentinelInViewportWhilePageScrollable(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 4000 })
+  await page.addInitScript(() => {
+    localStorage.setItem('feed-style', 'compact')
+    const styleId = 'pw-in-viewport-sentinel-scrollable'
+    const installStyle = () => {
+      if (document.getElementById(styleId)) return
+      const styleRoot = document.head ?? document.documentElement
+      if (!styleRoot) return
+      const style = document.createElement('style')
+      style.id = styleId
+      // Keep Load more inside the initial viewport while scrollHeight > innerHeight keeps the
+      // short-page auto-load escape hatch closed (hasScrolledRef stays false).
+      style.textContent = 'main { padding-bottom: 5000px !important; }'
+      styleRoot.append(style)
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', installStyle, { once: true })
+    }
+    installStyle()
+  })
 }
 
 function waitForFollowRssFeedsNextPage(page: Page) {
@@ -111,7 +133,8 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
   })
 
   test('does not fetch page 2 on initial load, then loads page 2 on scroll', async ({ page }) => {
-    const paginatedRequests = await setupSourcesFeedPaginationSpy(page, testUserId)
+    await forceMainScrollableBeforeHydration(page)
+    const paginatedRequests = await attachSourcesFeedPaginationSpy(page, testUserId)
 
     await navigateTo(page, '/feed/news/sources')
 
@@ -142,7 +165,8 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
   })
 
   test('clicking Load more fetches page 2 after initial load stays on page 1', async ({ page }) => {
-    const paginatedRequests = await setupSourcesFeedPaginationSpy(page, testUserId)
+    await keepSentinelInViewportWhilePageScrollable(page)
+    const paginatedRequests = await attachSourcesFeedPaginationSpy(page, testUserId)
 
     await navigateTo(page, '/feed/news/sources')
 
@@ -157,10 +181,14 @@ test.describe('InfiniteScroll — no eager second-page fetch on initial load', (
     ).toHaveLength(0)
 
     const loadMoreButton = page.getByTestId('paginated-list-footer-load-more')
+    await expect(loadMoreButton).toBeInViewport()
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
     const nextPageResponse = waitForFollowRssFeedsNextPage(page)
     await loadMoreButton.click()
     await nextPageResponse
 
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
     expect(paginatedRequests).toHaveLength(1)
     await expect(cards).toHaveCount(ITEM_COUNT)
   })
