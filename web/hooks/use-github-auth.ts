@@ -12,7 +12,7 @@ export function useGithubAuth() {
     popupName: 'github-oauth',
     provider: 'github',
     providerLabel: 'GitHub',
-    scope: 'read:user user:email',
+    scope: 'user:email',
     mapResult: ({ code, redirectUri }) => ({ code, redirectUri }),
   })
 }

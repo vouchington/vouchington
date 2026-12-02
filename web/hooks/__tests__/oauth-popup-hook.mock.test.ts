@@ -43,7 +43,7 @@ describe('OAuth popup provider wrappers', () => {
         popupName: 'github-oauth',
         provider: 'github',
         providerLabel: 'GitHub',
-        scope: 'read:user user:email',
+        scope: 'user:email',
       },
       result: { code: 'code-123', redirectUri: 'https://app/cb' },
     },

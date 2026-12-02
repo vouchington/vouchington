@@ -104,9 +104,12 @@ The bloom filter accelerates this check — domains clearly absent from the blac
 query entirely. The filter is rebuilt weekly; domains added between rebuilds are caught on the
 next rebuild cycle.
 
-### Test user (dev/test only)
+### Local sign-in (development only)
 
-`POST /api/v1/auth/login` accepts `{ email: "tests@voucha.ai", login_token: "12345678" }` and sets cookies directly. Only works when `NODE_ENV` is `development` or `test`.
+There is no fixed test user or shared login code. `pnpm run login-as -- <email>` creates the
+account if needed and prints a `/login` link with a fresh email code. Local development has no
+inbox, so the backend also prints every email code it issues (sign-in, the step-up check before
+changing sign-in methods, and email address verification) when `NODE_ENV` is `development` and the environment is not deployed.
 
 ### OAuth Providers
 

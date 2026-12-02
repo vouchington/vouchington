@@ -11,6 +11,7 @@ import { EMAIL_ADDRESS_LIMIT_REACHED } from '@modules/on-error/error-codes'
 import { validateEmailAddress } from '@services/email-address-validator'
 import { resolveEmailDomainHostnameId } from '@services/email-address-validator/email-domain-context'
 import { createLoginToken } from '@services/users/login-token'
+import { logLocalDevelopmentEmailCode } from '@services/users/local-email-code-log'
 import { hashToken } from '@modules/token-secrets'
 import {
   invalidateVerifiedEmailCache,
@@ -66,6 +67,7 @@ export async function createEmailVerificationToken(
     return persistEmailVerificationToken(userId, normalized, tokenHash, query)
   })
 
+  logLocalDevelopmentEmailCode('email_verification', token)
   return { token, normalizedEmail: normalized }
 }
 

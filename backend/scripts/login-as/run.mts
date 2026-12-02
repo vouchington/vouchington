@@ -16,8 +16,7 @@
  * DNS note: brand-new emails (never logged in) trigger an MX lookup in
  * validateEmailAddress. Use a real-MX domain (e.g. @voucha.ai) and run with
  * network the first time. After the first successful login (consumed_at set)
- * the email is DNS-free on re-runs. The seeded admin (tests@voucha.ai) is
- * always DNS-free.
+ * the email is DNS-free on re-runs.
  *
  * Local development only — refused on staging/production.
  */
