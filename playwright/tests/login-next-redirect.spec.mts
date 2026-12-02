@@ -5,7 +5,12 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
 } from '../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 
 /**
  * Verifies that signed-out CTAs (follow, join) send users to /login?next=...
@@ -23,7 +28,18 @@ test.describe('?next= return URL on signed-out CTAs', () => {
 
     await navigateTo(page, '/topics')
 
-    const followLink = page.getByTestId('signed-out-follow-link').first()
+    const firstCard = page.getByTestId('topic-card').first()
+    await expect(firstCard).toBeVisible()
+    const topicTitle = requireTestValue(
+      (await firstCard.getByRole('heading', { level: 3 }).textContent())?.trim(),
+      'Expected first topic card heading',
+    )
+    const targetCard = page
+      .getByTestId('topic-card')
+      .filter({ has: page.getByRole('heading', { level: 3, name: topicTitle, exact: true }) })
+      .first()
+
+    const followLink = targetCard.getByTestId('signed-out-follow-link')
     await expect(followLink).toBeVisible()
     await followLink.click()
 
@@ -33,7 +49,7 @@ test.describe('?next= return URL on signed-out CTAs', () => {
     await signInOnLoginPage(page, email)
     await expect(page).toHaveURL('/topics')
 
-    const followButton = page.getByTestId('follow-button').first()
+    const followButton = targetCard.getByTestId('follow-button')
     await expect(followButton).toBeVisible()
     await expect(followButton).toHaveAttribute('aria-pressed', 'false')
     await expect(followButton).toBeEnabled()
@@ -48,6 +64,7 @@ test.describe('?next= return URL on signed-out CTAs', () => {
     await expect(followButton).toHaveAttribute('aria-pressed', 'true')
 
     await page.reload()
+    await waitForBelowFoldHydration(page)
     await expect(followButton).toHaveAttribute('aria-pressed', 'true')
   })
 
