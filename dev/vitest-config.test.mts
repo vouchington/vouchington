@@ -45,7 +45,7 @@ describe('dev-tools Vitest config', () => {
         'backend/data-stores/psql/migration-runner/guard-and-retire-monthly-partition.test.mts',
       ],
       [
-        'backend-partition-retirement',
+        'backend-membership-history-retirement',
         'backend/data-stores/psql/migration-runner/__tests__/monthly-partitions.membership-history.test.mts',
       ],
       [

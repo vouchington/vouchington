@@ -170,6 +170,13 @@ export async function retireMonthlyPartitionCandidate(
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
     await using transaction = await begin()
+    if (policy?.retirementLockTimeoutMs !== undefined) {
+      // A membership writer can hold a referenced relation before appending its change.
+      await transaction(
+        `/* retireMonthlyPartition:lockBudget */ SELECT set_config('lock_timeout', $1, true)`,
+        [`${policy.retirementLockTimeoutMs}ms`],
+      )
+    }
     const reason = await guardAndRetireMonthlyPartition(
       transaction,
       candidate,

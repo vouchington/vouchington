@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   acquireTestModerationTransparencyDateReservation,
+  beginTransaction,
   createTestMembership,
   createTestSku,
   createTestUser,
 } from '@voucha/test-helpers'
 import {
   createTestMembershipHistoryMonth,
+  insertMembershipSourceDuringRetirementForTest,
   insertTestRefundSourceBoundaryChange,
   releaseMembershipSourceForRebindForTest,
 } from '@voucha/test-helpers/entities/membership-source-rebinding'
@@ -101,6 +103,13 @@ describe('membership audit partition retirement', () => {
       outcomes: [{ outcome: 'refused', reason: 'legal-hold' }],
     })
     await releasePreservationHoldForTest(hold, user.id)
+    {
+      await using writer = await beginTransaction()
+      await insertMembershipSourceDuringRetirementForTest(writer, user.id)
+      await expect(retire(deadline)).resolves.toMatchObject({
+        outcomes: [{ outcome: 'refused', reason: 'lock-contention' }],
+      })
+    }
     await expect(retire(deadline)).resolves.toMatchObject({ outcomes: [{ outcome: 'dropped' }] })
     expect((await getMembershipHistory(user.id)).results.map(row => row.id)).not.toContain(
       change.targetId,

@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { createMonthlyPartitions } from '@vouchington/postgres/partitions'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
@@ -83,6 +83,14 @@ export async function createTestMembershipHistoryMonth(month: Date): Promise<voi
     tables: [{ table: 'membership_changes', pastMonths: 0, futureMonths: 0 }],
     baseDate: month,
   })
+}
+
+export async function insertMembershipSourceDuringRetirementForTest(
+  query: TransactionQuery,
+  userId: string,
+): Promise<void> {
+  await query(sql`/* insertMembershipSourceDuringRetirementForTest */
+    INSERT INTO membership_sources (user_id, source_kind) VALUES (${userId}, 'admin_grant')`)
 }
 
 /** Runs the refund target lookup under a transaction-local session timezone, then rolls it back. */

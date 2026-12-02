@@ -21,6 +21,8 @@ export type PartitionDropPolicy = {
   minimumRetentionMonths?: number
   /** Full UTC calendar years after the year containing the last row in the range. */
   minimumRetentionCalendarYears?: number
+  /** Bound waits in the existing retirement transaction, including FK teardown during DDL. */
+  retirementLockTimeoutMs?: number
   legalBasis?: string
   /** A partition-column FK to the held account's retained user identity. */
   legalHoldAccountColumn?: string
@@ -180,6 +182,7 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
     {
       minimumRetentionDays: null,
       minimumRetentionCalendarYears: MEMBERSHIP_HISTORY_RETENTION_YEARS,
+      retirementLockTimeoutMs: 250,
       legalBasis: 'articles/privacy-policy.md',
       legalHoldAccountColumn: 'user_id',
     },
