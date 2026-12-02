@@ -29,7 +29,7 @@ Run the local event receiver alongside `./dev/servers`:
 pnpm run stripe:listen
 ```
 
-The script spawns `stripe listen --format JSON` and persists each event through `ingestStripeEvent()`, which deduplicates on `stripe_event_id` and enqueues membership processing. It refuses to run against staging, production, or any non-local `DATABASE_URL`.
+The script spawns `stripe listen --format JSON` and persists each event through `ingestStripeEvent()`, which deduplicates on `stripe_event_id` and enqueues membership processing. It refuses to run against staging, production, or any non-local `DATABASE_URL`. If ingest fails and logs an event ID, resend it with `stripe events resend <event_id>`.
 
 ## Test checkout and activation
 

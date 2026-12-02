@@ -5,12 +5,11 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   STRIPE_LISTEN_ARGS,
   assertLocalStripeListenEnv,
-  createStripeEventStreamParser,
   runStripeListener,
   type IngestStripeEventFn,
-  type LocalStripeEvent,
   type SpawnStripeProcess,
 } from './listener.mts'
+import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
 
 function createFakeStripeEvent(id = 'evt_test_1', type = 'invoice.paid'): LocalStripeEvent {
   return {
@@ -256,5 +255,6 @@ describe('runStripeListener', () => {
     await stopPromise
     await expect(handle.done).resolves.toBe(0)
     expect(errors).toHaveLength(1)
+    expect((errors[0] as unknown[])[0]).toContain('stripe events resend evt_fail')
   })
 })

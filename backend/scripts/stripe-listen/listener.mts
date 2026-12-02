@@ -2,9 +2,6 @@ import type { ChildProcess, SpawnOptions } from 'node:child_process'
 import type { ingestStripeEvent } from '@services/stripe/events'
 import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
 
-export type { LocalStripeEvent }
-export { createStripeEventStreamParser }
-
 export type IngestStripeEventFn = typeof ingestStripeEvent
 export type IngestStripeEventResult = Awaited<ReturnType<IngestStripeEventFn>>
 
@@ -104,7 +101,10 @@ export function runStripeListener(options: RunStripeListenerOptions): StripeList
     try {
       await dispatchStripeEvent(event, options.ingest, options.log)
     } catch (err) {
-      options.logError(`[stripe:listen] failed to ingest ${event.type} (${event.id}):`, err)
+      options.logError(
+        `[stripe:listen] failed to ingest ${event.type} (${event.id}); replay with: stripe events resend ${event.id}`,
+        err,
+      )
     }
   }
 
