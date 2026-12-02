@@ -39,7 +39,7 @@
     "vouchington-tooling": "^5.0.1"
   },
   "devDependencies": {
-    "no-mistakes": "^0.109.124",
+    "no-mistakes": "^0.109.125",
     "oxfmt": "^0.80.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
