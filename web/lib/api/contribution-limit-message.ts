@@ -79,6 +79,19 @@ export function getContributionLimitSentence(
   return joinContributionSentences(limit, getContributionRetryMessage(t, locale, seconds))
 }
 
+/** The line under a gated action: the new-account wait, or the posting limit and its reset. */
+export function getContributionWaitSentence(
+  t: Translate,
+  locale: string,
+  wait: ContributionWait,
+): string {
+  return wait.kind === 'account'
+    ? t('shared.contributionAccountWaitPosting', {
+        wait: formatContributionWait(locale, wait.seconds),
+      })
+    : getContributionLimitSentence(t, locale, 'post', wait.seconds)
+}
+
 /**
  * Names the limit that was hit and when it resets. Keyed by the server's error code, so the
  * server's English prose never reaches the screen. Spread into `displayMessageByCode`.

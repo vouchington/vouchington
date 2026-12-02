@@ -46,7 +46,7 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
 
   return (
     <PageWithAside
-      aside={PostsDiscoveryAside}
+      aside={<PostsDiscoveryAside showContributionWaits />}
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>

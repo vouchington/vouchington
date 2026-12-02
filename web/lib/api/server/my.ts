@@ -136,19 +136,27 @@ export const getMyFinancialProfile = cache(
     serverApi.get<FinancialProfileResponseBody>('/api/v1/my/financial-profile', options),
 )
 
-export const getMyContributionStatus = cache(
-  async (
-    options?: HeaderOptions & {
-      action?: ContributionLimitAction
-    },
-  ): Promise<ContributionStatusResponseBody> => {
-    const { action, ...rest } = options ?? {}
-    const path = action
-      ? `/api/v1/my/contribution-status?action=${encodeURIComponent(action)}`
-      : '/api/v1/my/contribution-status'
-    return serverApi.get<ContributionStatusResponseBody>(path, rest)
-  },
+const contributionStatusPath = (action?: ContributionLimitAction): string =>
+  action
+    ? `/api/v1/my/contribution-status?action=${encodeURIComponent(action)}`
+    : '/api/v1/my/contribution-status'
+
+/** Keyed by the primitive action so React `cache` dedupes the create page's read with the sidebar's. */
+const fetchContributionStatusByAction = cache(
+  async (action?: ContributionLimitAction): Promise<ContributionStatusResponseBody> =>
+    serverApi.get<ContributionStatusResponseBody>(contributionStatusPath(action)),
 )
+
+/** Callers pass an `{ action: '...' }` literal so the create-page guard can read it. */
+export async function getMyContributionStatus(
+  { action }: { action?: ContributionLimitAction },
+  options?: HeaderOptions,
+): Promise<ContributionStatusResponseBody> {
+  if (options) {
+    return serverApi.get<ContributionStatusResponseBody>(contributionStatusPath(action), options)
+  }
+  return fetchContributionStatusByAction(action)
+}
 
 export const getMyIdentityVerification = cache(
   async (options?: HeaderOptions): Promise<IdentityVerificationResponseBody> =>

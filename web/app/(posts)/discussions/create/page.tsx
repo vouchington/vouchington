@@ -49,7 +49,7 @@ export default async function CreateDiscussionPage({ searchParams }: CreateDiscu
 
   return (
     <PageWithAside
-      aside={PostsDiscoveryAside}
+      aside={<PostsDiscoveryAside showContributionWaits />}
       showFooter={false}
     >
       <div className='max-w-2xl space-y-4'>

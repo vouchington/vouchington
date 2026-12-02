@@ -7,8 +7,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import {
   type ContributionWait,
-  formatContributionWait,
-  getContributionLimitSentence,
+  getContributionWaitSentence,
 } from '@/lib/api/contribution-limit-message'
 
 export function CommunityContributeActions({
@@ -85,11 +84,7 @@ export function CommunityContributeActions({
           className='text-sm text-muted-foreground'
           data-pw='community-contribute-wait'
         >
-          {contributionWait.kind === 'account'
-            ? t('shared.contributionAccountWaitPosting', {
-                wait: formatContributionWait(uiLocale, contributionWait.seconds),
-              })
-            : getContributionLimitSentence(t, uiLocale, 'post', contributionWait.seconds)}
+          {getContributionWaitSentence(t, uiLocale, contributionWait)}
         </p>
       )}
     </div>
