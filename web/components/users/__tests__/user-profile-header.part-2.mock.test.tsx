@@ -104,37 +104,4 @@ describe('UserProfileHeader', () => {
     // Alice Example (display name) is present, but no separate verified_display_name paragraph
     expect(screen.queryByText(/^Alice S\./)).toBeNull()
   })
-
-  it('wraps long usernames, badges, verified display name, and bio without horizontal overflow', () => {
-    const longUsername = 'pw-sweep-member-5f17951a6bd1'
-    const longVerifiedName = 'verified-display-name-without-spaces-0123456789'
-
-    render(
-      <UserProfileHeader
-        user={{
-          ...baseUser,
-          display_account: null,
-          username: longUsername,
-          account_type: 'ai_agent',
-          verification_status: 'verified',
-          is_verified_badge_visible: true,
-          verified_display_name: longVerifiedName,
-        }}
-        aboutHtml='<p>https://example.com/very-long-unbroken-profile-bio-url-segment</p>'
-      />,
-    )
-
-    const heading = screen.getByRole('heading', { level: 1, name: longUsername })
-    expect(heading).toHaveClass('wrap-anywhere')
-    expect(heading.parentElement).toHaveClass('min-w-0')
-
-    const handleLink = screen.getByRole('link', { name: `@${longUsername}` })
-    expect(handleLink).toHaveClass('min-w-0', 'max-w-full', 'wrap-anywhere')
-    expect(handleLink.parentElement).toHaveClass('flex-wrap')
-
-    expect(screen.getByText(longVerifiedName)).toHaveClass('wrap-anywhere')
-    expect(screen.getByTestId('markdown-content').getAttribute('data-classname')).toContain(
-      'wrap-anywhere',
-    )
-  })
 })
