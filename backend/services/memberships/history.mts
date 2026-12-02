@@ -15,12 +15,12 @@ export async function getMembershipHistory(
   const cursor = options.after
     ? decodeScopedUuidCursor(options.after, scope, 'Invalid membership history cursor')
     : null
+  // Account history includes every retained month, including held history.
   const query = sql`/* getMembershipHistory */
     WITH page AS (
       SELECT id, membership_id, user_id, change_type, from_membership_product_id,
         to_membership_product_id, cancelled_at, expired_at, past_due_at, paused_at,
         should_cancel_at_period_end, changed_by_id, note, membership_change_replay_key_id, created_at
-      -- no-mistakes-disable-next-line postgres-required-predicates: account history includes every retained month, including held history.
       FROM membership_changes
       WHERE user_id = ${userId}`
   if (cursor) query.append(sql` AND id < ${cursor.id}::uuid`)
