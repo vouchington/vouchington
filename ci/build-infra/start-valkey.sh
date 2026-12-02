@@ -6,6 +6,10 @@ set -euo pipefail
 # 50s (#5620), while Valkey answers PING within seconds once started, so the pull gets most of the
 # budget: 90s pull + 2s kill grace + 20s readiness, 8s headroom.
 pull_budget_seconds=90
+# A pull that is not hung takes 4s to 9s. Both #7053 stalls were one request to ghcr.io that never
+# answered, so waiting longer did not help: the first attempt is cut at 40s and the second gets the
+# remaining 50s or so.
+first_attempt_seconds=40
 
 # Wall-clock time of each step, printed as one line and appended to the step summary, so the stall
 # behind #7053 shows which step used the time. The EXIT trap also reports a failing step.
@@ -47,9 +51,10 @@ trap report_steps EXIT
 
 # `docker pull` downloads and extracts in one command, so this step is timed as a whole; the runner's
 # per-line log timestamps on "Download complete" and "Pull complete" split the two for one layer.
-# Retry once, only for a pull that failed fast (for example a ghcr.io EOF). A timeout (124, or 137
-# after the kill grace) is the #7053 stall and is never retried. The second attempt gets only what is
-# left of the same budget, so two attempts never exceed the one-attempt worst case above.
+# Retry once, for a pull that failed fast (for example a ghcr.io EOF) or that timed out (124, or 137
+# after the kill grace: the #7053 stall). Layers the first attempt extracted stay in the daemon, so
+# the second fetches only what is missing. The second attempt gets only what is left of the same
+# budget, so two attempts never exceed the one-attempt worst case above.
 # `docker pull` exits 1 for every failure, so the exit code carries no cause. A permanent registry
 # answer (unauthorized, denied, manifest unknown, not found) repeats on a second attempt, so the
 # pull's stderr is scanned for those and a match skips the retry. Stderr is replayed to the log.
@@ -58,15 +63,17 @@ pull_stderr="$(mktemp)"
 begin_step pull
 pull_start=$SECONDS
 for attempt in 1 2; do
-  remaining=$((pull_budget_seconds - (SECONDS - pull_start)))
+  attempt_seconds=$((pull_budget_seconds - (SECONDS - pull_start)))
+  if [ "$attempt" -eq 1 ]; then
+    attempt_seconds=$first_attempt_seconds
+  fi
   pull_status=0
-  timeout --kill-after=2s "${remaining}s" docker pull "$VALKEY_IMAGE" 2> "$pull_stderr" || pull_status=$?
+  timeout --kill-after=2s "${attempt_seconds}s" docker pull "$VALKEY_IMAGE" 2> "$pull_stderr" || pull_status=$?
   cat "$pull_stderr" >&2
   if [ "$pull_status" -eq 0 ]; then
     break
   fi
-  if [ "$attempt" -eq 2 ] || [ "$pull_status" -eq 124 ] || [ "$pull_status" -eq 137 ] ||
-    grep -qiE "$permanent_pull_error" "$pull_stderr" ||
+  if [ "$attempt" -eq 2 ] || grep -qiE "$permanent_pull_error" "$pull_stderr" ||
     [ "$((pull_budget_seconds - (SECONDS - pull_start)))" -lt 10 ]; then
     echo "::error::docker pull failed on attempt ${attempt} with exit code ${pull_status}"
     exit "$pull_status"
