@@ -10,11 +10,12 @@ export async function getEngagement(
   periodStart: Date,
   facts?: GrowthRequestFacts,
 ): Promise<Engagement> {
+  const now = new Date()
   const [days, allDays] = facts
     ? [facts.days, facts.allDays]
     : await Promise.all([
-        readGrowthDayCounts(periodStart, new Date(), true, 'engagement'),
-        readGrowthDayCounts(new Date(0), new Date(), false, 'user-follow-totals'),
+        readGrowthDayCounts(periodStart, now, true, 'engagement'),
+        readGrowthDayCounts(new Date(0), now, false, 'user-follow-totals'),
       ])
   const votes = (day: (typeof days)[number]) =>
     day.vote_count + (range === 'all' ? day.retained_vote_count : 0)

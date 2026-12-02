@@ -11,11 +11,12 @@ export async function getContentProduction(
   periodStart: Date,
   facts?: GrowthRequestFacts,
 ): Promise<ContentProduction> {
+  const now = new Date()
   const [days, activeUsers] = facts
     ? [facts.days, facts.activeUsers]
     : await Promise.all([
-        readGrowthDayCounts(periodStart, new Date(), true, 'content'),
-        countGrowthActiveAuthors(periodStart),
+        readGrowthDayCounts(periodStart, now, true, 'content'),
+        countGrowthActiveAuthors(periodStart, now),
       ])
   const total = days.reduce(
     (sum, day) => ({

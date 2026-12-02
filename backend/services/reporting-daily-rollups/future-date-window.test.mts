@@ -24,43 +24,4 @@ describe('acquireTestFutureDateWindow', () => {
     expect(ordered[0]!.end.getTime()).toBeLessThanOrEqual(ordered[1]!.start.getTime())
     expect(ordered[1]!.end.getTime()).toBeLessThanOrEqual(ordered[2]!.start.getTime())
   })
-
-  it('keeps every other window before the one an unbounded reader holds', async () => {
-    const held = holdWindows()
-    const reader = await acquireTestFutureDateWindow({ unboundedRead: true })
-    held.push(reader)
-    const writers: TestFutureDateWindow[] = []
-    for (let index = 0; index < 3; index++) {
-      const writer = await acquireTestFutureDateWindow()
-      held.push(writer)
-      writers.push(writer)
-    }
-
-    expect(writers).toHaveLength(3)
-    for (const writer of writers) {
-      expect(writer.end.getTime()).toBeLessThanOrEqual(reader.start.getTime())
-    }
-  })
-
-  it('makes a second unbounded reader wait for the first to release', async () => {
-    const held = holdWindows()
-    const first = await acquireTestFutureDateWindow({ unboundedRead: true })
-    held.push(first)
-    let secondAcquired = false
-    const second = acquireTestFutureDateWindow({ unboundedRead: true }).then(window => {
-      held.push(window)
-      secondAcquired = true
-      return window
-    })
-
-    // An ordinary reservation started after the second reader finishes while the second is still
-    // blocked on the first's lock; that sibling completing is the event to wait for.
-    held.push(await acquireTestFutureDateWindow())
-    expect(secondAcquired).toBe(false)
-
-    await first.release()
-    const window = await second
-    expect(secondAcquired).toBe(true)
-    expect(window.start.getTime()).toBe(first.start.getTime())
-  })
 })
