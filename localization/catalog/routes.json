@@ -34094,6 +34094,8 @@
 {"alias":"settings.membership.activation.delayedDescription","consumer":"web","pattern":"/my/membership"},
 {"alias":"settings.membership.activation.delayedTitle","consumer":"web","pattern":"/my/membership"},
 {"alias":"settings.membership.activation.description","consumer":"web","pattern":"/my/membership"},
+{"alias":"settings.membership.activation.errorDescription","consumer":"web","pattern":"/my/membership"},
+{"alias":"settings.membership.activation.errorTitle","consumer":"web","pattern":"/my/membership"},
 {"alias":"settings.membership.activation.title","consumer":"web","pattern":"/my/membership"},
 {"alias":"extracted.admin.adminModerationButton.confidenceConfidencescoreVsThresholdConfidencethreshold_19d5ea3a","consumer":"web","pattern":"/my/news-items/hidden"},
 {"alias":"extracted.admin.adminModerationButton.moderationResults_64be347a","consumer":"web","pattern":"/my/news-items/hidden"},

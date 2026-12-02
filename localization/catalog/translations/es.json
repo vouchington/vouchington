@@ -6548,6 +6548,8 @@
 {"id":"copy.settings.membership.activation.delayedDescription","value":"Recibimos tu pago y tu membresía sigue activándose. Vuelve a comprobar en un momento o recarga esta página."},
 {"id":"copy.settings.membership.activation.delayedTitle","value":"La activación está tardando más de lo esperado"},
 {"id":"copy.settings.membership.activation.description","value":"Activando tu membresía. Esta página se actualiza automáticamente."},
+{"id":"copy.settings.membership.activation.errorDescription","value":"No pudimos comprobar el estado de tu membresía en este momento. Inténtalo de nuevo en un momento."},
+{"id":"copy.settings.membership.activation.errorTitle","value":"No se pudo comprobar el estado de tu membresía"},
 {"id":"copy.settings.membership.activation.title","value":"Pago recibido"},
 {"id":"copy.settings.notificationSettings.loadError","value":"No se pudieron actualizar tus ajustes de notificaciones. Se muestran tus ajustes guardados."},
 {"id":"copy.settings.notificationSettings.loadErrorFallback","value":"No se pudieron cargar los ajustes de notificaciones"},

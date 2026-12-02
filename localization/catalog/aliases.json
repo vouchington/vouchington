@@ -9808,6 +9808,8 @@
 {"alias":"settings.membership.activation.delayedDescription","consumer":"web","copyId":"copy.settings.membership.activation.delayedDescription"},
 {"alias":"settings.membership.activation.delayedTitle","consumer":"web","copyId":"copy.settings.membership.activation.delayedTitle"},
 {"alias":"settings.membership.activation.description","consumer":"web","copyId":"copy.settings.membership.activation.description"},
+{"alias":"settings.membership.activation.errorDescription","consumer":"web","copyId":"copy.settings.membership.activation.errorDescription"},
+{"alias":"settings.membership.activation.errorTitle","consumer":"web","copyId":"copy.settings.membership.activation.errorTitle"},
 {"alias":"settings.membership.activation.title","consumer":"web","copyId":"copy.settings.membership.activation.title"},
 {"alias":"settings.notificationSettings.loadError","consumer":"web","copyId":"copy.settings.notificationSettings.loadError"},
 {"alias":"settings.notificationSettings.loadErrorFallback","consumer":"web","copyId":"copy.settings.notificationSettings.loadErrorFallback"},

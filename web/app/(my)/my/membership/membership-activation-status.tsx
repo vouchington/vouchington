@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ApiError } from '@vouchington/api-client'
+import { ApiError, getApiErrorMessage } from '@vouchington/api-client'
 import { MembershipStatus } from '@/components/memberships/membership-status'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -32,7 +32,8 @@ export function MembershipActivationStatus() {
     routerRef.current = router
   }, [router])
   const [activated, setActivated] = useState<ActivatedMembershipState | null>(null)
-  const [phase, setPhase] = useState<'activating' | 'delayed'>('activating')
+  const [phase, setPhase] = useState<'activating' | 'delayed' | 'error'>('activating')
+  const [pollError, setPollError] = useState<unknown>(null)
   const [cycle, setCycle] = useState(0)
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export function MembershipActivationStatus() {
 
     let cancelled = false
     let attempts = 0
+    let lastError: unknown = null
     let timer: ReturnType<typeof setTimeout> | undefined
     let controller: AbortController | undefined
 
@@ -52,6 +54,7 @@ export function MembershipActivationStatus() {
       try {
         const result = await fetchMembership({ signal: requestController.signal })
         if (cancelled) return
+        lastError = null
         if (isEntitledMembership(result.membership)) {
           setActivated({
             membership: result.membership,
@@ -66,10 +69,17 @@ export function MembershipActivationStatus() {
           routerRef.current.replace('/login')
           return
         }
+        // Retry transient polling failures while awaiting webhook activation; surface the error if retries exhaust.
+        lastError = err
       }
 
       if (cancelled) return
       if (attempts >= MAX_ACTIVATION_ATTEMPTS) {
+        if (lastError !== null) {
+          setPollError(lastError)
+          setPhase('error')
+          return
+        }
         setPhase('delayed')
         return
       }
@@ -101,6 +111,33 @@ export function MembershipActivationStatus() {
         membership={activated.membership}
         management={activated.management}
       />
+    )
+  }
+
+  if (phase === 'error') {
+    return (
+      <Card
+        className='space-y-3 p-4'
+        role='alert'
+      >
+        <h2 className='text-lg font-semibold'>{t('settings.membership.activation.errorTitle')}</h2>
+        <p className='text-sm text-muted-foreground'>
+          {getApiErrorMessage(pollError, t('settings.membership.activation.errorDescription'))}
+        </p>
+        <div>
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => {
+              setPollError(null)
+              setPhase('activating')
+              setCycle(previous => previous + 1)
+            }}
+          >
+            {t('settings.membership.activation.checkAgain')}
+          </Button>
+        </div>
+      </Card>
     )
   }
 

@@ -6548,6 +6548,8 @@
 {"id":"copy.settings.membership.activation.delayedDescription","value":"Recebemos seu pagamento e sua adesão ainda está sendo ativada. Verifique novamente em um momento ou atualize esta página."},
 {"id":"copy.settings.membership.activation.delayedTitle","value":"A ativação está demorando mais do que o esperado"},
 {"id":"copy.settings.membership.activation.description","value":"Ativando sua adesão. Esta página atualiza automaticamente."},
+{"id":"copy.settings.membership.activation.errorDescription","value":"Não conseguimos verificar o status da sua adesão agora. Tente novamente em um momento."},
+{"id":"copy.settings.membership.activation.errorTitle","value":"Não foi possível verificar o status da sua adesão"},
 {"id":"copy.settings.membership.activation.title","value":"Pagamento recebido"},
 {"id":"copy.settings.notificationSettings.loadError","value":"Não foi possível atualizar suas configurações de notificação. Suas configurações salvas estão sendo exibidas."},
 {"id":"copy.settings.notificationSettings.loadErrorFallback","value":"Falha ao carregar as configurações de notificação"},
