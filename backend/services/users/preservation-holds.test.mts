@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   countUserDeletionRequestsForTest,
   createTestUser,
@@ -9,6 +9,7 @@ import {
 } from '@voucha/test-helpers'
 import { CONFLICT } from '@modules/on-error/error-codes'
 import { readTestRetainedUserLegalClocks } from '@voucha/test-helpers/entities/retained-user-legal-clocks'
+import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { deleteUser } from './delete.mts'
 import { getPrivateUserByAny } from './get.mts'
 import {
@@ -40,6 +41,7 @@ describe('user preservation holds', () => {
     it('refuses self-service deletion with the existing 409 and changes nothing', async () => {
       const admin = await createTestUser({ administrator: true })
       const user = await createTestUser({ username: safeUsername('hold-self-delete') })
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       await placeUserPreservationHold(admin, user.id, 'matter-1')
 
       await expect(deleteUser(user, user)).rejects.toMatchObject({
@@ -53,6 +55,7 @@ describe('user preservation holds', () => {
     it('refuses administrator deletion of the held account too', async () => {
       const admin = await createTestUser({ administrator: true })
       const user = await createTestUser({ username: safeUsername('hold-admin-delete') })
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       await placeUserPreservationHold(admin, user.id, 'matter-2')
 
       await expect(deleteUser(admin, user)).rejects.toMatchObject({ status: 409 })
@@ -61,6 +64,7 @@ describe('user preservation holds', () => {
     it('allows deletion once the hold is released', async () => {
       const admin = await createTestUser({ administrator: true })
       const user = await createTestUser({ username: safeUsername('hold-released') })
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       await placeUserPreservationHold(admin, user.id, 'matter-3')
       await expect(deleteUser(user, user)).rejects.toMatchObject({ status: 409 })
 
@@ -75,6 +79,7 @@ describe('user preservation holds', () => {
       const admin = await createTestUser({ administrator: true })
       const held = await createTestUser({ username: safeUsername('hold-other-held') })
       const other = await createTestUser({ username: safeUsername('hold-other-free') })
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(held.id, admin.id))
       await placeUserPreservationHold(admin, held.id, 'matter-4')
 
       await expect(deleteUser(other, other)).resolves.toEqual(
@@ -86,6 +91,7 @@ describe('user preservation holds', () => {
       const user = await createTestUser({ username: safeUsername('hold-deleted') })
       await softDeleteUserAt(user.id, new Date())
 
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       const placed = await placeUserPreservationHold(admin, user.id, 'matter-5')
       const released = await releaseUserPreservationHold(admin, user.id)
 
@@ -103,6 +109,7 @@ describe('user preservation holds', () => {
       const admin = await createTestUser({ administrator: true })
       const user = await createTestUser({ username: safeUsername('hold-place') })
 
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       const hold = await placeUserPreservationHold(admin, user.id, '  Matter 2026-0042  ')
 
       expect(hold).toMatchObject({
@@ -129,6 +136,7 @@ describe('user preservation holds', () => {
     it('allows only one open hold per account', async () => {
       const admin = await createTestUser({ administrator: true })
       const user = await createTestUser({ username: safeUsername('hold-single') })
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       await placeUserPreservationHold(admin, user.id, 'matter-a')
 
       await expect(placeUserPreservationHold(admin, user.id, 'matter-b')).rejects.toMatchObject({
@@ -177,6 +185,7 @@ describe('user preservation holds', () => {
       const admin = await createTestUser({ administrator: true })
       const releaser = await createTestUser({ administrator: true })
       const user = await createTestUser({ username: safeUsername('hold-release') })
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       const placed = await placeUserPreservationHold(admin, user.id, 'matter-release')
 
       const released = await releaseUserPreservationHold(releaser, user.id)
@@ -224,6 +233,7 @@ describe('user preservation holds', () => {
     it('keeps released holds as history and allows a later hold', async () => {
       const admin = await createTestUser({ administrator: true })
       const user = await createTestUser({ username: safeUsername('hold-history') })
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       const first = await placeUserPreservationHold(admin, user.id, 'matter-first')
       await releaseUserPreservationHold(admin, user.id)
       const second = await placeUserPreservationHold(admin, user.id, 'matter-second')
@@ -243,6 +253,7 @@ describe('user preservation holds', () => {
       const member = await createTestUser({ username: safeUsername('hold-member') })
       const moderator = await createTestUser({ extraRoles: ['moderator'] })
       const user = await createTestUser({ username: safeUsername('hold-target') })
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       await placeUserPreservationHold(admin, user.id, 'matter-guard')
 
       for (const caller of [member, moderator, null]) {

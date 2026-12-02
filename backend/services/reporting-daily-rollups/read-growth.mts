@@ -65,7 +65,7 @@ function buildGrowthDayCounts(
       .append(sql` UNION ALL
       SELECT (created_at AT TIME ZONE 'UTC')::date,
         count(*), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-      FROM users WHERE deleted_at IS NULL AND `)
+      FROM users WHERE deleted_at IS NULL AND created_at IS NOT NULL AND `)
       .append(postPredicate)
       .append(' GROUP BY 1')
   }

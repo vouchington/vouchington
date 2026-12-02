@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestUser,
@@ -7,6 +7,7 @@ import {
   hardDeleteTestUser,
   softDeleteUserAt,
 } from '@voucha/test-helpers'
+import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 
 type Method = 'get' | 'put' | 'delete'
 
@@ -61,6 +62,7 @@ describe('user preservation hold routes', () => {
       const userRequest = createRequest()
       await userRequest.authenticateAs(user)
 
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       const placed = await adminRequest
         .put(`/api/v1/users/${user.id}/preservation-hold`)
         .send({ reference: ' Matter 2026-0042 ' })
@@ -107,6 +109,7 @@ describe('user preservation hold routes', () => {
       const request = createRequest()
       await request.authenticateAs(admin)
 
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       await request
         .put(`/api/v1/users/${user.id}/preservation-hold`)
         .send({ reference: 'Confidential-Ref-91' })
@@ -129,6 +132,7 @@ describe('user preservation hold routes', () => {
       const request = createRequest()
       await request.authenticateAs(admin)
 
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       await request.delete(`/api/v1/users/${user.id}/preservation-hold`).expect(409)
       await request
         .put(`/api/v1/users/${user.id}/preservation-hold`)
@@ -191,6 +195,7 @@ describe('user preservation hold routes', () => {
       await request.authenticateAs(admin)
       const path = `/api/v1/users/${user.id}/preservation-hold`
 
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       const placed = await request.put(path).send({ reference: 'matter-deleted' }).expect(200)
       expect(placed.body.account_deleted_at).toBe(deletedAt.toISOString())
       const listed = await request.get(path).expect(200)

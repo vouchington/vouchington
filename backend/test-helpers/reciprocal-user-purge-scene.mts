@@ -1,4 +1,5 @@
 import { write } from '@data-stores/psql'
+import { onTestFinished } from 'vitest'
 import { createTestRetentionWindow } from './data.mts'
 import { createTestUserDirect, getTestUserRaw, softDeleteUserAt } from './entities/users.mts'
 import { createReferralSignupNotification } from '../services/notifications/create-referral-signup-notification.mts'
@@ -6,6 +7,7 @@ import { releaseUserPreservationHold } from '../services/users/preservation-hold
 import {
   createTestPreservationHold,
   readPreservationHoldsForTest,
+  releaseOpenPreservationHoldsForTest,
 } from './entities/user-legal-preservation-holds.mts'
 import { readTestRetainedUserLegalClocks } from './entities/retained-user-legal-clocks.mts'
 import {
@@ -71,20 +73,16 @@ export async function createReciprocalTestPurgeScene() {
     setTestUserPurgeWitness(secondWitness.id, second.id),
     setTestUserPurgeWitness(heldWitness.id, held.id),
   ])
-  const targets = await Promise.all(
-    users.map(async (user, index) => {
-      const witness = witnesses[index]!
-      const rows = await createReferralSignupNotification(user.id, witness.id, witness.username)
-      if (!rows[0]) throw new Error('Owned purge notification was not created')
-      await createTestPreservationHold(
-        user.id,
-        firstWitness.id,
-        'synthetic retained purge evidence',
-      )
-      if (index < 2) await releaseUserPreservationHold(firstWitness, user.id)
-      return { userId: user.id, witnessId: witness.id, notificationId: rows[0].id }
-    }),
-  )
+  const targets: Target[] = []
+  for (const [index, user] of users.entries()) {
+    const witness = witnesses[index]!
+    const rows = await createReferralSignupNotification(user.id, witness.id, witness.username)
+    if (!rows[0]) throw new Error('Owned purge notification was not created')
+    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, firstWitness.id))
+    await createTestPreservationHold(user.id, firstWitness.id, 'synthetic retained purge evidence')
+    if (index < 2) await releaseUserPreservationHold(firstWitness, user.id)
+    targets.push({ userId: user.id, witnessId: witness.id, notificationId: rows[0].id })
+  }
   const window = createTestRetentionWindow()
   await setReciprocalTestUserDeletionActors(first.id, second.id, window.firstEligibleDate)
   await softDeleteUserAt(held.id, window.firstEligibleDate)

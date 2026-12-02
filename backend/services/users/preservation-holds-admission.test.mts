@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createTestUser, getModeratorActionRowsForTest, safeUsername } from '@voucha/test-helpers'
+import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { readCopyrightCasePurgeFixtureAccountClock } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
 import { deleteUser } from './delete.mts'
 import {
@@ -28,6 +29,7 @@ describe('preservation hold admission outcomes', () => {
     const user = await createTestUser()
 
     const before = await readCopyrightCasePurgeFixtureAccountClock(user.id)
+    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
     const placed = await placeUserPreservationHold(admin, user.id.toUpperCase(), 'matter-uppercase')
     expect(placed.account_user_id).toBe(user.id)
     const placedAccountIds = (await listUserPreservationHolds(admin, user.id)).map(
@@ -48,6 +50,7 @@ describe('preservation hold admission outcomes', () => {
       )
 
       const before = await readCopyrightCasePurgeFixtureAccountClock(user.id)
+      onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
       await placeUserPreservationHold(admin, user.id, secret)
       expect(await listUserPreservationHolds(admin, user.id)).toEqual([
         expect.objectContaining({ account_user_id: user.id, reference: secret, released_at: null }),

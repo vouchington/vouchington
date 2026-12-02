@@ -1,7 +1,7 @@
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   createTestRetentionWindow,
   createTestUser,
@@ -11,7 +11,10 @@ import {
 } from '@voucha/test-helpers'
 import { readTestPurgeAccountState } from '@voucha/test-helpers/reciprocal-user-purge-scene'
 import { createReferralSignupNotification } from '../../notifications/create-referral-signup-notification.mts'
-import { readPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
+import {
+  readPreservationHoldsForTest,
+  releaseOpenPreservationHoldsForTest,
+} from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { placeUserPreservationHold } from '@services/users'
 import { cleanupSoftDeletedUserBatch } from '../cleanup-batches.mts'
 import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
@@ -94,6 +97,7 @@ describe('placing a legal preservation hold against the final purge', () => {
     const before = await readTestPurgeAccountState(user.id)
     expect(before.notifications.notifications).toBe(1)
 
+    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, admin.id))
     let placement: Awaited<ReturnType<typeof placeUserPreservationHold>> | undefined
     const restore = afterPostgresTransactionQueryForTest(
       'cleanupSoftDeletedUserBatch: check target',

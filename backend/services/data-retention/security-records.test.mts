@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import {
@@ -55,6 +55,7 @@ import {
 import {
   insertPreservationHoldForTest,
   readPreservationHoldsForTest,
+  releaseOpenPreservationHoldsForTest,
   releasePreservationHoldForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { cleanupSecurityRecords } from './cleanup-security-records.mts'
@@ -250,6 +251,7 @@ describe('security record cleanup', () => {
       user.id,
       new Date(now.getTime() - 10 * 86_400_000),
     )
+    onTestFinished(() => releaseOpenPreservationHoldsForTest(user.id, user.id))
     const holdId = await insertPreservationHoldForTest(user.id, user.id)
 
     await expect(deleteTestNativeMintAudit(recentMintId)).rejects.toThrow(
