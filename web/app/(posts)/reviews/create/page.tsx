@@ -67,7 +67,7 @@ export default async function CreateReviewPage({ searchParams }: CreateReviewPag
           <ContributionGatedCta
             status={contributionData.contribution_status}
             admission={contributionData.admission}
-            tier={contributionData.action_limit?.tier}
+            canUpgrade={contributionData.can_upgrade}
             waitSeconds={contributionWaitSeconds}
             actionNoun={t('extracted.create.page.writeAReview_c47c72ec')}
           />

@@ -5,6 +5,7 @@ import { apiQuery } from '../../api-query-contract.mts'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { isAdminUser } from '@services/users'
 import { getContributionStatus } from '@services/contribution-gating/assert'
+import { canUpgradeContributionLimit } from '@services/contribution-gating/can-upgrade'
 import { getContributionQuota } from '@services/contribution-gating/quota'
 import { getContributionActionLimitStatus } from '@services/contribution-gating/limits'
 import { getContributionAdmissionCapacityStatus } from '@services/contribution-gating/admission-capacity-status'
@@ -71,6 +72,7 @@ app.route('/api/v1/my/contribution-status').get(async (ctx: Context) => {
       ...(admission.reason ? { reason: admission.reason } : {}),
       ...(admission.retryAfterSeconds ? { retry_after_seconds: admission.retryAfterSeconds } : {}),
     },
+    can_upgrade: canUpgradeContributionLimit(currentUser, membershipPlan),
   })
 })
 

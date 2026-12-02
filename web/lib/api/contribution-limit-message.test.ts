@@ -33,6 +33,7 @@ describe('getContributionWaitSeconds', () => {
       },
       daily_quota: quota,
       admission: open,
+      can_upgrade: true,
     }
     expect(getContributionWaitSeconds(status, NOW)).toBe(3 * 86_400)
   })
@@ -42,12 +43,18 @@ describe('getContributionWaitSeconds', () => {
       contribution_status: open,
       daily_quota: quota,
       admission: { allowed: false, retry_after_seconds: 1563 },
+      can_upgrade: true,
     }
     expect(getContributionWaitSeconds(status, NOW)).toBe(1563)
   })
 
   it('is null when nothing is waiting', () => {
-    const status = { contribution_status: open, daily_quota: quota, admission: open }
+    const status = {
+      contribution_status: open,
+      daily_quota: quota,
+      admission: open,
+      can_upgrade: true,
+    }
     expect(getContributionWaitSeconds(status, NOW)).toBeNull()
     expect(getContributionWaitSeconds(null, NOW)).toBeNull()
   })
@@ -63,6 +70,7 @@ describe('getContributionWait', () => {
       },
       daily_quota: quota,
       admission: open,
+      can_upgrade: true,
     }
     expect(getContributionWait(status, NOW)).toEqual({ kind: 'account', seconds: 3 * 86_400 })
   })
@@ -73,8 +81,9 @@ describe('getContributionWait', () => {
       contribution_status: { allowed: false, reason: 'email_verification_required' as const },
       daily_quota: quota,
       admission,
+      can_upgrade: true,
     }
-    const allowed = { contribution_status: open, daily_quota: quota, admission }
+    const allowed = { contribution_status: open, daily_quota: quota, admission, can_upgrade: false }
     expect(getContributionWait(unverified, NOW)).toEqual({ kind: 'limit', seconds: 1563 })
     expect(getContributionWait(allowed, NOW)).toEqual({ kind: 'limit', seconds: 1563 })
     expect(getContributionWait(null, NOW)).toBeNull()

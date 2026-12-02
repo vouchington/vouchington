@@ -46,6 +46,7 @@ describe('GET /api/v1/my/contribution-status', () => {
     expect(response.body.daily_quota.limit).toBe(10)
     expect(response.body.daily_quota.used).toBeGreaterThanOrEqual(0)
     expect(response.body).not.toHaveProperty('action_limit')
+    expect(response.body.can_upgrade).toBe(true)
   })
 
   it('returns action-specific limits when action is provided', async () => {
@@ -79,6 +80,36 @@ describe('GET /api/v1/my/contribution-status', () => {
     const response = await request.get('/api/v1/my/contribution-status?action=review').expect(200)
 
     expect(response.body.action_limit).toMatchObject({ action: 'review', tier: 'plus' })
+    expect(response.body.can_upgrade).toBe(false)
+  })
+
+  it('computes can_upgrade on the server for free, Plus, Pro, and administrator viewers', async () => {
+    const [freeUser, plusUser, proUser, adminUser] = await Promise.all([
+      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      createTestUserWithAge(CONTRIBUTING_USER_AGE_MS, { administrator: true }),
+    ])
+    await Promise.all([
+      createTestMembership({ user_id: plusUser.id, plan: 'plus' }),
+      createTestMembership({ user_id: proUser.id, plan: 'pro' }),
+    ])
+
+    for (const [viewer, expectedCanUpgrade] of [
+      [freeUser, true],
+      [plusUser, false],
+      [proUser, false],
+      [adminUser, false],
+    ] as const) {
+      const request = createRequest()
+      await request.authenticateAs(viewer)
+      const [withoutAction, withAction] = await Promise.all([
+        request.get('/api/v1/my/contribution-status').expect(200),
+        request.get('/api/v1/my/contribution-status?action=review').expect(200),
+      ])
+      expect(withoutAction.body.can_upgrade).toBe(expectedCanUpgrade)
+      expect(withAction.body.can_upgrade).toBe(expectedCanUpgrade)
+    }
   })
 
   it('keeps admission independent from the retired action-window counter', async () => {

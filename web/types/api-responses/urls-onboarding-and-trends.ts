@@ -135,6 +135,8 @@ export interface ContributionStatusResponseBody {
     reason?: 'global_limit' | 'type_limit'
     retry_after_seconds?: number
   }
+  /** Whether upgrading to a paid plan can lift contribution gates or limits for the viewer. */
+  can_upgrade: boolean
 }
 
 export interface TrendingTopicsResponse {

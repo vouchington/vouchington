@@ -44,8 +44,19 @@ vi.mock(import('@/components/posts/post-form/community-options'), () => ({
   getEligibleCommunityPostOptions: mockGetEligibleCommunityPostOptions,
 }))
 vi.mock(import('@/components/posts/contribution-gated-cta'), () => ({
-  ContributionGatedCta: ({ actionNoun }: { actionNoun?: string }) => (
-    <div data-testid='contribution-gated-cta'>{actionNoun}</div>
+  ContributionGatedCta: ({
+    actionNoun,
+    canUpgrade,
+  }: {
+    actionNoun?: string
+    canUpgrade: boolean
+  }) => (
+    <div
+      data-testid='contribution-gated-cta'
+      data-can-upgrade={String(canUpgrade)}
+    >
+      {actionNoun}
+    </div>
   ),
 }))
 vi.mock(import('@/components/page-with-aside'), () => ({

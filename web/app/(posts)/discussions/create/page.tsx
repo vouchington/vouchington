@@ -58,7 +58,7 @@ export default async function CreateDiscussionPage({ searchParams }: CreateDiscu
           <ContributionGatedCta
             status={contributionData.contribution_status}
             admission={contributionData.admission}
-            tier={contributionData.action_limit?.tier}
+            canUpgrade={contributionData.can_upgrade}
             waitSeconds={contributionWaitSeconds}
             actionNoun={t('extracted.create.page.startADiscussion_136138e7')}
           />

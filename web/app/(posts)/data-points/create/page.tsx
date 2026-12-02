@@ -66,7 +66,7 @@ export default async function CreateDataPointPage({ searchParams }: CreateDataPo
           <ContributionGatedCta
             status={contributionData.contribution_status}
             admission={contributionData.admission}
-            tier={contributionData.action_limit?.tier}
+            canUpgrade={contributionData.can_upgrade}
             waitSeconds={contributionWaitSeconds}
             actionNoun={t('extracted.create.page.shareADataPoint_83c66a78')}
           />

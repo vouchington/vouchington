@@ -56,6 +56,7 @@ export const backendNoDataUnitTestFiles = [
   'backend/services/mcp-tools/catalog/agent-tool-catalog.no-data.test.mts',
   'backend/services/mcp-tools/catalog/build-mcp-catalog.no-data.test.mts',
   'backend/services/mcp-tools/catalog/find-api-hint-conflicts.no-data.test.mts',
+  'backend/services/contribution-gating/can-upgrade.no-data.test.mts',
   'backend/services/moderation-reports/__tests__/member-reports-scope.no-data.test.mts',
   'backend/services/recaptcha/config.no-data.test.mts',
   'backend/services/runtime-request-validation/index.no-data.test.mts',
