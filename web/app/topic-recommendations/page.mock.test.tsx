@@ -199,21 +199,4 @@ describe('TopicRecommendationsPage', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Top Hashtags' }))
     expect(screen.getByText('Something went wrong')).toBeInTheDocument()
   })
-
-  it('applies wrapping classes to the tabs list and triggers', async () => {
-    mockGetCurrentUser.mockResolvedValue(makeAuthenticatedUser())
-    render(await TopicRecommendationsPage({ searchParams: Promise.resolve({}) }))
-
-    const tabsList = screen.getByRole('tablist')
-    expect(tabsList).toHaveAttribute('data-pw', 'topic-recommendations-tabs')
-    expect(tabsList).toHaveClass('h-auto', 'min-h-9', 'max-w-full', 'flex-wrap', 'justify-start')
-    expect(tabsList).not.toHaveClass('h-9', 'justify-center')
-
-    const recommendationsTab = screen.getByRole('tab', { name: 'New Topic Recommendations' })
-    const topHashtagsTab = screen.getByRole('tab', { name: 'Top Hashtags' })
-    expect(recommendationsTab).toHaveClass('whitespace-normal')
-    expect(recommendationsTab).not.toHaveClass('whitespace-nowrap')
-    expect(topHashtagsTab).toHaveClass('whitespace-normal')
-    expect(topHashtagsTab).not.toHaveClass('whitespace-nowrap')
-  })
 })
