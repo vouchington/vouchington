@@ -49,6 +49,7 @@ WORKTREE_DIR=$(worktree_dir_from_path "$PWD")
 SANITIZED_DIR=$(sanitize_worktree_dir "$WORKTREE_DIR")
 DB_NAME="voucha"
 VALKEY_CONTAINER="voucha-valkey"
+docker() { return 1; }
 `
 
 describe('initialize worktree port policy', () => {
