@@ -50,7 +50,7 @@
     "@vouchington/rate-limit": "^0.4.0",
     "@vouchington/session-jwt": "^0.0.3",
     "@vouchington/utils": "^0.14.0",
-    "isbot": "^5.2.3"
+    "isbot": "^5.2.4"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261124.2",
