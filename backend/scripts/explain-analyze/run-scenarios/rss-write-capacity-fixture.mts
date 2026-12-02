@@ -23,13 +23,20 @@ export const rssWriteFeedCategoryCapacity = Math.min(
   rssFeedsWorkMaxValues.category_sql_batch_size,
 )
 
-export async function seedRssWriteCapacity() {
+export async function seedRssWriteCapacity(transaction?: TransactionQuery) {
+  if (transaction) return insertRssWriteCapacity(transaction)
+  await using query = await beginTransaction()
+  const fixture = await insertRssWriteCapacity(query)
+  await query.commit()
+  return fixture
+}
+
+async function insertRssWriteCapacity(query: TransactionQuery) {
   const prefix = `explainrss${randomUUID().replaceAll('-', '')}`
   const hostnameId = seedUuid(0, '02')
   const topicId = seedUuid(0, '04')
   const hostname = 'seed-host-0.example.com'
   const pathname = `/${prefix}/feed.xml`
-  await using query = await beginTransaction()
   const { rows: urls } = await query<{ id: string }>(
     `/* seedRssWriteCapacityUrl */
      INSERT INTO urls (hostname_id, url, pathname, search_params)
@@ -66,7 +73,6 @@ export async function seedRssWriteCapacity() {
      RETURNING id`,
     [hostnameId, prefix, rssWriteItemCapacity, urlId, contentHash(`${prefix} items`)],
   )
-  await query.commit()
 
   const itemIds = itemRows.map(row => row.id).toSorted()
   return { prefix, hostnameId, topicId, urlId, feedId, feedTopicId, itemIds }
