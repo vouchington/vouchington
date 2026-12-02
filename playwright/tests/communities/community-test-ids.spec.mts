@@ -112,7 +112,12 @@ test.describe('Community interactive controls', () => {
     await expect(page.getByTestId('community-feed-start-discussion')).toBeVisible()
     await expect(page.getByTestId('community-feed-write-review')).toBeVisible()
     await expect(page.getByTestId('community-feed-share-data-point')).toBeVisible()
-    await expect(page.getByTestId('join-button-transfer-ownership')).toBeVisible()
+    const transferOwnershipLink = page.getByTestId('join-button-transfer-ownership')
+    await expect(transferOwnershipLink).toBeVisible()
+    await expect(transferOwnershipLink).toHaveAttribute(
+      'href',
+      `/communities/${publicSlug}/members`,
+    )
     await expect(page.getByTestId('join-button-leave')).toHaveCount(0)
   })
 

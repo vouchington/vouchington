@@ -27,6 +27,7 @@ export function ModQueueRemoveReportedContentButton({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
+          data-pw='mod-queue-reports-remove'
           size='sm'
           variant='outline'
           disabled={disabled}
@@ -48,7 +49,10 @@ export function ModQueueRemoveReportedContentButton({
           <AlertDialogCancel>
             {t('extracted.communities.modQueueReports.cancel_19766ed6')}
           </AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>
+          <AlertDialogAction
+            data-pw='mod-queue-reports-remove-confirm'
+            onClick={onConfirm}
+          >
             {t('extracted.communities.modQueueReports.remove_c3812fc4')}
           </AlertDialogAction>
         </AlertDialogFooter>
