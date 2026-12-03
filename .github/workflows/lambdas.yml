@@ -40,7 +40,7 @@ jobs:
     needs: [static-lambdas]
     uses: ./.github/workflows/tests-lambdas.yml
     with:
-      publish_coverage: true
+      publish_coverage: ${{ github.event_name != 'merge_group' }}
     permissions:
       actions: read
       contents: read
@@ -63,7 +63,7 @@ jobs:
   # Informational; the `lambdas` gate does not wait on it.
   codecov:
     needs: [test-lambdas]
-    if: ${{ !cancelled() && needs.test-lambdas.result == 'success' }}
+    if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.test-lambdas.result == 'success' }}
     uses: ./.github/workflows/ci-upload-codecov.yml
     with:
       uploads: >-

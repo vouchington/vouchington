@@ -32,7 +32,7 @@ jobs:
     if: needs.changes.outputs.area-tooling == 'true'
     uses: ./.github/workflows/tests-ts-shared.yml
     with:
-      publish_coverage: true
+      publish_coverage: ${{ github.event_name != 'merge_group' }}
     permissions:
       actions: read
       contents: read
@@ -43,7 +43,7 @@ jobs:
     uses: ./.github/workflows/tests-tooling.yml
     with:
       run_tooling: ${{ needs.changes.outputs.area-tooling == 'true' }}
-      publish_coverage: true
+      publish_coverage: ${{ github.event_name != 'merge_group' }}
     permissions:
       actions: read
       contents: read
@@ -54,7 +54,7 @@ jobs:
     if: needs.changes.outputs.area-tooling == 'true'
     uses: ./.github/workflows/tests-portability.yml
     with:
-      publish_coverage: true
+      publish_coverage: ${{ github.event_name != 'merge_group' }}
     permissions:
       actions: read
       contents: read
@@ -86,6 +86,7 @@ jobs:
     needs: [changes, test-ts-shared, test-tooling, test-portability]
     if: >-
       !cancelled() &&
+      github.event_name != 'merge_group' &&
       needs.changes.outputs.area-tooling == 'true' &&
       contains(needs.*.result, 'success') &&
       !contains(needs.*.result, 'failure') &&
