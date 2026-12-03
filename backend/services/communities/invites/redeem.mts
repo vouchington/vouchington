@@ -1,8 +1,8 @@
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import {
   read,
+  beginTransaction,
   registerPostCommitAction,
-  runWithTransaction,
   type TransactionQuery,
 } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -21,11 +21,17 @@ export async function redeemInviteCode(
   code: string,
   { query }: { query?: TransactionQuery } = {},
 ): Promise<CommunityInvite> {
-  return runWithTransaction(query, async transaction => {
+  // Call beginTransaction directly so interceptPostgresTransactionQueriesForTest can intercept owned transactions.
+  if (!query) {
+    await using transaction = await beginTransaction()
     const invite = await redeemInviteCodeOn(currentUserId, code, transaction)
-    registerPostCommitAction(transaction, () => invalidateCommunityMemberUserMetrics(currentUserId))
+    await transaction.commit()
+    await invalidateCommunityMemberUserMetrics(currentUserId)
     return invite
-  })
+  }
+  const invite = await redeemInviteCodeOn(currentUserId, code, query)
+  registerPostCommitAction(query, () => invalidateCommunityMemberUserMetrics(currentUserId))
+  return invite
 }
 
 async function redeemInviteCodeOn(
