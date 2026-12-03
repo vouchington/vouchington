@@ -2366,6 +2366,7 @@
     "copyright_notice_thread_retention_activities.copyright_notice_thread_retention_activities_pkey",
     "copyright_notice_urgent_filings.copyright_notice_urgent_filings_pkey",
     "copyright_notices.copyright_notices_pkey",
+    "copyright_notices.idx_copyright_notices__accepted_id",
     "copyright_notices.idx_copyright_notices__claimant_user",
     "copyright_notices.idx_copyright_notices__legal_activity",
     "copyright_notices.idx_copyright_notices__received_id",
