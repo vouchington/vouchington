@@ -1,11 +1,16 @@
 import sql from 'sql-template-strings'
 import { withUserDeletionTransaction } from './delete-phase-transaction.mts'
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 
-export async function processUserDeletionAccountDataBatch(
+export function processUserDeletionAccountDataBatch(
   userId: string,
   requestId: string,
   batchSize: number,
 ) {
+  return retryPostgresDeadlock(() => processAccountDataBatchOnce(userId, requestId, batchSize))
+}
+
+function processAccountDataBatchOnce(userId: string, requestId: string, batchSize: number) {
   return withUserDeletionTransaction(async query => {
     const referrals = await query(sql`/* processUserDeletionAccountData:referrals */
       WITH candidates AS (
@@ -69,10 +74,7 @@ export async function processUserDeletionAccountDataBatch(
     }>(sql`/* processUserDeletionAccountData:exports */
       SELECT id, s3_key FROM user_data_requests
       WHERE user_id = ${userId}
-        AND (
-          (completed_at IS NULL AND failed_at IS NULL)
-          OR (completed_at IS NOT NULL AND failed_at IS NULL AND s3_key IS NOT NULL)
-        )
+        AND fn_user_data_request_needs_erasure(completed_at, failed_at, s3_key)
       ORDER BY id LIMIT ${batchSize} FOR UPDATE
     `)
     if (requests.length > 0) {

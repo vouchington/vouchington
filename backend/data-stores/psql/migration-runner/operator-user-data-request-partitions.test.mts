@@ -73,19 +73,19 @@ function position(statements: readonly string[], marker: string): number {
 }
 
 describe('operator export-request range SQL contract', () => {
-  it('moves capped request and attempt rows before attach, then restores active claims', async () => {
+  it('seals attempts before moving requests, then restores attempts and active claims', async () => {
     const capture = captureOperator()
     capture.defaultRows(2)
     await guardAndCreateUserDataRequestRange(capture.query, input)
     const marks = [
       'createUserDataRequestRange:defaultBudget',
       'createUserDataRequestRange:createRequests',
-      'createUserDataRequestRange:copyRequests',
-      'createUserDataRequestRange:copyAttempts',
-      'createUserDataRequestRange:deleteAttempts',
-      'createUserDataRequestRange:deleteRequests',
-      'createUserDataRequestRange:attachRequests',
+      'createUserDataRequestRange:createAttemptStaging',
+      'createUserDataRequestRange:stageAttempts',
       'createUserDataRequestRange:attachAttempts',
+      'createUserDataRequestRange:moveRequests',
+      'createUserDataRequestRange:attachRequests',
+      'createUserDataRequestRange:restoreAttempts',
       'createUserDataRequestRange:restoreActiveClaims',
     ]
     expect(position(capture.statements, marks[0]!)).toBeGreaterThanOrEqual(0)
@@ -133,25 +133,26 @@ describe('operator export-request range SQL contract', () => {
     ['recent', 'recent terminal export'],
     ['artifacts', 'S3 object key'],
     ['attempts', 'S3 attempt keys'],
-  ] as const)('refuses %s rows before any detach', async (blocked, message) => {
+  ] as const)('refuses %s rows before dropping the request child', async (blocked, message) => {
     const capture = captureOperator()
     capture.attach()
     capture.refuse(blocked)
     await expect(
       guardAndRetireUserDataRequestRange(capture.query, input, referenceDate),
     ).rejects.toThrow(message)
-    expect(position(capture.statements, 'retireUserDataRequestRange:detachAttempts')).toBe(-1)
+    expect(position(capture.statements, 'retireUserDataRequestRange:dropRequests')).toBe(-1)
   })
 
-  it('detaches and drops empty attempts before the aged request child without CASCADE', async () => {
+  it('checks each detached child before dropping it without CASCADE', async () => {
     const capture = captureOperator()
     capture.attach()
     await guardAndRetireUserDataRequestRange(capture.query, input, referenceDate)
     const order = [
-      'retireUserDataRequestRange:attempts',
       'retireUserDataRequestRange:detachAttempts',
+      'retireUserDataRequestRange:attempts',
       'retireUserDataRequestRange:dropAttempts',
       'retireUserDataRequestRange:detachRequests',
+      'retireUserDataRequestRange:unfinished',
       'retireUserDataRequestRange:dropRequests',
     ]
     for (let index = 1; index < order.length; index++) {

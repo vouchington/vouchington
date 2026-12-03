@@ -155,7 +155,19 @@ CREATE INDEX IF NOT EXISTS idx_user_deletion_external_works__provider_lineage
 ON user_deletion_external_works (membership_provider_lineage_id)
 WHERE membership_provider_lineage_id IS NOT NULL;
 
-CREATE OR REPLACE FUNCTION fn_user_deletion_has_remaining_owned_data(target_user_id UUID)
+CREATE OR REPLACE FUNCTION fn_user_data_request_needs_erasure(
+  request_completed_at TIMESTAMPTZ, request_failed_at TIMESTAMPTZ, request_s3_key TEXT
+)
+RETURNS BOOLEAN LANGUAGE SQL IMMUTABLE PARALLEL SAFE AS $$
+  SELECT request_failed_at IS NULL AND (request_completed_at IS NULL OR request_s3_key IS NOT NULL)
+$$;
+
+COMMENT ON FUNCTION fn_user_data_request_needs_erasure(TIMESTAMPTZ, TIMESTAMPTZ, TEXT) IS
+  'True when account erasure must fail an unfinished export or clear a completed export key.';
+
+CREATE OR REPLACE FUNCTION fn_user_deletion_has_remaining_owned_data(
+  target_user_id UUID, check_export_work BOOLEAN DEFAULT TRUE
+)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 AS $$
@@ -234,14 +246,7 @@ BEGIN
     SELECT 1 FROM bluesky_follow_records
     WHERE follower_user_id = target_user_id OR followee_user_id = target_user_id
   ) THEN RETURN TRUE; END IF;
-  IF EXISTS (
-    SELECT 1 FROM user_data_requests
-    WHERE user_id = target_user_id
-      AND (
-        (completed_at IS NULL AND failed_at IS NULL)
-        OR (completed_at IS NOT NULL AND failed_at IS NULL AND s3_key IS NOT NULL)
-      )
-  ) THEN RETURN TRUE; END IF;
+  IF check_export_work AND fn_user_deletion_has_export_work(target_user_id) THEN RETURN TRUE; END IF;
   IF EXISTS (
     SELECT 1 FROM oauth_clients
     WHERE owner_user_id = target_user_id AND revoked_at IS NULL
@@ -270,7 +275,7 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION fn_user_deletion_has_remaining_owned_data(UUID) IS
+COMMENT ON FUNCTION fn_user_deletion_has_remaining_owned_data(UUID, BOOLEAN) IS
   'Final fenced proof that no deletion-owned rows or active OAuth credentials remain before lifecycle completion.';
 
 COMMENT ON TABLE user_deletion_requests IS 'Durable user-deletion lifecycle with timestamp-derived progress and fenced worker attempts.';

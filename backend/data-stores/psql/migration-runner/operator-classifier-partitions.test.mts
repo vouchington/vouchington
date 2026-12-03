@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QueryExecutor } from '../types.mts'
 import { CLASSIFIER_RESULT_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
-import { assertAllRangesAttached } from './classifier-partition-catalog.mts'
+import { allRangesAttached } from './classifier-partition-catalog.mts'
 import {
   CLASSIFIER_PARTITION_MAX_TOTAL_ROWS,
   parseClassifierPartitionRange,
@@ -21,7 +21,7 @@ function createCapture() {
   const statements: string[] = []
   let attached = true
   let failAt: string | undefined
-  let defaultRows: { parent_table: string; batch_id: string; inside_range: boolean }[] = []
+  let defaultRows: { parent_table: string; row_count: number; outside_range: boolean }[] = []
   let catalogRows:
     | { parent_table: string | null; partition_name: string; partition_bound: string | null }[]
     | undefined
@@ -75,25 +75,24 @@ describe('operator classifier range sealing SQL contract', () => {
     await expect(retireClassifierResultRange(future, 90)).rejects.toThrow('retirement refused')
   })
 
-  it('seals populated aligned defaults only after the catalog and row-bound checks', async () => {
+  it('checks the stable DEFAULT rows after detaching and before attaching the aligned range', async () => {
     const capture = createCapture()
     capture.setAttached(false)
     capture.setDefaultRows(
       tables.map(parent_table => ({
         parent_table,
-        batch_id: range.fromId,
-        inside_range: true,
+        row_count: 1,
+        outside_range: false,
       })),
     )
     await guardAndCreateClassifierResultRange(capture.query, input, referenceDate)
     const positions = (marker: string) =>
       capture.statements.flatMap((statement, index) => (statement.includes(marker) ? [index] : []))
-    expect(positions('lockClassifierResultParents')).toHaveLength(1)
-    expect(positions('lockClassifierResultFkTargets')[0]).toBeLessThan(
-      positions('lockClassifierResultParents')[0]!,
+    expect(positions('assertDefaultsFitRange')[0]).toBeGreaterThan(
+      positions('createClassifierResultRange:detach').at(-1)!,
     )
     expect(positions('assertDefaultsFitRange')[0]).toBeLessThan(
-      positions('createClassifierResultRange:detach')[0]!,
+      positions('createClassifierResultRange:rename')[0]!,
     )
     for (const marker of ['detach', 'rename', 'attach', 'newDefault']) {
       expect(positions(`createClassifierResultRange:${marker}`)).toHaveLength(tables.length)
@@ -124,25 +123,17 @@ describe('operator classifier range sealing SQL contract', () => {
     ).toBe(false)
   })
 
-  it('refuses empty, out-of-range, and over-cap defaults before DDL', async () => {
+  it('refuses empty, out-of-range, and over-cap defaults before attaching a new range', async () => {
     const capture = createCapture()
     capture.setAttached(false)
     await expect(
       guardAndCreateClassifierResultRange(capture.query, input, referenceDate),
     ).rejects.toThrow('no rows')
-    capture.setDefaultRows([
-      { parent_table: tables[0]!, batch_id: range.toId, inside_range: false },
-    ])
+    capture.setDefaultRows([{ parent_table: tables[0]!, row_count: 1, outside_range: true }])
     await expect(
       guardAndCreateClassifierResultRange(capture.query, input, referenceDate),
     ).rejects.toThrow('outside the requested range')
-    capture.setDefaultRows(
-      Array.from({ length: 101 }, () => ({
-        parent_table: tables[0]!,
-        batch_id: range.fromId,
-        inside_range: true,
-      })),
-    )
+    capture.setDefaultRows([{ parent_table: tables[0]!, row_count: 101, outside_range: false }])
     await expect(
       guardAndCreateClassifierResultRange(
         capture.query,
@@ -152,7 +143,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('row cap exceeded')
     expect(
       capture.statements.some(statement =>
-        statement.includes('createClassifierResultRange:detach'),
+        statement.includes('createClassifierResultRange:attach'),
       ),
     ).toBe(false)
   })
@@ -168,9 +159,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('ahead of observed data')
     expect(capture.statements).toHaveLength(0)
     capture.setAttached(false)
-    capture.setDefaultRows([
-      { parent_table: tables[0]!, batch_id: range.fromId, inside_range: true },
-    ])
+    capture.setDefaultRows([{ parent_table: tables[0]!, row_count: 1, outside_range: false }])
     capture.setFailAt('createClassifierResultRange:attach')
     await expect(
       guardAndCreateClassifierResultRange(capture.query, input, referenceDate),
@@ -201,7 +190,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('incomplete')
     expect(
       capture.statements.some(statement =>
-        statement.includes('createClassifierResultRange:detach'),
+        statement.includes('createClassifierResultRange:attach'),
       ),
     ).toBe(false)
 
@@ -222,7 +211,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('unexpected bounds')
     expect(
       capture.statements.some(statement =>
-        statement.includes('createClassifierResultRange:detach'),
+        statement.includes('createClassifierResultRange:attach'),
       ),
     ).toBe(false)
   })
@@ -242,25 +231,24 @@ describe('operator classifier range sealing SQL contract', () => {
 
     const overflow = createCapture()
     overflow.setAttached(false)
-    // Only the returned row count is read before this guard; avoid a large test fixture.
     overflow.setDefaultRows(
-      new Array<{ parent_table: string; batch_id: string; inside_range: boolean }>(
-        CLASSIFIER_PARTITION_MAX_TOTAL_ROWS + 1,
-      ),
+      tables.map(parent_table => ({
+        parent_table,
+        row_count: Math.floor(CLASSIFIER_PARTITION_MAX_TOTAL_ROWS / tables.length) + 1,
+        outside_range: false,
+      })),
     )
     await expect(
       guardAndCreateClassifierResultRange(overflow.query, input, referenceDate),
     ).rejects.toThrow('total row cap exceeded')
     expect(
       overflow.statements.some(statement =>
-        statement.includes('createClassifierResultRange:detach'),
+        statement.includes('createClassifierResultRange:attach'),
       ),
     ).toBe(false)
   })
 
-  it('requires all four aligned children when validating an attached range', () => {
-    expect(() => assertAllRangesAttached([], range.nameSuffix, range.fromId, range.toId)).toThrow(
-      'incomplete',
-    )
+  it('reports when no children are attached for the requested range', () => {
+    expect(allRangesAttached([], range.nameSuffix, range.fromId, range.toId)).toBe(false)
   })
 })

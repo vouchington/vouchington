@@ -19,6 +19,10 @@ import {
 } from 'vouchington-tooling/postgres-test-faults'
 import { backgroundQueue } from './shared-background-queue.mts'
 import { answerCursorReadsForTest, rejectCursorReadsForTest } from './injected-cursor-failures.mts'
+
+export class TestPostgresDeadlock extends Error {
+  readonly code = '40P01'
+}
 export { rejectNextClassifierRunDispatcherAddForTest } from './injected-classifier-queue-failures.mts'
 export {
   rejectNextQueueJobAddForTest,

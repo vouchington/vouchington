@@ -1,0 +1,49 @@
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { assertNoPendingClassifierWork } from '@data-stores/psql/migrate'
+import { registerScenarioContract } from '../plan-expectations.mts'
+import { runAndCapture } from '../run-support.mts'
+
+const COMPLETED_ROWS = 100_000
+const FROM_ID = '01701000-0000-7000-8000-000000000000'
+const TO_ID = '01701100-0000-7000-8000-000000000000'
+
+export async function runClassifierRangeRetirementScenario(): Promise<void> {
+  await using transaction = await beginTransaction()
+  await seedCompletedClassifierRange(transaction)
+  registerScenarioContract('classifier-range-retirement-completed', {
+    allowEmptyResult: true,
+    seededRows: {
+      classifier_runs: COMPLETED_ROWS,
+    },
+    expectations: [{ kind: 'maxProcessedRows', relation: 'classifier_runs', max: 4 }],
+  })
+  await runAndCapture(
+    'classifier-range-retirement-completed',
+    () => assertNoPendingClassifierWork(transaction, FROM_ID, TO_ID),
+    undefined,
+    'assertNoPendingClassifierWork:runs',
+    { transaction },
+  )
+}
+
+async function seedCompletedClassifierRange(query: TransactionQuery): Promise<void> {
+  // Clone the canonical indexes without touching the shared seed or its relation statistics.
+  await query(
+    '/* seedClassifierRangeRetirement:statistics */ SET LOCAL default_statistics_target = 400',
+  )
+  await query(`/* seedClassifierRangeRetirement:runs */
+    CREATE TEMP TABLE classifier_runs (
+      LIKE public.classifier_runs INCLUDING DEFAULTS INCLUDING INDEXES
+    ) ON COMMIT DROP`)
+  await query(
+    `/* seedClassifierRangeRetirement:completedRuns */
+    INSERT INTO classifier_runs (id, classifier_id, decision_batch_id, input_sha256,
+      configuration_json, configuration_sha256, shared_actor_user_id, completed_at)
+    SELECT uuidv7(), uuidv7(), ('01701000-0000-7000-8000-' || lpad(to_hex(n), 12, '0'))::uuid,
+      sha256(convert_to(n::text, 'UTF8')), '{}'::jsonb, sha256(convert_to('{}', 'UTF8')),
+      uuidv7(), CURRENT_TIMESTAMP
+    FROM generate_series(1, $1::int) AS n`,
+    [COMPLETED_ROWS],
+  )
+  await query('/* analyzeClassifierRangeRetirement:runs */ ANALYZE classifier_runs')
+}

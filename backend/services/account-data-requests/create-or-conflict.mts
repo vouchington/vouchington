@@ -1,7 +1,8 @@
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 import { isActiveDataRequest } from './derive-status.mts'
 import type { UserDataRequest } from './types.mts'
 import { createDataRequest } from './create.mts'
-import { getLatestDataRequest } from './get.mts'
+import { readLatestDataRequest } from './get.mts'
 
 type PostgresError = {
   code?: string
@@ -16,19 +17,19 @@ export async function createDataRequestOrConflict(
   userId: string,
   requestedById: string,
 ): Promise<CreateDataRequestOrConflictResult> {
-  const existing = await getLatestDataRequest(userId, requestedById)
+  const existing = await readLatestDataRequest(userId, requestedById)
   if (existing && isActiveDataRequest(existing)) {
     return { type: 'conflict', existing }
   }
 
   try {
-    const request = await createDataRequest(userId, requestedById)
+    const request = await retryPostgresDeadlock(() => createDataRequest(userId, requestedById))
     return { type: 'created', request }
   } catch (err) {
     if (isActiveRequestUniqueViolation(err)) {
       // Intentional extra read after the write race so API callers can return the
       // current active request metadata in a 409 response.
-      const racedExisting = await getLatestDataRequest(userId, requestedById)
+      const racedExisting = await readLatestDataRequest(userId, requestedById)
       return {
         type: 'conflict',
         existing: racedExisting && isActiveDataRequest(racedExisting) ? racedExisting : null,

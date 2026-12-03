@@ -4,10 +4,8 @@ import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 
 import { createDataRequest } from '../../../backend/services/account-data-requests/create.mts'
-import {
-  markDataRequestProcessing,
-  markDataRequestReady,
-} from '../../../backend/services/account-data-requests/update.mts'
+import { markDataRequestProcessing } from '../../../backend/services/account-data-requests/update.mts'
+import { markDataRequestReady } from '../../../backend/services/account-data-requests/complete.mts'
 import { expireUserDataRequestForTest } from '../../../backend/test-helpers/entities/account-data-requests.mts'
 
 test.describe('My Data', () => {

@@ -106,7 +106,9 @@ export function PartitionConfirmDialog({
             {pendingClassifierRange
               ? `${pendingAction === 'createPartitions' ? 'Seal' : 'Permanently retire'} the three classifier result partitions for ${pendingClassifierRange.fromDate} to ${pendingClassifierRange.toDate} (exclusive). The worker checks row bounds, foreign keys, pending work, and retention before committing.`
               : pendingRequestRange
-                ? `${pendingAction === 'createPartitions' ? 'Split' : 'Permanently retire'} the export request and attempt ranges for ${pendingRequestRange.fromDate} to ${pendingRequestRange.toDate} (exclusive). The worker enforces the DEFAULT row cap and checks terminal completion, S3 keys, attempt keys, and retention before a drop.`
+                ? pendingAction === 'createPartitions'
+                  ? `Split the export request and attempt ranges for ${pendingRequestRange.fromDate} to ${pendingRequestRange.toDate} (exclusive). The worker samples each DEFAULT against the row budget before splitting. Concurrent writes can grow the DEFAULT after the check.`
+                  : `Permanently retire the export request and attempt ranges for ${pendingRequestRange.fromDate} to ${pendingRequestRange.toDate} (exclusive). The worker checks terminal completion, S3 keys, attempt keys, and retention before a drop.`
                 : pendingAction
                   ? PARTITION_ACTION_DESCRIPTIONS[pendingAction]
                   : ''}

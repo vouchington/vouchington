@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { answerPostgresReadsForTest } from '@voucha/test-helpers/injected-failures'
+import {
+  answerPostgresReadsForTest,
+  rejectNextPostgresTransactionForTest,
+  TestPostgresDeadlock,
+} from '@voucha/test-helpers/injected-failures'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { createDataRequest } from './create.mts'
 import { createDataRequestOrConflict } from './create-or-conflict.mts'
 import { getLatestDataRequest } from './get.mts'
-import { markDataRequestFailed } from './update.mts'
+import { markDataRequestFailed } from './complete.mts'
 
 describe('createDataRequestOrConflict', () => {
   it('returns conflict when insert races and hits active unique index (23505)', async () => {
@@ -33,6 +37,18 @@ describe('createDataRequestOrConflict', () => {
     const result = await createDataRequestOrConflict(subject.id, subject.id)
 
     expect(result).toEqual({ type: 'conflict', existing: null })
+  })
+
+  it('retries a deadlocked insert and returns the active request conflict', async () => {
+    const subject = await createTestUser()
+    const existing = await createDataRequest(subject.id, subject.id)
+    onTestFinished(answerPostgresReadsForTest('/* getLatestDataRequest */', [[]]))
+    onTestFinished(rejectNextPostgresTransactionForTest(new TestPostgresDeadlock()))
+
+    await expect(createDataRequestOrConflict(subject.id, subject.id)).resolves.toEqual({
+      type: 'conflict',
+      existing,
+    })
   })
 
   it('rethrows non-conflict insert errors', async () => {

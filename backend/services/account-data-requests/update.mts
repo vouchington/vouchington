@@ -2,12 +2,20 @@ import { getDataRequestLimits } from './work-limits.mts'
 import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockActiveDataRequestUser } from './active-user-lock.mts'
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 
 export const DATA_REQUEST_UPLOAD_LEASE_MS = 600_000
 
-export async function markDataRequestProcessing(
+export function markDataRequestProcessing(
   requestId: string,
   processingAttemptId?: string,
+): Promise<boolean> {
+  return retryPostgresDeadlock(() => claimDataRequestProcessingOnce(requestId, processingAttemptId))
+}
+
+async function claimDataRequestProcessingOnce(
+  requestId: string,
+  processingAttemptId: string | undefined,
 ): Promise<boolean> {
   await using transaction = await beginTransaction()
   const userId = await getDataRequestUserId(transaction, requestId)
@@ -23,10 +31,20 @@ export async function markDataRequestProcessing(
   return true
 }
 
-export async function leaseDataRequestUpload(
+export function leaseDataRequestUpload(
   requestId: string,
   processingAttemptId: string,
   leaseMs = DATA_REQUEST_UPLOAD_LEASE_MS,
+): Promise<Date | null> {
+  return retryPostgresDeadlock(() =>
+    leaseDataRequestUploadOnce(requestId, processingAttemptId, leaseMs),
+  )
+}
+
+async function leaseDataRequestUploadOnce(
+  requestId: string,
+  processingAttemptId: string,
+  leaseMs: number,
 ): Promise<Date | null> {
   await using transaction = await beginTransaction()
   const userId = await getDataRequestUserId(transaction, requestId)
@@ -57,21 +75,28 @@ export async function finishDataRequestUpload(
   requestId: string,
   processingAttemptId: string,
 ): Promise<void> {
-  await write(sql`/* finishDataRequestUpload */
+  const statement = sql`/* finishDataRequestUpload */
     UPDATE user_data_request_attempts
     SET upload_lease_expires_at = NULL
     WHERE request_id = ${requestId}
       AND processing_attempt_id = ${processingAttemptId}
-  `)
+  `
+  await retryPostgresDeadlock(async () => {
+    const first = await write(statement)
+    if (!first.rowCount) await write(statement)
+  })
 }
 
 async function getDataRequestUserId(
   query: Parameters<typeof lockActiveDataRequestUser>[0],
   requestId: string,
 ): Promise<string | null> {
-  const { rows } = await query<{ user_id: string | null }>(sql`/* markDataRequestProcessing:user */
+  const statement = sql`/* markDataRequestProcessing:user */
     SELECT user_id FROM user_data_requests WHERE id = ${requestId}
-  `)
+  `
+  const first = await query<{ user_id: string | null }>(statement)
+  // A lookup waiting for an attach can route to the new child with its pre-attach snapshot.
+  const { rows } = first.rows.length ? first : await query<{ user_id: string | null }>(statement)
   return rows[0]?.user_id ?? null
 }
 
@@ -112,45 +137,6 @@ async function claimDataRequestProcessing(
     `)
   if ((rowCount ?? 0) === 0) return false
   return true
-}
-
-export async function markDataRequestReady(
-  requestId: string,
-  s3Key: string,
-  expiresAt: Date,
-  processingAttemptId?: string,
-): Promise<boolean> {
-  const { rowCount } = await write(sql`/* markDataRequestReady */
-    UPDATE user_data_requests
-    SET completed_at = CURRENT_TIMESTAMP,
-        s3_key = ${s3Key},
-        expires_at = ${expiresAt}
-    WHERE id = ${requestId}
-      AND processing_started_at IS NOT NULL
-      AND completed_at IS NULL
-      AND failed_at IS NULL
-      AND (${processingAttemptId ?? null}::uuid IS NULL OR processing_attempt_id = ${processingAttemptId ?? null})
-  `)
-  return (rowCount ?? 0) > 0
-}
-
-export async function markDataRequestFailed(
-  requestId: string,
-  processingAttemptId?: string,
-  errorMessage = 'Account data export failed',
-  terminal = true,
-): Promise<boolean> {
-  const { rowCount } = await write(sql`/* markDataRequestFailed */
-    UPDATE user_data_requests
-    SET failed_at = CASE WHEN ${terminal} THEN CURRENT_TIMESTAMP ELSE NULL END,
-        processing_started_at = NULL,
-        last_error_message = ${errorMessage.slice(0, 2000)}
-    WHERE id = ${requestId}
-      AND completed_at IS NULL
-      AND failed_at IS NULL
-      AND (${processingAttemptId ?? null}::uuid IS NULL OR processing_attempt_id = ${processingAttemptId ?? null})
-  `)
-  return (rowCount ?? 0) > 0
 }
 
 /**

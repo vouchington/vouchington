@@ -1,4 +1,5 @@
 import { beginTransaction } from '@data-stores/psql'
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 import { persistClassifierDecision } from '@services/classifiers/persist-classifier-decision'
 import type { PersistClassifierDecisionInput } from '@services/classifiers/types'
 import sql from 'sql-template-strings'
@@ -23,7 +24,14 @@ export type PersistClassifierRunOutcomesInput<C, L> = {
  * Makes the complete configured outcomes durable under the lease: the C3 decision, the local
  * outcome and the phase marker share one transaction, so effects only ever see a complete result.
  */
-export async function persistClassifierRunOutcomes<C, L, E>(
+export function persistClassifierRunOutcomes<C, L, E>(
+  adapter: ClassifierRunAdapter<C, L, E>,
+  input: PersistClassifierRunOutcomesInput<C, L>,
+): Promise<'persisted' | 'replay' | 'stale'> {
+  return retryPostgresDeadlock(() => persistClassifierRunOutcomesOnce(adapter, input))
+}
+
+async function persistClassifierRunOutcomesOnce<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,
   input: PersistClassifierRunOutcomesInput<C, L>,
 ): Promise<'persisted' | 'replay' | 'stale'> {

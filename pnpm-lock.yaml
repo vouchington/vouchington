@@ -13031,6 +13031,9 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.1178.0
         version: 3.1178.0
+      '@aws-sdk/client-ses':
+        specifier: ^3.1178.0
+        version: 3.1178.0
       '@aws-sdk/client-sqs':
         specifier: ^3.1178.0
         version: 3.1178.0

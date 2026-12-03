@@ -122,15 +122,30 @@ partition-status API and `pg_total_relation_size()`.
 Classifier results use a narrower operator path. An admin selects one UTC batch range; the worker
 checks that every row in each result DEFAULT fits it under a fixed row budget and seals the existing
 physical children as aligned explicit ranges in one transaction. A new DEFAULT receives later
-results. An oversized or mixed DEFAULT refuses the operation before DDL. Expired DEFAULT results
+results. The worker samples the DEFAULTs before opening the DDL transaction and checks the
+detached rows again before attaching them. Expired DEFAULT results
 and candidate snapshots are pruned in bounded pages, so a missed sealing window cannot permanently
 block later range creation. Candidate snapshots join the aligned range because their batch-scoped
 configuration is part of the retained decision payload. Calls and batches remain ordinary tables;
 their bounded cleanup follows the result and snapshot pages. Classifier
-range retirement is operator initiated and checks the configured retention window and pending work
-under the partition locks. Its batch and run checks use indexed existence probes, so a sealed range
-can grow beyond the creation row budget and still retire. If a producer holds the batch or run
-table, the retirement transaction refuses the operation without waiting on a reverse lock order.
+range retirement is operator initiated. A bounded read-only preflight checks for pending work before
+opening the DDL transaction. The worker repeats the check after detach and before dropping the children. An unfinished superseded run can become current again, so it also defers
+retirement. The indexed pending-run probe works independently of the range's creation row budget.
+
+Export range creation seals the attempts range before deleting requests from the DEFAULT. A racing
+attempt that lands after staging makes PostgreSQL reject the attach and roll back the operation.
+The operator can retry with the attempt included. The worker checks the total rows in each DEFAULT
+against the row budget before DDL and caps the rows moved from each table. Concurrent writes outside
+the range can grow either DEFAULT after the sample. The statement timeout bounds attach validation.
+Request and attempt moves preserve the rows actually deleted, including updates committed during
+the move. Export claims, upload leases, and completion writes retry PostgreSQL deadlocks before
+the worker handles the error. Request lookups that find no row take a fresh snapshot so they can
+see a request moved by an overlapping split. Account erasure returns to account-data cleanup if
+finalization finds a retained export attempt or an export that still needs cleanup.
+
+Partition operations rely on the relation locks PostgreSQL takes for the DDL and foreign keys.
+A lock timeout aborts the transaction so an operator can retry or monthly maintenance can pick up
+the missing partition on its next pass.
 The scheduled monthly job owns independently retained monthly histories, including post-clearance
 and community-publication transition history; classifier ranges remain operator initiated.
 Current post clearance facts live on the post, so expiry never removes a live decision. Before a
@@ -148,10 +163,11 @@ expendable. A live run retains its identity through the report window. Request s
 cost survive cache eviction without allowing the deleted subject to be replayed or authorized.
 
 Export requests and their S3 attempt ledger use aligned UUIDv7 request ranges. The operator creates
-ranges on demand; the scheduled monthly job does not touch them. The splitter caps the entire DEFAULT
-child before moving rows in one transaction, including the attempt ledger and active-request claims.
-Retirement checks each request's terminal age and refuses any remaining download object or attempt
-key. This keeps a delayed upload from losing its only cleanup record when a range is dropped.
+ranges on demand. The splitter samples each DEFAULT against the preflight budget and caps how many
+rows it moves per table. The statement timeout bounds attach validation if writes grow the DEFAULT
+after sampling. The transaction stages moved attempts in a temporary table and restores active-request claims.
+Retirement checks terminal age and remaining download or attempt keys in a bounded read-only preflight,
+then repeats the checks on the detached children. This keeps a delayed upload from losing its only cleanup record when a range is dropped.
 
 ## Related
 

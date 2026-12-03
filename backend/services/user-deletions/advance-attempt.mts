@@ -1,15 +1,24 @@
 import { getUserDeletionsWorkLimit } from './work-limits.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 import sql from 'sql-template-strings'
 import { purgeDeletedUserBallotPage } from './deleted-user-ballot-page.mts'
-import { getNextUserDeletionPhase } from './phases.mts'
+import { getNextUserDeletionPhase, type UserDeletionPhase } from './phases.mts'
 import { createUserDeletionSuccessor } from './successor.mts'
 import type { UserDeletionBatchResult, UserDeletionRequest } from './types.mts'
 
-export async function advanceUserDeletionAttempt(
+export function advanceUserDeletionAttempt(
   request: UserDeletionRequest,
   hasMore: boolean,
   delayMs = 0,
+): Promise<UserDeletionBatchResult> {
+  return retryPostgresDeadlock(() => advanceUserDeletionAttemptOnce(request, hasMore, delayMs))
+}
+
+async function advanceUserDeletionAttemptOnce(
+  request: UserDeletionRequest,
+  hasMore: boolean,
+  delayMs: number,
 ): Promise<UserDeletionBatchResult> {
   await using query = await beginTransaction()
   const nextPhase = hasMore ? request.currentPhase : getNextUserDeletionPhase(request.currentPhase)
@@ -41,17 +50,19 @@ async function finalizeUserDeletionAttempt(
   query: TransactionQuery,
 ): Promise<UserDeletionBatchResult> {
   await lockUserRow(request.userId, query)
-  if (!(await canCompleteUserDeletion(request, query))) return retryFinalization(request, query)
-  if (await purgeCompletedUserDeletionAuditPage(request, query)) {
-    return retryFinalization(request, query)
-  }
-  if (await completeUserDeletion(request, query)) return null
-  return retryFinalization(request, query)
+  const retryPhase = await getFinalizationRetryPhase(request, query)
+  if (retryPhase) return createUserDeletionSuccessor(request, retryPhase, 0, query)
+  if (
+    !(await purgeCompletedUserDeletionAuditPage(request, query)) &&
+    (await completeUserDeletion(request, query))
+  )
+    return null
+  return createUserDeletionSuccessor(request, 'finalize', 0, query)
 }
 
 /**
  * lock-reason: prevents: finalizing erasure before in-flight user-owned data has been drained; writer: active-user mutation callers.
- * Fenced writers take `FOR SHARE` on this row. A late ballot is removed by `canCompleteUserDeletion`.
+ * Fenced writers take `FOR SHARE` on this row. Finalization also removes late ballots.
  */
 async function lockUserRow(userId: string, query: TransactionQuery) {
   await query(sql`/* advanceUserDeletionAttempt:lockUser */
@@ -88,11 +99,6 @@ async function completeUserDeletion(
         SELECT 1 FROM user_deletion_relation_impacts
         WHERE request_id = ${request.id} AND recomputed_at IS NOT NULL
       )
-      AND NOT EXISTS (
-        SELECT 1 FROM user_data_request_attempts attempt
-        JOIN user_data_requests export ON export.id = attempt.request_id
-        WHERE export.user_id = ${request.userId}
-      )
       AND NOT fn_user_deletion_has_remaining_owned_data(${request.userId})
     RETURNING id
   `)
@@ -101,10 +107,10 @@ async function completeUserDeletion(
   return true
 }
 
-async function canCompleteUserDeletion(
+async function getFinalizationRetryPhase(
   request: UserDeletionRequest,
   query: TransactionQuery,
-): Promise<boolean> {
+): Promise<UserDeletionPhase | null> {
   const USER_DELETION_BATCH_SIZE = getUserDeletionsWorkLimit('batch_size')
   const receipts = await query(sql`/* advanceUserDeletionAttempt:purgeLateBlueskyFollowReceipts */
     DELETE FROM bluesky_follow_records WHERE (follower_user_id, followee_user_id) IN (
@@ -113,7 +119,7 @@ async function canCompleteUserDeletion(
       ORDER BY follower_user_id, followee_user_id LIMIT ${USER_DELETION_BATCH_SIZE}
     )
   `)
-  if ((receipts.rowCount ?? 0) > 0) return false
+  if ((receipts.rowCount ?? 0) > 0) return 'finalize'
 
   // A ballot that commits after the votes phase would otherwise fail this check on every retry
   // until the global sweep reaches the user. Ballots are append-only and never fenced.
@@ -122,9 +128,14 @@ async function canCompleteUserDeletion(
     request.userId,
     getUserDeletionsWorkLimit('straggler_ballot_batch_size'),
   )
-  if (ballots > 0) return false
+  if (ballots > 0) return 'finalize'
 
-  const { rows } = await query(sql`/* advanceUserDeletionAttempt:canComplete */
+  const {
+    rows: [remaining],
+  } = await query<{
+    can_complete: boolean
+    has_export_work: boolean
+  }>(sql`/* advanceUserDeletionAttempt:canComplete */
     SELECT NOT EXISTS (
       SELECT 1 FROM user_deletion_external_works
       WHERE request_id = ${request.id} AND completed_at IS NULL
@@ -133,14 +144,12 @@ async function canCompleteUserDeletion(
         SELECT 1 FROM user_deletion_relation_impacts
         WHERE request_id = ${request.id} AND recomputed_at IS NULL
       )
-      AND NOT EXISTS (
-        SELECT 1 FROM user_data_request_attempts attempt
-        JOIN user_data_requests export ON export.id = attempt.request_id
-        WHERE export.user_id = ${request.userId}
-      )
-      AND NOT fn_user_deletion_has_remaining_owned_data(${request.userId}) AS can_complete
+      AND NOT fn_user_deletion_has_remaining_owned_data(${request.userId}, FALSE) AS can_complete,
+      fn_user_deletion_has_export_work(${request.userId}) AS has_export_work
   `)
-  return (rows[0] as { can_complete: boolean } | undefined)?.can_complete === true
+  // A split can move attempts outside the account-data batch's in-flight partition scan.
+  if (remaining?.has_export_work) return 'account-data'
+  return remaining?.can_complete ? null : 'finalize'
 }
 
 async function purgeCompletedUserDeletionAuditPage(
@@ -172,28 +181,4 @@ async function purgeCompletedUserDeletionAuditPage(
     )
   `)
   return (impacts.rowCount ?? 0) > 0
-}
-
-async function retryFinalization(
-  request: UserDeletionRequest,
-  query: TransactionQuery,
-): Promise<UserDeletionBatchResult> {
-  const { rows } = await query(sql`/* advanceUserDeletionAttempt:retryFinalize */
-    UPDATE user_deletion_requests
-    SET processing_attempt_id = uuidv7(),
-        processing_started_at = NULL,
-        dispatched_at = CURRENT_TIMESTAMP
-    WHERE id = ${request.id}
-      AND processing_attempt_id = ${request.processingAttemptId}
-      AND completed_at IS NULL
-    RETURNING processing_attempt_id
-  `)
-  return mapSuccessor(request.id, rows[0] as { processing_attempt_id: string } | undefined)
-}
-
-function mapSuccessor(
-  requestId: string,
-  successor: { processing_attempt_id: string } | undefined,
-): UserDeletionBatchResult {
-  return successor ? { requestId, processingAttemptId: successor.processing_attempt_id } : null
 }

@@ -27,6 +27,7 @@ import {
   readTestClearanceFeedbackIds,
   recordFeedbackDuringClearancePartitionCreation,
 } from '@voucha/test-helpers/clearance-partition-feedback-race'
+import { updatePostWhileCheckingClearancePartition } from '@voucha/test-helpers/operator-partition-creation-race'
 import {
   MCP_CALL_AUDIT,
   PARTITION_DROP_POLICIES,
@@ -80,16 +81,17 @@ describe('AI usage partition retirement locking', () => {
 const TABLE = 'post_clearance_changes'
 const METRIC = 'automated_moderation'
 const CATEGORY = 'post_clearance_reject'
-/** Public release refuses a cohort below this count, so the fixture must cross it. */
+// Public release requires this many rows.
 const PUBLIC_RELEASE_COUNT = 20
-
 describe('createPostClearancePartitions', () => {
-  it('commits clearance partition creation alongside moderation training feedback', async () => {
+  it('creates a clearance partition alongside a post edit and feedback writes', async () => {
     const fixture = await createTestClearancePartitionFeedbackRace()
-    const ids = await recordFeedbackDuringClearancePartitionCreation(fixture, () =>
-      createPostClearancePartitions({ pastMonths: 0, futureMonths: 0 }, fixture.occurredAt),
-    )
-
+    const ensurePartition = () =>
+      createPostClearancePartitions({ pastMonths: 0, futureMonths: 0 }, fixture.occurredAt)
+    const ids = await recordFeedbackDuringClearancePartitionCreation(fixture, ensurePartition)
+    await expect(
+      updatePostWhileCheckingClearancePartition(fixture.postId, ensurePartition),
+    ).resolves.toBe('Post edited during clearance partition check')
     expect(await getTestClearancePartitionState(fixture.partition)).toBe('attached')
     expect((await readTestClearanceFeedbackIds(ids)).toSorted()).toEqual(ids.toSorted())
   })

@@ -1934,10 +1934,28 @@ CREATE OR REPLACE FUNCTION public.fn_url_latest_rss_feed_item_published_at(p_url
  STABLE
 ```
 
-## `fn_user_deletion_has_remaining_owned_data(target_user_id uuid)`
+## `fn_user_data_request_needs_erasure(request_completed_at timestamp with time zone, request_failed_at timestamp with time zone, request_s3_key text)`
 
 ```sql
-CREATE OR REPLACE FUNCTION public.fn_user_deletion_has_remaining_owned_data(target_user_id uuid)
+CREATE OR REPLACE FUNCTION public.fn_user_data_request_needs_erasure(request_completed_at timestamp with time zone, request_failed_at timestamp with time zone, request_s3_key text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE PARALLEL SAFE
+```
+
+## `fn_user_deletion_has_export_work(target_user_id uuid)`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_user_deletion_has_export_work(target_user_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+```
+
+## `fn_user_deletion_has_remaining_owned_data(target_user_id uuid, check_export_work boolean)`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_user_deletion_has_remaining_owned_data(target_user_id uuid, check_export_work boolean DEFAULT true)
  RETURNS boolean
  LANGUAGE plpgsql
 ```

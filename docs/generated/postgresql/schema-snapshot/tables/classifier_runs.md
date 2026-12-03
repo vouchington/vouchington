@@ -69,7 +69,7 @@ Not partitioned — growth: bounded.
 
 - `idx_classifier_runs__classifier`: `CREATE INDEX idx_classifier_runs__classifier ON public.classifier_runs USING btree (classifier_id, id)`
 - `idx_classifier_runs__community_identity`: `CREATE INDEX idx_classifier_runs__community_identity ON public.classifier_runs USING btree (community_identity_id, id) WHERE (community_identity_id IS NOT NULL)`
-- `idx_classifier_runs__pending_batch_retirement`: `CREATE INDEX idx_classifier_runs__pending_batch_retirement ON public.classifier_runs USING btree (decision_batch_id) WHERE ((decision_batch_id IS NOT NULL) AND (completed_at IS NULL) AND (superseded_at IS NULL) AND (terminal_failed_at IS NULL))`
+- `idx_classifier_runs__pending_batch_retirement`: `CREATE INDEX idx_classifier_runs__pending_batch_retirement ON public.classifier_runs USING btree (decision_batch_id) WHERE ((decision_batch_id IS NOT NULL) AND (completed_at IS NULL) AND (terminal_failed_at IS NULL))`
 - `idx_classifier_runs__post`: `CREATE INDEX idx_classifier_runs__post ON public.classifier_runs USING btree (post_id, id) WHERE (post_id IS NOT NULL)`
 - `idx_classifier_runs__prompt_classifier`: `CREATE INDEX idx_classifier_runs__prompt_classifier ON public.classifier_runs USING btree (prompt_version_id, classifier_id) WHERE (prompt_version_id IS NOT NULL)`
 - `idx_classifier_runs__recoverable`: `CREATE INDEX idx_classifier_runs__recoverable ON public.classifier_runs USING btree (id) WHERE ((completed_at IS NULL) AND (superseded_at IS NULL) AND (terminal_failed_at IS NULL))`

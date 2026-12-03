@@ -27,23 +27,7 @@ type RangeMove = {
   attemptChild: string
 }
 
-/** Parent locks fence both DEFAULT moves and range retirement on the same connection. */
-export async function lockRequestPartitionParents(
-  query: QueryExecutor,
-  operation: 'create' | 'retire',
-): Promise<void> {
-  if (operation === 'create') {
-    await query(`/* createUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-    await query(`/* createUserDataRequestRange:lockParents */
-      LOCK TABLE ${REQUESTS}, ${ATTEMPTS} IN ACCESS EXCLUSIVE MODE NOWAIT`)
-    return
-  }
-  await query(`/* retireUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-  await query(`/* retireUserDataRequestRange:lockParents */
-    LOCK TABLE ${REQUESTS}, ${ATTEMPTS} IN ACCESS EXCLUSIVE MODE NOWAIT`)
-}
-
-/** Split only a capped DEFAULT, moving requests and attempt keys atomically. */
+/** Sample the DEFAULTs and move requests and attempt keys atomically. */
 export async function createUserDataRequestRange(input: RequestRangeInput): Promise<void> {
   await using query = await beginBoundedTransaction({
     connectionTimeoutMs: 5_000,
@@ -58,15 +42,15 @@ export async function guardAndCreateUserDataRequestRange(
   input: RequestRangeInput,
 ): Promise<void> {
   const range = parseClassifierPartitionRange(input)
-  await lockRequestPartitionParents(query, 'create')
+  await query(`/* createUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
   const children = await readChildren(query, range.nameSuffix)
   assertDefaults(children)
   const attached = attachedRangeCount(children, range.nameSuffix, range.fromId, range.toId)
   if (attached === TABLES.length) return
   if (attached !== 0) throw new Error('Request history range is only partly attached')
 
-  // PostgreSQL validates the remaining DEFAULT when attaching the range. Bound that scan,
-  // not only the rows copied into the new children.
+  // Refuse an already oversized DEFAULT before starting DDL. The statement timeout
+  // bounds ATTACH validation if rows arrive after this sample.
   const { rows: defaultRows } = await query<{ parent_table: string }>(
     `/* createUserDataRequestRange:defaultBudget */
      SELECT '${REQUESTS}'::text AS parent_table FROM (
@@ -86,18 +70,8 @@ export async function guardAndCreateUserDataRequestRange(
   const requestChild = `${REQUESTS}__${range.nameSuffix}`
   const attemptChild = `${ATTEMPTS}__${range.nameSuffix}`
   const move = { query, range, requestChild, attemptChild }
-  await prepareRangeChildren(move)
-  await sealRangeChildren(move)
-}
-
-async function prepareRangeChildren(move: RangeMove): Promise<void> {
   await createRangeChildren(move)
-  await copyRangeRows(move)
-}
-
-async function sealRangeChildren(move: RangeMove): Promise<void> {
-  await removeAndAttachRangeChildren(move)
-  await restoreActiveClaims(move)
+  await moveRangeRows(move)
 }
 
 async function createRangeChildren({
@@ -111,65 +85,74 @@ async function createRangeChildren({
     CREATE TABLE ${attemptChild} (LIKE ${ATTEMPTS} INCLUDING ALL)`)
 }
 
-async function copyRangeRows({
-  query,
-  range,
-  requestChild,
-  attemptChild,
-}: RangeMove): Promise<void> {
-  await query(
-    `/* createUserDataRequestRange:copyRequests */
-    INSERT INTO ${requestChild} (${REQUEST_COLUMNS})
-    SELECT ${REQUEST_COLUMNS} FROM ONLY ${REQUESTS}__default
-    WHERE id >= $1::uuid AND id < $2::uuid`,
-    [range.fromId, range.toId],
-  )
-  await query(
-    `/* createUserDataRequestRange:copyAttempts */
-    INSERT INTO ${attemptChild} (${ATTEMPT_COLUMNS})
-    SELECT ${ATTEMPT_COLUMNS} FROM ONLY ${ATTEMPTS}__default
-    WHERE request_id >= $1::uuid AND request_id < $2::uuid`,
-    [range.fromId, range.toId],
-  )
+async function moveRangeRows(move: RangeMove): Promise<void> {
+  const staging = `staged_export_attempts__${move.range.nameSuffix}`
+  await stageAndAttachAttempts(move, staging)
+  await moveRequests(move.query, move.range, move.requestChild)
+  return restoreRangeDependents(move, staging)
 }
 
-async function removeAndAttachRangeChildren(move: RangeMove): Promise<void> {
-  await removeDefaultRows(move)
-  await attachRangeChildren(move)
-}
-
-async function removeDefaultRows({ query, range }: RangeMove): Promise<void> {
+async function stageAndAttachAttempts(
+  { query, range, attemptChild }: RangeMove,
+  staging: string,
+): Promise<void> {
+  await query(`/* createUserDataRequestRange:createAttemptStaging */
+    CREATE TEMP TABLE ${staging} (LIKE ${attemptChild}) ON COMMIT DROP`)
   await query(
-    `/* createUserDataRequestRange:deleteAttempts */
-    DELETE FROM ONLY ${ATTEMPTS}__default
-    WHERE request_id >= $1::uuid AND request_id < $2::uuid`,
-    [range.fromId, range.toId],
+    `/* createUserDataRequestRange:stageAttempts */
+    WITH moved AS (
+      DELETE FROM ONLY ${ATTEMPTS}__default
+      WHERE (request_id, processing_attempt_id) IN (
+        SELECT request_id, processing_attempt_id FROM ONLY ${ATTEMPTS}__default
+        WHERE request_id >= $1::uuid AND request_id < $2::uuid
+        ORDER BY request_id, processing_attempt_id LIMIT $3
+      )
+      RETURNING ${ATTEMPT_COLUMNS}
+    )
+    INSERT INTO pg_temp.${staging} (${ATTEMPT_COLUMNS})
+    SELECT ${ATTEMPT_COLUMNS} FROM moved`,
+    [range.fromId, range.toId, range.maxDefaultRows],
   )
-  await query(
-    `/* createUserDataRequestRange:deleteRequests */
-    DELETE FROM ONLY ${REQUESTS}__default
-    WHERE id >= $1::uuid AND id < $2::uuid`,
-    [range.fromId, range.toId],
-  )
-}
-
-async function attachRangeChildren({
-  query,
-  range,
-  requestChild,
-  attemptChild,
-}: RangeMove): Promise<void> {
-  await query(`/* createUserDataRequestRange:attachRequests */
-    ALTER TABLE ${REQUESTS} ATTACH PARTITION ${requestChild}
-    FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
+  // ATTACH validates the DEFAULT before deleting any requests, so a racing attempt either
+  // goes into the move or makes ATTACH fail. Once attached, the new child is held by the DDL.
   await query(`/* createUserDataRequestRange:attachAttempts */
     ALTER TABLE ${ATTEMPTS} ATTACH PARTITION ${attemptChild}
     FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
 }
 
-async function restoreActiveClaims({ query, requestChild }: RangeMove): Promise<void> {
+async function moveRequests(
+  query: QueryExecutor,
+  range: RangeMove['range'],
+  requestChild: string,
+): Promise<void> {
+  await query(
+    `/* createUserDataRequestRange:moveRequests */
+    WITH moved AS (
+      DELETE FROM ONLY ${REQUESTS}__default
+      WHERE id IN (
+        SELECT id FROM ONLY ${REQUESTS}__default
+        WHERE id >= $1::uuid AND id < $2::uuid ORDER BY id LIMIT $3
+      )
+      RETURNING ${REQUEST_COLUMNS}
+    )
+    INSERT INTO ${requestChild} (${REQUEST_COLUMNS})
+    SELECT ${REQUEST_COLUMNS} FROM moved`,
+    [range.fromId, range.toId, range.maxDefaultRows],
+  )
+  await query(`/* createUserDataRequestRange:attachRequests */
+    ALTER TABLE ${REQUESTS} ATTACH PARTITION ${requestChild}
+    FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
+}
+
+async function restoreRangeDependents(
+  { query, requestChild, attemptChild }: RangeMove,
+  staging: string,
+): Promise<void> {
+  await query(`/* createUserDataRequestRange:restoreAttempts */
+    INSERT INTO ${attemptChild} (${ATTEMPT_COLUMNS})
+    SELECT ${ATTEMPT_COLUMNS} FROM pg_temp.${staging}`)
   // Deleting source request rows cascaded their active claims. Reestablish the exact claims
-  // under the same parent locks; attached rows do not fire INSERT triggers retroactively.
+  // after attaching the moved rows, which do not fire INSERT triggers retroactively.
   await query(`/* createUserDataRequestRange:restoreActiveClaims */
     INSERT INTO active_user_data_request_claims (user_id, requested_by_id, request_id)
     SELECT user_id, requested_by_id, id FROM ${requestChild}
