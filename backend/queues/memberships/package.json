@@ -27,6 +27,6 @@
     "valkyries": "^0.16.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.10"
+    "@types/node": "^26.6.11"
   }
 }
