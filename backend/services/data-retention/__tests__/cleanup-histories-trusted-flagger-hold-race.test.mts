@@ -10,6 +10,7 @@ import {
   createHistoryRetentionWindow,
   insertTrustedFlaggerChangeAt,
 } from '@voucha/test-helpers/history-retention-seeds'
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
 import { cleanupHistories } from '../cleanup-histories.mts'
 
@@ -127,6 +128,55 @@ describe('copyright trusted flagger history retention hold race', () => {
       expect.objectContaining({ id: hold.id, released_at: null }),
     ])
     expect(await readRemainingHistoryIds(kind, actorIds)).toEqual(actorIds)
+    expect(await readRemainingHistoryIds(kind, controlIds)).toEqual([controlIds[2]])
+  })
+
+  it('defers a chain that gains an unlocked actor after the account read', async () => {
+    const ownedIds = await reserveHistoryRetentionFixtureIds(kind)
+    const { base, ...range } = createHistoryRetentionWindow(10 * day)
+    const [admin, lateActor, flaggerUser, controlUser] = await Promise.all([
+      createTestUser({ administrator: true }),
+      createTestUser({ administrator: true }),
+      createTestUser(),
+      createTestUser(),
+    ])
+    const [lateFlagger, controlFlagger] = await Promise.all([
+      createTestCopyrightTrustedFlagger(admin, flaggerUser.id),
+      createTestCopyrightTrustedFlagger(admin, controlUser.id),
+    ])
+    const lateIds = await seedChain(lateFlagger.id, admin.id, base, 0)
+    const controlIds = await seedChain(controlFlagger.id, admin.id, base, 20)
+    ownedIds.push(...lateIds, ...controlIds)
+
+    let appendedId: string | undefined
+    const restore = afterPostgresTransactionQueryForTest(
+      '/* readTrustedFlaggerChainAccounts */',
+      values => values.some(value => Array.isArray(value) && value.includes(lateIds[0])),
+      async () => {
+        appendedId = await insertTrustedFlaggerChangeAt(
+          lateFlagger.id,
+          lateActor.id,
+          lateIds[2]!,
+          'reinstated',
+          new Date(base.getTime() + 3 * day),
+        )
+      },
+    )
+    try {
+      await cleanupHistories({
+        kinds: [kind],
+        ...range,
+        batchSize: 20,
+        maxBatches: 2,
+        now: new Date(base.getTime() + 1_100 * day),
+      })
+    } finally {
+      restore()
+    }
+    if (!appendedId) throw new Error('The late change was not appended')
+    ownedIds.push(appendedId)
+
+    expect(await readRemainingHistoryIds(kind, lateIds)).toEqual(lateIds)
     expect(await readRemainingHistoryIds(kind, controlIds)).toEqual([controlIds[2]])
   })
 })
