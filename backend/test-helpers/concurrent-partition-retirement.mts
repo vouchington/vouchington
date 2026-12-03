@@ -5,17 +5,42 @@ import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import {
   buildMonthlyPartitionName,
   expectedMonthlyPartitionBound,
+  parseMonthlyPartitionName,
 } from '@vouchington/postgres/partitions'
 import { rejectQuery } from './injected-failures.mts'
 
 const table = 'reporting_source_day_events'
+const fixtureConstraint = 'reporting_retirement_test_fixture'
 
-export async function createConcurrentRetirementFixture(
-  cleanup: (
-    candidate: { table: string; partition: string; upperBound: Date },
-    date: Date,
-  ) => Promise<void>,
-) {
+type CleanupFixture = (
+  candidate: { table: string; partition: string; upperBound: Date },
+  date: Date,
+) => Promise<void>
+
+export async function recoverReportingRetirementFixtures(cleanup: CleanupFixture) {
+  const { rows } = await write<{ partition: string }>(
+    `/* recoverReportingRetirementFixtures */
+    SELECT child.relname::text AS partition
+    FROM pg_constraint AS fixture
+    JOIN pg_class AS child ON child.oid = fixture.conrelid
+    LEFT JOIN pg_inherits AS inheritance ON inheritance.inhrelid = child.oid
+    WHERE fixture.conname = $1
+      AND child.relnamespace = current_schema()::regnamespace
+    ORDER BY (inheritance.inhdetachpending IS TRUE) DESC, child.relname
+    LIMIT 10`,
+    [fixtureConstraint],
+  )
+  for (const { partition } of rows) {
+    const month = parseMonthlyPartitionName(partition)
+    if (month?.table !== table || month.year < 2100 || month.year >= 2900) continue
+    await cleanup(
+      { table, partition, upperBound: new Date(Date.UTC(month.year, month.month, 1)) },
+      new Date(Date.UTC(month.year + 2, 0, 1)),
+    )
+  }
+}
+
+export async function createConcurrentRetirementFixture(cleanup: CleanupFixture) {
   const year = randomInt(2100, 2900)
   const partition = buildMonthlyPartitionName(table, year, 1)
   const sibling = buildMonthlyPartitionName(table, year, 2)
@@ -69,9 +94,11 @@ export async function createConcurrentRetirementFixture(
     if (slot?.occupied) throw new Error(`Reporting retirement fixture month ${year} is occupied`)
     await setup(`/* testConcurrentMonthlyRetirement:createRetiring */
       CREATE TABLE ${partition} PARTITION OF reporting_source_day_events
+        (CONSTRAINT ${fixtureConstraint} CHECK (true))
         ${expectedMonthlyPartitionBound(year, 1)}`)
     await setup(`/* testConcurrentMonthlyRetirement:createSibling */
       CREATE TABLE ${sibling} PARTITION OF reporting_source_day_events
+        (CONSTRAINT ${fixtureConstraint} CHECK (true))
         ${expectedMonthlyPartitionBound(year, 2)}`)
     await setup(
       `/* testConcurrentMonthlyRetirement:insertOld */

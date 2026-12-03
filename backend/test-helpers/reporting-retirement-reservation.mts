@@ -1,13 +1,20 @@
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { createConnection, createServer, type Socket } from 'node:net'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { write } from '@data-stores/psql'
 
 /** A host-local reservation for tests that share the reporting parent and its single pending slot. */
 export async function reserveReportingRetirementParent(): Promise<() => Promise<void>> {
-  const name = `voucha-reporting-retirement-${process.getuid?.() ?? 'test'}`
-  // Linux releases abstract sockets even if the test process is terminated.
-  const path = process.platform === 'linux' ? `\0${name}` : join(tmpdir(), `${name}.sock`)
+  const {
+    rows: [target],
+  } = await write<{ id: string }>(
+    `/* reserveReportingRetirementParent:database */
+    SELECT concat_ws(':', inet_server_addr()::text, inet_server_port()::text, current_database()) AS id`,
+  )
+  // Same-host runs sharing a database rendezvous at the same loopback port.
+  // The OS reclaims it on process exit, including after a crash.
+  const hash = createHash('sha256').update(`reporting-retirement:${target!.id}`).digest()
+  const endpoint = { host: '127.0.0.1', port: 49_152 + (hash.readUInt16BE() % 16_384) }
   const deadline = AbortSignal.timeout(4_000)
   for (;;) {
     deadline.throwIfAborted()
@@ -19,20 +26,16 @@ export async function reserveReportingRetirementParent(): Promise<() => Promise<
     })
     try {
       const listening = once(server, 'listening')
-      server.listen(path)
+      server.listen(endpoint)
       await listening
     } catch (listenErr) {
       if (!hasCode(listenErr, 'EADDRINUSE')) throw listenErr
-      const previous = createConnection(path)
+      const previous = createConnection(endpoint)
       try {
         await once(previous, 'close', { signal: deadline })
       } catch (err) {
         // The other process may have released the reservation before we connected.
-        if (
-          !hasCode(err, 'ENOENT') &&
-          !(process.platform === 'linux' && hasCode(err, 'ECONNREFUSED'))
-        )
-          throw err
+        if (!hasCode(err, 'ECONNREFUSED')) throw err
       } finally {
         previous.destroy()
       }

@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { createConcurrentRetirementFixture } from '@voucha/test-helpers/concurrent-partition-retirement'
+import {
+  createConcurrentRetirementFixture,
+  recoverReportingRetirementFixtures,
+} from '@voucha/test-helpers/concurrent-partition-retirement'
 import { reserveReportingRetirementParent } from '@voucha/test-helpers/reporting-retirement-reservation'
 import type { QueryExecutor } from '../types.mts'
 import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
@@ -12,7 +15,16 @@ async function cleanupOwnedMonth(candidate: PartitionDropCandidate, referenceDat
 }
 
 describe('concurrent monthly partition retirement', () => {
-  beforeAll(reserveReportingRetirementParent)
+  beforeAll(async () => {
+    const release = await reserveReportingRetirementParent()
+    try {
+      await recoverReportingRetirementFixtures(cleanupOwnedMonth)
+      return release
+    } catch (err) {
+      await release()
+      throw err
+    }
+  })
 
   it('commits a sibling insert during detach and finalizes the interrupted retirement', async () => {
     const fixture = await createConcurrentRetirementFixture(cleanupOwnedMonth)
