@@ -8,7 +8,6 @@ import {
 } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
-import { applyRetirementLockBudget } from './apply-retirement-lock-budget.mts'
 import {
   createPostClearancePartitions,
   POST_CLEARANCE_CHANGES,
@@ -171,7 +170,6 @@ export async function retireMonthlyPartitionCandidate(
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
     await using transaction = await begin()
-    await applyRetirementLockBudget(transaction, policy?.retirementLockTimeoutMs)
     const reason = await guardAndRetireMonthlyPartition(
       transaction,
       candidate,
