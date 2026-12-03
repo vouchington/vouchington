@@ -76,15 +76,29 @@ export async function cleanupActivityPubTerminalIdentityPage(
   })
   if (ids.length === 0) return 0
 
-  // A repeat Undo can recreate a deleted payload. Check again in the new transaction.
-  return runInTransaction(async query => {
-    const { rowCount } = await query(
-      `/* deleteTerminalLikeIdentityPage */
-       DELETE FROM activitypub_post_like_activities target
-       WHERE target.id = ANY($1::uuid[]) AND target.undone_at < $2::timestamptz
-         AND NOT EXISTS (SELECT 1 FROM activitypub_post_likes child WHERE child.id = target.id)`,
-      [ids, cutoff],
-    )
-    return rowCount ?? 0
-  })
+  // Undo can recreate a payload after the DELETE snapshot. Retry this FK conflict
+  // once with a fresh snapshot, then leave a still-contested page for the daily sweep.
+  const deleteIdentities = () =>
+    runInTransaction(async query => {
+      const { rowCount } = await query(
+        `/* deleteTerminalLikeIdentityPage */
+         DELETE FROM activitypub_post_like_activities target
+         WHERE target.id = ANY($1::uuid[]) AND target.undone_at < $2::timestamptz
+           AND NOT EXISTS (SELECT 1 FROM activitypub_post_likes child WHERE child.id = target.id)`,
+        [ids, cutoff],
+      )
+      return rowCount ?? 0
+    }).catch((err: unknown) => {
+      if (
+        err instanceof Error &&
+        'code' in err &&
+        err.code === '23503' &&
+        'constraint' in err &&
+        err.constraint === 'fk_activitypub_post_likes__activity_scope'
+      ) {
+        return undefined
+      }
+      throw err
+    })
+  return (await deleteIdentities()) ?? (await deleteIdentities()) ?? 0
 }

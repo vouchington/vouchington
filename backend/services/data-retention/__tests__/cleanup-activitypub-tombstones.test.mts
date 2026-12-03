@@ -4,6 +4,7 @@ import {
   withPostgresTransactionForTest,
 } from '@voucha/test-helpers/postgres-transaction'
 import {
+  beginTransaction,
   createTestPost,
   insertOperationalLocalPostForTest,
   insertOperationalRemoteActorForTest,
@@ -19,7 +20,11 @@ import {
 import { getTerminalActivityIdentityRetentionDays } from '@services/ap-inbox-activities/config'
 import { createRemoteActorFixture } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
 import { recordLike, undoLike } from '@services/ap-post-likes'
-import { cleanupActivityPubTerminalIdentityPage } from '../cleanup-activitypub-tombstones.mts'
+import { rejectQuery } from '@voucha/test-helpers/injected-failures'
+import {
+  cleanupActivityPubTerminalIdentityPage,
+  cleanupActivityPubTerminalIdentityPages,
+} from '../cleanup-activitypub-tombstones.mts'
 
 describe('retained Like activity terminal cleanup', () => {
   it('caps identity candidates, deletes their terminal payload first, and preserves active/recent cycles', async () => {
@@ -92,40 +97,78 @@ describe('retained Like activity terminal cleanup', () => {
     })
   })
 
-  it('preserves an expired Like identity when a repeat Undo restores its payload', async () => {
-    const actor = await createRemoteActorFixture()
-    const { id: postId } = await createTestPost()
-    const activityId = `${actor.actor_uri}/likes/overlapping-undo`
-    const cutoff = new Date(Date.now() - getTerminalActivityIdentityRetentionDays() * 86_400_000)
-    const terminalAt = new Date(cutoff.getTime() - 1)
-    const identity = await withCommittedPostgresTransactionForTest(async query => {
-      await undoLike(postId, actor, activityId, { query })
-      await setTerminalActivityTimeForTest(query, 'like', activityId, terminalAt)
-      return (await readOperationalLikeIdentityForTest(query, activityId))!
-    })
-    onTestFinished(() => deleteTerminalLikeFixtureForTest(identity.id))
-
-    const deleted = await cleanupActivityPubTerminalIdentityPage(
-      async operation => {
-        const result = await withCommittedPostgresTransactionForTest(query =>
-          operation(scopeTerminalActivityQueryForTest(query, 'like', [identity.id])),
-        )
-        if (Array.isArray(result)) await undoLike(postId, actor, activityId)
-        return result
-      },
-      'like',
-      cutoff,
-      1,
-    )
-
-    expect(deleted).toBe(0)
-    await withPostgresTransactionForTest(async query => {
-      expect(await readOperationalLikeIdentityForTest(query, activityId)).toEqual(identity)
-      expect(await operationalRowExistsForTest(query, 'activitypub_post_likes', identity.id)).toBe(
-        true,
+  it.each(['visible child', 'foreign-key conflict'])(
+    'preserves an expired Like identity after repeat Undo with %s',
+    async overlap => {
+      const actor = await createRemoteActorFixture()
+      const { id: postId } = await createTestPost()
+      const activityId = `${actor.actor_uri}/likes/overlapping-undo`
+      const unreferencedId = `${actor.actor_uri}/likes/unreferenced`
+      const now = new Date()
+      const cutoff = new Date(
+        now.getTime() - getTerminalActivityIdentityRetentionDays() * 86_400_000,
       )
-    })
-  })
+      const terminalAt = new Date(cutoff.getTime() - 1)
+      const [identity, unreferenced] = await withCommittedPostgresTransactionForTest(
+        async query => {
+          for (const id of [activityId, unreferencedId]) {
+            await undoLike(postId, actor, id, { query })
+            await setTerminalActivityTimeForTest(query, 'like', id, terminalAt)
+          }
+          return [
+            (await readOperationalLikeIdentityForTest(query, activityId))!,
+            (await readOperationalLikeIdentityForTest(query, unreferencedId))!,
+          ] as const
+        },
+      )
+      onTestFinished(async () => {
+        await deleteTerminalLikeFixtureForTest(identity.id)
+        await deleteTerminalLikeFixtureForTest(unreferenced.id)
+      })
+
+      let opened = 0
+      let payloadWasRemoved = false
+      const result = await cleanupActivityPubTerminalIdentityPages(
+        'like',
+        { now, batchSize: 2, maxBatches: 1 },
+        async options => {
+          opened += 1
+          if (opened === 2) {
+            payloadWasRemoved = await withPostgresTransactionForTest(
+              async query =>
+                !(await operationalRowExistsForTest(query, 'activitypub_post_likes', identity.id)),
+            )
+            await undoLike(postId, actor, activityId)
+          }
+          const query = await beginTransaction(options)
+          const scoped = scopeTerminalActivityQueryForTest(query, 'like', [
+            identity.id,
+            unreferenced.id,
+          ])
+          return overlap === 'foreign-key conflict' && opened === 2
+            ? rejectQuery(
+                scoped,
+                statement => statement.includes('/* deleteTerminalLikeIdentityPage */'),
+                Object.assign(new Error('Like payload committed after the delete snapshot'), {
+                  code: '23503',
+                  constraint: 'fk_activitypub_post_likes__activity_scope',
+                }),
+              )
+            : scoped
+        },
+      )
+
+      expect(payloadWasRemoved).toBe(true)
+      expect(result).toEqual({ deleted: 1, hasMore: false })
+      await withPostgresTransactionForTest(async query => {
+        expect(await readOperationalLikeIdentityForTest(query, activityId)).toEqual(identity)
+        expect(
+          await operationalRowExistsForTest(query, 'activitypub_post_likes', identity.id),
+        ).toBe(true)
+        expect(await readOperationalLikeIdentityForTest(query, unreferencedId)).toBeNull()
+      })
+    },
+  )
 
   it('expires exact terminal replay scope after the shorter payload cleanup has removed its child', async () => {
     await withPostgresTransactionForTest(async query => {

@@ -57,11 +57,11 @@ export async function setTerminalActivityTimeForTest(
 }
 
 /** Adds only a fixture-id restriction before the real capped production candidate scan. */
-export function scopeTerminalActivityQueryForTest(
-  query: TransactionQuery,
+export function scopeTerminalActivityQueryForTest<Query extends TransactionQuery>(
+  query: Query,
   kind: Kind,
   ids: readonly string[],
-): TransactionQuery {
+): Query {
   const source = SOURCES[kind]
   return new Proxy(query, {
     apply(target, thisArgument, args: Parameters<TransactionQuery>) {
