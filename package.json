@@ -117,6 +117,7 @@
     "login-as": "bash -c 'source .env && node backend/scripts/login-as/run.mts \"$@\"' --",
     "pr:attach-screenshots": "gh-pr-attach-screenshots",
     "seed-source": "bash -c 'source .env && node backend/scripts/seed-source/run.mts'",
+    "stripe:listen": "bash -c 'source .env && node backend/scripts/stripe-listen/run.mts \"$@\"' --",
     "prepare": "node backend/scripts/prepare-husky.mts",
     "backend-row-contracts:check": "node backend/test-helpers/api-fixtures/check.mts"
   },
