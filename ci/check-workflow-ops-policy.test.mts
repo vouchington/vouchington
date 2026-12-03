@@ -10,7 +10,8 @@ import { checkWorkflowOpsPolicy } from './check-workflow-ops-policy.mts'
 const exec = promisify(execFile)
 const checkerPath = join(import.meta.dirname, 'check-workflow-ops-policy.mts')
 const fixtureImage = `ghcr.io/vouchington/dependency-pgvector:synthetic-tag@sha256:${'b'.repeat(64)}`
-const postgresArgs = '-c max_connections=300 -c log_min_messages=log'
+const postgresArgs =
+  '-c max_connections=300 -c log_min_messages=log -c fsync=off -c synchronous_commit=off -c full_page_writes=off'
 
 const baseFiles: Record<string, string> = {
   '.github/workflows/main.yml': 'name: Main\non: push\njobs: {}\n',
@@ -18,7 +19,7 @@ const baseFiles: Record<string, string> = {
     'name: Nightly\non:\n  schedule: [{ cron: "0 0 * * *" }]\n  workflow_dispatch: {}\njobs: {}\n',
   '.github/workflows/postgres.yml': `jobs:\n  test:\n    services:\n      postgres:\n        image: ${fixtureImage}\n        env:\n          POSTGRES_INITDB_ARGS: '${postgresArgs}'\n`,
   '.github/workflows/explain-analyze.yml':
-    "jobs:\n  test:\n    services:\n      postgres:\n        env:\n          POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log -c work_mem=32MB'\n",
+    "jobs:\n  test:\n    services:\n      postgres:\n        env:\n          POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log -c work_mem=32MB -c fsync=off -c synchronous_commit=off -c full_page_writes=off'\n",
   '.github/workflows/initialize-smoke-test.yml':
     'jobs:\n  smoke:\n    steps:\n      - run: source .github/workflows/initialize-smoke-test/prepare-postgres.sh\n',
   '.github/workflows/initialize-smoke-test/prepare-postgres.sh': `docker run -e POSTGRES_INITDB_ARGS="${postgresArgs}" ${fixtureImage}\n`,

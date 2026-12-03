@@ -11,7 +11,8 @@ const ciPostgresMaxConnections = 300
 // the server-log copy (plus its STATEMENT line) only floods the service-container log. LOG ranks
 // above ERROR in log_min_messages, so startup, checkpoint, and crash lines still print.
 const ciPostgresLogMinMessages = 'log'
-const requiredInitdbArgs = `-c max_connections=${ciPostgresMaxConnections} -c log_min_messages=${ciPostgresLogMinMessages}`
+const ciPostgresDurabilityOff = '-c fsync=off -c synchronous_commit=off -c full_page_writes=off'
+const requiredInitdbArgs = `-c max_connections=${ciPostgresMaxConnections} -c log_min_messages=${ciPostgresLogMinMessages} ${ciPostgresDurabilityOff}`
 const requiredDockerInitdbArgs = `POSTGRES_INITDB_ARGS="${requiredInitdbArgs}"`
 
 type VitestConfig = {
@@ -29,7 +30,7 @@ jobs:
       postgres:
         image: ${validPgvectorImage}
         env:
-          POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log'
+          POSTGRES_INITDB_ARGS: '${requiredInitdbArgs}'
 `,
   '.github/workflows/explain-analyze.yml': `
 jobs:
@@ -37,7 +38,7 @@ jobs:
     services:
       postgres:
         env:
-          POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log -c work_mem=32MB'
+          POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log -c work_mem=32MB -c fsync=off -c synchronous_commit=off -c full_page_writes=off'
 `,
   '.github/workflows/initialize-smoke-test.yml': `
 jobs:
@@ -127,11 +128,11 @@ describe('PostgreSQL workflow image policy', () => {
         ...postgresPolicySources,
         '.github/workflows/unit.yml': postgresPolicySources['.github/workflows/unit.yml'].replace(
           requiredInitdbArgs,
-          '-c max_connections=20 -c log_min_messages=log',
+          `-c max_connections=20 -c log_min_messages=log ${ciPostgresDurabilityOff}`,
         ),
       }),
     ).toEqual([
-      '.github/workflows/unit.yml#test POSTGRES_INITDB_ARGS must equal -c max_connections=300 -c log_min_messages=log',
+      `.github/workflows/unit.yml#test POSTGRES_INITDB_ARGS must equal ${requiredInitdbArgs}`,
     ])
   })
 

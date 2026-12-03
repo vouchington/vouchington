@@ -82,7 +82,7 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_DB: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
-          POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log'
+          POSTGRES_INITDB_ARGS: '-c max_connections=300 -c log_min_messages=log -c fsync=off -c synchronous_commit=off -c full_page_writes=off'
         ports:
           - 5432
         options: >-

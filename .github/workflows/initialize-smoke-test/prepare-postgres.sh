@@ -8,7 +8,7 @@ docker run -d \
   -e POSTGRES_DB=postgres \
   -e POSTGRES_HOST_AUTH_METHOD=trust \
   -e POSTGRES_USER=postgres \
-  -e POSTGRES_INITDB_ARGS="-c max_connections=300 -c log_min_messages=log" \
+  -e POSTGRES_INITDB_ARGS="-c max_connections=300 -c log_min_messages=log -c fsync=off -c synchronous_commit=off -c full_page_writes=off" \
   -p "127.0.0.1::5432" \
   ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
 PGPORT=$(docker port "$pg_container" 5432 | cut -d: -f2)

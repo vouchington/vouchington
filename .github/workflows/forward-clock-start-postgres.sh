@@ -33,7 +33,8 @@ docker run --pull=never -d --name "$container" -p 127.0.0.1::5432 --tmpfs /var/l
       docker-entrypoint.sh postgres -c max_connections=300 \
         -c log_min_messages=error -c autovacuum_naptime=1s -c autovacuum_analyze_threshold=0 \
         -c autovacuum_analyze_scale_factor=0 -c log_lock_waits=on -c log_min_error_statement=error \
-        -c log_line_prefix=%m_pid%p_app%a_xid%x_
+        -c log_line_prefix=%m_pid%p_app%a_xid%x_ \
+        -c fsync=off -c synchronous_commit=off -c full_page_writes=off
   ' >/dev/null
 
 # The settings after max_connections mirror the regular backend-unit service: the lock-observation
