@@ -1,3 +1,4 @@
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure } from '@testing-library/react'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import { vi } from 'vitest'
@@ -29,28 +30,7 @@ vi.mock(import('next/image'), () => {
   } as unknown as typeof import('next/image')
 })
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        href,
-        children,
-        ...props
-      }: {
-        href: string
-        children: React.ReactNode
-        prefetch?: boolean
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('lucide-react'), () =>
   mockLucideReact({

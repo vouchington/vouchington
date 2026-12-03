@@ -1,7 +1,7 @@
 /* oxlint-disable no-mistakes/playwright-literals -- moved test support preserves existing Testing Library selectors */
 
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 import { Button } from '@/components/ui/button'
 import { makeRssFeedItem, makeRssFeedItemTopic } from '@/test-helpers/api-responses'
@@ -31,28 +31,7 @@ vi.mock(
 
 vi.mock(import('next/dynamic'), () => nextDynamicMock)
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('@/components/shared/follower-share-actions'), () => ({
   FollowerShareActions: () => <div data-pw='follower-share-actions' />,

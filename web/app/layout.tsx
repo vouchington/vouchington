@@ -99,7 +99,8 @@ export default async function RootLayout({
   const isStandaloneLandingPage = /^\/@[^/]+(?:\/[^/]+)?\/?$/.test(safePathname)
   const mainClassName =
     'min-w-0 flex-1 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4'
-
+  const { 'data-localization-ssr-revision': catalogRevision } =
+    ssrLocalizationRevisionHtmlProps(uiMessages)
   const mainContent = (
     <main
       id='main-content'
@@ -109,12 +110,11 @@ export default async function RootLayout({
       {children}
     </main>
   )
-
   return (
     <html
       lang={uiLocale}
       suppressHydrationWarning
-      {...ssrLocalizationRevisionHtmlProps(uiMessages)}
+      data-localization-ssr-revision={catalogRevision}
     >
       <head>
         {/* oxlint-disable react/no-danger -- theme script is static; runtime bootstrap values are HTML/script-context escaped */}

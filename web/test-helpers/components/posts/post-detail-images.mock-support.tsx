@@ -1,3 +1,4 @@
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { vi } from 'vitest'
 
 import { Button } from '@/components/ui/button'
@@ -97,20 +98,7 @@ vi.mock(import('@/lib/auth/context'), () => ({
   useAuth: mockUseAuth,
 }))
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 const basePost: Post = {
   id: 'post-1',

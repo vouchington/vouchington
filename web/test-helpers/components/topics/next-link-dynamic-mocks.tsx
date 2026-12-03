@@ -1,24 +1,7 @@
-import type { ReactNode } from 'react'
+import { MockNextLink } from '@/test-helpers/components/mock-next-link'
 
 export function createNextLinkMock(): typeof import('next/link') {
-  return {
-    default: ({
-      children,
-      href,
-      ...props
-    }: {
-      children: ReactNode
-      href: string
-      [k: string]: unknown
-    }) => (
-      <a
-        href={href}
-        {...props}
-      >
-        {children}
-      </a>
-    ),
-  } as unknown as typeof import('next/link')
+  return { default: MockNextLink } as unknown as typeof import('next/link')
 }
 
 // Loader promises started by next/dynamic test doubles. Web setup flushes these after each

@@ -1,3 +1,4 @@
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import type { ReactNode } from 'react'
 import { render } from '@testing-library/react'
 import { vi } from 'vitest'
@@ -6,28 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { FeatureFlagsProvider } from '@/lib/feature-flags/context'
 import type { MembershipPlanSku, SubscriptionMembership } from '@/types/api-responses'
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(
   import('../../../components/memberships/billing-portal-button'),

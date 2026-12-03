@@ -1,12 +1,15 @@
 /* oxlint-disable no-mistakes/playwright-literals -- moved test support preserves existing Testing Library selectors */
 
 import { configure, render } from '@testing-library/react'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps } from 'react'
 import { vi } from 'vitest'
 import { makeRssFeedItem, makeRssFeedItemTopic } from '@/test-helpers/api-responses'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
-import { createNextDynamicMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import {
+  createNextDynamicMock,
+  createNextLinkMock,
+} from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 // Imported after the mock helpers above so the mock factories can reference them.
 import { Button } from '@/components/ui/button'
@@ -107,20 +110,7 @@ vi.mock(import('@/lib/api/client/elections'), () => ({
   submitRssFeedItemVote: mockSubmitRssFeedItemVote,
 }))
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({ href, children, ...props }: { href: string; children: ReactNode }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('lucide-react'), () =>
   mockLucideReact({

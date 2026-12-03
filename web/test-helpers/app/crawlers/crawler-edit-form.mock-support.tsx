@@ -1,3 +1,4 @@
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
@@ -9,30 +10,7 @@ vi.mock(
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        prefetch: _prefetch,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        prefetch?: boolean
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(
   import('@/components/ui/select'),

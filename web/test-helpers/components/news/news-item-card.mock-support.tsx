@@ -1,7 +1,10 @@
 import { configure } from '@testing-library/react'
 import { createUserPathname } from '@/lib/links/entity-href'
 import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
-import { createNextDynamicMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import {
+  createNextDynamicMock,
+  createNextLinkMock,
+} from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { vi } from 'vitest'
 
 configure({ testIdAttribute: 'data-pw' })
@@ -26,28 +29,7 @@ vi.mock(
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: React.ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('next/image'), () => {
   const Img = 'img' as const
