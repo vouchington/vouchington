@@ -2,12 +2,14 @@ import { beginTransaction } from '@data-stores/psql'
 import { TOPIC_SEED_COUNT } from './common.mts'
 import { SEMANTIC_HNSW_INDEXES } from './semantic-indexes.mts'
 
-const SEMANTIC_COHORT_COUNT = 256
+const SEMANTIC_NEAR_TOPIC_COUNT = 2_000
 
 /**
  * Attaches deterministic vectors across the full seeded topic corpus (40k topics) so semantic
- * topic search exercises the HNSW index at realistic capacity. The first 256 rows form a dense
- * near cluster; roughly 5% of the remaining topics match the query vector and 95% are unrelated.
+ * topic search exercises the HNSW index at realistic capacity. The vectors span a continuous
+ * arc from the query vector. The first 2,000 rows span 1.32 radians, approximately the
+ * 0.75 cosine distance cutoff. A separate tight cluster can be missed entirely by the
+ * bounded HNSW traversal (#7324).
  * The HNSW index is dropped here and rebuilt once by `buildSemanticIndexes` after seed heap maintenance.
  */
 export async function seedSemanticTopics(): Promise<void> {
@@ -21,28 +23,22 @@ export async function seedSemanticTopics(): Promise<void> {
        WHERE slug LIKE 'seed-topic-%'
        ORDER BY id
        LIMIT $1
+     ), topic_angles AS (
+       SELECT id,
+         CASE
+           WHEN row_index < $2 THEN 1.32 * row_index / $2
+           ELSE 1.32 + 1.48 * (row_index - $2) / ($1 - $2)
+         END AS angle
+       FROM semantic_topics
      )
      UPDATE topics
      SET gemini_embedding_2_embedding = (
-       CASE
-         WHEN semantic_topics.row_index < $2 THEN
-           ARRAY[1::real, semantic_topics.row_index::real / 10000]
-           || array_fill(0::real, ARRAY[1534])
-         WHEN semantic_topics.row_index % 20 = 0 THEN
-           ARRAY[1::real, semantic_topics.row_index::real / 100000]
-           || array_fill(0::real, ARRAY[1534])
-         ELSE
-           ARRAY[0.15::real, 0.25::real]
-           || ARRAY(
-             SELECT sin(semantic_topics.row_index * coordinate::double precision)::real
-             FROM generate_series(1, 30) AS coordinate
-           )
-           || array_fill(0::real, ARRAY[1504])
-       END
+       ARRAY[cos(topic_angles.angle)::real, sin(topic_angles.angle)::real]
+       || array_fill(0::real, ARRAY[1534])
      )::halfvec(1536)
-     FROM semantic_topics
-     WHERE topics.id = semantic_topics.id`,
-    [TOPIC_SEED_COUNT, SEMANTIC_COHORT_COUNT],
+     FROM topic_angles
+     WHERE topics.id = topic_angles.id`,
+    [TOPIC_SEED_COUNT, SEMANTIC_NEAR_TOPIC_COUNT],
   )
   await transaction.commit()
 }
