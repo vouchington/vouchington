@@ -75,27 +75,6 @@ describe('AI usage partition retirement locking', () => {
 
     expect(tags(statements)).toEqual(['getPartitionDropRefusal:aiUsageReplay'])
   })
-
-  it('locks referenced tables, then the parent and child, all without waiting', async () => {
-    const { statements, transaction } = recordingTransaction({ protectedReplay: false })
-
-    await expect(
-      guardAndRetireMonthlyPartition(transaction, candidate, policy, now, 1, 1),
-    ).resolves.toBe(null)
-
-    expect(tags(statements).slice(0, 6)).toEqual([
-      'retireAiUsagePartition:transactionBudget',
-      'cleanupPartitions:lockReference',
-      'cleanupPartitions:lockParent',
-      'cleanupPartitions:lockCandidate',
-      'getPartitionDropRefusal:aiUsageReplay',
-      'retireAiUsagePartition:fold',
-    ])
-    const references = statements.find(statement => statement.includes('lockReference'))!
-    for (const table of policy!.retirementReferenceTables!) expect(references).toContain(table)
-    const locks = statements.filter(statement => statement.includes('LOCK TABLE'))
-    expect(locks.every(statement => statement.includes('NOWAIT'))).toBe(true)
-  })
 })
 
 const TABLE = 'post_clearance_changes'

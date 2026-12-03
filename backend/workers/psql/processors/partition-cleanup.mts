@@ -15,10 +15,12 @@ export type PartitionCleanupDependencies = {
 }
 
 export async function processMonthlyPartitionCleanup(
-  continuation: PsqlPartitionJobData['partitionContinuation'],
+  data: PsqlPartitionJobData | undefined,
   dependencies?: Partial<PartitionCleanupDependencies>,
   jobId?: string,
 ) {
+  const continuation = data?.partitionContinuation
+  const scheduledAiUsageRebuild = data?.scheduledAiUsageRebuild
   const [retention] = await Promise.all([
     loadMonthlyPartitionRetentionOverrides(),
     partitionCleanupConfig.waitForInitialization(),
@@ -33,18 +35,22 @@ export async function processMonthlyPartitionCleanup(
       limit: getPartitionCleanupLimit(),
       maxHeldRows: getPartitionCleanupMaxHeldRows(),
       after: continuation?.after,
+      scheduledAiUsageRebuild: scheduledAiUsageRebuild === true,
       ...retention,
     },
   )
   if (partitionResult.hasMore) {
     if (!jobId || !partitionResult.nextCursor)
       throw new Error('Partition cleanup continuation needs a job ID and cursor')
-    await enqueueCleanupPartitionsContinuation({
-      rootJobId: continuation?.rootJobId ?? createHash('sha256').update(jobId).digest('hex'),
-      step: (continuation?.step ?? 0) + 1,
-      referenceDate: partitionReferenceDate.toISOString(),
-      after: partitionResult.nextCursor,
-    })
+    await enqueueCleanupPartitionsContinuation(
+      {
+        rootJobId: continuation?.rootJobId ?? createHash('sha256').update(jobId).digest('hex'),
+        step: (continuation?.step ?? 0) + 1,
+        referenceDate: partitionReferenceDate.toISOString(),
+        after: partitionResult.nextCursor,
+      },
+      scheduledAiUsageRebuild,
+    )
   }
   return partitionResult
 }

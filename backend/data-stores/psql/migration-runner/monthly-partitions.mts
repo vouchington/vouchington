@@ -59,7 +59,7 @@ export async function cleanupPartitions(
     after?: PartitionCleanupCursor
     query?: QueryExecutor
     maxHeldRows?: number
-    /** A fold knows its completed month, so its continuation checks only that attached child. */
+    scheduledAiUsageRebuild?: boolean
     target?: { table: string; monthStart: Date }
   } & MonthlyPartitionRetentionOverrides,
 ): Promise<PartitionCleanupPage> {
@@ -70,7 +70,9 @@ export async function cleanupPartitions(
       options.feedbackBatchSize,
       beginTransaction,
       options,
-      options.maxHeldRows,
+      candidate.table === AI_USAGE_RECORDS && options.scheduledAiUsageRebuild === false
+        ? undefined
+        : options.maxHeldRows,
     )
   if (options.target) {
     const candidates = await listAttachedMonthlyDropCandidate(
@@ -101,7 +103,6 @@ export async function cleanupPartitions(
   return { outcomes, hasMore: page.hasMore, nextCursor: page.nextCursor }
 }
 
-/** One clearance partition per page bounds the feedback references cleared across candidates. */
 export async function retireMonthlyDropCandidates(
   candidates: readonly PartitionDropCandidate[],
   referenceDate: Date,
@@ -154,7 +155,6 @@ export async function retirePartitionsSequentially(
   )
 }
 
-/** Retire one discovered monthly child; callers may inspect a refusal without sweeping siblings. */
 export async function retireMonthlyPartitionCandidate(
   candidate: PartitionDropCandidate,
   referenceDate: Date,

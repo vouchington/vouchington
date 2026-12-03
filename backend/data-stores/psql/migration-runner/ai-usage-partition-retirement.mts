@@ -1,6 +1,7 @@
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import {
   assertSafeSqlIdentifier,
+  expectedMonthlyPartitionBound,
   parseMonthlyPartitionName,
 } from '@vouchington/postgres/partitions'
 import type { QueryExecutor } from '../types.mts'
@@ -68,6 +69,27 @@ export async function getAiUsageReplayRefusal(
   const { rows } = await query(`/* getPartitionDropRefusal:aiUsageReplay */
     SELECT 1 WHERE EXISTS (${aiUsageReplayKeysSql(partition, referenceDate)} LIMIT 1)`)
   return rows.length > 0 ? 'in-flight' : null
+}
+
+/** Reject a renamed, detached, or otherwise misconfigured child before folding usage. */
+export async function assertAiUsageRetirementBounds(
+  query: QueryExecutor,
+  partition: string,
+): Promise<void> {
+  const { year, month } = parseMonthlyPartitionName(partition)!
+  const {
+    rows: [child],
+  } = await query<{ bound: string }>(
+    `/* retireAiUsagePartition:attachedBounds */
+     SELECT pg_get_expr(child.relpartbound, child.oid) AS bound
+     FROM pg_inherits AS inheritance JOIN pg_class AS child ON child.oid = inheritance.inhrelid
+     WHERE inheritance.inhparent = 'ai_usage_records'::regclass
+       AND inheritance.inhrelid = to_regclass($1)
+       AND NOT inheritance.inhdetachpending`,
+    [partition],
+  )
+  if (child?.bound !== expectedMonthlyPartitionBound(year, month))
+    throw new Error(`AI usage partition ${partition} does not match its expected monthly bounds`)
 }
 
 /** Fold only facts that will leave the parent, then clear the inbound FK before detach. */

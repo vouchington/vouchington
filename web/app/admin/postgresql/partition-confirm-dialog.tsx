@@ -127,7 +127,7 @@ export function PartitionConfirmDialog({
                       {item.table}.{item.partition}
                     </code>{' '}
                     {item.table === 'ai_usage_records' && item.reason === 'in-flight'
-                      ? 'Replay keys protect some rows. Cleanup may rebuild this month and permanently remove its unprotected raw rows.'
+                      ? 'Replay keys protect some rows. Only scheduled cleanup can rebuild this month around them.'
                       : DROP_REASON_LABELS[item.reason]}
                   </li>
                 ))}

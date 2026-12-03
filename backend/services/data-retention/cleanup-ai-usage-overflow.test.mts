@@ -10,6 +10,7 @@ import {
 import {
   isTestAiUsagePartitionAttached,
   reserveTestAiUsageMonths,
+  renameTestAiUsageMonth,
 } from '@voucha/test-helpers/entities/ai-usage-monthly-partitions'
 import {
   countTestAiUsageRows,
@@ -26,7 +27,7 @@ import {
   retireMonthlyPartitionCandidate,
 } from '@data-stores/psql/migration-runner/monthly-partitions'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
-import { setTestAiUsageRetirementExpiry } from '@voucha/test-helpers/entities/ai-usage-partition-retirement'
+import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -96,6 +97,44 @@ describe('AI usage monthly fold overflow', () => {
     expect(await readTestAiUsageRollups(community.id, monthStart)).toEqual(before)
   })
 
+  it('keeps raw usage and rollups when an attached month is misnamed', async () => {
+    const year = 8700 + randomInt(600)
+    const january = new Date(Date.UTC(year, 0, 1))
+    const releaseMonth = await reserveTestAiUsageMonths([january])
+    const ownedIds: string[] = []
+    const ownedCommunityIds: string[] = []
+    onTestFinished(() => releaseMonth(ownedIds, ownedCommunityIds))
+    const user = await createTestUser()
+    const community = await insertTestCommunity({ createdById: user.id })
+    ownedCommunityIds.push(community.id)
+    ownedIds.push(
+      await insertTestAiUsageRecord({
+        id: uuidv7({ msecs: january.getTime() + DAY_MS }),
+        communityId: community.id,
+        costMicrounits: 10,
+      }),
+    )
+    const original = `ai_usage_records__p_${year}_01`
+    const misnamed = `ai_usage_records__p_${year - 1}_12`
+    const monthStart = `${year - 1}-12-01`
+    const before = await readTestAiUsageRollups(community.id, monthStart)
+    await renameTestAiUsageMonth(original, misnamed)
+    try {
+      await expect(
+        retireMonthlyPartitionCandidate(
+          { table: 'ai_usage_records', partition: misnamed, upperBound: january },
+          new Date(january.getTime() + 180 * DAY_MS),
+          1,
+        ),
+      ).resolves.toMatchObject({ outcome: 'refused', reason: 'retirement-error' })
+      expect(await isTestAiUsagePartitionAttached(misnamed)).toBe(true)
+      expect(await countTestAiUsageRows(ownedIds)).toBe(1)
+      expect(await readTestAiUsageRollups(community.id, monthStart)).toEqual(before)
+    } finally {
+      await renameTestAiUsageMonth(misnamed, original)
+    }
+  })
+
   it('rolls back an expired retirement session and proceeds to the next candidate', async () => {
     const year = 8700 + randomInt(600)
     const january = new Date(Date.UTC(year, 0, 1))
@@ -121,11 +160,14 @@ describe('AI usage monthly fold overflow', () => {
         async apply(query, receiver, args) {
           const result = await Reflect.apply(query, receiver, args)
           if (String(args[0]).includes('retireAiUsagePartition:fold')) {
-            const ended = new Promise<void>(resolve => {
-              transaction.client.once('end', resolve)
-            })
-            await setTestAiUsageRetirementExpiry(transaction)
-            await ended
+            const { client } = transaction
+            const ended = Promise.withResolvers<void>()
+            client.once('end', ended.resolve)
+            try {
+              await waitForRealGlideEvent(ended.promise, 'PostgreSQL retirement session end', 3_000)
+            } finally {
+              client.off('end', ended.resolve)
+            }
             expired = true
           }
           return result

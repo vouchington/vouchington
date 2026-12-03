@@ -9,6 +9,7 @@ import {
 } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import {
+  assertAiUsageRetirementBounds,
   getAiUsageReplayRefusal,
   prepareAiUsagePartitionRetirement,
 } from './ai-usage-partition-retirement.mts'
@@ -16,7 +17,11 @@ import { applyRetirementLockBudget } from './apply-retirement-lock-budget.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import { rebuildHeldMonthlyPartition } from './rebuild-held-monthly-partition.mts'
 import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
-import { canRebuildHeldPartition } from './held-row-sources.mts'
+import {
+  canRebuildHeldPartition,
+  inFlightSources,
+  unprotectedRowProbeSql,
+} from './held-row-sources.mts'
 import {
   lockMonthlyPartitionParent,
   lockRetirementReferenceTables,
@@ -40,9 +45,13 @@ export async function guardAndRetireMonthlyPartition(
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   if (table === AI_USAGE_RECORDS) {
-    if (maxHeldRows === undefined) {
-      const refusal = await getAiUsageReplayRefusal(transaction, partition, referenceDate)
-      if (refusal) return refusal
+    const refusal = await getAiUsageReplayRefusal(transaction, partition, referenceDate)
+    if (refusal) {
+      if (maxHeldRows === undefined || !policy) return refusal
+      const { rows } = await transaction(
+        unprotectedRowProbeSql(partition, inFlightSources(policy, referenceDate, candidate)),
+      )
+      if (rows.length === 0) return refusal
     }
     // Bound the entire lock window, including the fold, replay key writes, and replacement DDL.
     await transaction(
@@ -73,6 +82,7 @@ export async function guardAndRetireMonthlyPartition(
   await transaction(
     `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE${historyLockNowait}`,
   )
+  if (table === AI_USAGE_RECORDS) await assertAiUsageRetirementBounds(transaction, partition)
   // Review-dispute retirement already locks retained identities, which every new account hold references.
   if (
     policy?.copyrightHistory ||

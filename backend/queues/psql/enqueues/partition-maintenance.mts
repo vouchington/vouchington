@@ -68,10 +68,14 @@ const enqueuePartitionCleanupContinuationJob = createEnqueueFunction<
 
 export async function enqueueCleanupPartitionsContinuation(
   continuation: NonNullable<PsqlPartitionJobData['partitionContinuation']>,
+  scheduledAiUsageRebuild?: true,
 ): EnqueueReturnType {
   await partitionCleanupConfig.waitForInitialization()
   return enqueuePartitionCleanupContinuationJob(
-    { partitionContinuation: continuation },
+    {
+      partitionContinuation: continuation,
+      ...(scheduledAiUsageRebuild && { scheduledAiUsageRebuild }),
+    },
     {
       ...getPartitionCleanupJobOptions(),
       jobId: `psql__partition-cleanup__${continuation.rootJobId}__${continuation.step}`,

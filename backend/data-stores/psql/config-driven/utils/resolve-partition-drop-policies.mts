@@ -63,14 +63,12 @@ function aiUsageDropPolicy(days: number | undefined): PartitionDropPolicy {
 export function resolvePartitionDropPolicies(
   overrides?: MonthlyPartitionRetentionOverrides,
 ): Record<string, PartitionDropPolicy> {
-  return {
-    ...PARTITION_DROP_POLICIES,
-    [REVIEW_DISPUTE_HISTORY]: reviewDisputeHistoryDropPolicy(
-      overrides?.reviewDisputeRetentionMonths,
-    ),
-    [MCP_CALL_AUDIT]: mcpCallAuditDropPolicy(overrides?.mcpCallAuditRetentionDays),
-    [AI_USAGE_RECORDS]: aiUsageDropPolicy(overrides?.aiUsageRawRetentionDays),
-  }
+  return Object.fromEntries(
+    Object.keys(PARTITION_DROP_POLICIES).map(table => [
+      table,
+      resolvePartitionDropPolicy(table, overrides)!,
+    ]),
+  )
 }
 
 export function resolvePartitionDropPolicy(
