@@ -94,7 +94,7 @@ export function assertEveryDefaultAttached(children: readonly ClassifierChild[])
   }
 }
 
-type DefaultRow = { parent_table: string; batch_id: string; inside_range: boolean }
+type DefaultSample = { parent_table: string; row_count: number; outside_range: boolean }
 
 export async function assertDefaultsFitRange(
   query: QueryExecutor,
@@ -102,37 +102,41 @@ export async function assertDefaultsFitRange(
   toId: string,
   maxDefaultRows: number,
 ): Promise<void> {
-  const { rows } = await query<DefaultRow>(
+  const { rows } = await query<DefaultSample>(
     `/* assertDefaultsFitRange */
-    SELECT 'topic_classifier_results'::text AS parent_table, batch_id,
-      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
-    FROM (SELECT batch_id FROM ONLY topic_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
-    UNION ALL
-    SELECT 'story_classifier_results'::text AS parent_table, batch_id,
-      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
-    FROM (SELECT batch_id FROM ONLY story_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
-    UNION ALL
-    SELECT 'community_prompt_classifier_results'::text AS parent_table, batch_id,
-      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
-    FROM (SELECT batch_id FROM ONLY community_prompt_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
-    UNION ALL
-    SELECT 'classifier_decision_batch_candidates'::text AS parent_table, batch_id,
-      batch_id >= $2::uuid AND batch_id < $3::uuid AS inside_range
-    FROM (SELECT batch_id FROM ONLY classifier_decision_batch_candidates__default ORDER BY batch_id LIMIT $1) AS sample`,
+    WITH samples AS (
+      SELECT 'topic_classifier_results'::text AS parent_table, batch_id
+      FROM (SELECT batch_id FROM ONLY topic_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
+      UNION ALL
+      SELECT 'story_classifier_results'::text, batch_id
+      FROM (SELECT batch_id FROM ONLY story_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
+      UNION ALL
+      SELECT 'community_prompt_classifier_results'::text, batch_id
+      FROM (SELECT batch_id FROM ONLY community_prompt_classifier_results__default ORDER BY batch_id LIMIT $1) AS sample
+      UNION ALL
+      SELECT 'classifier_decision_batch_candidates'::text, batch_id
+      FROM (SELECT batch_id FROM ONLY classifier_decision_batch_candidates__default ORDER BY batch_id LIMIT $1) AS sample
+    )
+    SELECT parent_table, count(*)::int AS row_count,
+      bool_or(batch_id < $2::uuid OR batch_id >= $3::uuid) AS outside_range
+    FROM samples GROUP BY parent_table`,
     [maxDefaultRows + 1, fromId, toId],
   )
-  if (rows.length > CLASSIFIER_PARTITION_MAX_TOTAL_ROWS) {
+  const totalRows = rows.reduce((total, { row_count }) => total + row_count, 0)
+  if (totalRows > CLASSIFIER_PARTITION_MAX_TOTAL_ROWS) {
     throw new Error('Classifier result DEFAULT total row cap exceeded')
   }
   if (rows.length === 0) {
     throw new Error('Classifier result DEFAULT has no rows to split into a range')
   }
+  const samplesByTable = new Map(rows.map(row => [row.parent_table, row]))
   for (const table of CLASSIFIER_RESULT_TABLES) {
-    const selected = rows.filter(row => row.parent_table === table)
-    if (selected.length > maxDefaultRows) {
+    const sample = samplesByTable.get(table)
+    if (!sample) continue
+    if (sample.row_count > maxDefaultRows) {
       throw new Error(`Classifier result DEFAULT row cap exceeded for ${table}`)
     }
-    if (selected.some(row => !row.inside_range)) {
+    if (sample.outside_range) {
       throw new Error(`Classifier result DEFAULT extends outside the requested range for ${table}`)
     }
   }

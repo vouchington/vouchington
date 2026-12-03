@@ -21,7 +21,7 @@ function createCapture() {
   const statements: string[] = []
   let attached = true
   let failAt: string | undefined
-  let defaultRows: { parent_table: string; batch_id: string; inside_range: boolean }[] = []
+  let defaultRows: { parent_table: string; row_count: number; outside_range: boolean }[] = []
   let catalogRows:
     | { parent_table: string | null; partition_name: string; partition_bound: string | null }[]
     | undefined
@@ -81,8 +81,8 @@ describe('operator classifier range sealing SQL contract', () => {
     capture.setDefaultRows(
       tables.map(parent_table => ({
         parent_table,
-        batch_id: range.fromId,
-        inside_range: true,
+        row_count: 1,
+        outside_range: false,
       })),
     )
     await guardAndCreateClassifierResultRange(capture.query, input, referenceDate)
@@ -129,19 +129,11 @@ describe('operator classifier range sealing SQL contract', () => {
     await expect(
       guardAndCreateClassifierResultRange(capture.query, input, referenceDate),
     ).rejects.toThrow('no rows')
-    capture.setDefaultRows([
-      { parent_table: tables[0]!, batch_id: range.toId, inside_range: false },
-    ])
+    capture.setDefaultRows([{ parent_table: tables[0]!, row_count: 1, outside_range: true }])
     await expect(
       guardAndCreateClassifierResultRange(capture.query, input, referenceDate),
     ).rejects.toThrow('outside the requested range')
-    capture.setDefaultRows(
-      Array.from({ length: 101 }, () => ({
-        parent_table: tables[0]!,
-        batch_id: range.fromId,
-        inside_range: true,
-      })),
-    )
+    capture.setDefaultRows([{ parent_table: tables[0]!, row_count: 101, outside_range: false }])
     await expect(
       guardAndCreateClassifierResultRange(
         capture.query,
@@ -167,9 +159,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('ahead of observed data')
     expect(capture.statements).toHaveLength(0)
     capture.setAttached(false)
-    capture.setDefaultRows([
-      { parent_table: tables[0]!, batch_id: range.fromId, inside_range: true },
-    ])
+    capture.setDefaultRows([{ parent_table: tables[0]!, row_count: 1, outside_range: false }])
     capture.setFailAt('createClassifierResultRange:attach')
     await expect(
       guardAndCreateClassifierResultRange(capture.query, input, referenceDate),
@@ -241,11 +231,12 @@ describe('operator classifier range sealing SQL contract', () => {
 
     const overflow = createCapture()
     overflow.setAttached(false)
-    // Only the returned row count is read before this guard; avoid a large test fixture.
     overflow.setDefaultRows(
-      new Array<{ parent_table: string; batch_id: string; inside_range: boolean }>(
-        CLASSIFIER_PARTITION_MAX_TOTAL_ROWS + 1,
-      ),
+      tables.map(parent_table => ({
+        parent_table,
+        row_count: Math.floor(CLASSIFIER_PARTITION_MAX_TOTAL_ROWS / tables.length) + 1,
+        outside_range: false,
+      })),
     )
     await expect(
       guardAndCreateClassifierResultRange(overflow.query, input, referenceDate),
