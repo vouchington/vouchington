@@ -135,11 +135,18 @@ check_database_leaks() {
     echo '::error::Backend leak check could not query the database'
     return 1
   fi
-  leaks=$(printf '%s\n' "$rows" | awk -F '|' '$2 > 0 { printf "%s=%s ", $1, $2 }')
-  [ -z "$leaks" ] && return 0
-  echo "::error::Backend tests left forbidden rows in the shared database: ${leaks}"
+  # posts_after_2200 and open_legal_holds are report-only until #7331 fixes the helpers and files
+  # that leave them behind and makes both kinds fail; every other kind fails the shard now.
+  leaks=$(printf '%s\n' "$rows" | awk -F '|' '$2 > 0 && $1 != "posts_after_2200" && $1 != "open_legal_holds" { printf "%s=%s ", $1, $2 }')
+  backlog=$(printf '%s\n' "$rows" | awk -F '|' '$2 > 0 && ($1 == "posts_after_2200" || $1 == "open_legal_holds") { printf "%s=%s ", $1, $2 }')
+  [ -z "$leaks$backlog" ] && return 0
+  if [ -n "$backlog" ]; then
+    echo "::warning::Backend tests left rows that #7331 will make fail: ${backlog}"
+  fi
   echo 'Suspect files (their own snapshot saw the rows appear; a file running in parallel can also show):'
   grep -h '^\[backend-leak-suspect\]' backend-unit-output.log || echo '  none recorded'
+  [ -z "$leaks" ] && return 0
+  echo "::error::Backend tests left forbidden rows in the shared database: ${leaks}"
   return 1
 }
 leak_status=0

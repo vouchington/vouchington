@@ -4,7 +4,9 @@
 -- acquireTestFutureDateWindow (backend/test-helpers/entities/future-date-window.mts) and the
 -- unbounded-read boundary tests reserve; they sort after every real UUIDv7, so a leftover post
 -- skews every unbounded growth read. Each kind is an index range or primary-key lookup, except
--- users, which scans the table once.
+-- users, which scans the table once. posts_after_2200 and open_legal_holds are report-only in the
+-- shard step (a warning, not a failure) until #7331 fixes the helpers and files that leave them
+-- behind and makes both kinds fail.
 SELECT 'posts_after_2200' AS kind, count(*)::int AS count
 FROM posts
 WHERE id >= '0699e991-a800-7000-8000-000000000000'
