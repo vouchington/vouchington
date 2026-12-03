@@ -119,14 +119,16 @@ export function PartitionConfirmDialog({
           )}
           {pendingAction === 'cleanupPartitions' && refusals.length > 0 && (
             <div className='max-h-48 overflow-y-auto text-sm'>
-              <p>Partitions the backend currently refuses to drop:</p>
+              <p>Partition eligibility notes</p>
               <ul className='list-disc pl-5'>
                 {refusals.map(item => (
                   <li key={item.partition}>
                     <code>
                       {item.table}.{item.partition}
-                    </code>
-                    : {DROP_REASON_LABELS[item.reason]}
+                    </code>{' '}
+                    {item.table === 'ai_usage_records' && item.reason === 'in-flight'
+                      ? 'Replay keys protect some rows. Cleanup may rebuild this month and permanently remove its unprotected raw rows.'
+                      : DROP_REASON_LABELS[item.reason]}
                   </li>
                 ))}
               </ul>

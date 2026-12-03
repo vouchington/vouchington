@@ -47,6 +47,8 @@ unbounded-table policies, with their rationale and reconsideration triggers, liv
   An unexpired response key keeps its usage row. The rebuild saves those keys with their original
   IDs, clears references before detach, and restores the saved keys after their usage rows return.
   The same rebuild switch and protected-row cap apply. The work per retirement is one usage month.
+  A two-second PostgreSQL transaction timeout bounds the lock window. A timeout rolls back the
+  fold and any rebuild, leaving the original child and keys for a later maintenance run.
 - An unpartitioned table classified as unbounded must record both its rationale and the condition
   that would trigger reconsideration.
 

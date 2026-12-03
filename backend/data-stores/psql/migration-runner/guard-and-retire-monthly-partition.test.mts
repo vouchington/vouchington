@@ -42,7 +42,6 @@ import {
 } from './partition-drop-guard.mts'
 
 type PartitionDropOutcome = Awaited<ReturnType<typeof retireMonthlyPartitionCandidate>>
-
 const now = new Date('2026-10-23T00:00:00.000Z')
 const candidate = {
   table: 'ai_usage_records',
@@ -85,7 +84,8 @@ describe('AI usage partition retirement locking', () => {
       guardAndRetireMonthlyPartition(transaction, candidate, policy, now, 1),
     ).resolves.toBe(null)
 
-    expect(tags(statements).slice(0, 5)).toEqual([
+    expect(tags(statements).slice(0, 6)).toEqual([
+      'retireAiUsagePartition:transactionBudget',
       'cleanupPartitions:lockReference',
       'cleanupPartitions:lockParent',
       'cleanupPartitions:lockCandidate',

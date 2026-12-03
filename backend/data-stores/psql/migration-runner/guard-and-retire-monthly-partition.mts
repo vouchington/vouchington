@@ -36,6 +36,12 @@ export async function guardAndRetireMonthlyPartition(
 ): Promise<PartitionDropRefusal | 'compacted' | 'held-rows-over-cap' | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
+  if (table === AI_USAGE_RECORDS) {
+    // Bound the entire lock window, including the fold, replay key writes, and replacement DDL.
+    await transaction(
+      "/* retireAiUsagePartition:transactionBudget */ SELECT set_config('transaction_timeout', '2s', true)",
+    )
+  }
   await applyRetirementLockBudget(transaction, policy?.retirementLockTimeoutMs)
   // Party writers update this generation before appending history. Fence them first so the
   // final hold probe cannot miss an already-held account newly joining a case.
