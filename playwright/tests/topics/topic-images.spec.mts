@@ -250,7 +250,7 @@ test.describe('Topic Images - Detail Page', () => {
     await page.getByTestId('settings-tab-about').click()
 
     await expect(page).toHaveURL(/\/topic\/[^/]+\/settings\/about$/)
-    await page.locator('[data-hydrated="true"]').waitFor()
+    await expect(page.getByTestId('topic-settings-about')).toHaveAttribute('data-hydrated', 'true')
     await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('logo-image-preview').locator('img')).toBeVisible()
 

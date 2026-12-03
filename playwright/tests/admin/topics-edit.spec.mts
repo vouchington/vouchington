@@ -16,7 +16,7 @@ test.describe('Admin Topics Edit', () => {
   let topicType: string
 
   async function waitForTopicEditHydration(page: Page) {
-    await page.locator('[data-hydrated="true"]').waitFor()
+    await expect(page.getByTestId('topic-settings-about')).toHaveAttribute('data-hydrated', 'true')
   }
 
   test.beforeAll(async () => {

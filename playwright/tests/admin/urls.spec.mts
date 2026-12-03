@@ -35,7 +35,7 @@ test.describe('Admin URLs', () => {
       createTestUser(),
     ])
     const owner = requireTestValue(maybeOwner, 'Failed to create RSS feed owner')
-    const [firstUrlId, topicId] = await Promise.all([
+    const [firstUrlId, , topicId] = await Promise.all([
       insertTestUrl({ url: page1Url, hostnameId }),
       insertTestUrl({ url: page2Url, hostnameId }),
       insertTestTopic({
