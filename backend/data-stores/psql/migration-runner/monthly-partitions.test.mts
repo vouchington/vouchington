@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createPartitionRetirementFailureFixture } from '@voucha/test-helpers/partition-retirement-failure'
+import {
+  concurrentRetirementCandidate,
+  createConcurrentRetirementFixture,
+} from '@voucha/test-helpers/concurrent-partition-retirement'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 import { beginTransaction } from '@voucha/test-helpers'
 import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
@@ -18,6 +22,72 @@ const sweepCandidate = {
 }
 
 describe('monthly partition retirement', () => {
+  it('commits a sibling insert while concurrent retirement waits for an existing reader', async () => {
+    const fixture = await createConcurrentRetirementFixture()
+    const reader = await fixture.openReader()
+    const retirement = retireMonthlyPartitionCandidate(
+      concurrentRetirementCandidate,
+      new Date(),
+      500,
+    )
+    let siblingId: string
+    try {
+      await expect.poll(fixture.pending).toBe(true)
+      siblingId = await fixture.insertSibling()
+    } finally {
+      await reader[Symbol.asyncDispose]()
+      await retirement
+    }
+    await expect(retirement).resolves.toMatchObject({ outcome: 'dropped' })
+    await expect(fixture.retiredTableExists()).resolves.toBe(false)
+    await expect(fixture.siblingExists(siblingId)).resolves.toBe(true)
+  })
+
+  it('finalizes a pending detach on retry after the original command is canceled', async () => {
+    const fixture = await createConcurrentRetirementFixture()
+    const reader = await fixture.openReader()
+    const retire = () =>
+      retireMonthlyPartitionCandidate(concurrentRetirementCandidate, new Date(), 500)
+    const interrupted = retire()
+    try {
+      await expect.poll(fixture.pending).toBe(true)
+      await expect(fixture.cancelDetach()).resolves.toBe(true)
+      await expect(interrupted).resolves.toMatchObject({ reason: 'retirement-error' })
+      await expect(fixture.pending()).resolves.toBe(true)
+    } finally {
+      await reader[Symbol.asyncDispose]()
+      await interrupted
+    }
+    await expect(retire()).resolves.toMatchObject({ outcome: 'dropped' })
+    await expect(fixture.retiredTableExists()).resolves.toBe(false)
+  })
+
+  it('rediscovers and drops a detached child after an interrupted drop', async () => {
+    const fixture = await createConcurrentRetirementFixture()
+    await expect(
+      retireMonthlyPartitionCandidate(
+        concurrentRetirementCandidate,
+        new Date(),
+        500,
+        undefined,
+        undefined,
+        undefined,
+        fixture.refuseDrop,
+      ),
+    ).resolves.toMatchObject({ reason: 'retirement-error' })
+    await expect(fixture.retiredTableExists()).resolves.toBe(true)
+    await expect(fixture.pending()).resolves.toBeUndefined()
+    await expect(
+      listMonthlyDropCandidates(undefined, 1, {
+        priority: 2,
+        partition: 'session_referral_attributions__p_1990_12',
+      }),
+    ).resolves.toMatchObject({ candidates: [concurrentRetirementCandidate] })
+    await expect(
+      retireMonthlyPartitionCandidate(concurrentRetirementCandidate, new Date(), 500),
+    ).resolves.toMatchObject({ outcome: 'dropped' })
+  })
+
   it('finishes one partition transaction before starting the next', async () => {
     const firstStarted = Promise.withResolvers<void>()
     const finishFirst = Promise.withResolvers<void>()
@@ -79,13 +149,13 @@ describe('monthly partition retirement', () => {
   })
 
   it('refuses retirement and rolls back owned writes when acquiring its lock fails', async () => {
-    const partition = 'rss_feed_crawls__p_1800_01'
+    const partition = 'crawls__p_1800_01'
     const fixture = await createPartitionRetirementFailureFixture()
 
     await expect(
       retireMonthlyPartitionCandidate(
         {
-          table: 'rss_feed_crawls',
+          table: 'crawls',
           partition,
           upperBound: new Date('1800-02-01T00:00:00.000Z'),
         },
@@ -94,18 +164,18 @@ describe('monthly partition retirement', () => {
         fixture.begin,
       ),
     ).resolves.toEqual({
-      table: 'rss_feed_crawls',
+      table: 'crawls',
       partition,
       outcome: 'refused',
       reason: 'retirement-error',
     })
     expect(fixture.statements).toEqual([
-      '/* cleanupPartitions:lockParent */ LOCK TABLE rss_feed_crawls IN ACCESS EXCLUSIVE MODE',
+      '/* cleanupPartitions:lockParent */ LOCK TABLE crawls IN ACCESS EXCLUSIVE MODE',
     ])
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)
   })
   it('treats a NOWAIT lock conflict as a normal refusal without reporting it', async () => {
-    const partition = 'topic_revisions__p_1999_12'
+    const partition = 'community_post_review_changes__p_1999_12'
     const fixture = await createPartitionRetirementFailureFixture({
       lockStatementPrefix: '/* cleanupPartitions:lockReference */',
       failure: Object.assign(new Error('lock unavailable'), { code: '55P03' }),
@@ -115,7 +185,7 @@ describe('monthly partition retirement', () => {
     await expect(
       retireMonthlyPartitionCandidate(
         {
-          table: 'topic_revisions',
+          table: 'community_post_review_changes',
           partition,
           upperBound: new Date('2000-01-01T00:00:00.000Z'),
         },
@@ -124,13 +194,13 @@ describe('monthly partition retirement', () => {
         fixture.begin,
       ),
     ).resolves.toEqual({
-      table: 'topic_revisions',
+      table: 'community_post_review_changes',
       partition,
       outcome: 'refused',
       reason: 'lock-contention',
     })
     expect(fixture.statements).toEqual([
-      '/* cleanupPartitions:lockReference */ LOCK TABLE topics, users IN ACCESS EXCLUSIVE MODE NOWAIT',
+      '/* cleanupPartitions:lockReference */ LOCK TABLE communities, community_post_reviews, retained_user_identities IN ACCESS EXCLUSIVE MODE NOWAIT',
     ])
     expect(sentryCaptureExceptionMock.mock.calls).toHaveLength(captureOffset)
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)
