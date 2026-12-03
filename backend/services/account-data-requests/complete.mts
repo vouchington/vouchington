@@ -1,6 +1,6 @@
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { retryDataRequestDeadlock } from './retry-deadlock.mts'
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 
 export async function markDataRequestReady(
   requestId: string,
@@ -19,12 +19,7 @@ export async function markDataRequestReady(
       AND failed_at IS NULL
       AND (${processingAttemptId ?? null}::uuid IS NULL OR processing_attempt_id = ${processingAttemptId ?? null})
   `
-  return retryDataRequestDeadlock(async () => {
-    const first = await write(statement)
-    // A split that commits while this statement waits can move the target out of its plan.
-    const { rowCount } = first.rowCount ? first : await write(statement)
-    return (rowCount ?? 0) > 0
-  })
+  return saveTerminalExport(() => write(statement))
 }
 
 export async function markDataRequestFailed(
@@ -33,7 +28,7 @@ export async function markDataRequestFailed(
   errorMessage = 'Account data export failed',
   terminal = true,
 ): Promise<boolean> {
-  const { rowCount } = await write(sql`/* markDataRequestFailed */
+  const statement = sql`/* markDataRequestFailed */
     UPDATE user_data_requests
     SET failed_at = CASE WHEN ${terminal} THEN CURRENT_TIMESTAMP ELSE NULL END,
         processing_started_at = NULL,
@@ -42,6 +37,15 @@ export async function markDataRequestFailed(
       AND completed_at IS NULL
       AND failed_at IS NULL
       AND (${processingAttemptId ?? null}::uuid IS NULL OR processing_attempt_id = ${processingAttemptId ?? null})
-  `)
-  return (rowCount ?? 0) > 0
+  `
+  return saveTerminalExport(() => write(statement))
+}
+
+function saveTerminalExport(attempt: () => Promise<{ rowCount: number | null }>): Promise<boolean> {
+  return retryPostgresDeadlock(async () => {
+    const first = await attempt()
+    // A split that commits while this statement waits can move the target out of its plan.
+    const { rowCount } = first.rowCount ? first : await attempt()
+    return (rowCount ?? 0) > 0
+  })
 }

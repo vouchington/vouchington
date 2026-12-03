@@ -2,7 +2,7 @@ import { getDataRequestLimits } from './work-limits.mts'
 import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockActiveDataRequestUser } from './active-user-lock.mts'
-import { retryDataRequestDeadlock } from './retry-deadlock.mts'
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 
 export const DATA_REQUEST_UPLOAD_LEASE_MS = 600_000
 
@@ -10,9 +10,7 @@ export function markDataRequestProcessing(
   requestId: string,
   processingAttemptId?: string,
 ): Promise<boolean> {
-  return retryDataRequestDeadlock(() =>
-    claimDataRequestProcessingOnce(requestId, processingAttemptId),
-  )
+  return retryPostgresDeadlock(() => claimDataRequestProcessingOnce(requestId, processingAttemptId))
 }
 
 async function claimDataRequestProcessingOnce(
@@ -38,7 +36,7 @@ export function leaseDataRequestUpload(
   processingAttemptId: string,
   leaseMs = DATA_REQUEST_UPLOAD_LEASE_MS,
 ): Promise<Date | null> {
-  return retryDataRequestDeadlock(() =>
+  return retryPostgresDeadlock(() =>
     leaseDataRequestUploadOnce(requestId, processingAttemptId, leaseMs),
   )
 }

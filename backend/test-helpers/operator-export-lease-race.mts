@@ -8,7 +8,7 @@ import {
 } from './operator-partition-creation-race.mts'
 import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
 import { writePartitionRaceExportAttempt } from './operator-partition-creation-fixtures.mts'
-import { rejectQuery } from './injected-failures.mts'
+import { rejectQuery, TestPostgresDeadlock } from './injected-failures.mts'
 import type { OwnedTransaction, QueryExecutor } from '@data-stores/psql'
 
 const realWrite = setup.write
@@ -95,12 +95,14 @@ export async function runExportRequestSplitOverlap<Result>(
     return transaction
   }
   const beginSpy = vi.spyOn(setup, 'beginTransaction').mockImplementation(beginWriter)
-  const writeSpy = vi.spyOn(setup, 'write').mockImplementation((async (input, values) => {
+  const scopedQuery = (async (input, values) => {
     await using transaction = await beginWriter()
     const result = await transaction(input, Array.isArray(values) ? values : undefined)
     await transaction.commit()
     return result
-  }) as typeof setup.write)
+  }) as typeof setup.write
+  const writeSpy = vi.spyOn(setup, 'write').mockImplementation(scopedQuery)
+  const readSpy = vi.spyOn(setup, 'read').mockImplementation(scopedQuery)
   const writer = Promise.withResolvers<Result>()
   void writer.promise.catch(() => undefined)
   let started = false
@@ -122,13 +124,10 @@ export async function runExportRequestSplitOverlap<Result>(
     return await writer.promise
   } finally {
     if (started) await writer.promise.catch(() => undefined)
+    readSpy.mockRestore()
     writeSpy.mockRestore()
     beginSpy.mockRestore()
   }
-}
-
-class TestDeadlock extends Error {
-  readonly code = '40P01'
 }
 
 export async function runExportLeaseAfterTwoDeadlocks(
@@ -136,7 +135,7 @@ export async function runExportLeaseAfterTwoDeadlocks(
   requestId: string,
 ) {
   let attempts = 0
-  const deadlock = new TestDeadlock('Injected PostgreSQL deadlock')
+  const deadlock = new TestPostgresDeadlock('Injected PostgreSQL deadlock')
   const beginSpy = vi.spyOn(setup, 'beginTransaction').mockImplementation(async () => {
     const transaction = await begin()
     attempts += 1

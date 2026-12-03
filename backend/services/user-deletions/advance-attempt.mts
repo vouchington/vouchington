@@ -43,10 +43,11 @@ async function finalizeUserDeletionAttempt(
   await lockUserRow(request.userId, query)
   const retryPhase = await getFinalizationRetryPhase(request, query)
   if (retryPhase) return createUserDeletionSuccessor(request, retryPhase, 0, query)
-  if (await purgeCompletedUserDeletionAuditPage(request, query)) {
-    return createUserDeletionSuccessor(request, 'finalize', 0, query)
-  }
-  if (await completeUserDeletion(request, query)) return null
+  if (
+    !(await purgeCompletedUserDeletionAuditPage(request, query)) &&
+    (await completeUserDeletion(request, query))
+  )
+    return null
   return createUserDeletionSuccessor(request, 'finalize', 0, query)
 }
 
@@ -88,11 +89,6 @@ async function completeUserDeletion(
       AND NOT EXISTS (
         SELECT 1 FROM user_deletion_relation_impacts
         WHERE request_id = ${request.id} AND recomputed_at IS NOT NULL
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM user_data_request_attempts attempt
-        JOIN user_data_requests export ON export.id = attempt.request_id
-        WHERE export.user_id = ${request.userId}
       )
       AND NOT fn_user_deletion_has_remaining_owned_data(${request.userId})
     RETURNING id
@@ -140,17 +136,7 @@ async function getFinalizationRetryPhase(
         WHERE request_id = ${request.id} AND recomputed_at IS NULL
       )
       AND NOT fn_user_deletion_has_remaining_owned_data(${request.userId}) AS can_complete,
-      EXISTS (
-        -- cross-partition: erasure must revisit exports in every retained range for this owner
-        -- no-mistakes-disable-next-line postgres-required-predicates: user-scoped erasure cannot exclude any export ID range
-        SELECT 1 FROM user_data_requests export
-        WHERE export.user_id = ${request.userId}
-          AND (export.failed_at IS NULL AND (export.completed_at IS NULL OR export.s3_key IS NOT NULL)
-            OR EXISTS (
-              SELECT 1 FROM user_data_request_attempts attempt WHERE attempt.request_id = export.id
-            )
-          )
-      ) AS has_export_work
+      fn_user_deletion_has_export_work(${request.userId}) AS has_export_work
   `)
   // A split can move attempts outside the account-data batch's in-flight partition scan.
   if (remaining?.has_export_work) return 'account-data'

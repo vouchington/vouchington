@@ -6,20 +6,6 @@ export async function assertNoPendingClassifierWork(
   fromId: string,
   toId: string,
 ): Promise<void> {
-  const batches = await query(
-    `/* assertNoPendingClassifierWork:batches */
-      SELECT 1 FROM classifier_decision_batches batch
-      WHERE batch.id >= $1::uuid AND batch.id < $2::uuid AND batch.completed_at IS NULL
-        AND EXISTS (
-          SELECT 1 FROM classifier_runs run
-          WHERE run.decision_batch_id = batch.id
-            AND run.completed_at IS NULL
-            AND run.terminal_failed_at IS NULL
-        )
-      LIMIT 1`,
-    [fromId, toId],
-  )
-  if (batches.rows.length > 0) throw new Error('Classifier result range has incomplete batches')
   const runs = await query(
     `/* assertNoPendingClassifierWork:runs */
       SELECT 1 FROM classifier_runs
@@ -30,5 +16,4 @@ export async function assertNoPendingClassifierWork(
     [fromId, toId],
   )
   if (runs.rows.length > 0) throw new Error('Classifier result range has pending runs')
-  // Calls have no separate completion state. Batch completion fences every call in this range.
 }

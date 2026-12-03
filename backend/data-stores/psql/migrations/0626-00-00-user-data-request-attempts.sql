@@ -49,3 +49,20 @@ COMMENT ON COLUMN user_data_request_attempt_retention_cursors.cursor_request_id 
 COMMENT ON COLUMN user_data_request_attempt_retention_cursors.cursor_processing_attempt_id IS 'Last attempt token scanned for the current request.';
 COMMENT ON COLUMN user_data_request_attempt_retention_cursors.cursor_upper_id IS 'Exclusive fixed request UUIDv7 end of this pass.';
 COMMENT ON COLUMN user_data_request_attempt_retention_cursors.updated_at IS 'Last committed scan checkpoint.';
+
+CREATE OR REPLACE FUNCTION fn_user_deletion_has_export_work(target_user_id UUID)
+RETURNS BOOLEAN LANGUAGE SQL STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM user_data_requests request
+    WHERE request.user_id = target_user_id
+      AND (
+        fn_user_data_request_needs_erasure(request.completed_at, request.failed_at, request.s3_key)
+        OR EXISTS (
+          SELECT 1 FROM user_data_request_attempts attempt WHERE attempt.request_id = request.id
+        )
+      )
+  )
+$$;
+
+COMMENT ON FUNCTION fn_user_deletion_has_export_work(UUID) IS
+  'Checks for unfinished exports, retained download keys, and attempt keys before account erasure can complete.';

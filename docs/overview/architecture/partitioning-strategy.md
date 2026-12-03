@@ -122,7 +122,7 @@ configuration is part of the retained decision payload. Calls and batches remain
 their bounded cleanup follows the result and snapshot pages. Classifier
 range retirement is operator initiated. After detaching the children, it checks for pending work
 before dropping them. An unfinished superseded run can become current again, so it also defers
-retirement. These indexed existence probes work independently of the range's creation row budget.
+retirement. The indexed pending-run probe works independently of the range's creation row budget.
 
 Export range creation seals the attempts range before deleting requests from the DEFAULT. A racing
 attempt that lands after staging makes PostgreSQL reject the attach and roll back the operation.
@@ -155,8 +155,9 @@ expendable. A live run retains its identity through the report window. Request s
 cost survive cache eviction without allowing the deleted subject to be replayed or authorized.
 
 Export requests and their S3 attempt ledger use aligned UUIDv7 request ranges. The operator creates
-ranges on demand; the scheduled monthly job does not touch them. The splitter caps the entire DEFAULT
-child before moving rows in one transaction, including the attempt ledger and active-request claims.
+ranges on demand. The splitter samples each DEFAULT against the preflight budget and caps how many
+rows it moves per table. The statement timeout bounds attach validation if writes grow the DEFAULT
+after sampling. The transaction also moves attempt records and restores active-request claims.
 Retirement checks each request's terminal age and refuses any remaining download object or attempt
 key. This keeps a delayed upload from losing its only cleanup record when a range is dropped.
 

@@ -10,7 +10,6 @@ const referenceDate = new Date('2026-10-23T00:00:00.000Z')
 
 function createCapture() {
   const statements: string[] = []
-  let pendingBatches = false
   let pendingRuns = false
   let attached = true
   const query = (async (statement: string) => {
@@ -31,9 +30,6 @@ function createCapture() {
         ]),
       }
     }
-    if (statement.includes('assertNoPendingClassifierWork:batches')) {
-      return { rows: pendingBatches ? [{ '?column?': 1 }] : [] }
-    }
     if (statement.includes('assertNoPendingClassifierWork:runs')) {
       return { rows: pendingRuns ? [{ '?column?': 1 }] : [] }
     }
@@ -42,9 +38,6 @@ function createCapture() {
   return {
     query,
     statements,
-    setPendingBatches: (value: boolean) => {
-      pendingBatches = value
-    },
     setPendingRuns: (value: boolean) => {
       pendingRuns = value
     },
@@ -57,14 +50,6 @@ function createCapture() {
 describe('operator classifier range retirement SQL contract', () => {
   it('refuses pending work before dropping a detached range', async () => {
     const capture = createCapture()
-    capture.setPendingBatches(true)
-    await expect(
-      guardAndRetireClassifierResultRange(capture.query, input, 90, referenceDate),
-    ).rejects.toThrow('incomplete batches')
-    expect(capture.statements.some(statement => statement.includes(':drop'))).toBe(false)
-
-    capture.statements.length = 0
-    capture.setPendingBatches(false)
     capture.setPendingRuns(true)
     await expect(
       guardAndRetireClassifierResultRange(capture.query, input, 90, referenceDate),
@@ -75,11 +60,6 @@ describe('operator classifier range retirement SQL contract', () => {
   it('checks pending work after detaching and before dropping all four children', async () => {
     const capture = createCapture()
     await guardAndRetireClassifierResultRange(capture.query, input, 90, referenceDate)
-    const batchProbe = capture.statements.find(statement =>
-      statement.includes('assertNoPendingClassifierWork:batches'),
-    )!
-    expect(batchProbe).toContain('run.decision_batch_id = batch.id')
-    expect(batchProbe).toContain('run.terminal_failed_at IS NULL')
     const positions = (marker: string) =>
       capture.statements.flatMap((statement, index) => (statement.includes(marker) ? [index] : []))
     expect(positions('assertNoPendingClassifierWork:runs')[0]).toBeGreaterThan(

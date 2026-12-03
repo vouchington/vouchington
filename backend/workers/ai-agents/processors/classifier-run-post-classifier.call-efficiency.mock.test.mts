@@ -30,6 +30,10 @@ import { getCurrentPostClassifierActorId } from '@services/post-classifier/confi
 import { getPostClassifierLocalOutcomeFacts } from '@voucha/test-helpers/data-stores/psql/post-classifier/run-facts'
 import { readSubjectTopicRelationFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/subject-topic-relations'
 import { fetchStructuredDecisionProvider } from '@modules/structured-decisions/transport'
+import {
+  runBeforePostgresStatementForTest,
+  TestPostgresDeadlock,
+} from '@voucha/test-helpers/injected-failures'
 
 vi.mock<typeof import('@modules/structured-decisions/transport')>(
   import('@modules/structured-decisions/transport'),
@@ -217,7 +221,7 @@ describe('C5 post classifier local-only call efficiency (real PG, deterministic 
     })
   })
 
-  it('sends the remote half to the transport and model of the active prompt version row', async () => {
+  it('persists the paid response after a database deadlock without calling the provider again', async () => {
     vi.stubEnv('OPENROUTER_API_KEY', 'test-openrouter-key')
     installEfficiencyProvider()
     const { post, inputSha256 } = await createApprovedClassifierPost(true, false)
@@ -227,7 +231,24 @@ describe('C5 post classifier local-only call efficiency (real PG, deterministic 
       await withCurrentClassifierUsage(async trackRunId => {
         const run = await reserveSeededRun(POST_CLASSIFIER_SYSTEM_USERNAME, seed)
         trackRunId(run.runId)
-        expect(await deliverRun(POST_CLASSIFIER_SYSTEM_USERNAME, run)).toBe('completed')
+        let deadlocked = false
+        const restore = runBeforePostgresStatementForTest(
+          'persistClassifierRunOutcomes',
+          async () => {
+            deadlocked = true
+            throw new TestPostgresDeadlock('Injected classifier outcome persistence deadlock')
+          },
+        )
+        try {
+          expect(await deliverRun(POST_CLASSIFIER_SYSTEM_USERNAME, run)).toBe('completed')
+        } finally {
+          restore()
+        }
+        expect(deadlocked).toBe(true)
+        expect(fetchStructuredDecisionProvider).toHaveBeenCalledTimes(1)
+        expect(
+          await getSubjectClassifierRunFacts(seed.subject, POST_CLASSIFIER_SYSTEM_USERNAME),
+        ).toMatchObject([{ provider_attempts_started: 1, outcomes_persisted_at: expect.any(Date) }])
         const [[url, init]] = vi.mocked(fetchStructuredDecisionProvider).mock.calls
         expect(url).toContain('openrouter.ai')
         expect(JSON.stringify(init?.body)).toContain('typesafe/jev-1.13')

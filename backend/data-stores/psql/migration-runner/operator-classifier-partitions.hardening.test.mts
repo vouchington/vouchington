@@ -3,6 +3,7 @@ import {
   beforePartitionStatement,
   createOperatorPartitionRaceSchema,
   readAttachedDefaults,
+  withScopedPartitionOperator,
 } from '@voucha/test-helpers/operator-partition-creation-race'
 import {
   createClassifierRangeRaceTables,
@@ -14,8 +15,9 @@ import {
 import { CLASSIFIER_RESULT_TABLES } from './classifier-partition-catalog.mts'
 import { parseClassifierPartitionRange } from './classifier-partition-range.mts'
 import {
+  createClassifierResultRange,
   guardAndCreateClassifierResultRange,
-  guardAndRetireClassifierResultRange,
+  retireClassifierResultRange,
 } from './operator-classifier-partitions.mts'
 
 const input = { fromDate: '2020-02-01', toDate: '2020-02-02' }
@@ -56,26 +58,24 @@ describe('partition creation with concurrent writes', () => {
     })
   })
 
-  it.each([
-    { batchCompleted: false, refusal: 'incomplete batches' },
-    { batchCompleted: true, refusal: 'pending runs' },
-  ])(
-    'keeps an unfinished superseded run when the batch probe reports $refusal',
-    async ({ batchCompleted, refusal }) => {
+  it.each([false, true])(
+    'keeps an unfinished superseded run with a batch whose completion is %s',
+    async batchCompleted => {
       const begin = await createOperatorPartitionRaceSchema()
       {
         await using setup = await begin()
         await createClassifierRangeRaceTables(setup, fromId)
-        await guardAndCreateClassifierResultRange(setup, input, referenceDate)
         await seedSupersededPartitionRaceRun(setup, fromId, batchCompleted)
         await setup.commit()
       }
-      {
-        await using retire = await begin()
+      await withScopedPartitionOperator(begin, async () => {
         await expect(
-          guardAndRetireClassifierResultRange(retire, input, 30, referenceDate),
-        ).rejects.toThrow(refusal)
-      }
+          createClassifierResultRange({ fromDate: '2020-01-01', toDate: '2020-01-02' }),
+        ).rejects.toThrow('outside the requested range')
+        await createClassifierResultRange(input)
+        await createClassifierResultRange(input)
+        await expect(retireClassifierResultRange(input, 30)).rejects.toThrow('pending runs')
+      })
       await using check = await begin()
       expect(await readPartitionRaceClassifierRange(check, fromId)).toEqual([
         { label: 'before', partition: `topic_classifier_results__${nameSuffix}` },

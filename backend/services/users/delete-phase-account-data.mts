@@ -69,10 +69,7 @@ export async function processUserDeletionAccountDataBatch(
     }>(sql`/* processUserDeletionAccountData:exports */
       SELECT id, s3_key FROM user_data_requests
       WHERE user_id = ${userId}
-        AND (
-          (completed_at IS NULL AND failed_at IS NULL)
-          OR (completed_at IS NOT NULL AND failed_at IS NULL AND s3_key IS NOT NULL)
-        )
+        AND fn_user_data_request_needs_erasure(completed_at, failed_at, s3_key)
       ORDER BY id LIMIT ${batchSize} FOR UPDATE
     `)
     if (requests.length > 0) {

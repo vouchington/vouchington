@@ -12,6 +12,8 @@ import {
   attachedRangeCount,
 } from './operator-user-data-request-catalog.mts'
 
+const transactionBudget = { connectionTimeoutMs: 5_000, statementTimeoutMs: 15_000 }
+
 /** Refuse retirement until every request is terminal and aged, with no export artifact or attempt key. */
 export async function retireUserDataRequestRange(input: RequestRangeInput): Promise<void> {
   const range = parseClassifierPartitionRange(input)
@@ -22,10 +24,15 @@ export async function retireUserDataRequestRange(input: RequestRangeInput): Prom
   }
   const refusal = getPartitionDropAgeRefusal(candidate, { minimumRetentionDays: 30 }, new Date())
   if (refusal) throw new Error(`Request history range retirement refused: ${refusal}`)
-  await using query = await beginBoundedTransaction({
-    connectionTimeoutMs: 5_000,
-    statementTimeoutMs: 15_000,
-  })
+  {
+    await using preflight = await beginBoundedTransaction(transactionBudget)
+    await preflight('/* retireUserDataRequestRange:readOnly */ SET TRANSACTION READ ONLY')
+    await preflight(`/* retireUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
+    if (!(await hasRetirableRange(preflight, range))) return
+    await assertNoAttemptKeys(preflight, `${ATTEMPTS}__${range.nameSuffix}`)
+    await preflight.commit()
+  }
+  await using query = await beginBoundedTransaction(transactionBudget)
   await guardAndRetireUserDataRequestRange(query, input, new Date())
   await query.commit()
 }
@@ -42,11 +49,7 @@ export async function guardAndRetireUserDataRequestRange(
     upperBound: range.toDate,
   }
   await query(`/* retireUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-  const children = await readChildren(query, range.nameSuffix)
-  assertDefaults(children)
-  const attached = attachedRangeCount(children, range.nameSuffix, range.fromId, range.toId)
-  if (attached === 0) return
-  if (attached !== TABLES.length) throw new Error('Request history range is only partly attached')
+  if (!(await hasRetirableRange(query, range))) return
   const refusal = getPartitionDropAgeRefusal(candidate, { minimumRetentionDays: 30 }, referenceDate)
   if (refusal) throw new Error(`Request history range retirement refused: ${refusal}`)
   const requestChild = `${REQUESTS}__${range.nameSuffix}`
@@ -56,10 +59,27 @@ export async function guardAndRetireUserDataRequestRange(
   await retireRequestChild(query, requestChild, referenceDate)
 }
 
+async function hasRetirableRange(
+  query: QueryExecutor,
+  range: ReturnType<typeof parseClassifierPartitionRange>,
+): Promise<boolean> {
+  const children = await readChildren(query, range.nameSuffix)
+  assertDefaults(children)
+  const attached = attachedRangeCount(children, range.nameSuffix, range.fromId, range.toId)
+  if (attached === 0) return false
+  if (attached !== TABLES.length) throw new Error('Request history range is only partly attached')
+  return true
+}
+
 async function retireAttemptChild(query: QueryExecutor, attemptChild: string): Promise<void> {
   await query(`/* retireUserDataRequestRange:detachAttempts */
     ALTER TABLE ${ATTEMPTS} DETACH PARTITION ${attemptChild}`)
   await guardAndDropAttemptChild(query, attemptChild)
+}
+
+async function guardAndDropAttemptChild(query: QueryExecutor, attemptChild: string): Promise<void> {
+  await assertNoAttemptKeys(query, attemptChild)
+  await query(`/* retireUserDataRequestRange:dropAttempts */ DROP TABLE ${attemptChild}`)
 }
 
 async function retireRequestChild(
@@ -97,9 +117,8 @@ async function guardAndDropRequestChild(
   await query(`/* retireUserDataRequestRange:dropRequests */ DROP TABLE ${requestChild}`)
 }
 
-async function guardAndDropAttemptChild(query: QueryExecutor, attemptChild: string): Promise<void> {
+async function assertNoAttemptKeys(query: QueryExecutor, attemptChild: string): Promise<void> {
   const { rows: attempts } = await query(`/* retireUserDataRequestRange:attempts */
     SELECT request_id FROM ${attemptChild} ORDER BY request_id LIMIT 1`)
   if (attempts.length) throw new Error('Request history range retains S3 attempt keys')
-  await query(`/* retireUserDataRequestRange:dropAttempts */ DROP TABLE ${attemptChild}`)
 }

@@ -20,9 +20,11 @@ import {
   runExportLeaseAfterTwoDeadlocks,
   runExportPartitionLeaseOverlap,
   runExportRequestSplitOverlap,
+  seedReadyPartitionRaceExport,
 } from '@voucha/test-helpers/operator-export-lease-race'
 import { markDataRequestProcessing } from '../../../services/account-data-requests/update.mts'
 import { markDataRequestReady } from '../../../services/account-data-requests/complete.mts'
+import { getLatestDataRequest } from '../../../services/account-data-requests/get.mts'
 
 const input = { fromDate: '2020-02-01', toDate: '2020-02-02' }
 const { fromId, nameSuffix } = parseClassifierPartitionRange(input)
@@ -168,5 +170,24 @@ describe('partition creation with concurrent writes', () => {
           ),
       ),
     ).resolves.toBe(true)
+  })
+
+  it('finds the latest export when its lookup waits for the split', async () => {
+    const begin = await createOperatorPartitionRaceSchema()
+    {
+      await using setup = await begin()
+      await createExportRangeRaceTables(setup, fromId)
+      await seedReadyPartitionRaceExport(setup, fromId)
+      await setup.commit()
+    }
+    await expect(
+      runExportRequestSplitOverlap(
+        begin,
+        'createUserDataRequestRange:restoreAttempts',
+        '/* getLatestDataRequest */',
+        query => guardAndCreateUserDataRequestRange(query, input),
+        () => getLatestDataRequest(fromId, fromId),
+      ),
+    ).resolves.toMatchObject({ id: fromId, status: 'ready' })
   })
 })

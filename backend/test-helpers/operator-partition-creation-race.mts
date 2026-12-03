@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { onTestFinished } from 'vitest'
+import { onTestFinished, vi } from 'vitest'
+import * as setup from '../data-stores/psql/setup.mts'
 import { updatePostTitleMarkdown } from './entities/posts.mts'
 
 export async function createOperatorPartitionRaceSchema(includePublic = false) {
@@ -24,6 +25,18 @@ export async function createOperatorPartitionRaceSchema(includePublic = false) {
       await transaction[Symbol.asyncDispose]()
       throw err
     }
+  }
+}
+
+export async function withScopedPartitionOperator<Result>(
+  begin: Awaited<ReturnType<typeof createOperatorPartitionRaceSchema>>,
+  run: () => Promise<Result>,
+): Promise<Result> {
+  const spy = vi.spyOn(setup, 'beginBoundedTransaction').mockImplementation(begin)
+  try {
+    return await run()
+  } finally {
+    spy.mockRestore()
   }
 }
 
