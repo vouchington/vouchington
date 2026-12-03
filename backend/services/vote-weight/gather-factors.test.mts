@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, onTestFinished } from 'vitest'
 import { randomBytes, randomUUID } from 'node:crypto'
 import {
   createTestFamilyMembership,
@@ -6,6 +6,7 @@ import {
   createTestSku,
   createTestUserDirect,
   createTestUserWithId,
+  hardDeleteTestUser,
   updateTestMembershipExpiresAt,
 } from '@voucha/test-helpers'
 import { gatherVoteWeightFactors } from './gather-factors.mts'
@@ -43,6 +44,7 @@ describe('gatherVoteWeightFactors', () => {
     const v4Id = randomUUID() // crypto.randomUUID() always produces a v4 UUID
     const username = randomUsername()
     await createTestUserWithId(v4Id, username)
+    onTestFinished(() => hardDeleteTestUser(v4Id))
 
     const factors = await gatherVoteWeightFactors(v4Id)
 
