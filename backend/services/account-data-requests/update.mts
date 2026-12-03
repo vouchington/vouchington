@@ -2,8 +2,7 @@ import { getDataRequestLimits } from './work-limits.mts'
 import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockActiveDataRequestUser } from './active-user-lock.mts'
-
-export const DATA_REQUEST_UPLOAD_LEASE_MS = 600_000
+import { getDataRequestUserId } from './get.mts'
 
 export async function markDataRequestProcessing(
   requestId: string,
@@ -21,58 +20,6 @@ export async function markDataRequestProcessing(
   if (!claimed) return false
   await transaction.commit()
   return true
-}
-
-export async function leaseDataRequestUpload(
-  requestId: string,
-  processingAttemptId: string,
-  leaseMs = DATA_REQUEST_UPLOAD_LEASE_MS,
-): Promise<Date | null> {
-  await using transaction = await beginTransaction()
-  const userId = await getDataRequestUserId(transaction, requestId)
-  if (!userId || !(await lockActiveDataRequestUser(transaction, userId))) return null
-  const { rows } = await transaction<{
-    upload_lease_expires_at: Date
-  }>(sql`/* leaseDataRequestUpload */
-    UPDATE user_data_request_attempts attempt
-    SET upload_lease_expires_at = CURRENT_TIMESTAMP
-      + (${leaseMs}::int * INTERVAL '1 millisecond')
-    FROM user_data_requests request
-    WHERE attempt.request_id = request.id
-      AND request.id = ${requestId}
-      AND request.processing_attempt_id = ${processingAttemptId}
-      AND request.processing_started_at IS NOT NULL
-      AND request.completed_at IS NULL
-      AND request.failed_at IS NULL
-      AND attempt.processing_attempt_id = request.processing_attempt_id
-    RETURNING attempt.upload_lease_expires_at
-  `)
-  const leaseExpiresAt = rows[0]?.upload_lease_expires_at ?? null
-  if (!leaseExpiresAt) return null
-  await transaction.commit()
-  return leaseExpiresAt
-}
-
-export async function finishDataRequestUpload(
-  requestId: string,
-  processingAttemptId: string,
-): Promise<void> {
-  await write(sql`/* finishDataRequestUpload */
-    UPDATE user_data_request_attempts
-    SET upload_lease_expires_at = NULL
-    WHERE request_id = ${requestId}
-      AND processing_attempt_id = ${processingAttemptId}
-  `)
-}
-
-async function getDataRequestUserId(
-  query: Parameters<typeof lockActiveDataRequestUser>[0],
-  requestId: string,
-): Promise<string | null> {
-  const { rows } = await query<{ user_id: string | null }>(sql`/* markDataRequestProcessing:user */
-    SELECT user_id FROM user_data_requests WHERE id = ${requestId}
-  `)
-  return rows[0]?.user_id ?? null
 }
 
 async function claimDataRequestProcessing(

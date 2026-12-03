@@ -9,10 +9,14 @@ import {
   editPartitionRaceTopic,
   invalidatePartitionRaceTopicReference,
   readPartitionRaceClassifierRange,
+  seedSupersededPartitionRaceRun,
 } from '@voucha/test-helpers/operator-partition-creation-fixtures'
 import { CLASSIFIER_RESULT_TABLES } from './classifier-partition-catalog.mts'
 import { parseClassifierPartitionRange } from './classifier-partition-range.mts'
-import { guardAndCreateClassifierResultRange } from './operator-classifier-partitions.mts'
+import {
+  guardAndCreateClassifierResultRange,
+  guardAndRetireClassifierResultRange,
+} from './operator-classifier-partitions.mts'
 
 const input = { fromDate: '2020-02-01', toDate: '2020-02-02' }
 const { fromId, nameSuffix } = parseClassifierPartitionRange(input)
@@ -51,4 +55,31 @@ describe('partition creation with concurrent writes', () => {
       code: '23503',
     })
   })
+
+  it.each([
+    { batchCompleted: false, refusal: 'incomplete batches' },
+    { batchCompleted: true, refusal: 'pending runs' },
+  ])(
+    'keeps an unfinished superseded run when the batch probe reports $refusal',
+    async ({ batchCompleted, refusal }) => {
+      const begin = await createOperatorPartitionRaceSchema()
+      {
+        await using setup = await begin()
+        await createClassifierRangeRaceTables(setup, fromId)
+        await guardAndCreateClassifierResultRange(setup, input, referenceDate)
+        await seedSupersededPartitionRaceRun(setup, fromId, batchCompleted)
+        await setup.commit()
+      }
+      {
+        await using retire = await begin()
+        await expect(
+          guardAndRetireClassifierResultRange(retire, input, 30, referenceDate),
+        ).rejects.toThrow(refusal)
+      }
+      await using check = await begin()
+      expect(await readPartitionRaceClassifierRange(check, fromId)).toEqual([
+        { label: 'before', partition: `topic_classifier_results__${nameSuffix}` },
+      ])
+    },
+  )
 })

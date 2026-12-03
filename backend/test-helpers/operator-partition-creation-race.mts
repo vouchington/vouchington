@@ -5,6 +5,7 @@ import { onTestFinished } from 'vitest'
 import { updatePostTitleMarkdown } from './entities/posts.mts'
 
 export async function createOperatorPartitionRaceSchema() {
+  const begin = beginTransaction
   const schema = `partition_race_${randomUUID().replaceAll('-', '')}`
   // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Concurrent operator DDL needs a private namespace visible to both connections. This schema is unique to the test.
   await write(`/* testPartitionRace:createSchema */ CREATE SCHEMA ${schema}`)
@@ -13,7 +14,7 @@ export async function createOperatorPartitionRaceSchema() {
     await write(`/* testPartitionRace:dropSchema */ DROP SCHEMA ${schema} CASCADE`)
   })
   return async function beginScopedTransaction() {
-    const transaction = await beginTransaction()
+    const transaction = await begin()
     try {
       await transaction(
         `/* testPartitionRace:searchPath */ SET LOCAL search_path TO ${schema}, pg_catalog`,

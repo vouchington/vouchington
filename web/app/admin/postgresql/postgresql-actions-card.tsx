@@ -160,9 +160,9 @@ export function PostgreSQLActionsCard({
             </Button>
           </div>
           <p className='text-sm'>
-            Export request history uses the same UTC bounds. Splitting is limited by the DEFAULT row
-            budget. A range can retire only when every request has reached a terminal state long
-            enough ago and no export or attempt key remains.
+            Export request history uses the same UTC bounds. Before splitting, the worker checks the
+            DEFAULT row budget. Concurrent writes can grow a DEFAULT after the check. A range can
+            retire only after every request has aged out and all export and attempt keys are gone.
           </p>
           <div className='flex flex-wrap gap-3'>
             <Button

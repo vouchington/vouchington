@@ -23,11 +23,25 @@ import {
 
 const CONNECTION_TIMEOUT_MS = 5_000
 const STATEMENT_TIMEOUT_MS = 15_000
+const TRANSACTION_BUDGET = {
+  connectionTimeoutMs: CONNECTION_TIMEOUT_MS,
+  statementTimeoutMs: STATEMENT_TIMEOUT_MS,
+}
 const CANDIDATE_TABLE = 'classifier_decision_batch_candidates'
 const CANDIDATE_REFERENCING_TABLES = [
   'topic_classifier_results',
   'story_classifier_results',
 ] as const
+
+async function needsClassifierRange(
+  query: QueryExecutor,
+  range: ReturnType<typeof parseClassifierPartitionRange>,
+): Promise<boolean> {
+  const children = await readClassifierChildren(query, range.nameSuffix)
+  const attached = allRangesAttached(children, range.nameSuffix, range.fromId, range.toId)
+  assertEveryDefaultAttached(children)
+  return !attached
+}
 
 function candidateFirst(): ClassifierResultTable[] {
   return [CANDIDATE_TABLE, ...TABLES.filter(table => table !== CANDIDATE_TABLE)]
@@ -54,10 +68,17 @@ export async function createClassifierResultRange(
   if (range.toDate > nextUtcDay) {
     throw new Error('Classifier result ranges cannot be created ahead of observed data')
   }
-  await using transaction = await beginBoundedTransaction({
-    connectionTimeoutMs: CONNECTION_TIMEOUT_MS,
-    statementTimeoutMs: STATEMENT_TIMEOUT_MS,
-  })
+  {
+    await using preflight = await beginBoundedTransaction(TRANSACTION_BUDGET)
+    await preflight('/* createClassifierResultRange:readOnly */ SET TRANSACTION READ ONLY')
+    await preflight(
+      `/* createClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`,
+    )
+    if (!(await needsClassifierRange(preflight, range))) return
+    await assertDefaultsFitRange(preflight, range.fromId, range.toId, range.maxDefaultRows)
+    await preflight.commit()
+  }
+  await using transaction = await beginBoundedTransaction(TRANSACTION_BUDGET)
   await guardAndCreateClassifierResultRange(transaction, input, new Date())
   await transaction.commit()
 }
@@ -75,15 +96,7 @@ export async function guardAndCreateClassifierResultRange(
     throw new Error('Classifier result ranges cannot be created ahead of observed data')
   }
   await query(`/* createClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-  const children = await readClassifierChildren(query, range.nameSuffix)
-  if (allRangesAttached(children, range.nameSuffix, range.fromId, range.toId)) {
-    assertEveryDefaultAttached(children)
-    return
-  }
-  if (children.some(child => child.partition_name.endsWith(`__${range.nameSuffix}`))) {
-    throw new Error('Classifier partition range is only partly attached')
-  }
-  assertEveryDefaultAttached(children)
+  if (!(await needsClassifierRange(query, range))) return
 
   // All DDL and FK validation commit together; failure restores every DEFAULT.
   for (const table of TABLES) {
@@ -126,10 +139,7 @@ export async function retireClassifierResultRange(
   if (preflightRefusal) {
     throw new Error(`Classifier result range retirement refused: ${preflightRefusal}`)
   }
-  await using transaction = await beginBoundedTransaction({
-    connectionTimeoutMs: CONNECTION_TIMEOUT_MS,
-    statementTimeoutMs: STATEMENT_TIMEOUT_MS,
-  })
+  await using transaction = await beginBoundedTransaction(TRANSACTION_BUDGET)
   await guardAndRetireClassifierResultRange(transaction, input, minimumRetentionDays, new Date())
   await transaction.commit()
 }

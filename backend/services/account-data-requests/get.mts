@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { attachDerivedStatus } from './derive-status.mts'
 import type { UserDataRequest, UserDataRequestRow } from './types.mts'
@@ -80,4 +80,14 @@ export async function wasDataRequestMadeBySubject(requestId: string): Promise<bo
     WHERE id = ${requestId}
   `)
   return (rows[0] as { made_by_subject: boolean | null } | undefined)?.made_by_subject === true
+}
+
+export async function getDataRequestUserId(
+  query: QueryExecutor,
+  requestId: string,
+): Promise<string | null> {
+  const { rows } = await query<{ user_id: string | null }>(sql`/* getDataRequestUserId */
+    SELECT user_id FROM user_data_requests WHERE id = ${requestId}
+  `)
+  return rows[0]?.user_id ?? null
 }

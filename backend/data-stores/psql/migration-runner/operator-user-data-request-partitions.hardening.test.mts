@@ -8,10 +8,14 @@ import {
   createExportRangeRaceTables,
   invalidatePartitionRaceExportReference,
   readPartitionRaceExportRange,
+  readPartitionRaceExportLease,
+  startPartitionRaceExport,
   writePartitionRaceExportAttempt,
 } from '@voucha/test-helpers/operator-partition-creation-fixtures'
 import { parseClassifierPartitionRange } from './classifier-partition-range.mts'
 import { guardAndCreateUserDataRequestRange } from './operator-user-data-request-partitions.mts'
+import { guardAndRetireUserDataRequestRange } from './operator-user-data-request-retirement.mts'
+import { runExportPartitionLeaseOverlap } from '@voucha/test-helpers/operator-export-lease-race'
 
 const input = { fromDate: '2020-02-01', toDate: '2020-02-02' }
 const { fromId, nameSuffix } = parseClassifierPartitionRange(input)
@@ -71,4 +75,33 @@ describe('partition creation with concurrent writes', () => {
       code: '23503',
     })
   })
+
+  it.each(['split', 'retire'] as const)(
+    'retries a deadlocked upload lease during range %s',
+    async operation => {
+      const begin = await createOperatorPartitionRaceSchema()
+      const retiredRange = { fromDate: '2020-01-01', toDate: '2020-01-02' }
+      {
+        await using setup = await begin()
+        await createExportRangeRaceTables(setup, fromId)
+        await startPartitionRaceExport(setup, fromId)
+        if (operation === 'retire') await guardAndCreateUserDataRequestRange(setup, retiredRange)
+        await setup.commit()
+      }
+
+      const result = await runExportPartitionLeaseOverlap(begin, fromId, operation, query =>
+        operation === 'split'
+          ? guardAndCreateUserDataRequestRange(query, input)
+          : guardAndRetireUserDataRequestRange(
+              query,
+              retiredRange,
+              new Date('2026-10-23T00:00:00Z'),
+            ),
+      )
+      expect(result.attempts).toBeGreaterThanOrEqual(2)
+      expect(result.lease).toBeInstanceOf(Date)
+      await using check = await begin()
+      expect(await readPartitionRaceExportLease(check, fromId)).toEqual(result.lease)
+    },
+  )
 })

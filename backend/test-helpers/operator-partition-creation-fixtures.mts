@@ -68,6 +68,52 @@ export async function createExportRangeRaceTables(query: OwnedTransaction, fromI
   )
 }
 
+export async function startPartitionRaceExport(query: OwnedTransaction, requestId: string) {
+  await query.client.query('CREATE TABLE users (id uuid PRIMARY KEY, deleted_at timestamptz)')
+  await query('/* testPartitionRace:exportUser */ INSERT INTO users (id) VALUES ($1)', [requestId])
+  await query(
+    `/* testPartitionRace:startExport */ UPDATE user_data_requests SET processing_attempt_id = id,
+      processing_started_at = CURRENT_TIMESTAMP WHERE id = $1`,
+    [requestId],
+  )
+  await writePartitionRaceExportAttempt(query, requestId)
+}
+
+export async function readPartitionRaceExportLease(query: QueryExecutor, requestId: string) {
+  const { rows } = await query<{ upload_lease_expires_at: Date }>(
+    `/* testPartitionRace:readLease */ SELECT upload_lease_expires_at FROM user_data_request_attempts
+     WHERE request_id = $1 AND processing_attempt_id = $1`,
+    [requestId],
+  )
+  return rows[0]?.upload_lease_expires_at
+}
+
+export async function seedSupersededPartitionRaceRun(
+  query: OwnedTransaction,
+  batchId: string,
+  batchCompleted: boolean,
+) {
+  await query.client.query(`
+    CREATE TABLE classifier_decision_batches (id uuid PRIMARY KEY, completed_at timestamptz);
+    CREATE TABLE classifier_runs (
+      decision_batch_id uuid NOT NULL REFERENCES classifier_decision_batches(id),
+      completed_at timestamptz,
+      terminal_failed_at timestamptz,
+      superseded_at timestamptz
+    )
+  `)
+  await query(
+    `/* testPartitionRace:batch */ INSERT INTO classifier_decision_batches (id, completed_at)
+     VALUES ($1, CASE WHEN $2 THEN CURRENT_TIMESTAMP END)`,
+    [batchId, batchCompleted],
+  )
+  await query(
+    `/* testPartitionRace:supersededRun */ INSERT INTO classifier_runs (decision_batch_id, superseded_at)
+     VALUES ($1, CURRENT_TIMESTAMP)`,
+    [batchId],
+  )
+}
+
 export async function editPartitionRaceTopic(query: QueryExecutor, fromId: string) {
   return query('/* testPartitionRace:updateTopic */ UPDATE topics SET label = $2 WHERE id = $1', [
     fromId,

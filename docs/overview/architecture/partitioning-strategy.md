@@ -114,7 +114,8 @@ partition-status API and `pg_total_relation_size()`.
 Classifier results use a narrower operator path. An admin selects one UTC batch range; the worker
 checks that every row in each result DEFAULT fits it under a fixed row budget and seals the existing
 physical children as aligned explicit ranges in one transaction. A new DEFAULT receives later
-results. An oversized or mixed DEFAULT rolls back the detach before a range is attached. Expired DEFAULT results
+results. The worker samples the DEFAULTs before opening the DDL transaction and checks the
+detached rows again before attaching them. Expired DEFAULT results
 and candidate snapshots are pruned in bounded pages, so a missed sealing window cannot permanently
 block later range creation. Candidate snapshots join the aligned range because their batch-scoped
 configuration is part of the retained decision payload. Calls and batches remain ordinary tables;
@@ -125,8 +126,12 @@ retirement. These indexed existence probes work independently of the range's cre
 
 Export range creation seals the attempts range before deleting requests from the DEFAULT. A racing
 attempt that lands after staging makes PostgreSQL reject the attach and roll back the operation.
-The operator can retry with the attempt included. Request and attempt moves preserve the rows
-actually deleted, including updates committed during the move.
+The operator can retry with the attempt included. The worker checks the total rows in each DEFAULT
+against the row budget before DDL and caps the rows moved from each table. Concurrent writes outside
+the range can grow either DEFAULT after the sample. The statement timeout bounds attach validation.
+Request and attempt moves preserve the rows actually deleted, including updates committed during
+the move. If a split or retirement deadlocks an upload lease, the lease can retry in a fresh
+transaction at each attach before the export worker handles the error.
 
 Partition operations rely on the relation locks PostgreSQL takes for the DDL and foreign keys.
 A lock timeout aborts the transaction so an operator can retry or monthly maintenance can pick up

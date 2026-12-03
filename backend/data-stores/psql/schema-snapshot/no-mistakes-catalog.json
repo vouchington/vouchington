@@ -17001,7 +17001,7 @@
         "idx_classifier_runs__pending_batch_retirement": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_classifier_runs__pending_batch_retirement ON public.classifier_runs USING btree (decision_batch_id) WHERE ((decision_batch_id IS NOT NULL) AND (completed_at IS NULL) AND (superseded_at IS NULL) AND (terminal_failed_at IS NULL))",
+          "definition": "CREATE INDEX idx_classifier_runs__pending_batch_retirement ON public.classifier_runs USING btree (decision_batch_id) WHERE ((decision_batch_id IS NOT NULL) AND (completed_at IS NULL) AND (terminal_failed_at IS NULL))",
           "immediate": true,
           "includedColumns": [],
           "keys": [
@@ -17016,7 +17016,7 @@
             }
           ],
           "live": true,
-          "predicate": "((decision_batch_id IS NOT NULL) AND (completed_at IS NULL) AND (superseded_at IS NULL) AND (terminal_failed_at IS NULL))",
+          "predicate": "((decision_batch_id IS NOT NULL) AND (completed_at IS NULL) AND (terminal_failed_at IS NULL))",
           "primary": false,
           "ready": true,
           "unique": false,
