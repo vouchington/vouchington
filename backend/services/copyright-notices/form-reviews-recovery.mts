@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createCopyrightClaimantDecisionNoticeInTransaction } from './claimant-decision-notices.mts'
 import { recordClaimantMisuseEvent } from './claimant-misuse-ledger.mts'
@@ -16,7 +16,7 @@ import {
  * takes.
  */
 export function searchRecoverableCopyrightFormReviewIntakeIds(
-  options: CopyrightSweepPageOptions = {},
+  options: CopyrightSweepPageOptions & Pick<QueryOptions, 'query'> = {},
 ): Promise<CopyrightSweepIdPage> {
   return queryCopyrightSweepIdPage(
     options,
@@ -53,7 +53,7 @@ export function searchRecoverableCopyrightFormReviewIntakeIds(
             AND restriction.human_review_action IS NULL
         )
       )`,
-    statement => write(statement),
+    statement => write(statement, { query: options.query }),
   )
 }
 

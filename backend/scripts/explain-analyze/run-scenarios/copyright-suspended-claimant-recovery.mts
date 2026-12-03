@@ -1,18 +1,23 @@
 import assert from 'node:assert/strict'
+import { beginTransaction, write } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { searchSuspendedClaimantAutomaticRestrictionNoticeIds } from '@services/copyright-notices/claimant-suspension-lifts'
 import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedCopyrightSuspendedClaimantRecovery } from '../seed-data/copyright-suspended-claimant-recovery.mts'
+import {
+  analyzeCopyrightSuspendedClaimantRecovery,
+  seedCopyrightSuspendedClaimantRecovery,
+} from '../seed-data/copyright-suspended-claimant-recovery.mts'
 
 const operation = 'searchSuspendedClaimantAutomaticRestrictionNoticeIds'
 
 export async function runCopyrightSuspendedClaimantRecoveryCapacityScenarios(): Promise<void> {
   const { batchSize } = getCopyrightSweepLimits('suspended')
   assert.equal(batchSize, 100)
-  const fixture = await seedCopyrightSuspendedClaimantRecovery()
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightSuspendedClaimantRecovery(transaction)
     assert.equal(fixture.eligibleIds.length, 250)
     let after: string | undefined
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
@@ -32,6 +37,7 @@ export async function runCopyrightSuspendedClaimantRecoveryCapacityScenarios(): 
         scenario,
         async () => {
           const page = await searchSuspendedClaimantAutomaticRestrictionNoticeIds({
+            query: transaction,
             limit: batchSize,
             after: cursor.after,
           })
@@ -47,12 +53,13 @@ export async function runCopyrightSuspendedClaimantRecoveryCapacityScenarios(): 
         },
         suffix,
         operation,
-        { exactCapturedNames: [operation] },
+        { transaction, exactCapturedNames: [operation] },
       )
       assert.ok(cursor.next)
       after = cursor.next
     }
   } finally {
-    await fixture.cleanup()
+    await analyzeCopyrightSuspendedClaimantRecovery(write)
+    await write(`/* vacuumCopyrightSuspendedClaimantRecovery */ VACUUM (ANALYZE) user_suspensions`)
   }
 }

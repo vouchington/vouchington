@@ -1,4 +1,4 @@
-import { beginTransaction, read } from '@data-stores/psql'
+import { beginTransaction, read, type QueryOptions } from '@data-stores/psql'
 import { enqueueBulkApplyCopyrightActions } from '@queues/notifications/enqueues'
 import sql from 'sql-template-strings'
 import { reverseAutomatedCopyrightRestrictionsInTransaction } from './form-reviews-reversal.mts'
@@ -23,7 +23,7 @@ const assessmentBelongsToNotice = `assessment.id = restriction.authorizing_asses
 
 /** Candidate selection is not authority: the reversal checks whether the suspension is still active. */
 export function searchSuspendedClaimantAutomaticRestrictionNoticeIds(
-  options: CopyrightSweepPageOptions = {},
+  options: CopyrightSweepPageOptions & Pick<QueryOptions, 'query'> = {},
 ): Promise<CopyrightSweepIdPage> {
   return queryCopyrightSweepIdPage(
     options,
@@ -46,7 +46,7 @@ export function searchSuspendedClaimantAutomaticRestrictionNoticeIds(
             SELECT 1 FROM copyright_notice_submission_assessment_identities assessment WHERE `)
       .append(assessmentBelongsToNotice)
       .append(' OFFSET 0) OFFSET 0) OFFSET 0)'),
-    statement => read(statement),
+    statement => read(statement, { query: options.query }),
   )
 }
 

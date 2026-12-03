@@ -1,8 +1,7 @@
 import { randomInt } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import type { QueryExecutor, TransactionQuery } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
-import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cleanup.mts'
 import { seedCopyrightStatutoryRestorationSubmissions } from './copyright-statutory-restoration-submissions.mts'
 
 const caseCount = 1200
@@ -14,7 +13,7 @@ const analyze = `/* analyzeCopyrightStatutoryRestoration */ ANALYZE
   copyright_notice_counter_notice_assessment_targets, copyright_notice_targets, copyright_restrictions,
   copyright_notice_deadlines, copyright_notice_action_work_items`
 
-export async function seedCopyrightStatutoryRestoration() {
+export async function seedCopyrightStatutoryRestoration(tx: TransactionQuery) {
   const now = new Date('2001-02-01T00:00:00.000Z')
   const stamp = Date.UTC(1970, 0, 6) + randomInt(86_400_000)
   const id = (offset: number, index = 0) => seedUuidAtTimestamp(stamp + offset, index)
@@ -51,7 +50,6 @@ export async function seedCopyrightStatutoryRestoration() {
   const completed = targets.filter(target => target.kind === 2)
   const deadlines = cases.map(row => row.deadline)
 
-  await using tx = await beginTransaction()
   await tx(
     `/* seedCopyrightStatutoryRestoration:notices */ INSERT INTO copyright_notices
       (id, jurisdiction, legal_basis, received_at, accepted_at, claimant_contact_ciphertext,
@@ -139,7 +137,6 @@ export async function seedCopyrightStatutoryRestoration() {
     ],
   )
   await tx(analyze)
-  await tx.commit()
 
   const eligibleIds = cases.filter(row => row.kind === 0).map(row => row.deadline)
   const candidates = Map.groupBy(
@@ -168,15 +165,9 @@ export async function seedCopyrightStatutoryRestoration() {
       copyright_restrictions: targets.length,
       copyright_notice_action_work_items: completed.length,
     },
-    async cleanup() {
-      await using cleanup = await beginTransaction()
-      await cleanupCopyrightRecoveryFixture(
-        cleanup,
-        cases.map(row => row.notice),
-        { id: image, placements },
-      )
-      await cleanup(analyze)
-      await cleanup.commit()
-    },
   }
+}
+
+export async function analyzeCopyrightStatutoryRestoration(query: QueryExecutor) {
+  await query(analyze)
 }
