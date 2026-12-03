@@ -12,7 +12,7 @@ import { getScenarioContract, type PlanExpectation } from './plan-expectations.m
 import { assertCustomPlanCheck } from './plan-custom-checks.mts'
 import { assertFunctionCallCap } from './plan-function-calls.mts'
 import { assertMaxInputRows, assertSortedRowsWithinBound } from './plan-max-input-rows.mts'
-import { assertMaxProcessedRows } from './plan-max-processed-rows.mts'
+import { assertMaxIndexRows, assertMaxProcessedRows } from './plan-max-processed-rows.mts'
 import { summarizePlan } from './plan-summary.mts'
 import { assertUniversalPlanShape } from './plan-universal-shape.mts'
 export { assertScenarioFunctionCalls } from './plan-function-calls.mts'
@@ -95,6 +95,7 @@ function evaluateExpectation(
         throw new Error(
           `${result.name} must use ${expectation.anyOf ? 'one of index(es)' : 'index(es)'} ${expectation.indexes.join(', ')}`,
         )
+      assertMaxIndexRows(result, nodes, expectation)
       if (expectation.noSort) assertSortedRowsWithinBound(result, nodes, expectation)
       return
     }

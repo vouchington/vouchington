@@ -97,23 +97,29 @@ describe('plan expectation registry', () => {
     ).toThrow('posts_pkey')
   })
 
-  it('accepts any one of equivalent indexes when anyOf is set', async () => {
+  it('caps combined rows across equivalent indexes and repeated probes', async () => {
     const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
     registerScenarioContract('post-metrics-batch', {
-      expectations: [{ kind: 'usesIndexes', indexes: ['posts_a_idx', 'posts_b_idx'], anyOf: true }],
+      expectations: [
+        { kind: 'usesIndexes', indexes: ['posts_a_idx', 'posts_b_idx'], anyOf: true, maxRows: 4 },
+      ],
     })
-    const scan = (index: string) => ({
+    const assertPlan = (node: Record<string, unknown>) =>
+      assertRequiredPlanShape(result('post-metrics-batch', node))
+    const scan = (index: string, loops = 2) => ({
       'Node Type': 'Index Scan',
       'Relation Name': 'posts__default',
       'Index Name': index,
       'Actual Rows': 1,
-      'Actual Loops': 1,
+      'Rows Removed by Filter': 1,
+      'Actual Loops': loops,
     })
-    expect(() =>
-      assertRequiredPlanShape(result('post-metrics-batch', scan('posts_b_idx'))),
-    ).not.toThrow()
-    expect(() => assertRequiredPlanShape(result('post-metrics-batch', scan('other')))).toThrow(
-      'one of index(es) posts_a_idx, posts_b_idx',
+    expect(() => assertPlan(scan('posts_b_idx'))).not.toThrow()
+    expect(() => assertPlan(scan('other'))).toThrow('one of index(es) posts_a_idx, posts_b_idx')
+    expect(() => assertPlan(scan('posts_b_idx', 3))).toThrow('processed 6 rows')
+    const combined = { 'Node Type': 'Append', Plans: [scan('posts_a_idx'), scan('posts_b_idx')] }
+    expect(() => assertPlan(combined)).toThrow(
+      'processed 8 rows on posts_a_idx, posts_b_idx; expected at most 4',
     )
   })
 
