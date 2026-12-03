@@ -86,6 +86,9 @@ runs:
           ${{ steps.meta-api.outputs.bake-file }}
           ${{ steps.meta-worker-cpu.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io-cli-smoke
+        set: |
+          *.cache-from=type=gha,scope=backend-images-arm64
+          *.cache-to=type=gha,scope=backend-images-arm64,mode=max
       env:
         GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
@@ -104,6 +107,9 @@ runs:
           ${{ steps.meta-worker-cpu.outputs.bake-file }}
           ${{ steps.meta-worker-io.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io,worker-io-cli-smoke
+        set: |
+          *.cache-from=type=gha,scope=backend-images-arm64
+          *.cache-to=type=gha,scope=backend-images-arm64,mode=max
       env:
         GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
