@@ -91,4 +91,26 @@ describe('TopicRecommendationForm', () => {
     // The submit button re-enables (isSubmitting reset) so the user can retry.
     expect(screen.getByRole('button', { name: 'Submit Recommendation' })).not.toBeDisabled()
   })
+
+  it('shows inline retry time and /plans link on 429 quota error without calling onError', async () => {
+    mockCreateTopicRecommendation.mockRejectedValueOnce(
+      new ApiError('Contribution limit exceeded. Please try again later.', 429, {
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: 1_200,
+        can_upgrade: true,
+      }),
+    )
+
+    render(<TopicRecommendationForm />)
+    fillRequiredFields()
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Recommendation' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      'You have reached the posting limit. You can try again in 20 minutes.',
+    )
+    expect(screen.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plans')
+    expect(mockOnError).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Submit Recommendation' })).not.toBeDisabled()
+  })
 })

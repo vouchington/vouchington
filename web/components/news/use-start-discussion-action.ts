@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
-import { getApiErrorMessage, ApiError } from '@vouchington/api-client'
+import { ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error'
+import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { createLinkPost } from '@/lib/api/client/post-mutations'
 import { getPostSlugFromType } from '@/lib/route-configs'
 import { getPostPath } from '@/lib/post-helpers'
@@ -17,6 +20,8 @@ export type StartDiscussionActionProps = { urlId: string }
 export type StartDiscussionAction = ReturnType<typeof useStartDiscussionAction>
 
 export function useStartDiscussionAction(props: StartDiscussionActionProps | null) {
+  const t = useTranslations()
+  const uiLocale = useUiLocale()
   const router = useRouter()
   const [isCreating, setIsCreating] = useState(false)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
@@ -40,7 +45,11 @@ export function useStartDiscussionAction(props: StartDiscussionActionProps | nul
         setIsCreating(false)
         return
       }
-      toast.error(getApiErrorMessage(err, 'Failed to create link post'))
+      onError(err, {
+        fallback: 'Failed to create link post',
+        displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err, 'post'),
+        tags: { action: 'start-discussion' },
+      })
       setIsCreating(false)
     }
   }

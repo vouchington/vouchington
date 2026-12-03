@@ -46,6 +46,7 @@ describe('MCP recommendation capacity envelope', () => {
       status: 429,
       code: 'CONTRIBUTION_QUOTA_EXCEEDED',
       retryable: false,
+      canUpgrade: false,
     })
     expect(result.error.retryAfterSeconds).toBeGreaterThan(0)
     expect(result.error.retryAfterSeconds).toBeLessThanOrEqual(3_600)

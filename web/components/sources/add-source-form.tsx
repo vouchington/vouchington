@@ -11,6 +11,12 @@ import onError, { onSuccess as onSuccessToast } from '@/lib/on-error'
 import { topicHref } from '@/lib/links/entity-href'
 import { ADD_SOURCE_CONTENT, type AddSourceKind } from './add-source-content'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import {
+  readContributionQuotaError,
+  type ContributionQuotaError,
+} from '@/lib/api/contribution-limit-message'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
 
 export function AddSourceForm({
   kind,
@@ -20,9 +26,11 @@ export function AddSourceForm({
   onSuccess?: () => void
 }) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const { push } = useRouter()
   const [url, setUrl] = useState('')
   const [loading, setLoading] = useState(false)
+  const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
   const content = ADD_SOURCE_CONTENT[kind]
 
@@ -31,6 +39,7 @@ export function AddSourceForm({
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (loading || !url.trim()) return
+    setQuotaError(null)
     setLoading(true)
     const controller = new AbortController()
     controllerRef.current = controller
@@ -46,6 +55,12 @@ export function AddSourceForm({
       }
     } catch (err) {
       if (controller.signal.aborted) return
+      const quota = readContributionQuotaError(t, uiLocale, err, 'source')
+      if (quota) {
+        setQuotaError(quota)
+        setLoading(false)
+        return
+      }
       onError(err, {
         fallback: t('extracted.sources.addSourceForm.failedToAddSource_206b335b'),
         displayMessageByCode: getSourceImportErrorMessages(t),
@@ -66,11 +81,15 @@ export function AddSourceForm({
           id='add-source-url'
           type='url'
           value={url}
-          onChange={e => setUrl(e.target.value)}
+          onChange={e => {
+            setUrl(e.target.value)
+            if (quotaError) setQuotaError(null)
+          }}
           placeholder={content.inputPlaceholder}
           data-pw='add-source-form-url'
         />
       </div>
+      {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
       <Button
         type='submit'
         size='touch'

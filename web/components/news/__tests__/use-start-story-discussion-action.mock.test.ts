@@ -183,4 +183,24 @@ describe('useStartStoryDiscussionAction', () => {
     expect(result.current.isCreating).toBe(false)
     expect(typeof result.current.handleStartStoryDiscussion).toBe('function')
   })
+
+  it('shows the formatted posting limit and retry time on 429 CONTRIBUTION_QUOTA_EXCEEDED', async () => {
+    mockCreateStoryPost.mockRejectedValueOnce(
+      new ApiError('Contribution limit exceeded. Please try again later.', 429, {
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: 1_800,
+      }),
+    )
+
+    const { result } = renderHook(() => useStartStoryDiscussionAction(defaultProps))
+
+    await act(async () => {
+      await result.current.handleStartStoryDiscussion()
+    })
+
+    expect(toast.error).toHaveBeenCalledWith(
+      'You have reached the posting limit. You can try again in 30 minutes.',
+    )
+    expect(mockPush).not.toHaveBeenCalled()
+  })
 })

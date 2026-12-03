@@ -1,8 +1,12 @@
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { getMyContributionStatus } from '@/lib/api/server'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { TopicRecommendationForm } from '@/components/topic-recommendations/topic-recommendation-form'
+import { ContributionGatedCta } from '@/components/posts/contribution-gated-cta'
+import { isContributionGated } from '@/components/posts/contribution-status'
+import { getContributionWaitSeconds } from '@/lib/api/contribution-limit-message'
 import { PageWithAside } from '@/components/page-with-aside'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
@@ -18,8 +22,13 @@ export default async function CreateTopicRecommendationPage({
   const currentUser = await getCurrentUser()
   if (!currentUser) redirect('/login')
 
-  const { type } = await searchParams
+  const [{ type }, contributionData] = await Promise.all([
+    searchParams,
+    getMyContributionStatus({ action: 'topic_recommendation' }).catch(() => null),
+  ])
   const initialType = type === 'referral_program' || type === 'card' ? type : undefined
+  const isGated = isContributionGated(contributionData)
+  const contributionWaitSeconds = getContributionWaitSeconds(contributionData, Date.now())
 
   return (
     <PageWithAside showFooter={false}>
@@ -31,11 +40,23 @@ export default async function CreateTopicRecommendationPage({
           >
             {t('extracted.create.page.suggestATopic_65a2fcd5')}
           </h1>
-          <p className='mt-2 text-sm text-muted-foreground'>
-            {t('extracted.create.page.proposeANewTopicIncludeSupporting_2c41390f')}
-          </p>
+          {!isGated && (
+            <p className='mt-2 text-sm text-muted-foreground'>
+              {t('extracted.create.page.proposeANewTopicIncludeSupporting_2c41390f')}
+            </p>
+          )}
         </div>
-        <TopicRecommendationForm initialType={initialType} />
+        {isGated ? (
+          <ContributionGatedCta
+            status={contributionData.contribution_status}
+            admission={contributionData.admission}
+            canUpgrade={contributionData.can_upgrade}
+            waitSeconds={contributionWaitSeconds}
+            actionNoun={t('shared.contributionActionSuggestTopic')}
+          />
+        ) : (
+          <TopicRecommendationForm initialType={initialType} />
+        )}
       </div>
     </PageWithAside>
   )

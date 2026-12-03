@@ -160,9 +160,12 @@ describe('create_community — real store', () => {
     try {
       await callStructuredMcpTool(caller, TOOL, args(), SCOPES)
 
-      expect(await errorOf(caller, args())).toMatchObject({
-        error: { status: 429, code: 'CONTRIBUTION_QUOTA_EXCEEDED' },
+      const rejected = await errorOf(caller, args())
+      expect(rejected).toMatchObject({
+        error: { status: 429, code: 'CONTRIBUTION_QUOTA_EXCEEDED', canUpgrade: false },
       })
+      expect(rejected.error.retryAfterSeconds).toBeGreaterThan(0)
+      expect(rejected.error.retryAfterSeconds).toBeLessThanOrEqual(3_600)
     } finally {
       restore()
     }

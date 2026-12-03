@@ -1,6 +1,9 @@
 import type { ContributionPolicy, ContributionPolicySource } from './policy.mts'
-import { queryContributionAdmissionCapacityStatus } from './admission-capacity-query.mts'
-import { assertContributionPolicyWindow, contributionQuotaSource } from './admission-quota.mts'
+import {
+  contributionQuotaSource,
+  queryContributionAdmissionCapacityStatus,
+} from './admission-capacity-query.mts'
+import { assertContributionPolicyWindow } from './admission-quota.mts'
 
 export type ContributionAdmissionCapacityStatus = {
   allowed: boolean

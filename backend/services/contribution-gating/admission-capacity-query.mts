@@ -1,6 +1,6 @@
-import { write } from '@data-stores/psql'
+import { type TransactionQuery, write } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import type { ContributionPolicy } from './policy.mts'
+import type { ContributionPolicy, ContributionPolicySource } from './policy.mts'
 
 type ContributionCapacityStatusRow = {
   allowed: boolean
@@ -9,6 +9,26 @@ type ContributionCapacityStatusRow = {
 }
 
 export type { ContributionCapacityStatusRow }
+
+export function contributionQuotaSource(source: ContributionPolicySource): string {
+  if (source === 'link' || source === 'story' || source === 'rss_item_discussion')
+    return 'discussion'
+  return source
+}
+
+/** Seconds until the oldest counted contribution leaves the window that is full, or null. */
+export async function readAdmissionRetryAfterSeconds(
+  query: TransactionQuery,
+  actorId: string,
+  quotaSource: string,
+  policy: ContributionPolicy,
+): Promise<number | null> {
+  const result = await query<ContributionCapacityStatusRow>(
+    contributionAdmissionCapacityStatusStatement(actorId, quotaSource, policy),
+  )
+  const seconds = Number(result.rows[0]?.retry_after_seconds)
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : null
+}
 
 export async function queryContributionAdmissionCapacityStatus(
   actorId: string,

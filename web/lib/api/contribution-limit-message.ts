@@ -5,6 +5,14 @@ import type { useTranslations } from '@/lib/i18n/use-translations'
 type Translate = ReturnType<typeof useTranslations>
 
 const CONTRIBUTION_QUOTA_EXCEEDED = 'CONTRIBUTION_QUOTA_EXCEEDED'
+const CONTRIBUTION_LIMIT_EXCEEDED = 'CONTRIBUTION_LIMIT_EXCEEDED'
+
+export type ContributionLimitKind = 'post' | 'comment' | 'source' | 'community'
+
+export type ContributionQuotaError = {
+  message: string
+  canUpgrade: boolean
+}
 
 /** `account` is the new-account gate; `limit` is a posting limit that resets on its own. */
 export type ContributionWait = { kind: 'account' | 'limit'; seconds: number }
@@ -67,16 +75,30 @@ export function joinContributionSentences(first: string, second: string): string
   return `${first} ${second}`
 }
 
+function getContributionLimitIntro(t: Translate, kind: ContributionLimitKind): string {
+  switch (kind) {
+    case 'comment':
+      return t('shared.contributionLimitComment')
+    case 'source':
+      return t('shared.contributionLimitSource')
+    case 'community':
+      return t('shared.contributionLimitCommunity')
+    case 'post':
+      return t('shared.contributionLimitPost')
+  }
+}
+
 /** "You have reached the posting limit. You can try again in 26 minutes." */
 export function getContributionLimitSentence(
   t: Translate,
   locale: string,
-  kind: 'post' | 'comment',
+  kind: ContributionLimitKind,
   seconds: number | null,
 ): string {
-  const limit =
-    kind === 'comment' ? t('shared.contributionLimitComment') : t('shared.contributionLimitPost')
-  return joinContributionSentences(limit, getContributionRetryMessage(t, locale, seconds))
+  return joinContributionSentences(
+    getContributionLimitIntro(t, kind),
+    getContributionRetryMessage(t, locale, seconds),
+  )
 }
 
 /** The line under a gated action: the new-account wait, or the posting limit and its reset. */
@@ -93,6 +115,39 @@ export function getContributionWaitSentence(
 }
 
 /**
+ * Parses a contribution quota error (`CONTRIBUTION_QUOTA_EXCEEDED`, or `CONTRIBUTION_LIMIT_EXCEEDED`
+ * for source imports) into a localized retry sentence and the server-provided `canUpgrade` flag.
+ */
+export function readContributionQuotaError(
+  t: Translate,
+  locale: string,
+  error: unknown,
+  kind: ContributionLimitKind,
+): ContributionQuotaError | null {
+  if (
+    !(error instanceof ApiError) ||
+    (error.code !== CONTRIBUTION_QUOTA_EXCEEDED &&
+      !(kind === 'source' && error.code === CONTRIBUTION_LIMIT_EXCEEDED))
+  ) {
+    return null
+  }
+  const data = error.data as
+    | { retry_after_seconds?: unknown; retry_after?: unknown; can_upgrade?: unknown }
+    | null
+    | undefined
+  const retryAfter =
+    typeof data?.retry_after_seconds === 'number' && data.retry_after_seconds > 0
+      ? data.retry_after_seconds
+      : typeof data?.retry_after === 'number' && data.retry_after > 0
+        ? data.retry_after
+        : null
+  return {
+    message: getContributionLimitSentence(t, locale, kind, retryAfter),
+    canUpgrade: data?.can_upgrade === true,
+  }
+}
+
+/**
  * Names the limit that was hit and when it resets. Keyed by the server's error code, so the
  * server's English prose never reaches the screen. Spread into `displayMessageByCode`.
  */
@@ -100,11 +155,9 @@ export function getContributionLimitDisplayMessages(
   t: Translate,
   locale: string,
   error: unknown,
-  kind: 'post' | 'comment',
+  kind: ContributionLimitKind,
 ): Record<string, string> {
-  if (!(error instanceof ApiError) || error.code !== CONTRIBUTION_QUOTA_EXCEEDED) return {}
-  const data = error.data as { retry_after_seconds?: unknown } | null | undefined
-  const retryAfter = data?.retry_after_seconds
-  const seconds = typeof retryAfter === 'number' && retryAfter > 0 ? retryAfter : null
-  return { [CONTRIBUTION_QUOTA_EXCEEDED]: getContributionLimitSentence(t, locale, kind, seconds) }
+  const quota = readContributionQuotaError(t, locale, error, kind)
+  if (!quota) return {}
+  return { [CONTRIBUTION_QUOTA_EXCEEDED]: quota.message }
 }

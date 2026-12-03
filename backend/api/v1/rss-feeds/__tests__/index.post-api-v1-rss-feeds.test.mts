@@ -1,7 +1,13 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser } from '@voucha/test-helpers'
+import {
+  createTestMembership,
+  createTestUser,
+  overrideDynamicConfigFieldsForTest,
+} from '@voucha/test-helpers'
+import { closeScopedDynamicConfigContext } from '@voucha/test-helpers/dynamic-config'
+import { contributionLimitConfig } from '@services/contribution-gating/limits-config'
 
 import type { PrivateUser } from '@services/users/types'
 import { processRssFeedImportRow } from '@services/user-import-export/rss-feed-imports'
@@ -13,6 +19,8 @@ describe('POST /api/v1/rss-feeds', () => {
   let originalPlaywright: string | undefined
 
   beforeAll(async () => {
+    await contributionLimitConfig.waitForInitialization()
+    contributionLimitConfig.unsubscribe()
     user = await createTestUser()
   })
 
@@ -27,6 +35,10 @@ describe('POST /api/v1/rss-feeds', () => {
     } else {
       process.env.PLAYWRIGHT_TEST = originalPlaywright
     }
+  })
+
+  afterAll(async () => {
+    await closeScopedDynamicConfigContext([contributionLimitConfig])
   })
 
   it('returns a pending import, then its status endpoint reports the created feed', async () => {
@@ -114,5 +126,64 @@ describe('POST /api/v1/rss-feeds', () => {
       .expect(202)
 
     expect(response.body.import.pending_rows).toBe(1)
+  })
+
+  it('returns 429 with Retry-After, retry_after_seconds, and can_upgrade when submission quota is exceeded', async () => {
+    const restore = overrideDynamicConfigFieldsForTest(contributionLimitConfig, {
+      rss_feed_just_joined_short_limit: 1,
+      rss_feed_just_joined_short_window_seconds: 3_600,
+      rss_feed_plus_short_limit: 1,
+      rss_feed_plus_short_window_seconds: 600,
+    })
+    try {
+      const freshUser = await createTestUser()
+      const freshRequest = createRequest()
+      await freshRequest.authenticateAs(freshUser)
+
+      await freshRequest
+        .post('/api/v1/rss-feeds')
+        .send({ rss_feed_url: `https://quota-free-1-${crypto.randomUUID()}.example.com/feed.xml` })
+        .expect(202)
+
+      const freeLimited = await freshRequest
+        .post('/api/v1/rss-feeds')
+        .send({ rss_feed_url: `https://quota-free-2-${crypto.randomUUID()}.example.com/feed.xml` })
+        .expect(429)
+
+      const freeRetryAfter = Number(freeLimited.headers['retry-after'])
+      expect(freeRetryAfter).toBeGreaterThan(0)
+      expect(freeRetryAfter).toBeLessThanOrEqual(3_600)
+      expect(freeLimited.body).toMatchObject({
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: freeRetryAfter,
+        can_upgrade: true,
+      })
+
+      const plusUser = await createTestUser()
+      await createTestMembership({ user_id: plusUser.id, plan: 'plus' })
+      const plusRequest = createRequest()
+      await plusRequest.authenticateAs(plusUser)
+
+      await plusRequest
+        .post('/api/v1/rss-feeds')
+        .send({ rss_feed_url: `https://quota-plus-1-${crypto.randomUUID()}.example.com/feed.xml` })
+        .expect(202)
+
+      const plusLimited = await plusRequest
+        .post('/api/v1/rss-feeds')
+        .send({ rss_feed_url: `https://quota-plus-2-${crypto.randomUUID()}.example.com/feed.xml` })
+        .expect(429)
+
+      const plusRetryAfter = Number(plusLimited.headers['retry-after'])
+      expect(plusRetryAfter).toBeGreaterThan(0)
+      expect(plusRetryAfter).toBeLessThanOrEqual(600)
+      expect(plusLimited.body).toMatchObject({
+        code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+        retry_after_seconds: plusRetryAfter,
+        can_upgrade: false,
+      })
+    } finally {
+      restore()
+    }
   })
 })

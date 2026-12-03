@@ -12,13 +12,21 @@ import { UsernameRequiredDialog } from '@/components/shared/username-required-di
 import { useAvailabilityCheck } from '@/hooks/use-availability-check'
 import { countWords } from '@ts-shared/utils/text-metrics'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import {
+  readContributionQuotaError,
+  type ContributionQuotaError,
+} from '@/lib/api/contribution-limit-message'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
 import { CreateCommunityDetailsFields } from './create-community-details-fields'
 
 export function CreateCommunityForm() {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const { push } = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
 
   const [name, setName] = useState('')
@@ -53,11 +61,16 @@ export function CreateCommunityForm() {
       } else {
         // The token was consumed by the backend's verification; get a fresh one.
         turnstile.reset()
-        setError(
-          err instanceof Error
-            ? err.message
-            : t('extracted.communities.createCommunityForm.failedToCreateCommunity_fc11ae3b'),
-        )
+        const quota = readContributionQuotaError(t, uiLocale, err, 'community')
+        if (quota) {
+          setQuotaError(quota)
+        } else {
+          setError(
+            err instanceof Error
+              ? err.message
+              : t('extracted.communities.createCommunityForm.failedToCreateCommunity_fc11ae3b'),
+          )
+        }
         setLoading(false)
       }
     }
@@ -69,6 +82,7 @@ export function CreateCommunityForm() {
     if (loading || usernameDialogOpen) return
 
     setError(null)
+    setQuotaError(null)
     setLoading(true)
     await submitCreate()
   }
@@ -78,13 +92,17 @@ export function CreateCommunityForm() {
       onSubmit={handleSubmit}
       className='space-y-6'
     >
-      {error && (
-        <div
-          role='alert'
-          className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'
-        >
-          {error}
-        </div>
+      {quotaError ? (
+        <ContributionQuotaAlert quotaError={quotaError} />
+      ) : (
+        error && (
+          <div
+            role='alert'
+            className='rounded-md bg-destructive/10 p-3 text-sm text-destructive'
+          >
+            {error}
+          </div>
+        )
       )}
 
       <CreateCommunityDetailsFields

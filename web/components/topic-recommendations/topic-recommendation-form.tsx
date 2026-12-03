@@ -19,6 +19,9 @@ import { TopicRecommendationFormFields } from './topic-recommendation-form-field
 import { TopicRecommendationDuplicateCheck } from './topic-recommendation-duplicate-check'
 import { submitTopicRecommendation } from './topic-recommendation-form-submit'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import type { ContributionQuotaError } from '@/lib/api/contribution-limit-message'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
 
 const MIN_TITLE_LENGTH = 3
 
@@ -29,9 +32,11 @@ interface Props {
 
 export function TopicRecommendationForm({ recommendation, initialType }: Props) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const { push, refresh } = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [usernameDialogOpen, setUsernameDialogOpen] = useState(false)
+  const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const [duplicateTitle, setDuplicateTitle] = useState('')
   const [duplicateSlug, setDuplicateSlug] = useState('')
   const pendingPayloadRef = useRef<TopicRecommendationMutationInput | null>(null)
@@ -54,6 +59,9 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
       isEdit,
       recommendationId: recommendation?.id,
       turnstileToken: turnstile.token,
+      t,
+      uiLocale,
+      onQuotaError: setQuotaError,
       onTurnstileReset: turnstile.reset,
       onIdentityRequired: () => setUsernameDialogOpen(true),
       onNavigate: () => {
@@ -74,6 +82,7 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
     event.preventDefault()
     // The dialog renders inside this form, so its submit bubbles here through the React tree.
     if (isSubmitting || usernameDialogOpen) return
+    setQuotaError(null)
     setIsSubmitting(true)
 
     const formData = new FormData(event.currentTarget)
@@ -145,6 +154,8 @@ export function TopicRecommendationForm({ recommendation, initialType }: Props) 
       )}
 
       {!isEdit && <TurnstileField turnstile={turnstile} />}
+
+      {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
 
       <div className='flex gap-3'>
         <Button

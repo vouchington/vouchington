@@ -5,9 +5,14 @@ import {
   registerScript,
 } from '@data-stores/valkey-rate-limiter'
 import type { BasicUser } from '@voucha/types/entities/user'
+import { retrySaturationError } from 'valkyries'
 import { UNLIMITED_CONTRIBUTION_LIMIT } from './limit-defaults.mts'
 import { getContributionLimitValue, getContributionLimitWindowSeconds } from './limits-config.mts'
-import { createContributionLimitExceededError, limitKey } from './limits-helpers.mts'
+import {
+  createContributionLimitExceededError,
+  limitKey,
+  retryAfterSecondsFromMs,
+} from './limits-helpers.mts'
 import { getContributionLimitTier } from './limits.mts'
 import type { ContributionLimitMembershipPlan } from './limit-types.mts'
 
@@ -33,11 +38,18 @@ export async function assertWithinRssFeedImportDailyLimit(
 
   const windowSeconds = getContributionLimitWindowSeconds(action, tier, 'daily')
   const key = rssFeedDailyLimiter.getKey(limitKey(currentUser.id, action))
-  const result = await rateLimiterValkeyClient.invokeScript(dailyContributionAddOnceScript, {
-    keys: [key],
-    args: [importRowId, String(limit), String(windowSeconds)],
-  })
-  if (result === 1 || result === 1n) return
-  if (result === 0 || result === 0n) throw createContributionLimitExceededError()
+  const result = await retrySaturationError(() =>
+    rateLimiterValkeyClient.invokeScript(dailyContributionAddOnceScript, {
+      keys: [key],
+      args: [importRowId, String(limit), String(windowSeconds)],
+    }),
+  )
+  if (Array.isArray(result)) {
+    const allowed = Number(result[0])
+    if (allowed === 1) return
+    if (allowed === 0) {
+      throw createContributionLimitExceededError(retryAfterSecondsFromMs(Number(result[1])))
+    }
+  }
   throw new Error('Unexpected daily contribution admission result')
 }

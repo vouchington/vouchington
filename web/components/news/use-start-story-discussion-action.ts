@@ -2,8 +2,11 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
-import { getApiErrorMessage, hasErrorCode, ApiError } from '@vouchington/api-client'
+import { hasErrorCode, ApiError } from '@vouchington/api-client'
+import onError from '@/lib/on-error'
+import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { createStoryPostFromStory } from '@/lib/api/client/stories'
 import { createLinkPost } from '@/lib/api/client/post-mutations'
 import { getPostSlugFromType } from '@/lib/route-configs'
@@ -21,6 +24,8 @@ export interface StartStoryDiscussionProps {
 }
 
 export function useStartStoryDiscussionAction(props: StartStoryDiscussionProps | null) {
+  const t = useTranslations()
+  const uiLocale = useUiLocale()
   const router = useRouter()
   const [isCreating, setIsCreating] = useState(false)
   const emailRecovery = useEmailVerificationRecovery()
@@ -41,13 +46,21 @@ export function useStartStoryDiscussionAction(props: StartStoryDiscussionProps |
           if (isEmailVerificationRequired(err_)) {
             emailRecovery?.openEmailVerificationRecovery()
           } else {
-            toast.error(getApiErrorMessage(err_, 'Failed to create discussion'))
+            onError(err_, {
+              fallback: 'Failed to create discussion',
+              displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err_, 'post'),
+              tags: { action: 'start-story-discussion' },
+            })
           }
         }
       } else if (err instanceof ApiError && err.status === 409) {
         router.refresh()
       } else {
-        toast.error(getApiErrorMessage(err, 'Failed to create story discussion'))
+        onError(err, {
+          fallback: 'Failed to create story discussion',
+          displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err, 'post'),
+          tags: { action: 'start-story-discussion' },
+        })
       }
       setIsCreating(false)
     }

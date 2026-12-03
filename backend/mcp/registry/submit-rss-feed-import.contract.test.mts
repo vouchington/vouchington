@@ -1,8 +1,12 @@
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, describe, expect, it, onTestFinished } from 'vitest'
+import { contributionLimitConfig } from '@services/contribution-gating/limits-config'
 import { userImportExportConfig } from '@services/user-import-export/config'
 import { getRegisteredToolByName } from '@voucha/mcp/registry/index'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import {
+  closeScopedDynamicConfigContext,
+  overrideDynamicConfigFieldsForTest,
+} from '@voucha/test-helpers/dynamic-config'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
 import {
   callRejectedMcpTool,
@@ -24,6 +28,9 @@ const importStatus = (user: McpContractCaller, args: Record<string, unknown>) =>
   callStructuredMcpTool(user, 'submit_rss_feed', optionArgs('import_status', args), FEED_SCOPES)
 
 describe('submit_rss_feed import REST twins — real DB', () => {
+  afterAll(async () => {
+    await closeScopedDynamicConfigContext([contributionLimitConfig])
+  })
   it('imports three URLs with one duplicate and points import at import_status', async () => {
     const user = await createTestPlusMcpCaller()
     const first = feedUrl()
@@ -137,5 +144,38 @@ describe('submit_rss_feed import REST twins — real DB', () => {
     })
     await request.authenticateAs(stranger)
     await request.get(`/api/v1/my/import/rss-feeds/${importId}`).expect(404)
+  })
+
+  it('reports retryAfterSeconds and canUpgrade when submit_rss_feed submit exceeds quota', async () => {
+    await contributionLimitConfig.waitForInitialization()
+    contributionLimitConfig.unsubscribe()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(contributionLimitConfig, {
+        rss_feed_plus_short_limit: 1,
+        rss_feed_plus_short_window_seconds: 600,
+      }),
+    )
+    const user = await createTestPlusMcpCaller()
+    await callStructuredMcpTool(
+      user,
+      'submit_rss_feed',
+      optionArgs('submit', { rss_feed_url: feedUrl(), follow: false }),
+      FEED_SCOPES,
+    )
+    const rejected = JSON.parse(
+      await callRejectedMcpTool(
+        user,
+        'submit_rss_feed',
+        optionArgs('submit', { rss_feed_url: feedUrl(), follow: false }),
+        FEED_SCOPES,
+      ),
+    ) as { error: { status: number; code: string; canUpgrade: boolean; retryAfterSeconds: number } }
+    expect(rejected.error).toMatchObject({
+      status: 429,
+      code: 'CONTRIBUTION_QUOTA_EXCEEDED',
+      canUpgrade: false,
+    })
+    expect(rejected.error.retryAfterSeconds).toBeGreaterThan(0)
+    expect(rejected.error.retryAfterSeconds).toBeLessThanOrEqual(600)
   })
 })

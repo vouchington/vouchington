@@ -1,12 +1,16 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import { createCodedError } from '@vouchington/sentry'
-import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
-import sql from 'sql-template-strings'
 import type {
   ContributionDailyOnlyPolicy,
+  ContributionPolicy,
   ContributionPolicySource,
   ContributionPolicyWindow,
 } from './policy.mts'
+import {
+  contributionAdmissionCapacityStatusStatement,
+  contributionQuotaSource,
+  type ContributionCapacityStatusRow,
+} from './admission-capacity-query.mts'
+import { createContributionLimitExceededError } from './limits-helpers.mts'
 
 export async function assertDailyOnlyContributionAdmissionCapacity(
   query: TransactionQuery,
@@ -16,35 +20,25 @@ export async function assertDailyOnlyContributionAdmissionCapacity(
 ): Promise<void> {
   assertPolicyWindow(policy.global)
   assertPolicyWindow(policy.type)
+  if (policy.global.limit === 0 || policy.type.limit === 0) {
+    throw createContributionLimitExceededError()
+  }
   const quotaSource = contributionQuotaSource(source)
-  const counts =
-    await query<ContributionAdmissionDailyQuotaCounts>(sql`/* assertContributionAdmissionCapacity.dailyOnly */
-    WITH observed_at AS (SELECT clock_timestamp() AS value)
-    SELECT
-      COUNT(*) FILTER (WHERE source <> 'comment' AND committed_at >= observed_at.value - (${policy.global.windowSeconds} * INTERVAL '1 second')) AS global_daily,
-      COUNT(*) FILTER (WHERE source = ${quotaSource} AND committed_at >= observed_at.value - (${policy.type.windowSeconds} * INTERVAL '1 second')) AS type_daily
-    FROM post_admission_quota_consumptions
-    CROSS JOIN observed_at
-    WHERE actor_user_id = ${actorId}`)
-  const row = counts.rows[0]
-  if (!row) throw new Error('Contribution admission quota counts were not returned')
-  if (exceedsLimit(row.global_daily, policy.global) || exceedsLimit(row.type_daily, policy.type))
-    throw createCodedError(
-      429,
-      'Contribution limit exceeded. Please try again later.',
-      CONTRIBUTION_QUOTA_EXCEEDED,
+  const capacityPolicy: ContributionPolicy = {
+    global: { short: { limit: -1, windowSeconds: 86_400 }, daily: policy.global },
+    type: { short: { limit: -1, windowSeconds: 86_400 }, daily: policy.type },
+  }
+  const result = await query<ContributionCapacityStatusRow>(
+    contributionAdmissionCapacityStatusStatement(actorId, quotaSource, capacityPolicy),
+  )
+  const status = result.rows[0]
+  if (!status) throw new Error('Contribution admission capacity status was not returned')
+  if (!status.allowed) {
+    const seconds = Number(status.retry_after_seconds)
+    throw createContributionLimitExceededError(
+      Number.isInteger(seconds) && seconds > 0 ? seconds : undefined,
     )
-}
-
-type ContributionAdmissionDailyQuotaCounts = {
-  global_daily: string
-  type_daily: string
-}
-
-function contributionQuotaSource(source: ContributionPolicySource): string {
-  if (source === 'link' || source === 'story' || source === 'rss_item_discussion')
-    return 'discussion'
-  return source
+  }
 }
 
 function assertPolicyWindow(window: ContributionPolicyWindow): void {
@@ -56,8 +50,4 @@ function assertPolicyWindow(window: ContributionPolicyWindow): void {
     window.windowSeconds > 86_400
   )
     throw new Error('Invalid contribution admission policy')
-}
-
-function exceedsLimit(count: string, window: ContributionPolicyWindow): boolean {
-  return window.limit !== -1 && Number(count) >= window.limit
 }

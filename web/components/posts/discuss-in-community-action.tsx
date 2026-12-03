@@ -11,10 +11,16 @@ import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useRecaptchaToken } from '@/hooks/use-recaptcha-token'
 import { communityPendingPostsHref } from '@/lib/links/entity-href'
+import onError from '@/lib/on-error'
 import { toast } from 'sonner'
 import type { Community } from '@/types/api-responses'
 import { useDidHydrate } from '@/hooks/use-did-hydrate'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import {
+  readContributionQuotaError,
+  type ContributionQuotaError,
+} from '@/lib/api/contribution-limit-message'
 import { DiscussInCommunityActionDialog } from './discuss-in-community-action-dialog'
 
 interface DiscussInCommunityActionProps {
@@ -29,6 +35,7 @@ export function DiscussInCommunityAction({
   source,
 }: DiscussInCommunityActionProps) {
   const t = useTranslations()
+  const uiLocale = useUiLocale()
   const didHydrate = useDidHydrate()
   const { push } = useRouter()
   const [open, setOpen] = useState(false)
@@ -37,6 +44,7 @@ export function DiscussInCommunityAction({
   const [communitySlug, setCommunitySlug] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   const turnstile = useTurnstileToken('communities.create-post')
   const recaptcha = useRecaptchaToken()
   const StartDiscussionIcon = EntityActionIcons.startDiscussion
@@ -74,6 +82,7 @@ export function DiscussInCommunityAction({
     const selectedCommunity = communities.find(community => community.slug === communitySlug)
     if (!selectedCommunity) return
     const isPrivateCommunity = selectedCommunity.visibility === 'private'
+    setQuotaError(null)
     setIsSubmitting(true)
     try {
       const recaptchaToken = await recaptcha.execute('create_post')
@@ -107,11 +116,15 @@ export function DiscussInCommunityAction({
     } catch (err) {
       // The token was consumed by the backend's verification; get a fresh one.
       turnstile.reset()
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t('extracted.posts.discussInCommunityAction.couldNotStartDiscussion_6132b3d7'),
-      )
+      const quota = readContributionQuotaError(t, uiLocale, err, 'post')
+      if (quota) {
+        setQuotaError(quota)
+        return
+      }
+      onError(err, {
+        fallback: t('extracted.posts.discussInCommunityAction.couldNotStartDiscussion_6132b3d7'),
+        tags: { form: 'discuss-in-community' },
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -122,7 +135,11 @@ export function DiscussInCommunityAction({
       open={open}
       onOpenChange={nextOpen => {
         setOpen(nextOpen)
-        if (nextOpen) void loadCommunities()
+        if (!nextOpen) setQuotaError(null)
+        if (nextOpen) {
+          setQuotaError(null)
+          void loadCommunities()
+        }
       }}
     >
       <DialogTrigger asChild>
@@ -144,6 +161,7 @@ export function DiscussInCommunityAction({
         isLoading={isLoading}
         hasLoadedCommunities={hasLoadedCommunities}
         isSubmitting={isSubmitting}
+        quotaError={quotaError}
         turnstile={turnstile}
         onSubmit={submit}
       />

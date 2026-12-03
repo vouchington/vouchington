@@ -17,6 +17,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { TurnstileField } from '@/components/shared/turnstile-field'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
+import type { ContributionQuotaError } from '@/lib/api/contribution-limit-message'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import type { NewsCommunityDiscussionTarget } from './community-discussion-types'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -29,6 +31,7 @@ interface NewsCommunityDiscussionDialogProps {
   communitySlug: string
   isLoadingCommunities: boolean
   isSubmitting: boolean
+  quotaError?: ContributionQuotaError | null
   turnstile: ReturnType<typeof useTurnstileToken>
   onOpenChange: (open: boolean) => void
   onCommunitySlugChange: (slug: string) => void
@@ -43,6 +46,7 @@ export function NewsCommunityDiscussionDialog({
   communitySlug,
   isLoadingCommunities,
   isSubmitting,
+  quotaError,
   turnstile,
   onOpenChange,
   onCommunitySlugChange,
@@ -104,6 +108,7 @@ export function NewsCommunityDiscussionDialog({
           </p>
         )}
         <TurnstileField turnstile={turnstile} />
+        {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
         <DialogFooter>
           <Button
             data-pw='news-community-discussion-dialog-start-discussion'

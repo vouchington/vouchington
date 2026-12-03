@@ -64,6 +64,9 @@ describe('contribution action limits', () => {
     await expect(assertWithinContributionActionLimit(user, null, 'review')).rejects.toMatchObject({
       code: CONTRIBUTION_QUOTA_EXCEEDED,
       status: 429,
+      retryAfterSeconds: expect.toSatisfy(
+        (seconds: number) => Number.isInteger(seconds) && seconds > 0 && seconds <= 60,
+      ),
     })
   })
 
@@ -80,6 +83,9 @@ describe('contribution action limits', () => {
     await expect(assertWithinContributionActionLimit(user, null, 'comment')).rejects.toMatchObject({
       code: CONTRIBUTION_QUOTA_EXCEEDED,
       status: 429,
+      retryAfterSeconds: expect.toSatisfy(
+        (seconds: number) => Number.isInteger(seconds) && seconds > 0 && seconds <= 86_400,
+      ),
     })
   })
 
@@ -90,10 +96,14 @@ describe('contribution action limits', () => {
       review_free_daily_limit: 10,
     })
 
-    await expect(assertWithinContributionActionLimit(user, null, 'review')).rejects.toMatchObject({
+    const error = await assertWithinContributionActionLimit(user, null, 'review').catch(
+      (err: unknown) => err,
+    )
+    expect(error).toMatchObject({
       code: CONTRIBUTION_QUOTA_EXCEEDED,
       status: 429,
     })
+    expect(error).not.toHaveProperty('retryAfterSeconds')
   })
 
   it('does not consume daily quota when the short window blocks an action', async () => {
@@ -134,7 +144,13 @@ describe('contribution action limits', () => {
 
     await expect(
       assertWithinRssFeedImportDailyLimit(user, null, randomUUID()),
-    ).rejects.toMatchObject({ code: CONTRIBUTION_QUOTA_EXCEEDED, status: 429 })
+    ).rejects.toMatchObject({
+      code: CONTRIBUTION_QUOTA_EXCEEDED,
+      status: 429,
+      retryAfterSeconds: expect.toSatisfy(
+        (seconds: number) => Number.isInteger(seconds) && seconds > 0 && seconds <= 86_400,
+      ),
+    })
     await expect(assertWithinRssFeedImportDailyLimit(user, null, rowId)).resolves.toBeUndefined()
     await expect(getContributionActionLimitStatus(user, null, 'rss_feed')).resolves.toMatchObject({
       daily_window: { used: 1 },
@@ -166,7 +182,13 @@ describe('contribution action limits', () => {
     ).resolves.toBeUndefined()
     await expect(
       assertWithinContributionSubmissionLimit(user, null, 'rss_feed'),
-    ).rejects.toMatchObject({ code: CONTRIBUTION_QUOTA_EXCEEDED, status: 429 })
+    ).rejects.toMatchObject({
+      code: CONTRIBUTION_QUOTA_EXCEEDED,
+      status: 429,
+      retryAfterSeconds: expect.toSatisfy(
+        (seconds: number) => Number.isInteger(seconds) && seconds > 0 && seconds <= 3_600,
+      ),
+    })
     await expect(getContributionActionLimitStatus(user, null, 'rss_feed')).resolves.toMatchObject({
       daily_window: { used: 1 },
     })

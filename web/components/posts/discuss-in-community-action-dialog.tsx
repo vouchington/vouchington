@@ -16,6 +16,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { TurnstileField } from '@/components/shared/turnstile-field'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
+import type { ContributionQuotaError } from '@/lib/api/contribution-limit-message'
 import type { UseTurnstileTokenReturn } from '@/hooks/use-turnstile-token'
 import type { Community } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -27,6 +29,7 @@ interface DiscussInCommunityActionDialogProps {
   isLoading: boolean
   hasLoadedCommunities: boolean
   isSubmitting: boolean
+  quotaError?: ContributionQuotaError | null
   turnstile: UseTurnstileTokenReturn
   onSubmit: () => void
 }
@@ -38,6 +41,7 @@ export function DiscussInCommunityActionDialog({
   isLoading,
   hasLoadedCommunities,
   isSubmitting,
+  quotaError,
   turnstile,
   onSubmit,
 }: DiscussInCommunityActionDialogProps) {
@@ -91,6 +95,7 @@ export function DiscussInCommunityActionDialog({
         </p>
       )}
       <TurnstileField turnstile={turnstile} />
+      {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
       <DialogFooter>
         <Button
           type='button'

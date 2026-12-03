@@ -1,6 +1,4 @@
 import { type TransactionQuery, write } from '@data-stores/psql'
-import { createCodedError } from '@vouchington/sentry'
-import { CONTRIBUTION_QUOTA_EXCEEDED } from '@modules/on-error/error-codes'
 import sql from 'sql-template-strings'
 import type {
   ContributionAdmissionPolicy,
@@ -11,9 +9,10 @@ import type {
 } from './policy.mts'
 import { assertDailyOnlyContributionAdmissionCapacity } from './admission-daily-capacity.mts'
 import {
-  contributionAdmissionCapacityStatusStatement,
-  type ContributionCapacityStatusRow,
+  contributionQuotaSource,
+  readAdmissionRetryAfterSeconds,
 } from './admission-capacity-query.mts'
+import { createContributionLimitExceededError } from './limits-helpers.mts'
 
 export const MAX_CONTRIBUTION_POLICY_WINDOW_SECONDS = 86_400
 export const CONTRIBUTION_QUOTA_RETENTION_DAYS = 7
@@ -65,30 +64,14 @@ export async function assertContributionAdmissionCapacity(
   const row = counts.rows[0]
   if (!row) throw new Error('Contribution admission quota counts were not returned')
   if (isOverCapacity(row, policy)) {
-    const retryAfterSeconds = await readRetryAfterSeconds(query, actorId, quotaSource, policy)
-    throw Object.assign(
-      createCodedError(
-        429,
-        'Contribution limit exceeded. Please try again later.',
-        CONTRIBUTION_QUOTA_EXCEEDED,
-      ),
-      retryAfterSeconds === null ? {} : { retryAfterSeconds },
+    const retryAfterSeconds = await readAdmissionRetryAfterSeconds(
+      query,
+      actorId,
+      quotaSource,
+      policy,
     )
+    throw createContributionLimitExceededError(retryAfterSeconds ?? undefined)
   }
-}
-
-/** Seconds until the oldest counted contribution leaves the window that is full, or null. */
-async function readRetryAfterSeconds(
-  query: TransactionQuery,
-  actorId: string,
-  quotaSource: string,
-  policy: ContributionPolicy,
-): Promise<number | null> {
-  const result = await query<ContributionCapacityStatusRow>(
-    contributionAdmissionCapacityStatusStatement(actorId, quotaSource, policy),
-  )
-  const seconds = Number(result.rows[0]?.retry_after_seconds)
-  return Number.isInteger(seconds) && seconds > 0 ? seconds : null
 }
 
 export async function recordContributionAdmissionConsumption(
@@ -127,12 +110,6 @@ function isOverCapacity(
     exceedsLimit(counts.type_short, policy.type.short) ||
     exceedsLimit(counts.type_daily, policy.type.daily)
   )
-}
-
-export function contributionQuotaSource(source: ContributionPolicySource): string {
-  if (source === 'link' || source === 'story' || source === 'rss_item_discussion')
-    return 'discussion'
-  return source
 }
 
 export function assertContributionPolicyWindow(window: ContributionPolicyWindow): void {

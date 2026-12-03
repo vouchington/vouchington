@@ -1,9 +1,9 @@
 'use client'
 import { useId, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CommentReplyActions } from './comment-reply-actions'
 import { CommentSignInPrompt } from './comment-sign-in-prompt'
 import { CommentReplyPreview } from './comment-reply-preview'
 import { useCommentReplyPreview } from './use-comment-reply-preview'
@@ -17,7 +17,12 @@ import { useAuth } from '@/lib/auth/context'
 import type { Post } from '@/types/posts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
-import { getContributionLimitDisplayMessages } from '@/lib/api/contribution-limit-message'
+import {
+  getContributionLimitDisplayMessages,
+  readContributionQuotaError,
+  type ContributionQuotaError,
+} from '@/lib/api/contribution-limit-message'
+import { ContributionQuotaAlert } from '@/components/shared/contribution-quota-alert'
 
 interface CommentReplyFormProps {
   parentId: string
@@ -48,6 +53,7 @@ export function CommentReplyForm({
   const [isAnonymous, setIsAnonymous] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
+  const [quotaError, setQuotaError] = useState<ContributionQuotaError | null>(null)
   // Lazily mount the Turnstile widget once the user starts composing so a page
   // with many reply forms doesn't render dozens of widgets up front.
   const [showTurnstile, setShowTurnstile] = useState(initialMarkdown.trim().length > 0)
@@ -68,6 +74,7 @@ export function CommentReplyForm({
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!markdown.trim() || isSubmitting) return
+    setQuotaError(null)
     setIsSubmitting(true)
 
     try {
@@ -95,6 +102,8 @@ export function CommentReplyForm({
       notifySuccess(t('extracted.comments.commentReplyForm.commentPosted_f79769cc'))
       onSuccess(comment, html)
     } catch (err) {
+      const quota = readContributionQuotaError(t, uiLocale, err, 'comment')
+      if (quota) setQuotaError(quota)
       onError(err, {
         fallback: t('extracted.comments.commentReplyForm.failedToPostComment_791ab06b'),
         displayMessageByCode: getContributionLimitDisplayMessages(t, uiLocale, err, 'comment'),
@@ -131,6 +140,7 @@ export function CommentReplyForm({
           value={markdown}
           onChange={e => {
             setMarkdown(e.target.value)
+            if (quotaError) setQuotaError(null)
             adjustHeight()
           }}
           onFocus={() => setShowTurnstile(true)}
@@ -143,6 +153,7 @@ export function CommentReplyForm({
         />
       )}
       {showTurnstile && <TurnstileField turnstile={turnstile} />}
+      {quotaError && <ContributionQuotaAlert quotaError={quotaError} />}
       <div className='flex items-center gap-2 text-sm'>
         <Checkbox
           id={`anonymous-comment-${parentId}`}
@@ -156,41 +167,14 @@ export function CommentReplyForm({
           {t('extracted.comments.commentReplyForm.replyAnonymously_cddd88bd')}
         </Label>
       </div>
-      <div className='flex items-center gap-2'>
-        <Button
-          type='submit'
-          size='sm'
-          loading={isSubmitting}
-          disabled={!markdown.trim() || isSubmitting || !turnstile.token}
-          data-pw='comment-reply-submit'
-        >
-          {isSubmitting
-            ? t('extracted.comments.commentReplyForm.posting_e24da73e')
-            : t('extracted.comments.commentReplyForm.reply_c253f451')}
-        </Button>
-        <Button
-          data-pw='comment-reply-form-edit'
-          type='button'
-          variant='ghost'
-          size='sm'
-          onClick={() => setShowPreview(p => !p)}
-        >
-          {showPreview
-            ? t('extracted.comments.commentReplyForm.edit_464c4ffd')
-            : t('extracted.comments.commentReplyForm.preview_324b134f')}
-        </Button>
-        {showCancel && onCancel && (
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            onClick={onCancel}
-            data-pw='comment-reply-cancel'
-          >
-            {t('extracted.comments.commentReplyForm.cancel_19766ed6')}
-          </Button>
-        )}
-      </div>
+      <CommentReplyActions
+        canSubmit={Boolean(markdown.trim()) && Boolean(turnstile.token)}
+        isSubmitting={isSubmitting}
+        showPreview={showPreview}
+        onTogglePreview={() => setShowPreview(p => !p)}
+        showCancel={showCancel}
+        onCancel={onCancel}
+      />
     </form>
   )
 }

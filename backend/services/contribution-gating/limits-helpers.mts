@@ -41,10 +41,21 @@ export function limitKey(userId: string, action: ContributionLimitAction): strin
   return `${action}:${userId}`
 }
 
-export function createContributionLimitExceededError() {
-  return createCodedError(
-    429,
-    'Contribution limit exceeded. Please try again later.',
-    CONTRIBUTION_QUOTA_EXCEEDED,
+export function retryAfterSecondsFromMs(retryAfterMs: number): number | undefined {
+  return Number.isFinite(retryAfterMs) && retryAfterMs > 0
+    ? Math.max(1, Math.ceil(retryAfterMs / 1_000))
+    : undefined
+}
+
+export function createContributionLimitExceededError(retryAfterSeconds?: number) {
+  return Object.assign(
+    createCodedError(
+      429,
+      'Contribution limit exceeded. Please try again later.',
+      CONTRIBUTION_QUOTA_EXCEEDED,
+    ),
+    retryAfterSeconds !== undefined && Number.isInteger(retryAfterSeconds) && retryAfterSeconds > 0
+      ? { retryAfterSeconds }
+      : {},
   )
 }
