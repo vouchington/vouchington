@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
@@ -25,7 +26,7 @@ export async function insertTestTopic(data: {
   aliases?: string[]
   provenance?: ContentProvenance
 }): Promise<string> {
-  const embeddingSha256 = data.embeddingSha256 || `\\x${'0'.repeat(64)}`
+  const embeddingSha256 = data.embeddingSha256 || `\\x${randomBytes(32).toString('hex')}`
   const topicType = data.topicType || 'topic'
   const noindex = data.is_noindexed ?? false
   const allowReviews = data.allowReviews ?? true
@@ -55,7 +56,7 @@ export async function insertTestTopicsAndExplicitPostCategories({
   postId: string
   prefix: string
 }): Promise<string[]> {
-  const embeddingSha256 = `\\x${'0'.repeat(64)}`
+  const batchToken = randomBytes(16).toString('hex')
   const { rows } = await write<{
     topic_id: string
   }>(sql`/* insertTestTopicsAndExplicitPostCategories */
@@ -65,7 +66,7 @@ export async function insertTestTopicsAndExplicitPostCategories({
         ${prefix} || ' topic ' || series.ordinal,
         ${prefix} || '-topic-' || series.ordinal,
         ${createdById},
-        ${embeddingSha256},
+        sha256((${prefix} || ':' || series.ordinal || ':' || ${batchToken})::bytea),
         'system'
       FROM generate_series(1, ${count}) AS series(ordinal)
       RETURNING id
@@ -82,14 +83,14 @@ export async function insertTestTopicBatch(options: {
   createdById: string
   prefix: string
 }): Promise<string[]> {
-  const embeddingSha256 = `\\x${'0'.repeat(64)}`
+  const batchToken = randomBytes(16).toString('hex')
   const { rows } = await write<{ id: string }>(sql`/* insertTestTopicBatch */
     INSERT INTO topics (name, slug, created_by_id, gemini_embedding_2_content_sha256, created_via)
     SELECT
       ${options.prefix} || ' topic ' || series.ordinal,
       ${options.prefix} || '-topic-' || series.ordinal,
       ${options.createdById},
-      ${embeddingSha256},
+      sha256((${options.prefix} || ':' || series.ordinal || ':' || ${batchToken})::bytea),
       'system'
     FROM generate_series(1, ${options.count}) AS series(ordinal)
     RETURNING id

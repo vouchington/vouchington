@@ -33,10 +33,11 @@ import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 
 describe('creation admission on real GlideMQ', () => {
   let fixture: Awaited<ReturnType<typeof acquireEmbeddingQuotaFixture>>
+  // no-mistakes-timeout-reason: advisory locks serialize shared embedding creation quota and cooldown fixtures across forks
   beforeEach(async () => {
     vi.stubEnv('ENVIRONMENT', 'staging')
     fixture = await acquireEmbeddingQuotaFixture()
-  })
+  }, 25_000)
   afterEach(() => vi.unstubAllEnvs())
 
   // no-mistakes-timeout-reason: real GlideMQ worker drain for creation cooldown recheck after S3 upload

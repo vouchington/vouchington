@@ -1,5 +1,5 @@
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
-import { randomInt, randomUUID } from 'node:crypto'
+import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { channel } from 'node:diagnostics_channel'
 import { v7 as uuidv7 } from 'uuid'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,6 +16,7 @@ import {
   GEMINI_BATCH_MAX_VALUES,
   geminiEmbeddingsBatchConfig,
 } from '@services/embeddings/batch/config'
+import { acquireEmbeddingCreationCooldown } from '@voucha/test-helpers/embedding-creation-cooldown'
 import { acquireEmbeddingQuotaFixture } from '@voucha/test-helpers/embedding-creation-quota'
 import { createOwnedEmbeddingQueue } from '@voucha/test-helpers/embedding-creation-events'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
@@ -41,9 +42,16 @@ vi.mock<typeof import('valkyries/lease')>(import('valkyries/lease'), async origi
 
 describe('creation lease consumer fault policy through real background CPU workers', () => {
   let fixture: Awaited<ReturnType<typeof acquireEmbeddingQuotaFixture>>
+  let cooldown: Awaited<ReturnType<typeof acquireEmbeddingCreationCooldown>>
+  // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation quota fixture across forks
   beforeEach(async () => {
     fixture = await acquireEmbeddingQuotaFixture()
-  })
+  }, 25_000)
+  // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation cooldown fixture across forks
+  beforeEach(async ({ signal }) => {
+    cooldown = await acquireEmbeddingCreationCooldown(signal)
+    cooldown.beforeRelease(() => fixture.close())
+  }, 25_000)
   it('records an in-flight receipt after renewal loss and preserves a provider error over release failure', async () => {
     vi.stubEnv('ENVIRONMENT', 'staging')
     const capture = sentryCaptureExceptionMock
@@ -139,6 +147,7 @@ describe('creation lease consumer fault policy through real background CPU worke
         name: `Lease fault first ${randomUUID()}`,
         slug: `lease-fault-${randomUUID()}`,
         createdById: user.id,
+        embeddingSha256: `\\x${randomBytes(32).toString('hex')}`,
       })
       topicIds.push(firstTopicId)
       const first = await owned.add(
@@ -184,6 +193,7 @@ describe('creation lease consumer fault policy through real background CPU worke
         name: `Lease fault second ${randomUUID()}`,
         slug: `lease-fault-${randomUUID()}`,
         createdById: user.id,
+        embeddingSha256: `\\x${randomBytes(32).toString('hex')}`,
       })
       topicIds.push(secondTopicId)
       const second = await owned.add(
@@ -209,7 +219,7 @@ describe('creation lease consumer fault policy through real background CPU worke
     } finally {
       losses.unsubscribe(onLoss)
       restoreHttp()
-      await fixture.close()
+      await cooldown.close()
       vi.unstubAllEnvs()
     }
   })

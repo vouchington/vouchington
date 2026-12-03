@@ -67,6 +67,7 @@ describe('background-cpu groups through real GlideMQ', () => {
     let cooldown: Awaited<ReturnType<typeof acquireEmbeddingCreationCooldown>>
     let imageAttempts = 0
     let postStarts = 0
+    // no-mistakes-timeout-reason: advisory locks serialize shared embedding creation quota and cooldown fixtures across forks
     beforeEach(async ({ signal }) => {
       imageAttempts = 0
       postStarts = 0
@@ -111,7 +112,7 @@ describe('background-cpu groups through real GlideMQ', () => {
 
       cooldown = await acquireEmbeddingCreationCooldown(signal)
       cooldown.beforeRelease(cleanup)
-    })
+    }, 25_000)
 
     it('shares creation cooldown across type lanes while serving other CPU work', async ({
       signal,

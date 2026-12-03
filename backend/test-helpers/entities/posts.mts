@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { read, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
@@ -34,8 +35,9 @@ export async function insertTestPost(data: {
   provenance?: ContentProvenance
   clearanceStatus?: 'pending' | 'approved' | 'rejected' | 'in_review'
   createdAt?: Date
+  embeddingSha256?: string
 }): Promise<string> {
-  const sha256 = `\\x${'0'.repeat(64)}`
+  const embeddingSha256 = data.embeddingSha256 || `\\x${randomBytes(32).toString('hex')}`
   const id = data.id ?? (data.createdAt ? uuidv7({ msecs: data.createdAt.getTime() }) : null)
   const insertPostQuery = sql`/* insertTestPost */
     INSERT INTO posts (
@@ -56,7 +58,7 @@ export async function insertTestPost(data: {
       ${data.parentId === undefined ? null : data.parentId},
       ${data.communityId === undefined ? null : data.communityId},
       ${data.broadcast ?? 'everyone'}, ${data.privacy ?? 'public'}, ${data.isAnonymous ?? false},
-      ${sha256}, ${sha256}, ${data.provenance?.createdVia ?? 'system'},
+      ${embeddingSha256}, ${`\\x${'0'.repeat(64)}`}, ${data.provenance?.createdVia ?? 'system'},
       ${data.provenance?.oauthClientId ?? null}
   `)
   if (data.urlId) insertPostQuery.append(sql`, ${data.urlId}`)
@@ -131,9 +133,7 @@ export async function insertTestPostReview(
   `,
   )
 }
-/**
- * Directly set votes_score_up on a post (votes_score_net is generated as votes_score_up - votes_score_down)
- */
+/** Directly set votes_score_up on a post (votes_score_net is generated as votes_score_up - votes_score_down) */
 export async function setPostVotesScoreUp(postId: string, scoreUp: number): Promise<void> {
   await write(
     sql`/* setPostVotesScoreUp */

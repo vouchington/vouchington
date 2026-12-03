@@ -11,6 +11,7 @@ import {
   GEMINI_BATCH_MAX_VALUES,
   geminiEmbeddingsBatchConfig,
 } from '@services/embeddings/batch/config'
+import { acquireEmbeddingCreationCooldown } from '@voucha/test-helpers/embedding-creation-cooldown'
 import { acquireEmbeddingQuotaFixture } from '@voucha/test-helpers/embedding-creation-quota'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createOwnedEmbeddingQueue } from '@voucha/test-helpers/embedding-creation-events'
@@ -24,9 +25,16 @@ const imageDefinition = requireBackgroundCpuJob('gemini-embeddings.create_images
 
 describe('crashed embedding creation lease holder', () => {
   let fixture: Awaited<ReturnType<typeof acquireEmbeddingQuotaFixture>>
+  let cooldown: Awaited<ReturnType<typeof acquireEmbeddingCreationCooldown>>
+  // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation quota fixture across forks
   beforeEach(async () => {
     fixture = await acquireEmbeddingQuotaFixture()
-  })
+  }, 25_000)
+  // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation cooldown fixture across forks
+  beforeEach(async ({ signal }) => {
+    cooldown = await acquireEmbeddingCreationCooldown(signal)
+    cooldown.beforeRelease(() => fixture.close())
+  }, 25_000)
   it('retries the same creation job after a crashed lease holder expires', async () => {
     const connection = {
       connection: workerQueueConnection,
@@ -96,7 +104,10 @@ describe('crashed embedding creation lease holder', () => {
         },
       )
       if (!job) throw new Error('Expected image creation job')
-      await owned.waitFor(job.id, 'delay-changed')
+      await waitForRealGlideEvent(
+        owned.waitFor(job.id, 'delay-changed'),
+        'orphan lease contention deferral',
+      )
       const delayed = await owned.queue.getJob(job.id)
       expect(delayed?.data).toEqual({ cursor: emptyImageCursor })
       expect(delayed?.opts.deduplication).toEqual(job.opts.deduplication)
@@ -112,7 +123,7 @@ describe('crashed embedding creation lease holder', () => {
       await completed
       expect((await owned.queue.getJob(job.id))?.data).toEqual({ cursor: emptyImageCursor })
     } finally {
-      await fixture.close()
+      await cooldown.close()
     }
   })
 })
