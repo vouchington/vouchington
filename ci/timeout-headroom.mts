@@ -1,22 +1,14 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { parse as parseYaml } from 'yaml'
 
+import { attribute } from './test-plan-shadow/junit.mts'
+
 /** A test above this share of its timeout passes only while the runner is healthy. */
 export const TEST_HEADROOM_FRACTION = 0.5
 /** A step above this share of its `timeout-minutes` is one slow runner away from being killed. */
 export const STEP_HEADROOM_FRACTION = 0.8
 
 export type Warning = { kind: 'test' | 'step'; name: string; seconds: number; limitSeconds: number }
-
-const xmlEntities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
-
-function attribute(tag: string, name: string): string | undefined {
-  const match = new RegExp(`\\s${name}="([^"]*)"`).exec(tag)
-  return match?.[1]?.replaceAll(
-    /&(amp|lt|gt|quot|apos);/g,
-    (_, entity: string) => xmlEntities[entity] ?? '',
-  )
-}
 
 /**
  * Tests in a JUnit report that took more than TEST_HEADROOM_FRACTION of `timeoutSeconds`. Every
@@ -160,18 +152,27 @@ async function main(): Promise<void> {
       if (!(limit > 0) || reports.length === 0) {
         throw new Error('usage: tests <timeout-seconds> <junit.xml>...')
       }
+      let testcases = 0
       for (const report of reports) {
         try {
-          warnings.push(...slowTests(readFileSync(report, 'utf8'), limit))
+          const xml = readFileSync(report, 'utf8')
+          testcases += [...xml.matchAll(/<testcase\b/g)].length
+          warnings.push(...slowTests(xml, limit))
         } catch (err) {
           if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
         }
       }
+      // A report that is missing or empty must not read as a clean run.
+      if (testcases === 0) throw new Error(`no test cases found in ${reports.join(', ')}`)
     } else if (command === 'steps') {
       const [workflowFile, jobId] = args
       if (!workflowFile || !jobId) throw new Error('usage: steps <workflow-file> <job-id>')
       const limits = stepLimits(readFileSync(workflowFile, 'utf8'), jobId)
-      warnings.push(...slowSteps(await currentJobSteps(process.env), limits))
+      const steps = await currentJobSteps(process.env)
+      if (!steps.some(step => limits.some(({ pattern }) => pattern.test(step.name)))) {
+        throw new Error(`no step of job ${jobId} matched a timeout-minutes limit`)
+      }
+      warnings.push(...slowSteps(steps, limits))
     } else {
       throw new Error('usage: timeout-headroom.mts tests|steps ...')
     }

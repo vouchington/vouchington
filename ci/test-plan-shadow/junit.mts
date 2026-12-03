@@ -1,6 +1,6 @@
 export type JunitFile = { file: string; seconds: number; failed: boolean }
 
-function attribute(tag: string, name: string): string | undefined {
+export function attribute(tag: string, name: string): string | undefined {
   const raw = new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1]
   return raw
     ?.replaceAll('&lt;', '<')
