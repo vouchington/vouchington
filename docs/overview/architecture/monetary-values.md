@@ -143,7 +143,7 @@ payload stays explicitly provider-owned and is not used as the first-party finan
 ## Pre-Launch Migration Policy
 
 The application has not launched. The original never-deployed migrations are edited in place,
-development and test databases are reset, and schema snapshots are regenerated. There are no
+and development and test databases are reset. There are no
 compatibility columns, decimal fallbacks, or backfills for the superseded representation.
 
 The `repo-file-policy` monetary contract guard protects the final state. It rejects decimal or
