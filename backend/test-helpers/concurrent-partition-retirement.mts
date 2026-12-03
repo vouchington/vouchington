@@ -22,6 +22,14 @@ export async function createConcurrentRetirementFixture() {
     INSERT INTO session_referral_attributions (id, session_id) VALUES ($1, $2)`,
     [retiredId, randomUUID()],
   )
+  async function pending() {
+    const { rows } = await write<{ pending: boolean }>(
+      `/* testConcurrentMonthlyRetirement:pending */
+      SELECT inhdetachpending AS pending FROM pg_inherits WHERE inhrelid = to_regclass($1)`,
+      [partition],
+    )
+    return rows[0]?.pending
+  }
   return {
     refuseDrop: rejectQuery(
       write,
@@ -42,13 +50,14 @@ export async function createConcurrentRetirementFixture() {
         throw err
       }
     },
-    async pending() {
-      const { rows } = await write<{ pending: boolean }>(
-        `/* testConcurrentMonthlyRetirement:pending */
-        SELECT inhdetachpending AS pending FROM pg_inherits WHERE inhrelid = to_regclass($1)`,
-        [partition],
-      )
-      return rows[0]?.pending
+    pending,
+    async waitForPendingDetach() {
+      // PostgreSQL has no event for the first commit of concurrent detach.
+      const deadline = performance.now() + 2_000
+      while (performance.now() < deadline) {
+        if (await pending()) return
+      }
+      throw new Error(`Retirement did not mark ${partition} pending`)
     },
     async cancelDetach() {
       const { rows } = await write<{ cancelled: boolean }>(

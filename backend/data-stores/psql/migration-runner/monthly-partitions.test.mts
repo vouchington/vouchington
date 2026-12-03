@@ -32,7 +32,7 @@ describe('monthly partition retirement', () => {
     )
     let siblingId: string
     try {
-      await expect.poll(fixture.pending).toBe(true)
+      await fixture.waitForPendingDetach()
       siblingId = await fixture.insertSibling()
     } finally {
       await reader[Symbol.asyncDispose]()
@@ -50,7 +50,7 @@ describe('monthly partition retirement', () => {
       retireMonthlyPartitionCandidate(concurrentRetirementCandidate, new Date(), 500)
     const interrupted = retire()
     try {
-      await expect.poll(fixture.pending).toBe(true)
+      await fixture.waitForPendingDetach()
       await expect(fixture.cancelDetach()).resolves.toBe(true)
       await expect(interrupted).resolves.toMatchObject({ reason: 'retirement-error' })
       await expect(fixture.pending()).resolves.toBe(true)
