@@ -1,5 +1,3 @@
-import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync } from 'node:fs'
 import {
   EXPLAIN_SHARDS,
   ORDINARY_SHARD_DOMAINS,
