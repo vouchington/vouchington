@@ -2,6 +2,7 @@ import { createWriteStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import {
   beginTransaction,
+  getTransactionClient,
   readPool,
   type OwnedTransaction,
   type PoolClient,
@@ -58,9 +59,12 @@ async function copyWhenReplicaHasWriterVersion(
   await transaction(
     '/* copyFreshSourceMembership:isolation */ SET TRANSACTION ISOLATION LEVEL REPEATABLE READ',
   )
-  const replicaVersion = await readReplicaSourceVersionFromClient(transaction.client, sourceId)
+  const replicaVersion = await readReplicaSourceVersionFromClient(
+    getTransactionClient(transaction),
+    sourceId,
+  )
   if (replicaVersionIsBehind(replicaVersion, writerVersion)) throw new ReplicaBehindError()
-  await copyMembershipFromClient(transaction.client, sourceId, destination)
+  await copyMembershipFromClient(getTransactionClient(transaction), sourceId, destination)
 }
 
 async function copyMembershipFromClient(

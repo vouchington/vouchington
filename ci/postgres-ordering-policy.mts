@@ -25,7 +25,12 @@ export const expectedCatalogOptions = {
 }
 
 const executorOptions = {
-  executorFactoryNames: ['beginTransaction', 'beginBoundedTransaction'],
+  executorFactoryNames: [
+    'beginTransaction',
+    'beginBoundedTransaction',
+    'checkoutPoolClient',
+    'getTransactionClient',
+  ],
   executorTypeNames: ['TransactionQuery', 'QueryExecutor', 'PoolClient', 'QueryOptions'],
 }
 
