@@ -22,11 +22,9 @@ export async function runCopyrightSuspendedClaimantRecoveryCapacityScenarios(): 
         seededRows: fixture.seededRows,
         expectations: [
           { kind: 'queryBinds', token: 'LIMIT' },
-          // This query scans the full target set in both modes.
-          // Follow-up in https://github.com/vouchington/vouchington/issues/6374#issuecomment-7189051625
+          { kind: 'usesIndexes', indexes: ['copyright_notices_pkey'], noSort: true },
           { kind: 'maxProcessedRows', relation: 'copyright_notice_targets', max: 1501 },
           { kind: 'maxProcessedRows', relation: 'copyright_restrictions', max: 1250 },
-          { kind: 'maxInputRows', nodeType: 'Sort', max: index === 0 ? 500 : 300 },
         ],
       })
       const cursor: { after?: string; next?: string } = { after }
