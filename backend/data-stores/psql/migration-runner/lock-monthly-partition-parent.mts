@@ -1,6 +1,7 @@
 import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import type { QueryExecutor } from '../types.mts'
 import { lockCopyrightMonthlyParent } from './lock-copyright-partition-parent.mts'
+import { lockMembershipChangesParent } from './lock-membership-changes-parent.mts'
 
 export type UnsupportedMonthlyPartitionLockCode =
   | 'unsupported_monthly_partition_parent'
@@ -148,11 +149,7 @@ async function lockOperationalMonthlyParent(
 ): Promise<boolean> {
   switch (table) {
     case 'membership_changes':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE membership_changes IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE membership_changes IN ACCESS EXCLUSIVE MODE',
-      )
+      await lockMembershipChangesParent(transaction, useNowait)
       return true
     case 'mcp_call_audit_events':
       await transaction(
