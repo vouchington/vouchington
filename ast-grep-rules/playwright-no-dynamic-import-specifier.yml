@@ -9,6 +9,7 @@ rule:
   kind: call_expression
   any:
     - pattern: import($ARG)
+    - pattern: import($ARG, $$$REST)
     - pattern: require($ARG)
 constraints:
   ARG:
@@ -21,6 +22,12 @@ examples:
   - code: 'const loaded = require(`./${name}`)'
     isValid: false
     file: 'playwright/helpers/load.mts'
+  - code: "const loaded = await import(modulePath, { with: { type: 'json' } })"
+    isValid: false
+    file: 'playwright/helpers/load.mts'
   - code: "const loaded = await import('./load.mts')"
+    isValid: true
+    file: 'playwright/helpers/load.mts'
+  - code: "const loaded = await import('./data.json', { with: { type: 'json' } })"
     isValid: true
     file: 'playwright/helpers/load.mts'
