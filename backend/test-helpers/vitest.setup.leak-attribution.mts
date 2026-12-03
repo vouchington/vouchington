@@ -1,6 +1,6 @@
 import { readFileSync, writeSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeAll } from 'vitest'
+import { afterAll, beforeAll, expect } from 'vitest'
 import { read } from '@data-stores/psql'
 
 // Names the file that was running while a forbidden kind of row appeared, so a shard-end leak
@@ -40,7 +40,7 @@ if (enabled) {
     }
   })
 
-  afterAll(async suite => {
+  afterAll(async () => {
     if (!before) return
     try {
       const after = await snapshot()
@@ -50,7 +50,9 @@ if (enabled) {
         if (count > was) grown.push(`${kind}=${was}->${count}`)
       }
       if (grown.length > 0)
-        report(`[backend-leak-suspect] ${suite.file.filepath} ${grown.join(' ')}`)
+        report(
+          `[backend-leak-suspect] ${expect.getState().testPath ?? 'unknown file'} ${grown.join(' ')}`,
+        )
     } catch (err) {
       report(`[backend-leak-suspect] snapshot failed: ${String(err)}`)
     }

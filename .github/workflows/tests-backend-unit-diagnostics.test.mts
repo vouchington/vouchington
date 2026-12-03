@@ -49,12 +49,13 @@ describe('backend-unit console filter', () => {
   )
   const pipeline = runScript.slice(
     runScript.indexOf('console_filter() {'),
-    runScript.indexOf('| console_filter\n') + '| console_filter'.length,
+    runScript.indexOf('| console_filter || vitest_status=$?') +
+      '| console_filter || vitest_status=$?'.length,
   )
   const script = `set -e -o pipefail
 node() { printf '3\\n'; }
 pnpm() { printf '%s\\n' '${profileLine}' '${failure}' '${workerLine}'; return 3; }
-${pipeline}`
+${pipeline}\nexit "$vitest_status"`
 
   it('keeps profile lines in the collector file, off the console, and preserves the exit status', () => {
     for (const diagnostics of ['0', '1']) {
