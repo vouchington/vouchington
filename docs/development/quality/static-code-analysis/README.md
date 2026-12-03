@@ -107,6 +107,12 @@ Schema test allowlists are checked against the current snapshot from their evalu
 
 `postgres-conflict-ordering` and `postgres-lock-ordering` (catalog-backed `no-mistakes` rules over the generated [catalog](../../postgresql/schema-snapshot/README.md#no-mistakes-catalog)) require a multi-row UPSERT's conflict target and source `ORDER BY` to begin with the same unique-index key sequence, and multi-row row locks to follow the same prefix, so concurrent writers acquire locks in one order and cannot deadlock. Dynamic SQL that reaches the parser fails closed. Tests, fixtures, migrations, views, and manual scripts are outside the production paths.
 
+`postgres-lock-inventory` tracks detected locks across backend services. It also tracks unresolved
+executor SQL by file and reason, so adding a lock or increasing an unresolved count fails CI.
+After removing a lock or resolving previously opaque SQL, run
+`pnpm exec no-mistakes postgres lock-inventory --write-baseline` and review the baseline diff.
+Any newly detected lock requires review before its fingerprint enters the inventory.
+
 ## Effective Vitest project timeout admission
 
 The root Vitest config installs a `configureVitest` plugin that rejects an effective selected-project test or hook budget that is disabled, non-finite, or above the suite cap before application global setup imports. It does not cover per-test overrides or later runtime changes; source-carrier analysis (`no-mistakes/vitest-timeout-cap`) owns those, and unresolved findings stay open rather than gaining new ignores.

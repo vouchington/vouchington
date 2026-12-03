@@ -1,4 +1,4 @@
-import { read, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import {
   buildNotificationPostRecipientEligibilityFilter,
   buildPublicPostEligibilityFilter,
@@ -42,10 +42,11 @@ async function readCommunities(
   userId: string,
   ids: string[],
   applicationIds: string[],
-  execute: QueryExecutor,
+  options: QueryOptions,
 ) {
   if (ids.length === 0) return []
-  const { rows } = await execute<NotificationCommunity>(sql`/* hydrateNotificationCommunities */
+  const { rows } = await read<NotificationCommunity>(
+    sql`/* hydrateNotificationCommunities */
     SELECT c.id, c.slug, c.name
     FROM communities c
     WHERE c.id = ANY(${ids}::uuid[])
@@ -62,7 +63,10 @@ async function readCommunities(
           WHERE cm.community_id = c.id AND cm.user_id = ${userId} AND cm.removed_at IS NULL
         )
       )
-  `)
+  `,
+    undefined,
+    options,
+  )
   return rows
 }
 
@@ -70,7 +74,7 @@ async function readPosts(
   userId: string,
   manualIds: string[],
   subscribedIds: string[],
-  execute: QueryExecutor,
+  options: QueryOptions,
 ) {
   const ids = [...manualIds, ...subscribedIds]
   if (ids.length === 0) return []
@@ -88,14 +92,14 @@ async function readPosts(
     .append(sql`) OR (post.id = ANY(${subscribedIds}::uuid[]) AND `)
     .append(buildNotificationPostRecipientEligibilityFilter('post', 'root_post', userId))
     .append(sql`))`)
-  const { rows } = await execute<{
+  const { rows } = await read<{
     id: string
     post_type: string
     title: string
     markdown: string
     community_id: string | null
     actor_user_id: string | null
-  }>(query)
+  }>(query, undefined, options)
   return rows.map((row): NotificationPost => ({
     id: row.id,
     post_type: row.post_type,
@@ -118,17 +122,20 @@ export async function hydrateNotifications(
     notifications.flatMap(n => [n.kind === 'post_manual_send' ? null : n.post_id, n.top_post_id]),
   )
   const noticeIds = unique(notifications.map(n => n.copyright_notice_id))
-  const execute: QueryExecutor = (query, values) => read(query, values, options)
 
   const [posts, rssItems, publicTexts, notices] = await Promise.all([
-    readPosts(userId, manualPostIds, subscribedPostIds, execute),
-    readRssFeedItems(unique(notifications.map(n => n.rss_feed_item_id)), execute),
-    hydratePublicTexts(userId, notifications, execute),
+    readPosts(userId, manualPostIds, subscribedPostIds, options),
+    readRssFeedItems(unique(notifications.map(n => n.rss_feed_item_id)), options),
+    hydratePublicTexts(userId, notifications, options),
     noticeIds.length === 0
       ? []
-      : execute<NotificationCopyrightNotice>(sql`/* hydrateNotificationCopyrightNotices */
+      : read<NotificationCopyrightNotice>(
+          sql`/* hydrateNotificationCopyrightNotices */
           SELECT id, jurisdiction FROM copyright_notices WHERE id = ANY(${noticeIds}::uuid[])
-        `).then(result => result.rows),
+        `,
+          undefined,
+          options,
+        ).then(result => result.rows),
   ])
 
   const actorIds = unique([
@@ -150,14 +157,18 @@ export async function hydrateNotifications(
             : null,
         ),
       ),
-      execute,
+      options,
     ),
     actorIds.length === 0
       ? []
-      : execute<NotificationActor>(sql`/* hydrateNotificationActors */
+      : read<NotificationActor>(
+          sql`/* hydrateNotificationActors */
           SELECT id, username FROM users
           WHERE id = ANY(${actorIds}::uuid[]) AND deleted_at IS NULL
-        `).then(result => result.rows),
+        `,
+          undefined,
+          options,
+        ).then(result => result.rows),
   ])
 
   const byId = <T extends { id: string }>(rows: T[]) =>
