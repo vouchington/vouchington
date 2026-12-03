@@ -90,7 +90,8 @@ async function refreshStoryPostForStoryInTransaction(
       SELECT object_id FROM relation__post__category__topic
       WHERE subject_id = ${postId}
         AND (deleted_at IS NULL OR object_id = ANY(${topicIdsToLock}::uuid[]))
-        AND (${afterObjectId}::uuid IS NULL OR object_id > ${afterObjectId}::uuid)
+        AND object_id >= COALESCE(${afterObjectId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+        AND object_id IS DISTINCT FROM ${afterObjectId}::uuid
       ORDER BY subject_id, object_id LIMIT ${lockPageSize} FOR UPDATE`),
   )
   await lockStoryRelationPages(lockPageSize, afterObjectId =>
@@ -98,12 +99,12 @@ async function refreshStoryPostForStoryInTransaction(
     query<{ object_id: string }>(sql`/* lockStoryPostRelations:urls */
       SELECT object_id FROM relation__post__related__url
       WHERE subject_id = ${postId}
-        AND (${afterObjectId}::uuid IS NULL OR object_id > ${afterObjectId}::uuid)
+        AND object_id >= COALESCE(${afterObjectId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+        AND object_id IS DISTINCT FROM ${afterObjectId}::uuid
       ORDER BY subject_id, object_id LIMIT ${lockPageSize} FOR UPDATE`),
   )
 
-  // Category projection remains transaction-local. URL projection is durable and bounded;
-  // it resumes after this membership transaction commits.
+  // The durable URL projection resumes after the membership transaction commits.
   await markStoryPostRelatedUrlProjection(query, postId, storyId)
 
   // Topic sources may change while the relation locks wait. Use the new snapshot for writes.

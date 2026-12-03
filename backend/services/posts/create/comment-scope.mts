@@ -1,4 +1,4 @@
-import type { QueryExecutor, QueryOptions } from '@data-stores/psql/types'
+import type { TransactionQuery } from '@data-stores/psql/types'
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput, Post } from '../types.mts'
 import type { PostScope } from './community-scope-types.mts'
@@ -19,7 +19,7 @@ export async function resolveCommentScope({
   parentPost,
 }: {
   creator: PrivateUser
-  options: QueryOptions
+  options: { query: TransactionQuery }
   updates: CreatePostInput
   parentPost?: Post
 }): Promise<PostScope> {
@@ -47,14 +47,7 @@ export async function resolveCommentScope({
   }
   const communityId = parent.community_id ?? null
   if (communityId) {
-    await assertCanCommentOnCommunityPost(
-      creator,
-      parent,
-      communityId,
-      options,
-      updates,
-      options.query!,
-    )
+    await assertCanCommentOnCommunityPost(creator, parent, communityId, options, updates)
   }
   return {
     communityId,
@@ -67,10 +60,10 @@ async function assertCanCommentOnCommunityPost(
   creator: PrivateUser,
   parent: { id: string; post_type: string; root_post_id: string | null },
   communityId: string,
-  options: QueryOptions,
+  { query }: { query: TransactionQuery },
   updates: CreatePostInput,
-  query: QueryExecutor,
 ): Promise<void> {
+  const options = { query }
   await assertNotBanned(communityId, creator.id, options)
   const membership = await getCommunityMember(communityId, creator.id, options)
   assert(membership, 403, 'You must be a member of this community to comment in it')

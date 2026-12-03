@@ -147,11 +147,6 @@
       "category": "for-update"
     },
     {
-      "key": "16a76d9acf2373f7a6cb4f35c80311cd#1",
-      "file": "backend/services/stories/refresh-story-post.mts",
-      "category": "for-update"
-    },
-    {
       "key": "179dceb562a40bad0badff5002d89e16#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-publish.mts",
       "category": "for-no-key-update"
@@ -184,11 +179,6 @@
     {
       "key": "19daabf3eb5434c7ba3cb4d3692edf3c#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "1a40dfe491304cb4fb589470f4409b0a#1",
-      "file": "backend/services/stories/refresh-story-post.mts",
       "category": "for-update"
     },
     {
@@ -262,6 +252,11 @@
       "category": "for-update"
     },
     {
+      "key": "298e6438a2af4c9569c3c2baceb9389d#1",
+      "file": "backend/services/stories/refresh-story-post.mts",
+      "category": "for-update"
+    },
+    {
       "key": "2bd16324a5b55376a378bad66d47e459#1",
       "file": "backend/services/copyright-notices/enforcement-recovery.mts",
       "category": "for-no-key-update"
@@ -284,6 +279,11 @@
     {
       "key": "2c98456295d88ea59bb2cb47585e23cb#1",
       "file": "backend/services/review-disputes/update-dispute-draft.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "2d5a43ea1d06ec795ca8752869a59841#1",
+      "file": "backend/services/stories/refresh-story-post.mts",
       "category": "for-update"
     },
     {
