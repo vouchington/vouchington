@@ -40,6 +40,7 @@ describe('retained Like activity terminal cleanup', () => {
       const nextOldId = `${actor.actorUri}/likes/next-old`
       const recentId = `${actor.actorUri}/likes/recent`
       const activeId = `${actor.actorUri}/likes/active`
+      const excludedId = `${actor.actorUri}/likes/excluded`
       await recordLike(postId, actor.id, oldId, { query })
       await undoLike(postId, verifiedActor, oldId, { query })
       await setTerminalActivityTimeForTest(query, 'like', oldId, new Date(cutoff.getTime() - 2))
@@ -49,10 +50,18 @@ describe('retained Like activity terminal cleanup', () => {
       await undoLike(postId, verifiedActor, recentId, { query })
       await setTerminalActivityTimeForTest(query, 'like', recentId, cutoff)
       await recordLike(postId, actor.id, activeId, { query })
+      await undoLike(postId, verifiedActor, excludedId, { query })
+      await setTerminalActivityTimeForTest(
+        query,
+        'like',
+        excludedId,
+        new Date(cutoff.getTime() - 3),
+      )
       const oldIdentity = (await readOperationalLikeIdentityForTest(query, oldId))!
       const nextOldIdentity = (await readOperationalLikeIdentityForTest(query, nextOldId))!
       const recentIdentity = (await readOperationalLikeIdentityForTest(query, recentId))!
       const activeIdentity = (await readOperationalLikeIdentityForTest(query, activeId))!
+      const excludedIdentity = (await readOperationalLikeIdentityForTest(query, excludedId))!
       const scoped = scopeTerminalActivityQueryForTest(query, 'like', [
         oldIdentity.id,
         nextOldIdentity.id,
@@ -94,6 +103,10 @@ describe('retained Like activity terminal cleanup', () => {
           1,
         ),
       ).toBe(0)
+      expect(await readOperationalLikeIdentityForTest(query, excludedId)).toEqual(excludedIdentity)
+      expect(
+        await operationalRowExistsForTest(query, 'activitypub_post_likes', excludedIdentity.id),
+      ).toBe(true)
     })
   })
 
