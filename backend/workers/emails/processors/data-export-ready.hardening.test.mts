@@ -1,13 +1,15 @@
-import { createRequire } from 'node:module'
+import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { S3Buckets } from '@modules/aws'
 import * as ses from '@modules/aws/ses'
+import { verifyEmulatorSesIdentities } from '@voucha/test-helpers/aws-emulator-ses'
 import {
   deleteS3Object,
   putS3Object,
   sendToPresignedS3Url,
 } from '@voucha/test-helpers/aws-emulator-s3'
 import { createTestUser } from '@voucha/test-helpers'
+import { addVerifiedEmailForUser } from '@voucha/test-helpers/entities/email-addresses'
 import { createOperatorPartitionRaceSchema } from '@voucha/test-helpers/operator-partition-creation-race'
 import { createExportRangeRaceTables } from '@voucha/test-helpers/operator-partition-creation-fixtures'
 import {
@@ -18,35 +20,15 @@ import { parseClassifierPartitionRange } from '../../../data-stores/psql/migrati
 import { guardAndCreateUserDataRequestRange } from '../../../data-stores/psql/migration-runner/operator-user-data-request-partitions.mts'
 import { processSendDataExportReadyEmail } from './data-export-ready.mts'
 
-const awsModule = createRequire(new URL('../../../modules/aws/package.json', import.meta.url))
-type SesCommand = Parameters<typeof ses.SESClient.send>[0]
-const { VerifyDomainIdentityCommand, GetIdentityVerificationAttributesCommand } = awsModule(
-  '@aws-sdk/client-ses',
-) as {
-  VerifyDomainIdentityCommand: new (input: { Domain: string }) => SesCommand
-  GetIdentityVerificationAttributesCommand: new (input: { Identities: string[] }) => SesCommand
-}
-
 describe('export ready email during a partition split', () => {
-  beforeAll(async () => {
-    const domain = 'voucha.ai'
-    await ses.SESClient.send(new VerifyDomainIdentityCommand({ Domain: domain }))
-    // no-mistakes-disable-next-line forbidden-calls: the SES emulator verifies asynchronously and exposes that transition only through its identity status API.
-    await vi.waitFor(
-      async () => {
-        const result = (await ses.SESClient.send(
-          new GetIdentityVerificationAttributesCommand({ Identities: [domain] }),
-        )) as { VerificationAttributes?: Record<string, { VerificationStatus?: string }> }
-        if (result.VerificationAttributes?.[domain]?.VerificationStatus !== 'Success') {
-          throw new Error('The SES emulator has not verified the test domain')
-        }
-      },
-      { timeout: 4_500, interval: 250 },
-    )
-  })
+  const key = randomUUID()
+  const domain = `partition-export-${key}.example.test`
+  const recipient = `tests+export-${key}@voucha.ai`
+  beforeAll(() => verifyEmulatorSesIdentities(domain, recipient))
 
   it('sends the notification when the request lookup waits for the split', async () => {
-    const user = await createTestUser()
+    const user = await createTestUser({ withEmail: false })
+    await addVerifiedEmailForUser(user.id, recipient, true)
     const range = { fromDate: '2020-02-01', toDate: '2020-02-02' }
     const { fromId } = parseClassifierPartitionRange(range)
     const bucket = S3Buckets.userExports
@@ -61,8 +43,8 @@ describe('export ready email during a partition split', () => {
       await seedReadyPartitionRaceExport(setup, fromId, objectKey)
       await setup.commit()
     }
-    vi.stubEnv('SES_SOURCE_EMAIL', 'no-reply@voucha.ai')
-    vi.stubEnv('SES_BCC_EMAIL', 'bcc-dev@voucha.ai')
+    vi.stubEnv('SES_SOURCE_EMAIL', `sender@${domain}`)
+    vi.stubEnv('SES_BCC_EMAIL', `bcc@${domain}`)
     const sendEmail = vi.spyOn(ses, 'sendEmail')
     try {
       await runExportPartitionOverlap(
@@ -72,7 +54,7 @@ describe('export ready email during a partition split', () => {
         query => guardAndCreateUserDataRequestRange(query, range),
         () => processSendDataExportReadyEmail({ userId: user.id }, { requestId: fromId }),
       )
-      expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: user.email_address }))
+      expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: recipient }))
       await expect(sendEmail.mock.results[0]?.value).resolves.toMatchObject({
         $metadata: { httpStatusCode: 200 },
         MessageId: expect.any(String),

@@ -23,60 +23,50 @@ export async function runExportPartitionLeaseOverlap(
   operation: 'split' | 'retire',
   runOperator: (query: QueryExecutor) => Promise<void>,
 ) {
-  const leaseReady = Promise.withResolvers<void>()
-  const resumeLease = Promise.withResolvers<void>()
+  const retryReady = Promise.withResolvers<void>()
+  const resumeRetry = Promise.withResolvers<void>()
+  const deadlock = new TestPostgresDeadlock('Injected PostgreSQL deadlock during partition DDL')
   let attempts = 0
   const beginSpy = vi.spyOn(setup, 'beginTransaction').mockImplementation(async () => {
-    const transaction = await begin()
     attempts += 1
-    await transaction.client.query("SET LOCAL deadlock_timeout = '200ms'")
-    if (attempts > 1) return transaction
-    return new Proxy(transaction, {
-      async apply(target, thisArgument, argumentsList) {
-        const [input] = argumentsList
-        if (typeof input !== 'string' && input.text.includes('/* leaseDataRequestUpload */')) {
-          leaseReady.resolve()
-          await resumeLease.promise
-        }
-        return Reflect.apply(target, thisArgument, argumentsList)
-      },
-    })
+    if (attempts > 1) {
+      retryReady.resolve()
+      await resumeRetry.promise
+      return begin()
+    }
+    return rejectQuery(
+      await begin(),
+      statement => statement.includes('/* leaseDataRequestUpload */'),
+      deadlock,
+    )
   })
 
   let lease: Promise<Date | null> | undefined
-  async function startLease() {
-    lease = leaseDataRequestUpload(requestId, requestId)
-    await Promise.race([
-      leaseReady.promise,
-      lease.then(() => {
-        throw new Error('Upload lease finished before reaching its update')
-      }),
-    ])
-  }
-
   try {
     {
       await using operator = await begin()
-      await operator.client.query("SET LOCAL deadlock_timeout = '1s'")
-      const operatorPid = await getTestPostgresBackendProcessId(operator)
-      if (operation === 'retire') await startLease()
       const marker =
         operation === 'split'
           ? 'createUserDataRequestRange:attachAttempts'
           : 'retireUserDataRequestRange:dropAttempts'
       await runOperator(
         beforePartitionStatement(operator, marker, async () => {
-          if (operation === 'split') await startLease()
-          resumeLease.resolve()
-          // Start the conflicting DDL only after the first lease is waiting on the operator.
-          await waitForTestPostgresLockWaiter(operatorPid, '/* leaseDataRequestUpload */')
+          const pendingLease = leaseDataRequestUpload(requestId, requestId)
+          lease = pendingLease
+          await Promise.race([
+            retryReady.promise,
+            pendingLease.then(() => {
+              throw new Error('Upload lease finished before retrying the overlapped transaction')
+            }),
+          ])
         }),
       )
       await operator.commit()
     }
+    resumeRetry.resolve()
     return { lease: await lease, attempts }
   } finally {
-    resumeLease.resolve()
+    resumeRetry.resolve()
     await lease?.catch(() => undefined)
     beginSpy.mockRestore()
   }
@@ -91,8 +81,13 @@ export async function runExportPartitionOverlap<Result>(
 ): Promise<Result> {
   async function beginWriter() {
     const transaction = await begin()
-    await transaction.client.query("SET LOCAL deadlock_timeout = '200ms'")
-    return transaction
+    try {
+      await transaction.client.query("SET LOCAL deadlock_timeout = '200ms'")
+      return transaction
+    } catch (err) {
+      await transaction[Symbol.asyncDispose]()
+      throw err
+    }
   }
   const beginSpy = vi.spyOn(setup, 'beginTransaction').mockImplementation(beginWriter)
   const scopedQuery = (async (input, values) => {

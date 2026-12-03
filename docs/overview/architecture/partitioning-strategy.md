@@ -120,8 +120,8 @@ and candidate snapshots are pruned in bounded pages, so a missed sealing window 
 block later range creation. Candidate snapshots join the aligned range because their batch-scoped
 configuration is part of the retained decision payload. Calls and batches remain ordinary tables;
 their bounded cleanup follows the result and snapshot pages. Classifier
-range retirement is operator initiated. After detaching the children, it checks for pending work
-before dropping them. An unfinished superseded run can become current again, so it also defers
+range retirement is operator initiated. A bounded read-only preflight checks for pending work before
+opening the DDL transaction. The worker repeats the check after detach and before dropping the children. An unfinished superseded run can become current again, so it also defers
 retirement. The indexed pending-run probe works independently of the range's creation row budget.
 
 Export range creation seals the attempts range before deleting requests from the DEFAULT. A racing
@@ -157,9 +157,9 @@ cost survive cache eviction without allowing the deleted subject to be replayed 
 Export requests and their S3 attempt ledger use aligned UUIDv7 request ranges. The operator creates
 ranges on demand. The splitter samples each DEFAULT against the preflight budget and caps how many
 rows it moves per table. The statement timeout bounds attach validation if writes grow the DEFAULT
-after sampling. The transaction also moves attempt records and restores active-request claims.
-Retirement checks each request's terminal age and refuses any remaining download object or attempt
-key. This keeps a delayed upload from losing its only cleanup record when a range is dropped.
+after sampling. The transaction stages moved attempts in a temporary table and restores active-request claims.
+Retirement checks terminal age and remaining download or attempt keys in a bounded read-only preflight,
+then repeats the checks on the detached children. This keeps a delayed upload from losing its only cleanup record when a range is dropped.
 
 ## Related
 

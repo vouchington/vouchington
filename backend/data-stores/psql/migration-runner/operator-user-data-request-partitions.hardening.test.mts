@@ -107,7 +107,7 @@ describe('partition creation with concurrent writes', () => {
               new Date('2026-10-23T00:00:00Z'),
             ),
       )
-      expect(result.attempts).toBeGreaterThanOrEqual(2)
+      expect(result.attempts).toBe(2)
       expect(result.lease).toBeInstanceOf(Date)
       await using check = await begin()
       expect(await readPartitionRaceExportLease(check, fromId)).toEqual(result.lease)

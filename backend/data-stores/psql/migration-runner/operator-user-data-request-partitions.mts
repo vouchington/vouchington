@@ -27,7 +27,7 @@ type RangeMove = {
   attemptChild: string
 }
 
-/** Split only a capped DEFAULT, moving requests and attempt keys atomically. */
+/** Sample the DEFAULTs and move requests and attempt keys atomically. */
 export async function createUserDataRequestRange(input: RequestRangeInput): Promise<void> {
   await using query = await beginBoundedTransaction({
     connectionTimeoutMs: 5_000,
@@ -86,16 +86,19 @@ async function createRangeChildren({
 }
 
 async function moveRangeRows(move: RangeMove): Promise<void> {
-  const attempts = await stageAndAttachAttempts(move)
+  const staging = `staged_export_attempts__${move.range.nameSuffix}`
+  await stageAndAttachAttempts(move, staging)
   await moveRequests(move.query, move.range, move.requestChild)
-  return restoreRangeDependents(move, attempts)
+  return restoreRangeDependents(move, staging)
 }
 
-async function stageAndAttachAttempts({ query, range, attemptChild }: RangeMove): Promise<string> {
-  const bounds = [range.fromId, range.toId, range.maxDefaultRows]
-  const {
-    rows: [staged],
-  } = await query<{ attempts: string }>(
+async function stageAndAttachAttempts(
+  { query, range, attemptChild }: RangeMove,
+  staging: string,
+): Promise<void> {
+  await query(`/* createUserDataRequestRange:createAttemptStaging */
+    CREATE TEMP TABLE ${staging} (LIKE ${attemptChild}) ON COMMIT DROP`)
+  await query(
     `/* createUserDataRequestRange:stageAttempts */
     WITH moved AS (
       DELETE FROM ONLY ${ATTEMPTS}__default
@@ -106,15 +109,15 @@ async function stageAndAttachAttempts({ query, range, attemptChild }: RangeMove)
       )
       RETURNING ${ATTEMPT_COLUMNS}
     )
-    SELECT COALESCE(jsonb_agg(to_jsonb(moved)), '[]'::jsonb)::text AS attempts FROM moved`,
-    bounds,
+    INSERT INTO pg_temp.${staging} (${ATTEMPT_COLUMNS})
+    SELECT ${ATTEMPT_COLUMNS} FROM moved`,
+    [range.fromId, range.toId, range.maxDefaultRows],
   )
   // ATTACH validates the DEFAULT before deleting any requests, so a racing attempt either
   // goes into the move or makes ATTACH fail. Once attached, the new child is held by the DDL.
   await query(`/* createUserDataRequestRange:attachAttempts */
     ALTER TABLE ${ATTEMPTS} ATTACH PARTITION ${attemptChild}
     FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
-  return staged!.attempts
 }
 
 async function moveRequests(
@@ -141,18 +144,13 @@ async function moveRequests(
     FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
 }
 
-async function restoreRangeDependents(move: RangeMove, attempts: string): Promise<void> {
-  const { query, attemptChild } = move
-  await query(
-    `/* createUserDataRequestRange:restoreAttempts */
+async function restoreRangeDependents(
+  { query, requestChild, attemptChild }: RangeMove,
+  staging: string,
+): Promise<void> {
+  await query(`/* createUserDataRequestRange:restoreAttempts */
     INSERT INTO ${attemptChild} (${ATTEMPT_COLUMNS})
-    SELECT ${ATTEMPT_COLUMNS} FROM jsonb_populate_recordset(NULL::${attemptChild}, $1::jsonb)`,
-    [attempts],
-  )
-  await restoreActiveClaims(move)
-}
-
-async function restoreActiveClaims({ query, requestChild }: RangeMove): Promise<void> {
+    SELECT ${ATTEMPT_COLUMNS} FROM pg_temp.${staging}`)
   // Deleting source request rows cascaded their active claims. Reestablish the exact claims
   // after attaching the moved rows, which do not fire INSERT triggers retroactively.
   await query(`/* createUserDataRequestRange:restoreActiveClaims */

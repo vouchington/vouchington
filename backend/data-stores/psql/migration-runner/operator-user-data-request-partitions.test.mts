@@ -43,9 +43,6 @@ function captureOperator() {
     if (statement.includes('createUserDataRequestRange:defaultBudget')) {
       return { rows: Array.from({ length: defaults }, () => ({ parent_table: tables[0] })) }
     }
-    if (statement.includes('createUserDataRequestRange:stageAttempts')) {
-      return { rows: [{ attempts: '[]' }] }
-    }
     for (const marker of ['unfinished', 'recent', 'artifacts', 'attempts'] as const) {
       if (statement.includes(`retireUserDataRequestRange:${marker}`)) {
         return { rows: marker === refusal ? [{ id: range.fromId }] : [] }
@@ -83,6 +80,7 @@ describe('operator export-request range SQL contract', () => {
     const marks = [
       'createUserDataRequestRange:defaultBudget',
       'createUserDataRequestRange:createRequests',
+      'createUserDataRequestRange:createAttemptStaging',
       'createUserDataRequestRange:stageAttempts',
       'createUserDataRequestRange:attachAttempts',
       'createUserDataRequestRange:moveRequests',
