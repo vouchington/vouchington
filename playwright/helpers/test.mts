@@ -84,16 +84,21 @@ let clientIpCounter = 0
  * (`assertEmailTokenVerificationAllowed` refuses the 10th verification per IP per minute).
  */
 export async function clientIpFixture(
-  { context }: { context: BrowserContext },
+  { context, baseURL }: { context: BrowserContext; baseURL: string | undefined },
   run: (clientIp: string) => Promise<void>,
   testInfo: TestInfo,
 ) {
   clientIpCounter += 1
   const clientIp = `2001:db8:${testInfo.workerIndex.toString(16)}:${testInfo.retry.toString(16)}::${clientIpCounter.toString(16)}`
-  await context.route('**/api/v1/auth/**', async route => {
-    const headers = await route.request().allHeaders()
-    await route.continue({ headers: { ...headers, 'cf-connecting-ip': clientIp } })
-  })
+  const workerOrigin = new URL(baseURL ?? 'http://localhost').origin
+  await context.route(
+    url => url.origin === workerOrigin && url.pathname.startsWith('/api/v1/auth/'),
+    async route => {
+      const headers = await route.request().allHeaders()
+      // fallback lets a spec's own handlers still run; an IP the test set itself wins.
+      await route.fallback({ headers: { 'cf-connecting-ip': clientIp, ...headers } })
+    },
+  )
   await run(clientIp)
 }
 
