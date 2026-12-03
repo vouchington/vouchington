@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { createConcurrentRetirementFixture } from '@voucha/test-helpers/concurrent-partition-retirement'
+import { reserveReportingRetirementParent } from '@voucha/test-helpers/reporting-retirement-reservation'
 import type { QueryExecutor } from '../types.mts'
 import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
 import { retireMonthlyPartitionCandidate } from './monthly-partitions.mts'
@@ -11,6 +12,8 @@ async function cleanupOwnedMonth(candidate: PartitionDropCandidate, referenceDat
 }
 
 describe('concurrent monthly partition retirement', () => {
+  beforeAll(reserveReportingRetirementParent)
+
   it('commits a sibling insert during detach and finalizes the interrupted retirement', async () => {
     const fixture = await createConcurrentRetirementFixture(cleanupOwnedMonth)
     const retire = (query?: QueryExecutor) =>
@@ -61,5 +64,6 @@ describe('concurrent monthly partition retirement', () => {
     ).resolves.toMatchObject({
       outcome: 'dropped',
     })
+    await expect(fixture.retiredTableExists()).resolves.toBe(false)
   })
 })

@@ -114,7 +114,17 @@ export async function createConcurrentRetirementFixture(
           const detach = client.query(input).finally(() => {
             detachFinished = true
           })
-          const siblingInsert = insertSibling().then(() => !detachFinished)
+          const siblingInsert = (async () => {
+            // The server timeout bounds observation. The catalog becomes visible at phase one's commit.
+            while (!(await pending())) {
+              if (detachFinished)
+                throw new Error('Detach finished before the pending phase was observed')
+            }
+            if (detachFinished)
+              throw new Error('Detach finished before the pending phase was observed')
+            await insertSibling()
+            return !detachFinished
+          })()
           const [detached, inserted] = await Promise.allSettled([detach, siblingInsert])
           if (inserted.status === 'rejected') throw inserted.reason
           if (!inserted.value) throw new Error('Sibling insert did not commit during detach')

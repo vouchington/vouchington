@@ -165,13 +165,6 @@ async function lockOperationalMonthlyParent(
           : '/* cleanupPartitions:lockParent */ LOCK TABLE ai_usage_records IN ACCESS EXCLUSIVE MODE',
       )
       return true
-    case 'reporting_source_day_events':
-      await transaction(
-        useNowait
-          ? '/* cleanupPartitions:lockParent */ LOCK TABLE reporting_source_day_events IN ACCESS EXCLUSIVE MODE NOWAIT'
-          : '/* cleanupPartitions:lockParent */ LOCK TABLE reporting_source_day_events IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
     case 'session_referral_attributions':
       await transaction(
         useNowait
