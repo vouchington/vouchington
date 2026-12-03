@@ -190,10 +190,9 @@ jobs:
         # Its coverage joins the merged native LCOV through the feeds-search shard.
         timeout-minutes: 2
         env:
-          NODE_DISABLE_COMPILE_CACHE: '1'
-          NODE_V8_COVERAGE: ${{ github.workspace }}/backend/scripts/explain-analyze/output/pruning-v8
+          NATIVE_V8_COVERAGE_DIR: ${{ inputs.publish_coverage && format('{0}/backend/scripts/explain-analyze/output/pruning-v8', github.workspace) || '' }}
           VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-explain-analyze-ci-key:raw32:this fake test key is not secret
-        run: node backend/scripts/check-rss-feed-crawl-tiers.mts
+        run: bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/check-rss-feed-crawl-tiers.mts
       - name: Seed development data
         if: steps.seed-cache.outputs.cache-hit != 'true'
         # The copyright seed encrypts its review rows and hashes thread references.
@@ -253,6 +252,7 @@ jobs:
           compression-level: 0
           retention-days: 7
       - name: Upload crawl tier check coverage
+        if: ${{ inputs.publish_coverage }}
         timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -346,7 +346,7 @@ jobs:
           .github/workflows/explain-analyze-seeded-data-directory.sh export
       - name: Add crawl tier check coverage
         # The seed job ran the check against the unseeded database; one shard carries its coverage.
-        if: ${{ matrix.shard == 'feeds-search' }}
+        if: ${{ inputs.publish_coverage && matrix.shard == 'feeds-search' }}
         timeout-minutes: 2
         uses: ./.github/actions/download-artifact
         with:
@@ -359,21 +359,20 @@ jobs:
         if: ${{ matrix.shard != 'partition' && matrix.shard != 'hn-scale' }}
         timeout-minutes: 13
         env: &native-coverage
-          NODE_DISABLE_COMPILE_CACHE: '1'
-          NODE_V8_COVERAGE: ${{ github.workspace }}/backend/scripts/explain-analyze/output/pruning-v8
-        run: node backend/scripts/explain-analyze/run.mts
+          NATIVE_V8_COVERAGE_DIR: ${{ inputs.publish_coverage && format('{0}/backend/scripts/explain-analyze/output/pruning-v8', github.workspace) || '' }}
+        run: &run-explain bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/explain-analyze/run.mts
       - name: Run the EXPLAIN scale fixture
         if: ${{ matrix.shard == 'partition' || matrix.shard == 'hn-scale' }}
         # The slow partition and HN fixtures took 5.3 and 6.5 minutes respectively.
         timeout-minutes: 12
         env: *native-coverage
-        run: node backend/scripts/explain-analyze/run.mts
+        run: *run-explain
       - name: Prove pruning on migrated explicit partitions
         # The proof builds its own database, so one shard owns it; the lighter shard takes it.
         if: ${{ matrix.shard == 'partition' }}
         timeout-minutes: 3
         env: *native-coverage
-        run: node backend/scripts/explain-analyze/pruning/run.mts
+        run: bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/explain-analyze/pruning/run.mts
       - name: Upload EXPLAIN ANALYZE results
         if: always()
         continue-on-error: true
@@ -491,7 +490,7 @@ jobs:
         timeout-minutes: 2
         run: node backend/scripts/explain-analyze/analyze.mts >> "$GITHUB_STEP_SUMMARY"
       - name: Convert native EXPLAIN and pruning coverage
-        if: ${{ !inputs.skip_explain }}
+        if: ${{ inputs.publish_coverage && !inputs.skip_explain }}
         timeout-minutes: 2
         run: source "$GITHUB_WORKSPACE/.github/workflows/explain-analyze-convert-native-coverage.sh"
       - name: Preserve full native migration LCOV

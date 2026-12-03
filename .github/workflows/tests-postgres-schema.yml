@@ -88,8 +88,7 @@ jobs:
         working-directory: backend
         timeout-minutes: 3
         env:
-          NODE_DISABLE_COMPILE_CACHE: '1'
-          NODE_V8_COVERAGE: ${{ runner.temp }}/native-mv-v8
+          NATIVE_V8_COVERAGE_DIR: ${{ inputs.publish_coverage && format('{0}/native-mv-v8', runner.temp) || '' }}
           ANALYTICS_BACKEND: local
           ANALYTICS_LOCAL_DIR: ${{ runner.temp }}/native-mv-analytics
           VOUCHA_STORED_SECRET_ENCRYPTION_KEYS: fake-native-mv-ci-key:raw32:this fake test key is not secret
@@ -102,7 +101,7 @@ jobs:
           S3_BUCKET_CRAWLS: test-crawls
           S3_BUCKET_USER_EXPORTS: test-user-exports
           S3_BUCKET_QUARANTINE: test-quarantine
-        run: python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 node --experimental-test-module-mocks scripts/check-materialized-view-contracts.mts
+        run: python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 bash "$GITHUB_WORKSPACE/.github/workflows/with-native-v8-coverage.sh" node --experimental-test-module-mocks scripts/check-materialized-view-contracts.mts
       - name: Clear stale PostgreSQL schema JUnit report
         timeout-minutes: 1
         run: rm -f postgres-schema-test-report.junit.xml
