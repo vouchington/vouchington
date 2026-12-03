@@ -28,7 +28,10 @@ describe('assembled EXPLAIN reads', () => {
       expect(report.reads).toBe(4)
       expect(
         report.unclassifiedStatements.map(statement => [statement.name, statement.reason]),
-      ).toEqual(Array(2).fill(['canViewPostsBatch', 'unresolved-sql-fragment']))
+      ).toEqual([
+        ['canViewPostsBatch', 'unresolved-sql-fragment'],
+        ['canViewPostsBatch', 'unresolved-sql-fragment'],
+      ])
       expect(report.uncoveredReads.map(read => read.name)).toEqual(
         Array(4).fill('getTrendingTopics'),
       )
