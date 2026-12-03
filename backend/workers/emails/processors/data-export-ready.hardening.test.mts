@@ -31,7 +31,7 @@ describe('export ready email during a partition split', () => {
   beforeAll(async () => {
     const domain = 'voucha.ai'
     await ses.SESClient.send(new VerifyDomainIdentityCommand({ Domain: domain }))
-    // The local emulator settles verification on subsequent reads after three seconds.
+    // no-mistakes-disable-next-line forbidden-calls: the SES emulator verifies asynchronously and exposes that transition only through its identity status API.
     await vi.waitFor(
       async () => {
         const result = (await ses.SESClient.send(
