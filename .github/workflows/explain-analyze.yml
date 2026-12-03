@@ -181,7 +181,7 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
         timeout-minutes: 3
-        run: node .github/workflows/explain-shard-selection-shadow.mts select
+        run: node .github/workflows/explain-shard-selection-shadow-run.mts select
       - name: Wait for the prepared PostgreSQL database restore
         timeout-minutes: 3
         run: .github/workflows/explain-analyze-background.sh finish restore
@@ -401,6 +401,8 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.seed-explain.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Even a failed checkout retry cannot fail the workflow.
+    continue-on-error: true
     permissions:
       actions: read
       contents: read
@@ -414,7 +416,6 @@ jobs:
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-4.outcome != 'success'
-        continue-on-error: true
         timeout-minutes: 1
         with:
           persist-credentials: false
@@ -430,7 +431,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SELECTION: ${{ needs.seed-explain.outputs.shadow-selection }}
-        run: node .github/workflows/explain-shard-selection-shadow.mts report
+        run: node .github/workflows/explain-shard-selection-shadow-run.mts report
 
   # Analyze the merged captures and report the verdict on the same runner. An intentional skip
   # or failed prerequisite exits from the result check before setup.

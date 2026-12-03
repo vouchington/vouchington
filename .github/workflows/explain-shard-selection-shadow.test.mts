@@ -27,7 +27,7 @@ describe('shard entry files', () => {
     expect(entries.size).toBeGreaterThanOrEqual(
       Object.values(ORDINARY_SHARD_DOMAINS).flat().length + 2,
     )
-    for (const file of entries.keys()) expect(existsSync(file), file).toBe(true)
+    expect([...entries.keys()].filter(file => !existsSync(file))).toEqual([])
   })
 })
 
