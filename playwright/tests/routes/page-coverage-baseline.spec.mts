@@ -1,7 +1,6 @@
-import type { Page } from '@playwright/test'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { randomUUID } from 'node:crypto'
-import { expect, test } from '../../helpers/test.mts'
+import { expect, test, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import {
   createTestUserDirect,
