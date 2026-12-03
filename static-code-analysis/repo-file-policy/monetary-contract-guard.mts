@@ -106,15 +106,13 @@ export function checkMonetarySnapshot(
     for (const columnName of currencyColumns) {
       const expectedType = tableName === 'membership_refunds' ? 'text' : 'currency_codes'
       if (table.columns[columnName]?.type.toLowerCase() === expectedType) continue
-      errors.push(
-        `::error file=backend/data-stores/psql/schema-snapshot/schema.json::${tableName}.${columnName} must be ${expectedType.toUpperCase()}`,
-      )
+      errors.push(`::error::${tableName}.${columnName} must be ${expectedType.toUpperCase()}`)
     }
     for (const [columnName, column] of Object.entries(table.columns)) {
       const qualifiedName = `${tableName}.${columnName}`
       if (LEGACY_MONEY_NAME.test(columnName)) {
         errors.push(
-          `::error file=backend/data-stores/psql/schema-snapshot/schema.json::${qualifiedName} uses an ambiguous cents/dollars name; use *_minor_units or *_microunits`,
+          `::error::${qualifiedName} uses an ambiguous cents/dollars name; use *_minor_units or *_microunits`,
         )
         continue
       }
@@ -123,11 +121,11 @@ export function checkMonetarySnapshot(
       const isBigint = type === 'bigint' || type === 'int8' || type === 'pg_catalog.int8'
       if (moneyMatch && !isBigint) {
         errors.push(
-          `::error file=backend/data-stores/psql/schema-snapshot/schema.json::${qualifiedName} stores integer money as ${column.type}; use scalar BIGINT integer units`,
+          `::error::${qualifiedName} stores integer money as ${column.type}; use scalar BIGINT integer units`,
         )
       } else if (MONEY_NAME_TOKEN.test(columnName) && DECIMAL_OR_FLOAT_TYPES.test(type)) {
         errors.push(
-          `::error file=backend/data-stores/psql/schema-snapshot/schema.json::${qualifiedName} stores money as ${column.type}; use BIGINT integer units`,
+          `::error::${qualifiedName} stores money as ${column.type}; use BIGINT integer units`,
         )
       }
       const fieldCurrencyName = moneyMatch
@@ -137,9 +135,7 @@ export function checkMonetarySnapshot(
         currencyColumns.includes('currency_code') ||
         (fieldCurrencyName !== null && currencyColumns.includes(fieldCurrencyName))
       if (moneyMatch && !hasCurrencyAssociation) {
-        errors.push(
-          `::error file=backend/data-stores/psql/schema-snapshot/schema.json::${qualifiedName} has no currency_code association on its record`,
-        )
+        errors.push(`::error::${qualifiedName} has no currency_code association on its record`)
       }
     }
   }

@@ -171,7 +171,7 @@ describe('ci-local', () => {
       expect(() => assertWorkflowCommandDrift(getCiLocalTargets(), repoRoot)).not.toThrow()
     })
 
-    it('prints postgres schema migration and test commands in dry-run mode', async () => {
+    it('prints migration, contract, and test commands in dry-run mode', async () => {
       const { stdout } = await execFileAsync('node', [scriptPath, 'postgres-schema', '--dry-run'])
 
       expect(stdout).toContain('set -a; source .env; set +a')
@@ -179,6 +179,9 @@ describe('ci-local', () => {
       expect(stdout).toContain('pnpm --dir backend run db:clean')
       expect(stdout).toContain(
         'cd backend && ENVIRONMENT=staging node data-stores/psql/migrate.mts',
+      )
+      expect(stdout).toContain(
+        'migrate.mts) && NODE_ENV=test ENVIRONMENT=staging node ci/check-migrated-postgres-contracts.mts',
       )
       expect(stdout).toContain(
         'VITEST_MAX_WORKERS=1 pnpm exec ./ci/with-node-test-options vitest run --bail=3 --no-file-parallelism --project backend-postgres-schema',

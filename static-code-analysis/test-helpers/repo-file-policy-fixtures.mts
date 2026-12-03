@@ -14,7 +14,9 @@ import { afterEach, beforeEach } from 'vitest'
 import { parse } from 'yaml'
 import { createFixtureDeadline } from 'vouchington-tooling/fixture-deadline'
 
+import type { SchemaTableSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
+import { checkMigratedSchema } from '../repo-file-policy/check-migrated-schema.mts'
 import { checkRepoFilePolicy } from '../repo-file-policy/index.mts'
 import {
   emptySchemaSnapshot,
@@ -36,7 +38,7 @@ export function setupRepoFilePolicyTest() {
   })
   const testDirs: string[] = []
   const trackedFilesByRepo = new Map<string, Set<string>>()
-  const snapshotTablesByRepo = new Map<string, Record<string, unknown>>()
+  const snapshotTablesByRepo = new Map<string, Record<string, SchemaTableSnapshot>>()
 
   afterEach(async () => {
     await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
@@ -85,7 +87,7 @@ export function setupRepoFilePolicyTest() {
     trackedFilesByRepo.get(repoRoot)?.add(path)
   }
 
-  function setSnapshotTable(repoRoot: string, tableName: string, table: unknown) {
+  function setSnapshotTable(repoRoot: string, tableName: string, table: SchemaTableSnapshot) {
     snapshotTablesByRepo.get(repoRoot)![tableName] = table
   }
 
@@ -157,13 +159,18 @@ export function setupRepoFilePolicyTest() {
     const configText = await readFile(join(repoRoot, '.no-mistakes.yml'), 'utf8').catch(
       () => 'rules: []\n',
     )
-    const result = await checkRepoFilePolicy(ctx, {
-      declaredConfig: parse(configText),
-      schemaSnapshot: emptySchemaSnapshot(snapshotTablesByRepo.get(repoRoot) ?? {}),
-      remaining,
+    const declaredConfig = parse(configText)
+    const result = await checkRepoFilePolicy(ctx, { declaredConfig, remaining })
+    const schemaErrors = await checkMigratedSchema({
+      repoRoot,
+      trackedFiles,
+      schema: emptySchemaSnapshot(snapshotTablesByRepo.get(repoRoot) ?? {}),
+      declaredConfig,
+      enforceCatalogFreshness: false,
     })
-    if (result.errors.length > 0) {
-      const stdout = result.errors.join('\n')
+    const errors = [...result.errors, ...schemaErrors]
+    if (errors.length > 0) {
+      const stdout = errors.join('\n')
       // ast-grep-ignore: no-object-assign-new-error -- test helper attaches scan stdout onto a thrown Error
       const err = Object.assign(new Error('repo-file-policy check failed'), { code: 1, stdout })
       throw err

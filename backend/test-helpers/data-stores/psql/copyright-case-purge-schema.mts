@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { buildSchemaSnapshot } from '../../../data-stores/psql/schema-snapshot/build-snapshot.mts'
+import { readSchemaCatalog } from '../../../data-stores/psql/schema-snapshot/catalog-queries.mts'
 
 /** Expected fixed tail cuts and post-root order; the schema closure test checks their FK consequences. */
 export const COPYRIGHT_CASE_FINAL_POINTER_CUT = [
@@ -27,37 +28,7 @@ export type PurgeIndex = {
   unique: boolean
 }
 
-type Snapshot = {
-  enums: Record<string, { values: string[] }>
-  tables: Record<
-    string,
-    {
-      foreignKeys: Record<
-        string,
-        {
-          columns: string[]
-          referencedColumns: string[]
-          referencedTable: string
-          onDelete: string
-        }
-      >
-      indexes: Record<
-        string,
-        {
-          accessMethod: string
-          keys: Array<{ column: string | null }>
-          predicate: string | null
-          ready: boolean
-          valid: boolean
-          unique: boolean
-        }
-      >
-      columns: Record<string, { type: string }>
-    }
-  >
-}
-
-/** Read canonical final-state metadata, without parsing migration SQL or opening a test database. */
+/** Read canonical final-state metadata, from the migration-prepared test database. */
 export async function readCopyrightCasePurgeSchema(): Promise<{
   foreignKeys: PurgeForeignKey[]
   indexes: PurgeIndex[]
@@ -65,11 +36,7 @@ export async function readCopyrightCasePurgeSchema(): Promise<{
   columnTypes: Record<string, Record<string, string>>
   enumValues: Record<string, string[]>
 }> {
-  const source = await readFile(
-    new URL('../../../data-stores/psql/schema-snapshot/schema.json', import.meta.url),
-    'utf8',
-  )
-  const snapshot = JSON.parse(source) as Snapshot
+  const snapshot = buildSchemaSnapshot(await readSchemaCatalog())
   const foreignKeys: PurgeForeignKey[] = []
   const indexes: PurgeIndex[] = []
   const columns: Record<string, string[]> = {}

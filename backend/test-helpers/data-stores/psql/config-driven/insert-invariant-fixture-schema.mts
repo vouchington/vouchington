@@ -5,7 +5,7 @@ import type {
 } from 'vouchington-tooling/pg-schema-snapshot'
 
 // Bounded stand-in for the insert-invariant checker. It copies the shipped trigger and
-// generated-column shape those tests name. The static script checks generators against schema.json.
+// generated-column shape those tests name. CI checks generators against the migrated schema.
 function column(
   partial: Partial<SchemaColumnSnapshot> & Pick<SchemaColumnSnapshot, 'type'>,
 ): SchemaColumnSnapshot {

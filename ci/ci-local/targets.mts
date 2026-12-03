@@ -65,10 +65,13 @@ export const targets = {
     description: 'PostgreSQL schema workflow commands that rebuild and test the local database.',
     commands: [
       workflowCommand(
-        'clean database and run migrations',
-        'bash -c \'if [ -f .env ]; then set -a; source .env; set +a; fi; export READ_DATABASE_URL="$DATABASE_URL"; pnpm --dir backend run db:clean && cd backend && ENVIRONMENT=staging node data-stores/psql/migrate.mts\'',
+        'clean database, run migrations, and check contracts',
+        'bash -c \'if [ -f .env ]; then set -a; source .env; set +a; fi; export READ_DATABASE_URL="$DATABASE_URL"; pnpm --dir backend run db:clean && (cd backend && ENVIRONMENT=staging node data-stores/psql/migrate.mts) && NODE_ENV=test ENVIRONMENT=staging node ci/check-migrated-postgres-contracts.mts\'',
         'prepare-postgres.yml',
-        'ENVIRONMENT=staging node data-stores/psql/migrate.mts',
+        [
+          'ENVIRONMENT=staging node data-stores/psql/migrate.mts',
+          'node ci/check-migrated-postgres-contracts.mts',
+        ],
       ),
       workflowCommand(
         'postgres schema tests',

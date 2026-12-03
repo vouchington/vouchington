@@ -1,6 +1,6 @@
-import type { SchemaTableSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { SchemaSnapshot, SchemaTableSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 
-export function emptySchemaSnapshot(tables: Record<string, unknown> = {}) {
+export function emptySchemaSnapshot(tables: SchemaSnapshot['tables'] = {}): SchemaSnapshot {
   return {
     formatVersion: 2,
     tables,

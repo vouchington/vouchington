@@ -86,6 +86,11 @@ jobs:
         working-directory: backend
         run: node data-stores/psql/schema-snapshot/generate.mts --check
         timeout-minutes: 2
+      - name: Check contracts against the migrated PostgreSQL schema
+        env:
+          ENVIRONMENT: staging
+        run: node ci/check-migrated-postgres-contracts.mts
+        timeout-minutes: 2
       - name: Prepare AI usage reservation fixture months
         timeout-minutes: 2
         run: node backend/test-helpers/prepare-ai-usage-date-partitions.mts

@@ -63,7 +63,7 @@ jobs:
       - name: Check backend dependencies
         run: pnpm exec depcruise --config backend/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content backend ts-shared
         timeout-minutes: 2
-      - name: Check PostgreSQL contracts, API fixtures, and MCP catalog
+      - name: Check backend row contracts, API fixtures, and MCP catalog
         run: source .github/workflows/checks-static-backend-contracts.sh
         timeout-minutes: 8
       - name: Check canonical API snapshot git state

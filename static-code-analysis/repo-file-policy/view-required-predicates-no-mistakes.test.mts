@@ -1,60 +1,58 @@
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-
-import { resolveConfig } from 'no-mistakes'
+import type { DeclaredConfig } from 'no-mistakes'
 import { describe, expect, it } from 'vitest'
+import { checkViewRequiredPredicates } from './view-required-predicates-no-mistakes.mts'
 
-type Rule = {
-  rule: string
-  scope: string
-  severity: string
-  options: {
-    importSpecifier: string
-    executorFactoryNames: string[]
-    executorTypeNames: string[]
-    include: string[]
-    exclude: string[]
-    unanalyzableSql: string
-    relations?: { table: string; requireColumns: string[] }[]
+const lookupView = 'view_publicly_projected_image_placements'
+const postView = 'view_public_posts'
+const view = { definition: '', comment: null, materialized: false }
+const schema = {
+  views: {
+    [lookupView]: view,
+    [postView]: view,
+    view_Reports: view,
+    view_cost$: view,
+    internal_posts: view,
+    view_topic_totals: { ...view, materialized: true },
+  },
+}
+
+function config(tables: string[]): DeclaredConfig {
+  return {
+    rules: [
+      {
+        rule: 'postgres-required-predicates',
+        options: { relations: tables.map(table => ({ table })) },
+      },
+    ],
   }
 }
-type ViewRule = Rule & {
-  options: Rule['options'] & { relations: NonNullable<Rule['options']['relations']> }
-}
 
-describe('view lookup predicate configuration', () => {
-  it('covers every non-materialized catalog view', async () => {
-    // no-mistakes-disable-next-line forbidden-calls: asserts the live required-predicates rule covers every catalog view, a cross-file invariant a fixture config cannot exercise.
-    const config = (await resolveConfig({
-      root: fileURLToPath(new URL('../../', import.meta.url)),
-      view: 'declared',
-    })) as unknown as {
-      rules: Rule[]
-    }
-    const catalog = JSON.parse(
-      await readFile(
-        new URL(
-          '../../backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json',
-          import.meta.url,
-        ),
-        'utf8',
-      ),
-    ) as { views: Record<string, { materialized: boolean }> }
-    const rule = config.rules.find(
-      (candidate): candidate is ViewRule =>
-        candidate.rule === 'postgres-required-predicates' &&
-        (candidate.options.relations?.some(
-          relation => relation.table === 'view_publicly_projected_image_placements',
-        ) ??
-          false),
-    )
-    if (!rule) throw new Error('view lookup predicate rule is missing')
+describe('view lookup predicate coverage', () => {
+  it('accepts the configured ordinary views and preserves the unquoted catalog scope', () => {
+    expect(checkViewRequiredPredicates(schema, config([lookupView, postView]))).toEqual([])
+  })
 
-    expect(rule.options.relations.map(relation => relation.table).toSorted()).toEqual(
-      Object.entries(catalog.views)
-        .filter(([name, view]) => name.startsWith('view_') && !view.materialized)
-        .map(([name]) => name)
-        .toSorted(),
-    )
+  it('reports a missing view lookup rule', () => {
+    expect(checkViewRequiredPredicates(schema, { rules: [] })).toEqual([
+      '::error::view lookup predicate rule is missing',
+    ])
+  })
+
+  it('reports a view missing from the lookup rule', () => {
+    expect(checkViewRequiredPredicates(schema, config([lookupView]))).toEqual([
+      '::error::missing view lookup predicate for view_public_posts',
+    ])
+  })
+
+  it('reports a stale view in the lookup rule', () => {
+    expect(
+      checkViewRequiredPredicates(schema, config([lookupView, postView, 'view_old_posts'])),
+    ).toEqual(['::error::stale view lookup predicate for view_old_posts'])
+  })
+
+  it('reports duplicate view entries', () => {
+    expect(checkViewRequiredPredicates(schema, config([lookupView, postView, postView]))).toEqual([
+      '::error::duplicate view lookup predicate configuration',
+    ])
   })
 })

@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-
 import type { SchemaSnapshot } from 'vouchington-tooling/pg-schema-snapshot'
 
 import { derivedReferences } from '../backend/services/topics/merge-derived-references.mts'
@@ -14,19 +11,6 @@ import {
 } from '../backend/services/topics/merge-references.mts'
 import { relationReferences } from '../backend/services/topics/merge-relations.mts'
 import { subtypeReferences } from '../backend/services/topics/merge-subtypes.mts'
-
-// Shipped topic-merge foreign-key policy for the static backend gate. Not a Vitest root.
-const schemaPath = fileURLToPath(
-  new URL('../backend/data-stores/psql/schema-snapshot/schema.json', import.meta.url),
-)
-if (import.meta.main) {
-  const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as SchemaSnapshot
-  const failures = topicMergeForeignKeyFailures(schema)
-  if (failures.length > 0) {
-    console.error(failures.join('\n'))
-    process.exitCode = 1
-  }
-}
 
 export function topicMergeForeignKeyFailures(schemaSnapshot: SchemaSnapshot): string[] {
   const topicFailures: string[] = []
