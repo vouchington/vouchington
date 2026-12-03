@@ -235,6 +235,12 @@ The `explain-analyze-gates` job merges the captures, enforces the plan gates, an
 required `backend` result on one runner. An intentional skip reports success without database
 setup. Nightly and manual dispatch run the full EXPLAIN suite.
 
+On pull requests only, the seed job also reports which EXPLAIN shards impact analysis
+(`no-mistakes dependents`) would select, and `explain-shard-selection-shadow-report` lists any
+would-skip shard that failed. This is shadow mode (#7295): every shard still runs and no result
+depends on it. Changes to seed inputs, the harness and plan gates, workflows, actions, lockfiles,
+PostgreSQL paths, or non-code files select every shard, because imports do not reach them.
+
 `actions/download-artifact` v8.0.2 logs success and then stays alive until the step deadline
 (#4328, #5453), so no workflow uses it. `./.github/actions/download-artifact` lists the run's
 artifacts over the REST API, downloads each with a finite curl deadline, verifies the SHA-256 digest

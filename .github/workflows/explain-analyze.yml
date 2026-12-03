@@ -45,6 +45,7 @@ jobs:
       postgres-image: ${{ steps.image.outputs.ref }}
       shards: ${{ steps.shards.outputs.shards }}
       artifact-names: ${{ steps.shards.outputs.artifact-names }}
+      shadow-selection: ${{ steps.shadow-selection.outputs.selection }}
     env:
       S3_BUCKET_IMAGES: test-images
       S3_BUCKET_IMAGE_UPLOADS: test-image-uploads
@@ -111,17 +112,21 @@ jobs:
           day="$(date -u -d '-960 minutes' +%Y-%m-%d)"
           echo "EXPLAIN_SEED_ANCHOR_DATE=$day" >> "$GITHUB_ENV"
           echo "date=$day" >> "$GITHUB_OUTPUT"
+      # Depth 2 holds a pull request's merge commit and its base parent, which the shadow shard
+      # selection below diffs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: true
         timeout-minutes: 1
         with:
+          fetch-depth: 2
           persist-credentials: false
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - name: Read the seed container's pinned image
         id: image
@@ -168,6 +173,15 @@ jobs:
         id: shards
         timeout-minutes: 1
         run: node backend/scripts/explain-analyze/explain-shards.mts >> "$GITHUB_OUTPUT"
+      - name: Report the shards impact analysis would select (shadow)
+        id: shadow-selection
+        # Shadow mode (#7295): every shard still runs. Pull requests only; the merge queue and the
+        # nightly run are untouched. The script catches its own errors, and no job reads its output
+        # except the shadow report job.
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node .github/workflows/explain-shard-selection-shadow-run.mts select
       - name: Wait for the prepared PostgreSQL database restore
         timeout-minutes: 3
         run: .github/workflows/explain-analyze-background.sh finish restore
@@ -379,6 +393,45 @@ jobs:
         continue-on-error: true
         timeout-minutes: 1
         run: docker logs explain-postgres 2>&1 | tail -n 200
+
+  # Shadow mode (#7295): report a miss, a would-skip shard that failed. Nothing needs this job, so
+  # it cannot hold or fail the verdict; every step continues on error and the script never throws.
+  explain-shard-selection-shadow-report:
+    needs: [seed-explain, explain-analyze]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.seed-explain.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Even a failed checkout retry cannot fail the workflow.
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-4
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-4.outcome != 'success'
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          node-version-file: '.nvmrc'
+          package-manager-cache: false
+      - name: Report would-skip shards that failed
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SELECTION: ${{ needs.seed-explain.outputs.shadow-selection }}
+        run: node .github/workflows/explain-shard-selection-shadow-run.mts report
 
   # Analyze the merged captures and report the verdict on the same runner. An intentional skip
   # or failed prerequisite exits from the result check before setup.
