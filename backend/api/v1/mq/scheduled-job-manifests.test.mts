@@ -26,7 +26,6 @@ function bloomFilterRebuildInputs(): BloomFilterRebuildInput[] {
   } as const satisfies Record<BloomFilterRebuildInput, true>
   return Object.keys(inputs) as BloomFilterRebuildInput[]
 }
-
 const EXPECTED_SCHEDULED_JOBS = [
   'background-cpu/gemini-embeddings:backlog-dispatcher',
   'background-cpu/gemini-embeddings:creation-dispatcher',
@@ -97,6 +96,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/copyright-action-reconciliation-blocked',
   'background/copyright-action-reconciliation-restorations',
   'background/copyright-action-reconciliation-actions',
+  'background/copyright-action-reconciliation-email_queue',
   'background/copyright-delivery-reconciliation',
   'background/copyright-dsa-statement-reconciliation',
   'background/copyright-case-purge-admission',

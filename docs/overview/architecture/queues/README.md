@@ -169,7 +169,14 @@ Copyright action reconciliation runs each sweep stage as its own job with its ow
 retry and failure, because stages that share one budget or cursor map hide which stage starved or
 failed. Every stage reads committed state through an indexed predicate, so none waits for another
 within a pass. One ordering lane with low concurrency bounds their combined load, and a stage that
-finds more work enqueues its own continuation.
+finds more work enqueues its own continuation. The `email_queue` stage is the exception to the
+indexed predicate: it re-derives the staff email queue projection of every live intake, because a
+rolling deploy or rollback leaves rows that the previous release did not maintain and no index finds
+them. It walks the intake primary key hourly, a capped page window per job, and writes only rows
+whose facts differ, so a converged queue costs reads and no writes. It is a permanent backstop,
+not a one-off repair: its cost grows with the intake count, and a window on `received_at` is not a
+safe narrowing because a rollback can leave stale rows on old intakes. Revisit it if the hourly
+walk becomes a measurable share of database load.
 Terminal ActivityPub identity cleanup can yield the same retained family job while work remains,
 so a daily seed is not a daily throughput ceiling. A finished fixed family id is reactivated by a
 later real cleanup pass; an active or delayed job keeps its claim. Each family has its own serial

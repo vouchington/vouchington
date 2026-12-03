@@ -50,7 +50,9 @@ LEFT JOIN copyright_notice_email_intake_notice_links link ON link.copyright_noti
 WHERE intake_ids IS NULL OR intake.id = ANY(intake_ids)
 $$;
 
--- The fixed migration runs once for existing live intakes, before their writers use the projection.
+-- The fixed migration backfills existing live intakes once. A rolling deploy or rollback leaves
+-- instances that do not maintain the projection, so the copyright action reconcile `email_queue`
+-- stage re-derives it from this function on a schedule.
 INSERT INTO copyright_notice_email_intake_queue_states (
   id, received_at, is_visible, is_awaiting_review, has_failed_rejection_reply, has_failed_information_reply
 )
