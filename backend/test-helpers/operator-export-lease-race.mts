@@ -12,10 +12,29 @@ import { rejectQuery, TestPostgresDeadlock } from './injected-failures.mts'
 import type { OwnedTransaction, QueryExecutor } from '@data-stores/psql'
 
 const realWrite = setup.write
+const leaseRetryDeadlineMs = 1_500
 const { waitForTestPostgresLockWaiter } = createPostgresLockObservers({
   write: ({ text, values }) => realWrite(text, values),
   timeoutMs: 1_000,
 })
+
+async function waitForLeaseRetry(retrying: Promise<void>, lease: Promise<Date | null>) {
+  const deadline = AbortSignal.timeout(leaseRetryDeadlineMs)
+  const expired = Promise.withResolvers<never>()
+  const onTimeout = () => expired.reject(new Error('Export upload lease did not start its retry'))
+  deadline.addEventListener('abort', onTimeout, { once: true })
+  try {
+    await Promise.race([
+      retrying,
+      expired.promise,
+      lease.then(() => {
+        throw new Error('Upload lease finished before retrying the overlapped transaction')
+      }),
+    ])
+  } finally {
+    deadline.removeEventListener('abort', onTimeout)
+  }
+}
 
 export async function runExportPartitionLeaseOverlap(
   begin: Awaited<ReturnType<typeof createOperatorPartitionRaceSchema>>,
@@ -53,12 +72,7 @@ export async function runExportPartitionLeaseOverlap(
         beforePartitionStatement(operator, marker, async () => {
           const pendingLease = leaseDataRequestUpload(requestId, requestId)
           lease = pendingLease
-          await Promise.race([
-            retryReady.promise,
-            pendingLease.then(() => {
-              throw new Error('Upload lease finished before retrying the overlapped transaction')
-            }),
-          ])
+          await waitForLeaseRetry(retryReady.promise, pendingLease)
         }),
       )
       await operator.commit()

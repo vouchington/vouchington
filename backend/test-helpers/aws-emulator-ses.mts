@@ -10,6 +10,13 @@ import { inject, vi } from 'vitest'
 const verificationBudgetMs = 4_000
 const cleanupBudgetMs = 750
 
+async function waitForIdentityChanges(requests: readonly Promise<unknown>[]): Promise<void> {
+  const results = await Promise.allSettled(requests)
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason
+  }
+}
+
 export async function verifyEmulatorSesIdentities(domain: string, recipient: string) {
   const emulator = inject('awsEmulator')
   if (!emulator) {
@@ -24,7 +31,7 @@ export async function verifyEmulatorSesIdentities(domain: string, recipient: str
   async function removeIdentities() {
     const abortSignal = AbortSignal.timeout(cleanupBudgetMs)
     try {
-      await Promise.all(
+      await waitForIdentityChanges(
         identities.map(Identity =>
           client.send(new DeleteIdentityCommand({ Identity }), { abortSignal }),
         ),
@@ -37,7 +44,7 @@ export async function verifyEmulatorSesIdentities(domain: string, recipient: str
   const deadline = performance.now() + verificationBudgetMs
   const abortSignal = AbortSignal.timeout(verificationBudgetMs)
   try {
-    await Promise.all([
+    await waitForIdentityChanges([
       client.send(new VerifyDomainIdentityCommand({ Domain: domain }), { abortSignal }),
       client.send(new VerifyEmailIdentityCommand({ EmailAddress: recipient }), { abortSignal }),
     ])
@@ -59,7 +66,13 @@ export async function verifyEmulatorSesIdentities(domain: string, recipient: str
       { timeout: Math.max(1, deadline - performance.now()), interval: 250 },
     )
   } catch (err) {
-    await removeIdentities()
+    try {
+      await removeIdentities()
+    } catch (err_) {
+      throw new AggregateError([err, err_], 'SES identity setup and cleanup both failed', {
+        cause: err_,
+      })
+    }
     throw err
   }
   return removeIdentities

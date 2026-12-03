@@ -13,7 +13,6 @@ import {
 } from './classifier-default-partitions.mts'
 import {
   allRangesAttached,
-  assertAllRangesAttached,
   assertDefaultsFitRange,
   assertEveryDefaultAttached,
   CLASSIFIER_RESULT_TABLES as TABLES,
@@ -33,25 +32,13 @@ const CANDIDATE_REFERENCING_TABLES = [
   'story_classifier_results',
 ] as const
 
-async function needsClassifierRange(
-  query: QueryExecutor,
-  range: ReturnType<typeof parseClassifierPartitionRange>,
-): Promise<boolean> {
-  const children = await readClassifierChildren(query, range.nameSuffix)
-  const attached = allRangesAttached(children, range.nameSuffix, range.fromId, range.toId)
-  assertEveryDefaultAttached(children)
-  return !attached
-}
-
 async function hasClassifierRange(
   query: QueryExecutor,
   range: ReturnType<typeof parseClassifierPartitionRange>,
 ): Promise<boolean> {
   const children = await readClassifierChildren(query, range.nameSuffix)
   assertEveryDefaultAttached(children)
-  if (!children.some(child => child.partition_name.endsWith(`__${range.nameSuffix}`))) return false
-  assertAllRangesAttached(children, range.nameSuffix, range.fromId, range.toId)
-  return true
+  return allRangesAttached(children, range.nameSuffix, range.fromId, range.toId)
 }
 
 function candidateFirst(): ClassifierResultTable[] {
@@ -85,7 +72,7 @@ export async function createClassifierResultRange(
     await preflight(
       `/* createClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`,
     )
-    if (!(await needsClassifierRange(preflight, range))) return
+    if (await hasClassifierRange(preflight, range)) return
     await assertDefaultsFitRange(preflight, range.fromId, range.toId, range.maxDefaultRows)
     await preflight.commit()
   }
@@ -107,7 +94,7 @@ export async function guardAndCreateClassifierResultRange(
     throw new Error('Classifier result ranges cannot be created ahead of observed data')
   }
   await query(`/* createClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-  if (!(await needsClassifierRange(query, range))) return
+  if (await hasClassifierRange(query, range)) return
 
   // All DDL and FK validation commit together; failure restores every DEFAULT.
   for (const table of TABLES) {

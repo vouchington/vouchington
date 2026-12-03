@@ -1,3 +1,4 @@
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 import { isActiveDataRequest } from './derive-status.mts'
 import type { UserDataRequest } from './types.mts'
 import { createDataRequest } from './create.mts'
@@ -22,7 +23,7 @@ export async function createDataRequestOrConflict(
   }
 
   try {
-    const request = await createDataRequest(userId, requestedById)
+    const request = await retryPostgresDeadlock(() => createDataRequest(userId, requestedById))
     return { type: 'created', request }
   } catch (err) {
     if (isActiveRequestUniqueViolation(err)) {
