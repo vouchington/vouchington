@@ -347,8 +347,9 @@ jobs:
         run: |
           mkdir -p playwright-timings "$REPORT_DIRECTORY"
           node ci/playwright/timings.mts merge playwright-timings/timings.json "$REPORT_DIRECTORY" "$SHARD_TOTAL" "$PREVIOUS_TIMINGS"
-      # 14 days equals SHARD_TIMINGS_MAX_AGE_DAYS: readers discard older timings, and a Nightly red for
-      # a week still leaves the last green artifact in reach. No file means no shard passed.
+      # The repository's 7-day artifact retention policy applies. Every Nightly with a passing shard
+      # refreshes the artifact, so only seven nights with no passing shard lose it. No file means no
+      # shard passed.
       - name: Save Playwright shard timings
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -356,5 +357,5 @@ jobs:
           overwrite: true
           name: playwright-timings
           path: playwright-timings/timings.json
-          retention-days: 14
+          retention-days: 7
           if-no-files-found: ignore
