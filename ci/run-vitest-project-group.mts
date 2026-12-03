@@ -19,6 +19,7 @@ const dockerBackedBackendProjects = [
   'backend-ai-usage-monthly-ddl',
   'backend-partition-retirement',
   'backend-review-dispute-retirement',
+  'backend-held-rebuild-retirement',
   'backend-platform-stats-cache',
   'backend-mocks',
   'backend-real-glide-mq',

@@ -48,6 +48,10 @@ describe('dev-tools Vitest config', () => {
         'backend-review-dispute-retirement',
         'backend/data-stores/psql/migration-runner/review-dispute-history-retirement.test.mts',
       ],
+      [
+        'backend-held-rebuild-retirement',
+        'backend/data-stores/psql/migration-runner/rebuild-held-monthly-partition.test.mts',
+      ],
       ['backend-test-helpers', 'backend/test-helpers/sql-template-strings.test.mts'],
       [
         'backend-no-data-mocks',

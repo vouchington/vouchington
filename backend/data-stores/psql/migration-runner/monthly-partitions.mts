@@ -27,8 +27,10 @@ import {
 type PartitionDropOutcome = {
   table: string
   partition: string
-  outcome: 'dropped' | 'refused'
-  reason?: PartitionDropRefusal | 'lock-contention' | 'retirement-error'
+  outcome: 'dropped' | 'compacted' | 'refused'
+  reason?: PartitionDropRefusal | 'lock-contention' | 'retirement-error' | 'held-rows-over-cap'
+  /** The configured cap a `held-rows-over-cap` refusal exceeded; raising it lets cleanup proceed. */
+  maxHeldRows?: number
 }
 
 export type PartitionCleanupPage = {
@@ -57,6 +59,7 @@ export async function cleanupPartitions(
     limit?: number
     after?: PartitionCleanupCursor
     query?: QueryExecutor
+    maxHeldRows?: number
     /** A fold knows its completed month, so its continuation checks only that attached child. */
     target?: { table: string; monthStart: Date }
   } & MonthlyPartitionRetentionOverrides,
@@ -68,6 +71,7 @@ export async function cleanupPartitions(
       options.feedbackBatchSize,
       beginTransaction,
       options,
+      options.maxHeldRows,
     )
   if (options.target) {
     const candidates = await listAttachedMonthlyDropCandidate(
@@ -128,6 +132,7 @@ export async function retireMonthlyDropCandidates(
     if (
       eligibleClearance &&
       (outcome.outcome === 'dropped' ||
+        outcome.outcome === 'compacted' ||
         outcome.reason === 'feedback-references-pending' ||
         outcome.reason === 'retirement-error')
     )
@@ -157,6 +162,7 @@ export async function retireMonthlyPartitionCandidate(
   feedbackBatchSize: number,
   begin: typeof beginTransaction = beginTransaction,
   retention?: MonthlyPartitionRetentionOverrides,
+  maxHeldRows?: number,
 ): Promise<PartitionDropOutcome> {
   const base = { table: candidate.table, partition: candidate.partition }
   const policy = resolvePartitionDropPolicy(candidate.table, retention)
@@ -170,7 +176,13 @@ export async function retireMonthlyPartitionCandidate(
       policy,
       referenceDate,
       feedbackBatchSize,
+      maxHeldRows,
     )
+    if (reason === 'compacted') {
+      await transaction.commit()
+      return { ...base, outcome: 'compacted' }
+    }
+    if (reason === 'held-rows-over-cap') return { ...base, outcome: 'refused', reason, maxHeldRows }
     if (reason) {
       if (reason === 'feedback-references-pending') await transaction.commit()
       return { ...base, outcome: 'refused', reason }
