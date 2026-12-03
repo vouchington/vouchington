@@ -1,5 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
@@ -85,7 +86,7 @@ test.describe('Bookmarks user flows', () => {
     await unsaveMutation
     await expect(row).toHaveCount(0)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('my-posts-saved-page')).toBeVisible()
     await expect(row).toHaveCount(0)
   })
@@ -119,7 +120,7 @@ test.describe('Bookmarks user flows', () => {
     await unhideMutation
     await expect(row).toHaveCount(0)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('my-posts-hidden-page')).toBeVisible()
     await expect(row).toHaveCount(0)
   })
@@ -151,7 +152,7 @@ test.describe('Bookmarks user flows', () => {
     await unfollowMutation
     await expect(listFollowButton).toHaveAttribute('aria-pressed', 'false')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('my-topics-following-page')).toBeVisible()
     await expect(topicCard).toHaveCount(0)
   })
@@ -186,7 +187,7 @@ test.describe('Bookmarks user flows', () => {
     await unmuteMutation
     await expect(topicCard).toHaveCount(0)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('my-topics-muted-page')).toBeVisible()
     await expect(topicCard).toHaveCount(0)
   })

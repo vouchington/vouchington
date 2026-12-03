@@ -1,5 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { cleanupTestRssFeedFixture } from '../../helpers/rss-article-fixture.mts'
@@ -127,7 +128,7 @@ test.describe('All Channels page', () => {
       await followResponse
       await expect(followButton).toHaveAttribute('aria-pressed', 'true')
 
-      await page.reload()
+      await reloadPage(page)
       await expect(channelCard.getByTestId('source-list-follow-source-button')).toHaveAttribute(
         'aria-pressed',
         'true',

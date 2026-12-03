@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import {
   test,
   expect,
@@ -8,7 +9,7 @@ import { apiRequest } from '../../helpers/api-request.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsTestUser } from '../../helpers/auth.mts'
 import { searchCommunities } from '../../helpers/search-communities.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 /**
  * Explore Communities page tests.
@@ -59,7 +60,7 @@ test.describe('Explore Communities Page', () => {
 
     test('shows sort filter options', async ({ page }) => {
       await navigateTo(page, '/communities')
-      await waitForBelowFoldHydration(page)
+
       await page.getByTestId('list-filters-sort-trigger').press(' ')
       await expect(page.getByTestId('list-filters-sort-option-members')).toBeVisible()
       await expect(page.getByTestId('list-filters-sort-option-name')).toBeVisible()
@@ -67,7 +68,7 @@ test.describe('Explore Communities Page', () => {
 
     test('name sort dropdown updates URL', async ({ page }) => {
       await navigateTo(page, '/communities')
-      await waitForBelowFoldHydration(page)
+
       await page.getByTestId('list-filters-sort-trigger').press(' ')
       await page.getByTestId('list-filters-sort-option-name').click()
       await expect(page).toHaveURL(/sort=name/)

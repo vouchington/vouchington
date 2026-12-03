@@ -1,5 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { chooseVote, voteBinaryChoice } from '../../helpers/semantic-vote.mts'
 import {

@@ -15,13 +15,14 @@
  *      live CF Worker KV session lookup.
  *   3. Save the verified session for shared and explicit admin test contexts.
  */
+import { navigateTo, waitForBelowFoldHydration } from '../helpers/hydration.mts'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { test, expect } from '../helpers/test.mts'
 import { TEST_USER_EMAIL, TEST_USER_ID } from '../../integration-tests/web/helpers/constants.mts'
 import { createEmailAddressLoginToken } from '../../backend/services/users/authentication.mts'
 import { createVerifiedMfaTestSession } from '../../backend/test-helpers/authenticated-session.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import { ADMIN_AUTH_STATE, AUTH_STATE } from '../helpers/auth-state.mts'
 
 test('authenticate seeded administrator through login and verified TOTP', async ({ page }) => {

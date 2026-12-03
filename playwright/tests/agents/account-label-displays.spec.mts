@@ -1,10 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, type Locator } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from 'vouchington-tooling/playwright'
 
 // Seeded by backend/test-helpers/playwright-seed-account-labels.mts: one discussion,
 // one comment and one share per account. Every comment and share targets the member's
@@ -115,7 +112,7 @@ test.describe('Public account labels', () => {
 
   test('shows the label in each comment header', async ({ page }) => {
     await navigateTo(page, '/user/pw-label-member/discussions')
-    await waitForBelowFoldHydration(page)
+
     const timeRangeTrigger = page.getByTestId('post-time-range-trigger')
     await expect(timeRangeTrigger).toBeEnabled()
     await openRadixDropdown(timeRangeTrigger)

@@ -1,9 +1,10 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { createTestUserDirect } from '../../../backend/test-helpers/entities/users-direct.mts'
 import {
   insertTestHousehold,
   insertTestHouseholdInvitation,
 } from '../../../backend/test-helpers/entities/households.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
 

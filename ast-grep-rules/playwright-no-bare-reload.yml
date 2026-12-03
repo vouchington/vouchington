@@ -1,0 +1,27 @@
+id: playwright-no-bare-reload
+language: Tsx
+severity: error
+message: 'Use `reloadPage(page)` from playwright/helpers/hydration.mts instead of a bare `page.reload()` statement (`const response = await page.reload()` is allowed when you need the response). It waits for the data-hydrated signal, so the next click does not land before React attaches handlers.'
+files:
+  - 'playwright/**/*.ts'
+  - 'playwright/**/*.mts'
+ignores:
+  - 'playwright/helpers/hydration.mts'
+rule:
+  kind: expression_statement
+  has:
+    pattern: 'await $PAGE.reload()'
+fix: 'await reloadPage($PAGE)'
+examples:
+  - code: 'await page.reload()'
+    isValid: false
+    file: 'playwright/tests/home.spec.mts'
+  - code: 'const response = await page.reload()'
+    isValid: true
+    file: 'playwright/tests/home.spec.mts'
+  - code: 'await reloadPage(page)'
+    isValid: true
+    file: 'playwright/tests/home.spec.mts'
+  - code: 'await page.reload()'
+    isValid: true
+    file: 'playwright/helpers/hydration.mts'

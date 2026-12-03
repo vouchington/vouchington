@@ -1,13 +1,9 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsCollapsingUser } from '../../helpers/collapsing-user.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { voteTrigger } from '../../helpers/semantic-vote.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
@@ -232,7 +228,7 @@ test.describe('Comments', () => {
     await commentA.getByTestId('comment-collapse-button').first().click()
     expect((await hideWrite).ok()).toBe(true)
     await expect(commentBodies.filter({ hasText: 'This is Reply B' })).toBeHidden()
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('comments-heading')).toBeVisible()
     await expect(commentBodies.filter({ hasText: 'This is Reply B' })).toBeHidden()

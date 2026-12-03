@@ -1,9 +1,10 @@
 // Sideload pipeline test. The image lambda serves the reserved Playwright cover locally, so CI
 // does not fetch an external host. Runs only in the credentialed Playwright workflow, which
 // provides AWS credentials and the image buckets. A missing credential fails the test.
+import { navigateTo } from '../helpers/hydration.mts'
 import { PLAYWRIGHT_PODCAST_COVER_URL } from '../../lambdas/test-helpers/playwright-image-urls.mts'
 import { test, expect, type Request } from '../helpers/test.mts'
-import { installImageResponseGuard, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { installImageResponseGuard, randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestTopic } from '../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../helpers/insert-test-rss-feed.mts'
 import { cleanupTestRssFeedFixture, upsertTestArticleUrl } from '../helpers/rss-article-fixture.mts'

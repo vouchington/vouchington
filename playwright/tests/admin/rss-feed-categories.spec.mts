@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { createHash } from 'node:crypto'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -11,12 +12,7 @@ import {
   insertUnmappedRssFeedItemCategory,
 } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
 import { deleteUnmappedRssFeedItemCategory } from '../../../backend/test-helpers/entities/rss-feed-item-unmapped-category-counts.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  randomSuffix,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
 
 const STATUS_OPTION_TEST_IDS = {
   Pending: 'rss-category-status-pending',
@@ -154,7 +150,7 @@ test.describe('Admin RSS Feed Categories', () => {
     ).toBeVisible()
     await expect(page.getByTestId(`rss-category-row-${cat}`)).toHaveCount(0)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('admin-page-header-title')).toBeVisible()
     await expect(page.getByTestId(`rss-category-row-${cat}`)).toHaveCount(0)
   })

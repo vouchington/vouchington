@@ -1,11 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import {
-  DESKTOP_VIEWPORT,
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { selectNewSort } from '../../helpers/list-filters.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { createTestTopic } from '../../../backend/test-helpers/entities/create-test-entities.mts'
@@ -47,7 +42,6 @@ test.describe('Stories Page', () => {
 
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/stories')
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Stories')
 

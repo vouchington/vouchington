@@ -1,11 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 
 test.use({ storageState: ADMIN_AUTH_STATE })
@@ -21,7 +17,7 @@ test.describe('Review queue controls', () => {
     )
 
     await navigateTo(page, '/posts/review-queue')
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByTestId('review-queue-heading')).toBeVisible()
 
     const approveTitle = `Review Queue Approve ${suffix}`
@@ -54,7 +50,7 @@ test.describe('Review queue controls', () => {
     ).toBeVisible()
     await expect(titleLocator).not.toBeAttached()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('review-queue-heading')).toBeVisible()
     await expect(titleLocator).not.toBeAttached()
   })
@@ -75,7 +71,6 @@ test.describe('Review queue controls', () => {
     })
 
     await navigateTo(page, '/posts/review-queue')
-    await waitForBelowFoldHydration(page)
 
     const row = page.getByRole('row').filter({ hasText: rejectTitle })
     await expect(row).toBeVisible()

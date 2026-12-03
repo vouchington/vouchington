@@ -1,11 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  randomSuffix,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { loginAsTestUser } from '../../helpers/auth.mts'
 
@@ -92,7 +88,7 @@ test.describe('Post Hide', () => {
     await expect(card.getByTestId('hide-button')).toHaveCount(0)
 
     await loginAsTestUser(page)
-    await page.reload()
+    await reloadPage(page)
     await expect(card).toBeVisible()
     await expect(card.getByTestId('hide-button')).toBeVisible()
   })

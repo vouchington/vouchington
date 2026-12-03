@@ -3,6 +3,7 @@ import type { HackerNewsConfig } from '@/lib/hacker-news-config'
 import { StrictMode, type ReactNode } from 'react'
 import { AppSidebar } from '@/components/app-sidebar'
 import { SidebarSiteFooter } from '@/components/sidebar-site-footer'
+import { HydrationMarker } from '@/components/hydration-marker'
 import { Navbar } from '@/components/navbar'
 import { SuspensionBanner } from '@/components/moderation/notices/suspension-banner'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -66,6 +67,7 @@ export function RootAppShell({
         locale={uiLocale}
         catalog={uiMessages}
       >
+        <HydrationMarker />
         <RuntimePublicConfigProvider config={runtimePublicConfig}>
           <HackerNewsConfigProvider initialConfig={hackerNewsConfig}>
             <ThemeProvider>

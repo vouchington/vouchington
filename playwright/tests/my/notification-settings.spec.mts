@@ -1,7 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { updateEmailPreferences } from '../../../backend/services/users/email-preferences.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 const DAYS_OF_WEEK = [1, 2, 3, 4, 5, 6, 7] as const
 
@@ -84,7 +84,7 @@ test.describe('My Notification Settings', () => {
       await expect(page.getByTestId(`moderation-email-day-${day}`)).toBeVisible()
     }
 
-    await page.reload()
+    await reloadPage(page)
 
     await expect(engagementToggle).toHaveAttribute('data-state', 'unchecked')
     await expect(cadenceSelect).toContainText('Selected days')

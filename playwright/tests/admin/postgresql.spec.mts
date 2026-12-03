@@ -1,5 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 test.describe('PostgreSQL Dashboard', () => {

@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import {
   createTestReferralProgramLink,
   createTestUser,
@@ -6,7 +7,7 @@ import {
 import { updateUserFields } from '../../../backend/services/users/update-fields.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsTestUser, TEST_USER_USERNAME } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 import { userSignalChoice } from '../../helpers/semantic-vote.mts'
 

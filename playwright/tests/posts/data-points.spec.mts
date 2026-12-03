@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
@@ -47,7 +48,6 @@ test.describe('Create Data Point Page', () => {
   test('shows credit card fields when credit card vertical selected', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/data-points/create')
-    await waitForBelowFoldHydration(page)
 
     // Select credit card vertical
     await page.getByTestId('data-point-vertical-trigger').press(' ')
@@ -62,7 +62,6 @@ test.describe('Create Data Point Page', () => {
   test('shows bank account fields when bank account vertical selected', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/data-points/create')
-    await waitForBelowFoldHydration(page)
 
     // Select bank account vertical
     await page.getByTestId('data-point-vertical-trigger').press(' ')
@@ -77,7 +76,6 @@ test.describe('Create Data Point Page', () => {
   test('hides credit-card-only profile fields when switching to bank account', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/data-points/create')
-    await waitForBelowFoldHydration(page)
 
     // Select credit card — profile section should show CC-only fields
     await page.getByTestId('data-point-vertical-trigger').press(' ')
@@ -97,7 +95,6 @@ test.describe('Create Data Point Page', () => {
   }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/data-points/create')
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('data-point-vertical-trigger').press(' ')
     await page.getByTestId('data-point-vertical-option-credit-card').click()
@@ -132,7 +129,6 @@ test.describe('Create Data Point Page', () => {
   test('"Save changes to my profile" checkbox is unchecked by default', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/data-points/create')
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('data-point-vertical-trigger').press(' ')
     await page.getByTestId('data-point-vertical-option-credit-card').click()

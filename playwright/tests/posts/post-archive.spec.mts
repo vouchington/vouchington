@@ -1,12 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { loginAsTestUser, loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   getPostArchivedFields,
@@ -84,7 +79,7 @@ test.describe('Post Archive', () => {
 
     await page.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(page).toHaveURL(`/discussion/${slug}`)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('post-detail-heading')).toContainText(title)
 

@@ -1,7 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 test.describe('route localization availability', () => {
   test('login renders in English without a browser error', { tag: '@smoke' }, async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe('route localization availability', () => {
     const esResponse = await patchToSpanish
     expect(esResponse.ok()).toBe(true)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')
     await expect(page.getByTestId('settings-page-header-title')).toHaveText('Idioma')
 
@@ -42,7 +42,7 @@ test.describe('route localization availability', () => {
     const enResponse = await patchToEnglish
     expect(enResponse.ok()).toBe(true)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByTestId('settings-page-header-title')).toHaveText('Language')
   })

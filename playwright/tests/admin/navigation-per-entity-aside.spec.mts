@@ -1,7 +1,8 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 720 }

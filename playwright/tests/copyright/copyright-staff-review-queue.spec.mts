@@ -1,9 +1,9 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { loginAsMfaUser } from '../../helpers/auth.mts'
 import { createPendingCopyrightFormIntakeFixture } from '../../helpers/create-copyright-case-fixture.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import { listCopyrightStaffQueue } from '../../../backend/services/copyright-notices/read-models-staff.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 const QUEUE_ENDPOINT = '/api/v1/copyright-notices/review-queue'
 

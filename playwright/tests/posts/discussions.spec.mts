@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, randomSuffix } from 'vouchington-tooling/playwright'
 import { selectNewSort } from '../../helpers/list-filters.mts'
 import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts'
 

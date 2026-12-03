@@ -1,11 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 
 let moderatorId: string
@@ -51,7 +47,6 @@ test.describe('Site Moderator Post Boundaries', () => {
   }) => {
     await loginAsUser(page, moderatorId)
     await navigateTo(page, `/discussion/${otherPostId}`)
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('post-detail-overflow-trigger').click()
     await expect(page.getByTestId('post-edit-button')).toHaveCount(0)
@@ -127,7 +122,6 @@ test.describe('Site Moderator Post Boundaries', () => {
   }) => {
     await loginAsUser(page, moderatorId)
     await navigateTo(page, `/discussion/${expiredOwnPostId}/edit`)
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('post-form-content-locked-notice')).toBeVisible()
     await expect(page.getByTestId('post-form-title-input')).toBeDisabled()

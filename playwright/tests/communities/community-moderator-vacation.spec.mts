@@ -1,6 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -74,7 +75,7 @@ function registerDigestSuppressionTest(title: string, getUserId: () => string) {
     await suppression.click()
     await patchOn
     await expect(page).toHaveURL(`/communities/${communitySlug}/settings/moderation`)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(suppression).toBeChecked()
 
@@ -108,7 +109,7 @@ function registerDigestSuppressionTest(title: string, getUserId: () => string) {
     await suppression.click()
     await patchOff
     await expect(page).toHaveURL(`/communities/${communitySlug}/settings/moderation`)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(suppression).not.toBeChecked()
   })

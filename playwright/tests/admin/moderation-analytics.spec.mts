@@ -1,11 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  randomSuffix,
-  requireTestValue,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import {
   createTestUser,

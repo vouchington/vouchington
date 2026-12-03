@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
@@ -24,7 +25,6 @@ test.describe('Data point create — credit card submit', () => {
   }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/data-points/create')
-    await waitForBelowFoldHydration(page)
 
     // Select credit-card vertical
     await page.getByTestId('data-point-vertical-trigger').press(' ')

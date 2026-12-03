@@ -1,11 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown, requireTestValue } from 'vouchington-tooling/playwright'
 import { readFileSync } from 'node:fs'
 
 test.describe('Personal source collections', () => {
@@ -42,7 +38,7 @@ test.describe('Personal source collections', () => {
   test('country preference persists after reloading language settings', async ({ page }) => {
     const user = await withCleanUser(page)
     await navigateTo(page, '/my/language')
-    await waitForBelowFoldHydration(page)
+
     const country = page.getByRole('combobox', { name: 'Country', exact: true })
     await expect(country).toBeVisible()
     await openRadixDropdown(country)
@@ -57,7 +53,7 @@ test.describe('Personal source collections', () => {
     await canadaOption.click()
     await persisted
     await expect(page).toHaveURL('/my/language')
-    await page.reload()
+    await reloadPage(page)
     await page.waitForLoadState('load')
     await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL('/my/language')

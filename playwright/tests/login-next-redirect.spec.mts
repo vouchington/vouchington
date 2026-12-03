@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../helpers/hydration.mts'
 import { test, expect } from '../helpers/test.mts'
 import { signInOnLoginPage } from '../helpers/sign-in-on-login-page.mts'
 import {
@@ -5,12 +6,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
 } from '../../backend/test-helpers/index.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 /**
  * Verifies that signed-out CTAs (follow, join) send users to /login?next=...
@@ -63,7 +59,7 @@ test.describe('?next= return URL on signed-out CTAs', () => {
     expect((await followResponsePromise).ok()).toBe(true)
     await expect(followButton).toHaveAttribute('aria-pressed', 'true')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(followButton).toHaveAttribute('aria-pressed', 'true')
   })
@@ -112,7 +108,7 @@ test.describe('?next= return URL on signed-out CTAs', () => {
     expect((await joinResponsePromise).ok()).toBe(true)
     await expect(page.getByTestId('join-button-leave')).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('join-button-leave')).toBeVisible()
   })
 })

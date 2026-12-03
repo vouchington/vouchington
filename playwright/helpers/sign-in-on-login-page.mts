@@ -1,5 +1,6 @@
+import { waitForBelowFoldHydration } from './hydration.mts'
 import type { Page } from '@playwright/test'
-import { waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import { createLoginToken } from '../../backend/services/users/login-token.mts'
 import { insertEmailAddressLoginToken } from '../../backend/test-helpers/entities/email-addresses.mts'
 

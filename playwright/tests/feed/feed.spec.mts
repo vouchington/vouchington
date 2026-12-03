@@ -1,12 +1,11 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { selectFeedCategory, selectFeedSubFilter } from '../../helpers/feed-navigation.mts'
 import {
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
-  navigateTo,
   requireTestValue,
-  waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
@@ -119,7 +118,7 @@ test.describe('Feed Routes', () => {
   test('sidebar shows feed links when logged in', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await navigateTo(page, '/feed/posts')
-    await waitForBelowFoldHydration(page)
+
     await ensureSidebarOpen(page)
     const sidebar = page.locator('[data-sidebar="sidebar"]')
     await expect(sidebar).toBeVisible()
@@ -135,7 +134,6 @@ test.describe('Feed Routes', () => {
   test('sidebar My Posts Feed link navigates to /feed/posts without a 404', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await navigateTo(page, '/posts')
-    await waitForBelowFoldHydration(page)
 
     await ensureSidebarOpen(page)
 
@@ -183,7 +181,6 @@ test.describe('Feed Routes', () => {
 
   test('feed news modal nav follows expanded visible story items only', async ({ page }) => {
     await navigateTo(page, '/feed/news')
-    await waitForBelowFoldHydration(page)
 
     const cluster = page
       .getByTestId('news-item-cluster')
@@ -265,7 +262,7 @@ test.describe('Feed Routes', () => {
     // the page's RssItemNavProvider still provides navigation context on a fresh load.
     await showMoreLink.click()
     await expect(page).toHaveURL(`/feed/news?rss_item=${rssItemId}`)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     const dialog = page.getByRole('dialog')

@@ -1,5 +1,5 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 // Seeded topic IDs from playwright-test-data.mts
 const CARD_TOPIC = {

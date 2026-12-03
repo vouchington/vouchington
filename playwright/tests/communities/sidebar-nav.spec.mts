@@ -1,8 +1,9 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Locator } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { DESKTOP_VIEWPORT, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestCommunity } from '../../../backend/test-helpers/index.mts'
 
 /**
@@ -137,7 +138,7 @@ test.describe('Communities Sidebar Navigation', () => {
       )
       expect(joinResponse.status()).toBe(201)
 
-      await page.reload()
+      await reloadPage(page)
       const myCommunities = sidebar.getByTestId('sidebar-group-my-communities')
       await expect(myCommunities).toBeVisible()
       await expect(myCommunities).toContainText(joinedCommunityName)

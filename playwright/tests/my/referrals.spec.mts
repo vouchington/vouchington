@@ -1,9 +1,10 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import { insertSessionReferralAttribution } from '../../../backend/test-helpers/entities/attributions.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 test.describe('My Referrals', () => {
   test('shows a referred signup click and opens the referred user profile', async ({ page }) => {

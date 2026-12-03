@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import {
   expect,
   test,
@@ -8,7 +9,6 @@ import {
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
   assertNoHorizontalScroll,
-  navigateTo,
   resetAnonymousBrowserStateBeforeNavigation,
 } from 'vouchington-tooling/playwright'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'

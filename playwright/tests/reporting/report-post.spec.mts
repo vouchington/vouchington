@@ -1,8 +1,9 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 let targetUserId = ''
 let postSlug = ''
@@ -31,7 +32,6 @@ test.describe('Report post — full flow', () => {
     page,
   }) => {
     await navigateTo(page, '/discussions?sort=new')
-    await waitForBelowFoldHydration(page)
 
     const seededCard = page
       .getByTestId('post-card-root')
@@ -65,7 +65,6 @@ test.describe('Report post — self-report guard', () => {
   test('post author does not see report button on their own post card', async ({ page }) => {
     await loginAsUser(page, targetUserId)
     await navigateTo(page, '/discussions?sort=new')
-    await waitForBelowFoldHydration(page)
 
     const seededCard = page
       .getByTestId('post-card-root')

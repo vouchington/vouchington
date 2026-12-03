@@ -1,5 +1,6 @@
+import { waitForBelowFoldHydration, reloadPage } from './hydration.mts'
 import { expect, type Page } from './test.mts'
-import { randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestTopic } from './insert-test-topic.mts'
 
 export type SettingsFamily = { route: string; topicType: string }
@@ -65,7 +66,7 @@ async function persistOwnedDomain(page: Page, id: string, suffix: string): Promi
   )
   await page.getByTestId('primary-domain-save').click()
   await saved
-  await page.reload()
+  await reloadPage(page)
   await expect(input).toHaveValue(hostname)
 }
 

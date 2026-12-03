@@ -1,5 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { type Page, test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestUserDirect } from '../../../backend/test-helpers/entities/users-direct.mts'
@@ -72,7 +73,7 @@ test.describe('My Friend Recommendations', () => {
     await expect(emptyIdentityLink).toBeVisible()
     await expect(emptyIdentityLink).toHaveAttribute('href', '/my/identity#social')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(followButton).toHaveCount(0)
 
     await ensureSidebarOpen(page)

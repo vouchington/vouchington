@@ -2,8 +2,9 @@
 // Runs only in the credentialed Playwright workflow, which provides AWS credentials and
 // S3_BUCKET_IMAGE_UPLOADS. A missing credential fails the test.
 
+import { navigateTo } from '../helpers/hydration.mts'
 import { test, expect } from '../../playwright/helpers/test.mts'
-import { TEST_PNG, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { TEST_PNG, randomSuffix } from 'vouchington-tooling/playwright'
 import { loginAsTestUser as loginAsAdmin } from '../../playwright/helpers/auth.mts'
 import { insertTestTopic } from '../../playwright/helpers/insert-test-topic.mts'
 
@@ -30,7 +31,7 @@ test('uploads logo image to S3 without CORS error', async ({ page }) => {
 
   await loginAsAdmin(page)
   await navigateTo(page, `/card/${topic.id}/settings/about`)
-  await page.locator('[data-hydrated="true"]').waitFor()
+  await expect(page.getByTestId('topic-settings-about')).toHaveAttribute('data-hydrated', 'true')
 
   // Register the response promise BEFORE triggering the upload to avoid a race
   // condition where the PUT completes before waitForResponse is set up.

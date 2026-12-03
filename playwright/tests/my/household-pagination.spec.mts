@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { createTestUserDirect } from '../../../backend/test-helpers/entities/users-direct.mts'
 import { createTestUsersDirect } from '../../../backend/test-helpers/entities/users-direct-batches.mts'
 import {
@@ -7,7 +8,7 @@ import {
 } from '../../../backend/test-helpers/entities/households.mts'
 import type { PrivateUser } from '../../../backend/services/users/types.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { test, expect, type Page } from '../../helpers/test.mts'
 
 const INVITATION_PAGE_LIMIT = 25

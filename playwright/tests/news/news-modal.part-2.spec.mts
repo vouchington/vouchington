@@ -1,10 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 
-import {
-  MOBILE_VIEWPORTS,
-  assertNoHorizontalScroll,
-  navigateTo,
-} from 'vouchington-tooling/playwright'
+import { MOBILE_VIEWPORTS, assertNoHorizontalScroll } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 
 test.describe('News page modal and layout checks', () => {

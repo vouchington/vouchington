@@ -1,9 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { requireTestValue } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsAdmin, loginAsTestUser } from '../../helpers/auth.mts'
 
@@ -173,7 +170,7 @@ test.describe('Sidebar section order', () => {
     // Reload to re-render with auth state — loginAsTestUser injects cookies
     // without reloading, and `/` redirects authenticated users to `/feed/news`.
     await expect(page).toHaveURL('/')
-    await page.reload()
+    await reloadPage(page)
     await page.waitForLoadState('load')
     await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL('/feed/news')

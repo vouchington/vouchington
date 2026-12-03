@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { randomBytes } from 'node:crypto'
 import {
@@ -12,7 +13,7 @@ import {
   reviewTestModerationReports,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsTestUser as loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
 
 let reportId = ''
 let reporterUserId = ''

@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test as base, type Page } from '../../helpers/test.mts'
 import {
   insertScoredPostTopicCategoryRelation,
@@ -9,7 +10,7 @@ import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
 } from '../../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { voteBinaryChoice, voteClear } from '../../helpers/semantic-vote.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'

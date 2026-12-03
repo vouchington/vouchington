@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { assertNoHorizontalScroll, navigateTo } from 'vouchington-tooling/playwright'
+import { assertNoHorizontalScroll } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 // Each click loads that namespace's details and history. Walking the full

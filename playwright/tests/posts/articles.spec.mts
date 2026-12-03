@@ -1,9 +1,10 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { syncLocalArticles } from '../../../backend/services/articles/sync.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 
@@ -40,7 +41,6 @@ test.beforeAll(async () => {
 test.describe('Articles Page', () => {
   test('searches articles list and opens a synced article', async ({ page }) => {
     await navigateTo(page, '/articles')
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Articles')
     const searchInput = page.getByLabel('Search list')

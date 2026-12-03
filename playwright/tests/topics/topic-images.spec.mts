@@ -1,12 +1,8 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import {
-  TEST_PNG,
-  navigateTo,
-  randomSuffix,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { TEST_PNG, randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestImage } from '../../../backend/test-helpers/entities/images.mts'
 import { allowTestTopicSurfaceImageDelivery } from '../../../backend/test-helpers/entities/image-surface-placements.mts'
 import { setTestTopicSurfaceImages } from '../../../backend/test-helpers/entities/media-surface-writes.mts'
@@ -108,7 +104,6 @@ test.describe('Topic Images - Upload UI', () => {
     await mockTopicImageUploads(page, uploadedLogoId)
 
     await navigateTo(page, `/topic/${plainTopicId}/settings/about`)
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('topic-images-heading')).toBeVisible()
     const logoUpload = page.getByTestId('topic-image-logo-upload')
@@ -136,7 +131,7 @@ test.describe('Topic Images - Upload UI', () => {
       imageId: uploadedLogoId,
       surfaceKind: 'topic-logo-image',
     })
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('logo-image-preview').locator('img')).toBeVisible()
     await expect(page.getByTestId('topic-image-logo-remove')).toBeVisible()
   })
@@ -145,7 +140,6 @@ test.describe('Topic Images - Upload UI', () => {
     await mockImages(page)
 
     await navigateTo(page, `/topic/${logoTopicId}/settings/about`)
-    await waitForBelowFoldHydration(page)
 
     const logoImg = page.getByTestId('logo-image-preview').locator('img')
     await expect(logoImg).toBeVisible()
@@ -164,7 +158,7 @@ test.describe('Topic Images - Upload UI', () => {
     await expect(page.getByTestId('logo-image-preview')).toBeHidden()
     await expect(removeButton).toBeHidden()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('logo-image-preview')).toBeHidden()
     await expect(page.getByTestId('topic-image-logo-remove')).toBeHidden()
   })
@@ -176,7 +170,6 @@ test.describe('Topic Images - Upload UI', () => {
     await mockTopicImageUploads(page, replacementHeroImageId)
 
     await navigateTo(page, `/topic/${heroTopicId}/settings/about`)
-    await waitForBelowFoldHydration(page)
 
     const heroImg = page.getByTestId('hero-image-preview').locator('img')
     await expect(heroImg).toBeVisible()
@@ -214,7 +207,7 @@ test.describe('Topic Images - Upload UI', () => {
       imageId: replacementHeroImageId,
       surfaceKind: 'topic-hero-image',
     })
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('hero-image-preview').locator('img')).toBeVisible()
     await expect(page.getByTestId('topic-image-hero-remove')).toBeVisible()
   })
@@ -257,7 +250,7 @@ test.describe('Topic Images - Detail Page', () => {
     await page.getByTestId('settings-tab-about').click()
 
     await expect(page).toHaveURL(/\/topic\/[^/]+\/settings\/about$/)
-    await page.locator('[data-hydrated="true"]').waitFor()
+    await expect(page.getByTestId('topic-settings-about')).toHaveAttribute('data-hydrated', 'true')
     await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('logo-image-preview').locator('img')).toBeVisible()
 
@@ -275,7 +268,7 @@ test.describe('Topic Images - Detail Page', () => {
 
     await page.getByRole('heading', { level: 1 }).getByRole('link').click()
     await expect(page).toHaveURL(/\/topic\/[^/]+\/posts$/)
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('topic-logo')).toHaveCount(0)
   })
 })

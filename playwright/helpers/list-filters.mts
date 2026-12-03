@@ -1,5 +1,6 @@
+import { waitForBelowFoldHydration } from './hydration.mts'
 import { expect, type Page } from '@playwright/test'
-import { openRadixDropdown, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from 'vouchington-tooling/playwright'
 
 export async function selectListFilter(
   page: Page,

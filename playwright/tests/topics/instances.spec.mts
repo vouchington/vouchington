@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
@@ -31,7 +32,6 @@ test.describe('Fediverse Instances Page', () => {
 
     await setFeatureFlags(page, { fediverse: true })
     await navigateTo(page, '/instances')
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Fediverse Instances')
 

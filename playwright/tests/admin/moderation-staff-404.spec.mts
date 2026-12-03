@@ -1,7 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { createSiteModeratorUser, loginAsUser } from '../../helpers/auth.mts'
 import { cookieOrigin } from '../../helpers/cookie-origin.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,

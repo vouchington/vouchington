@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { searchCommunities } from '../../helpers/search-communities.mts'
 import { followTopicById, insertTestCommunity } from '../../../backend/test-helpers/index.mts'
@@ -65,7 +66,7 @@ test.describe('Per-page aside content — logged in', () => {
 
     // Clear dismissal to ensure the aside is visible
     await page.evaluate(() => localStorage.removeItem('aside-connect-social'))
-    await page.reload()
+    await reloadPage(page)
 
     const aside = page.locator('main aside')
     await expect(aside.getByTestId('connect-social-aside-content-heading')).toBeVisible()
@@ -96,7 +97,7 @@ test.describe('Per-page aside content — logged in', () => {
 
       // Clear dismissal so ConnectSocialAside is visible if applicable
       await page.evaluate(() => localStorage.removeItem('aside-connect-social'))
-      await page.reload()
+      await reloadPage(page)
 
       const aside = page.locator('main aside')
       const connectHeading = aside.getByTestId('connect-social-aside-content-heading')

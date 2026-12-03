@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { createTestLandingPage, createTestUser } from '../../../backend/test-helpers/index.mts'
 
 let targetId = ''
@@ -81,7 +82,7 @@ test.describe('Users search and admin management', () => {
       body: { user: { suspended_reason: 'playwright moderation check' } },
     })
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('user-admin-status-badge')).toHaveText('Suspended')
     await expect(page.getByTestId('user-admin-suspended-reason')).toHaveText(
       'playwright moderation check',
@@ -97,7 +98,7 @@ test.describe('Users search and admin management', () => {
       body: { user: { suspended_at: null, suspended_reason: null } },
     })
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('user-admin-status-badge')).toHaveText('Active')
   })
 

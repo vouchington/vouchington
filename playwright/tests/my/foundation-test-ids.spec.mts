@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { invalidate } from '../../../backend/services/entity-cache/invalidate.mts'
 import { setUserVerificationFields } from '../../../backend/test-helpers/entities/identity-verification.mts'
 

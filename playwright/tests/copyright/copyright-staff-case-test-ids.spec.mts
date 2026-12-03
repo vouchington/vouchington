@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { loginAsMfaUser } from '../../helpers/auth.mts'
 import { createCopyrightCaseFixture } from '../../helpers/create-copyright-case-fixture.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'

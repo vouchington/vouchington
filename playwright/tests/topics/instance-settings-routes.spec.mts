@@ -1,5 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import {
@@ -42,7 +43,7 @@ test.describe('Instance Settings Routes', () => {
     await navigateTo(page, `/instance/${aboutTopicId}/settings/about`)
     await expect(page).toHaveURL(`/instance/${aboutTopicId}/settings/about`)
     await expect(page.getByTestId('topic-settings-about')).toBeVisible()
-    await page.locator('[data-hydrated="true"]').waitFor()
+    await expect(page.getByTestId('topic-settings-about')).toHaveAttribute('data-hydrated', 'true')
     const markdownInput = page.getByTestId('topic-edit-markdown-input')
     await expect(markdownInput).toBeEnabled()
     await markdownInput.fill('Updated instance description')

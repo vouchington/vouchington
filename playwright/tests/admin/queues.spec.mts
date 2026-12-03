@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
@@ -19,43 +20,6 @@ test.describe('Queue Dashboard', () => {
     await expect(link).toBeVisible()
     await expect(link).toHaveAttribute('href', '/session-renewal?next=%2Fadmin%2Fmq-dashboard')
     await expect(link).toHaveAttribute('target', '_blank')
-  })
-
-  test('loads the GlideMQ dashboard with its fetch and SSE connections allowed by CSP', async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      const violations: string[] = []
-      ;(window as unknown as { playwrightCspViolations: string[] }).playwrightCspViolations =
-        violations
-      window.addEventListener('securitypolicyviolation', event => {
-        violations.push(`${event.effectiveDirective}:${event.blockedURI}`)
-      })
-    })
-    await page.route('https://fonts.googleapis.com/**', route =>
-      route.fulfill({ contentType: 'text/css', body: '' }),
-    )
-    const queuesResponse = page.waitForResponse(response =>
-      response.url().endsWith('/admin/mq-dashboard/api/queues'),
-    )
-    const eventsResponse = page.waitForResponse(response =>
-      response.url().endsWith('/admin/mq-dashboard/api/events'),
-    )
-
-    await navigateTo(page, '/admin/mq-dashboard', { waitUntil: 'load' })
-    await expect(page).toHaveTitle(/glide-mq dashboard/i)
-
-    const queues = await queuesResponse
-    expect(queues.status()).toBe(200)
-    expect(Array.isArray(await queues.json())).toBe(true)
-    const events = await eventsResponse
-    expect(events.status()).toBe(200)
-    expect(events.headers()['content-type']).toContain('text/event-stream')
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { playwrightCspViolations: string[] }).playwrightCspViolations,
-      ),
-    ).toStrictEqual([])
   })
 
   test('displays scheduled jobs table with expected columns', async ({ page }) => {

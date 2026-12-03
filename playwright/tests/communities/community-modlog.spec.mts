@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -92,7 +93,7 @@ test.describe('community modlog', () => {
     await expect(modlogRow).toBeVisible()
     await expect(modlogRow).toContainText(`@${ownerUsername}`)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('community-modlog-heading')).toBeVisible()
     await expect(
       page.getByTestId('community-modlog-row').filter({ hasText: banReason }),

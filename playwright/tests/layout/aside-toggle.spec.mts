@@ -8,8 +8,9 @@
  * - Toggle button click opens Sheet drawer on mobile
  * - Close (X) button works in the Sheet drawer
  */
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, navigateTo } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
 const LG_VIEWPORT = { width: 1024, height: 768 }

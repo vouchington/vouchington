@@ -1,12 +1,8 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 
 const TWENTY_FIVE_HOURS_MS = 25 * 60 * 60 * 1000
@@ -31,7 +27,6 @@ test.describe('Post Edit Window', () => {
 
     await loginAsUser(page, author.id)
     await navigateTo(page, `/discussion/${postId}`)
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('post-detail-overflow-trigger').click()
     await page.getByTestId('post-edit-button').click()
@@ -60,7 +55,7 @@ test.describe('Post Edit Window', () => {
     await expect(page.getByTestId('post-detail-heading')).toContainText(updatedTitle)
     await expect(page.getByTestId('post-detail-content')).toContainText(updatedBody)
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('post-detail-heading')).toContainText(updatedTitle)
     await expect(page.getByTestId('post-detail-content')).toContainText(updatedBody)
@@ -87,7 +82,6 @@ test.describe('Post Edit Window', () => {
 
     await loginAsUser(page, author.id)
     await navigateTo(page, `/discussion/${postId}/edit`)
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('post-form-content-locked-notice')).toBeVisible()
     await expect(page.getByTestId('post-form-title-input')).toBeDisabled()
@@ -133,7 +127,6 @@ test.describe('Post Edit Window', () => {
 
     await loginAsUser(page, author.id)
     await navigateTo(page, `/discussion/${postId}`)
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('post-detail-overflow-trigger').click()
     await expect(page.getByTestId('post-delete-trigger')).toBeVisible()
@@ -159,7 +152,6 @@ test.describe('Post Edit Window', () => {
 
     await loginAsAdmin(page)
     await navigateTo(page, `/discussion/${postId}/edit`)
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('post-form-content-locked-notice')).toHaveCount(0)
     const titleInput = page.getByTestId('post-form-title-input')

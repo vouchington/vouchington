@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 async function logout(page: import('../../helpers/test.mts').Page) {
   await page.evaluate(async () => {
@@ -39,7 +40,7 @@ test.describe('Admin post creation bypass', () => {
     await expect(page.getByTestId('post-detail-heading')).toHaveText(title)
 
     await logout(page)
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
     await expect(page.getByTestId('post-detail-heading')).toHaveText(title)
@@ -61,7 +62,7 @@ test.describe('Admin post creation bypass', () => {
     await expect(page.getByTestId('post-detail-heading')).toHaveText(title)
 
     await logout(page)
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
     await expect(page.getByTestId('post-detail-heading')).toHaveText(title)

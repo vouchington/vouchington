@@ -1,9 +1,9 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsTestUser, TEST_USER_USERNAME } from '../../helpers/auth.mts'
 import {
   DESKTOP_VIEWPORT,
   MOBILE_VIEWPORTS,
-  navigateTo,
   requireTestValue,
 } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
@@ -117,7 +117,7 @@ test.describe('Topbar - authenticated', () => {
     // Logout may either clear st or be followed by an anonymous edge-minted st.
     expect(signedOutSessionCookie?.value).not.toBe(authenticatedSessionCookie.value)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page).toHaveURL('/plans')
     await expect(page.getByTestId('navbar-profile-menu-button')).toHaveCount(0)
     await expect(page.getByTestId('navbar-signin-link')).toBeVisible()

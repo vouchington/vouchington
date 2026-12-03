@@ -1,7 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 let rootPostId = ''
 
@@ -35,8 +36,6 @@ test.describe('Report comment', () => {
 
   test('signed-in user can report a comment via the kebab menu', async ({ page }) => {
     await navigateTo(page, `/discussion/${rootPostId}`)
-
-    await waitForBelowFoldHydration(page)
 
     const kebabButton = page.getByTestId('report-menu-kebab-trigger')
     await expect(kebabButton).toBeVisible()

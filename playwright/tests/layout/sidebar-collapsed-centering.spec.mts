@@ -6,8 +6,9 @@
  * SidebarInset fills the full viewport. mx-auto max-w-[1200px] then centres naturally
  * without any extra padding needed.
  */
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, navigateTo } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
 
 const TOLERANCE_PX = 4
 

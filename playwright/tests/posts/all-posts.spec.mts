@@ -1,5 +1,5 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('All Posts Page', () => {
   test('should display all posts list page with title dropdown default "All"', async ({ page }) => {
@@ -11,7 +11,7 @@ test.describe('All Posts Page', () => {
 
   test('should filter by sort order', async ({ page }) => {
     await navigateTo(page, '/posts')
-    await waitForBelowFoldHydration(page)
+
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await page.getByTestId('list-filters-sort-option-new').click()
 
@@ -20,14 +20,14 @@ test.describe('All Posts Page', () => {
 
   test('keeps the selected time range in the URL and drops it at the default', async ({ page }) => {
     await navigateTo(page, '/posts')
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByTestId('post-time-range-trigger')).toContainText('Default')
 
     await page.getByTestId('post-time-range-trigger').press(' ')
     await page.getByTestId('post-time-range-option-all').click()
     await expect(page).toHaveURL(/time_range=all/)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('post-time-range-trigger')).toContainText('All')
 
     await page.getByTestId('post-time-range-trigger').press(' ')

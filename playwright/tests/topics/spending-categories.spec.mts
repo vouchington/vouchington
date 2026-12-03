@@ -1,10 +1,9 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('Spending Categories Page', () => {
   test('searches spending categories and opens category detail page', async ({ page }) => {
     await navigateTo(page, '/spending-categories')
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Spending Categories')
     const searchInput = page.getByTestId('list-filters-search-input')

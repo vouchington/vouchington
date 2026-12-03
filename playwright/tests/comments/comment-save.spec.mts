@@ -1,11 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
@@ -70,7 +66,7 @@ test.describe('Comment Save', () => {
 
     // Reload and verify persistence
     await expect(page).toHaveURL(`/discussion/${rootPostId}`)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(
       page.getByTestId('comment-node').filter({ hasText: `Comment for save test ${suffix}` }),

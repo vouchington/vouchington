@@ -1,11 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  randomSuffix,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
 import {
   insertTestPost,
   setPostDeclaredLanguage,
@@ -76,7 +72,6 @@ test.describe('Content Language Rendering', () => {
   }) => {
     const suffix = randomSuffix()
     await navigateTo(page, '/discussions/create')
-    await waitForBelowFoldHydration(page)
 
     await createDiscussionWithLanguage(page, {
       title: `Arabic Post ${suffix}`,
@@ -90,7 +85,7 @@ test.describe('Content Language Rendering', () => {
     await expect(contentEl).toHaveAttribute('dir', 'rtl')
     expect(await contentEl.evaluate((el: Element) => getComputedStyle(el).direction)).toBe('rtl')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     const reloadedContentEl = page.getByTestId('post-detail-content').locator('[lang]')
@@ -103,7 +98,6 @@ test.describe('Content Language Rendering', () => {
   }) => {
     const suffix = randomSuffix()
     await navigateTo(page, '/discussions/create')
-    await waitForBelowFoldHydration(page)
 
     await createDiscussionWithLanguage(page, {
       title: `French Post ${suffix}`,
@@ -118,7 +112,7 @@ test.describe('Content Language Rendering', () => {
     await expect(contentEl).toHaveAttribute('dir', 'ltr')
     expect(await contentEl.evaluate((el: Element) => getComputedStyle(el).direction)).toBe('ltr')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     const reloadedContentEl = page.getByTestId('post-detail-content').locator('[lang]')
@@ -129,7 +123,6 @@ test.describe('Content Language Rendering', () => {
   test('selecting Japanese language on post creation sets non-Latin LTR', async ({ page }) => {
     const suffix = randomSuffix()
     await navigateTo(page, '/discussions/create')
-    await waitForBelowFoldHydration(page)
 
     await createDiscussionWithLanguage(page, {
       title: `Japanese Post ${suffix}`,
@@ -147,7 +140,6 @@ test.describe('Content Language Rendering', () => {
   test('Arabic comment thread preserves RTL rendering and accepts a reply', async ({ page }) => {
     const suffix = randomSuffix()
     await navigateTo(page, `/discussion/${arSlug}`)
-    await waitForBelowFoldHydration(page)
 
     const firstComment = page.getByTestId('comment-node-content').first()
     await expect(firstComment).toBeVisible()

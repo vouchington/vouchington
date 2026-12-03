@@ -1,5 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { addRssFeedTopicPublisherType } from '../../../backend/test-helpers/entities/rss-feeds.mts'
@@ -61,7 +62,7 @@ test.describe('Publisher Type vote persistence', () => {
 
     // Reload the page — the fix ensures server-returned election_votes are wired into TagList
     // so Confirm initializes as selected on the fresh render
-    await page.reload()
+    await reloadPage(page)
 
     const confirmButtonAfterReload = voteBinaryChoice(
       page.getByTestId('publisher-type-aside'),

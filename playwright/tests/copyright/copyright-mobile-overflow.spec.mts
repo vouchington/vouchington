@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
@@ -5,7 +6,6 @@ import { createCopyrightCaseFixture } from '../../helpers/create-copyright-case-
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import {
   assertNoHorizontalScroll,
-  navigateTo,
   resetAnonymousBrowserStateBeforeNavigation,
 } from 'vouchington-tooling/playwright'
 

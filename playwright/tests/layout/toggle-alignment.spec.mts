@@ -3,8 +3,8 @@
  * are horizontally aligned with the edges of the 1200px max-width content column on wide
  * viewports. Prevents toggles from floating far away from the content they control.
  */
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 // Wide enough that the 1200px max-width column is active and gaps become visible
 const WIDE_VIEWPORT = { width: 1920, height: 1080 }

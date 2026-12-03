@@ -1,10 +1,11 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import {
   createTestDirectConversation,
   createTestUser,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 test('continues an empty inbox automatically and pauses after five empty pages', async ({
   page,

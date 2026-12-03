@@ -1,10 +1,9 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('Cards Page', () => {
   test('should display cards list page', async ({ page }) => {
     await navigateTo(page, '/cards')
-    await waitForBelowFoldHydration(page)
 
     // Check page title
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Cards')
@@ -21,7 +20,6 @@ test.describe('Cards Page', () => {
 
   test('should filter by sort order', async ({ page }) => {
     await navigateTo(page, '/cards')
-    await waitForBelowFoldHydration(page)
 
     // Select Best sort order
     await page.getByTestId('list-filters-sort-trigger').press(' ')

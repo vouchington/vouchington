@@ -1,5 +1,5 @@
+import { waitForBelowFoldHydration } from './hydration.mts'
 import { expect, type Page } from '@playwright/test'
-import { waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 export async function searchCommunities(page: Page, query: string): Promise<void> {
   await page.waitForLoadState('load')

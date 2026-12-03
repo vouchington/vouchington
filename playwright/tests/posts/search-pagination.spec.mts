@@ -1,11 +1,10 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { selectNewSort } from '../../helpers/list-filters.mts'
 import {
   forceMainScrollableBeforeHydration,
-  navigateTo,
   scrollToLoadMore,
-  waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 
 test.describe('Post search and pagination', () => {
@@ -14,7 +13,6 @@ test.describe('Post search and pagination', () => {
   test.describe('search', () => {
     test('search on /articles keeps post type in URL', async ({ page }) => {
       await navigateTo(page, '/articles')
-      await waitForBelowFoldHydration(page)
 
       const searchInput = page.getByTestId('list-filters-search-input')
       await searchInput.pressSequentially('credit')
@@ -123,7 +121,6 @@ test.describe('Post search and pagination', () => {
   test.describe('ListFilters DOM order', () => {
     test('submit button appears after sort trigger in DOM order', async ({ page }) => {
       await navigateTo(page, '/posts')
-      await waitForBelowFoldHydration(page)
 
       await expect(page.getByTestId('list-filters-sort-trigger')).toBeVisible()
       await expect(page.getByTestId('list-filters-search-submit')).toBeVisible()
@@ -141,7 +138,6 @@ test.describe('Post search and pagination', () => {
   test.describe('sort and search interaction', () => {
     test('Relevance sort appears when search is active', async ({ page }) => {
       await navigateTo(page, '/posts')
-      await waitForBelowFoldHydration(page)
 
       await page.getByTestId('list-filters-sort-trigger').press(' ')
       await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeHidden()
@@ -168,7 +164,6 @@ test.describe('Post search and pagination', () => {
 
     test('authenticated user can search posts', async ({ page }) => {
       await navigateTo(page, '/posts')
-      await waitForBelowFoldHydration(page)
 
       const searchInput = page.getByTestId('list-filters-search-input')
       await searchInput.pressSequentially('voucha')

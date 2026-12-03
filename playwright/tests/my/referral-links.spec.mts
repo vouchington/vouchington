@@ -1,14 +1,10 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import {
-  DESKTOP_VIEWPORT,
-  MOBILE_VIEWPORTS,
-  navigateTo,
-  randomSuffix,
-} from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, randomSuffix } from 'vouchington-tooling/playwright'
 
 test.describe('My Referral Links', () => {
   test('searches for a referral program, creates a referral link, and sees it listed after reload', async ({
@@ -94,7 +90,7 @@ test.describe('My Referral Links', () => {
     await expect(page.locator('main')).toContainText(linkLabel)
     await expect(page.getByTestId('referral-link-actions-edit-label')).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.locator('main')).toContainText(linkLabel)
     await expect(page.getByTestId('referral-link-actions-edit-label')).toBeVisible()
   })

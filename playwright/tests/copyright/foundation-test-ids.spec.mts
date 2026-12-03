@@ -1,7 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createCopyrightCaseFixture } from '../../helpers/create-copyright-case-fixture.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 test('a restricted notice links the poster to the hosted material and appeal route', async ({
   page,

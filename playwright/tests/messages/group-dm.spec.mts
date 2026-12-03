@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import {
   test,
   expect,
@@ -5,7 +6,7 @@ import {
   withMonitoredPage,
 } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   createTestGroupConversation,

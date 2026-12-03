@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import {
   createTestUser,
@@ -6,7 +7,7 @@ import {
   insertTestPostImage,
 } from '../../../backend/test-helpers/index.mts'
 import { allowTestPostImageDelivery } from '../../../backend/test-helpers/entities/post-images.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 let rejectedTitle = ''

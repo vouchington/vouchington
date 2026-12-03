@@ -1,3 +1,4 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
@@ -9,12 +10,7 @@ import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
 } from '../../../backend/test-helpers/index.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 test.describe('Topic relations and voting', () => {
   test('follows a topic, verifies it on /my/topics/following, and unfollows it', async ({
@@ -26,7 +22,6 @@ test.describe('Topic relations and voting', () => {
     await withCleanUser(page)
 
     await navigateTo(page, `/topic/${topic.id}/posts`)
-    await waitForBelowFoldHydration(page)
 
     const followButton = page.getByTestId('follow-button')
     await expect(followButton).toBeVisible()
@@ -63,7 +58,7 @@ test.describe('Topic relations and voting', () => {
     await cardFollowButton.click()
     await unfollowResponse
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('topic-card').filter({ hasText: topicName })).toHaveCount(0)
   })
 
@@ -76,7 +71,6 @@ test.describe('Topic relations and voting', () => {
     await withCleanUser(page)
 
     await navigateTo(page, `/topic/${topic.id}/posts`)
-    await waitForBelowFoldHydration(page)
 
     const muteButton = getAsideLocator(page, 'entity-bookmark-button')
     await expect(muteButton).toBeVisible()
@@ -117,7 +111,7 @@ test.describe('Topic relations and voting', () => {
     await unmuteResponse
 
     await expect(page.getByTestId('topic-card').filter({ hasText: topicName })).toHaveCount(0)
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('topic-card').filter({ hasText: topicName })).toHaveCount(0)
   })
 
@@ -154,7 +148,7 @@ test.describe('Topic relations and voting', () => {
     await unblockResponse
 
     await expect(page.getByTestId('topic-card').filter({ hasText: topicName })).toHaveCount(0)
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('topic-card').filter({ hasText: topicName })).toHaveCount(0)
   })
 
@@ -170,7 +164,6 @@ test.describe('Topic relations and voting', () => {
 
     await loginAsUser(page, contributor.id)
     await navigateTo(page, `/topic/${topic.id}/posts`)
-    await waitForBelowFoldHydration(page)
 
     const trigger = voteTrigger(page, 'topic-vouch-disavow-vote').first()
     await expect(trigger).toBeVisible()
@@ -186,7 +179,7 @@ test.describe('Topic relations and voting', () => {
     await voteResponse
 
     await expect(trigger).toContainText('Disavow')
-    await page.reload()
+    await reloadPage(page)
     await expect(voteTrigger(page, 'topic-vouch-disavow-vote').first()).toContainText('Disavow')
   })
 })

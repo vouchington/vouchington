@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -96,7 +97,6 @@ test.describe('Community post unpublish', () => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/discussion/${unpublishPostId}`)
 
-    await waitForBelowFoldHydration(page)
     // Open the overflow kebab to reveal the unpublish trigger
     await page.getByTestId('post-detail-overflow-trigger').click()
 
@@ -119,7 +119,6 @@ test.describe('Community post unpublish', () => {
     await loginAsUser(page, moderatorUserId)
     await navigateTo(page, `/discussion/${moderatorUnpublishPostId}`)
 
-    await waitForBelowFoldHydration(page)
     await page.getByTestId('post-detail-overflow-trigger').click()
 
     const triggerButton = page.getByTestId('post-unpublish-from-community-trigger')

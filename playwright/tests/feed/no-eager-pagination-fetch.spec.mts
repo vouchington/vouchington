@@ -8,15 +8,14 @@
  * the IO callback behind a one-shot scroll listener: onLoadMore is only called
  * after the user has scrolled at least once.
  */
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { createHash } from 'node:crypto'
 import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
   forceMainScrollableBeforeHydration,
-  navigateTo,
   randomSuffix,
   scrollToLoadMore,
-  waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestRssFeedItem } from '../../../backend/test-helpers/entities/rss-feed-items.mts'

@@ -1,0 +1,33 @@
+id: playwright-no-dynamic-import-specifier
+language: Tsx
+severity: error
+message: 'Playwright code must import and require with a string literal so playwright-no-socket-binding-imports can check the module. A computed specifier could load a socket-binding helper unseen.'
+files:
+  - 'playwright/**/*.ts'
+  - 'playwright/**/*.mts'
+rule:
+  kind: call_expression
+  any:
+    - pattern: import($ARG)
+    - pattern: import($ARG, $$$REST)
+    - pattern: require($ARG)
+constraints:
+  ARG:
+    not:
+      kind: string
+examples:
+  - code: 'const loaded = await import(modulePath)'
+    isValid: false
+    file: 'playwright/helpers/load.mts'
+  - code: 'const loaded = require(`./${name}`)'
+    isValid: false
+    file: 'playwright/helpers/load.mts'
+  - code: "const loaded = await import(modulePath, { with: { type: 'json' } })"
+    isValid: false
+    file: 'playwright/helpers/load.mts'
+  - code: "const loaded = await import('./load.mts')"
+    isValid: true
+    file: 'playwright/helpers/load.mts'
+  - code: "const loaded = await import('./data.json', { with: { type: 'json' } })"
+    isValid: true
+    file: 'playwright/helpers/load.mts'

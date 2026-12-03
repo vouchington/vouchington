@@ -1,13 +1,12 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { selectListFilter, selectNewSort } from '../../helpers/list-filters.mts'
 import {
   forceMainScrollableBeforeHydration,
-  navigateTo,
   openRadixDropdown,
   scrollToLoadMore,
-  waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import {
   CONTRIBUTING_USER_AGE_MS,
@@ -27,7 +26,6 @@ test.describe('Reviews Page', () => {
 
   test('should display reviews list page', async ({ page }) => {
     await navigateTo(page, '/reviews')
-    await waitForBelowFoldHydration(page)
 
     // Check page title
     await expect(page.getByTestId('post-type-title-dropdown-trigger')).toContainText('Reviews')
@@ -43,7 +41,6 @@ test.describe('Reviews Page', () => {
 
   test('should filter by sort order', async ({ page }) => {
     await navigateTo(page, '/reviews')
-    await waitForBelowFoldHydration(page)
 
     // Select New filter
     await page.getByTestId('list-filters-sort-trigger').press(' ')
@@ -266,7 +263,6 @@ test.describe('Create Review Form', () => {
 
   test('shows content-length counter when review is too short', async ({ page }) => {
     await navigateTo(page, '/reviews/create')
-    await waitForBelowFoldHydration(page)
 
     const textarea = page.getByTestId('post-form-content-textarea')
     await textarea.pressSequentially('too short')
@@ -279,7 +275,6 @@ test.describe('Create Review Form', () => {
 
   test('focuses topic search input when Add Topic is clicked', async ({ page }) => {
     await navigateTo(page, '/reviews/create')
-    await waitForBelowFoldHydration(page)
 
     // One topic row exists initially
     await expect(page.getByTestId('review-add-topic-button')).toBeVisible()

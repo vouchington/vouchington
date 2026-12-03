@@ -1,11 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { insertContentProvenanceOAuthClient } from '../../../backend/test-helpers/data-stores/psql/content-provenance.mts'
 import {
@@ -72,7 +68,6 @@ test.describe('Post provenance — public viewers', () => {
     page,
   }) => {
     await navigateTo(page, `/user/${username}/posts`)
-    await waitForBelowFoldHydration(page)
 
     await expect(card(page, mcpPost).getByTestId('post-provenance-badge')).toHaveText(
       `via ${clientName}`,
@@ -94,7 +89,6 @@ test.describe('Post provenance — public viewers', () => {
 
   test('clicking a web post card shows no provenance badge on detail', async ({ page }) => {
     await navigateTo(page, `/user/${username}/posts`)
-    await waitForBelowFoldHydration(page)
 
     await expect(card(page, webPost)).toBeVisible()
     await card(page, webPost)
@@ -114,7 +108,6 @@ test.describe('Post provenance — staff viewers', () => {
     page,
   }) => {
     await navigateTo(page, `/user/${username}/posts`)
-    await waitForBelowFoldHydration(page)
 
     await expect(card(page, mcpPost).getByTestId('post-provenance-channel')).toHaveText(
       'Channel: mcp',

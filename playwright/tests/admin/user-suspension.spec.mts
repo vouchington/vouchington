@@ -1,10 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  randomSuffix,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import {
   createTestUser,
@@ -57,7 +53,6 @@ test.beforeAll(async () => {
 test.describe('User Suspension — Content Visibility', () => {
   test("suspended user's posts are hidden from the public /posts feed", async ({ page }) => {
     await navigateTo(page, '/posts')
-    await waitForBelowFoldHydration(page)
 
     const sortTrigger = page.getByRole('combobox', { name: 'Sort list' })
     await expect(sortTrigger).toBeVisible()

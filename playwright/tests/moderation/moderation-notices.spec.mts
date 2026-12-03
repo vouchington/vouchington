@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import {
   createTestUser,
@@ -5,12 +6,7 @@ import {
   suspendTestUser,
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  randomSuffix,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
 
 let suspendedUserId = ''
 let authorUserId = ''

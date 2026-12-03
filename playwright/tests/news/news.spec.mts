@@ -1,11 +1,10 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 
 import {
-  navigateTo,
   randomSuffix,
   requireTestValue,
   resetAnonymousBrowserStateBeforeNavigation,
-  waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { searchNews } from '../../helpers/search-news.mts'
