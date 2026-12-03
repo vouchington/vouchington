@@ -8,7 +8,7 @@ import {
   insertTestPostImage,
   markImageDeleted,
 } from '@voucha/test-helpers'
-import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
+import { hardDeleteTestPosts } from '@voucha/test-helpers/entities/posts-deletion'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { postContentLimitsConfig } from '@services/post-content-limits'
 import type { PrivateUser } from '@services/users/types'
@@ -59,9 +59,7 @@ describe('GET /api/v1/posts/review-queue media', () => {
     const oneImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}002`
     const passOneImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}003`
     const afterId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}004`
-    onTestFinished(async () => {
-      await Promise.all([noImageId, oneImageId, passOneImageId].map(deleteTestPost))
-    })
+    onTestFinished(() => hardDeleteTestPosts([noImageId, oneImageId, passOneImageId]))
     for (const [id, title, markdown] of [
       [noImageId, 'no-image', 'No attached image'],
       [oneImageId, 'one-image', 'One attached image'],
@@ -162,9 +160,7 @@ describe('GET /api/v1/posts/review-queue media', () => {
     const twentyImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}001`
     const overTwentyImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}002`
     const afterId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}003`
-    onTestFinished(async () => {
-      await Promise.all([twentyImageId, overTwentyImageId].map(deleteTestPost))
-    })
+    onTestFinished(() => hardDeleteTestPosts([twentyImageId, overTwentyImageId]))
     for (const [id, title] of [
       [twentyImageId, 'twenty'],
       [overTwentyImageId, 'over-twenty'],
