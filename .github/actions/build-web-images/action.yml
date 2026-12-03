@@ -73,12 +73,9 @@ runs:
         platforms: linux/arm64
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
-        # web-arm64-base-alpine is written on main by publish-web-images, so the Alpine upgrade
-        # layer hits from pull-request and merge-group refs that cannot read each other's cache.
-        cache-from: |
-          type=gha,scope=web-arm64
-          type=gha,scope=web-arm64-base-alpine
-        cache-to: type=gha,scope=web-arm64,mode=max
+        # Read-only: publish-web-images writes web-arm64-base-alpine on main, so the Alpine upgrade
+        # layer hits from pull-request and merge-group refs without a slow full-build export.
+        cache-from: type=gha,scope=web-arm64-base-alpine
         build-args: |
           NEXT_PUBLIC_GIT_COMMIT=${{ github.sha }}
           NEXT_PUBLIC_ASSET_PREFIX=${{ inputs.next-public-asset-prefix }}
