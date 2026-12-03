@@ -17,8 +17,6 @@ import {
   assertDefaultsFitRange,
   assertEveryDefaultAttached,
   CLASSIFIER_RESULT_TABLES as TABLES,
-  lockClassifierResultFkTargets,
-  lockClassifierResultParents,
   readClassifierChildren,
   type ClassifierResultTable,
 } from './classifier-partition-catalog.mts'
@@ -33,11 +31,6 @@ const CANDIDATE_REFERENCING_TABLES = [
 
 function candidateFirst(): ClassifierResultTable[] {
   return [CANDIDATE_TABLE, ...TABLES.filter(table => table !== CANDIDATE_TABLE)]
-}
-
-async function lockClassifierRangeParentRelations(query: QueryExecutor): Promise<void> {
-  await lockClassifierResultFkTargets(query)
-  await lockClassifierResultParents(query)
 }
 
 /** A detached result child has an independent FK copy that would pin the candidate child. */
@@ -81,9 +74,7 @@ export async function guardAndCreateClassifierResultRange(
   if (range.toDate > nextUtcDay) {
     throw new Error('Classifier result ranges cannot be created ahead of observed data')
   }
-  // ast-grep-ignore: no-three-sequential-awaits -- set transaction lock budget before parent/FK locks; those locks stabilize child attachments for the catalog read
   await query(`/* createClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-  await lockClassifierRangeParentRelations(query)
   const children = await readClassifierChildren(query, range.nameSuffix)
   if (allRangesAttached(children, range.nameSuffix, range.fromId, range.toId)) {
     assertEveryDefaultAttached(children)
@@ -93,7 +84,6 @@ export async function guardAndCreateClassifierResultRange(
     throw new Error('Classifier partition range is only partly attached')
   }
   assertEveryDefaultAttached(children)
-  await assertDefaultsFitRange(query, range.fromId, range.toId, range.maxDefaultRows)
 
   // All DDL and FK validation commit together; failure restores every DEFAULT.
   for (const table of TABLES) {
@@ -101,6 +91,8 @@ export async function guardAndCreateClassifierResultRange(
     // no-mistakes-disable-next-line query-reached-per-item: exactly four catalog-validated DEFAULT children detach and release detached FK copies serially within one transaction before their names can change.
     await detachClassifierDefaultPartition(query, table)
   }
+  // DETACH has drained writers to the original DEFAULTs. Check the stable rows before sealing.
+  await assertDefaultsFitRange(query, range.fromId, range.toId, range.maxDefaultRows)
   for (const table of TABLES) {
     // no-mistakes-disable-next-line query-reached-per-item: exactly four detached DEFAULT children are renamed serially before any range is attached.
     await query(`/* createClassifierResultRange:rename */
@@ -157,31 +149,13 @@ export async function guardAndRetireClassifierResultRange(
     upperBound: range.toDate,
   }
   await query(`/* retireClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-  // Producer lock order differs between reservation and completion. Wait for result writers
-  // first, then take producer-table locks with NOWAIT: a busy producer causes rollback rather
-  // than a reverse wait edge. Once held, no batch/run can become pending during the probes.
-  await lockClassifierRangeParentRelations(query)
   const children = await readClassifierChildren(query, range.nameSuffix)
   assertEveryDefaultAttached(children)
   const matching = children.filter(child => child.partition_name.endsWith(`__${range.nameSuffix}`))
   if (matching.length === 0) return
   assertAllRangesAttached(children, range.nameSuffix, range.fromId, range.toId)
-  for (const table of TABLES) {
-    // no-mistakes-disable-next-line query-reached-per-item: exactly four fixed children require serial ACCESS EXCLUSIVE locks in deterministic order on this transaction client.
-    await query(`/* retireClassifierResultRange:lockChild */
-      LOCK TABLE ${table}__${range.nameSuffix} IN ACCESS EXCLUSIVE MODE`)
-  }
-  await query(`/* retireClassifierResultRange:lockRuns */
-    LOCK TABLE classifier_runs IN SHARE MODE NOWAIT`)
-  await query(`/* retireClassifierResultRange:lockBatches */
-    LOCK TABLE classifier_decision_batches IN SHARE MODE NOWAIT`)
-  // All relevant producers are fenced before the final age, catalog and pending-work checks.
-  const lockedChildren = await readClassifierChildren(query, range.nameSuffix)
-  assertEveryDefaultAttached(lockedChildren)
-  assertAllRangesAttached(lockedChildren, range.nameSuffix, range.fromId, range.toId)
   const ageRefusal = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (ageRefusal) throw new Error(`Classifier result range retirement refused: ${ageRefusal}`)
-  await assertNoPendingClassifierWork(query, range.fromId, range.toId)
   // No CASCADE: an unexpected inbound FK makes the transaction fail and leaves every child attached.
   for (const table of TABLES) {
     // no-mistakes-disable-next-line query-reached-per-item: exactly four catalog-validated child detaches run serially in this guarded DDL transaction.
@@ -190,6 +164,7 @@ export async function guardAndRetireClassifierResultRange(
     // no-mistakes-disable-next-line query-reached-per-item: at most four fixed catalog-validated children must release detached FK copies serially on this DDL transaction.
     await releaseDetachedCandidateReferences(query, table, `${table}__${range.nameSuffix}`)
   }
+  await assertNoPendingClassifierWork(query, range.fromId, range.toId)
   for (const table of TABLES) {
     // no-mistakes-disable-next-line query-reached-per-item: exactly four detached children are dropped serially so one failure rolls back the whole guarded transaction.
     await query(`/* retireClassifierResultRange:drop */ DROP TABLE ${table}__${range.nameSuffix}`)

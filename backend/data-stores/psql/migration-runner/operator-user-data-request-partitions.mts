@@ -27,22 +27,6 @@ type RangeMove = {
   attemptChild: string
 }
 
-/** Parent locks fence both DEFAULT moves and range retirement on the same connection. */
-export async function lockRequestPartitionParents(
-  query: QueryExecutor,
-  operation: 'create' | 'retire',
-): Promise<void> {
-  if (operation === 'create') {
-    await query(`/* createUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-    await query(`/* createUserDataRequestRange:lockParents */
-      LOCK TABLE ${REQUESTS}, ${ATTEMPTS} IN ACCESS EXCLUSIVE MODE NOWAIT`)
-    return
-  }
-  await query(`/* retireUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-  await query(`/* retireUserDataRequestRange:lockParents */
-    LOCK TABLE ${REQUESTS}, ${ATTEMPTS} IN ACCESS EXCLUSIVE MODE NOWAIT`)
-}
-
 /** Split only a capped DEFAULT, moving requests and attempt keys atomically. */
 export async function createUserDataRequestRange(input: RequestRangeInput): Promise<void> {
   await using query = await beginBoundedTransaction({
@@ -58,7 +42,7 @@ export async function guardAndCreateUserDataRequestRange(
   input: RequestRangeInput,
 ): Promise<void> {
   const range = parseClassifierPartitionRange(input)
-  await lockRequestPartitionParents(query, 'create')
+  await query(`/* createUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
   const children = await readChildren(query, range.nameSuffix)
   assertDefaults(children)
   const attached = attachedRangeCount(children, range.nameSuffix, range.fromId, range.toId)
@@ -86,17 +70,9 @@ export async function guardAndCreateUserDataRequestRange(
   const requestChild = `${REQUESTS}__${range.nameSuffix}`
   const attemptChild = `${ATTEMPTS}__${range.nameSuffix}`
   const move = { query, range, requestChild, attemptChild }
-  await prepareRangeChildren(move)
-  await sealRangeChildren(move)
-}
-
-async function prepareRangeChildren(move: RangeMove): Promise<void> {
   await createRangeChildren(move)
-  await copyRangeRows(move)
-}
-
-async function sealRangeChildren(move: RangeMove): Promise<void> {
-  await removeAndAttachRangeChildren(move)
+  const attempts = await moveRangeRows(move)
+  await restoreAttempts(move, attempts)
   await restoreActiveClaims(move)
 }
 
@@ -111,65 +87,69 @@ async function createRangeChildren({
     CREATE TABLE ${attemptChild} (LIKE ${ATTEMPTS} INCLUDING ALL)`)
 }
 
-async function copyRangeRows({
-  query,
-  range,
-  requestChild,
-  attemptChild,
-}: RangeMove): Promise<void> {
-  await query(
-    `/* createUserDataRequestRange:copyRequests */
-    INSERT INTO ${requestChild} (${REQUEST_COLUMNS})
-    SELECT ${REQUEST_COLUMNS} FROM ONLY ${REQUESTS}__default
-    WHERE id >= $1::uuid AND id < $2::uuid`,
-    [range.fromId, range.toId],
+async function moveRangeRows({ query, range, requestChild, attemptChild }: RangeMove) {
+  const bounds = [range.fromId, range.toId, range.maxDefaultRows]
+  const {
+    rows: [staged],
+  } = await query<{ attempts: string }>(
+    `/* createUserDataRequestRange:stageAttempts */
+    WITH moved AS (
+      DELETE FROM ONLY ${ATTEMPTS}__default
+      WHERE (request_id, processing_attempt_id) IN (
+        SELECT request_id, processing_attempt_id FROM ONLY ${ATTEMPTS}__default
+        WHERE request_id >= $1::uuid AND request_id < $2::uuid
+        ORDER BY request_id, processing_attempt_id LIMIT $3
+      )
+      RETURNING ${ATTEMPT_COLUMNS}
+    )
+    SELECT COALESCE(jsonb_agg(to_jsonb(moved)), '[]'::jsonb)::text AS attempts FROM moved`,
+    bounds,
   )
-  await query(
-    `/* createUserDataRequestRange:copyAttempts */
-    INSERT INTO ${attemptChild} (${ATTEMPT_COLUMNS})
-    SELECT ${ATTEMPT_COLUMNS} FROM ONLY ${ATTEMPTS}__default
-    WHERE request_id >= $1::uuid AND request_id < $2::uuid`,
-    [range.fromId, range.toId],
-  )
-}
-
-async function removeAndAttachRangeChildren(move: RangeMove): Promise<void> {
-  await removeDefaultRows(move)
-  await attachRangeChildren(move)
-}
-
-async function removeDefaultRows({ query, range }: RangeMove): Promise<void> {
-  await query(
-    `/* createUserDataRequestRange:deleteAttempts */
-    DELETE FROM ONLY ${ATTEMPTS}__default
-    WHERE request_id >= $1::uuid AND request_id < $2::uuid`,
-    [range.fromId, range.toId],
-  )
-  await query(
-    `/* createUserDataRequestRange:deleteRequests */
-    DELETE FROM ONLY ${REQUESTS}__default
-    WHERE id >= $1::uuid AND id < $2::uuid`,
-    [range.fromId, range.toId],
-  )
-}
-
-async function attachRangeChildren({
-  query,
-  range,
-  requestChild,
-  attemptChild,
-}: RangeMove): Promise<void> {
-  await query(`/* createUserDataRequestRange:attachRequests */
-    ALTER TABLE ${REQUESTS} ATTACH PARTITION ${requestChild}
-    FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
+  // ATTACH validates the DEFAULT before deleting any requests, so a racing attempt either
+  // goes into the move or makes ATTACH fail. Once attached, the new child is held by the DDL.
   await query(`/* createUserDataRequestRange:attachAttempts */
     ALTER TABLE ${ATTEMPTS} ATTACH PARTITION ${attemptChild}
     FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
+  await moveRequests(query, range, requestChild)
+  return staged!.attempts
+}
+
+async function moveRequests(
+  query: QueryExecutor,
+  range: RangeMove['range'],
+  requestChild: string,
+): Promise<void> {
+  await query(
+    `/* createUserDataRequestRange:moveRequests */
+    WITH moved AS (
+      DELETE FROM ONLY ${REQUESTS}__default
+      WHERE id IN (
+        SELECT id FROM ONLY ${REQUESTS}__default
+        WHERE id >= $1::uuid AND id < $2::uuid ORDER BY id LIMIT $3
+      )
+      RETURNING ${REQUEST_COLUMNS}
+    )
+    INSERT INTO ${requestChild} (${REQUEST_COLUMNS})
+    SELECT ${REQUEST_COLUMNS} FROM moved`,
+    [range.fromId, range.toId, range.maxDefaultRows],
+  )
+  await query(`/* createUserDataRequestRange:attachRequests */
+    ALTER TABLE ${REQUESTS} ATTACH PARTITION ${requestChild}
+    FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
+}
+
+async function restoreAttempts({ query, attemptChild }: RangeMove, attempts: string) {
+  await query(
+    `/* createUserDataRequestRange:restoreAttempts */
+    INSERT INTO ${attemptChild} (${ATTEMPT_COLUMNS})
+    SELECT ${ATTEMPT_COLUMNS} FROM jsonb_populate_recordset(NULL::${attemptChild}, $1::jsonb)`,
+    [attempts],
+  )
 }
 
 async function restoreActiveClaims({ query, requestChild }: RangeMove): Promise<void> {
   // Deleting source request rows cascaded their active claims. Reestablish the exact claims
-  // under the same parent locks; attached rows do not fire INSERT triggers retroactively.
+  // after attaching the moved rows, which do not fire INSERT triggers retroactively.
   await query(`/* createUserDataRequestRange:restoreActiveClaims */
     INSERT INTO active_user_data_request_claims (user_id, requested_by_id, request_id)
     SELECT user_id, requested_by_id, id FROM ${requestChild}

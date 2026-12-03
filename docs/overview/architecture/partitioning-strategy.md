@@ -114,15 +114,23 @@ partition-status API and `pg_total_relation_size()`.
 Classifier results use a narrower operator path. An admin selects one UTC batch range; the worker
 checks that every row in each result DEFAULT fits it under a fixed row budget and seals the existing
 physical children as aligned explicit ranges in one transaction. A new DEFAULT receives later
-results. An oversized or mixed DEFAULT refuses the operation before DDL. Expired DEFAULT results
+results. An oversized or mixed DEFAULT rolls back the detach before a range is attached. Expired DEFAULT results
 and candidate snapshots are pruned in bounded pages, so a missed sealing window cannot permanently
 block later range creation. Candidate snapshots join the aligned range because their batch-scoped
 configuration is part of the retained decision payload. Calls and batches remain ordinary tables;
 their bounded cleanup follows the result and snapshot pages. Classifier
-range retirement is operator initiated and checks the configured retention window and pending work
-under the partition locks. Its batch and run checks use indexed existence probes, so a sealed range
-can grow beyond the creation row budget and still retire. If a producer holds the batch or run
-table, the retirement transaction refuses the operation without waiting on a reverse lock order.
+range retirement is operator initiated. After detaching the children, it checks for pending work
+before dropping them. An unfinished superseded run can become current again, so it also defers
+retirement. These indexed existence probes work independently of the range's creation row budget.
+
+Export range creation seals the attempts range before deleting requests from the DEFAULT. A racing
+attempt that lands after staging makes PostgreSQL reject the attach and roll back the operation.
+The operator can retry with the attempt included. Request and attempt moves preserve the rows
+actually deleted, including updates committed during the move.
+
+Partition operations rely on the relation locks PostgreSQL takes for the DDL and foreign keys.
+A lock timeout aborts the transaction so an operator can retry or monthly maintenance can pick up
+the missing partition on its next pass.
 The scheduled monthly job owns independently retained monthly histories, including post-clearance
 and community-publication transition history; classifier ranges remain operator initiated.
 Current post clearance facts live on the post, so expiry never removes a live decision. Before a

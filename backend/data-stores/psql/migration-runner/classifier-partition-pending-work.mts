@@ -1,6 +1,6 @@
 import type { QueryExecutor } from '../types.mts'
 
-/** A terminal reservation cannot resume; a live run still fences manual range retirement. */
+/** An unfinished reservation can resume, including one currently marked superseded. */
 export async function assertNoPendingClassifierWork(
   query: QueryExecutor,
   fromId: string,
@@ -13,7 +13,7 @@ export async function assertNoPendingClassifierWork(
         AND EXISTS (
           SELECT 1 FROM classifier_runs run
           WHERE run.decision_batch_id = batch.id
-            AND run.completed_at IS NULL AND run.superseded_at IS NULL
+            AND run.completed_at IS NULL
             AND run.terminal_failed_at IS NULL
         )
       LIMIT 1`,
@@ -25,7 +25,7 @@ export async function assertNoPendingClassifierWork(
       SELECT 1 FROM classifier_runs
       WHERE decision_batch_id IS NOT NULL
         AND decision_batch_id >= $1::uuid AND decision_batch_id < $2::uuid
-        AND completed_at IS NULL AND superseded_at IS NULL AND terminal_failed_at IS NULL
+        AND completed_at IS NULL AND terminal_failed_at IS NULL
       LIMIT 1`,
     [fromId, toId],
   )

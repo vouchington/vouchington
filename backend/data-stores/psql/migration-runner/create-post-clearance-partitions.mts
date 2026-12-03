@@ -44,8 +44,8 @@ export async function createPostClearancePartitions(
   }
 
   await using transaction = await beginTransaction()
-  await transaction(`/* createPostClearancePartitions:lockPosts */
-    LOCK TABLE posts IN SHARE ROW EXCLUSIVE MODE`)
+  await transaction(`/* createPostClearancePartitions:lockBudget */
+    SET LOCAL lock_timeout = '2000ms'`)
   const { rows } = await transaction<ClearanceCatalogChild>(
     `/* createPostClearancePartitions:attachedChildren */
     SELECT child.relname::text AS name, pg_get_expr(child.relpartbound, child.oid) AS bound,

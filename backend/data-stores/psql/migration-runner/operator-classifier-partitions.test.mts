@@ -75,7 +75,7 @@ describe('operator classifier range sealing SQL contract', () => {
     await expect(retireClassifierResultRange(future, 90)).rejects.toThrow('retirement refused')
   })
 
-  it('seals populated aligned defaults only after the catalog and row-bound checks', async () => {
+  it('checks the stable DEFAULT rows after detaching and before attaching the aligned range', async () => {
     const capture = createCapture()
     capture.setAttached(false)
     capture.setDefaultRows(
@@ -88,12 +88,11 @@ describe('operator classifier range sealing SQL contract', () => {
     await guardAndCreateClassifierResultRange(capture.query, input, referenceDate)
     const positions = (marker: string) =>
       capture.statements.flatMap((statement, index) => (statement.includes(marker) ? [index] : []))
-    expect(positions('lockClassifierResultParents')).toHaveLength(1)
-    expect(positions('lockClassifierResultFkTargets')[0]).toBeLessThan(
-      positions('lockClassifierResultParents')[0]!,
+    expect(positions('assertDefaultsFitRange')[0]).toBeGreaterThan(
+      positions('createClassifierResultRange:detach').at(-1)!,
     )
     expect(positions('assertDefaultsFitRange')[0]).toBeLessThan(
-      positions('createClassifierResultRange:detach')[0]!,
+      positions('createClassifierResultRange:rename')[0]!,
     )
     for (const marker of ['detach', 'rename', 'attach', 'newDefault']) {
       expect(positions(`createClassifierResultRange:${marker}`)).toHaveLength(tables.length)
@@ -124,7 +123,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).toBe(false)
   })
 
-  it('refuses empty, out-of-range, and over-cap defaults before DDL', async () => {
+  it('refuses empty, out-of-range, and over-cap defaults before attaching a new range', async () => {
     const capture = createCapture()
     capture.setAttached(false)
     await expect(
@@ -152,7 +151,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('row cap exceeded')
     expect(
       capture.statements.some(statement =>
-        statement.includes('createClassifierResultRange:detach'),
+        statement.includes('createClassifierResultRange:attach'),
       ),
     ).toBe(false)
   })
@@ -201,7 +200,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('incomplete')
     expect(
       capture.statements.some(statement =>
-        statement.includes('createClassifierResultRange:detach'),
+        statement.includes('createClassifierResultRange:attach'),
       ),
     ).toBe(false)
 
@@ -222,7 +221,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('unexpected bounds')
     expect(
       capture.statements.some(statement =>
-        statement.includes('createClassifierResultRange:detach'),
+        statement.includes('createClassifierResultRange:attach'),
       ),
     ).toBe(false)
   })
@@ -253,7 +252,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).rejects.toThrow('total row cap exceeded')
     expect(
       overflow.statements.some(statement =>
-        statement.includes('createClassifierResultRange:detach'),
+        statement.includes('createClassifierResultRange:attach'),
       ),
     ).toBe(false)
   })
