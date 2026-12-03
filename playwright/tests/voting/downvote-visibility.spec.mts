@@ -1,12 +1,17 @@
-import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { expect, test } from '../../helpers/test.mts'
+import {
+  navigateTo,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { voteTrigger } from '../../helpers/semantic-vote.mts'
+import { signInOnLoginPage } from '../../helpers/sign-in-on-login-page.mts'
+import { chooseVote, voteDownCount, voteTrigger } from '../../helpers/semantic-vote.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
 } from '../../../backend/test-helpers/index.mts'
+import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
 
 // Uses seed data:
 // - Discussion: '019c64e6-f720-7001-a001-000000000001'
@@ -17,51 +22,84 @@ import {
 const DISCUSSION_ID = '019c64e6-f720-7001-a001-000000000001'
 
 test.describe('Downvote Visibility by Membership Tier', () => {
-  test.use({ storageState: AUTH_STATE })
-  let contributorId: string
+  test('signed-out user clicks vote CTA through login and casts a disavow vote with downvote count hidden', async ({
+    page,
+  }) => {
+    const freeUser = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const email = requireTestValue(
+      freeUser.email_address,
+      'Expected free contributor email address',
+    )
 
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    const contributor = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
-    if (!contributor) throw new Error('Failed to create downvote visibility contributor')
-    contributorId = contributor.id
+    await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
+
+    const signInLink = page.getByTestId('score-vote-sign-in').first()
+    await expect(signInLink).toBeVisible()
+    await expect(voteTrigger(page, 'score-vote')).toHaveCount(0)
+    await expect(page.getByTestId('score-vote').first().getByTestId('vote-count-down')).toHaveCount(
+      0,
+    )
+
+    await signInLink.click()
+
+    await expect(page).toHaveURL(/\/login\?next=%2Fdiscussion%2F.+&intent=vote$/)
+    await expect(
+      page.getByText("Sign in to cast your vote. We'll send you right back."),
+    ).toBeVisible()
+
+    await signInOnLoginPage(page, email)
+
+    await expect(page).toHaveURL(`/discussion/${DISCUSSION_ID}`)
+
+    const trigger = voteTrigger(page, 'score-vote').first()
+    await expect(trigger).toBeVisible()
+    await expect(voteDownCount(page, 'score-vote').first()).toHaveCount(0)
+
+    const voteResponse = page.waitForResponse(
+      response =>
+        /\/api\/v1\/posts\/[^/]+\/vote$/.test(new URL(response.url()).pathname) &&
+        response.request().method() === 'PUT',
+    )
+    await chooseVote(page, 'score-vote', 'disavow')
+    expect((await voteResponse).ok()).toBe(true)
+    await expect(trigger).toContainText('Disavow')
+
+    await page.reload()
+    await waitForBelowFoldHydration(page)
+
+    await expect(trigger).toContainText('Disavow')
+    await expect(voteDownCount(page, 'score-vote').first()).toHaveCount(0)
   })
 
-  test.describe('signed-out user', () => {
-    // Clear auth cookies (not storageState) so the inherited cookie-consent
-    // localStorage stays set and the consent banner doesn't reappear.
-    test.beforeEach(async ({ page }) => {
-      await page.context().clearCookies()
-    })
+  test('plus member sees post downvote count and sees it persist after casting a disavow vote', async ({
+    page,
+  }) => {
+    const plusUser = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    await createTestMembership({ user_id: plusUser.id, plan: 'plus' })
+    await loginAsUser(page, plusUser.id)
 
-    test('sees intent-aware vote links pointing to /login', async ({ page }) => {
-      await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
+    await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 
-      const signedOutLinks = page.getByTestId('score-vote-sign-in')
-      expect(await signedOutLinks.count()).toBeGreaterThanOrEqual(1)
-      await expect(signedOutLinks.first()).toBeVisible()
+    const trigger = voteTrigger(page, 'score-vote').first()
+    const downCount = voteDownCount(page, 'score-vote').first()
+    await expect(trigger).toBeVisible()
+    await expect(downCount).toBeVisible()
 
-      await expect(voteTrigger(page, 'score-vote')).toHaveCount(0)
-    })
-  })
+    const voteResponse = page.waitForResponse(
+      response =>
+        /\/api\/v1\/posts\/[^/]+\/vote$/.test(new URL(response.url()).pathname) &&
+        response.request().method() === 'PUT',
+    )
+    await chooseVote(page, 'score-vote', 'disavow')
+    expect((await voteResponse).ok()).toBe(true)
+    await expect(trigger).toContainText('Disavow')
+    await expect(downCount).toBeVisible()
+    await expect(downCount).toContainText(/−[1-9]\d*/)
 
-  test.describe('signed-in user', () => {
-    test.beforeEach(async ({ page }) => {
-      await loginAsUser(page, contributorId)
-    })
+    await page.reload()
+    await waitForBelowFoldHydration(page)
 
-    test('sees the semantic sentiment control on posts', async ({ page }) => {
-      await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
-
-      await expect(voteTrigger(page, 'score-vote').first()).toBeVisible()
-    })
-
-    test('regular user sees an enabled semantic vote control', async ({ page }) => {
-      await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
-
-      const trigger = voteTrigger(page, 'score-vote').first()
-      await expect(trigger).toBeVisible()
-      await expect(trigger).toBeEnabled()
-    })
+    await expect(trigger).toContainText('Disavow')
+    await expect(downCount).toBeVisible()
   })
 })

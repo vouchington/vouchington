@@ -1,80 +1,132 @@
 import { test, expect } from '../helpers/test.mts'
-import { navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
+import { signInOnLoginPage } from '../helpers/sign-in-on-login-page.mts'
+import {
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+} from '../../backend/test-helpers/index.mts'
+import {
+  navigateTo,
+  randomSuffix,
+  requireTestValue,
+  waitForBelowFoldHydration,
+} from 'vouchington-tooling/playwright'
 
 /**
- * Verifies that signed-out CTAs (vote, follow, join) include a ?next= return
- * URL so that after authentication the user is returned to the originating page.
- *
- * Also verifies that the login page itself honours the ?next= parameter and
- * that unsafe (non-relative) values are rejected.
+ * Verifies that signed-out CTAs (follow, join) send users to /login?next=...
+ * and return them to the originating page after authentication where they can
+ * immediately complete the action, and that unsafe external ?next= values fall
+ * back safely after sign-in.
  */
 
 test.describe('?next= return URL on signed-out CTAs', () => {
-  test('vote button href includes ?next= with current pathname', async ({ page }) => {
-    await navigateTo(page, '/news')
+  test('topic list follow CTA returns to /topics after sign-in and allows following', async ({
+    page,
+  }) => {
+    const user = await createTestUser()
+    const email = requireTestValue(user.email_address, 'Expected test user email address')
 
-    const voteLink = page.getByTestId('news-item-vote-sign-in').first()
-    await expect(voteLink).toBeVisible()
-
-    const href = await voteLink.getAttribute('href')
-    // Must encode the /news pathname so login can return the user here
-    expect(href).toContain('/login?next=%2Fnews')
-  })
-
-  test('follow button href includes ?next= with current pathname', async ({ page }) => {
     await navigateTo(page, '/topics')
 
-    const followLink = page.locator('a[href^="/login?next="]', { hasText: /follow/i }).first()
-    await expect(followLink).toBeVisible()
+    const firstCard = page.getByTestId('topic-card').first()
+    await expect(firstCard).toBeVisible()
+    const topicTitle = requireTestValue(
+      (await firstCard.getByRole('heading', { level: 3 }).textContent())?.trim(),
+      'Expected first topic card heading',
+    )
+    const targetCard = page
+      .getByTestId('topic-card')
+      .filter({ has: page.getByRole('heading', { level: 3, name: topicTitle, exact: true }) })
+      .first()
 
-    const href = await followLink.getAttribute('href')
-    expect(href).toContain('/login?next=%2Ftopics')
+    const followLink = targetCard.getByTestId('signed-out-follow-link')
+    await expect(followLink).toBeVisible()
+    await followLink.click()
+
+    await expect(page).toHaveURL(/\/login\?next=%2Ftopics&intent=follow$/)
+    await expect(page.getByText("Sign in to follow. We'll send you right back.")).toBeVisible()
+
+    await signInOnLoginPage(page, email)
+    await expect(page).toHaveURL('/topics')
+
+    const followButton = targetCard.getByTestId('follow-button')
+    await expect(followButton).toBeVisible()
+    await expect(followButton).toHaveAttribute('aria-pressed', 'false')
+    await expect(followButton).toBeEnabled()
+
+    const followResponsePromise = page.waitForResponse(
+      response =>
+        /\/api\/v1\/bookmarks\/topic\/[^/]+\/follow$/.test(new URL(response.url()).pathname) &&
+        response.request().method() === 'PUT',
+    )
+    await followButton.click()
+    expect((await followResponsePromise).ok()).toBe(true)
+    await expect(followButton).toHaveAttribute('aria-pressed', 'true')
+
+    await page.reload()
+    await waitForBelowFoldHydration(page)
+    await expect(followButton).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('community join button shows login CTA for signed-out users', async ({ page }) => {
-    // Navigate to a community page (any public community will do)
-    const response = await page.goto('/communities')
-    expect(response?.status()).toBe(200)
+  test('community join CTA returns to community page after sign-in and allows joining', async ({
+    page,
+  }) => {
+    const suffix = randomSuffix()
+    const owner = await createTestUser()
+    const joiner = await createTestUser()
+    const joinerEmail = requireTestValue(joiner.email_address, 'Expected joiner email address')
 
-    const communityCards = page.getByTestId('community-card')
-    await expect(communityCards).not.toHaveCount(0)
+    const community = await insertTestCommunity({
+      createdById: owner.id,
+      name: `Next Redirect Community ${suffix}`,
+      slug: `pw-next-join-${suffix}`,
+    })
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: owner.id,
+      role: 'owner',
+    })
 
-    // Navigate into the first community link
-    const firstCommunityLink = communityCards.locator('a').first()
-    const communityHref = requireTestValue(
-      await firstCommunityLink.getAttribute('href'),
-      'Community card must link to its community page',
-    )
+    await navigateTo(page, `/communities/${community.slug}`)
 
-    await firstCommunityLink.click()
-    await expect(page).toHaveURL(communityHref)
-    await expect(page.getByTestId('community-header')).toBeVisible()
-
-    // Should see a Join link pointing to /login?next=... (not null)
     const joinLink = page.getByTestId('join-button-signed-out')
     await expect(joinLink).toBeVisible()
+    await joinLink.click()
 
-    const href = await joinLink.getAttribute('href')
-    expect(href).toMatch(/^\/login\?next=/)
-    expect(href).toContain(encodeURIComponent(communityHref))
+    const encodedCommunityPath = encodeURIComponent(`/communities/${community.slug}`)
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodedCommunityPath}`))
+    await expect(page.getByTestId('login-form-heading')).toBeVisible()
+
+    await signInOnLoginPage(page, joinerEmail)
+    await expect(page).toHaveURL(`/communities/${community.slug}`)
+
+    const joinButton = page.getByTestId('community-join-button')
+    await expect(joinButton).toBeVisible()
+
+    const joinResponsePromise = page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === `/api/v1/communities/${community.slug}/members` &&
+        response.request().method() === 'POST',
+    )
+    await joinButton.click()
+    expect((await joinResponsePromise).ok()).toBe(true)
+    await expect(page.getByTestId('join-button-leave')).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByTestId('join-button-leave')).toBeVisible()
   })
 })
 
 test.describe('/login page — ?next= handling', () => {
-  test('login page loads with ?next= param without error', async ({ page }) => {
-    // ast-grep-ignore: playwright-no-query-string-navigation -- /login?next= redirect deep link is the feature under test
-    const response = await page.goto('/login?next=%2Ftopics%2Fcredit-cards')
-    expect(response?.status()).toBe(200)
+  test('unsafe external ?next= falls back safely after sign-in', async ({ page }) => {
+    const user = await createTestUser()
+    const email = requireTestValue(user.email_address, 'Expected test user email address')
 
+    // ast-grep-ignore: playwright-no-query-string-navigation -- adversarial external next query param cannot be produced by UI links
+    await navigateTo(page, '/login?next=https%3A%2F%2Fevil.example.com')
     await expect(page.getByTestId('login-form-heading')).toBeVisible()
-  })
 
-  test('login page loads with unsafe next without error (safe fallback)', async ({ page }) => {
-    // An unsafe next (non-relative) should not crash the page
-    // ast-grep-ignore: playwright-no-query-string-navigation -- unsafe external /login?next= deep link is the security fallback under test; no UI control produces an external ?next= URL
-    const response = await page.goto('/login?next=https%3A%2F%2Fevil.example.com')
-    expect(response?.status()).toBe(200)
-
-    await expect(page.getByTestId('login-form-heading')).toBeVisible()
+    await signInOnLoginPage(page, email)
+    await expect(page).toHaveURL(/\/feed\/news/)
   })
 })

@@ -39,6 +39,10 @@ export function voteClear(scope: VoteScope, dataPw = 'vote'): Locator {
   return scope.locator(`[data-pw="semantic-vote-clear"][data-vote-clear-for="${dataPw}"]`)
 }
 
+export function voteDownCount(scope: VoteScope, dataPw = 'vote'): Locator {
+  return voteRoot(scope, dataPw).getByTestId('vote-count-down')
+}
+
 export async function chooseVote(
   scope: VoteScope,
   dataPw = 'vote',
