@@ -10,6 +10,8 @@ export type RssFeedCrawlNumberField =
   | 'capacity_budget'
   | 'raw_read_budget'
   | 'page_raw_read_multiplier'
+  | 'discovery_max_response_size_bytes'
+  | 'youtube_discovery_max_response_size_bytes'
 
 const DEFAULTS = {
   should_ignore_robots_txt: true,
@@ -21,6 +23,8 @@ const DEFAULTS = {
   capacity_budget: 100,
   raw_read_budget: 1_000,
   page_raw_read_multiplier: 4,
+  discovery_max_response_size_bytes: 256 * 1024,
+  youtube_discovery_max_response_size_bytes: 4 * 1024 * 1024,
 }
 
 export const RSS_FEED_CRAWL_MIN_VALUES: Record<RssFeedCrawlNumberField, number> = {
@@ -32,6 +36,8 @@ export const RSS_FEED_CRAWL_MIN_VALUES: Record<RssFeedCrawlNumberField, number> 
   capacity_budget: 1,
   raw_read_budget: 1,
   page_raw_read_multiplier: 1,
+  discovery_max_response_size_bytes: 1,
+  youtube_discovery_max_response_size_bytes: 1,
 }
 
 export const RSS_FEED_CRAWL_MAX_VALUES: Record<RssFeedCrawlNumberField, number> = {
@@ -43,6 +49,8 @@ export const RSS_FEED_CRAWL_MAX_VALUES: Record<RssFeedCrawlNumberField, number> 
   capacity_budget: 10_000,
   raw_read_budget: 10_000,
   page_raw_read_multiplier: 100,
+  discovery_max_response_size_bytes: 4 * 1024 * 1024,
+  youtube_discovery_max_response_size_bytes: 4 * 1024 * 1024,
 }
 
 export const rssFeedCrawlConfig = new DynamicConfig({
@@ -57,6 +65,8 @@ export const rssFeedCrawlConfig = new DynamicConfig({
     capacity_budget: 'number',
     raw_read_budget: 'number',
     page_raw_read_multiplier: 'number',
+    discovery_max_response_size_bytes: 'number',
+    youtube_discovery_max_response_size_bytes: 'number',
   },
   defaultFields: DEFAULTS,
 })
@@ -87,6 +97,20 @@ export function getCrawlRawReadBudget(): number {
 export function getCrawlPageRawReadMultiplier(): number {
   const v = rssFeedCrawlConfig.getFields().page_raw_read_multiplier
   return isValidNumberField('page_raw_read_multiplier', v) ? v : DEFAULTS.page_raw_read_multiplier
+}
+
+export function getFeedDiscoveryMaxResponseSizeBytes(): number {
+  const v = rssFeedCrawlConfig.getFields().discovery_max_response_size_bytes
+  return isValidNumberField('discovery_max_response_size_bytes', v)
+    ? v
+    : DEFAULTS.discovery_max_response_size_bytes
+}
+
+export function getYouTubeFeedDiscoveryMaxResponseSizeBytes(): number {
+  const v = rssFeedCrawlConfig.getFields().youtube_discovery_max_response_size_bytes
+  return isValidNumberField('youtube_discovery_max_response_size_bytes', v)
+    ? v
+    : DEFAULTS.youtube_discovery_max_response_size_bytes
 }
 
 function isValidNumberField(field: RssFeedCrawlNumberField, value: unknown): value is number {

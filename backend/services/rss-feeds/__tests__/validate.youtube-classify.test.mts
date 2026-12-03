@@ -29,6 +29,23 @@ describe('fetchAndClassifyFeed — feed type classification', () => {
     expect(result).toEqual({ kind: 'feed', title: 'Test Feed', feedType: 'video' })
   })
 
+  it.each([
+    'https://www.youtube.com/channel/UCtest123',
+    'https://youtube.com/channel/UCtest123',
+    'https://m.youtube.com/channel/UCtest123/videos',
+  ])('resolves %s directly to the channel feed without fetching HTML', async channelUrl => {
+    const crawlerRss = vi.fn<(...args: any[]) => Promise<any>>()
+
+    const result = await fetchAndClassifyFeed(channelUrl, { crawlerRss })
+
+    expect(result).toEqual({
+      kind: 'redirect',
+      location: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCtest123',
+      isPermanent: false,
+    })
+    expect(crawlerRss).not.toHaveBeenCalled()
+  })
+
   it('classifies a plain RSS feed URL by item content', async () => {
     const crawlerRss = vi
       .fn<(...args: any[]) => Promise<any>>()
