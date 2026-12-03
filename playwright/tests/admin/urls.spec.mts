@@ -269,4 +269,16 @@ test.describe('Admin URLs', () => {
       wrapperLayout.x + wrapperLayout.width + 2,
     )
   })
+
+  test('redirects /admin to /urls', async ({ page }) => {
+    await navigateTo(page, '/admin')
+
+    await expect(page).toHaveURL('/urls')
+  })
+
+  test('redirects /admin/dashboard to /urls', async ({ page }) => {
+    await navigateTo(page, '/admin/dashboard')
+
+    await expect(page).toHaveURL('/urls')
+  })
 })
