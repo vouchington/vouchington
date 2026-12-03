@@ -61,47 +61,6 @@ test.describe('My Membership', () => {
     await expect(page.getByTestId('free-plan-card-current-plan')).toBeVisible()
   })
 
-  test('shows an active Plus membership and opens the billing portal', async ({ page }) => {
-    const user = await withCleanUser(page)
-    await navigateTo(page, '/my/membership')
-
-    await expect(page.getByTestId('membership-view-plans')).toBeVisible()
-
-    // The checkout-return activating state is covered by the checkout flow in memberships/plans.spec.mts (#7199); invoice.paid processing is covered by backend/workers/memberships/processors/__tests__/stripe-event.mock.test.mts (ensureMembershipFromStripeSubscription calls Stripe via getStripeClient(), which has no STRIPE_SECRET_KEY in CI Playwright).
-    const membership = await createTestMembership({
-      user_id: user.id,
-      plan: 'plus',
-      status: 'active',
-      stripe_customer_id: `cus_pw_${randomSuffix()}`,
-    })
-    await updateTestMembershipExpiresAt(membership.id, new Date(Date.now() + THIRTY_DAYS_MS))
-
-    await reloadPage(page)
-
-    await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
-    await expect(page.getByTestId('membership-status-badge')).toContainText('active')
-    await expect(page.getByText(/Renews/)).toBeVisible()
-
-    let capturedBody = ''
-    const portalUrl = 'https://billing.stripe.test/session/bps_my'
-    await stubBillingPortalSession(page, portalUrl, rawBody => {
-      capturedBody = rawBody ?? ''
-    })
-    await page.route('https://billing.stripe.test/**', async route => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'text/html',
-        body: PORTAL_RETURN_HTML(cookieOrigin()),
-      })
-    })
-
-    const portalResponse = await openBillingPortal(page)
-    expect(portalResponse.status()).toBe(200)
-
-    expect(JSON.parse(capturedBody)).toStrictEqual({ return_url: '/my/membership' })
-    await expect(page).toHaveURL(portalUrl)
-  })
-
   test('shows cancel-at-period-end state after billing portal cancellation and persists across reload', async ({
     page,
   }) => {
@@ -112,9 +71,13 @@ test.describe('My Membership', () => {
       status: 'active',
       stripe_customer_id: `cus_pw_${randomSuffix()}`,
     })
-    const portalUrl = 'https://billing.stripe.test/session/cancel'
+    await updateTestMembershipExpiresAt(membership.id, new Date(Date.now() + THIRTY_DAYS_MS))
 
-    await stubBillingPortalSession(page, portalUrl)
+    const portalUrl = 'https://billing.stripe.test/session/cancel'
+    let capturedBody = ''
+    await stubBillingPortalSession(page, portalUrl, rawBody => {
+      capturedBody = rawBody ?? ''
+    })
     await page.route(portalUrl, async route => {
       await updateTestMembershipCancelAtPeriodEnd(membership.id, true)
       await route.fulfill({
@@ -126,11 +89,14 @@ test.describe('My Membership', () => {
 
     await navigateTo(page, '/my/membership')
 
+    await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
+    await expect(page.getByText(/Renews/)).toBeVisible()
     await expect(page.getByTestId('membership-status-badge')).toContainText('active')
     await expect(page.getByText('Cancels at end of period')).toHaveCount(0)
 
-    const portalResponse = await openBillingPortal(page)
-    expect(portalResponse.status()).toBe(200)
+    await openBillingPortal(page)
+    await expect(page).toHaveURL(portalUrl)
+    expect(JSON.parse(capturedBody)).toStrictEqual({ return_url: '/my/membership' })
     await page.getByTestId('stub-portal-return').click()
 
     await expect(page).toHaveURL(/\/my\/membership$/)
@@ -176,8 +142,8 @@ test.describe('My Membership', () => {
 
     await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
 
-    const portalResponse = await openBillingPortal(page)
-    expect(portalResponse.status()).toBe(200)
+    await openBillingPortal(page)
+    await expect(page).toHaveURL(portalUrl)
     await page.getByTestId('stub-portal-return').click()
 
     await expect(page).toHaveURL(/\/my\/membership$/)

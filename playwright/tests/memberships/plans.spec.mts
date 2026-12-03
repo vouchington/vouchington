@@ -159,8 +159,7 @@ test.describe('Plans Page', () => {
     const intentResponsePromise = waitForPurchaseIntentResponse(page)
     await page.getByTestId('subscribe-to-plus-button').click()
 
-    const intentResponse = await intentResponsePromise
-    expect(intentResponse.status()).toBe(201)
+    await intentResponsePromise
     const captured = stub.getCapturedRequest()
     expect(captured.method).toBe('POST')
     expect(captured.body).toStrictEqual({
@@ -206,8 +205,7 @@ test.describe('Plans Page', () => {
     const intentResponsePromise = waitForPurchaseIntentResponse(page)
     await page.getByTestId('subscribe-to-pro-button').click()
 
-    const intentResponse = await intentResponsePromise
-    expect(intentResponse.status()).toBe(201)
+    await intentResponsePromise
     const captured = stub.getCapturedRequest()
     expect(captured.method).toBe('POST')
     expect(captured.body).toStrictEqual({

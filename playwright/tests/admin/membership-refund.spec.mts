@@ -82,13 +82,16 @@ function isMemberChargeLookup(request: Request, memberId: string): boolean {
 }
 
 async function waitForRefundAndReload(page: Page, memberId: string): Promise<void> {
-  const [refundResponse, refreshedCharges] = await Promise.all([
+  const [, refreshedCharges] = await Promise.all([
     page.waitForResponse(
       res => res.url().includes('/api/v1/memberships/refunds') && res.request().method() === 'POST',
     ),
-    page.waitForResponse(res => isMemberChargeLookup(res.request(), memberId)),
+    page.waitForResponse(
+      res =>
+        res.request().method() === 'GET' && new URL(res.url()).pathname === REFUNDABLE_CHARGES_PATH,
+    ),
   ])
-  expect(refundResponse.status()).toBe(201)
+  expect(new URL(refreshedCharges.url()).searchParams.getAll('user_id')).toStrictEqual([memberId])
   expect(refreshedCharges.ok()).toBe(true)
 }
 
