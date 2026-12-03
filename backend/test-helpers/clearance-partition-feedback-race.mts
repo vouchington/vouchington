@@ -11,7 +11,7 @@ import {
 import { recordModerationTrainingFeedback } from '../services/moderation-training/feedback.mts'
 import { POST_CLEARANCE_CHANGES } from '../data-stores/psql/migration-runner/create-post-clearance-partitions.mts'
 import { acquireTestModerationTransparencyDateReservation } from './entities/moderation-transparency-date-reservation.mts'
-import { insertTestPost } from './entities/posts.mts'
+import { insertTestPost, updatePostTitleMarkdown } from './entities/posts.mts'
 import { createTestUserDirect } from './entities/users-direct.mts'
 import { hardDeleteTestUser } from './entities/users-lifecycle.mts'
 import { deleteTestPostRow } from './publication-test-queries.mts'
@@ -82,12 +82,12 @@ export async function recordFeedbackDuringClearancePartitionCreation(
 ): Promise<string[]> {
   const { rows } = await write<{ tag: string }>(sql`
     /* recordFeedbackDuringClearancePartitionCreation:relation */
-    SELECT 'relation ' || 'moderation_training_feedbacks'::regclass::oid::text ||
+    SELECT 'relation ' || 'posts'::regclass::oid::text ||
       ' of database ' || oid::text AS tag
     FROM pg_database WHERE datname = current_database()
   `)
   const tag = rows[0]?.tag
-  if (!tag) throw new Error('Feedback relation has no PostgreSQL lock tag')
+  if (!tag) throw new Error('Posts relation has no PostgreSQL lock tag')
 
   return runPoolObservationExclusively(async () => {
     await using holder = await beginTransaction()
@@ -104,6 +104,9 @@ export async function recordFeedbackDuringClearancePartitionCreation(
         },
         { query: holder },
       )
+    await updatePostTitleMarkdown(postId, 'Concurrent clearance edit', 'Edited post.', {
+      query: holder,
+    })
     const first = await recordFeedback()
     const client = await writePool.connect()
     const release = client.release

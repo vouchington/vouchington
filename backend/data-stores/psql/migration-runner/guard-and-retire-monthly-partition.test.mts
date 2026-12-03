@@ -104,7 +104,7 @@ const CATEGORY = 'post_clearance_reject'
 // Public release requires this many rows.
 const PUBLIC_RELEASE_COUNT = 20
 describe('createPostClearancePartitions', () => {
-  it('commits clearance partition creation alongside moderation training feedback', async () => {
+  it('creates a clearance partition alongside a post edit and feedback writes', async () => {
     const fixture = await createTestClearancePartitionFeedbackRace()
     const ensurePartition = () =>
       createPostClearancePartitions({ pastMonths: 0, futureMonths: 0 }, fixture.occurredAt)
