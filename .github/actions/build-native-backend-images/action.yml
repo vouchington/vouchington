@@ -1,0 +1,24 @@
+name: Build native backend images
+description: >
+  Builds the shipped api/worker-cpu/worker-io images locally for the credential-free native image
+  probe, with a GitHub Actions layer cache. Runs inside the caller's buildx builder and publishes
+  nothing.
+
+runs:
+  using: composite
+  steps:
+    - name: Build shipped backend images locally
+      uses: docker/bake-action@d3418bd7d0e9324001bca92fa8ba175ea7e6dc9b # v7
+      with:
+        source: .
+        files: ./backend/docker-bake.hcl
+        targets: api,worker-cpu,worker-io
+        set: |
+          api.tags=voucha-native/api:smoke
+          worker-cpu.tags=voucha-native/worker-cpu:smoke
+          worker-io.tags=voucha-native/worker-io:smoke
+          *.cache-from=type=gha,scope=backend-native-images-arm64
+          *.cache-to=type=gha,scope=backend-native-images-arm64,mode=max
+      env:
+        DOCKER_BUILD_RECORD_UPLOAD: 'false'
+        BUILDX_METADATA_PROVENANCE: disabled

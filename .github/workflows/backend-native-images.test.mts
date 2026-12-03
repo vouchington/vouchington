@@ -29,9 +29,14 @@ describe('backend native image validation', () => {
         'persist-credentials'
       ],
     ).toBe(false)
-    const build = native.steps?.find(step => step.run?.includes('docker buildx bake'))?.run
+    const build = native.steps?.find(step => step.uses?.endsWith('/build-native-backend-images'))
     expect(build).toBeDefined()
-    expect(build).not.toContain('--push')
+    const action = parse(
+      readFileSync('.github/actions/build-native-backend-images/action.yml', 'utf8'),
+    ) as { runs: { steps: Job['steps'] } }
+    const bake = action.runs.steps?.find(step => step.uses?.startsWith('docker/bake-action@'))
+    expect(bake).toBeDefined()
+    expect(JSON.stringify(bake)).not.toMatch(/push|registry/)
   })
 
   it.each([

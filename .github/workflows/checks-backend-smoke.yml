@@ -56,17 +56,7 @@ jobs:
               max-parallelism = 3
       - name: Build shipped backend images locally
         timeout-minutes: 20
-        uses: docker/bake-action@d3418bd7d0e9324001bca92fa8ba175ea7e6dc9b # v7
-        with:
-          source: .
-          files: ./backend/docker-bake.hcl
-          targets: api,worker-cpu,worker-io
-          set: |
-            api.tags=voucha-native/api:smoke
-            worker-cpu.tags=voucha-native/worker-cpu:smoke
-            worker-io.tags=voucha-native/worker-io:smoke
-            *.cache-from=type=gha,scope=backend-native-images-arm64
-            *.cache-to=type=gha,scope=backend-native-images-arm64,mode=max
+        uses: ./.github/actions/build-native-backend-images
       - name: Probe DuckDB in shipped executables and images
         timeout-minutes: 2
         run: .github/workflows/checks-backend-native-images.sh
