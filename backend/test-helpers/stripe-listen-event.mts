@@ -1,6 +1,4 @@
-import type { LocalStripeEvent } from '../parser.mts'
-
-export function createFakeStripeEvent(id = 'evt_test_1', type = 'invoice.paid'): LocalStripeEvent {
+export function createFakeStripeEvent(id: string, type: string) {
   return {
     id,
     object: 'event',
@@ -11,5 +9,5 @@ export function createFakeStripeEvent(id = 'evt_test_1', type = 'invoice.paid'):
     pending_webhooks: 1,
     request: { id: null, idempotency_key: null },
     type,
-  } as unknown as LocalStripeEvent
+  }
 }

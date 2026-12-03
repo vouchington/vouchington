@@ -8,7 +8,7 @@ import {
   type SpawnStripeProcess,
 } from './listener.mts'
 import { STRIPE_LISTEN_ARGS } from './env.mts'
-import { createFakeStripeEvent } from './test-helpers/fake-stripe-event.mts'
+import { createFakeStripeEvent } from '../../test-helpers/stripe-listen-event.mts'
 
 function createFakeChildProcess(): {
   child: ChildProcess
