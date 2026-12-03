@@ -81,7 +81,7 @@ runs:
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
         cache-from: |
-          type=registry,ref=ghcr.io/${{ github.repository }}/cache-web:arm64
+          type=registry,ref=ghcr.io/${{ github.repository }}/cache-web-min:arm64
         build-args: |
           NEXT_PUBLIC_GIT_COMMIT=${{ github.sha }}
           NEXT_PUBLIC_ASSET_PREFIX=${{ inputs.next-public-asset-prefix }}

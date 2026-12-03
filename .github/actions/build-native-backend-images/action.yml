@@ -24,9 +24,9 @@ runs:
           api.tags=voucha-native/api:smoke
           worker-cpu.tags=voucha-native/worker-cpu:smoke
           worker-io.tags=voucha-native/worker-io:smoke
-          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:api
-          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:worker-cpu
-          worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:worker-io
+          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native-min:api
+          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native-min:worker-cpu
+          worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native-min:worker-io
       env:
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
         BUILDX_METADATA_PROVENANCE: disabled

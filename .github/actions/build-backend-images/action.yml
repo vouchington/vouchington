@@ -94,10 +94,10 @@ runs:
           ${{ steps.meta-worker-cpu.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io-cli-smoke
         set: |
-          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:api
-          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu
-          worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu-cli-smoke
-          worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io-cli-smoke
+          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:api
+          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu
+          worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu-cli-smoke
+          worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io-cli-smoke
       env:
         GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
@@ -117,11 +117,11 @@ runs:
           ${{ steps.meta-worker-io.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io,worker-io-cli-smoke
         set: |
-          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:api
-          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu
-          worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu-cli-smoke
-          worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io
-          worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io-cli-smoke
+          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:api
+          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu
+          worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu-cli-smoke
+          worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io
+          worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io-cli-smoke
       env:
         GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
