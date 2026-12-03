@@ -136,6 +136,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      packages: write
 
   test-explain-analyze:
     needs: [changes, prepare-postgres]
@@ -171,7 +172,7 @@ jobs:
       actions: read
       contents: read
       id-token: write
-      packages: read
+      packages: write
 
   publish-backend-images:
     needs: [changes, static-backend]

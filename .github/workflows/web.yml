@@ -136,7 +136,7 @@ jobs:
       actions: read
       contents: read
       id-token: write
-      packages: read
+      packages: write
 
   publish-web-images:
     needs: [changes, static-web]

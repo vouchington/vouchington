@@ -7,6 +7,13 @@ description: >
 runs:
   using: composite
   steps:
+    - name: Authenticate GHCR for the build cache
+      shell: bash
+      env:
+        REGISTRY_PASSWORD: ${{ github.token }}
+        REGISTRY_USERNAME: ${{ github.actor }}
+      run: printf '%s' "$REGISTRY_PASSWORD" | docker login ghcr.io --username "$REGISTRY_USERNAME" --password-stdin
+
     - name: Build shipped backend images locally
       uses: docker/bake-action@d3418bd7d0e9324001bca92fa8ba175ea7e6dc9b # v7
       with:
@@ -17,8 +24,12 @@ runs:
           api.tags=voucha-native/api:smoke
           worker-cpu.tags=voucha-native/worker-cpu:smoke
           worker-io.tags=voucha-native/worker-io:smoke
-          *.cache-from=type=gha,scope=backend-native-images-arm64
-          *.cache-to=type=gha,scope=backend-native-images-arm64,mode=max
+          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:api
+          api.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:api,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:worker-cpu
+          worker-cpu.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:worker-cpu,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:worker-io
+          worker-io.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-native:worker-io,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
       env:
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
         BUILDX_METADATA_PROVENANCE: disabled
