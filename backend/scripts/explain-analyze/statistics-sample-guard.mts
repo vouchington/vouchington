@@ -23,6 +23,9 @@ const CONDITION_KEYS = [
   'TID Cond',
 ] as const
 
+/** A gated plan scanned a relation that `pg_class` returned no statistics for. */
+export class MissingStatisticsError extends Error {}
+
 export interface RelationRead {
   /** The relation the plan scanned: a partition leaf, whose statistics the planner used. */
   relation: string
@@ -81,7 +84,9 @@ export function findSampleOverflows(
   for (const read of reads) {
     const entry = byRelation.get(read.relation)
     if (!entry)
-      throw new Error(`EXPLAIN gate reads ${read.relation}, which has no pg_class statistics row`)
+      throw new MissingStatisticsError(
+        `EXPLAIN gate reads ${read.relation}, which has no pg_class statistics row`,
+      )
     // A reltuples of -1 means the table was never analyzed, so no sample was taken.
     if (entry.reltuples <= sampleLimit) continue
     const gatedColumns = Object.keys(entry.columnTargets).filter(column =>
@@ -132,7 +137,7 @@ export async function assertGatedTablesFitAnalyzeSample(
   )
   const defaultStatisticsTarget = rows[0]?.default_statistics_target
   if (defaultStatisticsTarget === undefined)
-    throw new Error(
+    throw new MissingStatisticsError(
       `EXPLAIN scenario ${result.scenario_id ?? 'unknown'} gates ${reads.map(read => read.relation).join(', ')}, which have no pg_class statistics rows`,
     )
   const statistics = new Map<

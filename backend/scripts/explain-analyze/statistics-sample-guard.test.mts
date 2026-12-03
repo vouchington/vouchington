@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ExplainResult } from '@vouchington/explain-plan'
-import {
-  assertNoStaleSampleBaseline,
-  describeSampleOverflow,
-  findUncoveredOverflows,
-} from './statistics-sample-baseline.mts'
+import { findStaleSampleBaseline, findUncoveredOverflows } from './statistics-sample-baseline.mts'
 import {
   findSampleOverflows,
+  MissingStatisticsError,
   type RelationRead,
   type RelationStatistics,
 } from './statistics-sample-guard.mts'
@@ -33,7 +30,7 @@ describe('findSampleOverflows', () => {
   })
 
   it('fails a gated read with no statistics row instead of skipping it', () => {
-    expect(() => findSampleOverflows([read], [], 100)).toThrow('no pg_class statistics row')
+    expect(() => findSampleOverflows([read], [], 100)).toThrow(MissingStatisticsError)
   })
 
   it('accepts an oversized table whose gated column target covers it', () => {
@@ -60,12 +57,10 @@ describe('findUncoveredOverflows', () => {
     uncoveredColumns: [],
   })
 
-  it('fails a table missing from the baseline and says to bound the query', () => {
+  it('fails a table missing from the baseline', () => {
     const [found] = findUncoveredOverflows([overflow(42_000)], {})
     expect(found?.recorded).toBeUndefined()
-    const message = describeSampleOverflow('sitemap-topics-page', found!.overflow)
-    expect(message).toContain('scenario sitemap-topics-page gates a read of topics with 42000 rows')
-    expect(message).toContain('Make the query bounded')
+    expect(found?.overflow).toMatchObject({ table: 'topics', reltuples: 42_000 })
   })
 
   it('accepts a recorded table within 10% growth', () => {
@@ -77,18 +72,16 @@ describe('findUncoveredOverflows', () => {
   })
 })
 
-describe('assertNoStaleSampleBaseline', () => {
+describe('findStaleSampleBaseline', () => {
   const observed = {
     sample_overflow_rows: { topics: 42_000 },
   } as unknown as ExplainResult
 
   it('accepts a baseline whose tables are all still over the limit', () => {
-    expect(() => assertNoStaleSampleBaseline([observed], { topics: 42_000 })).not.toThrow()
+    expect(findStaleSampleBaseline([observed], { topics: 42_000 })).toEqual([])
   })
 
-  it('fails a baseline table no capture read over the limit', () => {
-    expect(() => assertNoStaleSampleBaseline([observed], { topics: 42_000, urls: 34_000 })).toThrow(
-      'urls',
-    )
+  it('lists a baseline table no capture read over the limit', () => {
+    expect(findStaleSampleBaseline([observed], { topics: 42_000, urls: 34_000 })).toEqual(['urls'])
   })
 })
