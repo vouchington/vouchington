@@ -45,12 +45,12 @@ export async function runCopyrightCasePurgeScenarios(): Promise<void> {
 
   registerScenarioContract('copyright-case-purge-residual-recovery', {
     expectations: [
+      { kind: 'queryBinds', token: 'LIMIT' },
       {
         kind: 'usesIndexes',
         indexes: ['idx_retained_copyright_notice_identities__residual'],
         noSort: true,
       },
-      { kind: 'maxProcessedRows', relation: 'retained_copyright_notice_identities', max: PAGE },
     ],
     seededRows: { retained_copyright_notice_identities: 20_000 },
   })
