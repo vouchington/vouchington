@@ -96,6 +96,13 @@ describe('Area CI triggers', () => {
     ])
   })
 
+  it('runs PostgreSQL preparation when any no-mistakes rule fragment changes', () => {
+    expectFilterMatches('backend', [
+      '.no-mistakes/rules/postgres-machinery.yml',
+      '.no-mistakes/rules/nested/additional-rules.yml',
+    ])
+  })
+
   it('selects backend tests for the deployed Valkey admin entrypoint without the deleted script path', () => {
     expectFilterMatches('backend', [
       'backend/entrypoints/api/valkey-admin.mts',

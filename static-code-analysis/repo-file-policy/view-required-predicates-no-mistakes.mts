@@ -22,7 +22,8 @@ export function checkViewRequiredPredicates(
 
   const expected = new Set<string>()
   for (const [name, view] of Object.entries(schema.views)) {
-    if (name.startsWith('view_') && !view.materialized) expected.add(name)
+    // The previous catalog keyed views by quote_ident(). Keep its unquoted view scope.
+    if (/^view_[a-z0-9_]*$/.test(name) && !view.materialized) expected.add(name)
   }
   const configured = new Set(relations.map(relation => relation.table))
   const errors: string[] = []

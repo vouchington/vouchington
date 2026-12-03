@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
 
 import { setupRepoFilePolicyTest } from '../test-helpers/repo-file-policy-fixtures.mts'
-import { checkMigrationTables } from './migration-table-policy.mts'
+import { migrationTableNames } from './migration-table-policy.mts'
 
 describe('migration constraint guard', () => {
   const { makeRepo, run, track } = setupRepoFilePolicyTest()
@@ -52,11 +52,9 @@ describe('migration constraint guard', () => {
     ])
     await initSqlAst()
 
-    const errors: string[] = []
-    expect(checkMigrationTables(dir, [migration, configDriven], errors)).toEqual(
+    expect(migrationTableNames(dir, [migration, configDriven])).toEqual(
       new Set(['migrated_generated', 'QuotedName']),
     )
-    expect(errors).toEqual([])
   })
 
   it('permits generated entity columns backed by a concrete foreign key', async () => {

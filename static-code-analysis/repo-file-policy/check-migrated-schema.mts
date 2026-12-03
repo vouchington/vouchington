@@ -5,7 +5,7 @@ import type { DeclaredConfig } from 'no-mistakes'
 import { checkRelationalStorage } from 'vouchington-tooling/relational-storage'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
 import { checkExtraGeneratedColumnsFreshness } from './extra-generated-columns-freshness.mts'
-import { checkMigrationTables } from './migration-table-policy.mts'
+import { migrationTableNames } from './migration-table-policy.mts'
 import { checkMonetarySnapshot } from './monetary-contract-guard.mts'
 import { RELATIONAL_STORAGE_CATALOG } from './relational-storage-catalog.mts'
 import {
@@ -29,7 +29,7 @@ export async function checkMigratedSchema({
   await initSqlAst()
   const errors: string[] = []
   const existingFiles = trackedFiles.filter(file => existsSync(join(repoRoot, file)))
-  const migrationCreateTableNames = checkMigrationTables(repoRoot, existingFiles, errors)
+  const migrationCreateTableNames = migrationTableNames(repoRoot, existingFiles)
   errors.push(
     ...(await checkExtraGeneratedColumnsFreshness(
       repoRoot,

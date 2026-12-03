@@ -20,8 +20,9 @@ Setup and assertions for schema tests live behind typed APIs in the approved `te
 
 PostgreSQL preparation checks topic-merge foreign keys, replay safety for config-driven inserts,
 view predicate coverage, monetary storage, relational storage, and schema allowlist freshness
-against the newly migrated database. The same job checks migration SQL for polymorphic targets. These checks use the catalog as parsed by the migrations,
-before PostgreSQL reparses expressions during dump and restore.
+against the newly migrated database. These checks use the catalog as parsed by the migrations,
+before PostgreSQL reparses expressions during dump and restore. The local PostgreSQL schema
+target runs the same live checks after migration.
 
 ## Snapshot
 
