@@ -142,6 +142,25 @@ describe('createStripeEventStreamParser', () => {
   })
 })
 
+describe('createStripeEventStreamParser stray braces', () => {
+  it('drops an unterminated object instead of swallowing the events that follow', () => {
+    const events: LocalStripeEvent[] = []
+    const malformed: string[] = []
+    const parser = createStripeEventStreamParser({
+      onEvent: event => events.push(event),
+      onMalformed: raw => malformed.push(raw),
+    })
+
+    const compact = JSON.stringify(createFakeStripeEvent('evt_compact', 'invoice.paid'))
+    const pretty = JSON.stringify(createFakeStripeEvent('evt_pretty', 'invoice.paid'), null, 2)
+    parser.push(`{ stray brace from a status line\n${compact}\n${pretty}\n`)
+    parser.flush()
+
+    expect(malformed).toEqual(['{ stray brace from a status line\n'])
+    expect(events.map(event => event.id)).toEqual(['evt_compact', 'evt_pretty'])
+  })
+})
+
 describe('runStripeListener', () => {
   const localEnv: NodeJS.ProcessEnv = {
     NODE_ENV: 'development',

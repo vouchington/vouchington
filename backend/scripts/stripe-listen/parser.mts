@@ -26,6 +26,7 @@ export function createStripeEventStreamParser(handlers: {
   let inString = false
   let escaped = false
   let buffer = ''
+  let atLineStart = true
 
   function emitBufferedObject() {
     try {
@@ -45,6 +46,16 @@ export function createStripeEventStreamParser(handlers: {
   return {
     push(chunk: string) {
       for (const ch of chunk) {
+        const startsLine = atLineStart
+        atLineStart = ch === '\n'
+
+        // A pretty-printed event indents every nested brace, so a `{` in column 0 while an object
+        // is still open means that object never closed; drop it instead of swallowing this one.
+        if (depth > 0 && ch === '{' && startsLine) {
+          handlers.onMalformed(buffer, new Error('Unterminated JSON object from stripe listen'))
+          depth = 0
+        }
+
         if (depth === 0) {
           if (ch === '{') {
             depth = 1
