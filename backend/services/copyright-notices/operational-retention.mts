@@ -73,8 +73,9 @@ async function sweepPage(
   const { rows: cursorRows } = await transaction<{
     cursor_record_id: string | null
     sweep_upper_bound_record_id: string | null
+    version: string
   }>(sql`/* readCopyrightOperationalRetentionCursor */
-    SELECT cursor_record_id, sweep_upper_bound_record_id
+    SELECT cursor_record_id, sweep_upper_bound_record_id, xmin::text AS version
     FROM copyright_notice_operational_retention_cursors
     WHERE kind = ${kind}::copyright_notice_operational_retention_kinds`)
   const cursor = cursorRows[0]!
@@ -89,16 +90,15 @@ async function sweepPage(
   const { rows: rawRows } = await transaction<{ id: string }>(statement)
   const rawIds = rawRows.map(row => row.id)
   const hasMore = rawIds.length === batchSize
-  // Claim this cursor transition with the write itself. If another page advanced it,
-  // end this run. The winning page commits its deletion and cursor together.
+  // Compare the row version so a completed pass cannot make a stale page current again.
+  // The winning page commits its deletion and cursor together.
   const { rowCount: advanced } =
     await transaction(sql`/* advanceCopyrightOperationalRetentionCursor */
     UPDATE copyright_notice_operational_retention_cursors
     SET cursor_record_id = ${hasMore ? rawIds.at(-1)! : null}::uuid,
       sweep_upper_bound_record_id = ${hasMore ? upperBound : null}::uuid
     WHERE kind = ${kind}::copyright_notice_operational_retention_kinds
-      AND cursor_record_id IS NOT DISTINCT FROM ${cursor.cursor_record_id}::uuid
-      AND sweep_upper_bound_record_id IS NOT DISTINCT FROM ${cursor.sweep_upper_bound_record_id}::uuid`)
+      AND xmin::text = ${cursor.version}`)
   if (advanced === 0) return { scanned: 0, deleted: 0, hasMore: false }
 
   let ids = rawIds

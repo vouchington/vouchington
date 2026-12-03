@@ -40,39 +40,54 @@ describe('copyright orphan thread token retention', () => {
     expect(await readCopyrightOperationalRow('email_thread_tokens', youngId)).toBe(true)
   })
 
-  it('preserves cursor progress when a second run commits after the first scans', async () => {
-    const now = new Date()
-    const firstId = await seedCopyrightThreadTokenAtForTest({
-      createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000),
-    })
-    const secondId = await seedCopyrightThreadTokenAtForTest({
-      createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
-    })
-    await positionCopyrightOperationalCursor('orphan_email_thread_tokens', firstId, secondId)
-    const options = { now, retentionDays: 0, batchSize: 1, recordIds: [firstId, secondId] }
-    const restore = runBeforePostgresStatementForTest(
-      '/* advanceCopyrightOperationalRetentionCursor */',
-      async () => {
-        await expect(
-          sweepCopyrightOperationalRetention('orphan_email_thread_tokens', {
-            ...options,
-            maxBatches: 2,
-          }),
-        ).resolves.toEqual({ scanned: 2, deleted: 2, hasMore: true })
-      },
-    )
-    onTestFinished(restore)
+  it.each([
+    { phase: 'advances', finishes: false },
+    { phase: 'finishes', finishes: true },
+  ])(
+    'preserves cursor progress when a second run $phase after the first scans',
+    async ({ finishes }) => {
+      const now = new Date()
+      const firstId = await seedCopyrightThreadTokenAtForTest({
+        createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000),
+      })
+      const secondId = await seedCopyrightThreadTokenAtForTest({
+        createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+      })
+      const options = { now, retentionDays: 0, batchSize: 1, recordIds: [firstId, secondId] }
+      if (finishes) {
+        await sweepCopyrightOperationalRetention('orphan_email_thread_tokens', {
+          ...options,
+          maxBatches: 1,
+          recordIds: [],
+        })
+      } else {
+        await positionCopyrightOperationalCursor('orphan_email_thread_tokens', firstId, secondId)
+      }
+      const restore = runBeforePostgresStatementForTest(
+        '/* advanceCopyrightOperationalRetentionCursor */',
+        async () => {
+          await expect(
+            sweepCopyrightOperationalRetention('orphan_email_thread_tokens', {
+              ...options,
+              maxBatches: finishes ? 3 : 2,
+            }),
+          ).resolves.toEqual({ scanned: 2, deleted: 2, hasMore: !finishes })
+        },
+      )
+      onTestFinished(restore)
 
-    await expect(
-      sweepCopyrightOperationalRetention('orphan_email_thread_tokens', {
+      const stale = await sweepCopyrightOperationalRetention('orphan_email_thread_tokens', {
         ...options,
         maxBatches: 1,
-      }),
-    ).resolves.toEqual({ scanned: 0, deleted: 0, hasMore: false })
-    expect((await readCopyrightOrphanTokenCursor()).cursor_record_id).toBe(secondId)
-    expect(await readCopyrightOperationalRow('email_thread_tokens', firstId)).toBe(false)
-    expect(await readCopyrightOperationalRow('email_thread_tokens', secondId)).toBe(false)
-  })
+      })
+      const cursor = await readCopyrightOrphanTokenCursor()
+      expect(cursor.cursor_record_id).toBe(finishes ? null : secondId)
+      if (finishes) expect(cursor.sweep_upper_bound_record_id).toBeNull()
+      expect(stale).toEqual({ scanned: 0, deleted: 0, hasMore: false })
+      expect(await readCopyrightOperationalRow('email_thread_tokens', firstId)).toBe(false)
+      expect(await readCopyrightOperationalRow('email_thread_tokens', secondId)).toBe(false)
+    },
+  )
 
   it('retains a token referenced by ingestion after the candidate scan', async () => {
     const now = new Date()
