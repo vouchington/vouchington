@@ -60,6 +60,47 @@ jobs:
         if: ${{ always() }}
         run: docker logout ghcr.io >/dev/null 2>&1 || true
 
+  # Pull-request and merge-group refs can read only their own GitHub Actions cache and the default
+  # branch's. A main push usually skips the full build because the merge group already published
+  # the image, so nothing wrote a cache on main and every queue build re-ran the Alpine upgrade,
+  # where one CDN error ejected the whole batch. This job writes just the cheap base-alpine layer
+  # on main under its own scope, so the full build's scope is never overwritten. The Alpine CDN is
+  # then read only when ALPINE_SECURITY_REFRESH or the pinned base image changes.
+  seed-alpine-cache:
+    if: >-
+      inputs.trusted_secret_context &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+        timeout-minutes: 2
+        with:
+          cleanup: false
+          driver-opts: image=ghcr.io/vouchington/dependency-buildkit:buildx-stable-1@sha256:cec9f139f45e93c5c69c60f8b07cfad9f43f4ef6b6a6cd917527fea5ff2e3dea
+
+      - name: Seed Alpine security layer cache
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        timeout-minutes: 5
+        with:
+          context: .
+          file: web/Dockerfile
+          target: base-alpine
+          platforms: linux/arm64
+          push: false
+          cache-from: type=gha,scope=web-arm64-base-alpine
+          cache-to: type=gha,scope=web-arm64-base-alpine,mode=max
+        env:
+          BUILDX_METADATA_PROVENANCE: disabled
+
   build:
     needs: resolve-main-images
     if: >-

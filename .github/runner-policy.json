@@ -22,6 +22,7 @@
         "checks-static.yml#static-web",
         "publish-backend-images.yml#build",
         "publish-web-images.yml#build",
+        "publish-web-images.yml#seed-alpine-cache",
         "tests-playwright-credentialed.yml#playwright-credentialed-tests",
         "tests-playwright.yml#playwright-tests",
         "tests-playwright.yml#shards",
