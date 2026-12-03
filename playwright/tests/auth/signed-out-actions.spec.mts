@@ -10,6 +10,7 @@ import { chooseVote, voteChoice, voteTrigger } from '../../helpers/semantic-vote
 import { getAsideLocator } from '../../helpers/aside-locator.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
+import { searchNews } from '../../helpers/search-news.mts'
 import { captureSignedOutNetworkAndConsole } from '../../helpers/route-sweep/index.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
@@ -213,7 +214,14 @@ test.describe('Signed-out user action buttons', () => {
       await expect(page.getByText(VOTE_CUE)).toBeVisible()
       await signInOnLoginPage(page, email)
       await expect(page).toHaveURL('/news')
-      const trigger = voteTrigger(page, 'news-item-vote').first()
+      // Filter to the seeded story so concurrent /news inserts cannot push it off page 1 before reload.
+      await searchNews(page, '#test-news-source Playwright Modal Story Primary')
+      const newsCard = page
+        .getByTestId('news-item-card')
+        .filter({ hasText: 'Playwright Modal Story Primary' })
+        .first()
+      await expect(newsCard).toBeVisible()
+      const trigger = voteTrigger(newsCard, 'news-item-vote')
       await expect(trigger).toBeVisible()
       const voteResponse = waitForApiResponse(
         page,
