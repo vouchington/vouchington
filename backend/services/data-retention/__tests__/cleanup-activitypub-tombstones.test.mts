@@ -1,17 +1,23 @@
-import { describe, expect, it } from 'vitest'
-import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import {
+  withCommittedPostgresTransactionForTest,
+  withPostgresTransactionForTest,
+} from '@voucha/test-helpers/postgres-transaction'
+import {
+  createTestPost,
   insertOperationalLocalPostForTest,
   insertOperationalRemoteActorForTest,
   operationalRowExistsForTest,
   readOperationalLikeIdentityForTest,
 } from '@voucha/test-helpers'
 import {
+  deleteTerminalLikeFixtureForTest,
   setTerminalActivityTimeForTest,
   scopeTerminalActivityQueryForTest,
   removeTerminalLikePayloadForTest,
 } from '@voucha/test-helpers/activitypub-terminal-identities'
 import { getTerminalActivityIdentityRetentionDays } from '@services/ap-inbox-activities/config'
+import { createRemoteActorFixture } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
 import { recordLike, undoLike } from '@services/ap-post-likes'
 import { cleanupActivityPubTerminalIdentityPage } from '../cleanup-activitypub-tombstones.mts'
 
@@ -48,7 +54,14 @@ describe('retained Like activity terminal cleanup', () => {
         recentIdentity.id,
         activeIdentity.id,
       ])
-      expect(await cleanupActivityPubTerminalIdentityPage(scoped, 'like', cutoff, 1)).toBe(1)
+      expect(
+        await cleanupActivityPubTerminalIdentityPage(
+          operation => operation(scoped),
+          'like',
+          cutoff,
+          1,
+        ),
+      ).toBe(1)
       expect(await readOperationalLikeIdentityForTest(query, oldId)).toBeNull()
       expect(
         await operationalRowExistsForTest(query, 'activitypub_post_likes', oldIdentity.id),
@@ -59,9 +72,58 @@ describe('retained Like activity terminal cleanup', () => {
       ).toBe(true)
       expect(await readOperationalLikeIdentityForTest(query, recentId)).toEqual(recentIdentity)
       expect(await readOperationalLikeIdentityForTest(query, activeId)).toEqual(activeIdentity)
-      expect(await cleanupActivityPubTerminalIdentityPage(scoped, 'like', cutoff, 1)).toBe(1)
+      expect(
+        await cleanupActivityPubTerminalIdentityPage(
+          operation => operation(scoped),
+          'like',
+          cutoff,
+          1,
+        ),
+      ).toBe(1)
       expect(await readOperationalLikeIdentityForTest(query, nextOldId)).toBeNull()
-      expect(await cleanupActivityPubTerminalIdentityPage(scoped, 'like', cutoff, 1)).toBe(0)
+      expect(
+        await cleanupActivityPubTerminalIdentityPage(
+          operation => operation(scoped),
+          'like',
+          cutoff,
+          1,
+        ),
+      ).toBe(0)
+    })
+  })
+
+  it('preserves an expired Like identity when a repeat Undo restores its payload', async () => {
+    const actor = await createRemoteActorFixture()
+    const { id: postId } = await createTestPost()
+    const activityId = `${actor.actor_uri}/likes/overlapping-undo`
+    const cutoff = new Date(Date.now() - getTerminalActivityIdentityRetentionDays() * 86_400_000)
+    const terminalAt = new Date(cutoff.getTime() - 1)
+    const identity = await withCommittedPostgresTransactionForTest(async query => {
+      await undoLike(postId, actor, activityId, { query })
+      await setTerminalActivityTimeForTest(query, 'like', activityId, terminalAt)
+      return (await readOperationalLikeIdentityForTest(query, activityId))!
+    })
+    onTestFinished(() => deleteTerminalLikeFixtureForTest(identity.id))
+
+    const deleted = await cleanupActivityPubTerminalIdentityPage(
+      async operation => {
+        const result = await withCommittedPostgresTransactionForTest(query =>
+          operation(scopeTerminalActivityQueryForTest(query, 'like', [identity.id])),
+        )
+        if (Array.isArray(result)) await undoLike(postId, actor, activityId)
+        return result
+      },
+      'like',
+      cutoff,
+      1,
+    )
+
+    expect(deleted).toBe(0)
+    await withPostgresTransactionForTest(async query => {
+      expect(await readOperationalLikeIdentityForTest(query, activityId)).toEqual(identity)
+      expect(await operationalRowExistsForTest(query, 'activitypub_post_likes', identity.id)).toBe(
+        true,
+      )
     })
   })
 
@@ -84,7 +146,14 @@ describe('retained Like activity terminal cleanup', () => {
       )
       await removeTerminalLikePayloadForTest(query, identity.id)
       const scoped = scopeTerminalActivityQueryForTest(query, 'like', [identity.id])
-      expect(await cleanupActivityPubTerminalIdentityPage(scoped, 'like', cutoff, 1)).toBe(1)
+      expect(
+        await cleanupActivityPubTerminalIdentityPage(
+          operation => operation(scoped),
+          'like',
+          cutoff,
+          1,
+        ),
+      ).toBe(1)
       expect(await readOperationalLikeIdentityForTest(query, activityId)).toBeNull()
     })
   })

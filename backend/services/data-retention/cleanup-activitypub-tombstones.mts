@@ -2,14 +2,14 @@ import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getTerminalActivityIdentityRetentionDays } from '@services/ap-inbox-activities/config'
 import { runBoundedBatches } from './run-bounded-batches.mts'
 
-const SOURCES = {
-  follow: { table: 'activitypub_remote_follow_activities', timestamp: 'undone_at' },
-  like: { table: 'activitypub_post_like_activities', timestamp: 'undone_at' },
-} as const
+type Kind = 'follow' | 'like'
+type RunInTransaction = <Result>(
+  operation: (query: TransactionQuery) => Promise<Result>,
+) => Promise<Result>
 
 /** Active cycles remain domain facts; each terminal page expires beyond the replay horizon. */
 export async function cleanupActivityPubTerminalIdentities(
-  kind: keyof typeof SOURCES,
+  kind: Kind,
   options: { batchSize: number; maxBatches: number; now?: Date },
 ): Promise<{ deleted: number; hasMore: boolean }> {
   return cleanupActivityPubTerminalIdentityPages(kind, options, beginTransaction)
@@ -17,58 +17,74 @@ export async function cleanupActivityPubTerminalIdentities(
 
 /** Each caller supplies a real transaction opener; family mapping and bounded SQL stay here. */
 export async function cleanupActivityPubTerminalIdentityPages(
-  kind: keyof typeof SOURCES,
+  kind: Kind,
   options: { batchSize: number; maxBatches: number; now?: Date },
   openTransaction: typeof beginTransaction,
 ): Promise<{ deleted: number; hasMore: boolean }> {
   const cutoff = new Date(
     (options.now ?? new Date()).getTime() - getTerminalActivityIdentityRetentionDays() * 86_400_000,
   )
-  return runBoundedBatches(options, async batchSize => {
+  const runInTransaction: RunInTransaction = async operation => {
     await using query = await openTransaction()
-    const deleted = await cleanupActivityPubTerminalIdentityPage(query, kind, cutoff, batchSize)
+    const result = await operation(query)
     await query.commit()
-    return deleted
-  })
+    return result
+  }
+  return runBoundedBatches(options, batchSize =>
+    cleanupActivityPubTerminalIdentityPage(runInTransaction, kind, cutoff, batchSize),
+  )
 }
 
 export async function cleanupActivityPubTerminalIdentityPage(
-  query: TransactionQuery,
-  kind: keyof typeof SOURCES,
+  runInTransaction: RunInTransaction,
+  kind: Kind,
   cutoff: Date,
   batchSize: number,
 ): Promise<number> {
-  const source = SOURCES[kind]
-  // lock-reason: prevents: terminal identity removal interleaving with an incoming Follow or Like payload; writer: ActivityPub Follow, Like and Undo admission.
-  // Cap the physical terminal-identity page before checking or deleting related payload rows.
-  const { rows } = await query<{ id: string }>(
-    `/* cleanupActivityPubTerminalIdentityPage */
-     SELECT id FROM ${source.table}
-     WHERE ${source.timestamp} < $1::timestamptz
-     ORDER BY ${source.timestamp}, id LIMIT $2 FOR UPDATE SKIP LOCKED`,
-    [cutoff, batchSize],
-  )
-  if (rows.length === 0) return 0
-  const ids = rows.map(row => row.id)
-  // A Like payload RESTRICTs its identity. Delete terminal owned children first, in this same
-  // transaction, without joining protection predicates into the uncapped candidate scan.
-  if (kind === 'like') {
-    await query(
-      `/* deleteTerminalActivityLikePayloadPage */
-       DELETE FROM activitypub_post_likes WHERE id = ANY($1::uuid[]) AND deleted_at IS NOT NULL`,
-      [ids],
-    )
+  if (kind === 'follow') {
+    return runInTransaction(async query => {
+      const { rowCount } = await query(
+        `/* deleteTerminalFollowIdentityPage */
+         DELETE FROM activitypub_remote_follow_activities target
+         WHERE target.id = ANY(ARRAY(
+           SELECT id FROM activitypub_remote_follow_activities
+           WHERE undone_at < $1::timestamptz ORDER BY undone_at, id LIMIT $2
+         ))
+         AND target.undone_at < $1::timestamptz`,
+        [cutoff, batchSize],
+      )
+      return rowCount ?? 0
+    })
   }
-  const childGuard =
-    kind === 'like'
-      ? 'AND NOT EXISTS (SELECT 1 FROM activitypub_post_likes child WHERE child.id = target.id)'
-      : ''
-  const { rowCount } = await query(
-    `/* deleteTerminalActivityIdentityPage */
-     DELETE FROM ${source.table} target
-     WHERE target.id = ANY($1::uuid[]) AND target.${source.timestamp} < $2::timestamptz
-       ${childGuard}`,
-    [ids, cutoff],
-  )
-  return rowCount ?? 0
+
+  // Undo(Like) writes the identity before its payload. Commit payload deletion before
+  // touching identities so the sweep never holds a payload while waiting for its identity.
+  const ids = await runInTransaction(async query => {
+    const { rows } = await query<{ id: string }>(
+      `/* deleteTerminalActivityLikePayloadPage */
+       WITH candidates AS MATERIALIZED (
+         SELECT id FROM activitypub_post_like_activities
+         WHERE undone_at < $1::timestamptz ORDER BY undone_at, id LIMIT $2
+       ), deleted_payloads AS (
+         DELETE FROM activitypub_post_likes
+         WHERE id = ANY(ARRAY(SELECT id FROM candidates)) AND deleted_at IS NOT NULL
+       )
+       SELECT id FROM candidates`,
+      [cutoff, batchSize],
+    )
+    return rows.map(row => row.id)
+  })
+  if (ids.length === 0) return 0
+
+  // A repeat Undo can recreate a deleted payload. Check again in the new transaction.
+  return runInTransaction(async query => {
+    const { rowCount } = await query(
+      `/* deleteTerminalLikeIdentityPage */
+       DELETE FROM activitypub_post_like_activities target
+       WHERE target.id = ANY($1::uuid[]) AND target.undone_at < $2::timestamptz
+         AND NOT EXISTS (SELECT 1 FROM activitypub_post_likes child WHERE child.id = target.id)`,
+      [ids, cutoff],
+    )
+    return rowCount ?? 0
+  })
 }

@@ -29,7 +29,7 @@ export function buildUpsertRelationQuery(
   return buildRemoteFollowCycleQuery(subject.id, objects[0]!.id, cycle)
 }
 
-/** Install one remote Follow only if the relation still names the observed cycle. */
+/** Install a remote Follow if the observed cycle still owns the relation or retention cleared it. */
 export function buildRemoteFollowCycleQuery(
   subjectId: string,
   objectId: string,
@@ -40,7 +40,8 @@ export function buildRemoteFollowCycleQuery(
       SET created_at = CASE WHEN deleted_at IS NULL THEN created_at ELSE clock_timestamp() END,
         deleted_at = NULL, deleted_by_id = NULL, inbound_follow_activity_row_id = ${cycle.nextId}::uuid
       WHERE subject_id = ${subjectId}::uuid AND object_id = ${objectId}::uuid
-        AND inbound_follow_activity_row_id = ${cycle.expectedId}::uuid
+        AND (inbound_follow_activity_row_id = ${cycle.expectedId}::uuid
+          OR inbound_follow_activity_row_id IS NULL)
       RETURNING WITH (OLD AS prior, NEW AS next_row) next_row.*,
         (prior.deleted_at IS NOT NULL) AS newly_active`
   }
