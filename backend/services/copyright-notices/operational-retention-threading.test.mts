@@ -218,7 +218,6 @@ describe('copyright operational thread retention', () => {
     await linkTestCopyrightEmailIntake(intake.id, notice.noticeId)
     const before = await readCopyrightThreadReferenceState(intake.id)
     const party = await createTestUserDirect()
-    onTestFinished(() => releaseOpenPreservationHoldsForTest([party.id], notice.moderator.id))
     await insertPreservationHoldForTest(party.id, notice.moderator.id)
     onTestFinished(() => releaseOpenPreservationHoldsForTest([party.id], notice.moderator.id))
     await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
