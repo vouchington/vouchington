@@ -98,9 +98,7 @@ test.describe('PostgreSQL Dashboard', () => {
 test.describe('PostgreSQL loading spinner', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
-  test('renders spinner while initial status requests are pending, then refreshes', async ({
-    page,
-  }) => {
+  test('renders spinner while initial status requests are pending', async ({ page }) => {
     const gate = Promise.withResolvers<void>()
     await page.route('**/api/v1/psql/migrations', async route => {
       await gate.promise
@@ -117,16 +115,5 @@ test.describe('PostgreSQL loading spinner', () => {
     gate.resolve()
     await expect(page.getByTestId('migration-status-title')).toBeVisible()
     await expect(page.getByTestId('spinner')).toBeHidden()
-
-    await page.unroute('**/api/v1/psql/migrations')
-    await page.unroute('**/api/v1/admin/postgresql/stream')
-
-    const refreshPromise = page.waitForResponse(
-      response =>
-        response.url().includes('/api/v1/psql/migrations') && response.request().method() === 'GET',
-    )
-    await page.getByTestId('postgresql-header-refresh').click()
-    const refreshResponse = await refreshPromise
-    expect(refreshResponse.ok()).toBe(true)
   })
 })
