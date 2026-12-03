@@ -56,25 +56,14 @@ async function deleteOrdinaryUrlRelationPage(
   if (candidates.length === 0) return { deleted: [], page: [] }
 
   const statement = sql`/* deleteUrlRelationPage:ordinary */
-    WITH locked AS MATERIALIZED (
-      SELECT relation.object_id, relation.subject_id
-      FROM `
-  statement.append(tableIdentifier)
-  statement.append(sql` relation
-      JOIN unnest(${candidates.map(row => row.object_id)}::uuid[],
-        ${candidates.map(row => row.subject_id)}::uuid[]) candidate(object_id, subject_id)
-        ON relation.object_id = candidate.object_id AND relation.subject_id = candidate.subject_id
-      WHERE relation.object_id = ANY(${urlIds}::uuid[]) AND relation.deleted_at IS NULL
-      ORDER BY relation.object_id, relation.subject_id
-      FOR UPDATE OF relation
-    )
-    UPDATE `)
+    UPDATE `
   statement.append(tableIdentifier)
   statement.append(sql` relation
     SET deleted_at = CURRENT_TIMESTAMP, deleted_by_id = ${blockedById}
-    FROM locked
-    WHERE relation.object_id = locked.object_id
-      AND relation.subject_id = locked.subject_id
+    FROM unnest(${candidates.map(row => row.object_id)}::uuid[],
+      ${candidates.map(row => row.subject_id)}::uuid[]) candidate(object_id, subject_id)
+    WHERE relation.object_id = candidate.object_id
+      AND relation.subject_id = candidate.subject_id
       AND relation.deleted_at IS NULL
     RETURNING relation.object_id, relation.subject_id, relation.created_by_id`)
   const { rows } = await query<{
