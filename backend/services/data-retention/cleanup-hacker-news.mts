@@ -9,7 +9,6 @@ import {
   getHackerNewsWorkLimit,
   hackerNewsWorkConfig,
 } from '@services/urls/hacker-news-work-limits'
-import { hackerNewsReferenceMaxValues } from '@services/urls/hacker-news-reference-limits'
 import { runBoundedBatches } from './run-bounded-batches.mts'
 
 /** Refetchable facts expire by lookup time; deletion of URL identities never drives retention. */
@@ -62,36 +61,21 @@ async function cleanupHackerNewsReferenceBatch(
   )
   const ids = page.rows.map(row => row.url_id)
   if (ids.length === 0) return 0
+  // The refresh writer caps each child set. Delete it by the same bounded URL page as the totals.
+  // Keep the arrays opaque to custom plans so the deletes use the URL keys.
   // ast-grep-ignore: no-three-sequential-awaits -- the locked snapshot is deleted on one transaction connection before its totals row is removed.
   await query(
     `/* deleteExpiredHackerNewsStories */
-      WITH candidates AS (
-        SELECT url_id, hacker_news_item_id FROM url_hacker_news_stories
-        WHERE url_id = ANY($1::uuid[])
-        ORDER BY url_id, hacker_news_item_id LIMIT $2
-      )
-      DELETE FROM url_hacker_news_stories AS stories USING candidates
-      WHERE stories.url_id = candidates.url_id
-        AND stories.hacker_news_item_id = candidates.hacker_news_item_id
-        -- Give the target scan the same URL bound as the candidate scan.
-        AND stories.url_id = ANY($1::uuid[])`,
-    [ids, batchSize * hackerNewsReferenceMaxValues.stories_per_url],
+      -- no-mistakes-bound postgres-bounded-statements rows<=125000: retention_batch_size caps the page at 5000 URLs and stories_per_url caps each URL at 25 stories.
+      DELETE FROM url_hacker_news_stories WHERE url_id = ANY((SELECT $1::uuid[])::uuid[])`,
+    [ids],
   )
   await query(
     `/* deleteExpiredHackerNewsComments */
-      WITH candidates AS (
-        SELECT url_id, hacker_news_item_id FROM url_hacker_news_comments
-        WHERE url_id = ANY($1::uuid[])
-        ORDER BY url_id, hacker_news_item_id LIMIT $2
-      )
-      DELETE FROM url_hacker_news_comments AS comments USING candidates
-      WHERE comments.url_id = candidates.url_id
-        AND comments.hacker_news_item_id = candidates.hacker_news_item_id
-        -- Give the target scan the same URL bound as the candidate scan.
-        AND comments.url_id = ANY($1::uuid[])`,
-    [ids, batchSize * hackerNewsReferenceMaxValues.comments_per_url],
+      -- no-mistakes-bound postgres-bounded-statements rows<=125000: retention_batch_size caps the page at 5000 URLs and comments_per_url caps each URL at 25 comments.
+      DELETE FROM url_hacker_news_comments WHERE url_id = ANY((SELECT $1::uuid[])::uuid[])`,
+    [ids],
   )
-  // Plan the selected page as one array value so custom plans also use the URL key.
   await query(
     `/* deleteExpiredHackerNewsTotals */
       -- no-mistakes-bound postgres-bounded-statements rows<=5000: url_id is the primary key and the locked ids come from the retention_batch_size page (hacker-news-work-config hard max 5000).
