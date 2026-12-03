@@ -1,4 +1,4 @@
-import { read, type QueryOptions } from '@data-stores/psql'
+import { read, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
 import type { PrivateUser } from '@services/users/types'
 import sql from 'sql-template-strings'
 import { isModerationStaff } from '@services/users'
@@ -12,7 +12,10 @@ export type PostAccessInput = { id: string }
 export async function canViewPostsBatch(
   currentUser: PrivateUser | null,
   posts: PostAccessInput[],
-  options: QueryOptions = {},
+  {
+    query,
+    ...options
+  }: { query?: QueryExecutor; client?: QueryOptions['client']; readOnly?: boolean } = {},
 ): Promise<Map<string, boolean>> {
   if (posts.length === 0) return new Map()
 
@@ -31,7 +34,9 @@ export async function canViewPostsBatch(
     WHERE `.append(eligibility)
   const statement = `/* canViewPostsBatch */
     WITH ${filter.text}`
-  const { rows } = await read<{ post_id: string }>(statement, filter.values, options)
+  const { rows } = query
+    ? await query<{ post_id: string }>(statement, filter.values)
+    : await read<{ post_id: string }>(statement, filter.values, options)
   const visible = new Set(rows.map(row => row.post_id))
   return new Map(posts.map(post => [post.id, visible.has(post.id)]))
 }

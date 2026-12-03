@@ -3596,7 +3596,7 @@
     {
       "file": "backend/services/posts/check-privacy-access-batch.mts",
       "reason": "executor SQL could not be resolved",
-      "count": 1
+      "count": 2
     },
     {
       "file": "backend/services/posts/get-visible-collection-rows.mts",

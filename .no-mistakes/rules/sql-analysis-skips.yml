@@ -6,7 +6,12 @@
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
     executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+      &postgresExecutorFactories [
+        beginTransaction,
+        beginBoundedTransaction,
+        checkoutPoolClient,
+        getTransactionClient,
+      ]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     # Without a catalog every IN/ANY filter reads as multi-row, so this entry fails closed on locks
     # the catalog entry below proves single-row. It scans only what that entry excludes; the
@@ -30,8 +35,7 @@
   scope: repository
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     sqlInclude:
@@ -64,8 +68,7 @@
   options:
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     sqlInclude:
@@ -95,8 +98,7 @@
   options:
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     # 0.46.1 peels DO $tag$ bodies for pairing engines. This rule may still
     # skip chr()-encoded statements. extraGeneratedColumns stays only for
@@ -150,8 +152,7 @@
   options:
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     extraExecutorNames: [readPool, writePool]
     # Persistent setting changes; an empty list would fall back to the default DDL kinds.
@@ -168,8 +169,7 @@
   options:
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     include:
       - backend/**/*.{ts,mts}
@@ -191,8 +191,7 @@
     effort: low
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     include: ['backend/**/*.{ts,mts,js}']
@@ -205,8 +204,7 @@
   options:
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     include: ['backend/**/*.{ts,mts,js}']
@@ -221,8 +219,7 @@
     materializedBodies: report
     maxDomainRows: 5000
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     include: ['backend/**/*.{ts,mts,js}']
@@ -294,8 +291,7 @@
   options:
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     include: ['backend/**/*.{ts,mts,js}']
@@ -311,8 +307,7 @@
   severity: error
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     bannedShapes:
       [correlated-exists-set-operation, not-in-subquery, count-for-existence, banned-function-call]
@@ -347,8 +342,7 @@
   severity: error
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     sqlInclude:
       - backend/data-stores/psql/migrations/**/*.sql
@@ -419,8 +413,7 @@
   severity: error
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     sqlInclude:
       - backend/data-stores/psql/migrations/**/*.sql
@@ -446,8 +439,7 @@
   options:
     unanalyzableSql: ignore
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     sqlInclude:
       - backend/data-stores/psql/migrations/**/*.sql
@@ -463,8 +455,7 @@
   scope: repository
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     include:
       - backend/**/*.{ts,mts,js}
@@ -484,8 +475,7 @@
   scope: repository
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     include:
       - backend/**/*.{ts,mts,js}
@@ -510,11 +500,7 @@
   severity: error
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      - beginTransaction
-      - beginBoundedTransaction
-      - checkoutPoolClient
-      - getTransactionClient
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames:
       - TransactionQuery
       - QueryExecutor
@@ -601,8 +587,7 @@
   scope: repository
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames:
-      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     include:
       - backend/**/*.{ts,mts,js}

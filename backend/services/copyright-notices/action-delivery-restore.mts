@@ -51,7 +51,7 @@ export async function retainRestoreWhenOtherRestrictionsActive(input: {
     input.now,
     input.query,
   )
-  if (!(await hasOtherRestoreRestrictions(input.legal, input.query))) return false
+  if (!(await hasOtherActiveCopyrightRestrictions(input.legal, input.query))) return false
   await rollbackCopyrightRestorePreparation(input.query)
   await runSequentially([
     () =>
@@ -143,25 +143,6 @@ async function clearUnavailableWithholding(
 ): Promise<void> {
   if (await hasOtherActiveCopyrightRestrictions(legal, options.query)) return
   await clearUnavailableImagePlacementCopyrightWithholding(legal.placement_id, options)
-}
-
-async function hasOtherRestoreRestrictions(
-  legal: LockedCopyrightActionDelivery,
-  query: TransactionQuery,
-): Promise<boolean> {
-  const { rows } = await query<{ blocked: boolean }>(sql`
-    /* processCopyrightActionIntent:otherActiveRestrictions */
-    SELECT EXISTS (
-      SELECT 1
-      FROM copyright_restrictions other_restriction
-      JOIN copyright_notice_targets other_target
-        ON other_target.id = other_restriction.copyright_notice_target_id
-      WHERE other_target.placement_id = ${legal.placement_id}
-        AND other_restriction.lifted_at IS NULL
-        AND other_restriction.id <> ${legal.copyright_restriction_id}
-    ) AS blocked
-  `)
-  return rows[0]?.blocked ?? false
 }
 
 async function getCopyrightRestrictionTargetId(
