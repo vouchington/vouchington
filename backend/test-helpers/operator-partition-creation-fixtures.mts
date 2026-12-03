@@ -129,6 +129,14 @@ export async function editPartitionRaceTopic(query: QueryExecutor, fromId: strin
   ])
 }
 
+export async function completePartitionRaceClassifierRun(query: QueryExecutor, batchId: string) {
+  await query(
+    `/* testPartitionRace:completeRun */ UPDATE classifier_runs SET completed_at = CURRENT_TIMESTAMP
+     WHERE decision_batch_id = $1`,
+    [batchId],
+  )
+}
+
 export async function readPartitionRaceClassifierRange(query: QueryExecutor, fromId: string) {
   const { rows } = await query(
     `

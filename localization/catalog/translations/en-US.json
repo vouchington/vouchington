@@ -309,7 +309,7 @@
 {"id":"copy.engineering.classifierRange.maxDefaultRows","value":"Rows per DEFAULT (maximum 5,000)"},
 {"id":"copy.engineering.classifierRange.retire","value":"Retire classifier range"},
 {"id":"copy.engineering.classifierRange.toExclusiveUtc","value":"To (UTC, exclusive)"},
-{"id":"copy.engineering.requestRange.confirmCreate","value":"Create export request and attempt partitions from {fromDate} (inclusive) to {toDate} (exclusive), in UTC? The worker checks the range and row limits before committing."},
+{"id":"copy.engineering.requestRange.confirmCreate","value":"Create export request and attempt partitions from {fromDate} (inclusive) to {toDate} (exclusive), in UTC? The worker samples each DEFAULT against the budget. Concurrent writes can add rows before PostgreSQL validates the partition during ATTACH."},
 {"id":"copy.engineering.requestRange.confirmRetire","value":"Permanently retire export request and attempt partitions from {fromDate} (inclusive) to {toDate} (exclusive), in UTC? The worker checks terminal completion, export and attempt keys, and retention before committing."},
 {"id":"copy.engineering.requestRange.create","value":"Create export request range"},
 {"id":"copy.engineering.requestRange.fromInclusiveUtc","value":"From (UTC, inclusive)"},

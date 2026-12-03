@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createOperatorPartitionRaceSchema,
   withScopedPartitionOperator,
@@ -16,6 +16,21 @@ const { fromId } = parseClassifierPartitionRange(input)
 const emptyRange = { fromDate: '2020-01-01', toDate: '2020-01-02' }
 
 describe('export retirement preflight', () => {
+  it('refuses an unfinished request before starting the DDL transaction', async () => {
+    const begin = await createOperatorPartitionRaceSchema()
+    {
+      await using setup = await begin()
+      await createExportRangeRaceTables(setup, fromId)
+      await guardAndCreateUserDataRequestRange(setup, input)
+      await setup.commit()
+    }
+    const beginOperator = vi.fn<typeof begin>(begin)
+    await withScopedPartitionOperator(beginOperator, async () => {
+      await expect(retireUserDataRequestRange(input)).rejects.toThrow('unfinished export')
+    })
+    expect(beginOperator).toHaveBeenCalledTimes(1)
+  })
+
   it('refuses retained attempts and retires an empty range idempotently', async () => {
     const begin = await createOperatorPartitionRaceSchema()
     {

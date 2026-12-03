@@ -43,6 +43,17 @@ async function needsClassifierRange(
   return !attached
 }
 
+async function hasClassifierRange(
+  query: QueryExecutor,
+  range: ReturnType<typeof parseClassifierPartitionRange>,
+): Promise<boolean> {
+  const children = await readClassifierChildren(query, range.nameSuffix)
+  assertEveryDefaultAttached(children)
+  if (!children.some(child => child.partition_name.endsWith(`__${range.nameSuffix}`))) return false
+  assertAllRangesAttached(children, range.nameSuffix, range.fromId, range.toId)
+  return true
+}
+
 function candidateFirst(): ClassifierResultTable[] {
   return [CANDIDATE_TABLE, ...TABLES.filter(table => table !== CANDIDATE_TABLE)]
 }
@@ -139,6 +150,16 @@ export async function retireClassifierResultRange(
   if (preflightRefusal) {
     throw new Error(`Classifier result range retirement refused: ${preflightRefusal}`)
   }
+  {
+    await using preflight = await beginBoundedTransaction(TRANSACTION_BUDGET)
+    await preflight('/* retireClassifierResultRange:readOnly */ SET TRANSACTION READ ONLY')
+    await preflight(
+      `/* retireClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`,
+    )
+    if (!(await hasClassifierRange(preflight, range))) return
+    await assertNoPendingClassifierWork(preflight, range.fromId, range.toId)
+    await preflight.commit()
+  }
   await using transaction = await beginBoundedTransaction(TRANSACTION_BUDGET)
   await guardAndRetireClassifierResultRange(transaction, input, minimumRetentionDays, new Date())
   await transaction.commit()
@@ -159,11 +180,7 @@ export async function guardAndRetireClassifierResultRange(
     upperBound: range.toDate,
   }
   await query(`/* retireClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
-  const children = await readClassifierChildren(query, range.nameSuffix)
-  assertEveryDefaultAttached(children)
-  const matching = children.filter(child => child.partition_name.endsWith(`__${range.nameSuffix}`))
-  if (matching.length === 0) return
-  assertAllRangesAttached(children, range.nameSuffix, range.fromId, range.toId)
+  if (!(await hasClassifierRange(query, range))) return
   const ageRefusal = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (ageRefusal) throw new Error(`Classifier result range retirement refused: ${ageRefusal}`)
   // No CASCADE: an unexpected inbound FK makes the transaction fail and leaves every child attached.

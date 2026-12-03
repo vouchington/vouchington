@@ -303,7 +303,7 @@
 {"id":"copy.engineering.classifierRange.maxDefaultRows","value":"Filas por DEFAULT (máximo 5.000)"},
 {"id":"copy.engineering.classifierRange.retire","value":"Retirar rango del clasificador"},
 {"id":"copy.engineering.classifierRange.toExclusiveUtc","value":"Hasta (UTC, sin incluir)"},
-{"id":"copy.engineering.requestRange.confirmCreate","value":"¿Crear particiones de solicitudes de exportación e intentos desde {fromDate} (inclusive) hasta {toDate} (sin incluir), en UTC? El proceso comprueba el rango y los límites de filas antes de confirmar los cambios."},
+{"id":"copy.engineering.requestRange.confirmCreate","value":"¿Crear particiones de solicitudes de exportación e intentos desde {fromDate} (inclusive) hasta {toDate} (sin incluir), en UTC? El proceso toma una muestra de cada DEFAULT para comprobar el límite de filas. Las escrituras simultáneas pueden añadir filas antes de que PostgreSQL valide la partición durante ATTACH."},
 {"id":"copy.engineering.requestRange.confirmRetire","value":"¿Retirar permanentemente las particiones de solicitudes de exportación e intentos desde {fromDate} (inclusive) hasta {toDate} (sin incluir), en UTC? El proceso comprueba que las solicitudes hayan finalizado, las claves de exportación e intentos y la retención antes de confirmar los cambios."},
 {"id":"copy.engineering.requestRange.create","value":"Crear rango de solicitudes de exportación"},
 {"id":"copy.engineering.requestRange.fromInclusiveUtc","value":"Desde (UTC, inclusive)"},

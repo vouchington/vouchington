@@ -303,7 +303,7 @@
 {"id":"copy.engineering.classifierRange.maxDefaultRows","value":"Linhas por DEFAULT (máximo de 5.000)"},
 {"id":"copy.engineering.classifierRange.retire","value":"Retirar intervalo do classificador"},
 {"id":"copy.engineering.classifierRange.toExclusiveUtc","value":"Até (UTC, sem incluir)"},
-{"id":"copy.engineering.requestRange.confirmCreate","value":"Criar partições de pedidos de exportação e tentativas de {fromDate} (inclusive) até {toDate} (sem incluir), em UTC? O processo verifica o intervalo e os limites de linhas antes de confirmar as alterações."},
+{"id":"copy.engineering.requestRange.confirmCreate","value":"Criar partições de pedidos de exportação e tentativas de {fromDate} (inclusive) até {toDate} (sem incluir), em UTC? O processo recolhe uma amostra de cada DEFAULT para verificar o limite de linhas. As escritas simultâneas podem adicionar linhas antes de o PostgreSQL validar a partição durante a operação ATTACH."},
 {"id":"copy.engineering.requestRange.confirmRetire","value":"Retirar permanentemente as partições de pedidos de exportação e tentativas de {fromDate} (inclusive) até {toDate} (sem incluir), em UTC? O processo verifica se os pedidos foram concluídos, as chaves de exportação e de tentativa e a retenção antes de confirmar as alterações."},
 {"id":"copy.engineering.requestRange.create","value":"Criar intervalo de pedidos de exportação"},
 {"id":"copy.engineering.requestRange.fromInclusiveUtc","value":"De (UTC, inclusive)"},
