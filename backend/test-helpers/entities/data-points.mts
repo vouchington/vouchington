@@ -1,4 +1,4 @@
-import { write, read } from '@data-stores/psql'
+import { write, read, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import { setTestPostClearanceStatus } from './post-clearance.mts'
@@ -8,17 +8,20 @@ import type { Money } from '@ts-shared/money'
  * Insert a test data_point post with structured_data fields.
  * Does not fire entity listeners — use createPost() if you need those side effects.
  */
-export async function insertTestDataPoint(data: {
-  title: string
-  slug: string
-  createdById: string
-  createdAt?: Date
-  vertical?: 'credit_card' | 'bank_account'
-  topicId?: string
-  result?: 'approved' | 'denied' | 'pending'
-  creditScoreRange?: string
-  creditLimit?: Money
-}): Promise<string> {
+export async function insertTestDataPoint(
+  data: {
+    title: string
+    slug: string
+    createdById: string
+    createdAt?: Date
+    vertical?: 'credit_card' | 'bank_account'
+    topicId?: string
+    result?: 'approved' | 'denied' | 'pending'
+    creditScoreRange?: string
+    creditLimit?: Money
+  },
+  options: { query?: TransactionQuery } = {},
+): Promise<string> {
   const sha256 = `\\x${'0'.repeat(64)}`
   const id = data.createdAt ? uuidv7({ msecs: data.createdAt.getTime() }) : uuidv7()
   const vertical = data.vertical ?? 'credit_card'
@@ -60,14 +63,23 @@ export async function insertTestDataPoint(data: {
     )
     RETURNING id
   `,
+    options,
   )
   const postId = postRows[0].id
-  await setTestPostClearanceStatus(postId, 'approved', data.createdById)
+  await setTestPostClearanceStatus(
+    postId,
+    'approved',
+    data.createdById,
+    undefined,
+    undefined,
+    options,
+  )
   await write(
     sql`/* insertTestDataPointSlug */
     INSERT INTO post_slugs (post_id, slug)
     VALUES (${postId}, ${data.slug})
   `,
+    options,
   )
   if (data.topicId) {
     await write(
@@ -76,6 +88,7 @@ export async function insertTestDataPoint(data: {
       VALUES (${postId}, ${data.topicId}, 0)
       ON CONFLICT (post_id, topic_id) DO NOTHING
     `,
+      options,
     )
   }
   return postId

@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { searchCrawlerBoilerplateRemovalUrlCandidatesByHostnameId } from '@services/crawlers/boilerplate-removal'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -6,15 +6,13 @@ import { runAndCapture } from '../run-support.mts'
 import { crawlSeedUuid, seedUuid } from '../seed-data/common.mts'
 
 const URL_LOWER = '019e0000-9a00-7000-8000-000000000000'
-const URL_UPPER = '019e0000-9a00-7000-8000-000000002000'
 
 export async function runCrawlerBoilerplateScenario(): Promise<void> {
   const crawlLower = crawlSeedUuid(0, '9b')
   const crawlPrefix = crawlLower.slice(0, 24)
-  const crawlUpper = `${crawlPrefix}000000002000`
-  let rejectedId: string | undefined
   try {
-    await write(
+    await using transaction = await beginTransaction()
+    await transaction(
       `/* seedExplainBoilerplateUrls */ INSERT INTO urls
         (id, url, hostname_id, pathname, search_params)
        SELECT ($1::text || lpad(n::text, 12, '0'))::uuid,
@@ -23,7 +21,7 @@ export async function runCrawlerBoilerplateScenario(): Promise<void> {
        FROM generate_series(0, 1999) AS n ON CONFLICT DO NOTHING`,
       [URL_LOWER.slice(0, 24), seedUuid(0, '02')],
     )
-    await write(
+    await transaction(
       `/* seedExplainBoilerplateCrawls */ INSERT INTO crawls
          (id, url_id, response_status_code, markdown, completed_at,
           html_sha256, html_snapshot_uploaded_at)
@@ -34,15 +32,13 @@ export async function runCrawlerBoilerplateScenario(): Promise<void> {
        FROM generate_series(0, 1999) AS n ON CONFLICT DO NOTHING`,
       [crawlPrefix, URL_LOWER.slice(0, 24)],
     )
-    rejectedId = (
-      await write<{ id: string }>(
-        `/* seedExplainBoilerplateRejectedHead */ INSERT INTO crawls(url_id,response_status_code,markdown,completed_at)
-       VALUES($1,304,'',CURRENT_TIMESTAMP) RETURNING id`,
-        [`${URL_LOWER.slice(0, 24)}000000000001`],
-      )
-    ).rows[0]!.id
-    await write(`/* seedExplainBoilerplate:analyze */ ANALYZE urls`)
-    await write(`/* seedExplainBoilerplate:analyze */ ANALYZE crawls`)
+    await transaction(
+      `/* seedExplainBoilerplateRejectedHead */ INSERT INTO crawls(url_id,response_status_code,markdown,completed_at)
+       VALUES($1,304,'',CURRENT_TIMESTAMP)`,
+      [`${URL_LOWER.slice(0, 24)}000000000001`],
+    )
+    await transaction(`/* seedExplainBoilerplate:analyze */ ANALYZE urls`)
+    await transaction(`/* seedExplainBoilerplate:analyze */ ANALYZE crawls`)
     registerScenarioContract('crawler-boilerplate-candidates', {
       // Custom plans scan the shared URL corpus, including referral benchmark URLs;
       // generic plans use hostname/crawl indexes. The 2k same-host candidates are unchanged.
@@ -62,7 +58,7 @@ export async function runCrawlerBoilerplateScenario(): Promise<void> {
           seedUuid(0, '02'),
           '/explain-blog',
           3,
-          {},
+          { query: transaction },
           () => new Date(),
           URL_LOWER,
         )
@@ -72,7 +68,7 @@ export async function runCrawlerBoilerplateScenario(): Promise<void> {
           seedUuid(0, '02'),
           '/explain-blog',
           3,
-          {},
+          { query: transaction },
           () => new Date(),
           first.after,
           first.crawl_after,
@@ -83,7 +79,7 @@ export async function runCrawlerBoilerplateScenario(): Promise<void> {
           seedUuid(0, '02'),
           '/explain-blog',
           3,
-          {},
+          { query: transaction },
           () => new Date(),
           second.after,
           second.crawl_after,
@@ -94,7 +90,7 @@ export async function runCrawlerBoilerplateScenario(): Promise<void> {
           seedUuid(0, '02'),
           '/explain-blog',
           3,
-          {},
+          { query: transaction },
           () => new Date(),
           third.after,
           third.crawl_after,
@@ -114,21 +110,10 @@ export async function runCrawlerBoilerplateScenario(): Promise<void> {
         'readBoilerplateCrawlPage',
         'readBoilerplateCrawlMetadata',
       ],
+      { transaction },
     )
   } finally {
-    if (rejectedId)
-      await write('/* cleanupExplainBoilerplateRejectedHead */ DELETE FROM crawls WHERE id=$1', [
-        rejectedId,
-      ])
-    await write(
-      `/* seedExplainBoilerplate:removeCrawls */ DELETE FROM crawls
-      WHERE id >= $1::uuid AND id < $2::uuid`,
-      [crawlLower, crawlUpper],
-    )
-    await write(
-      `/* seedExplainBoilerplate:removeUrls */ DELETE FROM urls
-      WHERE id >= $1::uuid AND id < $2::uuid`,
-      [URL_LOWER, URL_UPPER],
-    )
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
+    await write('/* analyzeAfterCrawlerBoilerplate */ ANALYZE urls, crawls')
   }
 }

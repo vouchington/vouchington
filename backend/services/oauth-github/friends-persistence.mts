@@ -1,18 +1,25 @@
 import { getOauthGithubWorkLimit } from './work-limits.mts'
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 
 export async function persistGithubFriendPage(
   githubAccountId: string,
   userId: string,
   friendIds: string[],
   syncStartTime: string,
+  options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const FRIEND_MUTATION_BATCH_SIZE = getOauthGithubWorkLimit('friend_mutation_batch_size')
   const sortedFriendIds = [...new Set(friendIds)].toSorted()
   for (let offset = 0; offset < sortedFriendIds.length; offset += FRIEND_MUTATION_BATCH_SIZE) {
     const batch = sortedFriendIds.slice(offset, offset + FRIEND_MUTATION_BATCH_SIZE)
     // oxlint-disable-next-line no-await-in-loop -- each bounded chunk commits before the next.
-    const persisted = await persistGithubFriendBatch(githubAccountId, userId, batch, syncStartTime)
+    const persisted = await persistGithubFriendBatch(
+      githubAccountId,
+      userId,
+      batch,
+      syncStartTime,
+      options,
+    )
     if (!persisted) return false
   }
   return true
@@ -26,7 +33,11 @@ export async function finalizeGithubFriendSync(
   githubAccountId: string,
   userId: string,
   syncStartTime: string,
-  options?: { after?: string; onStaleFriendPage?: (friendIds: string[]) => void },
+  options?: {
+    query?: QueryExecutor
+    after?: string
+    onStaleFriendPage?: (friendIds: string[]) => void
+  },
 ): Promise<string | null> {
   const batchSize = getOauthGithubWorkLimit('friend_mutation_batch_size')
   const maxBatches = getOauthGithubWorkLimit('max_finalize_batches_per_run')
@@ -38,11 +49,12 @@ export async function finalizeGithubFriendSync(
       syncStartTime,
       batchSize,
       lastFinalizedKey,
+      options,
     )
     options?.onStaleFriendPage?.(staleFriendIds)
     if (staleFriendIds.length === 0) {
       // oxlint-disable-next-line no-await-in-loop -- completion follows the final bounded candidate read.
-      await markGithubFriendSyncComplete(githubAccountId, userId, syncStartTime)
+      await markGithubFriendSyncComplete(githubAccountId, userId, syncStartTime, options)
       return null
     }
     // oxlint-disable-next-line no-await-in-loop -- each page commits before the next.
@@ -51,6 +63,7 @@ export async function finalizeGithubFriendSync(
       userId,
       syncStartTime,
       staleFriendIds,
+      options,
     )
     if (!deleted) return null
     lastFinalizedKey = staleFriendIds.at(-1)!
@@ -63,6 +76,7 @@ async function persistGithubFriendBatch(
   userId: string,
   friendIds: string[],
   syncStartTime: string,
+  options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
     `/* persistGithubFriendBatch */ INSERT INTO github_friends (github_account_id, github_friend_id, friend_github_account_id, last_observed_at)
@@ -79,6 +93,7 @@ async function persistGithubFriendBatch(
        last_observed_at = EXCLUDED.last_observed_at
      WHERE github_friends.last_observed_at <= EXCLUDED.last_observed_at`,
     [githubAccountId, friendIds, syncStartTime, userId],
+    options,
   )
   return (rowCount ?? 0) > 0
 }
@@ -88,6 +103,7 @@ async function getStaleGithubFriendIds(
   syncStartTime: string,
   batchSize: number,
   after: string,
+  options?: { query?: QueryExecutor },
 ): Promise<string[]> {
   const { rows } = await write(
     `/* getStaleGithubFriendIds */ SELECT github_friend_id
@@ -96,6 +112,7 @@ async function getStaleGithubFriendIds(
      ORDER BY github_friend_id
      LIMIT $3`,
     [githubAccountId, syncStartTime, batchSize, after],
+    options,
   )
   return rows.map(row => (row as { github_friend_id: string }).github_friend_id)
 }
@@ -105,6 +122,7 @@ async function deleteGithubFriendBatch(
   userId: string,
   syncStartTime: string,
   friendIds: string[],
+  options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
     `/* deleteGithubFriendBatch */ DELETE FROM github_friends
@@ -115,6 +133,7 @@ async function deleteGithubFriendBatch(
          WHERE owner.id = $1::uuid AND owner.user_id = $4::uuid AND users.deleted_at IS NULL
            AND (owner.friend_edges_invalidated_at IS NULL OR owner.friend_edges_invalidated_at < $3::timestamptz))`,
     [githubAccountId, friendIds, syncStartTime, userId],
+    options,
   )
   return (rowCount ?? 0) > 0
 }
@@ -123,6 +142,7 @@ async function markGithubFriendSyncComplete(
   githubAccountId: string,
   userId: string,
   syncStartTime: string,
+  options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
     `/* markGithubFriendSyncComplete */ UPDATE github_accounts
@@ -131,6 +151,7 @@ async function markGithubFriendSyncComplete(
        AND (friend_edges_invalidated_at IS NULL OR friend_edges_invalidated_at < $3::timestamptz)
        AND EXISTS (SELECT 1 FROM users WHERE id = $2::uuid AND deleted_at IS NULL)`,
     [githubAccountId, userId, syncStartTime],
+    options,
   )
   return (rowCount ?? 0) > 0
 }

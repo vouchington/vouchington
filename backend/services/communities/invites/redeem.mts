@@ -1,5 +1,10 @@
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
-import { read, beginTransaction } from '@data-stores/psql'
+import {
+  read,
+  beginTransaction,
+  registerPostCommitAction,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { getCommunity } from '../get.mts'
@@ -14,8 +19,26 @@ import { assertCommunityMembershipCapacity } from '../membership-limits.mts'
 export async function redeemInviteCode(
   currentUserId: string,
   code: string,
+  { query }: { query?: TransactionQuery } = {},
 ): Promise<CommunityInvite> {
-  await using query = await beginTransaction()
+  // Call beginTransaction directly so interceptPostgresTransactionQueriesForTest can intercept owned transactions.
+  if (!query) {
+    await using transaction = await beginTransaction()
+    const invite = await redeemInviteCodeOn(currentUserId, code, transaction)
+    await transaction.commit()
+    await invalidateCommunityMemberUserMetrics(currentUserId)
+    return invite
+  }
+  const invite = await redeemInviteCodeOn(currentUserId, code, query)
+  registerPostCommitAction(query, () => invalidateCommunityMemberUserMetrics(currentUserId))
+  return invite
+}
+
+async function redeemInviteCodeOn(
+  currentUserId: string,
+  code: string,
+  query: TransactionQuery,
+): Promise<CommunityInvite> {
   const options = { query }
   const codeHash = hashCommunityInviteCode(code)
 
@@ -101,14 +124,9 @@ export async function redeemInviteCode(
   assert(acceptRows[0]?.accepted_count === 1, 409, 'Invite has already been redeemed')
   await deletePendingInvitesForMember(found.community_id, currentUserId, options)
 
-  const invite = {
+  return {
     ...found,
     accepted_at: new Date(),
     accepted_by_id: currentUserId,
   } as CommunityInvite
-
-  await query.commit()
-
-  await invalidateCommunityMemberUserMetrics(currentUserId)
-  return invite
 }

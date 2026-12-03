@@ -1,18 +1,19 @@
 import { getOauthXWorkLimit } from './work-limits.mts'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 
 export async function persistXFriendPage(
   xAccountId: string,
   userId: string,
   friendIds: string[],
   syncStartTime: string,
+  options?: { query?: TransactionQuery },
 ): Promise<boolean> {
   const FRIEND_MUTATION_BATCH_SIZE = getOauthXWorkLimit('friend_mutation_batch_size')
   const sortedFriendIds = [...new Set(friendIds)].toSorted()
   for (let offset = 0; offset < sortedFriendIds.length; offset += FRIEND_MUTATION_BATCH_SIZE) {
     const batch = sortedFriendIds.slice(offset, offset + FRIEND_MUTATION_BATCH_SIZE)
     // oxlint-disable-next-line no-await-in-loop -- each bounded chunk commits before the next.
-    const persisted = await persistXFriendBatch(xAccountId, userId, batch, syncStartTime)
+    const persisted = await persistXFriendBatch(xAccountId, userId, batch, syncStartTime, options)
     if (!persisted) return false
   }
   return true
@@ -27,6 +28,7 @@ export async function finalizeXFriendSync(
   userId: string,
   syncStartTime: string,
   after = '',
+  options?: { query?: TransactionQuery },
 ): Promise<string | null> {
   const batchSize = getOauthXWorkLimit('friend_mutation_batch_size')
   const maxBatches = getOauthXWorkLimit('max_finalize_batches_per_run')
@@ -38,14 +40,21 @@ export async function finalizeXFriendSync(
       syncStartTime,
       batchSize,
       lastFinalizedKey,
+      options,
     )
     if (staleFriendIds.length === 0) {
       // oxlint-disable-next-line no-await-in-loop -- completion follows the final bounded candidate read.
-      await markXFriendSyncComplete(xAccountId, userId, syncStartTime)
+      await markXFriendSyncComplete(xAccountId, userId, syncStartTime, options)
       return null
     }
     // oxlint-disable-next-line no-await-in-loop -- each page commits before the next.
-    const deleted = await deleteXFriendBatch(xAccountId, userId, syncStartTime, staleFriendIds)
+    const deleted = await deleteXFriendBatch(
+      xAccountId,
+      userId,
+      syncStartTime,
+      staleFriendIds,
+      options,
+    )
     if (!deleted) return null
     lastFinalizedKey = staleFriendIds.at(-1)!
   }
@@ -57,8 +66,10 @@ async function persistXFriendBatch(
   userId: string,
   friendIds: string[],
   syncStartTime: string,
+  options?: { query?: TransactionQuery },
 ): Promise<boolean> {
-  await using transaction = await beginTransaction()
+  await using owned = options?.query ? undefined : await beginTransaction()
+  const transaction = options?.query ?? owned!
   const owner = await xSyncOwnerExists(transaction, xAccountId, userId, syncStartTime)
   if (!owner) return false
 
@@ -78,7 +89,7 @@ async function persistXFriendBatch(
      WHERE x_friends.last_observed_at <= EXCLUDED.last_observed_at`,
     [xAccountId, friendIds, syncStartTime, userId],
   )
-  await transaction.commit()
+  await owned?.commit()
   return true
 }
 
@@ -87,6 +98,7 @@ async function getStaleXFriendIds(
   syncStartTime: string,
   batchSize: number,
   after: string,
+  options?: { query?: TransactionQuery },
 ): Promise<string[]> {
   const { rows } = await write(
     `/* getStaleXFriendIds */ SELECT x_friend_id
@@ -95,6 +107,7 @@ async function getStaleXFriendIds(
      ORDER BY x_friend_id
      LIMIT $3`,
     [xAccountId, syncStartTime, batchSize, after],
+    options,
   )
   return rows.map(row => (row as { x_friend_id: string }).x_friend_id)
 }
@@ -104,8 +117,10 @@ async function deleteXFriendBatch(
   userId: string,
   syncStartTime: string,
   friendIds: string[],
+  options?: { query?: TransactionQuery },
 ): Promise<boolean> {
-  await using transaction = await beginTransaction()
+  await using owned = options?.query ? undefined : await beginTransaction()
+  const transaction = options?.query ?? owned!
   const owner = await xSyncOwnerExists(transaction, xAccountId, userId, syncStartTime)
   if (!owner) return false
 
@@ -119,7 +134,7 @@ async function deleteXFriendBatch(
            AND (owner.friend_edges_invalidated_at IS NULL OR owner.friend_edges_invalidated_at < $3::timestamptz))`,
     [xAccountId, friendIds, syncStartTime, userId],
   )
-  await transaction.commit()
+  await owned?.commit()
   return true
 }
 
@@ -127,8 +142,10 @@ async function markXFriendSyncComplete(
   xAccountId: string,
   userId: string,
   syncStartTime: string,
+  options?: { query?: TransactionQuery },
 ): Promise<boolean> {
-  await using transaction = await beginTransaction()
+  await using owned = options?.query ? undefined : await beginTransaction()
+  const transaction = options?.query ?? owned!
   const owner = await xSyncOwnerExists(transaction, xAccountId, userId, syncStartTime)
   if (!owner) return false
 
@@ -140,12 +157,12 @@ async function markXFriendSyncComplete(
        AND EXISTS (SELECT 1 FROM users WHERE id = $2::uuid AND deleted_at IS NULL)`,
     [xAccountId, userId, syncStartTime],
   )
-  await transaction.commit()
+  await owned?.commit()
   return true
 }
 
 async function xSyncOwnerExists(
-  query: Awaited<ReturnType<typeof beginTransaction>>,
+  query: TransactionQuery,
   xAccountId: string,
   userId: string,
   syncStartTime: string,

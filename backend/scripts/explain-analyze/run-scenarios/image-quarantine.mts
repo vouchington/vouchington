@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { background } from '@queues/background/queues'
 import { OPENAI_MODERATION_RECONCILE_IMAGE_QUARANTINES_JOB } from '@queues/background/enqueues/openai-moderation-jobs'
 import {
@@ -37,29 +37,22 @@ export async function runImageQuarantineScenarios(): Promise<void> {
   }
 
   const limit = getOpenaiModerationWorkLimit('image_quarantine_batch_size')
-  const fixtures = await seedPendingImages(limit)
-  try {
-    const expected = fixtures
-      .filter(row => row.pending_at !== null && !row.deleted)
-      .toSorted(
-        (a, b) => a.pending_at!.getTime() - b.pending_at!.getTime() || a.id.localeCompare(b.id),
-      )
-      .slice(0, limit)
-      .map(({ id }) => ({ id }))
-    assert.equal(expected.length, limit)
-    assert.deepEqual(await listPendingImageQuarantinePage(), expected)
-  } finally {
-    await write(
-      `/* imageQuarantineNativeWitness */ DELETE FROM images WHERE id = ANY($1::uuid[])`,
-      [fixtures.map(row => row.id)],
+  await using transaction = await beginTransaction()
+  const fixtures = await seedPendingImages(limit, transaction)
+  const expected = fixtures
+    .filter(row => row.pending_at !== null && !row.deleted)
+    .toSorted(
+      (a, b) => a.pending_at!.getTime() - b.pending_at!.getTime() || a.id.localeCompare(b.id),
     )
-  }
+    .slice(0, limit)
+    .map(({ id }) => ({ id }))
+  assert.equal(expected.length, limit)
+  assert.deepEqual(await listPendingImageQuarantinePage({ query: transaction }), expected)
 }
 
 type SeededImage = { id: string; pending_at: Date | null; deleted: boolean }
 
-async function seedPendingImages(limit: number): Promise<SeededImage[]> {
-  await using query = await beginTransaction()
+async function seedPendingImages(limit: number, query: TransactionQuery): Promise<SeededImage[]> {
   // B+1 eligible rows demonstrate the actual configured limit; the public config caps B at 1000.
   const { rows } = await query<SeededImage>(
     `/* imageQuarantineNativeWitness */ WITH input AS MATERIALIZED (
@@ -77,6 +70,5 @@ async function seedPendingImages(limit: number): Promise<SeededImage[]> {
     ) SELECT * FROM inserted`,
     [limit],
   )
-  await query.commit()
   return rows
 }

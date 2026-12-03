@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { createModerationAppealDraft } from '@services/moderation-appeals/create-appeal-draft'
 import {
   claimAppealResolutionRun,
@@ -13,80 +13,86 @@ import {
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { registerModerationRerunScenario as register } from './moderation-rerun-contract.mts'
 import { runAndCapture } from '../run-support.mts'
+import { captureRerunMutation } from './moderation-rerun-replay.mts'
 
-export async function runAppealScenarios(appealId: string): Promise<void> {
+export async function runAppealScenarios(
+  transaction: TransactionQuery,
+  appealId: string,
+): Promise<void> {
+  const options = { query: transaction }
   register('appeal-rerun-admission')
-  await runAndCapture(
+  await captureRerunMutation(
+    transaction,
     'appeal-rerun-admission',
-    async () => {
-      await using transaction = await beginTransaction()
-      await createAppealResolutionRun(transaction, appealId)
-      await transaction.rollback()
-    },
-    undefined,
+    () => createAppealResolutionRun(transaction, appealId),
     'createAppealResolutionRun',
   )
 
-  const runId = await createAppealResolutionRun(write, appealId)
+  const runId = await createAppealResolutionRun(transaction, appealId)
   register('appeal-rerun-claim')
   await runAndCapture(
     'appeal-rerun-claim',
     async () => {
-      assert.equal(await claimAppealResolutionRun(appealId, runId), true)
+      assert.equal(await claimAppealResolutionRun(appealId, runId, options), true)
     },
     undefined,
     'claimAppealResolutionRun',
+    { transaction },
   )
   register('appeal-rerun-status')
   await runAndCapture(
     'appeal-rerun-status',
     async () => {
-      assert.equal(await getAppealResolutionRunStatus(appealId, runId), 'active')
+      assert.equal(await getAppealResolutionRunStatus(appealId, runId, options), 'active')
     },
     undefined,
     'getAppealResolutionRunStatus',
+    { transaction },
   )
   let savedDraft: Awaited<ReturnType<typeof createModerationAppealDraft>> = null
   register('appeal-rerun-success')
   await runAndCapture(
     'appeal-rerun-success',
     async () => {
-      savedDraft = await createModerationAppealDraft({
-        appealId,
-        runId,
-        recommendedAction: 'deny',
-        aiPublicResponse: 'EXPLAIN fixture',
-        aiInternalResponse: 'EXPLAIN fixture',
-        model: 'explain-fixture',
-      })
+      savedDraft = await createModerationAppealDraft(
+        {
+          appealId,
+          runId,
+          recommendedAction: 'deny',
+          aiPublicResponse: 'EXPLAIN fixture',
+          aiInternalResponse: 'EXPLAIN fixture',
+          model: 'explain-fixture',
+        },
+        options,
+      )
       assert(savedDraft)
     },
     undefined,
     'createModerationAppealDraft',
+    { transaction },
   )
-  await captureSuccessfulAppealOutcome(appealId, runId, savedDraft)
+  await captureSuccessfulAppealOutcome(transaction, appealId, runId, savedDraft)
 
-  const failedRunId = await addAppealRun(appealId)
+  const failedRunId = await addAppealRun(transaction, appealId)
   register('appeal-rerun-failed')
-  await runAndCapture(
+  await captureRerunMutation(
+    transaction,
     'appeal-rerun-failed',
     async () => {
-      await markAppealResolutionRunFailed(appealId, failedRunId)
-      assert.equal(await getAppealResolutionRunStatus(appealId, failedRunId), 'failed')
+      await markAppealResolutionRunFailed(appealId, failedRunId, options)
+      assert.equal(await getAppealResolutionRunStatus(appealId, failedRunId, options), 'failed')
     },
-    undefined,
     'markAppealResolutionRunsFailed',
-    {
-      afterCapture: () => restoreAppealOutcome(failedRunId, 'failed_at'),
-    },
   )
   for (const batchSize of [10, 30] as const) {
-    const batchRunIds = await Promise.all(
-      Array.from({ length: batchSize }, () => addAppealRun(appealId)),
-    )
+    const batchRunIds: string[] = []
+    for (let i = 0; i < batchSize; i++) {
+      batchRunIds.push(await addAppealRun(transaction, appealId))
+    }
     const scenarioId = `appeal-rerun-failed-batch-${batchSize}` as const
     register(scenarioId, batchSize * 2)
-    await runAndCapture(
+    await captureRerunMutation(
+      transaction,
       scenarioId,
       async () => {
         assert.equal(
@@ -95,32 +101,29 @@ export async function runAppealScenarios(appealId: string): Promise<void> {
               appealId,
               runId: batchRunId,
             })),
+            options,
           ),
           batchSize,
         )
       },
-      undefined,
       'markAppealResolutionRunsFailed',
-      { afterCapture: () => restoreAppealOutcomes(batchRunIds, 'failed_at') },
     )
   }
-  const expiredRunId = await addAppealRun(appealId)
+  const expiredRunId = await addAppealRun(transaction, appealId)
   register('appeal-rerun-expired')
-  await runAndCapture(
+  await captureRerunMutation(
+    transaction,
     'appeal-rerun-expired',
     async () => {
-      await markAppealResolutionRunExpired(appealId, expiredRunId)
-      assert.equal(await getAppealResolutionRunStatus(appealId, expiredRunId), 'expired')
+      await markAppealResolutionRunExpired(appealId, expiredRunId, options)
+      assert.equal(await getAppealResolutionRunStatus(appealId, expiredRunId, options), 'expired')
     },
-    undefined,
     'markAppealResolutionRunsExpired',
-    {
-      afterCapture: () => restoreAppealOutcome(expiredRunId, 'expired_at'),
-    },
   )
 }
 
 async function captureSuccessfulAppealOutcome(
+  transaction: TransactionQuery,
   appealId: string,
   runId: string,
   draft: Awaited<ReturnType<typeof createModerationAppealDraft>>,
@@ -137,42 +140,26 @@ async function captureSuccessfulAppealOutcome(
   await runAndCapture(
     'appeal-rerun-result',
     async () => {
-      assert.deepEqual(await getAppealResolutionRunOutcome(appealId, runId), {
-        run_id: runId,
-        status: 'succeeded',
-        ai_drafted_at: draftedAt.toISOString(),
-        latest_lifecycle_change_id: changeId,
-      })
+      assert.deepEqual(
+        await getAppealResolutionRunOutcome(appealId, runId, { query: transaction }),
+        {
+          run_id: runId,
+          status: 'succeeded',
+          ai_drafted_at: draftedAt.toISOString(),
+          latest_lifecycle_change_id: changeId,
+        },
+      )
     },
     undefined,
     'getAppealResolutionRunOutcome',
+    { transaction },
   )
 }
 
-async function addAppealRun(appealId: string): Promise<string> {
-  const { rows } = await write<{ id: string }>(
+async function addAppealRun(transaction: TransactionQuery, appealId: string): Promise<string> {
+  const { rows } = await transaction<{ id: string }>(
     '/* moderationRerunOutcome:addAppealRun */ INSERT INTO moderation_appeal_resolution_runs (moderation_appeal_id) VALUES ($1::uuid) RETURNING id',
     [appealId],
   )
   return rows[0]!.id
-}
-
-async function restoreAppealOutcome(runId: string, column: 'failed_at' | 'expired_at') {
-  if (column === 'failed_at')
-    await write(
-      '/* restoreModerationRerunOutcome:appealFailed */ UPDATE moderation_appeal_resolution_runs SET failed_at = NULL WHERE id = $1::uuid',
-      [runId],
-    )
-  else
-    await write(
-      '/* restoreModerationRerunOutcome:appealExpired */ UPDATE moderation_appeal_resolution_runs SET expired_at = NULL WHERE id = $1::uuid',
-      [runId],
-    )
-}
-
-async function restoreAppealOutcomes(runIds: readonly string[], column: 'failed_at') {
-  await write(
-    `/* restoreModerationRerunOutcome:appealFailedBatch */ UPDATE moderation_appeal_resolution_runs SET ${column} = NULL WHERE id = ANY($1::uuid[])`,
-    [runIds],
-  )
 }

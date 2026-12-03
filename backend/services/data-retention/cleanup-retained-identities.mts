@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
 import { sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 import { ROOT_FAMILIES } from './retained-identity-root-references.mts'
@@ -16,6 +16,7 @@ export type RetainedIdentityCleanupPage = {
 export async function cleanupRetainedIdentityRoots(
   pageSize = 1_000,
   idsByFamily?: Partial<Record<RetainedIdentityFamily, readonly string[]>>,
+  options?: { query?: TransactionQuery },
 ): Promise<RetainedIdentityCleanupPage[]> {
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 1_000)
     throw new RangeError('Retained identity cleanup page size must be between 1 and 1000')
@@ -27,7 +28,7 @@ export async function cleanupRetainedIdentityRoots(
       throw new RangeError('Scoped retained identity cleanup must fit one page')
     observeSharedDbScope('cleanupRetainedIdentityRoots', sharedDbIdsScope(ids))
     // oxlint-disable-next-line no-await-in-loop -- each family has an independent bounded cursor transaction
-    results.push(await cleanupRetainedIdentityFamily(family, pageSize, ids))
+    results.push(await cleanupRetainedIdentityFamily(family, pageSize, ids, options?.query))
   }
   return results
 }
@@ -35,9 +36,11 @@ async function cleanupRetainedIdentityFamily(
   family: RetainedIdentityFamily,
   pageSize: number,
   identityIds?: readonly string[],
+  transaction?: TransactionQuery,
 ): Promise<RetainedIdentityCleanupPage> {
   const { table, references } = ROOT_FAMILIES[family]
-  await using query = await beginTransaction()
+  await using owned = transaction ? undefined : await beginTransaction()
+  const query = transaction ?? owned!
   if (!identityIds)
     await query(
       `/* ensureRetainedIdentityCleanupCursor */
@@ -96,6 +99,6 @@ async function cleanupRetainedIdentityFamily(
       UPDATE retained_identity_cleanup_cursors SET cursor_identity_id = $2 WHERE family = $1`,
       [family, hasMore ? page.at(-1)!.id : null],
     )
-  await query.commit()
+  await owned?.commit()
   return { family, scanned: page.length, deleted: rowCount ?? 0, hasMore }
 }

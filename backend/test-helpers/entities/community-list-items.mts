@@ -1,10 +1,10 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import { getCommunityListItemStorageConfig } from '@voucha/types/entities/community-list-item-storage'
 import type { CommunityListItem, CommunityListItemType } from '@voucha/types/entities/community'
 
-type InsertTestCommunityListItemOptions = {
+type InsertTestCommunityListItemOptions = QueryOptions & {
   communityId: string
   itemType: CommunityListItemType
   entityId: string
@@ -24,6 +24,7 @@ export async function insertTestCommunityListItem(
     RETURNING id, community_id, ${entityColumn} AS entity_id, order_index, added_by_id, created_at
     `,
     [options.communityId, options.entityId, options.addedById ?? null, options.orderIndex ?? 0],
+    options,
   )
 
   const row = rows[0]!

@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryExecutor } from '@data-stores/psql'
 import { getTopicTypeSlug, topicTypes } from '@voucha/types/entities/topic'
 import sql from 'sql-template-strings'
 import { buildLandingPagesQuery } from './family-landing-pages-query.mts'
@@ -9,6 +9,7 @@ type FamilyPageOptions = {
   afterId?: string
   afterPath?: string
   limit: number
+  query?: QueryExecutor
 }
 
 function buildTopicSlugCaseSql() {
@@ -33,7 +34,7 @@ export async function readSitemapFamilyPage(
   }
   statement.append(family === 'topics' ? sql` ORDER BY id DESC, path ASC` : sql` ORDER BY id DESC`)
   statement.append(sql` LIMIT ${options.limit}`)
-  const { rows } = await read<SitemapFamilyEntry>(statement)
+  const { rows } = await (options.query ?? read)<SitemapFamilyEntry>(statement)
   return rows
 }
 

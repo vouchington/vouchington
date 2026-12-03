@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ModerationReportJudgement } from './judgements.mts'
 import type { ReportJudgementRunStatus } from './rerun-outcomes.mts'
@@ -62,6 +62,7 @@ export async function hasAutomaticJudgementForReport(reportId: string): Promise<
 export async function getReportJudgementRunResult(
   reportId: string,
   runId: string,
+  options: QueryOptions = {},
 ): Promise<{
   run_id: string
   status: ReportJudgementRunStatus
@@ -71,12 +72,15 @@ export async function getReportJudgementRunResult(
     run_id: string
     status: ReportJudgementRunStatus
     judgement_id: string | null
-  }>(sql`/* getReportJudgementRunResult */
+  }>(
+    sql`/* getReportJudgementRunResult */
     SELECT run.id AS run_id, run.status, judgement.id AS judgement_id
     FROM moderation_report_judgement_runs run
     LEFT JOIN moderation_report_judgements judgement
       ON judgement.run_id = run.id AND judgement.triggering_report_id = run.moderation_report_id
     WHERE run.id = ${runId}::uuid AND run.moderation_report_id = ${reportId}::uuid
-  `)
+  `,
+    options,
+  )
   return rows[0] ?? null
 }

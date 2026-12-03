@@ -1,4 +1,4 @@
-import { read, beginTransaction } from '@data-stores/psql'
+import { read, beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import { userHasLiveCommunityStaffRole } from '@services/community-member-vacations/live-staff'
@@ -16,8 +16,9 @@ export async function createModInternalMessageForLiveStaff(
   conversationId: string,
   bodyText: string,
   observedTime?: Date | null,
+  query?: TransactionQuery,
 ): Promise<DirectMessage | null> {
-  const { rows } = await read<{ community_id: string | null }>(
+  const { rows } = await (query ?? read)<{ community_id: string | null }>(
     sql`/* createModInternalMessageForLiveStaff */
       SELECT community_id
       FROM conversations
@@ -30,7 +31,39 @@ export async function createModInternalMessageForLiveStaff(
   const communityId = rows[0]?.community_id
   if (!communityId) return null
 
-  await using query = await beginTransaction()
+  if (query)
+    return createLiveStaffMessage(
+      currentUserId,
+      provenance,
+      conversationId,
+      communityId,
+      bodyText,
+      query,
+      observedTime,
+    )
+  await using transaction = await beginTransaction()
+  const message = await createLiveStaffMessage(
+    currentUserId,
+    provenance,
+    conversationId,
+    communityId,
+    bodyText,
+    transaction,
+    observedTime,
+  )
+  if (message) await transaction.commit()
+  return message
+}
+
+async function createLiveStaffMessage(
+  currentUserId: string,
+  provenance: ContentProvenance,
+  conversationId: string,
+  communityId: string,
+  bodyText: string,
+  query: TransactionQuery,
+  observedTime?: Date | null,
+): Promise<DirectMessage | null> {
   const live = await userHasLiveCommunityStaffRole(currentUserId, communityId, {
     observedTime,
     query,
@@ -43,8 +76,5 @@ export async function createModInternalMessageForLiveStaff(
   const { rows: messageRows } = await query(
     conversationMessageInsert(currentUserId, provenance, conversationId, bodyText),
   )
-  const message = messageRows[0] as DirectMessage | undefined
-  if (!message) return null
-  await query.commit()
-  return message
+  return (messageRows[0] as DirectMessage | undefined) ?? null
 }

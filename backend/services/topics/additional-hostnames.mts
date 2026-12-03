@@ -23,7 +23,7 @@ export type TopicAdditionalHostname = {
 
 export const getAdditionalHostnames = async (
   topicId: string,
-  options: { limit?: number; after?: { id: string } } = {},
+  options: QueryOptions & { limit?: number; after?: { id: string } } = {},
 ): Promise<{ results: TopicAdditionalHostname[]; hasNextPage: boolean }> => {
   assert(isUUID(topicId), 422, 'topic_id must be a valid UUID')
   const limit = Math.max(1, Math.min(100, options.limit ?? 25))
@@ -42,7 +42,7 @@ export const getAdditionalHostnames = async (
   // Cost continuation pages with an unknown limit so custom plans prefer the ordered seek
   // over reading and sorting the topic's remaining hostnames.
   query.append(options.after ? sql` LIMIT (SELECT ${limit + 1}::bigint)` : sql` LIMIT ${limit + 1}`)
-  const { rows } = await read(query)
+  const { rows } = await read(query, options)
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit) as TopicAdditionalHostname[]
   return { results, hasNextPage }

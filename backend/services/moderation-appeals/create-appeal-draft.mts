@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   aiDraftLifecycleMetadata,
@@ -23,9 +23,11 @@ export interface AiDraftInput {
  */
 export async function createModerationAppealDraft(
   input: AiDraftInput,
+  options: QueryOptions = {},
 ): Promise<ModerationAppeal | null> {
   const now = new Date()
-  const { rows } = await write<ModerationAppeal>(sql`/* createModerationAppealDraft */
+  const { rows } = await write<ModerationAppeal>(
+    sql`/* createModerationAppealDraft */
     WITH lifecycle_change_id AS (
       SELECT uuidv7() AS id
     ),
@@ -96,14 +98,23 @@ export async function createModerationAppealDraft(
       RETURNING run.id
     )
     SELECT * FROM updated
-  `)
-  return settleRunGatedAiDraft(rows[0], () => findAppealId(input.appealId), 'Appeal not found')
+  `,
+    options,
+  )
+  return settleRunGatedAiDraft(
+    rows[0],
+    () => findAppealId(input.appealId, options),
+    'Appeal not found',
+  )
 }
 
-async function findAppealId(appealId: string): Promise<string | undefined> {
-  const { rows } = await write<{ id: string }>(sql`
+async function findAppealId(appealId: string, options: QueryOptions): Promise<string | undefined> {
+  const { rows } = await write<{ id: string }>(
+    sql`
     /* createModerationAppealDraft:checkAppeal */
     SELECT id FROM moderation_appeals WHERE id = ${appealId}
-  `)
+  `,
+    options,
+  )
   return rows[0]?.id
 }

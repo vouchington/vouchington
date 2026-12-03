@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryExecutor } from '@data-stores/psql'
 import { RSS_FEED_CRAWL_MAX_VALUES } from './crawl-config.mts'
 import type {
   RssFeedDispatchCandidate,
@@ -58,6 +58,7 @@ const FEED_HYDRATION_LATERAL = `LEFT JOIN LATERAL (
 
 export async function readRssFeedDispatchLane<CursorTs extends string | null>(
   spec: RssFeedDispatchLaneSpec<CursorTs>,
+  execute: QueryExecutor = read,
 ): Promise<RssFeedDispatchPage> {
   if (!Number.isSafeInteger(spec.limit) || spec.limit < 1)
     throw new RangeError('RSS feed limit must be a positive safe integer')
@@ -116,7 +117,7 @@ export async function readRssFeedDispatchLane<CursorTs extends string | null>(
     WHERE prev_eligible_count < $${eligibleCapParam}::int
     ORDER BY sort_key ASC, raw_id ASC`
 
-  const { rows } = await read<LaneWalkRow<CursorTs>>(query, [
+  const { rows } = await execute<LaneWalkRow<CursorTs>>(query, [
     ...spec.walkParams,
     spec.rawBudget,
     rawHardMax,

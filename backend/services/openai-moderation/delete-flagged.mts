@@ -2,7 +2,7 @@ import { getOpenaiModerationWorkLimit } from './work-limits.mts'
 import { getImageByAny } from '@services/images/get'
 import { deleteImageById } from '@services/images/delete'
 import * as imageS3 from '@services/images/s3'
-import { read, write, beginTransaction } from '@data-stores/psql'
+import { read, write, beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import onError from '@modules/on-error'
 import sql from 'sql-template-strings'
 import { recordImageAutoRemoval } from './image-auto-removal-audit.mts'
@@ -62,11 +62,13 @@ export async function deleteFlaggedImage(imageId: string): Promise<boolean> {
   return true
 }
 
-export async function listPendingImageQuarantinePage(): Promise<Array<{ id: string }>> {
+export async function listPendingImageQuarantinePage({
+  query = read,
+}: { query?: QueryExecutor } = {}): Promise<Array<{ id: string }>> {
   const IMAGE_QUARANTINE_RECONCILIATION_BATCH_SIZE = getOpenaiModerationWorkLimit(
     'image_quarantine_batch_size',
   )
-  const { rows } = await read<{ id: string }>(sql`/* reconcilePendingImageQuarantines */
+  const { rows } = await query<{ id: string }>(sql`/* reconcilePendingImageQuarantines */
     SELECT id
     FROM images
     WHERE quarantine_pending_at IS NOT NULL

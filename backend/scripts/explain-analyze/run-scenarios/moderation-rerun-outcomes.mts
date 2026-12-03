@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { getReportJudgementRunResult } from '@services/moderation-reports/judgement-by-id'
 import { insertReportJudgement } from '@services/moderation-reports/judgements'
 import {
@@ -16,27 +16,26 @@ import { runStuckAppealExpiryScenario } from './moderation-rerun-stuck-expiry.mt
 import { runStuckReportExpiryScenario } from './moderation-rerun-stuck-report-expiry.mts'
 import { registerModerationRerunScenario as register } from './moderation-rerun-contract.mts'
 import { runAndCapture } from '../run-support.mts'
+import { captureRerunMutation } from './moderation-rerun-replay.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 import { seedUuid } from '../seed-data/common.mts'
-import {
-  cleanupModerationRerunOutcomes,
-  seedModerationRerunOutcomes,
-} from '../seed-data/moderation-rerun-outcomes.mts'
+import { seedModerationRerunOutcomes } from '../seed-data/moderation-rerun-outcomes.mts'
 
 export async function runModerationRerunOutcomeScenarios(): Promise<void> {
-  const fixture = await seedModerationRerunOutcomes()
-  const reportRunIds = fixture.reportRunIds
-  const { reportId, appealId } = fixture
   try {
+    await using transaction = await beginTransaction()
+    const { reportId, appealId } = await seedModerationRerunOutcomes(transaction)
+    const options = { query: transaction }
     register('report-rerun-admission')
     let successfulReportRunId = ''
     await runAndCapture(
       'report-rerun-admission',
       async () => {
-        successfulReportRunId = await createReportJudgementRun(reportId)
-        reportRunIds.push(successfulReportRunId)
+        successfulReportRunId = await createReportJudgementRun(reportId, options)
       },
       undefined,
       'createReportJudgementRun',
+      { transaction },
     )
     assert(successfulReportRunId)
 
@@ -44,137 +43,122 @@ export async function runModerationRerunOutcomeScenarios(): Promise<void> {
     await runAndCapture(
       'report-rerun-status',
       async () => {
-        assert.equal(await getReportJudgementRunStatus(reportId, successfulReportRunId), 'active')
+        assert.equal(
+          await getReportJudgementRunStatus(reportId, successfulReportRunId, options),
+          'active',
+        )
       },
       undefined,
       'getReportJudgementRunStatus',
+      { transaction },
     )
     register('report-rerun-result')
     await runAndCapture(
       'report-rerun-result',
       async () => {
-        assert.deepEqual(await getReportJudgementRunResult(reportId, successfulReportRunId), {
-          run_id: successfulReportRunId,
-          status: 'active',
-          judgement_id: null,
-        })
+        assert.deepEqual(
+          await getReportJudgementRunResult(reportId, successfulReportRunId, options),
+          {
+            run_id: successfulReportRunId,
+            status: 'active',
+            judgement_id: null,
+          },
+        )
       },
       undefined,
       'getReportJudgementRunResult',
+      { transaction },
     )
 
-    let judgementId = ''
-    const saveJudgement = async () => {
-      const judgement = await insertReportJudgement({
-        entityType: 'post',
-        entityId: seedUuid(20, '05'),
-        triggeringReportId: reportId,
-        rerunById: seedUuid(0, '01'),
-        runId: successfulReportRunId,
-        recommendedAction: 'no_action',
-        publicResponse: 'No action',
-        internalResponse: 'EXPLAIN fixture',
-        model: 'explain-fixture',
-      })
-      judgementId = judgement.id
-    }
-    const restoreSuccessInput = async () => {
-      await write(
-        '/* restoreModerationRerunOutcome:judgement */ DELETE FROM moderation_report_judgements WHERE id = $1::uuid',
-        [judgementId],
+    const saveJudgement = () =>
+      insertReportJudgement(
+        {
+          entityType: 'post',
+          entityId: seedUuid(20, '05'),
+          triggeringReportId: reportId,
+          rerunById: seedUuid(0, '01'),
+          runId: successfulReportRunId,
+          recommendedAction: 'no_action',
+          publicResponse: 'No action',
+          internalResponse: 'EXPLAIN fixture',
+          model: 'explain-fixture',
+        },
+        options,
       )
-      await write(
-        '/* restoreModerationRerunOutcome:run */ UPDATE moderation_report_judgement_runs SET completed_at = NULL WHERE id = $1::uuid',
-        [successfulReportRunId],
-      )
-    }
     for (const [id, queryName] of [
       ['report-rerun-success-insert', 'insertReportJudgement'],
       ['report-rerun-success-complete', 'insertReportJudgement:completeRun'],
     ] as const) {
       register(id)
-      await runAndCapture(id, saveJudgement, undefined, queryName, {
-        afterCapture: restoreSuccessInput,
-      })
+      await captureRerunMutation(transaction, id, saveJudgement, queryName)
     }
 
-    const failedReportRunId = await createReportJudgementRun(reportId)
-    reportRunIds.push(failedReportRunId)
+    const failedReportRunId = await createReportJudgementRun(reportId, options)
     register('report-rerun-failed')
-    await runAndCapture(
+    await captureRerunMutation(
+      transaction,
       'report-rerun-failed',
       async () => {
-        await markReportJudgementRunFailed(reportId, failedReportRunId)
-        assert.equal(await getReportJudgementRunStatus(reportId, failedReportRunId), 'failed')
+        await markReportJudgementRunFailed(reportId, failedReportRunId, options)
+        assert.equal(
+          await getReportJudgementRunStatus(reportId, failedReportRunId, options),
+          'failed',
+        )
       },
-      undefined,
       'markReportJudgementRunsFailed',
-      {
-        afterCapture: () => restoreReportOutcome(failedReportRunId, 'failed_at'),
-      },
     )
     for (const batchSize of [10, 30] as const) {
-      const batchRunIds = await Promise.all(
-        Array.from({ length: batchSize }, () => createReportJudgementRun(reportId)),
-      )
-      reportRunIds.push(...batchRunIds)
+      const batchRunIds: string[] = []
+      for (let i = 0; i < batchSize; i++) {
+        batchRunIds.push(await createReportJudgementRun(reportId, options))
+      }
       const scenarioId = `report-rerun-failed-batch-${batchSize}` as const
       register(scenarioId, batchSize * 2)
-      await runAndCapture(
+      await captureRerunMutation(
+        transaction,
         scenarioId,
         async () => {
           assert.equal(
-            await markReportJudgementRunsFailed(batchRunIds.map(runId => ({ reportId, runId }))),
+            await markReportJudgementRunsFailed(
+              batchRunIds.map(runId => ({ reportId, runId })),
+              options,
+            ),
             batchSize,
           )
         },
-        undefined,
         'markReportJudgementRunsFailed',
-        { afterCapture: () => restoreReportOutcomes(batchRunIds, 'failed_at') },
       )
     }
-    const expiredReportRunId = await createReportJudgementRun(reportId)
-    reportRunIds.push(expiredReportRunId)
+    const expiredReportRunId = await createReportJudgementRun(reportId, options)
     register('report-rerun-expired')
-    await runAndCapture(
+    await captureRerunMutation(
+      transaction,
       'report-rerun-expired',
       async () => {
-        await markReportJudgementRunExpired(reportId, expiredReportRunId)
-        assert.equal(await getReportJudgementRunStatus(reportId, expiredReportRunId), 'expired')
+        await markReportJudgementRunExpired(reportId, expiredReportRunId, options)
+        assert.equal(
+          await getReportJudgementRunStatus(reportId, expiredReportRunId, options),
+          'expired',
+        )
       },
-      undefined,
       'markReportJudgementRunExpired',
-      {
-        afterCapture: () => restoreReportOutcome(expiredReportRunId, 'expired_at'),
-      },
     )
 
-    await runAppealScenarios(appealId)
-    await runModerationRerunRetentionScenarios(reportId, appealId)
+    await runAppealScenarios(transaction, appealId)
+    await withRolledBackCapture(transaction, () =>
+      runModerationRerunRetentionScenarios(transaction, reportId, appealId),
+    )
     await runReviewDisputeRetentionScenario()
-    await runStuckAppealExpiryScenario(appealId)
-    await runStuckReportExpiryScenario(reportId)
+    await withRolledBackCapture(transaction, () =>
+      runStuckAppealExpiryScenario(transaction, appealId),
+    )
+    await withRolledBackCapture(transaction, () =>
+      runStuckReportExpiryScenario(transaction, reportId),
+    )
   } finally {
-    await cleanupModerationRerunOutcomes(appealId, reportRunIds)
+    // Later fixtures share these tables. Remove dead cohort tuples and refresh physical estimates.
+    await write(
+      '/* vacuumAfterModerationRerunOutcomes */ VACUUM (ANALYZE) moderation_report_judgements, moderation_report_judgement_runs, moderation_appeal_resolution_runs',
+    )
   }
-}
-
-async function restoreReportOutcome(runId: string, column: 'failed_at' | 'expired_at') {
-  if (column === 'failed_at')
-    await write(
-      '/* restoreModerationRerunOutcome:failed */ UPDATE moderation_report_judgement_runs SET failed_at = NULL WHERE id = $1::uuid',
-      [runId],
-    )
-  else
-    await write(
-      '/* restoreModerationRerunOutcome:expired */ UPDATE moderation_report_judgement_runs SET expired_at = NULL WHERE id = $1::uuid',
-      [runId],
-    )
-}
-
-async function restoreReportOutcomes(runIds: readonly string[], column: 'failed_at') {
-  await write(
-    `/* restoreModerationRerunOutcome:failedBatch */ UPDATE moderation_report_judgement_runs SET ${column} = NULL WHERE id = ANY($1::uuid[])`,
-    [runIds],
-  )
 }

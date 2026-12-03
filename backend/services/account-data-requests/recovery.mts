@@ -1,5 +1,5 @@
 import { getAccountDataRequestsWorkLimit, getDataRequestLimits } from './work-limits.mts'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockUsersForShare } from '@services/user-deletions/active-user-mutation-lock'
 
@@ -12,17 +12,31 @@ export type RecoverableDataRequest = {
 export async function claimRecoverableDataRequests(
   requestIds?: readonly string[],
   batchSize = getDataRequestLimits().batchSize,
-): Promise<{
+  options: { query?: TransactionQuery } = {},
+): Promise<ClaimedRecoverableDataRequests> {
+  if (options.query) return claimRecoverableDataRequestsOn(options.query, requestIds, batchSize)
+  await using transaction = await beginTransaction()
+  const claimed = await claimRecoverableDataRequestsOn(transaction, requestIds, batchSize)
+  await transaction.commit()
+  return claimed
+}
+
+type ClaimedRecoverableDataRequests = {
   requests: RecoverableDataRequest[]
   hasMore: boolean
-}> {
+}
+
+async function claimRecoverableDataRequestsOn(
+  transaction: TransactionQuery,
+  requestIds: readonly string[] | undefined,
+  batchSize: number,
+): Promise<ClaimedRecoverableDataRequests> {
   const ACCOUNT_DATA_REQUESTS_DISPATCH_TIMEOUT_MINUTES = getAccountDataRequestsWorkLimit(
     'dispatch_timeout_minutes',
   )
   const ACCOUNT_DATA_REQUESTS_PROCESSING_TIMEOUT_MINUTES = getAccountDataRequestsWorkLimit(
     'processing_timeout_minutes',
   )
-  await using transaction = await beginTransaction()
   // This is the final work page: failing a deleted-owner request and reclaiming an active
   // request both consume the processing batch. Lifecycle locks fence those actions after selection.
   const { rows: workRows } = await transaction<{ id: string; user_id: string | null }>(sql`
@@ -63,7 +77,6 @@ export async function claimRecoverableDataRequests(
     WHERE id IN (SELECT id FROM candidates)
   `)
   if (activeUserIds.length === 0) {
-    await transaction.commit()
     return {
       requests: [],
       hasMore: workRows.length === batchSize || workRows.length > (deletedCount ?? 0),
@@ -102,7 +115,6 @@ export async function claimRecoverableDataRequests(
     WHERE request.id = candidates.id
     RETURNING request.id, request.user_id, request.processing_attempt_id
     `)
-  await transaction.commit()
   const requests = rows.map(row => {
     const typed = row as { id: string; user_id: string; processing_attempt_id: string }
     return {

@@ -1674,6 +1674,11 @@
       "count": 1
     },
     {
+      "file": "backend/services/communities/invites/redeem.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
       "file": "backend/services/communities/list-items/add.mts",
       "reason": "executor SQL could not be resolved",
       "count": 2
@@ -2479,11 +2484,6 @@
       "count": 3
     },
     {
-      "file": "backend/services/data-retention/cleanup-retained-identities.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 4
-    },
-    {
       "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
       "reason": "executor SQL could not be resolved",
       "count": 2
@@ -2812,11 +2812,6 @@
       "file": "backend/services/images/cleanup-upload-sweep.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
-    },
-    {
-      "file": "backend/services/images/complete-upload-state.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 3
     },
     {
       "file": "backend/services/images/create-upload-url.mts",
@@ -3286,7 +3281,7 @@
     {
       "file": "backend/services/moderation-reports/judgements.mts",
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 5
     },
     {
       "file": "backend/services/moderation-reports/post-moderation-context.mts",
@@ -3331,11 +3326,6 @@
     {
       "file": "backend/services/moderator-actions/search.mts",
       "reason": "executor SQL alternatives are incomplete",
-      "count": 1
-    },
-    {
-      "file": "backend/services/modmail/threads.mts",
-      "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
@@ -3482,11 +3472,6 @@
       "file": "backend/services/oauth-authorization-server/token-revocation.mts",
       "reason": "executor SQL could not be resolved",
       "count": 2
-    },
-    {
-      "file": "backend/services/oauth-x/friend-pages.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 3
     },
     {
       "file": "backend/services/oauth/authorization-account-lookup.mts",
@@ -3924,11 +3909,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/sitemaps/family-queries.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/stories/assign.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
@@ -4165,11 +4145,6 @@
     },
     {
       "file": "backend/services/topics/search-topic-aliases.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/search/get-ids.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

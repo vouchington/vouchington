@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { getOutstandingMembershipGrantIds } from '@services/memberships/grants/outstanding'
 import {
   getActiveMembershipCatalogFromPrimary,
@@ -9,7 +9,6 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
   HEAVY_OUTSTANDING_GRANT_LIVE_COUNT,
-  deleteMembershipCatalogReadCapacityMappings,
   seedHeavyOutstandingMembershipGrantCapacity,
   seedMembershipCatalogReadCapacity,
   seedOutstandingMembershipGrantCapacity,
@@ -73,8 +72,9 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
     { exactCapturedNames: ['getOutstandingMembershipGrantIds'] },
   )
 
-  const catalog = await seedMembershipCatalogReadCapacity()
   try {
+    await using transaction = await beginTransaction()
+    const catalog = await seedMembershipCatalogReadCapacity(transaction)
     registerScenarioContract('membership-active-catalog-near-cap', {
       seededRows: {
         membership_provider_products: 6_124,
@@ -95,7 +95,7 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
     await runAndCapture(
       'membership-active-catalog-near-cap',
       async () => {
-        const products = await getActiveMembershipCatalogFromPrimary()
+        const products = await getActiveMembershipCatalogFromPrimary({ query: transaction })
         assert.deepEqual(
           sortProviderReferences(
             products.map(product => ({
@@ -110,10 +110,11 @@ export async function runMembershipReadCapacityScenarios(): Promise<void> {
       },
       undefined,
       'getActiveMembershipCatalogFromPrimary',
-      { exactCapturedNames: ['getActiveMembershipCatalogFromPrimary'] },
+      { exactCapturedNames: ['getActiveMembershipCatalogFromPrimary'], transaction },
     )
   } finally {
-    await deleteMembershipCatalogReadCapacityMappings(catalog.prefix)
+    await write(`/* analyzeAfterMembershipCatalogReadCapacity */ ANALYZE
+      membership_products, membership_provider_contexts, membership_provider_products`)
   }
 }
 

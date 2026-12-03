@@ -1,4 +1,4 @@
-import { read, withPrimaryReads, write } from '@data-stores/psql'
+import { read, withPrimaryReads, write, type QueryOptions } from '@data-stores/psql'
 import type { QueryExecutor } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
 import assert from 'http-assert'
@@ -47,8 +47,13 @@ export async function createAppealResolutionRun(
 }
 
 /** Claims an admitted generation after queue acknowledgement or at worker start. */
-export async function claimAppealResolutionRun(appealId: string, runId: string): Promise<boolean> {
-  const { rows } = await write<{ id: string }>(sql`/* claimAppealResolutionRun */
+export async function claimAppealResolutionRun(
+  appealId: string,
+  runId: string,
+  options: QueryOptions = {},
+): Promise<boolean> {
+  const { rows } = await write<{ id: string }>(
+    sql`/* claimAppealResolutionRun */
     UPDATE moderation_appeals appeal
     SET ai_draft_requested_run_id = ${runId}::uuid
     WHERE appeal.id = ${appealId}::uuid
@@ -62,21 +67,27 @@ export async function claimAppealResolutionRun(appealId: string, runId: string):
           AND run.status = 'active'
       )
     RETURNING appeal.id
-  `)
+  `,
+    options,
+  )
   return rows.length === 1
 }
 
 export async function getAppealResolutionRunStatus(
   appealId: string,
   runId: string,
+  options: QueryOptions = {},
 ): Promise<AppealResolutionRunStatus | null> {
   return withPrimaryReads(async () => {
-    const { rows } = await read<{ status: AppealResolutionRunStatus }>(sql`
+    const { rows } = await read<{ status: AppealResolutionRunStatus }>(
+      sql`
       /* getAppealResolutionRunStatus */
       SELECT status
       FROM moderation_appeal_resolution_runs
       WHERE moderation_appeal_id = ${appealId}::uuid AND id = ${runId}::uuid
-    `)
+    `,
+      options,
+    )
     return rows[0]?.status ?? null
   })
 }
@@ -84,6 +95,7 @@ export async function getAppealResolutionRunStatus(
 export async function getAppealResolutionRunOutcome(
   appealId: string,
   runId: string,
+  options: QueryOptions = {},
 ): Promise<AppealResolutionRunOutcome | null> {
   if (!isUUID(runId)) return null
 
@@ -91,12 +103,15 @@ export async function getAppealResolutionRunOutcome(
     status: AppealResolutionRunStatus
     ai_drafted_at: Date | null
     latest_lifecycle_change_id: string | null
-  }>(sql`
+  }>(
+    sql`
     /* getAppealResolutionRunOutcome */
     SELECT run.status, run.ai_drafted_at, run.draft_revision_token AS latest_lifecycle_change_id
     FROM moderation_appeal_resolution_runs run
     WHERE run.moderation_appeal_id = ${appealId}::uuid AND run.id = ${runId}::uuid
-  `)
+  `,
+    options,
+  )
   const row = rows[0]
   if (!row) return null
   return {
@@ -112,25 +127,30 @@ export async function getAppealResolutionRunOutcome(
 export async function markAppealResolutionRunFailed(
   appealId: string,
   runId: string,
+  options: QueryOptions = {},
 ): Promise<void> {
-  await markAppealResolutionRunsFailed([{ appealId, runId }])
+  await markAppealResolutionRunsFailed([{ appealId, runId }], options)
 }
 
 export async function markAppealResolutionRunsFailed(
   runs: readonly { appealId: string; runId: string }[],
+  options: QueryOptions = {},
 ): Promise<number> {
   if (runs.length === 0) return 0
   const uniqueRuns = [...new Map(runs.map(run => [`${run.appealId}:${run.runId}`, run])).values()]
   const appealIds = uniqueRuns.map(run => run.appealId)
   const runIds = uniqueRuns.map(run => run.runId)
-  const { rowCount } = await write(sql`/* markAppealResolutionRunsFailed */
+  const { rowCount } = await write(
+    sql`/* markAppealResolutionRunsFailed */
     UPDATE moderation_appeal_resolution_runs run SET failed_at = now()
     FROM unnest(${appealIds}::uuid[], ${runIds}::uuid[]) AS requested(appeal_id, run_id)
     WHERE run.id = requested.run_id AND run.moderation_appeal_id = requested.appeal_id
       AND run.id = ANY(${runIds}::uuid[])
       AND run.completed_at IS NULL AND run.failed_at IS NULL AND run.expired_at IS NULL
     RETURNING run.id
-  `)
+  `,
+    options,
+  )
   return rowCount ?? 0
 }
 
@@ -138,25 +158,30 @@ export async function markAppealResolutionRunsFailed(
 export async function markAppealResolutionRunExpired(
   appealId: string,
   runId: string,
+  options: QueryOptions = {},
 ): Promise<void> {
-  await markAppealResolutionRunsExpired([{ appealId, runId }])
+  await markAppealResolutionRunsExpired([{ appealId, runId }], options)
 }
 
 /** Expires still-active runs only; a run that finished meanwhile is left untouched. */
 export async function markAppealResolutionRunsExpired(
   runs: readonly { appealId: string; runId: string }[],
+  options: QueryOptions = {},
 ): Promise<number> {
   if (runs.length === 0) return 0
   const uniqueRuns = [...new Map(runs.map(run => [`${run.appealId}:${run.runId}`, run])).values()]
   const appealIds = uniqueRuns.map(run => run.appealId)
   const runIds = uniqueRuns.map(run => run.runId)
-  const { rowCount } = await write(sql`/* markAppealResolutionRunsExpired */
+  const { rowCount } = await write(
+    sql`/* markAppealResolutionRunsExpired */
     UPDATE moderation_appeal_resolution_runs run SET expired_at = now()
     FROM unnest(${appealIds}::uuid[], ${runIds}::uuid[]) AS requested(appeal_id, run_id)
     WHERE run.id = requested.run_id AND run.moderation_appeal_id = requested.appeal_id
       AND run.id = ANY(${runIds}::uuid[])
       AND run.completed_at IS NULL AND run.failed_at IS NULL AND run.expired_at IS NULL
     RETURNING run.id
-  `)
+  `,
+    options,
+  )
   return rowCount ?? 0
 }

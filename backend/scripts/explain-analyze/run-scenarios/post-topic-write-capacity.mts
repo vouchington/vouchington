@@ -15,14 +15,16 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
 import {
-  cardTopicFixture,
+  seedCardTopicFixture,
   dataPointInput,
   orderedTopics,
-  postTopicFixture,
+  seedPostTopicFixture,
   readPointTopics,
   readRatings,
   seedPointTopics,
 } from './post-topic-write-capacity-fixtures.mts'
+
+import { withRolledBackCapture } from './rollback-capture.mts'
 
 const reviewLimit = POST_CONTENT_LIMITS_MAX_VALUES.review_topic_ratings_max_items
 const topicLimit = Math.min(
@@ -63,16 +65,17 @@ export async function runReviewRatingWriteCapacity(): Promise<void> {
     topic_id: seedUuid(index, '04'),
     rating: (index % 5) + 1,
   }))
-  await postTopicFixture('review', async postId => {
-    await postContentLimitsConfig.waitForInitialization()
-    const restore = overrideDynamicConfigFieldsForTest(postContentLimitsConfig, {
-      review_topic_ratings_max_items: reviewLimit,
-    })
-    try {
-      await runAndCapture(
-        scenario,
-        async () => {
-          await using query = await beginTransaction()
+  await using query = await beginTransaction()
+  const postId = await seedPostTopicFixture(query, 'review')
+  await postContentLimitsConfig.waitForInitialization()
+  const restore = overrideDynamicConfigFieldsForTest(postContentLimitsConfig, {
+    review_topic_ratings_max_items: reviewLimit,
+  })
+  try {
+    await runAndCapture(
+      scenario,
+      () =>
+        withRolledBackCapture(query, async () => {
           const unrelatedId = seedUuid(1, '05')
           const unrelated = await readRatings(query, unrelatedId)
           assert.ok(unrelated.length > 0)
@@ -88,15 +91,14 @@ export async function runReviewRatingWriteCapacity(): Promise<void> {
             ratings.map((rating, order_index) => ({ ...rating, order_index })),
           )
           assert.deepEqual(await readRatings(query, unrelatedId), unrelated)
-          await query.rollback()
-        },
-        undefined,
-        'createPost:reviewRatings',
-      )
-    } finally {
-      restore()
-    }
-  })
+        }),
+      undefined,
+      'createPost:reviewRatings',
+      { transaction: query },
+    )
+  } finally {
+    restore()
+  }
 }
 
 export async function runDataPointTopicInsertCapacity(): Promise<void> {
@@ -105,35 +107,34 @@ export async function runDataPointTopicInsertCapacity(): Promise<void> {
     allowEmptyResult: true,
     expectations: [{ kind: 'maxInputRows', nodeType: 'Function Scan', max: topicLimit }],
   })
-  await withDataPointLimit(() =>
-    cardTopicFixture(topicLimit, topicIds =>
-      postTopicFixture('data_point', async postId => {
-        await runAndCapture(
-          scenario,
-          async () => {
-            await using query = await beginTransaction()
-            const unrelatedId = seedUuid(2, '05')
-            const unrelated = await readPointTopics(query, unrelatedId)
-            assert.ok(unrelated.length > 0)
-            const updates = { post_type: 'data_point' as const, ...dataPointInput(topicIds) }
-            await validateCreatePostInput(seedUser, updates, null, { query })
-            await applyPostTransactionSideEffects({
-              creator: seedUser,
-              options: { query },
-              post: { id: postId, title: null },
-              postType: 'data_point',
-              updates,
-            })
-            assert.deepEqual(await readPointTopics(query, postId), orderedTopics(topicIds))
-            assert.deepEqual(await readPointTopics(query, unrelatedId), unrelated)
-            await query.rollback()
-          },
-          undefined,
-          'insertPostDataPointTopics',
-        )
-      }),
-    ),
-  )
+  await withDataPointLimit(async () => {
+    await using query = await beginTransaction()
+    const topicIds = await seedCardTopicFixture(query, topicLimit)
+    const postId = await seedPostTopicFixture(query, 'data_point')
+    await runAndCapture(
+      scenario,
+      () =>
+        withRolledBackCapture(query, async () => {
+          const unrelatedId = seedUuid(2, '05')
+          const unrelated = await readPointTopics(query, unrelatedId)
+          assert.ok(unrelated.length > 0)
+          const updates = { post_type: 'data_point' as const, ...dataPointInput(topicIds) }
+          await validateCreatePostInput(seedUser, updates, null, { query })
+          await applyPostTransactionSideEffects({
+            creator: seedUser,
+            options: { query },
+            post: { id: postId, title: null },
+            postType: 'data_point',
+            updates,
+          })
+          assert.deepEqual(await readPointTopics(query, postId), orderedTopics(topicIds))
+          assert.deepEqual(await readPointTopics(query, unrelatedId), unrelated)
+        }),
+      undefined,
+      'insertPostDataPointTopics',
+      { transaction: query },
+    )
+  })
 }
 
 export async function runDataPointTopicReplaceCapacity(): Promise<void> {
@@ -146,34 +147,33 @@ export async function runDataPointTopicReplaceCapacity(): Promise<void> {
     forbidSequentialScans: ['post_data_point_topics'],
   })
   const removedCount = Math.floor(topicLimit / 2)
-  await withDataPointLimit(() =>
-    cardTopicFixture(topicLimit + removedCount, topicIds =>
-      postTopicFixture('data_point', async postId => {
-        const previous = topicIds.slice(0, topicLimit)
-        const replacement = topicIds.slice(removedCount).toReversed()
-        await seedPointTopics(postId, previous)
-        const post = await getPostByAny(postId)
-        assert.ok(post, 'The replacement fixture needs a data-point post')
+  await withDataPointLimit(async () => {
+    await using query = await beginTransaction()
+    const topicIds = await seedCardTopicFixture(query, topicLimit + removedCount)
+    const postId = await seedPostTopicFixture(query, 'data_point')
+    const previous = topicIds.slice(0, topicLimit)
+    const replacement = topicIds.slice(removedCount).toReversed()
+    await seedPointTopics(query, postId, previous)
+    const post = await getPostByAny(postId, { query })
+    assert.ok(post, 'The replacement fixture needs a data-point post')
 
-        await runAndCapture(
-          scenario,
-          async () => {
-            await using query = await beginTransaction()
-            const unrelatedId = seedUuid(2, '05')
-            const unrelated = await readPointTopics(query, unrelatedId)
-            assert.ok(unrelated.length > 0)
-            assert.deepEqual(await readPointTopics(query, postId), orderedTopics(previous))
-            const changes = dataPointInput(replacement)
-            await assertValidPostUpdate(seedUser, post, changes)
-            await syncPostDataPointTopicsInTransaction(post, changes, { query })
-            assert.deepEqual(await readPointTopics(query, postId), orderedTopics(replacement))
-            assert.deepEqual(await readPointTopics(query, unrelatedId), unrelated)
-            await query.rollback()
-          },
-          undefined,
-          'updatePost:syncDataPointTopics',
-        )
-      }),
-    ),
-  )
+    await runAndCapture(
+      scenario,
+      () =>
+        withRolledBackCapture(query, async () => {
+          const unrelatedId = seedUuid(2, '05')
+          const unrelated = await readPointTopics(query, unrelatedId)
+          assert.ok(unrelated.length > 0)
+          assert.deepEqual(await readPointTopics(query, postId), orderedTopics(previous))
+          const changes = dataPointInput(replacement)
+          await assertValidPostUpdate(seedUser, post, changes, null, false, { query })
+          await syncPostDataPointTopicsInTransaction(post, changes, { query })
+          assert.deepEqual(await readPointTopics(query, postId), orderedTopics(replacement))
+          assert.deepEqual(await readPointTopics(query, unrelatedId), unrelated)
+        }),
+      undefined,
+      'updatePost:syncDataPointTopics',
+      { transaction: query },
+    )
+  })
 }

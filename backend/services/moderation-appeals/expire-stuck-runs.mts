@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { markAppealResolutionRunsExpired } from './rerun-outcomes.mts'
 
@@ -12,6 +12,7 @@ export async function expireStuckAppealResolutionRunPage(
   cutoffId: string,
   batchSize: number,
   runIds?: readonly string[],
+  options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* listStuckAppealResolutionRuns */
     SELECT id, moderation_appeal_id
@@ -20,9 +21,10 @@ export async function expireStuckAppealResolutionRunPage(
       AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
   query.append(sql` ORDER BY id LIMIT ${batchSize}`)
-  const { rows } = await write<{ id: string; moderation_appeal_id: string }>(query)
+  const { rows } = await write<{ id: string; moderation_appeal_id: string }>(query, options)
   await markAppealResolutionRunsExpired(
     rows.map(row => ({ appealId: row.moderation_appeal_id, runId: row.id })),
+    options,
   )
   return rows.length
 }

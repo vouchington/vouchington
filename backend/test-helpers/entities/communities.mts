@@ -1,5 +1,5 @@
 export { getTestCommunityInviteStorage } from './community-invite-storage.mts'
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createRandomString } from '../data.mts'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
@@ -12,7 +12,7 @@ import type {
   CommunityListType,
 } from '@voucha/types/entities/community'
 import { hashToken } from '@modules/token-secrets'
-type InsertTestCommunityOptions = {
+type InsertTestCommunityOptions = QueryOptions & {
   name?: string
   slug?: string
   createdById: string
@@ -49,6 +49,7 @@ export async function insertTestCommunity(options: InsertTestCommunityOptions): 
     )
     RETURNING *
     `,
+    options,
   )
   const community = rows[0] as Community
   return community

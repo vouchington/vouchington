@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import {
   buildNotificationPostEligibilityFilter,
   buildPublicPostEligibilityFilter,
@@ -31,6 +31,7 @@ export type PostNotificationSnapshot = {
 
 export async function getPostNotificationSnapshot(
   postId: string,
+  options: QueryOptions = {},
 ): Promise<PostNotificationSnapshot | null> {
   const query = sql`/* getPostNotificationSnapshot */
     SELECT
@@ -76,6 +77,6 @@ export async function getPostNotificationSnapshot(
     LIMIT 1
   `)
 
-  const { rows } = await write(query)
+  const { rows } = await write(query, options)
   return (rows[0] as PostNotificationSnapshot | undefined) ?? null
 }

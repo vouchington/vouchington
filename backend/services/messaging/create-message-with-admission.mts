@@ -10,14 +10,24 @@ export async function createMessageWithAdmission(
   conversationId: string,
   bodyText: string,
   beforeInsert: (query: TransactionQuery) => Promise<void>,
+  query?: TransactionQuery,
 ): Promise<DirectMessage | undefined> {
-  await using query = await beginTransaction()
+  if (!query) {
+    await using transaction = await beginTransaction()
+    const message = await createMessageWithAdmission(
+      currentUserId,
+      provenance,
+      conversationId,
+      bodyText,
+      beforeInsert,
+      transaction,
+    )
+    if (message) await transaction.commit()
+    return message
+  }
   await beforeInsert(query)
   const { rows } = await query<DirectMessage>(
     conversationMessageInsert(currentUserId, provenance, conversationId, bodyText),
   )
-  const message = rows[0]
-  if (!message) return undefined
-  await query.commit()
-  return message
+  return rows[0]
 }

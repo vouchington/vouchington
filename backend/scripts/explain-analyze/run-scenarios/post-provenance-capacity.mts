@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import {
   getPostProvenanceFacts,
   type PostProvenanceFacts,
@@ -13,13 +13,14 @@ import { contentHash } from '../seed-data/common.mts'
 import { oauthClientVerificationSeedId } from '../seed-data/oauth-client-verification.mts'
 
 async function seedPostProvenanceCapacity(
+  transaction: TransactionQuery,
   fixtureId: string,
   limit: number,
   metadataClientId: string,
   metadataUrl: string,
 ) {
   const verifiedClientId = oauthClientVerificationSeedId(0)
-  const { rows } = await read<{ verified_at: Date | null }>(sql`
+  const { rows } = await transaction<{ verified_at: Date | null }>(sql`
     /* readPostProvenanceCapacityVerifiedAt */
     SELECT verified_at FROM oauth_clients WHERE id = ${verifiedClientId}
   `)
@@ -59,7 +60,7 @@ async function seedPostProvenanceCapacity(
     title: `EXPLAIN post provenance ${fixtureId} ${index}`,
   }))
   const hash = contentHash(fixtureId)
-  const { rows: postRows } = await write<{ id: string; title: string }>(sql`
+  const { rows: postRows } = await transaction<{ id: string; title: string }>(sql`
     /* seedPostProvenanceCapacityPosts */
     INSERT INTO posts (
       created_via, created_via_oauth_client_id, post_type, title, created_by_id,
@@ -81,36 +82,30 @@ export async function runPostProvenanceCapacityScenario(): Promise<void> {
   const limit = paginationMaxima.max_limit
   const fixtureId = randomUUID()
   const metadataUrl = `https://example.invalid/post-provenance/${fixtureId}.json`
-  const metadataClientId = await insertContentProvenanceOAuthClient({ metadataUrl })
-  let postIds: string[] = []
-  try {
-    const { postRows, posts } = await seedPostProvenanceCapacity(
-      fixtureId,
-      limit,
-      metadataClientId,
-      metadataUrl,
-    )
-    postIds = postRows.map(row => row.id)
-    assert.equal(new Set(postIds).size, limit)
-    const factsByTitle = new Map(posts.map(row => [row.title, row.facts]))
-    const expected = new Map(postRows.map(row => [row.id, factsByTitle.get(row.title)]))
-    await runAndCapture(
-      'post-provenance-facts-at-cap',
-      async () => {
-        const facts = await getPostProvenanceFacts(postIds)
-        assert.deepEqual(facts, expected)
-      },
-      undefined,
-      'getPostProvenanceFacts',
-      { exactCapturedNames: ['getPostProvenanceFacts'] },
-    )
-  } finally {
-    await using query = await beginTransaction()
-    if (postIds.length > 0)
-      await query(sql`/* deletePostProvenanceCapacityPosts */
-      DELETE FROM posts WHERE id = ANY(${postIds}::uuid[])`)
-    await query(sql`/* deletePostProvenanceCapacityClients */
-      DELETE FROM oauth_clients WHERE id = ${metadataClientId}`)
-    await query.commit()
-  }
+  await using transaction = await beginTransaction()
+  const metadataClientId = await insertContentProvenanceOAuthClient(
+    { metadataUrl },
+    { query: transaction },
+  )
+  const { postRows, posts } = await seedPostProvenanceCapacity(
+    transaction,
+    fixtureId,
+    limit,
+    metadataClientId,
+    metadataUrl,
+  )
+  const postIds = postRows.map(row => row.id)
+  assert.equal(new Set(postIds).size, limit)
+  const factsByTitle = new Map(posts.map(row => [row.title, row.facts]))
+  const expected = new Map(postRows.map(row => [row.id, factsByTitle.get(row.title)]))
+  await runAndCapture(
+    'post-provenance-facts-at-cap',
+    async () => {
+      const facts = await getPostProvenanceFacts(postIds, { query: transaction })
+      assert.deepEqual(facts, expected)
+    },
+    undefined,
+    'getPostProvenanceFacts',
+    { exactCapturedNames: ['getPostProvenanceFacts'], transaction },
+  )
 }

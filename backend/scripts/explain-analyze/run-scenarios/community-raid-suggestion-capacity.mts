@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getRaidModeSuggestion } from '@services/communities/restrictions/suggestions'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
@@ -10,8 +10,8 @@ const QUERY = 'getRaidModeSuggestion'
 const LIVE_FLAG_COUNT = 16
 const BACKGROUND_FLAG_COUNT = 1_024
 
-async function seedRaidFlags(communityIds: string[]) {
-  const { rows } = await write<{ post_id: string; ordinal: number; created_at: Date }>(
+async function seedRaidFlags(transaction: TransactionQuery, communityIds: string[]) {
+  const { rows } = await transaction<{ post_id: string; ordinal: number; created_at: Date }>(
     `/* seedCommunityRaidModeFlags */
     WITH communities_fixture AS (
       INSERT INTO communities (id, name, slug, created_by_id, created_via)
@@ -50,52 +50,41 @@ export async function runCommunityRaidSuggestionCapacity(): Promise<void> {
   const communityIds = [randomUUID(), randomUUID(), randomUUID()]
   const [targetId, , emptyId] = communityIds
   assert.ok(targetId && emptyId)
-  const flags = await seedRaidFlags(communityIds)
-  try {
-    const newest = flags[0]
-    assert.ok(newest?.ordinal === 1)
-    assert.equal(flags.length, LIVE_FLAG_COUNT + 4 + BACKGROUND_FLAG_COUNT)
-    registerScenarioContract(SCENARIO, {
-      expectations: [
-        // Main can rescan the live community posts once per pending velocity flag.
-        // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192241128
-        { kind: 'maxProcessedRows', relation: 'posts', max: 18_759 },
-        // The post-ID index plan also visits three flags filtered by status or type.
-        {
-          kind: 'maxProcessedRows',
-          relation: 'vote_integrity_flags',
-          max: LIVE_FLAG_COUNT + BACKGROUND_FLAG_COUNT + 4,
-        },
-      ],
-      crossPartition: { posts: 'An unresolved velocity flag can refer to a post of any age.' },
-    })
-    await runAndCapture(
-      SCENARIO,
-      async () => {
-        assert.deepEqual(await getRaidModeSuggestion(targetId), {
-          velocity_spike: true,
-          flag_count: LIVE_FLAG_COUNT,
-          latest_flagged_at: newest.created_at,
-        })
-        assert.deepEqual(await getRaidModeSuggestion(emptyId), {
-          velocity_spike: false,
-          flag_count: 0,
-          latest_flagged_at: null,
-        })
+  await using transaction = await beginTransaction()
+  const flags = await seedRaidFlags(transaction, communityIds)
+  const newest = flags[0]
+  assert.ok(newest?.ordinal === 1)
+  assert.equal(flags.length, LIVE_FLAG_COUNT + 4 + BACKGROUND_FLAG_COUNT)
+  registerScenarioContract(SCENARIO, {
+    expectations: [
+      // Main can rescan the live community posts once per pending velocity flag.
+      // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192241128
+      { kind: 'maxProcessedRows', relation: 'posts', max: 18_759 },
+      // The post-ID index plan also visits three flags filtered by status or type.
+      {
+        kind: 'maxProcessedRows',
+        relation: 'vote_integrity_flags',
+        max: LIVE_FLAG_COUNT + BACKGROUND_FLAG_COUNT + 4,
       },
-      undefined,
-      QUERY,
-      { exactCapturedNames: [QUERY, QUERY] },
-    )
-  } finally {
-    await using query = await beginTransaction()
-    await query('/* cleanupRaidModeCapacityPosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])', [
-      flags.map(flag => flag.post_id),
-    ])
-    await query(
-      '/* cleanupRaidModeCapacityScopes */ DELETE FROM communities WHERE id = ANY($1::uuid[])',
-      [communityIds],
-    )
-    await query.commit()
-  }
+    ],
+    crossPartition: { posts: 'An unresolved velocity flag can refer to a post of any age.' },
+  })
+  await runAndCapture(
+    SCENARIO,
+    async () => {
+      assert.deepEqual(await getRaidModeSuggestion(targetId, { query: transaction }), {
+        velocity_spike: true,
+        flag_count: LIVE_FLAG_COUNT,
+        latest_flagged_at: newest.created_at,
+      })
+      assert.deepEqual(await getRaidModeSuggestion(emptyId, { query: transaction }), {
+        velocity_spike: false,
+        flag_count: 0,
+        latest_flagged_at: null,
+      })
+    },
+    undefined,
+    QUERY,
+    { exactCapturedNames: [QUERY, QUERY], transaction },
+  )
 }

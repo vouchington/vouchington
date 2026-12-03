@@ -1,14 +1,17 @@
 import { getNotificationsWorkLimit } from './work-limits.mts'
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-export async function findCommunityActivityDigestThroughUserId(userIds?: readonly string[]) {
+export async function findCommunityActivityDigestThroughUserId(
+  userIds?: readonly string[],
+  options: QueryOptions = {},
+) {
   const query = sql`/* findCommunityActivityDigestThroughUserId */
     SELECT user_id FROM community_members
     WHERE removed_at IS NULL AND role IN ('owner', 'moderator')`
   if (userIds) query.append(sql` AND user_id = ANY(${userIds}::uuid[])`)
   query.append(sql` ORDER BY user_id DESC, community_id DESC LIMIT 1`)
-  const { rows } = await read<{ user_id: string }>(query)
+  const { rows } = await read<{ user_id: string }>(query, options)
   return rows[0]?.user_id ?? null
 }
 
@@ -19,6 +22,7 @@ export async function listCommunityActivityDigestRecipientPage(
   userIds?: readonly string[],
   batchSize = getNotificationsWorkLimit('community_digest_recipient_batch_size'),
   afterCommunityId?: string | null,
+  options: QueryOptions = {},
 ) {
   const query = sql`/* listCommunityActivityDigestRecipients */
     SELECT cm.user_id, cm.community_id,
@@ -43,7 +47,10 @@ export async function listCommunityActivityDigestRecipientPage(
   }
   if (throughUserId) query.append(sql` AND cm.user_id <= ${throughUserId}::uuid`)
   query.append(sql` ORDER BY cm.user_id, cm.community_id LIMIT ${batchSize + 1}`)
-  const { rows } = await read<{ user_id: string; community_id: string; eligible: boolean }>(query)
+  const { rows } = await read<{ user_id: string; community_id: string; eligible: boolean }>(
+    query,
+    options,
+  )
   const inspected = rows.slice(0, batchSize)
   const eligibleUsers = new Set(inspected.flatMap(row => (row.eligible ? [row.user_id] : [])))
   const page = [...eligibleUsers].map(user_id => ({ user_id }))

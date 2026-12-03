@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { markReportJudgementRunsExpired } from './rerun-outcomes.mts'
 
@@ -14,6 +14,7 @@ export async function expireStuckReportJudgementRunPage(
   cutoffId: string,
   batchSize: number,
   runIds?: readonly string[],
+  options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* listStuckReportJudgementRuns */
     SELECT id, moderation_report_id
@@ -22,9 +23,10 @@ export async function expireStuckReportJudgementRunPage(
       AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
   query.append(sql` ORDER BY id LIMIT ${batchSize}`)
-  const { rows } = await write<{ id: string; moderation_report_id: string }>(query)
+  const { rows } = await write<{ id: string; moderation_report_id: string }>(query, options)
   await markReportJudgementRunsExpired(
     rows.map(row => ({ reportId: row.moderation_report_id, runId: row.id })),
+    options,
   )
   return rows.length
 }

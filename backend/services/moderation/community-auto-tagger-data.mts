@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { isBaselineModeratorSlug } from '@services/agents/moderator-configs'
 import type { CommunityAiAgentEntitlement } from './community-agent-entitlements.mts'
@@ -78,9 +78,11 @@ export async function getAgentIdByModeratorSlug(
 
 export async function getCommunityAutoTaggerAgentRows(
   communityId: string,
+  options: QueryOptions = {},
 ): Promise<CommunityAutoTaggerAgentRow[]> {
   const slugs = getCommunityAutoTaggerAgentSlugs()
-  const { rows } = await read(sql`/* getCommunityAutoTaggerAgentRows */
+  const { rows } = await read(
+    sql`/* getCommunityAutoTaggerAgentRows */
     SELECT
       am.slug,
       a.id AS agent_id,
@@ -101,7 +103,9 @@ export async function getCommunityAutoTaggerAgentRows(
       AND a.deactivated_at IS NULL
       AND a.deleted_at IS NULL
     ORDER BY array_position(${slugs}::text[], am.slug), am.slug
-  `)
+  `,
+    options,
+  )
 
   return rows as CommunityAutoTaggerAgentRow[]
 }

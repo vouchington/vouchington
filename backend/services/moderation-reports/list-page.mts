@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql'
 import type { ModerationReportSort } from './sort-sql.mts'
 import { listRedactedModerationReports } from './redaction.mts'
 import assert from 'http-assert'
@@ -42,11 +43,13 @@ export function listModerationReportPage(
   audience: 'staff',
   ownerId: null,
   args: ReportPageOptions & { cluster?: undefined },
+  queryOptions?: QueryOptions,
 ): Promise<FlatPage<StaffReport>>
 export function listModerationReportPage(
   audience: 'member',
   ownerId: string,
   args: ReportPageOptions & { cluster?: undefined },
+  queryOptions?: QueryOptions,
 ): Promise<FlatPage<MemberReport>>
 export function listModerationReportPage(
   audience: 'staff' | 'member',
@@ -57,6 +60,7 @@ export async function listModerationReportPage(
   audience: 'staff' | 'member',
   ownerId: string | null,
   args: ReportPageOptions,
+  queryOptions?: QueryOptions,
 ) {
   assert(!(args.after && args.before), 422, 'after and before cannot be combined')
   const status = args.status ?? 'pending'
@@ -102,8 +106,8 @@ export async function listModerationReportPage(
   assert(!cursor || !cursor.cluster, 422, 'Invalid cursor')
   if (audience === 'member') assert(ownerId, 403, 'Forbidden')
   const { reports, hasNextPage, hasPreviousPage } = await (audience === 'staff'
-    ? listModerationReports(options)
-    : listRedactedModerationReports({ ...options, reporterUserId: ownerId! }))
+    ? listModerationReports(options, queryOptions)
+    : listRedactedModerationReports({ ...options, reporterUserId: ownerId! }, queryOptions))
   return {
     results: reports.map(withoutCursorMetadata),
     page_info: buildReportPageInfo(reports, hasNextPage, hasPreviousPage, {

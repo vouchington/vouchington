@@ -1,3 +1,4 @@
+import type { QueryOptions } from '@data-stores/psql'
 import {
   getPostModerationContextBatch,
   type PostModerationContext,
@@ -36,6 +37,7 @@ export async function attachPostModerationContext<
 >(
   items: T[],
   tier: PostModerationContextTier,
+  options?: QueryOptions,
 ): Promise<Array<T & { post_moderation_context: PostModerationContext | null }>> {
   if (items.length === 0) return []
 
@@ -50,7 +52,7 @@ export async function attachPostModerationContext<
     }
   }
 
-  const contextMap = await getPostModerationContextBatch(postIds, tier)
+  const contextMap = await getPostModerationContextBatch(postIds, tier, options)
   return items.map(item => ({
     ...item,
     post_moderation_context:

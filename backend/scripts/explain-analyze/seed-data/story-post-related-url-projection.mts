@@ -73,8 +73,7 @@ async function assertSeededStoryPostRelatedUrlProjectionCount(
 }
 
 /** An isolated empty-snapshot cohort for the real global dispatcher, never shared Vitest data. */
-export async function seedStoryProjectionDispatcherWitness() {
-  await using query = await beginTransaction()
+export async function seedStoryProjectionDispatcherWitness(query: TransactionQuery) {
   const existing = await query(
     `/* storyProjectionDispatcherWitness */ SELECT 1 FROM story_post_related_url_projection_jobs LIMIT 1`,
   )
@@ -104,7 +103,6 @@ export async function seedStoryProjectionDispatcherWitness() {
       FROM unnest($1::uuid[]) AS id`,
     [postIds, storyId, postIds[2]],
   )
-  await query.commit()
   return { postIds, storyId }
 }
 

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { heavyFollowUser, seedUser } from '../run-support.mts'
 
@@ -13,9 +13,8 @@ type QueueRow = {
   source: 'report' | 'community_review'
 }
 
-export async function seedCommunityModerationQueue() {
+export async function seedCommunityModerationQueue(transaction: TransactionQuery) {
   const slugPrefix = `explain-moderation-queue-${randomUUID()}`
-  await using transaction = await beginTransaction()
   const { rows: communities } = await transaction<{ slug: string; id: string }>(sql`
     /* seedCommunityModerationQueue:communities */
     INSERT INTO communities (name, slug, created_by_id, created_via)
@@ -91,7 +90,6 @@ export async function seedCommunityModerationQueue() {
     JOIN posts p ON p.id = cases.post_id
     RETURNING id, community_id, created_at, reviewed_at
   `)
-  await transaction.commit()
 
   const queue: QueueRow[] = [
     ...reviews
@@ -106,11 +104,5 @@ export async function seedCommunityModerationQueue() {
     communityId,
     queue,
     seededRows: { posts: posts.length, moderation_reports: reports.length },
-    async cleanup() {
-      await write(sql`/* cleanupCommunityModerationQueue:posts */
-        DELETE FROM posts WHERE id = ANY(${postIds}::uuid[])`)
-      await write(sql`/* cleanupCommunityModerationQueue:communities */
-        DELETE FROM communities WHERE id = ANY(${communityIds}::uuid[])`)
-    },
   }
 }

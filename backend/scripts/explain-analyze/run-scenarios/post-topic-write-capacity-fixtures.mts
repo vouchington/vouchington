@@ -1,45 +1,45 @@
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { insertPostDataPointTopics } from '@services/posts/data-point-topics'
 import { insertTestPost } from '@voucha/test-helpers/entities/posts'
 import { v7 as uuidv7 } from 'uuid'
 import { postSeedTimestampMs } from '../seed-data/common.mts'
 import { seedUser } from '../run-support.mts'
 
-export async function seedPointTopics(postId: string, topicIds: string[]): Promise<void> {
-  await using query = await beginTransaction()
+export async function seedPointTopics(
+  query: TransactionQuery,
+  postId: string,
+  topicIds: string[],
+): Promise<void> {
   await insertPostDataPointTopics(postId, topicIds, { query })
-  await query.commit()
 }
 
-export async function postTopicFixture(
+export async function seedPostTopicFixture(
+  query: TransactionQuery,
   type: 'review' | 'data_point',
-  run: (postId: string) => Promise<void>,
-): Promise<void> {
+): Promise<string> {
   // Route the foreground post to the same id partition as the seeded neighbor rows.
   const id = uuidv7({ msecs: postSeedTimestampMs(0) })
-  await insertTestPost({
-    id,
-    title: 'Post topic write capacity',
-    slug: `explain-post-topics-${id}`,
-    markdown: '',
-    postType: type,
-    clearanceStatus: 'pending',
-    createdById: seedUser.id,
-  })
-  try {
-    await run(id)
-  } finally {
-    await write('/* cleanupPostTopicWriteFixture */ DELETE FROM posts WHERE id = $1', [id])
-  }
+  return insertTestPost(
+    {
+      id,
+      title: 'Post topic write capacity',
+      slug: `explain-post-topics-${id}`,
+      markdown: '',
+      postType: type,
+      clearanceStatus: 'pending',
+      createdById: seedUser.id,
+    },
+    { query },
+  )
 }
 
-export async function cardTopicFixture(
+export async function seedCardTopicFixture(
+  transaction: TransactionQuery,
   count: number,
-  run: (topicIds: string[]) => Promise<void>,
-): Promise<void> {
+): Promise<string[]> {
   const topicIds = Array.from({ length: count }, () => uuidv7())
   // Seed the base and subtype rows together so this is a real credit-card topic set.
-  await write(
+  await transaction(
     `/* seedPostTopicWriteCards */
     WITH cards AS (
       INSERT INTO topics(
@@ -52,13 +52,7 @@ export async function cardTopicFixture(
     INSERT INTO card_topics (topic_id) SELECT id FROM cards`,
     [topicIds, seedUser.id],
   )
-  try {
-    await run(topicIds)
-  } finally {
-    await write('/* cleanupPostTopicWriteCards */ DELETE FROM topics WHERE id = ANY($1::uuid[])', [
-      topicIds,
-    ])
-  }
+  return topicIds
 }
 
 export function dataPointInput(topicIds: string[]) {

@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from './common.mts'
 
 export const SELECTIVE_TOPIC_ID = seedUuid(1, 'ee')
@@ -15,9 +15,11 @@ const DAYS_BEFORE_WINDOW = 40
  * 30-day page and half are older, so a selective plan has matches to read
  * and older rows it must not walk.
  */
-export async function seedSelectiveDataPointMatches(createdById: string): Promise<void> {
+export async function seedSelectiveDataPointMatches(
+  createdById: string,
+  transaction: TransactionQuery,
+): Promise<void> {
   const postIds = selectivePostIds()
-  await using transaction = await beginTransaction()
   await transaction(
     `/* seedSelectiveDataPointMatches:topic */ INSERT INTO topics (
        id, name, slug, created_via, gemini_embedding_2_content_sha256)
@@ -41,20 +43,6 @@ export async function seedSelectiveDataPointMatches(createdById: string): Promis
      SELECT id, $2::uuid FROM UNNEST($1::uuid[]) AS seed(id)`,
     [postIds, SELECTIVE_TOPIC_ID],
   )
-  await transaction.commit()
-}
-
-export async function deleteSelectiveDataPointMatches(): Promise<void> {
-  await using transaction = await beginTransaction()
-  await transaction(
-    `/* deleteSelectiveDataPointMatches:posts */ DELETE FROM posts WHERE id = ANY($1::uuid[])`,
-    [selectivePostIds()],
-  )
-  await transaction(
-    `/* deleteSelectiveDataPointMatches:topic */ DELETE FROM topics WHERE id = $1::uuid`,
-    [SELECTIVE_TOPIC_ID],
-  )
-  await transaction.commit()
 }
 
 function selectivePostIds(): string[] {

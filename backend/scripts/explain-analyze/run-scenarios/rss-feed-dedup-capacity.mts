@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import {
   findExistingFeedByUrl,
   findExistingFeedByUrlId,
@@ -23,71 +23,67 @@ export async function runRssFeedDedupCapacity(): Promise<void> {
     },
   ]
 
-  const { rows: feeds } = await seedFeedDedupRows(cohort, origin, hostnameId)
+  await using transaction = await beginTransaction()
+  const { rows: feeds } = await seedFeedDedupRows(transaction, cohort, origin, hostnameId)
   const byRole = new Map(feeds.map(feed => [feed.title, feed]))
   const source = byRole.get('source')
   const destination = byRole.get('canonical')
   const retained = byRole.get('retained')
   assert.ok(source && destination && retained)
-  try {
-    for (const scenario of scenarios) {
-      registerScenarioContract(scenario.id, {
-        allowEmptyResult: true,
-        expectations: [
-          { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 2 },
-          { kind: 'maxProcessedRows', relation: 'topics', max: 2 },
-          { kind: 'maxProcessedRows', relation: 'urls', max: 2 },
-        ],
-      })
-      const byUrl = scenario.id === 'rss-feed-dedup-by-url'
-      await runAndCapture(
-        scenario.id,
-        async () => {
-          assert.deepEqual(
-            await scenario.read(byUrl ? `${origin}/${source.slug}.xml` : source.url_id),
-            {
-              id: destination.id,
-              topic_id: destination.topic_id,
-              topic_slug: destination.slug,
-              resolved_feed_url: `${origin}/${destination.slug}.xml`,
-            },
-          )
-          const retainedUrl = `${origin}/${retained.slug}.xml`
-          assert.deepEqual(await scenario.read(byUrl ? retainedUrl : retained.url_id), {
+  for (const scenario of scenarios) {
+    registerScenarioContract(scenario.id, {
+      allowEmptyResult: true,
+      expectations: [
+        { kind: 'maxProcessedRows', relation: 'rss_feeds', max: 2 },
+        { kind: 'maxProcessedRows', relation: 'topics', max: 2 },
+        { kind: 'maxProcessedRows', relation: 'urls', max: 2 },
+      ],
+    })
+    const byUrl = scenario.id === 'rss-feed-dedup-by-url'
+    await runAndCapture(
+      scenario.id,
+      async () => {
+        assert.deepEqual(
+          await scenario.read(byUrl ? `${origin}/${source.slug}.xml` : source.url_id, {
+            query: transaction,
+          }),
+          {
+            id: destination.id,
+            topic_id: destination.topic_id,
+            topic_slug: destination.slug,
+            resolved_feed_url: `${origin}/${destination.slug}.xml`,
+          },
+        )
+        const retainedUrl = `${origin}/${retained.slug}.xml`
+        assert.deepEqual(
+          await scenario.read(byUrl ? retainedUrl : retained.url_id, { query: transaction }),
+          {
             id: retained.id,
             topic_id: retained.topic_id,
             topic_slug: retained.slug,
             resolved_feed_url: retainedUrl,
-          })
-          assert.equal(
-            await scenario.read(
-              byUrl ? `${origin}/${cohort}-missing.xml` : seedUuid(999_921, '03'),
-            ),
-            null,
-          )
-        },
-        undefined,
-        scenario.tag,
-      )
-    }
-  } finally {
-    await using query = await beginTransaction()
-    await query(sql`/* cleanupExplainFeedDedupFeeds */
-      DELETE FROM rss_feeds WHERE id = ANY(${feeds.map(feed => feed.id)}::uuid[])`)
-    await query(sql`/* cleanupExplainFeedDedupIdentities */
-      WITH removed_urls AS (
-        DELETE FROM urls WHERE id = ANY(${feeds.map(feed => feed.url_id)}::uuid[])
-      ), removed_topics AS (
-        DELETE FROM topics WHERE id = ANY(${feeds.map(feed => feed.topic_id)}::uuid[]) RETURNING id
-      )
-      DELETE FROM retained_topic_identities identity USING removed_topics
-      WHERE identity.id = removed_topics.id`)
-    await query.commit()
+          },
+        )
+        assert.equal(
+          await scenario.read(byUrl ? `${origin}/${cohort}-missing.xml` : seedUuid(999_921, '03'), {
+            query: transaction,
+          }),
+          null,
+        )
+      },
+      undefined,
+      scenario.tag,
+      { transaction },
+    )
   }
 }
 
-async function seedFeedDedupRows(cohort: string, origin: string, hostnameId: string) {
-  await using query = await beginTransaction()
+async function seedFeedDedupRows(
+  query: TransactionQuery,
+  cohort: string,
+  origin: string,
+  hostnameId: string,
+) {
   const feeds = await query<{
     id: string
     topic_id: string
@@ -119,6 +115,5 @@ async function seedFeedDedupRows(cohort: string, origin: string, hostnameId: str
   await query(sql`/* seedExplainFeedDedupRetainedOwner */
     UPDATE topics SET deleted_at = CURRENT_TIMESTAMP
     WHERE id = ${feeds.rows.find(feed => feed.title === 'retained')!.topic_id}`)
-  await query.commit()
   return feeds
 }

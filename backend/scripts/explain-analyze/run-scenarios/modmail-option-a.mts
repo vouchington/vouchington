@@ -1,25 +1,26 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { extractQueryName, getCapturedQueries } from '@voucha/test-helpers/explain-analyze'
 import { openModmailThread } from '@services/modmail/threads'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { seedUuid } from '../seed-data/common.mts'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 
 const STAFF_COUNT = 40
 const communityId = seedUuid(540_000, 'e9')
 
 /** The opening cost is independent of how many moderators can see the staff queue. */
-export async function runModmailOpeningScenario(): Promise<void> {
+export async function runModmailOpeningScenario(transaction: TransactionQuery): Promise<void> {
   const staffIds = Array.from({ length: STAFF_COUNT }, (_, i) => seedUuid(100 + i, '01'))
-  await write(
+  await transaction(
     `/* seedExplainModmailCommunity */
     INSERT INTO communities (id, name, slug, created_by_id, created_via)
     VALUES ($1, 'EXPLAIN modmail community', 'explain-modmail-option-a', $2, 'system')
     ON CONFLICT (id) DO NOTHING`,
     [communityId, seedUser.id],
   )
-  await write(
+  await transaction(
     `/* seedExplainModmailStaff */
     INSERT INTO community_members (community_id, user_id, role)
     SELECT $1::uuid, user_id,
@@ -43,11 +44,13 @@ export async function runModmailOpeningScenario(): Promise<void> {
       },
     ],
   })
-  try {
-    await runAndCapture(
+  await withRolledBackCapture(transaction, () =>
+    runAndCapture(
       'modmail-opening-two-parties',
       async () => {
-        const thread = await openModmailThread(seedUser.id, communityId, heavyFollowUser.id)
+        const thread = await openModmailThread(seedUser.id, communityId, heavyFollowUser.id, {
+          query: transaction,
+        })
         conversationId = thread.id
         const names = getCapturedQueries().map(query => extractQueryName(query.text))
         assert.equal(names.filter(name => name === 'admitConversationParticipants').length, 1)
@@ -55,7 +58,7 @@ export async function runModmailOpeningScenario(): Promise<void> {
           !getCapturedQueries().some(query => /\bcommunity_members\b/i.test(query.text)),
           'Opening must not read the moderator roster',
         )
-        const { rows } = await write<{ user_id: string }>(
+        const { rows } = await transaction<{ user_id: string }>(
           `/* verifyExplainModmailOpening */
         SELECT user_id FROM conversation_participants WHERE conversation_id = $1::uuid ORDER BY user_id`,
           [thread.id],
@@ -68,18 +71,14 @@ export async function runModmailOpeningScenario(): Promise<void> {
       undefined,
       'admitConversationParticipants',
       {
+        transaction,
         afterCapture: async () => {
-          await write(
+          await transaction(
             '/* resetExplainModmailParticipants */ DELETE FROM conversation_participants WHERE conversation_id = $1::uuid',
             [conversationId],
           )
         },
       },
-    )
-  } finally {
-    if (conversationId)
-      await write('/* cleanupExplainModmail */ DELETE FROM conversations WHERE id = $1::uuid', [
-        conversationId,
-      ])
-  }
+    ),
+  )
 }

@@ -1,4 +1,4 @@
-import { read, write, beginTransaction } from '@data-stores/psql'
+import { read, write, beginTransaction, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { CommunitySavedReply } from './types.mts'
 
@@ -6,7 +6,7 @@ type RankingCursor = { ranking: number; id: string }
 
 export async function getCommunitySavedReplies(
   communityId: string,
-  options?: { after?: RankingCursor; limit?: number },
+  options?: QueryOptions & { after?: RankingCursor; limit?: number },
 ): Promise<CommunitySavedReply[]> {
   const limit = Math.max(1, Math.min(options?.limit ?? 50, 100))
   const query = sql`/* getCommunitySavedReplies */
@@ -21,7 +21,7 @@ export async function getCommunitySavedReplies(
   // Live ranks are unique per community. Keep the limit as an initplan so custom plans
   // keep the ordered index walk for communities with enough replies to fill a page.
   query.append(sql` ORDER BY order_index ASC LIMIT (SELECT ${limit + 1}::bigint)`)
-  const { rows } = await read<CommunitySavedReply>(query)
+  const { rows } = await read<CommunitySavedReply>(query, options)
   return rows
 }
 

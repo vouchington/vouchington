@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getCommunityListItemStorageConfig } from '@services/communities/list-items/catalog'
 import {
   getCommunityListItemCounts,
@@ -10,13 +11,14 @@ import {
   COMMUNITY_URL_PAGE_MAX,
   seedCommunityUrlFeedLists,
 } from '../seed-data/community-url-feed-list-capacity.mts'
-import { ownedCommunities } from '../seed-data/owned-communities.mts'
+import { seedOwnedCommunities } from '../seed-data/owned-communities.mts'
 
 const LIST_QUERY = 'searchCommunityListItems'
 const COUNT_QUERY = 'getCommunityListItemCounts'
 const RSS_PAGE_DEFAULT = 20
 
 async function captureMembershipPages(
+  transaction: TransactionQuery,
   communityId: string,
   kind: 'url' | 'rss_feed',
   scenario: string,
@@ -41,6 +43,7 @@ async function captureMembershipPages(
         const page = await searchCommunityListItems(communityId, kind, {
           limit: kind === 'url' ? size : undefined,
           after,
+          query: transaction,
         })
         assert.deepEqual(
           page.results.map(row => row.id),
@@ -54,11 +57,12 @@ async function captureMembershipPages(
     },
     undefined,
     LIST_QUERY,
-    { exactCapturedNames: Array.from({ length: pages }, () => LIST_QUERY) },
+    { exactCapturedNames: Array.from({ length: pages }, () => LIST_QUERY), transaction },
   )
 }
 
 async function captureMembershipCounts(
+  transaction: TransactionQuery,
   communityId: string,
   feedCap: number,
   hostnameMemberships: number,
@@ -86,7 +90,7 @@ async function captureMembershipCounts(
   await runAndCapture(
     scenario,
     async () => {
-      assert.deepEqual(await getCommunityListItemCounts(communityId), {
+      assert.deepEqual(await getCommunityListItemCounts(communityId, { query: transaction }), {
         topic: 1,
         rss_feed: feedCap,
         post: 1,
@@ -96,37 +100,36 @@ async function captureMembershipCounts(
     },
     undefined,
     COUNT_QUERY,
-    { exactCapturedNames: [COUNT_QUERY] },
+    { exactCapturedNames: [COUNT_QUERY], transaction },
   )
 }
 
 export async function runCommunityUrlFeedListCapacity(): Promise<void> {
-  const fixture = ownedCommunities(13)
-  const communityId = fixture.ids[0]!
-  try {
-    await fixture.seed()
-    const { urlIds, rssFeedIds, feedCap, hostnameMemberships } = await seedCommunityUrlFeedLists(
-      fixture.ids,
-    )
-    assert.equal(urlIds.length, COMMUNITY_URL_PAGE_MAX + 1)
-    assert.equal(feedCap, 50)
-    assert.equal(rssFeedIds.length, feedCap)
-    await captureMembershipPages(
-      communityId,
-      'url',
-      'community-curated-url-list-at-cap',
-      urlIds,
-      COMMUNITY_URL_PAGE_MAX,
-    )
-    await captureMembershipPages(
-      communityId,
-      'rss_feed',
-      'community-curated-feed-list-at-cap',
-      rssFeedIds,
-      RSS_PAGE_DEFAULT,
-    )
-    await captureMembershipCounts(communityId, feedCap, hostnameMemberships)
-  } finally {
-    await fixture.cleanup()
-  }
+  await using transaction = await beginTransaction()
+  const communityIds = await seedOwnedCommunities(transaction, 13)
+  const communityId = communityIds[0]!
+  const { urlIds, rssFeedIds, feedCap, hostnameMemberships } = await seedCommunityUrlFeedLists(
+    transaction,
+    communityIds,
+  )
+  assert.equal(urlIds.length, COMMUNITY_URL_PAGE_MAX + 1)
+  assert.equal(feedCap, 50)
+  assert.equal(rssFeedIds.length, feedCap)
+  await captureMembershipPages(
+    transaction,
+    communityId,
+    'url',
+    'community-curated-url-list-at-cap',
+    urlIds,
+    COMMUNITY_URL_PAGE_MAX,
+  )
+  await captureMembershipPages(
+    transaction,
+    communityId,
+    'rss_feed',
+    'community-curated-feed-list-at-cap',
+    rssFeedIds,
+    RSS_PAGE_DEFAULT,
+  )
+  await captureMembershipCounts(transaction, communityId, feedCap, hostnameMemberships)
 }

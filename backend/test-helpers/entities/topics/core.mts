@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 
@@ -13,35 +13,44 @@ export async function updateTopicName(topicId: string, name: string): Promise<vo
   await write(sql`/* updateTopicName */ UPDATE topics SET name = ${name} WHERE id = ${topicId}`)
 }
 
-export async function insertTestTopic(data: {
-  id?: string
-  name: string
-  slug: string
-  createdById: string
-  embeddingSha256?: string
-  topicType?: string
-  is_noindexed?: boolean
-  allowReviews?: boolean
-  hostnameId?: string | null
-  aliases?: string[]
-  provenance?: ContentProvenance
-}): Promise<string> {
+export async function insertTestTopic(
+  data: {
+    id?: string
+    name: string
+    slug: string
+    createdById: string
+    embeddingSha256?: string
+    topicType?: string
+    is_noindexed?: boolean
+    allowReviews?: boolean
+    hostnameId?: string | null
+    aliases?: string[]
+    provenance?: ContentProvenance
+  },
+  options?: QueryOptions,
+): Promise<string> {
   const embeddingSha256 = data.embeddingSha256 || `\\x${randomBytes(32).toString('hex')}`
   const topicType = data.topicType || 'topic'
   const noindex = data.is_noindexed ?? false
   const allowReviews = data.allowReviews ?? true
   const hostnameId = data.hostnameId === undefined ? null : data.hostnameId
   const aliases = data.aliases ?? []
-  const { rows } = await write<{ id: string }>(sql`/* insertTestTopic */
+  const { rows } = await write<{ id: string }>(
+    sql`/* insertTestTopic */
     INSERT INTO topics (id, name, slug, created_by_id, topic_type, is_noindexed, should_allow_reviews, hostname_id, gemini_embedding_2_content_sha256, aliases, created_via, created_via_oauth_client_id)
     VALUES (COALESCE(${data.id ?? null}::uuid, uuidv7()), ${data.name}, ${data.slug}, ${data.createdById}, ${topicType}, ${noindex}, ${allowReviews}, ${hostnameId}, ${embeddingSha256}, ${aliases}, ${data.provenance?.createdVia ?? 'system'}, ${data.provenance?.oauthClientId ?? null})
     RETURNING id
-  `)
+  `,
+    options,
+  )
   const topicId = rows[0].id
-  await write(sql`/* insertTestTopic */
+  await write(
+    sql`/* insertTestTopic */
     INSERT INTO topic_metrics (topic_id) VALUES (${topicId})
     ON CONFLICT (topic_id) DO NOTHING
-  `)
+  `,
+    options,
+  )
   return topicId
 }
 

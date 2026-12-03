@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import type { RefundReconciliationDispatchCursor } from '@queues/memberships/types'
 import sql from 'sql-template-strings'
 import type { RefundReconciliationDispatch } from './types.mts'
@@ -13,13 +13,12 @@ type DispatchRow = {
 export async function dispatchDueRefundReconciliations(
   limit = getMembershipWorkLimit('refund_reconciliation_batch_size'),
   cursor?: RefundReconciliationDispatchCursor,
+  { query }: { query?: TransactionQuery } = {},
 ): Promise<DispatchRow> {
   const batchSize = Math.min(limit, getMembershipWorkLimit('refund_reconciliation_batch_size'))
   const inspectedRows = getMembershipWorkLimit('refund_reconciliation_inspected_rows')
-  await using transaction = await beginTransaction()
   // lock-reason: prevents: dispatch and direct execution competing for the same due refund operation; writer: leaseDueRefundReconciliation
-  const { rows } = await transaction<DispatchRow>(
-    sql`/* dispatchDueRefundReconciliations */
+  const statement = sql`/* dispatchDueRefundReconciliations */
     -- no-mistakes-bound postgres-bounded-statements rows<=5000: LEAST caps the due index walk and both updates follow primary keys from the limited claim batch.
     WITH bounds AS (
       SELECT COALESCE(${cursor?.through ?? null}::timestamptz, statement_timestamp()) AS through
@@ -75,8 +74,9 @@ export async function dispatchDueRefundReconciliations(
       FROM inspected WHERE inspected.position = page.position
     ) AS next
     FROM page
-  `,
-  )
-  await transaction.commit()
-  return rows[0]!
+  `
+  return runWithTransaction(query, async (transaction: TransactionQuery) => {
+    const { rows } = await transaction<DispatchRow>(statement)
+    return rows[0]!
+  })
 }

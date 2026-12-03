@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { read, write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import { getRssFeedsToFetch } from '@services/rss-feeds/get-to-fetch'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -59,35 +59,31 @@ export function registerBackedOffPrefixContract(): void {
 }
 
 export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void> {
-  const { rows: backoffTargets } = await read<{
-    hostname_id: string
-    prior_backoff: Date | null
-  }>(
-    `/* explainRssDispatchBackoffTargets */
-     SELECT urls.hostname_id, h.network_backoff_ends_at AS prior_backoff
+  {
+    await using transaction = await beginTransaction()
+    const { rows: backoffTargets } = await transaction<{ hostname_id: string }>(
+      `/* explainRssDispatchBackoffTargets */
+     SELECT urls.hostname_id
      FROM rss_feed_fetch_states s
      JOIN rss_feeds f ON f.id = s.rss_feed_id
      JOIN urls ON urls.id = f.rss_feed_url_id
-     JOIN url_hostnames h ON h.id = urls.hostname_id
      WHERE s.crawl_tier = 5
        AND s.last_fetch_succeeded_at IS NULL
        AND s.last_fetch_failed_at IS NULL
        AND s.rss_feed_id > $1::uuid
      ORDER BY s.rss_feed_id ASC
      LIMIT 80`,
-    [seedUuid(2100, '08')],
-  )
-  assert.equal(backoffTargets.length, 80)
-  const backoffHostnameIds = backoffTargets.map(row => row.hostname_id)
-  const priorBackoffs = backoffTargets.map(row => row.prior_backoff)
-  await write(
-    `/* explainRssDispatchSetBackoff */
+      [seedUuid(2100, '08')],
+    )
+    assert.equal(backoffTargets.length, 80)
+    const backoffHostnameIds = backoffTargets.map(row => row.hostname_id)
+    await transaction(
+      `/* explainRssDispatchSetBackoff */
      UPDATE url_hostnames
      SET network_backoff_ends_at = CURRENT_TIMESTAMP + interval '1 hour'
      WHERE id = ANY($1::uuid[])`,
-    [backoffHostnameIds],
-  )
-  try {
+      [backoffHostnameIds],
+    )
     await runAndCapture(
       'rss-feeds-to-fetch-backed-off-prefix',
       async () => {
@@ -96,6 +92,7 @@ export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void
           limit: 25,
           rawBudget: 100,
           asOf: anchorAsOf,
+          query: transaction,
           cursor: { lane: 5, afterLastSucceededAt: null, afterId: seedUuid(2100, '08') },
         })
         assert.equal(shortPage.rawRowsRead, 100)
@@ -110,6 +107,7 @@ export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void
           limit: 10,
           rawBudget: 100,
           asOf: anchorAsOf,
+          query: transaction,
           cursor: { lane: 5, afterLastSucceededAt: null, afterId: seedUuid(2100, '08') },
         })
         assert.equal(fullPage.rawRowsRead, 91)
@@ -121,16 +119,7 @@ export async function runBackedOffPrefixScenario(anchorAsOf: Date): Promise<void
       },
       undefined,
       undefined,
-      { exactCapturedNames: ['getRssFeedsHealthy', 'getRssFeedsHealthy'] },
-    )
-  } finally {
-    await write(
-      `/* explainRssDispatchRestoreBackoff */
-       UPDATE url_hostnames h
-       SET network_backoff_ends_at = prev.prior_backoff
-       FROM unnest($1::uuid[], $2::timestamptz[]) AS prev(id, prior_backoff)
-       WHERE h.id = prev.id`,
-      [backoffHostnameIds, priorBackoffs],
+      { exactCapturedNames: ['getRssFeedsHealthy', 'getRssFeedsHealthy'], transaction },
     )
   }
   await runAndCapture(

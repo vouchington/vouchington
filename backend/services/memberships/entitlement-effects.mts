@@ -1,6 +1,13 @@
 import { getMembershipWorkLimit, membershipAdditionalWorkMaxValues } from './work-limits.mts'
 import { markJwtStaleBatch } from '@data-stores/valkey/jwt-stale'
-import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
+import {
+  beginTransaction,
+  runWithTransaction,
+  write,
+  type QueryExecutor,
+  type QueryOptions,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import { enqueueBulkRecalculateUserVoteWeight } from '@queues/vote-aggregation/enqueues/vote-weight'
 import sql from 'sql-template-strings'
 
@@ -42,6 +49,7 @@ export function buildMembershipEntitlementEffectsInsert(
 
 export async function claimPendingMembershipEntitlementEffects(
   batchSize = getMembershipWorkLimit('entitlement_effect_batch_size'),
+  options: QueryOptions = {},
 ): Promise<MembershipEntitlementEffect[]> {
   const deliveryClaimToken = crypto.randomUUID()
   // The single-ID array comparison lets the ordered input drive one index probe per ID.
@@ -50,7 +58,8 @@ export async function claimPendingMembershipEntitlementEffects(
     id: string
     user_id: string
     delivery_claim_token: string
-  }>(sql`/* claimPendingMembershipEntitlementEffects */
+  }>(
+    sql`/* claimPendingMembershipEntitlementEffects */
       WITH candidates AS (
         SELECT id
         FROM membership_entitlement_effects
@@ -71,7 +80,9 @@ export async function claimPendingMembershipEntitlementEffects(
         AND effect.delivered_at IS NULL
         AND (effect.delivery_claimed_at IS NULL
           OR effect.delivery_claimed_at < CURRENT_TIMESTAMP - make_interval(secs => ${DELIVERY_CLAIM_TTL_SECONDS}))
-      RETURNING effect.id, effect.user_id, effect.delivery_claim_token`)
+      RETURNING effect.id, effect.user_id, effect.delivery_claim_token`,
+    options,
+  )
   return rows.map(row => ({
     id: row.id,
     userId: row.user_id,
@@ -81,10 +92,10 @@ export async function claimPendingMembershipEntitlementEffects(
 
 export async function completeMembershipEntitlementEffects(
   effects: readonly MembershipEntitlementEffect[],
+  { query }: { query?: TransactionQuery } = {},
 ): Promise<number> {
   if (effects.length === 0) return 0
-  await using query = await beginTransaction()
-  const { rows } = await query(sql`/* completeMembershipEntitlementEffects */
+  const statement = sql`/* completeMembershipEntitlementEffects */
     UPDATE membership_entitlement_effects effect
     SET delivered_at = CURRENT_TIMESTAMP,
         delivery_claim_token = NULL,
@@ -96,9 +107,11 @@ export async function completeMembershipEntitlementEffects(
     WHERE effect.id = claimed.id
       AND effect.delivered_at IS NULL
       AND effect.delivery_claim_token = claimed.delivery_claim_token
-    RETURNING effect.id`)
-  await query.commit()
-  return rows.length
+    RETURNING effect.id`
+  return runWithTransaction(query, async transaction => {
+    const { rows } = await transaction(statement)
+    return rows.length
+  })
 }
 
 /**

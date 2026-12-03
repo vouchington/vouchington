@@ -1,3 +1,4 @@
+import type { QueryExecutor } from '@data-stores/psql'
 import type { RssFeedDispatchCursor, RssFeedDispatchPage } from './get-to-fetch-types.mts'
 import * as crawlConfig from './crawl-config.mts'
 import { FAILING_DISPATCH_LANE, getRssFeedsFailing } from './get-to-fetch-failing.mts'
@@ -15,6 +16,7 @@ type GetRssFeedsToFetchOptions = {
   rawBudget?: number
   cursor?: RssFeedDispatchCursor
   asOf?: Date
+  query?: QueryExecutor
 }
 
 function validateCursorTimestamp(value: string | null | undefined): void {
@@ -28,6 +30,7 @@ async function getRssFeedsTiered(
   rawBudget: number,
   asOf: Date,
   cursor?: RssFeedDispatchCursor,
+  query?: QueryExecutor,
 ): Promise<RssFeedDispatchPage> {
   const lane = cursor?.lane ?? 1
   if (!Number.isSafeInteger(lane) || lane < 1 || lane > 10)
@@ -35,9 +38,9 @@ async function getRssFeedsTiered(
   validateCursorTimestamp(cursor?.afterLastSucceededAt)
   validateCursorTimestamp(cursor?.afterLastFailedAt)
   if (lane === FAILING_DISPATCH_LANE) {
-    return getRssFeedsFailing(limit, rawBudget, asOf, cursor)
+    return getRssFeedsFailing(limit, rawBudget, asOf, cursor, query)
   }
-  return getRssFeedsHealthy(limit, rawBudget, asOf, lane, cursor)
+  return getRssFeedsHealthy(limit, rawBudget, asOf, lane, cursor, query)
 }
 
 export function getRssFeedsToFetch({
@@ -45,6 +48,7 @@ export function getRssFeedsToFetch({
   rawBudget,
   cursor,
   asOf = new Date(),
+  query,
 }: GetRssFeedsToFetchOptions = {}): Promise<RssFeedDispatchPage> {
   if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1))
     throw new RangeError('RSS feed limit must be a positive safe integer')
@@ -64,6 +68,7 @@ export function getRssFeedsToFetch({
     physicalBudget,
     new Date(asOfMs),
     cursor,
+    query,
   )
 }
 

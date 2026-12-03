@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getNotificationsWorkLimit } from './work-limits.mts'
 import { enqueueMarkAllNotificationsReadContinuation } from '@queues/notifications/enqueues/mark-all-read'
@@ -22,9 +22,10 @@ export async function markNotificationRead(userId: string, notificationId: strin
 export async function getNotificationRedirectTarget(
   userId: string,
   notificationId: string,
-  options: { markRead: boolean },
+  options: QueryOptions & { markRead: boolean },
 ) {
-  const { rows } = await write(sql`/* getNotificationRedirectTarget */
+  const { rows } = await write(
+    sql`/* getNotificationRedirectTarget */
     WITH target AS (
       SELECT user_id, id, target_path
       FROM notifications
@@ -41,7 +42,9 @@ export async function getNotificationRedirectTarget(
         AND notifications.id = target.id
     )
     SELECT target_path FROM target
-  `)
+  `,
+    options,
+  )
 
   return (rows[0]?.target_path as string | undefined) ?? null
 }

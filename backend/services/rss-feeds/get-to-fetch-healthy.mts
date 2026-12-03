@@ -1,3 +1,4 @@
+import type { QueryExecutor } from '@data-stores/psql'
 import * as crawlConfig from './crawl-config.mts'
 import type { RssFeedCrawlTier } from './crawl-config.mts'
 import { readRssFeedDispatchLane } from './get-to-fetch-lane.mts'
@@ -49,6 +50,7 @@ export async function getRssFeedsHealthy(
   asOf: Date,
   lane: number,
   cursor?: RssFeedDispatchCursor,
+  query?: QueryExecutor,
 ): Promise<RssFeedDispatchPage> {
   const tier = (lane <= 5 ? lane : lane - 5) as RssFeedCrawlTier
   const bounds = resolveHealthyBounds(lane, tier, asOf, cursor)
@@ -56,22 +58,25 @@ export async function getRssFeedsHealthy(
   if (!bounds) return { feeds: [], rawRowsRead: 0, ...nextLaneCursor }
   const { lowerLastSucceededAt, lowerId, upperLastSucceededAt } = bounds
 
-  return readRssFeedDispatchLane<string | null>({
-    queryName: 'getRssFeedsHealthy',
-    lane,
-    priorityGroup: lane <= 5 ? 1 : 2,
-    limit,
-    rawBudget,
-    walkOrder: HEALTHY_WALK_ORDER,
-    walkSortExpr: HEALTHY_SORT_EXPR,
-    walkCursorExpr: HEALTHY_CURSOR_EXPR,
-    walkWhere: HEALTHY_WALK_WHERE,
-    walkParams: [tier, upperLastSucceededAt, lowerLastSucceededAt, lowerId],
-    nextLaneCursor,
-    buildCursor: row => ({
+  return readRssFeedDispatchLane<string | null>(
+    {
+      queryName: 'getRssFeedsHealthy',
       lane,
-      afterId: row.raw_id,
-      afterLastSucceededAt: row.raw_cursor_ts,
-    }),
-  })
+      priorityGroup: lane <= 5 ? 1 : 2,
+      limit,
+      rawBudget,
+      walkOrder: HEALTHY_WALK_ORDER,
+      walkSortExpr: HEALTHY_SORT_EXPR,
+      walkCursorExpr: HEALTHY_CURSOR_EXPR,
+      walkWhere: HEALTHY_WALK_WHERE,
+      walkParams: [tier, upperLastSucceededAt, lowerLastSucceededAt, lowerId],
+      nextLaneCursor,
+      buildCursor: row => ({
+        lane,
+        afterId: row.raw_id,
+        afterLastSucceededAt: row.raw_cursor_ts,
+      }),
+    },
+    query,
+  )
 }

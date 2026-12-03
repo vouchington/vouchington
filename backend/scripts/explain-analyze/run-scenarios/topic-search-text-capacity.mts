@@ -41,7 +41,6 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
     deleted: false,
   }))
   records.push(...deleted.map(topic => ({ ...topic, deleted: true })))
-  const ids = records.map(topic => topic.id)
   const prefixIds = prefixes
     .map(topic => topic.id)
     .toSorted()
@@ -53,14 +52,15 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
   const expectedIds = [exact.id, ...prefixIds, ...substringIds]
 
   try {
-    await write(sql`/* seedTopicTextSearchCapacity */
+    await using transaction = await beginTransaction()
+    await transaction(sql`/* seedTopicTextSearchCapacity */
       INSERT INTO topics (id, name, slug, deleted_at, created_via, gemini_embedding_2_content_sha256)
       SELECT id, name, slug, CASE WHEN deleted THEN CURRENT_TIMESTAMP END, 'system',
         decode(repeat('00', 32), 'hex')
       FROM jsonb_to_recordset(${JSON.stringify(records)}::jsonb)
         AS input(id uuid, name text, slug text, deleted boolean)
     `)
-    await write('/* analyzeTopicTextSearchCapacity */ ANALYZE topics')
+    await transaction('/* analyzeTopicTextSearchCapacity */ ANALYZE topics')
 
     registerScenarioContract(scenario, {
       expectations: [
@@ -77,7 +77,7 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
       scenario,
       async () => {
         const options = { text_search_query: search, limit: PAGE_LIMIT }
-        const first = await getTopicIds(options)
+        const first = await getTopicIds(options, { query: transaction })
         assert.deepEqual(
           first.results.map(topic => topic.id),
           expectedIds.slice(0, PAGE_LIMIT),
@@ -90,7 +90,7 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
           end_cursor: encodeCursor({ tier: 1, id: expectedIds[PAGE_LIMIT - 1]! }),
         })
 
-        const next = await getTopicIds({ ...options, after })
+        const next = await getTopicIds({ ...options, after }, { query: transaction })
         assert.deepEqual(
           next.results.map(topic => topic.id),
           expectedIds.slice(PAGE_LIMIT),
@@ -103,17 +103,10 @@ export async function runTopicTextSearchCapacityScenario(): Promise<void> {
       },
       undefined,
       queryName,
-      { exactCapturedNames: [queryName, queryName] },
+      { exactCapturedNames: [queryName, queryName], transaction },
     )
   } finally {
-    await using transaction = await beginTransaction()
-    await transaction(sql`/* cleanupTopicTextSearchCapacity */
-      DELETE FROM topics WHERE id = ANY(${ids}::uuid[])
-    `)
-    await transaction(sql`/* cleanupTopicTextSearchCapacityIdentities */
-      DELETE FROM retained_topic_identities WHERE id = ANY(${ids}::uuid[])
-    `)
-    await transaction.commit()
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
     await write('/* analyzeAfterTopicTextSearchCapacity */ ANALYZE topics')
   }
 }

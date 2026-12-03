@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { BAN_EVASION_SYSTEM_USERNAME } from '@services/users/constants'
@@ -14,11 +14,16 @@ import {
   appendTargetReportCountLateral,
 } from './target-enrichment-sql.mts'
 
+type CursorSortOptions = QueryOptions & {
+  excludeSystemGenerated?: boolean
+  reporterUserId?: string
+}
+
 export async function assertMutableSortCursorIsCurrent(
   cursor: Exclude<ModerationReportCursor, null>,
   sort: ModerationReportSort,
   status: ModerationReportStatusFilter,
-  options: { excludeSystemGenerated?: boolean; reporterUserId?: string } = {},
+  options: CursorSortOptions = {},
 ): Promise<void> {
   if (sort !== 'severity' && sort !== 'most_reported') return
   assert(cursor.reportCount !== undefined, 422, 'Invalid cursor')
@@ -36,7 +41,7 @@ export async function assertMutableSortCursorIsCurrent(
 async function getModerationReportCursorSortKeys(
   reportId: string,
   status: ModerationReportStatusFilter,
-  options: { excludeSystemGenerated?: boolean; reporterUserId?: string } = {},
+  options: CursorSortOptions = {},
 ): Promise<{ report_count: number; severity_rank: number } | null> {
   const query = sql`/* getModerationReportCursorSortKeys */
     SELECT
@@ -73,5 +78,7 @@ async function getModerationReportCursorSortKeys(
   query.append(sql`
     LIMIT 1
   `)
-  return (await read<{ report_count: number; severity_rank: number }>(query)).rows[0] ?? null
+  return (
+    (await read<{ report_count: number; severity_rank: number }>(query, options)).rows[0] ?? null
+  )
 }

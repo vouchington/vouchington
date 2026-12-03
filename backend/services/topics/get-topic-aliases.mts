@@ -1,8 +1,8 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 
 export const getTopicAliasRecords = async (
   topicId: string,
-  options: { limit?: number; after?: string } = {},
+  options: QueryOptions & { limit?: number; after?: string } = {},
 ): Promise<{
   results: Array<{ id: string; alias: string; topic_id: string }>
   hasNextPage: boolean
@@ -23,7 +23,11 @@ export const getTopicAliasRecords = async (
     LIMIT (SELECT $${values.push(limit + 1)}::bigint)
   `
 
-  const { rows } = await read<{ id: string; alias: string; topic_id: string }>(query, values)
+  const { rows } = await read<{ id: string; alias: string; topic_id: string }>(
+    query,
+    values,
+    options,
+  )
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit)
   return { results, hasNextPage }

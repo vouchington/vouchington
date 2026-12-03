@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import type { TransactionQuery } from '@data-stores/psql'
 import { checkEmbeddingSimilarityToBannedPosts } from '@services/communities/ban-evasion/signals'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -8,6 +9,7 @@ const TRIGGER_SCENARIO = 'community-ban-embedding-triggering-post'
 const HISTORY_SCENARIO = 'community-ban-embedding-candidate-history'
 
 export async function runCommunityBanEmbeddingCapacity(
+  transaction: TransactionQuery,
   communityId: string,
   candidateId: string,
   bannedId: string,
@@ -31,17 +33,21 @@ export async function runCommunityBanEmbeddingCapacity(
     TRIGGER_SCENARIO,
     async () => {
       assert.deepEqual(
-        await checkEmbeddingSimilarityToBannedPosts(communityId, candidateId, matchingPostId),
+        await checkEmbeddingSimilarityToBannedPosts(communityId, candidateId, matchingPostId, {
+          query: transaction,
+        }),
         match,
       )
       assert.deepEqual(
-        await checkEmbeddingSimilarityToBannedPosts(communityId, candidateId, stalePostId),
+        await checkEmbeddingSimilarityToBannedPosts(communityId, candidateId, stalePostId, {
+          query: transaction,
+        }),
         { matched: false, score: 0 },
       )
     },
     undefined,
     QUERY,
-    { exactCapturedNames: [QUERY, QUERY] },
+    { transaction, exactCapturedNames: [QUERY, QUERY] },
   )
 
   registerScenarioContract(HISTORY_SCENARIO, {
@@ -57,10 +63,15 @@ export async function runCommunityBanEmbeddingCapacity(
   await runAndCapture(
     HISTORY_SCENARIO,
     async () => {
-      assert.deepEqual(await checkEmbeddingSimilarityToBannedPosts(communityId, candidateId), match)
+      assert.deepEqual(
+        await checkEmbeddingSimilarityToBannedPosts(communityId, candidateId, undefined, {
+          query: transaction,
+        }),
+        match,
+      )
     },
     undefined,
     QUERY,
-    { exactCapturedNames: [QUERY] },
+    { transaction, exactCapturedNames: [QUERY] },
   )
 }

@@ -1,5 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
-import { deleteSlotNoiseUsers } from './community-agent-prompt-slot-count-deletes.mts'
+import type { TransactionQuery } from '@data-stores/psql'
 import { seedUuid } from './common.mts'
 
 export const COMMUNITY_AGENT_PROMPT_SLOT_COUNT_NOISE_CREATORS = 1000
@@ -18,9 +17,10 @@ function slotNoiseIds() {
 }
 
 /** Independent owner communities make the creator quota lookup selective. */
-export async function seedCommunityAgentPromptSlotCountNoise(): Promise<void> {
+export async function seedCommunityAgentPromptSlotCountNoise(
+  query: TransactionQuery,
+): Promise<void> {
   const { creatorIds, communityIds, systemUserIds, agentIds, promptIds } = slotNoiseIds()
-  await using query = await beginTransaction()
   await query(
     `/* seedCommunityAgentPromptSlotCountNoise:creators */
     INSERT INTO users (id, username)
@@ -84,42 +84,4 @@ export async function seedCommunityAgentPromptSlotCountNoise(): Promise<void> {
   )
   await query(`/* seedCommunityAgentPromptSlotCountNoise:analyze */
     ANALYZE community_agent_prompt_slot_counts, community_agent_prompts`)
-  await query.commit()
-}
-
-/** Remove only the deterministic quota-noise cohort after its two slot scenarios. */
-export async function cleanupCommunityAgentPromptSlotCountNoise(): Promise<void> {
-  const { creatorIds, communityIds, systemUserIds } = slotNoiseIds()
-  await using query = await beginTransaction()
-  await query(
-    `/* cleanupCommunityAgentPromptSlotCountNoise:communities */
-    DELETE FROM communities WHERE id = ANY($1::uuid[])`,
-    [communityIds],
-  )
-  const { rows: individuals } = await query<{ individual_id: string }>(
-    `/* cleanupCommunityAgentPromptSlotCountNoise:individuals */
-    SELECT individual_id FROM users
-    WHERE (id = ANY($1::uuid[]) OR id = ANY($2::uuid[]))
-      AND individual_id IS NOT NULL`,
-    [systemUserIds, creatorIds],
-  )
-  await deleteSlotNoiseUsers(query, systemUserIds, creatorIds)
-  await query.commit()
-
-  // User deletion's deferred quota cleanup has completed before retiring these owned roots.
-  await using roots = await beginTransaction()
-  await roots(
-    `/* cleanupCommunityAgentPromptSlotCountNoise:retainedUsers */
-    DELETE FROM retained_user_identities
-    WHERE id = ANY($1::uuid[]) OR id = ANY($2::uuid[])`,
-    [systemUserIds, creatorIds],
-  )
-  await roots(
-    `/* cleanupCommunityAgentPromptSlotCountNoise:individuals */
-    DELETE FROM individuals WHERE id = ANY($1::uuid[])`,
-    [individuals.map(({ individual_id }) => individual_id)],
-  )
-  await roots(`/* cleanupCommunityAgentPromptSlotCountNoise:analyze */
-    ANALYZE users, community_agent_prompt_slot_counts, community_agent_prompts, individuals`)
-  await roots.commit()
 }

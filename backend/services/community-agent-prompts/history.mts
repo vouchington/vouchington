@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { CommunityAgentPromptChangeAction } from '@services/community-agent-prompt-audit'
 
@@ -23,7 +23,7 @@ export type ListCommunityAgentPromptHistoryResult = {
 
 export async function listCommunityAgentPromptHistory(
   communityId: string,
-  options: {
+  options: QueryOptions & {
     promptId?: string
     before?: string
     limit?: number
@@ -69,7 +69,7 @@ export async function listCommunityAgentPromptHistory(
     created_at: Date
     changed_by_user_id: string | null
     changed_by_username: string | null
-  }>(query)
+  }>(query, options)
 
   let nextCursor: string | null = null
   if (rows.length > limit) {

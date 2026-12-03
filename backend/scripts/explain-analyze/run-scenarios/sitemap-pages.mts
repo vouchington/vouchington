@@ -1,10 +1,10 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import { readPostsForDayPage } from '@services/sitemaps/daily-queries'
 import { readSitemapFamilyPage } from '@services/sitemaps/family-queries'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runDeletedParentPageScenarios } from './deleted-parent-pages.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
-  deleteSitemapLandingPages,
   seedSitemapLandingPages,
   sitemapLandingDeepCursorId,
   sitemapLandingHighWaterId,
@@ -45,8 +45,9 @@ export async function runSitemapPageScenarios(): Promise<void> {
     if (page.length !== 11) throw new Error('Missing bounded sitemap topic source page')
   })
 
-  await seedSitemapLandingPages()
   try {
+    await using transaction = await beginTransaction()
+    await seedSitemapLandingPages(transaction)
     for (const [scenario, afterId] of [
       ['sitemap-landing-pages-page', undefined],
       ['sitemap-landing-pages-deep-page', sitemapLandingDeepCursorId],
@@ -58,17 +59,27 @@ export async function runSitemapPageScenarios(): Promise<void> {
         ],
         seededRows: { user_landing_page_items: 100 },
       })
-      await runAndCapture(scenario, async () => {
-        const page = await readSitemapFamilyPage('landing-pages', {
-          highWaterId: sitemapLandingHighWaterId,
-          ...(afterId ? { afterId } : {}),
-          limit: 11,
-        })
-        if (page.length !== 11) throw new Error('Missing eligible sitemap landing page entries')
-      })
+      await runAndCapture(
+        scenario,
+        async () => {
+          const page = await readSitemapFamilyPage('landing-pages', {
+            highWaterId: sitemapLandingHighWaterId,
+            ...(afterId ? { afterId } : {}),
+            limit: 11,
+            query: transaction,
+          })
+          if (page.length !== 11) throw new Error('Missing eligible sitemap landing page entries')
+        },
+        undefined,
+        undefined,
+        { transaction },
+      )
     }
   } finally {
-    await deleteSitemapLandingPages()
+    // Rollback restores statistics rows, but relation tuple counts are updated in place.
+    await write(
+      '/* analyzeAfterSitemapLandingPages */ ANALYZE user_landing_pages, user_landing_page_items',
+    )
   }
 
   registerScenarioContract('sitemap-post-day-page', {

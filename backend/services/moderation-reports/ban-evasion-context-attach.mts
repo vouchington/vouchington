@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { PendingModerationReport } from './pending-moderation-report.mts'
 import type { CommunityBanEvasionContext } from './config.mts'
@@ -8,12 +8,12 @@ const REPORT_ID_PATTERN =
 
 export async function attachBanEvasionContext(
   reports: PendingModerationReport[],
-  options: { communityId?: string } = {},
+  options: QueryOptions & { communityId?: string } = {},
 ): Promise<PendingModerationReport[]> {
   const userReports = reports.filter(r => r.entity_type === 'user' && r.is_system_generated)
   if (userReports.length === 0) return reports
 
-  const storedCommunityIds = await readStoredReportCommunityIds(userReports)
+  const storedCommunityIds = await readStoredReportCommunityIds(userReports, options)
   const targetPairs = new Map<string, { communityId: string; userId: string }>()
   for (const report of userReports) {
     const communityId = resolveReportCommunityId(report, storedCommunityIds, options.communityId)
@@ -61,7 +61,7 @@ export async function attachBanEvasionContext(
     source_display_name: string | null
     suspected_ban_evader_score: number | null
     suspected_ban_evader_at: Date
-  }>(query)
+  }>(query, options)
 
   const flagsByUserAndCommunity = new Map<string, CommunityBanEvasionContext>()
   for (const row of rows) {
@@ -93,6 +93,7 @@ export async function attachBanEvasionContext(
 
 async function readStoredReportCommunityIds(
   reports: PendingModerationReport[],
+  options: QueryOptions,
 ): Promise<Map<string, string | null>> {
   const reportIds = reports.reduce<string[]>((ids, report) => {
     if (REPORT_ID_PATTERN.test(report.id)) ids.push(report.id)
@@ -100,12 +101,15 @@ async function readStoredReportCommunityIds(
   }, [])
   const stored = new Map<string, string | null>()
   if (reportIds.length === 0) return stored
-  const { rows } = await read<{ id: string; community_id: string | null }>(sql`
+  const { rows } = await read<{ id: string; community_id: string | null }>(
+    sql`
     /* attachBanEvasionContext:report-communities */
     SELECT id, community_id
     FROM moderation_reports
     WHERE id = ANY(${reportIds}::uuid[])
-  `)
+  `,
+    options,
+  )
   for (const row of rows) stored.set(row.id, row.community_id)
   return stored
 }

@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import type { ProjectionWork } from './story-post-related-url-projection-types.mts'
 
 const LEASE_SECONDS = 120
@@ -12,8 +12,10 @@ const availableJobs = `
   ORDER BY last_claimed_at NULLS FIRST, post_id
   LIMIT 1`
 
-export async function claimStoryPostRelatedUrlProjectionWork(): Promise<ProjectionWork | null> {
-  const { rows } = await write<ProjectionWork>(
+export async function claimStoryPostRelatedUrlProjectionWork({
+  query = write,
+}: { query?: QueryExecutor } = {}): Promise<ProjectionWork | null> {
+  const { rows } = await query<ProjectionWork>(
     `/* claimStoryPostRelatedUrlProjection */ WITH available AS (${availableJobs})
       UPDATE story_post_related_url_projection_jobs work
       SET lease_token = uuidv7(), leased_at = clock_timestamp(), last_claimed_at = clock_timestamp(),

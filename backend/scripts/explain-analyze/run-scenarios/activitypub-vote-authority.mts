@@ -13,6 +13,7 @@ import { TOPIC_ELECTION_CONFIG } from '@services/elections-votes/topic/config'
 import { runAndCapture, seedUser, seedTopicId, seedPostId } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 
 /** Fresh receipt identities and rollback keep both paired plans repeatable on the seeded corpus. */
 export async function runActivityPubVoteAuthorityScenarios(): Promise<void> {
@@ -52,31 +53,31 @@ export async function runActivityPubVoteAuthorityScenarios(): Promise<void> {
     ],
   })
   const noisePrefix = `https://remote.example/explain-follow-noise/${randomUUID()}`
-  const noise = await write<{ id: string }>(
-    `/* seedExplainRemoteFollowNoise */ INSERT INTO activitypub_remote_follow_activities
+  try {
+    await using query = await beginTransaction()
+    await query(
+      `/* seedExplainRemoteFollowNoise */ INSERT INTO activitypub_remote_follow_activities
        (remote_actor_identity_id, target_user_id, activity_id)
      SELECT $1::uuid, $2::uuid, $3 || '/' || n FROM generate_series(1, 2000) AS n
-     RETURNING id`,
-    [seedUuid(0, '19'), seedUser.id, noisePrefix],
-  )
-  try {
-    await write(
+     `,
+      [seedUuid(0, '19'), seedUser.id, noisePrefix],
+    )
+    await query(
       '/* analyzeExplainRemoteFollowNoise */ ANALYZE activitypub_remote_follow_activities',
     )
     await runAndCapture(
       'activitypub-follow-identity-constraints',
-      async () => {
-        await using query = await beginTransaction()
-        const actor = {
-          id: seedUuid(0, '19'),
-          actor_uri: 'https://remote-follower-0.example/users/actor',
-        }
-        const id = `${actor.actor_uri}/activities/${randomUUID()}`
-        await reserveRemoteFollowCycle(id, actor.id, seedUser.id, { query })
-        await reserveRemoteFollowCycle(id, actor.id, seedUser.id, { query })
-        assert.ok(await markRemoteFollowUndone(id, actor, seedUser.id, { query }))
-        await query.rollback()
-      },
+      () =>
+        withRolledBackCapture(query, async () => {
+          const actor = {
+            id: seedUuid(0, '19'),
+            actor_uri: 'https://remote-follower-0.example/users/actor',
+          }
+          const id = `${actor.actor_uri}/activities/${randomUUID()}`
+          await reserveRemoteFollowCycle(id, actor.id, seedUser.id, { query })
+          await reserveRemoteFollowCycle(id, actor.id, seedUser.id, { query })
+          assert.ok(await markRemoteFollowUndone(id, actor, seedUser.id, { query }))
+        }),
       undefined,
       [
         'findConfirmedRemoteFollowActivityOwner',
@@ -85,12 +86,9 @@ export async function runActivityPubVoteAuthorityScenarios(): Promise<void> {
         'confirmRemoteFollowActivity',
         'markRemoteFollowUndone',
       ],
+      { transaction: query },
     )
   } finally {
-    await write(
-      '/* cleanupExplainRemoteFollowNoise */ DELETE FROM activitypub_remote_follow_activities WHERE id = ANY($1::uuid[])',
-      [noise.rows.map(row => row.id)],
-    )
     await write(
       '/* analyzeAfterExplainRemoteFollowNoise */ ANALYZE activitypub_remote_follow_activities',
     )

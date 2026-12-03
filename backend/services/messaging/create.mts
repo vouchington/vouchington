@@ -1,4 +1,10 @@
-import { read, write, beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import {
+  read,
+  write,
+  beginTransaction,
+  registerPostCommitAction,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { enqueueOnConversationMessageCreated } from '@queues/entity-listeners/enqueues'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
@@ -124,6 +130,7 @@ export async function createConversationMessage(
   bodyText: string,
   options?: {
     observedTime?: Date | null
+    query?: TransactionQuery
     /** Run admission in the same transaction as the message insert. */
     beforeInsert?: (query: TransactionQuery) => Promise<void>
   },
@@ -136,6 +143,7 @@ export async function createConversationMessage(
         conversationId,
         bodyText,
         options.beforeInsert,
+        options.query,
       )
     : await createMessageWithExistingParticipant(
         currentUserId,
@@ -143,12 +151,16 @@ export async function createConversationMessage(
         conversationId,
         bodyText,
         options?.observedTime,
+        options?.query,
       )
   if (!message) throw createHttpError(403, 'Not a participant')
 
-  await awaitReportedEnqueueAdmission(() =>
-    enqueueOnConversationMessageCreated(conversationId, message.id, currentUserId),
-  )
+  const enqueue = () =>
+    awaitReportedEnqueueAdmission(() =>
+      enqueueOnConversationMessageCreated(conversationId, message.id, currentUserId),
+    )
+  if (options?.query) registerPostCommitAction(options.query, enqueue)
+  else await enqueue()
 
   return message
 }
@@ -159,10 +171,11 @@ async function createMessageWithExistingParticipant(
   conversationId: string,
   bodyText: string,
   observedTime?: Date | null,
+  query?: TransactionQuery,
 ): Promise<DirectMessage | undefined> {
   // Direct messages use the single-statement participant check. Mod-internal messages
   // retain their existing live-staff fallback.
-  const { rows } = await write<DirectMessage>(
+  const { rows } = await (query ?? write)<DirectMessage>(
     conversationMessageInsert(currentUserId, provenance, conversationId, bodyText),
   )
   return (
@@ -173,6 +186,7 @@ async function createMessageWithExistingParticipant(
       conversationId,
       bodyText,
       observedTime,
+      query,
     )) ??
     undefined
   )

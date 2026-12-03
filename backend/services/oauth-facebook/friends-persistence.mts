@@ -1,11 +1,12 @@
 import { getOauthFacebookWorkLimit } from './work-limits.mts'
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 
 export async function persistFacebookFriendPage(
   facebookAccountId: string,
   userId: string,
   friendIds: string[],
   syncStartTime: string,
+  options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const FRIEND_MUTATION_BATCH_SIZE = getOauthFacebookWorkLimit('friend_mutation_batch_size')
   const sortedFriendIds = [...new Set(friendIds)].toSorted()
@@ -17,6 +18,7 @@ export async function persistFacebookFriendPage(
       userId,
       batch,
       syncStartTime,
+      options,
     )
     if (!persisted) return false
   }
@@ -32,6 +34,7 @@ export async function finalizeFacebookFriendSync(
   userId: string,
   syncStartTime: string,
   after = '',
+  options?: { query?: QueryExecutor },
 ): Promise<string | null> {
   const batchSize = getOauthFacebookWorkLimit('friend_mutation_batch_size')
   const maxBatches = getOauthFacebookWorkLimit('max_finalize_batches_per_run')
@@ -43,10 +46,11 @@ export async function finalizeFacebookFriendSync(
       syncStartTime,
       batchSize,
       lastFinalizedKey,
+      options,
     )
     if (staleFriendIds.length === 0) {
       // oxlint-disable-next-line no-await-in-loop -- completion follows the final bounded candidate read.
-      await markFacebookFriendSyncComplete(facebookAccountId, userId, syncStartTime)
+      await markFacebookFriendSyncComplete(facebookAccountId, userId, syncStartTime, options)
       return null
     }
     // oxlint-disable-next-line no-await-in-loop -- each page commits before the next.
@@ -55,6 +59,7 @@ export async function finalizeFacebookFriendSync(
       userId,
       syncStartTime,
       staleFriendIds,
+      options,
     )
     if (!deleted) return null
     lastFinalizedKey = staleFriendIds.at(-1)!
@@ -67,6 +72,7 @@ async function persistFacebookFriendBatch(
   userId: string,
   friendIds: string[],
   syncStartTime: string,
+  options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
     `/* persistFacebookFriendBatch */ INSERT INTO facebook_friends (facebook_account_id, facebook_friend_id, friend_facebook_account_id, last_observed_at)
@@ -83,6 +89,7 @@ async function persistFacebookFriendBatch(
        last_observed_at = EXCLUDED.last_observed_at
      WHERE facebook_friends.last_observed_at <= EXCLUDED.last_observed_at`,
     [facebookAccountId, friendIds, syncStartTime, userId],
+    options,
   )
   return (rowCount ?? 0) > 0
 }
@@ -92,6 +99,7 @@ async function getStaleFacebookFriendIds(
   syncStartTime: string,
   batchSize: number,
   after: string,
+  options?: { query?: QueryExecutor },
 ): Promise<string[]> {
   const { rows } = await write(
     `/* getStaleFacebookFriendIds */ SELECT facebook_friend_id
@@ -100,6 +108,7 @@ async function getStaleFacebookFriendIds(
      ORDER BY facebook_friend_id
      LIMIT $3`,
     [facebookAccountId, syncStartTime, batchSize, after],
+    options,
   )
   return rows.map(row => (row as { facebook_friend_id: string }).facebook_friend_id)
 }
@@ -109,6 +118,7 @@ async function deleteFacebookFriendBatch(
   userId: string,
   syncStartTime: string,
   friendIds: string[],
+  options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
     `/* deleteFacebookFriendBatch */ DELETE FROM facebook_friends
@@ -119,6 +129,7 @@ async function deleteFacebookFriendBatch(
          WHERE owner.id = $1::uuid AND owner.user_id = $4::uuid AND users.deleted_at IS NULL
            AND (owner.friend_edges_invalidated_at IS NULL OR owner.friend_edges_invalidated_at < $3::timestamptz))`,
     [facebookAccountId, friendIds, syncStartTime, userId],
+    options,
   )
   return (rowCount ?? 0) > 0
 }
@@ -127,6 +138,7 @@ async function markFacebookFriendSyncComplete(
   facebookAccountId: string,
   userId: string,
   syncStartTime: string,
+  options?: { query?: QueryExecutor },
 ): Promise<boolean> {
   const { rowCount } = await write(
     `/* markFacebookFriendSyncComplete */ UPDATE facebook_accounts
@@ -135,6 +147,7 @@ async function markFacebookFriendSyncComplete(
        AND (friend_edges_invalidated_at IS NULL OR friend_edges_invalidated_at < $3::timestamptz)
        AND EXISTS (SELECT 1 FROM users WHERE id = $2::uuid AND deleted_at IS NULL)`,
     [facebookAccountId, userId, syncStartTime],
+    options,
   )
   return (rowCount ?? 0) > 0
 }

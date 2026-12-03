@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { extractQueryName, getCapturedQueries } from '@voucha/test-helpers/explain-analyze'
 import { openModmailThread } from '@services/modmail/threads'
 import { loadModmailReplyAccess, replyToModmailThread } from '@services/modmail/member-actions'
@@ -12,20 +12,23 @@ import {
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { seedUuid } from '../seed-data/common.mts'
 import { heavyFollowUser, runAndCapture, seedUser } from '../run-support.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 
 const communityId = seedUuid(540_000, 'e9')
 
 /** A first staff reply consumes the final configured slot in the message transaction. */
-export async function runModmailFirstReplyScenario(): Promise<void> {
+export async function runModmailFirstReplyScenario(transaction: TransactionQuery): Promise<void> {
   await conversationParticipantLimitsConfig.waitForInitialization()
   const limit = getConversationParticipantLimit()
   assert.ok(limit >= 3, 'The first-reply fixture needs two parties and one available slot')
-  const thread = await openModmailThread(seedUser.id, communityId, heavyFollowUser.id)
+  const thread = await openModmailThread(seedUser.id, communityId, heavyFollowUser.id, {
+    query: transaction,
+  })
   const moderatorId = seedUuid(100, '01')
-  const moderator = await getPrivateUserByAny(moderatorId, { readOnly: false })
+  const moderator = await getPrivateUserByAny(moderatorId, { query: transaction })
   assert.ok(moderator)
   const additional = Array.from({ length: limit - 3 }, (_, index) => seedUuid(index + 2, '01'))
-  await write(
+  await transaction(
     `/* seedExplainModmailFirstReply */
     INSERT INTO conversation_participants (conversation_id, user_id, role, participant_slot)
     SELECT $1::uuid, user_id, 'member'::conversation_participant_roles, (ordinal + 2)::smallint
@@ -33,9 +36,10 @@ export async function runModmailFirstReplyScenario(): Promise<void> {
     ON CONFLICT DO NOTHING`,
     [thread.id, additional],
   )
-  const access = await loadModmailReplyAccess(moderator, communityId, thread.id)
+  const access = await loadModmailReplyAccess(moderator, communityId, thread.id, {
+    query: transaction,
+  })
   assert.equal(access.isMod, true)
-  let messageId: string | undefined
   registerScenarioContract('modmail-first-reply-last-slot', {
     expectations: [
       // The admission scans at most one hard-capped census and one hard-capped slot probe.
@@ -56,47 +60,29 @@ export async function runModmailFirstReplyScenario(): Promise<void> {
       },
     ],
   })
-  try {
-    await runAndCapture(
-      'modmail-first-reply-last-slot',
-      async () => {
-        const message = await replyToModmailThread(
+  await runAndCapture(
+    'modmail-first-reply-last-slot',
+    () =>
+      withRolledBackCapture(transaction, async () => {
+        await replyToModmailThread(
           moderator,
           access,
           { createdVia: 'system', oauthClientId: null },
           'EXPLAIN first reply',
+          { query: transaction },
         )
-        messageId = message.id
         const names = getCapturedQueries().map(query => extractQueryName(query.text))
         assert.equal(names.filter(name => name === 'admitConversationParticipants').length, 1)
         assert.equal(names.filter(name => name === 'replyToModmailThread:current').length, 1)
-        const { rows } = await write<{ count: number }>(
+        const { rows } = await transaction<{ count: number }>(
           `/* verifyExplainModmailFirstReply */
-        SELECT count(*)::integer AS count FROM conversation_participants WHERE conversation_id = $1::uuid`,
+      SELECT count(*)::integer AS count FROM conversation_participants WHERE conversation_id = $1::uuid`,
           [thread.id],
         )
         assert.equal(rows[0]?.count, limit)
-      },
-      undefined,
-      ['replyToModmailThread:current', 'admitConversationParticipants'],
-      {
-        afterCapture: async () => {
-          if (messageId)
-            await write(
-              '/* resetExplainModmailMessage */ DELETE FROM conversation_messages WHERE conversation_id = $1::uuid AND id = $2::uuid',
-              [thread.id, messageId],
-            )
-          await write(
-            '/* resetExplainModmailSender */ DELETE FROM conversation_participants WHERE conversation_id = $1::uuid AND user_id = $2::uuid',
-            [thread.id, moderatorId],
-          )
-        },
-      },
-    )
-  } finally {
-    await write(
-      '/* cleanupExplainModmailFirstReply */ DELETE FROM conversations WHERE id = $1::uuid',
-      [thread.id],
-    )
-  }
+      }),
+    undefined,
+    ['replyToModmailThread:current', 'admitConversationParticipants'],
+    { transaction },
+  )
 }
