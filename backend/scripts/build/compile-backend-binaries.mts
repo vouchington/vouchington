@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Compiles the backend entrypoints into standalone Bun executables for the backend images.
 // Runs under Bun (`bun backend/scripts/build/compile-backend-binaries.mts <out>`);
-// development and tests keep running the TypeScript sources under Node. (registry probe: source change) (cache probe: source change) (mode=min writer: source change)
+// development and tests keep running the TypeScript sources under Node. (registry probe: source change) (cache probe: source change) (mode=min writer: source change) (deps probe: writer source change)
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
