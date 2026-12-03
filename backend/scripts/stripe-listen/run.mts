@@ -31,7 +31,7 @@ async function main() {
 
   addGracefulShutdownDrainCallback(() => listener.stop())
 
-  console.log('[stripe:listen] listening for Stripe test events (Ctrl+C to stop)...')
+  console.log('[stripe:listen] Starting Stripe CLI. Wait for Ready! before starting checkout.')
   const exitCode = await listener.done
   if (exitCode !== 0) {
     process.exitCode = exitCode

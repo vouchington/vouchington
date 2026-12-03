@@ -40,7 +40,8 @@ STRIPE_API_KEY="${STRIPE_SECRET_KEY:?Load your sandbox key}" stripe events resen
 
 ## Test checkout and activation
 
-1. Open `/plans` on `https://localhost:$WORKER_PORT` and start a Plus or Pro checkout.
-2. Complete Stripe sandbox checkout with test card `4242 4242 4242 4242`, any future expiry date, and any 3-digit CVC.
-3. Activation happens when `invoice.paid` arrives through `pnpm run stripe:listen` and the `memberships` worker processes the job.
-4. Check `/my/membership` to confirm the active membership and billing portal button.
+1. Wait for Stripe CLI to print `Ready!`.
+2. Open `/plans` on `https://localhost:$WORKER_PORT` and start a Plus or Pro checkout.
+3. Complete Stripe sandbox checkout with test card `4242 4242 4242 4242`, any future expiry date, and any 3-digit CVC.
+4. Activation happens when `invoice.paid` arrives through `pnpm run stripe:listen` and the `memberships` worker processes the job.
+5. Check `/my/membership` to confirm the active membership and billing portal button.
