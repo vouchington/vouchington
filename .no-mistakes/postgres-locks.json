@@ -147,6 +147,11 @@
       "category": "for-update"
     },
     {
+      "key": "16a76d9acf2373f7a6cb4f35c80311cd#1",
+      "file": "backend/services/stories/refresh-story-post.mts",
+      "category": "for-update"
+    },
+    {
       "key": "179dceb562a40bad0badff5002d89e16#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-publish.mts",
       "category": "for-no-key-update"
@@ -179,6 +184,11 @@
     {
       "key": "19daabf3eb5434c7ba3cb4d3692edf3c#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "1a40dfe491304cb4fb589470f4409b0a#1",
+      "file": "backend/services/stories/refresh-story-post.mts",
       "category": "for-update"
     },
     {
@@ -234,6 +244,11 @@
     {
       "key": "24c583cebd53e97789363a1b851f5859#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "2548aff5ad440ae0a7c2d2d7bd9ab898#1",
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/target-ledger.mts",
       "category": "for-update"
     },
     {
@@ -3582,11 +3597,6 @@
       "file": "backend/services/posts/check-privacy-access-batch.mts",
       "reason": "executor SQL could not be resolved",
       "count": 2
-    },
-    {
-      "file": "backend/services/posts/create/comment-scope.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
     },
     {
       "file": "backend/services/posts/get-visible-collection-rows.mts",

@@ -1,4 +1,4 @@
-import { readPool, writePool, type TransactionQuery } from '@data-stores/psql'
+import { readPool, write, writePool, type TransactionQuery } from '@data-stores/psql'
 import type { DomainBlacklistSourceId } from '@services/urls-domains-blacklist/sources'
 import { writeCommDiff } from './diff-files.mts'
 import type { MembershipDiffPaths } from './membership-diff-stage.mts'
@@ -43,7 +43,7 @@ async function prepareVersionedMembership(
 }
 
 async function sourceVersion(sourceId: DomainBlacklistSourceId): Promise<string | null> {
-  const { rows } = await writePool.query<{ version: string }>(
+  const { rows } = await write<{ version: string }>(
     `/* syncDomainsWithDatabase:sourceVersion */
      SELECT xmin::text AS version FROM domain_blocklist_sources WHERE id = $1`,
     [sourceId],

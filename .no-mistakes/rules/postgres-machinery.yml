@@ -6,7 +6,8 @@
   exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     extraExecutorNames: [readPool, writePool]
     sqlInclude: ['backend/services/**/*.sql']

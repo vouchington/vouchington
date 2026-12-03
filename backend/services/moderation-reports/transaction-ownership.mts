@@ -1,4 +1,4 @@
-import type { QueryOptions } from '@data-stores/psql'
+import type { PoolClient, QueryOptions } from '@data-stores/psql'
 
 export async function ownsReportResolutionTransaction(
   queryOptions: QueryOptions | undefined,
@@ -11,7 +11,7 @@ export async function ownsReportResolutionTransaction(
   return !(await isPoolClientInTransaction(client))
 }
 
-async function isPoolClientInTransaction(client: { query: (sql: string) => Promise<unknown> }) {
+async function isPoolClientInTransaction(client: PoolClient) {
   try {
     // Do not replace with getTransactionStatus(); see reference-transactions.md and #9805.
     await client.query(

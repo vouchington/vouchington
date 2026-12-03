@@ -3,7 +3,10 @@ import type { QueryExecutor } from '@data-stores/psql/types'
 import { POST_MODERATION_POLICY_REVISION } from '@voucha/types/entities/post-moderation'
 import type { RecentAutomodActionSourceType } from './types.mts'
 
-export async function hasOtherActiveAutomodSignals(input: {
+export async function hasOtherActiveAutomodSignals({
+  query,
+  ...input
+}: {
   communityId: string
   postId: string
   sourceType: RecentAutomodActionSourceType
@@ -11,7 +14,7 @@ export async function hasOtherActiveAutomodSignals(input: {
   inputSha256: Buffer | null
   query: QueryExecutor
 }): Promise<boolean> {
-  const { rows } = await input.query(sql`/* hasOtherActiveAutomodSignals */
+  const { rows } = await query(sql`/* hasOtherActiveAutomodSignals */
     WITH active_signal AS (
       SELECT 'openai_omni'::moderation_training_source_types AS source_type,
         p.id AS post_id, NULL::uuid AS agent_moderation_id,

@@ -1,4 +1,4 @@
-import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql'
 import { assessUrls } from '@services/urls/upsert'
 import { persistAssessedUrls, type AssessedUrls } from '@services/urls/upsert-persist'
 import { prepareUrlHostnamesForOwnedMutation } from '@services/urls-hostnames/upsert'
@@ -17,27 +17,30 @@ const landingPageRelation = getEntityRelationMetadataOrThrow({
   predicate: 'landing_page',
 })
 
-export type TopicRecommendationRelationWriteOptions = Omit<QueryOptions, 'query'> & {
-  query: TransactionQuery
-  assessedUrls?: AssessedUrls
-}
-
 type LinkResult = { relation: EntityRelation | null; urlId: string | null }
 
 export async function createTopicRecommendationRelations(
   currentUser: PrivateUser,
   topic: Topic,
   hostnames: ReadonlyArray<{ id: string; hostname: string }>,
-  options: TopicRecommendationRelationWriteOptions,
+  {
+    query,
+    assessedUrls,
+  }: {
+    query: TransactionQuery
+    assessedUrls?: AssessedUrls
+    client?: QueryOptions['client']
+    readOnly?: boolean
+  },
   typedUrls: readonly string[] = [],
 ): Promise<LinkResult[]> {
-  assert(options.query, 500, 'Query options are required')
+  assert(query, 500, 'Query options are required')
   const hrefs = [...hostnames.map(hostname => `https://${hostname.hostname}/`), ...typedUrls]
   if (hrefs.length === 0) return []
-  const assessed = options.assessedUrls ?? (await assessUrls(hrefs))
-  await prepareUrlHostnamesForOwnedMutation(currentUser.id, hrefs, options.query)
+  const assessed = assessedUrls ?? (await assessUrls(hrefs))
+  await prepareUrlHostnamesForOwnedMutation(currentUser.id, hrefs, query)
 
-  const existingRelationQuery = await options.query<{
+  const existingRelationQuery = await query<{
     subject_id: string
     hostname_id: string
   }>(sql`/* createTopicRecommendationLinkRelation */
@@ -61,13 +64,13 @@ export async function createTopicRecommendationRelations(
   }
 
   const urls = await persistAssessedUrls(currentUser.id, assessed, {
-    query: options.query,
+    query,
     skipCreatedEvents: true,
   })
   const urlsByHref = new Map(urls.map(url => [url.url, url]))
   const pairs = urls.map(url => ({ subject: topic, object: url }))
   const relations = await writeEntityRelations(landingPageRelation, currentUser, pairs, {
-    query: options.query,
+    query,
     vote: false,
     skipBlockedHostnameGuard: true,
   })

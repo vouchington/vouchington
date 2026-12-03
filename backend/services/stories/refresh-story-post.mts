@@ -8,6 +8,7 @@ import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/met
 import { recordPostPublicationChange } from '@services/post-publication'
 import { enqueueStoryPostAgent } from '@queues/ai-agents/enqueues/story-post'
 import { enqueueReconcileStoryPostRelatedUrlProjectionsBestEffort } from '@queues/story-post-related-url-projections/enqueues'
+import { getStoriesWorkLimit } from './work-limits.mts'
 import { getPostStoryByStoryId } from './get-post-stories.mts'
 import {
   dispatchStoryPostRelationEffects,
@@ -17,6 +18,7 @@ import { markStoryPostRelatedUrlProjection } from './story-post-related-url-proj
 import {
   pruneStoryPostCategoryTopics,
   readPriorStoryPostCategoryTopicIds,
+  readStoryTopicIds,
 } from './refresh-story-post-topics.mts'
 import type { PrivateUser } from '@services/users/types'
 
@@ -24,9 +26,6 @@ type RefreshStoryPostQueryOptions = Omit<QueryOptions, 'query'> & {
   query?: TransactionQuery
   expectedPostId?: string
   captureCategoryChanges?: boolean
-}
-type RefreshStoryPostTransactionOptions = RefreshStoryPostQueryOptions & {
-  query: TransactionQuery
 }
 
 export type StoryPostRefreshResult = {
@@ -67,33 +66,50 @@ export async function refreshStoryPostForStory(
 
 async function refreshStoryPostForStoryInTransaction(
   storyId: string,
-  options: RefreshStoryPostTransactionOptions,
+  {
+    query,
+    ...refreshOptions
+  }: {
+    query: TransactionQuery
+    expectedPostId?: string
+    captureCategoryChanges?: boolean
+    client?: QueryOptions['client']
+    readOnly?: boolean
+  },
 ): Promise<RefreshedStoryPost | null> {
+  const options = { ...refreshOptions, query }
   const postStory = await getPostStoryByStoryId(storyId, options)
   if (!postStory || (options.expectedPostId && options.expectedPostId !== postStory.post_id))
     return null
 
   const postId = postStory.post_id
-  const topicIdsToLock = await readStoryTopicIds(options.query, storyId)
-  // lock-reason: prevents: writing a stale topic projection after a concurrent story source change; writer: story assignment, clustering and category relation writes.
-  await options.query(sql`/* refreshStoryPostForStory:lockTopics */
-    SELECT id FROM relation__post__category__topic
-    WHERE subject_id = ${postId}
-      AND (deleted_at IS NULL OR object_id = ANY(${topicIdsToLock}::uuid[]))
-    ORDER BY subject_id, object_id FOR UPDATE`)
-
-  // lock-reason: prevents: pruning a manually confirmed URL after a membership refresh captures or restarts projection; writer: manual related URL upsert, including confirmation of a projected URL.
-  await options.query(sql`/* lockStoryPostRelations:urls */
-    SELECT id FROM relation__post__related__url WHERE subject_id = ${postId}
-    ORDER BY subject_id, object_id FOR UPDATE`)
+  const topicIdsToLock = await readStoryTopicIds(query, storyId)
+  const lockPageSize = getStoriesWorkLimit('crawl_effect_page_size')
+  await lockStoryRelationPages(lockPageSize, afterObjectId =>
+    // lock-reason: prevents: writing a stale topic projection after a concurrent story source change; writer: story assignment, clustering and category relation writes.
+    query<{ object_id: string }>(sql`/* refreshStoryPostForStory:lockTopics */
+      SELECT object_id FROM relation__post__category__topic
+      WHERE subject_id = ${postId}
+        AND (deleted_at IS NULL OR object_id = ANY(${topicIdsToLock}::uuid[]))
+        AND (${afterObjectId}::uuid IS NULL OR object_id > ${afterObjectId}::uuid)
+      ORDER BY subject_id, object_id LIMIT ${lockPageSize} FOR UPDATE`),
+  )
+  await lockStoryRelationPages(lockPageSize, afterObjectId =>
+    // lock-reason: prevents: pruning a manually confirmed URL after a membership refresh captures or restarts projection; writer: manual related URL upsert, including confirmation of a projected URL.
+    query<{ object_id: string }>(sql`/* lockStoryPostRelations:urls */
+      SELECT object_id FROM relation__post__related__url
+      WHERE subject_id = ${postId}
+        AND (${afterObjectId}::uuid IS NULL OR object_id > ${afterObjectId}::uuid)
+      ORDER BY subject_id, object_id LIMIT ${lockPageSize} FOR UPDATE`),
+  )
 
   // Category projection remains transaction-local. URL projection is durable and bounded;
   // it resumes after this membership transaction commits.
-  await markStoryPostRelatedUrlProjection(options.query, postId, storyId)
+  await markStoryPostRelatedUrlProjection(query, postId, storyId)
 
   // Topic sources may change while the relation locks wait. Use the new snapshot for writes.
   const [topicIds, storyTellerUser] = await Promise.all([
-    readStoryTopicIds(options.query, storyId),
+    readStoryTopicIds(query, storyId),
     getStoryTellerUser(),
   ])
 
@@ -143,13 +159,13 @@ async function refreshStoryPostForStoryInTransaction(
     (impactedTopicIds.length !== priorTopicIds.length ||
       impactedTopicIds.length !== topicIds.length)
   ) {
-    await recordPostPublicationChange(options.query, {
+    await recordPostPublicationChange(query, {
       scope: { type: 'post', postId },
       reason: 'post_updated',
       impactedTopicIds,
     })
   }
-  registerPostCommitAction(options.query, enqueueReconcileStoryPostRelatedUrlProjectionsBestEffort)
+  registerPostCommitAction(query, enqueueReconcileStoryPostRelatedUrlProjectionsBestEffort)
   return {
     postId,
     impactedTopicIds,
@@ -158,22 +174,16 @@ async function refreshStoryPostForStoryInTransaction(
   }
 }
 
-async function readStoryTopicIds(query: TransactionQuery, storyId: string): Promise<string[]> {
-  const { rows } = await query<{ topic_ids: string[] | null }>(
-    sql`/* refreshStoryPostForStory */
-    SELECT
-      ARRAY_AGG(DISTINCT c.topic_id) FILTER (WHERE c.topic_id IS NOT NULL) AS topic_ids
-    -- no-mistakes-disable-next-line postgres-required-predicates: story membership can attach already-created items, so item IDs may predate story_id
-    FROM rss_feed_items rfi
-    LEFT JOIN rss_feed_item_categories c
-      ON c.rss_feed_item_id = rfi.id
-      AND c.topic_id IS NOT NULL
-    WHERE rfi.story_id = ${storyId}
-      AND rfi.deleted_at IS NULL
-  `,
-  )
-
-  return rows[0]?.topic_ids ?? []
+async function lockStoryRelationPages(
+  pageSize: number,
+  readPage: (afterObjectId: string | null) => Promise<{ rows: { object_id: string }[] }>,
+  afterObjectId: string | null = null,
+): Promise<void> {
+  const { rows } = await readPage(afterObjectId)
+  const last = rows.at(-1)
+  if (last && rows.length === pageSize) {
+    await lockStoryRelationPages(pageSize, readPage, last.object_id)
+  }
 }
 
 async function getStoryTellerUser(): Promise<PrivateUser> {

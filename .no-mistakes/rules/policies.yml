@@ -2090,7 +2090,8 @@
   scope: repository
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     sqlInclude:
       - backend/data-stores/psql/config-driven/**/*.sql
@@ -2113,7 +2114,8 @@
   severity: advisory
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     include: ['backend/**/*.{ts,mts,js}']
@@ -3712,7 +3714,8 @@
   severity: error
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     idKeyPattern: '(^id$|Id$|_id$)'

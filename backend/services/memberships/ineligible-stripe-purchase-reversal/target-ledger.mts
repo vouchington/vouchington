@@ -21,7 +21,10 @@ export async function claimIneligiblePurchaseReversalTargets(
   return claimIneligiblePurchaseReversalTargets(remainingTargets, options, [...claimed, reversal])
 }
 
-async function claimIneligiblePurchaseReversal(options: {
+async function claimIneligiblePurchaseReversal({
+  query,
+  ...options
+}: {
   collisionAt: Date
   membershipSourceId: string
   membershipLineageBindingId: string
@@ -49,12 +52,12 @@ async function claimIneligiblePurchaseReversal(options: {
       environment: options.providerEnvironment,
       applicationId: options.providerApplicationId,
     },
-    options.query,
+    query,
   )
   // An operation already found in preflight retains its immutable charge identity.
   const providerChargeId = options.target.chargeId ?? options.preparedCharges?.get(idempotencyKey)
   if (providerChargeId) {
-    await options.query(sql`/* claimIneligiblePurchaseReversal:insert */
+    await query(sql`/* claimIneligiblePurchaseReversal:insert */
       INSERT INTO membership_operations (
         membership_source_id, membership_provider_lineage_id, membership_lineage_binding_id,
         membership_provider_context_id, operation_kind, idempotency_key, provider_payment_reference, provider_charge_id,
@@ -70,7 +73,7 @@ async function claimIneligiblePurchaseReversal(options: {
     `)
   }
   // lock-reason: prevents: claiming a reversal using stale refund amounts or completion state during reconciliation; writer: reconcileFailedIneligiblePurchaseReversal
-  const { rows } = await options.query(sql`/* claimIneligiblePurchaseReversal:lock */
+  const { rows } = await query(sql`/* claimIneligiblePurchaseReversal:lock */
     SELECT operation.id,
       EXISTS (
         SELECT 1 FROM membership_automatic_refund_receipts receipt
@@ -100,7 +103,7 @@ async function claimIneligiblePurchaseReversal(options: {
     | undefined
   // Reallocation can expose an unprepared payment intent. Only a committed operation can satisfy it.
   if (!row) throw new Error(`Could not claim Stripe reversal ${idempotencyKey}`)
-  await recordReversalCaseOperation(options.reversalCaseId, row.id, options.query)
+  await recordReversalCaseOperation(options.reversalCaseId, row.id, query)
   row.remainingRefundableMinorUnits = String(
     await reconcileFailedIneligiblePurchaseReversal(
       row,
@@ -109,13 +112,13 @@ async function claimIneligiblePurchaseReversal(options: {
         externallySatisfiedMinorUnits: options.target.externallySatisfiedMinorUnits,
         providerRefundObservedSucceeded: row.providerRefundId
           ? await wasSucceededStripeRefundObserved({
-              query: options.query,
+              query,
               reversalCaseId: options.reversalCaseId,
               stripeRefundId: row.providerRefundId,
               target: options.target,
             })
           : false,
-        query: options.query,
+        query,
       },
     ),
   )
@@ -125,7 +128,7 @@ async function claimIneligiblePurchaseReversal(options: {
   }
   if (row.completed) return completedReversal(row, idempotencyKey, target)
   if (row.hasReceipt) {
-    await options.query(sql`/* claimIneligiblePurchaseReversal:completeReceipt */
+    await query(sql`/* claimIneligiblePurchaseReversal:completeReceipt */
       UPDATE membership_operations
       SET completed_at = CURRENT_TIMESTAMP, failed_at = NULL, failure_message = NULL
       WHERE id = ${row.id} AND completed_at IS NULL
@@ -134,7 +137,7 @@ async function claimIneligiblePurchaseReversal(options: {
   }
   return {
     completed: false,
-    leaseToken: await claimIneligiblePurchaseReversalExecution(row.id, options.query),
+    leaseToken: await claimIneligiblePurchaseReversalExecution(row.id, query),
     hasReceipt: false,
     id: row.id,
     idempotencyKey,

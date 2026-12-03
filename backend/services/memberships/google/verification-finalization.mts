@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { projectVerifiedProviderMembershipObservation } from '../provider-observation-projection.mts'
 import { ensureGooglePlayAcknowledgement } from './acknowledgement.mts'
@@ -44,14 +44,17 @@ export async function persistPendingGooglePlaySource(
   )
 }
 
-async function isLatestGooglePlayPurchaseToken(options: {
+async function isLatestGooglePlayPurchaseToken({
+  query,
+  ...options
+}: {
   environment: 'test' | 'production'
   applicationId: string
   lineageId: string
   purchaseToken: string
-  query: GooglePlayTransaction
+  query: TransactionQuery
 }): Promise<boolean> {
-  const { rows } = await options.query<{
+  const { rows } = await query<{
     current: boolean
   }>(sql`/* isLatestGooglePlayPurchaseToken */
     SELECT EXISTS (

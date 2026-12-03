@@ -6,19 +6,18 @@ import sql from 'sql-template-strings'
 export async function prepareTopicHostnameCreation(
   creatorId: string,
   updates: CreateTopicUpdates,
-  options: { query: TransactionQuery },
+  { query }: { query: TransactionQuery },
 ) {
   const { rows: revivalRows } = updates.source_topic_alias_id
-    ? await options.query<{ id: string }>(sql`/* getTopicRevivalHostnameOwner */
-        SELECT topic.id FROM topic_aliases source_alias
-        JOIN topics topic ON topic.id = source_alias.topic_id
-        WHERE source_alias.id = ${updates.source_topic_alias_id}
+    ? await query<{ id: string }>(sql`/* getTopicRevivalHostnameOwner */
+        SELECT topic_id AS id FROM topic_aliases
+        WHERE id = ${updates.source_topic_alias_id} AND topic_id IS NOT NULL
       `)
     : { rows: [] }
   const revivalIds = revivalRows.map(row => row.id)
   const hostnameId =
     updates.hostname !== undefined
-      ? await prepareHostnameForOwnedMutation(creatorId, updates.hostname, options.query)
+      ? await prepareHostnameForOwnedMutation(creatorId, updates.hostname, query)
       : undefined
 
   return { hostnameId, revivalIds }

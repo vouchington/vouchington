@@ -16,13 +16,12 @@ type LockedTopicRecommendationApproval = {
 
 export async function getLockedTopicRecommendationApproval(
   recommendationId: string,
-  options: { query: TransactionQuery },
+  { query }: { query: TransactionQuery },
 ): Promise<LockedTopicRecommendationApproval> {
-  assert(options.query, 500, 'Query options are required')
-  await lockTopicRecommendationForMutation(options.query, recommendationId)
+  assert(query, 500, 'Query options are required')
+  await lockTopicRecommendationForMutation(query, recommendationId)
 
-  const lockedRecommendationQuery =
-    await options.query(sql`/* getLockedTopicRecommendationApproval */
+  const lockedRecommendationQuery = await query(sql`/* getLockedTopicRecommendationApproval */
     SELECT ptr.reviewed_at,
       ptr.created_topic_id,
       ptr.topic_title,

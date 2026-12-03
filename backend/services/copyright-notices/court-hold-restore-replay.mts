@@ -48,7 +48,10 @@ export async function replayEligibleCopyrightRestoreIntentsInTransaction(input: 
 }
 
 /** The recovery owner supplies SERIALIZABLE isolation for its complete authority snapshot. */
-export async function recoverEligibleCopyrightRestoreIntentInTransaction(input: {
+export async function recoverEligibleCopyrightRestoreIntentInTransaction({
+  query,
+  ...input
+}: {
   noticeId: string
   intentId: string
   now: Date
@@ -66,8 +69,8 @@ export async function recoverEligibleCopyrightRestoreIntentInTransaction(input: 
     FROM (`.append(blockedCopyrightRestoreFacts(input.intentId, input.noticeId)).append(sql`) facts
     LEFT JOIN copyright_notice_deadlines deadline ON deadline.id = facts.copyright_notice_deadline_id
     WHERE facts.copyright_notice_deadline_id IS NULL OR deadline.id IS NOT NULL`)
-  const { rows } = await input.query<LockedCopyrightActionDelivery>(statement)
-  return replayOriginalRestoreWithFacts(input.intentId, rows[0] ?? null, input)
+  const { rows } = await query<LockedCopyrightActionDelivery>(statement)
+  return replayOriginalRestoreWithFacts(input.intentId, rows[0] ?? null, { ...input, query })
 }
 
 function blockedCopyrightRestoreFacts(intentId: string, noticeId: string) {
@@ -92,11 +95,11 @@ async function replayOriginalRestore(
 async function replayOriginalRestoreWithFacts(
   intentId: string,
   legal: LockedCopyrightActionDelivery | null,
-  input: { now: Date; query: TransactionQuery },
+  { query, ...input }: { now: Date; query: TransactionQuery },
 ): Promise<boolean> {
-  if (!legal || (await hasCopyrightActionBlocker(legal, input.now, input.query))) return false
-  if (!(await originalRestorationAuthorityIsValid(legal, input.now, input.query))) return false
-  const current = await getImagePlacementForCopyright(legal.placement_id, { query: input.query })
+  if (!legal || (await hasCopyrightActionBlocker(legal, input.now, query))) return false
+  if (!(await originalRestorationAuthorityIsValid(legal, input.now, query))) return false
+  const current = await getImagePlacementForCopyright(legal.placement_id, { query })
   const retainedUnavailable =
     legal.copyright_notice_submission_id &&
     current?.deleted &&
@@ -104,7 +107,7 @@ async function replayOriginalRestoreWithFacts(
     (current.revision === legal.expected_placement_revision ||
       current.revision === legal.expected_placement_revision + 1)
   if (!isCurrentPlacementForIntent(current, legal) && !retainedUnavailable) return false
-  const { rows: images } = await input.query<{ ready: boolean }>(sql`
+  const { rows: images } = await query<{ ready: boolean }>(sql`
     /* replayEligibleCopyrightRestoreIntentsInTransaction:readiness */
     SELECT upload_completed_at IS NOT NULL AND deleted_at IS NULL
       AND quarantine_pending_at IS NULL AND is_flagged_by_openai_omni_moderation = FALSE
@@ -113,7 +116,7 @@ async function replayOriginalRestoreWithFacts(
     FROM images WHERE id = ${legal.image_id}
   `)
   if (!images[0]?.ready) return false
-  return reopenCopyrightRestoreIntentInTransaction(intentId, input.query)
+  return reopenCopyrightRestoreIntentInTransaction(intentId, query)
 }
 
 async function originalRestorationAuthorityIsValid(

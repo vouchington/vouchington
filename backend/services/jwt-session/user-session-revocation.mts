@@ -103,13 +103,12 @@ async function updateSessionRevocationRegistry(
 export async function revokeOtherAuthenticatedSessions(
   currentUserId: string,
   actorSessionId: string,
-  options: { query: TransactionQuery },
+  { query }: { query: TransactionQuery },
 ): Promise<void> {
-  await options.query(
+  await query(
     `/* revokeOtherAuthenticatedSessions */
      WITH active AS MATERIALIZED (
        SELECT id
-       -- no-mistakes-disable-next-line postgres-required-predicates: a SID may be minted before its owning user, so every session-ID partition can hold an active session for this user
        FROM user_sessions
        WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > CURRENT_TIMESTAMP
        ORDER BY expires_at, id LIMIT $3

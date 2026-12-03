@@ -1,4 +1,4 @@
-import type { QueryOptions } from '@data-stores/psql/types'
+import type { QueryExecutor, QueryOptions } from '@data-stores/psql/types'
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput, Post } from '../types.mts'
 import type { PostScope } from './community-scope-types.mts'
@@ -47,7 +47,14 @@ export async function resolveCommentScope({
   }
   const communityId = parent.community_id ?? null
   if (communityId) {
-    await assertCanCommentOnCommunityPost(creator, parent, communityId, options, updates)
+    await assertCanCommentOnCommunityPost(
+      creator,
+      parent,
+      communityId,
+      options,
+      updates,
+      options.query!,
+    )
   }
   return {
     communityId,
@@ -62,6 +69,7 @@ async function assertCanCommentOnCommunityPost(
   communityId: string,
   options: QueryOptions,
   updates: CreatePostInput,
+  query: QueryExecutor,
 ): Promise<void> {
   await assertNotBanned(communityId, creator.id, options)
   const membership = await getCommunityMember(communityId, creator.id, options)
@@ -75,7 +83,7 @@ async function assertCanCommentOnCommunityPost(
   })
   const reviewPostId = parent.post_type === 'comment' ? parent.root_post_id : parent.id
   assert(reviewPostId, 422, 'Parent community post not found')
-  const { rows } = await options.query!(sql`/* createPost:comment-community-review */
+  const { rows } = await query(sql`/* createPost:comment-community-review */
     SELECT approved_at, rejected_at, unpublished_at
     FROM community_post_reviews
     WHERE community_id = ${communityId}
