@@ -168,7 +168,7 @@ export function setupRepoFilePolicyTest() {
       declaredConfig,
       enforceCatalogFreshness: false,
     })
-    const errors = [...new Set([...result.errors, ...schemaErrors])]
+    const errors = [...result.errors, ...schemaErrors]
     if (errors.length > 0) {
       const stdout = errors.join('\n')
       // ast-grep-ignore: no-object-assign-new-error -- test helper attaches scan stdout onto a thrown Error

@@ -12,7 +12,6 @@ import type { DeclaredConfig } from 'no-mistakes'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 import { checkGhaWorkspacePolicy } from 'vouchington-tooling/gha-workspace-policy'
 import { initSqlAst } from 'vouchington-tooling/sql-ast'
-import { checkMigrationTables } from './migration-table-policy.mts'
 import { checkUuidv7CreatedAtDdl } from './uuidv7-created-at-ddl-guard.mts'
 import { checkModerationHistoryGuard } from './moderation-history-guard.mts'
 import { checkRouteAdminSurfaceGuard } from './route-admin-surface-guard.mts'
@@ -66,7 +65,6 @@ export async function checkRepoFilePolicy(
     ),
   )
 
-  checkMigrationTables(ctx.repoRoot, trackedFiles, errors)
   await checkMonetaryContracts(ctx.repoRoot, trackedFiles, errors, ctx.readTrackedFile)
   errors.push(...checkCanonicalChildLinks(ctx, { parents: SPLIT_PARENT_PATHS }).errors)
   await checkUuidv7CreatedAtDdl(ctx.repoRoot, trackedFiles, errors)
