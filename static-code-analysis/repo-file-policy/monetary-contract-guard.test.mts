@@ -4,7 +4,7 @@ import { checkMonetaryContractFile, checkMonetarySnapshot } from './monetary-con
 import { checkMonetaryMigration } from './monetary-migration-guard.mts'
 
 describe('monetary contract guard', () => {
-  it('checks final monetary storage from the generated schema snapshot', () => {
+  it('checks final monetary storage from schema metadata', () => {
     const errors: string[] = []
     checkMonetarySnapshot(
       {

@@ -24,7 +24,7 @@ export type SchemaSnapshotFacts = {
   hasGeneratedArbiterViolation(insert: PostgresSqlInsert, onConflict: PostgresSqlConflict): boolean
 }
 
-/** Facts for one snapshot. Callers pass either the bounded fixture or the committed schema. */
+/** Facts for one snapshot. Callers pass either a bounded fixture or the migrated schema. */
 export async function createSchemaSnapshotFacts(
   schema: SchemaSnapshot,
 ): Promise<SchemaSnapshotFacts> {

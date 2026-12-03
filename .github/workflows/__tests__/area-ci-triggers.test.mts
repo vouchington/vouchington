@@ -87,6 +87,9 @@ describe('Area CI triggers', () => {
 
   it('runs backend validation when the generated INSERT guard changes', () => {
     expectFilterMatches('backend', [
+      'ci/check-migrated-postgres-contracts.mts',
+      'ci/check-topic-merge-foreign-keys.mts',
+      'static-code-analysis/repo-file-policy/check-migrated-schema.mts',
       'ci/validate-generated-ddl-inserts.mts',
       'ci/generated-ddl-inserts/generated-ddl-insert-invariants.mts',
       'ci/generated-ddl-inserts/load-generated-config-driven-sql.mts',

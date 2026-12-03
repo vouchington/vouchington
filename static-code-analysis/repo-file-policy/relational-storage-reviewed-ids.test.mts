@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SchemaSnapshot, SchemaTableSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
+import type { SchemaTableSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 import { checkRelationalStorage } from 'vouchington-tooling/relational-storage'
 
 import { RELATIONAL_STORAGE_CATALOG } from './relational-storage-catalog.mts'
@@ -7,7 +7,6 @@ import {
   ALLOWED_AUDIT_SNAPSHOT_ID,
   ALLOWED_TOKEN_CURSOR_PROTOCOL_ID,
 } from './relational-storage-reviewed-ids.mts'
-import { SCHEMA_SNAPSHOT_PATH } from './schema-snapshot-loader.mts'
 import { emptySchemaSnapshot, plainSnapshotTable } from './schema-snapshot-test-fixtures.mts'
 
 function column(type: string) {
@@ -38,17 +37,17 @@ function foreignKey(columnName: string): SchemaTableSnapshot['foreignKeys'][stri
 
 function snapshot(tableName: string, columns: Record<string, ReturnType<typeof column>>) {
   const table = { ...plainSnapshotTable(), columns }
-  return emptySchemaSnapshot({ [tableName]: table }) as SchemaSnapshot
+  return emptySchemaSnapshot({ [tableName]: table })
 }
 
 const noFreshness = {
-  snapshotPath: SCHEMA_SNAPSHOT_PATH,
+  snapshotPath: 'schema-fixture',
   catalog: RELATIONAL_STORAGE_CATALOG,
   enforceCatalogFreshness: false,
 }
 
 const withFreshness = {
-  snapshotPath: SCHEMA_SNAPSHOT_PATH,
+  snapshotPath: 'schema-fixture',
   catalog: RELATIONAL_STORAGE_CATALOG,
 }
 

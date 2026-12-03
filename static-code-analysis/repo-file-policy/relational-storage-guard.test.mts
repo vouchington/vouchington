@@ -3,7 +3,6 @@ import type { SchemaSnapshot, SchemaTableSnapshot } from '@vouchington/postgres/
 import { checkRelationalStorage } from 'vouchington-tooling/relational-storage'
 
 import { RELATIONAL_STORAGE_CATALOG } from './relational-storage-catalog.mts'
-import { SCHEMA_SNAPSHOT_PATH } from './schema-snapshot-loader.mts'
 import { emptySchemaSnapshot, plainSnapshotTable } from './schema-snapshot-test-fixtures.mts'
 import { setupRepoFilePolicyTest } from '../test-helpers/repo-file-policy-fixtures.mts'
 
@@ -44,17 +43,17 @@ function snapshot(
   const table = { ...plainSnapshotTable(), columns }
   return emptySchemaSnapshot({
     [tableName]: table,
-  }) as SchemaSnapshot
+  })
 }
 
 const noFreshness = {
-  snapshotPath: SCHEMA_SNAPSHOT_PATH,
+  snapshotPath: 'schema-fixture',
   catalog: RELATIONAL_STORAGE_CATALOG,
   enforceCatalogFreshness: false,
 }
 
 const withFreshness = {
-  snapshotPath: SCHEMA_SNAPSHOT_PATH,
+  snapshotPath: 'schema-fixture',
   catalog: RELATIONAL_STORAGE_CATALOG,
 }
 

@@ -16,6 +16,13 @@ Schema catalog assertions own declared foreign-key actions. Runtime lifecycle ef
 
 Setup and assertions for schema tests live behind typed APIs in the approved `test-helpers/**` roots; raw SQL executors and statement types stay implementation details of those APIs. Do not add nested `test-helpers` directories, alternate aliases, or forwarding modules.
 
+## Contracts checked before the database dump
+
+PostgreSQL preparation checks topic-merge foreign keys, replay safety for config-driven inserts,
+view predicate coverage, monetary storage, relational storage, and schema allowlist freshness
+against the newly migrated database. These checks use the catalog as parsed by the migrations,
+before PostgreSQL reparses expressions during dump and restore.
+
 ## Snapshot
 
 The committed schema snapshot is checked against the freshly migrated database before it is dumped. PostgreSQL can reparse equivalent check and trigger expressions during restoration, so comparing the restored text would obscure whether the canonical creators produced the expected schema. Generation and verification use the same pinned PostgreSQL image; its digest and the generated extension-version snapshot must move together to prevent mutable-tag drift across persistent Docker hosts. See [schema snapshot generation](postgresql/schema-snapshot/README.md) for the update and verification runbook.

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { COPYRIGHT_CASE_PURGE_PHASES } from '../../../services/copyright-notices/retention-case-purge-order.mts'
 import { COPYRIGHT_CASE_POINTER_CUTS } from '../../../services/copyright-notices/retention-case-purge-pointers.mts'
 import { COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER } from '../../../services/copyright-notices/retention-case-purge-final.mts'
@@ -11,7 +11,11 @@ import {
   readCopyrightCasePurgeSchema,
 } from '../../../test-helpers/data-stores/psql/copyright-case-purge-schema.mts'
 
+import { onGracefulShutdown } from '../index.mts'
+
 describe('copyright case purge schema closure', () => {
+  afterAll(onGracefulShutdown)
+
   it('pages every owned RESTRICT child before its parent through an indexed FK path', async () => {
     const {
       foreignKeys,

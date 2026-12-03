@@ -40,6 +40,8 @@ on:
       - 'ci/resolve-published-images.sh'
       - 'ci/check-live-mcp-catalog.mjs'
       - 'ci/mcp-tool-file-registration.mts'
+      - 'ci/check-migrated-postgres-contracts.mts'
+      - '.github/workflows/prepare-postgres.yml'
       - 'ci/check-topic-merge-foreign-keys.mts'
       - 'ci/check-scheduled-job-schedules.mts'
       - 'ci/check-seed-topic-csvs.mts'

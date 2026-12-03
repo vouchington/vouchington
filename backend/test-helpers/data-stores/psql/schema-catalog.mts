@@ -1,3 +1,4 @@
+import { readViews } from '@vouchington/postgres/pg-schema-snapshot'
 import { read } from '@data-stores/psql'
 
 export type ExtensionTableColumn = {
@@ -173,4 +174,9 @@ export async function readTablesReferencingTarget(targetTable: string): Promise<
 export async function readPostgresUuidv7(): Promise<string> {
   const { rows } = await read<{ id: string }>('/* readPostgresUuidv7 */ SELECT uuidv7() AS id')
   return rows[0]!.id
+}
+
+export async function readMaterializedViewNames(): Promise<string[]> {
+  const views = await readViews(read)
+  return views.flatMap(view => (view.materialized ? [view.view_name] : [])).toSorted()
 }

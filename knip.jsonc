@@ -149,8 +149,7 @@
         "check-live-mcp-catalog.mjs",
         "check-scheduled-job-schedules.mts",
         "check-seed-topic-csvs.mts",
-        "check-topic-merge-foreign-keys.mts",
-        "validate-generated-ddl-inserts.mts",
+        "check-migrated-postgres-contracts.mts",
         // Called by Actions or shell entrypoints rather than imported by another module.
         "validate-vitest-cli-timeouts.mts!",
         "write-coverage-scope.mts!",

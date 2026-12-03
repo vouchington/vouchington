@@ -9,7 +9,7 @@ import {
   ALLOWED_TOKEN_CURSOR_PROTOCOL_ID,
 } from './relational-storage-reviewed-ids.mts'
 
-// Every exception is an exact table.column from the committed PostgreSQL schema snapshot.
+// Every exception is an exact table.column from the migrated PostgreSQL schema.
 // Remove an entry once its column no longer needs the exception. New entries require plan review.
 // JSON documents are allowed. This list records reviewed opaque provider, protocol, and replay
 // payloads. Structured documents and change history stay JSON too. An entity id inside any of
