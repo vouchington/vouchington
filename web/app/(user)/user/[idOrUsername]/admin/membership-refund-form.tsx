@@ -123,7 +123,10 @@ function MembershipRefundFormStateful({
             <SelectItem value='goodwill'>
               {t('extracted.admin.membershipRefundForm.goodwill_1202ac7e')}
             </SelectItem>
-            <SelectItem value='requested'>
+            <SelectItem
+              value='requested'
+              data-pw='membership-refund-reason-requested'
+            >
               {t('extracted.admin.membershipRefundForm.requestedByCustomer_50db9996')}
             </SelectItem>
             <SelectItem value='dispute'>

@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createProviderReplay } from 'vouchington-tooling/provider-replay'
-import { STRIPE_REPLAY_SECRET_KEY, loadStripeFixture } from '../../test-helpers/stripe-replay.mts'
+import {
+  STRIPE_REPLAY_SECRET_KEY,
+  loadStripeFixture,
+  stripeFormBody,
+} from '../../test-helpers/stripe-replay.mts'
 
 // The recorded Stripe response is served through the `fetch` that `getStripeClient()` asks the
 // egress transport for, so the real Stripe SDK serializes the request and parses actual wire
@@ -59,13 +63,15 @@ describe('getStripeClient against recorded Stripe responses', () => {
     const providerError = loadStripeFixture('price-create-parameter-missing-400.http')
     replay.respondWith(providerError, providerError, providerError)
 
+    const successUrl = 'https://voucha.ai/my/membership?checkout=success'
+
     // A recorded provider rejection exercises our transport and error propagation without
     // duplicating the published package's request-builder or response-parser test matrix.
     await expect(
       createCheckoutSession({
         customerId: 'cus_replay',
         priceId: 'price_replay',
-        successUrl: 'https://voucha.ai/my/membership',
+        successUrl,
         cancelUrl: 'https://voucha.ai/my/membership',
         metadata: { user_id: 'user_replay' },
         idempotencyKey: 'subscription-checkout',
@@ -114,6 +120,9 @@ describe('getStripeClient against recorded Stripe responses', () => {
         authorization: `Bearer ${STRIPE_REPLAY_SECRET_KEY}`,
       },
     ])
+    const [subscriptionCheckout] = replay.requests
+    if (!subscriptionCheckout) throw new Error('Stripe subscription checkout was not requested')
+    expect(stripeFormBody(subscriptionCheckout).get('success_url')).toBe(successUrl)
     expect(getRoutedFetch).toHaveBeenCalledExactlyOnceWith('stripe_enabled')
     replay.assertDrained()
   })

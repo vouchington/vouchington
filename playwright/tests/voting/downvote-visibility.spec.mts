@@ -68,11 +68,10 @@ test.describe('Downvote Visibility by Membership Tier', () => {
     await expect(voteDownCount(page, 'score-vote').first()).toHaveCount(0)
   })
 
-  test('plus member sees post downvote count and sees it persist after casting a disavow vote', async ({
+  test('free member gains downvote count visibility after Plus activation and keeps it after voting', async ({
     page,
   }) => {
     const plusUser = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
-    await createTestMembership({ user_id: plusUser.id, plan: 'plus' })
     await loginAsUser(page, plusUser.id)
 
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
@@ -80,6 +79,10 @@ test.describe('Downvote Visibility by Membership Tier', () => {
     const trigger = voteTrigger(page, 'score-vote').first()
     const downCount = voteDownCount(page, 'score-vote').first()
     await expect(trigger).toBeVisible()
+    await expect(downCount).toHaveCount(0)
+
+    await createTestMembership({ user_id: plusUser.id, plan: 'plus' })
+    await reloadPage(page)
     await expect(downCount).toBeVisible()
 
     const voteResponse = page.waitForResponse(
