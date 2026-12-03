@@ -142,8 +142,8 @@ app.route('/api/v1/users/:idOrSlug/data-request/stream').get(async (ctx: Context
   try {
     let request: UserDataRequest
     if (requestIdParam) {
-      // Subscribe BEFORE the one read so a completion is caught by the read or the subscription.
-      // The read stays ahead of SSE, so a missing request is a 404 even when pub/sub is down.
+      // Subscribe before the lookup so either the lookup or the subscription catches completion.
+      // The lookup stays ahead of SSE, so a missing request is a 404 even when pub/sub is down.
       try {
         subscription = await dataRequestPubSub.subscribe(requestIdParam)
       } catch (err) {
@@ -157,7 +157,7 @@ app.route('/api/v1/users/:idOrSlug/data-request/stream').get(async (ctx: Context
       request = found
     } else {
       // The latest id is unknown until read, so subscribe after it and re-read the row by id to
-      // catch a worker that finished in between. These are different statements, not a repeat.
+      // catch a worker that finished in between.
       const latest = await getLatestDataRequest(user.id, currentUser.id)
       ctx.assert(latest, 404, 'No data request found')
       subscription = await dataRequestPubSub.subscribe(latest.id)

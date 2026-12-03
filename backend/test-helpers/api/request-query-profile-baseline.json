@@ -158,6 +158,14 @@
     "routes": ["POST /api/v1/mcp"]
   },
   {
+    "annotation": "getDataRequestById",
+    "maxCount": 2,
+    "reason": "An export range split can move the row during the initial lookup. One fresh statement after an empty result preserves visibility before the stream returns 404.",
+    "permanent": true,
+    "code": "backend/services/account-data-requests/get.mts:73",
+    "routes": ["GET /api/v1/users/:idOrSlug/data-request/stream"]
+  },
+  {
     "annotation": "getLocalHostnamePolicies",
     "maxCount": null,
     "reason": "Provider assessment runs before ownership locks; URL persistence must read local policy again after the lock wait to see blocks committed by the provider or previous holder.",
