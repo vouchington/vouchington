@@ -42,16 +42,6 @@
       "category": "for-update"
     },
     {
-      "key": "066fb26757ec934e27bd5d8b46adbeef#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "skip-locked"
-    },
-    {
-      "key": "07531f2e34ce8d512c0a3e461121f90f#1",
-      "file": "backend/services/account-data-requests/recovery.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "0831f9c8074d042bb93e6bd16655765c#1",
       "file": "backend/services/copyright-notices/retention-case-purge-evidence.mts",
       "category": "nowait"
@@ -287,11 +277,6 @@
       "category": "for-update"
     },
     {
-      "key": "327ec41a195f7ed14026fb3a981edbd8#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "33706008f7388538ce78447ea4493d76#1",
       "file": "backend/services/copyright-notices/retention-case-purge-email-links.mts",
       "category": "nowait"
@@ -314,11 +299,6 @@
     {
       "key": "3508b2292c2e42d7da8f3281c7be6e83#1",
       "file": "backend/services/copyright-notices/dsa-statement-submission-claims.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "36218d9182c31cd2ef33fdda127c069d#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
       "category": "for-update"
     },
     {
@@ -702,11 +682,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "77dd99fef025364e5dc59646798c4067#1",
-      "file": "backend/services/account-data-requests/recovery.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "78af413061cae02ef8aa2d4044240127#1",
       "file": "backend/services/copyright-notices/last-legal-activity.mts",
       "category": "for-update"
@@ -922,11 +897,6 @@
       "category": "for-update"
     },
     {
-      "key": "a46af5381690bd55f2edddd0a4563a71#1",
-      "file": "backend/services/account-data-requests/recovery.mts",
-      "category": "for-update"
-    },
-    {
       "key": "a57c73b23c810471f9cee9ad93e87f40#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-claims.mts",
       "category": "for-update"
@@ -1024,11 +994,6 @@
     {
       "key": "b2d83216d73ab3820a33eae979600e30#1",
       "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "b52b6f0c83daa43741a914d42a6f0b0d#1",
-      "file": "backend/services/account-data-requests/recovery.mts",
       "category": "for-update"
     },
     {
@@ -1189,11 +1154,6 @@
     {
       "key": "d2e8e61156aab96a907c7645e5e88e24#1",
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "d33dbf29f91d2d3d7ca01cc538715716#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
       "category": "for-update"
     },
     {
@@ -1444,11 +1404,6 @@
   ],
   "unanalyzed": [
     {
-      "file": "backend/services/account-data-requests/recovery.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/account-data-requests/stream-relation-votes.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
@@ -1670,6 +1625,11 @@
     },
     {
       "file": "backend/services/communities/get.mts",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/invites/redeem.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -2354,11 +2314,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/data-retention/cleanup-activitypub-tombstones.mts",
       "reason": "executor SQL could not be resolved",
       "count": 2
@@ -2477,11 +2432,6 @@
       "file": "backend/services/data-retention/cleanup-post-moderation-ledger-page.mts",
       "reason": "executor SQL could not be resolved",
       "count": 3
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-retained-identities.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 4
     },
     {
       "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
@@ -2812,11 +2762,6 @@
       "file": "backend/services/images/cleanup-upload-sweep.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
-    },
-    {
-      "file": "backend/services/images/complete-upload-state.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 3
     },
     {
       "file": "backend/services/images/create-upload-url.mts",
@@ -3286,7 +3231,7 @@
     {
       "file": "backend/services/moderation-reports/judgements.mts",
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 5
     },
     {
       "file": "backend/services/moderation-reports/post-moderation-context.mts",
@@ -3331,11 +3276,6 @@
     {
       "file": "backend/services/moderator-actions/search.mts",
       "reason": "executor SQL alternatives are incomplete",
-      "count": 1
-    },
-    {
-      "file": "backend/services/modmail/threads.mts",
-      "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
@@ -3482,11 +3422,6 @@
       "file": "backend/services/oauth-authorization-server/token-revocation.mts",
       "reason": "executor SQL could not be resolved",
       "count": 2
-    },
-    {
-      "file": "backend/services/oauth-x/friend-pages.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 3
     },
     {
       "file": "backend/services/oauth/authorization-account-lookup.mts",
@@ -3924,11 +3859,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/sitemaps/family-queries.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/stories/assign.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
@@ -4165,11 +4095,6 @@
     },
     {
       "file": "backend/services/topics/search-topic-aliases.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/search/get-ids.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
