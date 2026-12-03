@@ -4,18 +4,25 @@ import { hardDeleteTestPosts, insertTestPost, createTestUser } from '@voucha/tes
 import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'
+import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import type { PrivateUser } from '@services/users/types'
+
+const REVIEW_QUEUE_ID_PREFIX = getMinUuidv7ForDate(new Date('9997-12-31T23:59:59.000Z')).slice(
+  0,
+  14,
+)
 
 function createAdjacentReviewQueueIds() {
   const prefix = crypto.randomUUID().replaceAll('-', '').slice(0, 9)
   return {
-    olderId: `ffffffff-ffff-7fff-8000-${prefix}001`,
-    newerId: `ffffffff-ffff-7fff-8000-${prefix}002`,
-    afterId: `ffffffff-ffff-7fff-8000-${prefix}003`,
+    olderId: `${REVIEW_QUEUE_ID_PREFIX}7fff-8000-${prefix}001`,
+    newerId: `${REVIEW_QUEUE_ID_PREFIX}7fff-8000-${prefix}002`,
+    afterId: `${REVIEW_QUEUE_ID_PREFIX}7fff-8000-${prefix}003`,
   }
 }
 
-// These ids sort after every UUIDv7, so a post left behind would count in every unbounded growth read.
+// Keep review-queue posts in an owned 4-digit-year window and delete them on finish so they neither
+// produce 5-digit-year cursors in feed walks nor accumulate in unbounded growth reads.
 const insertedPostIds: string[] = []
 async function insertQueuePost(...args: Parameters<typeof insertTestPost>) {
   const id = await insertTestPost(...args)
@@ -202,9 +209,9 @@ describe('review-queue', () => {
     it('traverses opaque cursors without gaps or duplicates across dirty-database-safe boundaries', async () => {
       const suffix = randomSuffix()
       const boundaryPrefix = crypto.randomUUID().replaceAll('-', '').slice(0, 9)
-      const oldestId = `ffffffff-ffff-7fff-8000-${boundaryPrefix}001`
-      const middleId = `ffffffff-ffff-7fff-8000-${boundaryPrefix}002`
-      const newestId = `ffffffff-ffff-7fff-8000-${boundaryPrefix}003`
+      const oldestId = `${REVIEW_QUEUE_ID_PREFIX}7fff-8000-${boundaryPrefix}001`
+      const middleId = `${REVIEW_QUEUE_ID_PREFIX}7fff-8000-${boundaryPrefix}002`
+      const newestId = `${REVIEW_QUEUE_ID_PREFIX}7fff-8000-${boundaryPrefix}003`
 
       await Promise.all(
         [oldestId, middleId, newestId].map((id, index) =>

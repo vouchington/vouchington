@@ -8,14 +8,20 @@ import {
   insertTestPostImage,
   markImageDeleted,
 } from '@voucha/test-helpers'
+import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { postContentLimitsConfig } from '@services/post-content-limits'
 import type { PrivateUser } from '@services/users/types'
 import { encodeCursor } from '@modules/pagination'
+import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import {
   ensureCurrentPostModerationVersion,
   recordPostModerationDisposition,
 } from '@services/post-clearance'
+
+const REVIEW_QUEUE_MEDIA_ID_PREFIX = getMinUuidv7ForDate(
+  new Date('9997-12-31T23:59:58.000Z'),
+).slice(0, 14)
 
 async function attachCompletedImages(
   postId: string,
@@ -49,10 +55,13 @@ describe('GET /api/v1/posts/review-queue media', () => {
 
   it('returns provider-neutral media reveal metadata for zero and one image', async () => {
     const prefix = crypto.randomUUID().replaceAll('-', '').slice(0, 9)
-    const noImageId = `ffffffff-ffff-7fff-8000-${prefix}001`
-    const oneImageId = `ffffffff-ffff-7fff-8000-${prefix}002`
-    const passOneImageId = `ffffffff-ffff-7fff-8000-${prefix}003`
-    const afterId = `ffffffff-ffff-7fff-8000-${prefix}004`
+    const noImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}001`
+    const oneImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}002`
+    const passOneImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}003`
+    const afterId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}004`
+    onTestFinished(async () => {
+      await Promise.all([noImageId, oneImageId, passOneImageId].map(deleteTestPost))
+    })
     for (const [id, title, markdown] of [
       [noImageId, 'no-image', 'No attached image'],
       [oneImageId, 'one-image', 'One attached image'],
@@ -150,9 +159,12 @@ describe('GET /api/v1/posts/review-queue media', () => {
 
   it('returns every stored completed non-deleted image after the cap is lowered', async () => {
     const prefix = crypto.randomUUID().replaceAll('-', '').slice(0, 9)
-    const twentyImageId = `ffffffff-ffff-7fff-8000-${prefix}001`
-    const overTwentyImageId = `ffffffff-ffff-7fff-8000-${prefix}002`
-    const afterId = `ffffffff-ffff-7fff-8000-${prefix}003`
+    const twentyImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}001`
+    const overTwentyImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}002`
+    const afterId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}003`
+    onTestFinished(async () => {
+      await Promise.all([twentyImageId, overTwentyImageId].map(deleteTestPost))
+    })
     for (const [id, title] of [
       [twentyImageId, 'twenty'],
       [overTwentyImageId, 'over-twenty'],
