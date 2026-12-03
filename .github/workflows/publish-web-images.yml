@@ -98,6 +98,8 @@ jobs:
           push: false
           cache-from: type=gha,scope=web-arm64-base-alpine
           cache-to: type=gha,scope=web-arm64-base-alpine,mode=max
+        env:
+          BUILDX_METADATA_PROVENANCE: disabled
 
   build:
     needs: resolve-main-images

@@ -38,6 +38,9 @@ const EXTERNAL_WORKFLOW_ENV_ALLOWLIST = new Set([
   'COVERAGE_PR',
   'COVERAGE_REPO',
   'DOCKER_BUILD_SUMMARY',
+  // Read by docker/build-push-action, not by repo TypeScript; the repository policy in
+  // ci/workflow-cache-pnpm-policy.mts requires it on every Docker build step.
+  'BUILDX_METADATA_PROVENANCE',
   'DOCKER_CLI_EXPERIMENTAL',
   // Read by the lingua-rs package install script to skip its native binary download, not by repo
   // TypeScript.
