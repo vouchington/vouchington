@@ -1,5 +1,5 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
-import { assertNoPendingClassifierWork } from '../../../data-stores/psql/migration-runner/classifier-partition-pending-work.mts'
+import { assertNoPendingClassifierWork } from '@data-stores/psql/migrate'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 

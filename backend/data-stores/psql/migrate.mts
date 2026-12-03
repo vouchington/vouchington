@@ -25,6 +25,8 @@ import { initSqlAst } from 'vouchington-tooling/sql-ast'
 import { psql, withTransactionOptions, write } from './setup.mts'
 import type { PoolClient } from './types.mts'
 
+export { assertNoPendingClassifierWork } from './migration-runner/classifier-partition-pending-work.mts'
+
 const __dirname = import.meta.dirname
 
 type RunViewsOptions = Partial<Omit<PlatformRunViewsOptions, 'folder' | 'writer'>> & {
