@@ -75,7 +75,7 @@ runs:
         labels: ${{ steps.meta.outputs.labels }}
         cache-from: |
           type=gha,scope=web-arm64
-        cache-to: type=gha,scope=web-arm64,mode=max
+        cache-to: ${{ github.event_name == 'merge_group' && 'type=gha,scope=web-arm64,mode=max' || '' }}
         build-args: |
           NEXT_PUBLIC_GIT_COMMIT=${{ github.sha }}
           NEXT_PUBLIC_ASSET_PREFIX=${{ inputs.next-public-asset-prefix }}
