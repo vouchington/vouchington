@@ -31,6 +31,8 @@ export type PlanExpectation =
       indexes: readonly string[]
       /** The listed indexes are equivalent access paths: using any one satisfies the gate. */
       anyOf?: boolean
+      /** Cap processed rows across scans of the listed indexes, including repeated probes. */
+      maxRows?: number
       queryContains?: string
       /**
        * Reject an explicit Sort that sorts more than `maxSortedRows` rows (its measured input,
@@ -138,6 +140,12 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
       throw new Error(`Unknown plan expectation kind: ${expectation.kind} in ${id}`)
     else if (expectation.kind === 'custom' && !isKnownCustomPlanCheck(expectation.name))
       throw new Error(`Unknown custom plan check: ${expectation.name} in ${id}`)
+    else if (
+      expectation.kind === 'usesIndexes' &&
+      expectation.maxRows !== undefined &&
+      (!Number.isSafeInteger(expectation.maxRows) || expectation.maxRows < 0)
+    )
+      throw new Error(`${id} needs a non-negative integer maxRows`)
     else if (
       expectation.kind === 'usesIndexes' &&
       expectation.maxSortedRows !== undefined &&

@@ -97,17 +97,20 @@ describe('plan expectation registry', () => {
     ).toThrow('posts_pkey')
   })
 
-  it('accepts any one of equivalent indexes when anyOf is set', async () => {
+  it('accepts equivalent indexes and counts repeated probes against the index cap', async () => {
     const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
     registerScenarioContract('post-metrics-batch', {
-      expectations: [{ kind: 'usesIndexes', indexes: ['posts_a_idx', 'posts_b_idx'], anyOf: true }],
+      expectations: [
+        { kind: 'usesIndexes', indexes: ['posts_a_idx', 'posts_b_idx'], anyOf: true, maxRows: 4 },
+      ],
     })
     const scan = (index: string) => ({
       'Node Type': 'Index Scan',
       'Relation Name': 'posts__default',
       'Index Name': index,
       'Actual Rows': 1,
-      'Actual Loops': 1,
+      'Rows Removed by Filter': 1,
+      'Actual Loops': 2,
     })
     expect(() =>
       assertRequiredPlanShape(result('post-metrics-batch', scan('posts_b_idx'))),
@@ -115,6 +118,11 @@ describe('plan expectation registry', () => {
     expect(() => assertRequiredPlanShape(result('post-metrics-batch', scan('other')))).toThrow(
       'one of index(es) posts_a_idx, posts_b_idx',
     )
+    expect(() =>
+      assertRequiredPlanShape(
+        result('post-metrics-batch', { ...scan('posts_b_idx'), 'Actual Loops': 3 }),
+      ),
+    ).toThrow('processed 6 rows')
   })
 
   it('fails an executing unpruned parent and passes when only one leaf executes', async () => {

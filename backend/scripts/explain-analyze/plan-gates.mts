@@ -95,6 +95,15 @@ function evaluateExpectation(
         throw new Error(
           `${result.name} must use ${expectation.anyOf ? 'one of index(es)' : 'index(es)'} ${expectation.indexes.join(', ')}`,
         )
+      if (expectation.maxRows !== undefined) {
+        const rows = nodes
+          .filter(node => expectation.indexes.some(index => planNodeUsesIndex(node, index)))
+          .reduce((sum, node) => sum + processedRows(node), 0)
+        if (rows > expectation.maxRows)
+          throw new Error(
+            `${result.name} processed ${rows} rows on ${expectation.indexes.join(', ')}; expected at most ${expectation.maxRows}`,
+          )
+      }
       if (expectation.noSort) assertSortedRowsWithinBound(result, nodes, expectation)
       return
     }
