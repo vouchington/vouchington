@@ -70582,7 +70582,7 @@
         "idx_membership_refund_attributions__binding_recency": {
           "accessMethod": "btree",
           "constraintBacked": false,
-          "definition": "CREATE INDEX idx_membership_refund_attributions__binding_recency ON public.membership_refund_attributions USING btree (membership_lineage_binding_id, latest_change_id DESC)",
+          "definition": "CREATE INDEX idx_membership_refund_attributions__binding_recency ON public.membership_refund_attributions USING btree (membership_lineage_binding_id, latest_change_id)",
           "includedColumns": [],
           "keys": [
             {
@@ -70594,9 +70594,9 @@
             },
             {
               "column": "latest_change_id",
-              "descending": true,
+              "descending": false,
               "expression": "latest_change_id",
-              "nullsFirst": true,
+              "nullsFirst": false,
               "opclass": "uuid_ops"
             }
           ],

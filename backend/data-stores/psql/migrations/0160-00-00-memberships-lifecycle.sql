@@ -424,7 +424,7 @@ CREATE TABLE membership_refund_attributions (
   CONSTRAINT pk_membership_refund_attributions PRIMARY KEY (membership_lineage_binding_id, membership_id)
 );
 CREATE INDEX idx_membership_refund_attributions__binding_recency
-  ON membership_refund_attributions (membership_lineage_binding_id, latest_change_id DESC);
+  ON membership_refund_attributions (membership_lineage_binding_id, latest_change_id);
 CREATE INDEX idx_membership_refund_attributions__membership_id
   ON membership_refund_attributions (membership_id);
 CREATE INDEX idx_membership_refund_attributions__user_id

@@ -31,7 +31,7 @@ _none_
 
 **Indexes:**
 
-- `idx_membership_refund_attributions__binding_recency`: `CREATE INDEX idx_membership_refund_attributions__binding_recency ON public.membership_refund_attributions USING btree (membership_lineage_binding_id, latest_change_id DESC)`
+- `idx_membership_refund_attributions__binding_recency`: `CREATE INDEX idx_membership_refund_attributions__binding_recency ON public.membership_refund_attributions USING btree (membership_lineage_binding_id, latest_change_id)`
 - `idx_membership_refund_attributions__membership_id`: `CREATE INDEX idx_membership_refund_attributions__membership_id ON public.membership_refund_attributions USING btree (membership_id)`
 - `idx_membership_refund_attributions__user_id`: `CREATE INDEX idx_membership_refund_attributions__user_id ON public.membership_refund_attributions USING btree (user_id)`
 - `pk_membership_refund_attributions`: `CREATE UNIQUE INDEX pk_membership_refund_attributions ON public.membership_refund_attributions USING btree (membership_lineage_binding_id, membership_id)`

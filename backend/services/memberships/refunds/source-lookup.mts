@@ -110,14 +110,16 @@ export async function getMembershipRefundTargetByStripeSubscriptionId(
         (SELECT attribution.membership_id, attribution.user_id,
           attribution.latest_change_id AS target_id, 1 AS target_priority
         FROM membership_refund_attributions attribution
-        WHERE attribution.membership_lineage_binding_id = source.binding_id
-          AND attribution.latest_change_id < CASE
-            WHEN source.released_at IS NULL THEN 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid
-            ELSE fn_min_uuidv7(date_trunc('milliseconds', source.released_at) + CASE
-              WHEN source.released_at > date_trunc('milliseconds', source.released_at)
-              THEN INTERVAL '1 millisecond' ELSE INTERVAL '0' END)
-          END
-        ORDER BY attribution.latest_change_id DESC
+        WHERE (attribution.membership_lineage_binding_id, attribution.latest_change_id)
+            >= (source.binding_id, '00000000-0000-0000-0000-000000000000'::uuid)
+          AND (attribution.membership_lineage_binding_id, attribution.latest_change_id)
+            < (source.binding_id, CASE
+              WHEN source.released_at IS NULL THEN 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid
+              ELSE fn_min_uuidv7(date_trunc('milliseconds', source.released_at) + CASE
+                WHEN source.released_at > date_trunc('milliseconds', source.released_at)
+                THEN INTERVAL '1 millisecond' ELSE INTERVAL '0' END)
+            END)
+        ORDER BY attribution.membership_lineage_binding_id DESC, attribution.latest_change_id DESC
         LIMIT 1)
       ) source_target
       ORDER BY target_priority, target_id DESC
