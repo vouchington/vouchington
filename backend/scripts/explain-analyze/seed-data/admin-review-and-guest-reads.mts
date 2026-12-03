@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from './common.mts'
 
 const POST_BASE = 3_700_000
@@ -66,7 +66,7 @@ const associationNoticeIds = [...ASSOCIATION_FIXTURE_IDS, ASSOCIATION_TERMINAL_N
 export const ASSOCIATION_MATCH_IDS = ASSOCIATION_FIXTURE_IDS.filter((_, index) => index % 5 !== 4)
 
 /**
- * Bulk non-matching notices for the cached EXPLAIN seed snapshot so one 1,001-row association
+ * Bulk non-matching notices shared by the cached seed and the association scenario. One 1,001-row
  * search page is a small fraction of `copyright_notices` and the backward primary-key scan wins
  * cleanly even after earlier rolled-back fixtures bloat the index and autovacuum truncates the
  * heap. Their UUIDv7 IDs sit strictly between `ASSOCIATION_TERMINAL_CURSOR_ID` and
@@ -111,6 +111,8 @@ export async function seedCopyrightAssociationBackgroundNotices(): Promise<void>
 
 /** Idempotent, token-free fixtures for explain runs against the disposable analysis database. */
 export async function seedAdminReviewAndGuestReadFixtures(seedUserId: string): Promise<void> {
+  // Standalone scenario runs also need the background cohort before measuring a page.
+  await seedCopyrightAssociationBackgroundNotices()
   await using transaction = await beginTransaction()
   const { rows: retained } = await transaction<{ fixture_is_partial: boolean }>(
     `/* checkAssociationSearchFixtureOwnership */ SELECT EXISTS (
@@ -185,7 +187,8 @@ export async function seedAdminReviewAndGuestReadFixtures(seedUserId: string): P
     [allCapabilityIds, capabilityNoticeIds, seedUserId, tokenHashes, expiryTimes, revokedTimes],
   )
   await transaction(
-    '/* analyzeAdminReviewAndGuestReadFixtures */ ANALYZE posts, copyright_notices, copyright_notice_guest_capabilities',
+    '/* analyzeAdminReviewAndGuestReadFixtures */ ANALYZE posts, copyright_notice_guest_capabilities',
   )
   await transaction.commit()
+  await write('/* vacuumAssociationSearchFixtures */ VACUUM (ANALYZE) copyright_notices')
 }
