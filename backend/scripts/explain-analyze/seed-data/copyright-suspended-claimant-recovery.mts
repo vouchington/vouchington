@@ -1,20 +1,32 @@
 import { randomInt } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
 import { cleanupCopyrightRecoveryFixture } from './copyright-recovery-fixture-cleanup.mts'
 
 const claimantCount = 6
 const noticeCount = 1500
+// Model ordinary non-claimant active suspensions spanning past SEED_PREFIX (019e0000). With only
+// the 7 1970-timestamped claimant suspensions, ANALYZE copyright_notices sampling >30,000 rows
+// occasionally omits the single-row MEDIA_REPLAY_ACTOR_ID, bringing claimant_user_id MCV coverage
+// to 100% and letting Merge Join early-termination price a Sort+Merge Join of user_suspensions
+// below the production copyright_restrictions plan (#7302).
+const backgroundSuspensionCount = 500
+const backgroundSuspensionTimestamp = Date.UTC(2099, 0, 1)
 const analyzeSql = `/* analyzeCopyrightSuspendedClaimantRecovery */ ANALYZE
   copyright_notices, user_suspensions, copyright_notice_targets, copyright_restrictions,
   copyright_notice_submission_assessment_identities`
 
 export async function seedCopyrightSuspendedClaimantRecovery() {
-  const timestamp = Date.UTC(1970, 0, 5) + randomInt(86_400_000)
+  const dayOffset = randomInt(86_400_000)
+  const timestamp = Date.UTC(1970, 0, 5) + dayOffset
   const ids = (count: number, offset: number) =>
     Array.from({ length: count }, (_, index) => seedUuidAtTimestamp(timestamp + offset, index))
   const claimants = ids(claimantCount, 0)
+  const backgroundSuspendedUsers = Array.from({ length: backgroundSuspensionCount }, (_, index) =>
+    seedUuidAtTimestamp(backgroundSuspensionTimestamp + dayOffset, index),
+  )
+  const fixtureUsers = [...claimants, ...backgroundSuspendedUsers]
   const notices = ids(noticeCount, 1)
   const submissions = ids(noticeCount, 2)
   const assessments = ids(noticeCount, 3)
@@ -27,7 +39,7 @@ export async function seedCopyrightSuspendedClaimantRecovery() {
   await transaction(
     `/* seedCopyrightSuspendedClaimantRecovery:claimants */ INSERT INTO users (id, username)
       SELECT id, 'explain-suspended-claimant-' || id::text FROM unnest($1::uuid[]) AS users(id)`,
-    [claimants],
+    [fixtureUsers],
   )
   // Eligible notices join both active suspensions. The page must still return each notice once.
   await transaction(
@@ -37,8 +49,10 @@ export async function seedCopyrightSuspendedClaimantRecovery() {
         CASE WHEN slot = 1 THEN CURRENT_TIMESTAMP END,
         CASE WHEN slot = 1 THEN $2::uuid END
       FROM unnest($1::uuid[]) WITH ORDINALITY AS claimants(id, slot)
-      UNION ALL SELECT ($1::uuid[])[6], $2::uuid, NULL::timestamptz, NULL::uuid`,
-    [claimants, seedUser.id],
+      UNION ALL SELECT ($1::uuid[])[6], $2::uuid, NULL::timestamptz, NULL::uuid
+      UNION ALL SELECT id, $2::uuid, NULL::timestamptz, NULL::uuid
+        FROM unnest($3::uuid[]) AS background(id)`,
+    [claimants, seedUser.id, backgroundSuspendedUsers],
   )
   await transaction(
     `/* seedCopyrightSuspendedClaimantRecovery:notices */ INSERT INTO copyright_notices
@@ -120,19 +134,19 @@ export async function seedCopyrightSuspendedClaimantRecovery() {
     eligibleIds: notices.filter((_, index) => index % claimantCount === 5),
     seededRows: {
       copyright_notices: noticeCount,
-      user_suspensions: claimantCount + 1,
+      user_suspensions: claimantCount + 1 + backgroundSuspensionCount,
       copyright_notice_targets: noticeCount,
       copyright_restrictions: noticeCount,
       copyright_notice_submission_assessment_identities: noticeCount,
     },
     cleanup: () =>
-      cleanupCopyrightSuspendedClaimantRecovery(notices, claimants, placementId!, imageId!),
+      cleanupCopyrightSuspendedClaimantRecovery(notices, fixtureUsers, placementId!, imageId!),
   }
 }
 
 async function cleanupCopyrightSuspendedClaimantRecovery(
   notices: string[],
-  claimants: string[],
+  fixtureUsers: string[],
   placementId: string,
   imageId: string,
 ): Promise<void> {
@@ -144,13 +158,17 @@ async function cleanupCopyrightSuspendedClaimantRecovery(
   await transaction(
     `/* cleanupCopyrightSuspendedClaimantRecovery:claimants */
       DELETE FROM users WHERE id = ANY($1::uuid[])`,
-    [claimants],
+    [fixtureUsers],
   )
   await transaction(
     `/* cleanupCopyrightSuspendedClaimantRecovery:claimantIdentities */
       DELETE FROM retained_user_identities WHERE id = ANY($1::uuid[])`,
-    [claimants],
+    [fixtureUsers],
   )
   await transaction(analyzeSql)
   await transaction.commit()
+  // Clear dead tuples from the background suspensions before later recovery scenarios plan.
+  await write(
+    `/* cleanupCopyrightSuspendedClaimantRecovery:vacuumSuspensions */ VACUUM (ANALYZE) user_suspensions`,
+  )
 }
