@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
+import { createFakeStripeEvent } from './stripe-event.fixture.mts'
+
+describe('createStripeEventStreamParser', () => {
+  it('parses single-line, multi-line chunked JSON events, and strings containing braces', () => {
+    const events: LocalStripeEvent[] = []
+    const malformed: Array<{ raw: string; error: unknown }> = []
+    const parser = createStripeEventStreamParser({
+      onEvent: event => events.push(event),
+      onMalformed: (raw, error) => malformed.push({ raw, error }),
+    })
+
+    const singleLine = JSON.stringify(createFakeStripeEvent('evt_single', 'invoice.paid'))
+    const multiLine = JSON.stringify(
+      {
+        ...createFakeStripeEvent('evt_multi', 'customer.subscription.updated'),
+        data: { object: { note: 'braces {inside} "quoted" \\\\ string' } },
+      },
+      null,
+      2,
+    )
+
+    parser.push('Ready! You are using Stripe API Version [2025-09-30.clover].\n')
+    parser.push(`${singleLine}\n`)
+    parser.push(multiLine.slice(0, 35))
+    parser.push(multiLine.slice(35))
+    parser.push('\n')
+    parser.flush()
+
+    expect(malformed).toEqual([])
+    expect(events.map(event => event.id)).toEqual(['evt_single', 'evt_multi'])
+  })
+
+  it('reports malformed or non-event JSON objects without halting subsequent events', () => {
+    const events: LocalStripeEvent[] = []
+    const malformed: string[] = []
+    const parser = createStripeEventStreamParser({
+      onEvent: event => events.push(event),
+      onMalformed: raw => malformed.push(raw),
+    })
+
+    const valid = JSON.stringify(createFakeStripeEvent('evt_after_bad', 'invoice.paid'))
+    parser.push('{"not":"an event"}\n{broken json}\n')
+    parser.push(`${valid}\n`)
+    parser.flush()
+
+    expect(malformed).toHaveLength(2)
+    expect(events.map(event => event.id)).toEqual(['evt_after_bad'])
+  })
+})
+
+describe('createStripeEventStreamParser stray braces', () => {
+  it('drops an unterminated object instead of swallowing the events that follow', () => {
+    const events: LocalStripeEvent[] = []
+    const malformed: string[] = []
+    const parser = createStripeEventStreamParser({
+      onEvent: event => events.push(event),
+      onMalformed: raw => malformed.push(raw),
+    })
+
+    const compact = JSON.stringify(createFakeStripeEvent('evt_compact', 'invoice.paid'))
+    const pretty = JSON.stringify(createFakeStripeEvent('evt_pretty', 'invoice.paid'), null, 2)
+    parser.push(`{ stray brace from a status line\n${compact}\n${pretty}\n`)
+    parser.flush()
+
+    expect(malformed).toEqual(['{ stray brace from a status line\n'])
+    expect(events.map(event => event.id)).toEqual(['evt_compact', 'evt_pretty'])
+  })
+})

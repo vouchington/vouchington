@@ -3,28 +3,12 @@ import type { ChildProcess } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  STRIPE_LISTEN_ARGS,
-  assertLocalStripeListenEnv,
   runStripeListener,
-  stripeListenExtraArgs,
   type IngestStripeEventFn,
   type SpawnStripeProcess,
 } from './listener.mts'
-import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
-
-function createFakeStripeEvent(id = 'evt_test_1', type = 'invoice.paid'): LocalStripeEvent {
-  return {
-    id,
-    object: 'event',
-    api_version: '2025-09-30.clover',
-    created: 1_760_000_000,
-    data: { object: { id: 'in_test_1', object: 'invoice' } },
-    livemode: false,
-    pending_webhooks: 1,
-    request: { id: null, idempotency_key: null },
-    type,
-  } as unknown as LocalStripeEvent
-}
+import { STRIPE_LISTEN_ARGS } from './env.mts'
+import { createFakeStripeEvent } from './stripe-event.fixture.mts'
 
 function createFakeChildProcess(): {
   child: ChildProcess
@@ -48,133 +32,6 @@ function createFakeChildProcess(): {
 
   return { child, stdout, stderr, killCalls }
 }
-
-describe('assertLocalStripeListenEnv', () => {
-  it.each(['localhost', '127.0.0.1', '[::1]'])(
-    'accepts local development DATABASE_URL on %s',
-    host => {
-      expect(() =>
-        assertLocalStripeListenEnv({
-          NODE_ENV: 'development',
-          DATABASE_URL: `postgres://postgres:postgres@${host}:5432/voucha`,
-        }),
-      ).not.toThrow()
-    },
-  )
-
-  it('rejects production or staging environments', () => {
-    expect(() =>
-      assertLocalStripeListenEnv({
-        NODE_ENV: 'production',
-        DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/voucha',
-      }),
-    ).toThrow(/NODE_ENV=production/)
-
-    expect(() =>
-      assertLocalStripeListenEnv({
-        ENVIRONMENT: 'staging',
-        DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/voucha',
-      }),
-    ).toThrow(/ENVIRONMENT=staging/)
-  })
-
-  it('rejects missing, remote, or libpq-overridden DATABASE_URL', () => {
-    expect(() => assertLocalStripeListenEnv({ NODE_ENV: 'development' })).toThrow(/DATABASE_URL/)
-    expect(() =>
-      assertLocalStripeListenEnv({
-        NODE_ENV: 'development',
-        DATABASE_URL: 'postgres://user:pass@db.voucha.internal:5432/voucha',
-      }),
-    ).toThrow(/local PostgreSQL/)
-    expect(() =>
-      assertLocalStripeListenEnv({
-        NODE_ENV: 'development',
-        DATABASE_URL: 'postgres://localhost:5432/voucha?hostaddr=198.51.100.2',
-      }),
-    ).toThrow(/local PostgreSQL/)
-  })
-})
-
-describe('createStripeEventStreamParser', () => {
-  it('parses single-line, multi-line chunked JSON events, and strings containing braces', () => {
-    const events: LocalStripeEvent[] = []
-    const malformed: Array<{ raw: string; error: unknown }> = []
-    const parser = createStripeEventStreamParser({
-      onEvent: event => events.push(event),
-      onMalformed: (raw, error) => malformed.push({ raw, error }),
-    })
-
-    const singleLine = JSON.stringify(createFakeStripeEvent('evt_single', 'invoice.paid'))
-    const multiLine = JSON.stringify(
-      {
-        ...createFakeStripeEvent('evt_multi', 'customer.subscription.updated'),
-        data: { object: { note: 'braces {inside} "quoted" \\\\ string' } },
-      },
-      null,
-      2,
-    )
-
-    parser.push('Ready! You are using Stripe API Version [2025-09-30.clover].\n')
-    parser.push(`${singleLine}\n`)
-    parser.push(multiLine.slice(0, 35))
-    parser.push(multiLine.slice(35))
-    parser.push('\n')
-    parser.flush()
-
-    expect(malformed).toEqual([])
-    expect(events.map(event => event.id)).toEqual(['evt_single', 'evt_multi'])
-  })
-
-  it('reports malformed or non-event JSON objects without halting subsequent events', () => {
-    const events: LocalStripeEvent[] = []
-    const malformed: string[] = []
-    const parser = createStripeEventStreamParser({
-      onEvent: event => events.push(event),
-      onMalformed: raw => malformed.push(raw),
-    })
-
-    const valid = JSON.stringify(createFakeStripeEvent('evt_after_bad', 'invoice.paid'))
-    parser.push('{"not":"an event"}\n{broken json}\n')
-    parser.push(`${valid}\n`)
-    parser.flush()
-
-    expect(malformed).toHaveLength(2)
-    expect(events.map(event => event.id)).toEqual(['evt_after_bad'])
-  })
-})
-
-describe('createStripeEventStreamParser stray braces', () => {
-  it('drops an unterminated object instead of swallowing the events that follow', () => {
-    const events: LocalStripeEvent[] = []
-    const malformed: string[] = []
-    const parser = createStripeEventStreamParser({
-      onEvent: event => events.push(event),
-      onMalformed: raw => malformed.push(raw),
-    })
-
-    const compact = JSON.stringify(createFakeStripeEvent('evt_compact', 'invoice.paid'))
-    const pretty = JSON.stringify(createFakeStripeEvent('evt_pretty', 'invoice.paid'), null, 2)
-    parser.push(`{ stray brace from a status line\n${compact}\n${pretty}\n`)
-    parser.flush()
-
-    expect(malformed).toEqual(['{ stray brace from a status line\n'])
-    expect(events.map(event => event.id)).toEqual(['evt_compact', 'evt_pretty'])
-  })
-})
-
-describe('stripeListenExtraArgs', () => {
-  it('drops the separator pnpm forwards and keeps real flags', () => {
-    expect(stripeListenExtraArgs(['--', '--events', 'invoice.paid'])).toEqual([
-      '--events',
-      'invoice.paid',
-    ])
-    expect(stripeListenExtraArgs(['--events', 'invoice.paid'])).toEqual([
-      '--events',
-      'invoice.paid',
-    ])
-    expect(stripeListenExtraArgs([])).toEqual([])
-  })
-})
 
 describe('runStripeListener', () => {
   const localEnv: NodeJS.ProcessEnv = {
@@ -336,7 +193,9 @@ describe('runStripeListener', () => {
     void handle.done.then(() => settled.push('done'))
     // Let every already-queued microtask run: a close handler that skipped the ingest queue
     // would have settled both promises by now.
-    await new Promise(resolve => setImmediate(resolve))
+    await new Promise<void>(resolve => {
+      setImmediate(resolve)
+    })
     expect(settled).toEqual([])
 
     releaseSecond()

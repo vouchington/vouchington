@@ -10,7 +10,8 @@ function isStripeEventPayload(value: unknown): value is LocalStripeEvent {
     typeof record.id === 'string' &&
     record.id.length > 0 &&
     typeof record.type === 'string' &&
-    record.type.length > 0
+    record.type.length > 0 &&
+    typeof record.livemode === 'boolean'
   )
 }
 
@@ -46,15 +47,13 @@ export function createStripeEventStreamParser(handlers: {
   return {
     push(chunk: string) {
       for (const ch of chunk) {
-        const startsLine = atLineStart
-        atLineStart = ch === '\n'
-
         // A pretty-printed event indents every nested brace, so a `{` in column 0 while an object
         // is still open means that object never closed; drop it instead of swallowing this one.
-        if (depth > 0 && ch === '{' && startsLine) {
+        if (depth > 0 && ch === '{' && atLineStart) {
           handlers.onMalformed(buffer, new Error('Unterminated JSON object from stripe listen'))
           depth = 0
         }
+        atLineStart = ch === '\n'
 
         if (depth === 0) {
           if (ch === '{') {

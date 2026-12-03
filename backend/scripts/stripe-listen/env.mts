@@ -1,0 +1,69 @@
+import { isLocalPostgresUrl } from '../local-database-url.mts'
+
+export const STRIPE_LISTEN_ARGS = ['listen', '--format', 'JSON', '--color', 'off'] as const
+
+/**
+ * `pnpm run stripe:listen -- --events x` forwards the literal `--` to the script, which the Stripe
+ * CLI would read as the end of its flags, so one leading separator is dropped.
+ */
+export function stripeListenExtraArgs(argv: readonly string[]): string[] {
+  return argv[0] === '--' ? argv.slice(1) : [...argv]
+}
+
+/**
+ * Refuses to run when targeting staging/production or any non-local DATABASE_URL.
+ */
+export function assertLocalStripeListenEnv(env: NodeJS.ProcessEnv): void {
+  for (const key of ['NODE_ENV', 'ENVIRONMENT'] as const) {
+    const value = env[key]
+    if (value === 'production' || value === 'staging') {
+      throw new Error(`stripe:listen must not run when ${key}=${value}.`)
+    }
+  }
+
+  const databaseUrl = env.DATABASE_URL
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL is not set. Run: source .env')
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(databaseUrl)
+  } catch (err) {
+    throw new Error('DATABASE_URL is not a valid URL.', { cause: err })
+  }
+
+  if (!isLocalPostgresUrl(parsed)) {
+    throw new Error(
+      `stripe:listen requires a local PostgreSQL DATABASE_URL (got host "${parsed.hostname}").`,
+    )
+  }
+}
+
+/**
+ * Validates the environment and builds the Stripe CLI launch: the checkout key is handed to the CLI
+ * as STRIPE_API_KEY so it listens on the same account checkout uses, not on whichever account its
+ * own `stripe login` profile points at.
+ */
+export function prepareStripeListen(
+  env: NodeJS.ProcessEnv,
+  extraArgs: readonly string[],
+): { args: string[]; env: NodeJS.ProcessEnv } {
+  assertLocalStripeListenEnv(env)
+
+  const secretKey = env.STRIPE_SECRET_KEY
+  if (!secretKey) {
+    throw new Error('STRIPE_SECRET_KEY is not set. Run: source .env')
+  }
+  if (/^(sk|rk)_live_/.test(secretKey)) {
+    throw new Error('stripe:listen requires a Stripe sandbox STRIPE_SECRET_KEY, not a live key.')
+  }
+  if (extraArgs.some(arg => arg === '--live' || arg.startsWith('--live='))) {
+    throw new Error('stripe:listen only receives Stripe sandbox events; --live is not allowed.')
+  }
+
+  return {
+    args: [...STRIPE_LISTEN_ARGS, ...extraArgs],
+    env: { ...env, STRIPE_API_KEY: secretKey },
+  }
+}

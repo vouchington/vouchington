@@ -15,7 +15,8 @@
 import { spawn } from 'node:child_process'
 import { addGracefulShutdownDrainCallback, gracefulShutdown } from '@data-stores/graceful-shutdown'
 import { ingestStripeEvent } from '@services/stripe/events'
-import { runStripeListener, stripeListenExtraArgs } from './listener.mts'
+import { stripeListenExtraArgs } from './env.mts'
+import { runStripeListener } from './listener.mts'
 
 async function main() {
   const listener = runStripeListener({

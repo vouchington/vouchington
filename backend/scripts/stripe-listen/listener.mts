@@ -1,52 +1,12 @@
 import type { ChildProcess, SpawnOptions } from 'node:child_process'
 import type { ingestStripeEvent } from '@services/stripe/events'
-import { isLocalPostgresUrl } from '../local-database-url.mts'
+import { prepareStripeListen } from './env.mts'
 import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
 
 export type IngestStripeEventFn = typeof ingestStripeEvent
 export type IngestStripeEventResult = Awaited<ReturnType<IngestStripeEventFn>>
 
-export const STRIPE_LISTEN_ARGS = ['listen', '--format', 'JSON', '--color', 'off'] as const
-
-/**
- * `pnpm run stripe:listen -- --events x` forwards the literal `--` to the script, which the Stripe
- * CLI would read as the end of its flags, so one leading separator is dropped.
- */
-export function stripeListenExtraArgs(argv: readonly string[]): string[] {
-  return argv[0] === '--' ? argv.slice(1) : [...argv]
-}
-
 const STOP_SIGTERM_TIMEOUT_MS = 2_000
-
-/**
- * Refuses to run when targeting staging/production or any non-local DATABASE_URL.
- */
-export function assertLocalStripeListenEnv(env: NodeJS.ProcessEnv): void {
-  for (const key of ['NODE_ENV', 'ENVIRONMENT'] as const) {
-    const value = env[key]
-    if (value === 'production' || value === 'staging') {
-      throw new Error(`stripe:listen must not run when ${key}=${value}.`)
-    }
-  }
-
-  const databaseUrl = env.DATABASE_URL
-  if (!databaseUrl) {
-    throw new Error('DATABASE_URL is not set. Run: source .env')
-  }
-
-  let parsed: URL
-  try {
-    parsed = new URL(databaseUrl)
-  } catch (err) {
-    throw new Error('DATABASE_URL is not a valid URL.', { cause: err })
-  }
-
-  if (!isLocalPostgresUrl(parsed)) {
-    throw new Error(
-      `stripe:listen requires a local PostgreSQL DATABASE_URL (got host "${parsed.hostname}").`,
-    )
-  }
-}
 
 export async function dispatchStripeEvent(
   event: LocalStripeEvent,
@@ -83,26 +43,9 @@ export interface StripeListenerHandle {
 }
 
 export function runStripeListener(options: RunStripeListenerOptions): StripeListenerHandle {
-  assertLocalStripeListenEnv(options.env)
-
-  // Checkout creates sessions with STRIPE_SECRET_KEY, so the CLI must listen on that same account
-  // instead of whichever account its own `stripe login` profile points at.
-  const secretKey = options.env.STRIPE_SECRET_KEY
-  if (!secretKey) {
-    throw new Error('STRIPE_SECRET_KEY is not set. Run: source .env')
-  }
-  if (/^(sk|rk)_live_/.test(secretKey)) {
-    throw new Error('stripe:listen requires a Stripe sandbox STRIPE_SECRET_KEY, not a live key.')
-  }
-
-  const extraArgs = options.extraArgs ?? []
-  if (extraArgs.some(arg => arg === '--live' || arg.startsWith('--live='))) {
-    throw new Error('stripe:listen only receives Stripe sandbox events; --live is not allowed.')
-  }
-
-  const args = [...STRIPE_LISTEN_ARGS, ...extraArgs]
-  const child = options.spawn('stripe', args, {
-    env: { ...options.env, STRIPE_API_KEY: secretKey },
+  const launch = prepareStripeListen(options.env, options.extraArgs ?? [])
+  const child = options.spawn('stripe', launch.args, {
+    env: launch.env,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
@@ -115,7 +58,7 @@ export function runStripeListener(options: RunStripeListenerOptions): StripeList
   let closed = false
 
   async function processEventSafely(event: LocalStripeEvent): Promise<void> {
-    if (event.livemode !== false) {
+    if (event.livemode) {
       options.logError(
         `[stripe:listen] skipping live-mode event ${event.type} (${event.id}); only sandbox events are stored locally`,
       )
