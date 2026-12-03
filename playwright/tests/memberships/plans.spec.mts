@@ -2,10 +2,17 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
+import { cookieOrigin } from '../../helpers/cookie-origin.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
+import {
+  createTestMembership,
+  updateTestMembershipExpiresAt,
+} from '../../../backend/test-helpers/entities/memberships.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
+
+const CHECKOUT_RETURN_PATH = '/my/membership?checkout=success'
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 
 type CatalogProduct = {
   id: string
@@ -41,7 +48,7 @@ type BillingPortalRequestBody = {
   return_url?: unknown
 }
 
-async function stubStripePurchaseIntent(page: Page, checkoutUrl: string) {
+async function stubStripePurchaseIntent(page: Page, checkoutUrl: string, returnUrl?: string) {
   let capturedMethod: string | undefined
   let capturedBody: PurchaseIntentRequestBody | undefined
 
@@ -67,11 +74,12 @@ async function stubStripePurchaseIntent(page: Page, checkoutUrl: string) {
     })
   })
 
+  const returnLink = returnUrl ? `<a href="${returnUrl}">Complete checkout</a>` : ''
   await page.route('https://checkout.stripe.test/**', async route => {
     await route.fulfill({
       status: 200,
       contentType: 'text/html',
-      body: '<html><body><h1>Stripe Checkout</h1></body></html>',
+      body: `<html><body><h1>Stripe Checkout</h1>${returnLink}</body></html>`,
     })
   })
 
@@ -128,13 +136,19 @@ test.describe('Plans Page', () => {
     expect(purchaseIntentRequested).toBe(false)
   })
 
-  test('starts signed-in Stripe checkout for yearly Plus from /plans', async ({ page }) => {
-    await withCleanUser(page)
+  test('starts yearly Plus checkout and activates the plan after the Stripe return', async ({
+    page,
+  }) => {
+    const user = await withCleanUser(page)
     const plusYearlyProductId = await getCatalogProductId(page, 'plus', 'yearly')
     const plusMonthlyProductId = await getCatalogProductId(page, 'plus', 'monthly')
     expect(plusYearlyProductId).not.toBe(plusMonthlyProductId)
     const checkoutUrl = 'https://checkout.stripe.test/c/pay/cs_pw_plus_yearly'
-    const stub = await stubStripePurchaseIntent(page, checkoutUrl)
+    const stub = await stubStripePurchaseIntent(
+      page,
+      checkoutUrl,
+      new URL(CHECKOUT_RETURN_PATH, cookieOrigin()).href,
+    )
 
     await navigateTo(page, '/plans')
     await expect(page.getByTestId('free-plan-card-current-plan')).toBeVisible()
@@ -155,6 +169,27 @@ test.describe('Plans Page', () => {
       idempotency_key: expect.stringMatching(UUID_PATTERN),
     })
     await expect(page).toHaveURL(checkoutUrl)
+
+    await page.getByRole('link', { name: 'Complete checkout' }).click()
+    await expect(page).toHaveURL(CHECKOUT_RETURN_PATH)
+    await expect(page.getByRole('heading', { name: 'Payment received' })).toBeVisible()
+    await expect(
+      page.getByText('Activating your membership. This page updates automatically.'),
+    ).toBeVisible()
+    await expect(page.getByTestId('membership-plan-name')).toHaveCount(0)
+
+    // Stands in for the invoice.paid worker run that activates the membership.
+    const membership = await createTestMembership({
+      user_id: user.id,
+      plan: 'plus',
+      status: 'active',
+      stripe_customer_id: `cus_pw_${randomSuffix()}`,
+    })
+    await updateTestMembershipExpiresAt(membership.id, new Date(Date.now() + THIRTY_DAYS_MS))
+
+    await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
+    await expect(page.getByTestId('membership-status-badge')).toContainText('active')
+    await expect(page).toHaveURL('/my/membership')
   })
 
   test('allows granted Plus member to start Pro upgrade checkout from /plans', async ({ page }) => {
@@ -199,7 +234,7 @@ test.describe('Plans Page', () => {
       capturedMethod = route.request().method()
       capturedBody = route.request().postDataJSON() as BillingPortalRequestBody
       await route.fulfill({
-        status: 201,
+        status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
           portal_session: {
@@ -224,17 +259,10 @@ test.describe('Plans Page', () => {
     await expect(page).toHaveURL('/plans')
     await expect(page.getByTestId('billing-portal-button-open-billing-portal')).toBeVisible()
 
-    const portalResponsePromise = page.waitForResponse(
-      resp =>
-        resp.url().includes('/api/v1/memberships/billing-portal-sessions') &&
-        resp.request().method() === 'POST',
-    )
     await page.getByTestId('billing-portal-button-open-billing-portal').click()
 
-    const portalResponse = await portalResponsePromise
-    expect(portalResponse.status()).toBe(201)
+    await expect(page).toHaveURL(portalUrl)
     expect(capturedMethod).toBe('POST')
     expect(capturedBody).toStrictEqual({ return_url: '/plans' })
-    await expect(page).toHaveURL(portalUrl)
   })
 })

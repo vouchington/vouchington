@@ -67,7 +67,7 @@ test.describe('My Membership', () => {
 
     await expect(page.getByTestId('membership-view-plans')).toBeVisible()
 
-    // The checkout-return activating state is covered by the next test (#7199); invoice.paid processing is covered by backend/workers/memberships/processors/__tests__/stripe-event.mock.test.mts (ensureMembershipFromStripeSubscription calls Stripe via getStripeClient(), which has no STRIPE_SECRET_KEY in CI Playwright).
+    // The checkout-return activating state is covered by the checkout flow in memberships/plans.spec.mts (#7199); invoice.paid processing is covered by backend/workers/memberships/processors/__tests__/stripe-event.mock.test.mts (ensureMembershipFromStripeSubscription calls Stripe via getStripeClient(), which has no STRIPE_SECRET_KEY in CI Playwright).
     const membership = await createTestMembership({
       user_id: user.id,
       plan: 'plus',
@@ -100,33 +100,6 @@ test.describe('My Membership', () => {
 
     expect(JSON.parse(capturedBody)).toStrictEqual({ return_url: '/my/membership' })
     await expect(page).toHaveURL(portalUrl)
-  })
-
-  test('shows the activating state after checkout return, then the active plan without a reload', async ({
-    page,
-  }) => {
-    const user = await withCleanUser(page)
-    // ast-grep-ignore: playwright-no-query-string-navigation -- the Stripe checkout return URL is the deep link under test
-    await navigateTo(page, '/my/membership?checkout=success')
-
-    await expect(page.getByRole('heading', { name: 'Payment received' })).toBeVisible()
-    await expect(
-      page.getByText('Activating your membership. This page updates automatically.'),
-    ).toBeVisible()
-    await expect(page.getByTestId('membership-plan-name')).toHaveCount(0)
-
-    // Stands in for the invoice.paid worker run that activates the membership.
-    const membership = await createTestMembership({
-      user_id: user.id,
-      plan: 'plus',
-      status: 'active',
-      stripe_customer_id: `cus_pw_${randomSuffix()}`,
-    })
-    await updateTestMembershipExpiresAt(membership.id, new Date(Date.now() + THIRTY_DAYS_MS))
-
-    await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
-    await expect(page.getByTestId('membership-status-badge')).toContainText('active')
-    await expect(page).toHaveURL(/\/my\/membership$/)
   })
 
   test('shows cancel-at-period-end state after billing portal cancellation and persists across reload', async ({

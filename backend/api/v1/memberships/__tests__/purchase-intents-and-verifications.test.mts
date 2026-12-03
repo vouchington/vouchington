@@ -5,6 +5,7 @@ import * as stripeCustomers from '@modules/stripe/customers'
 import { membershipBillingControls } from '@services/memberships/purchase-controls'
 import { getStripePurchaseIntentOwner } from '@services/memberships'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
+import { SITEMAP_CONFIG } from '@voucha/config/sitemaps'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -49,7 +50,11 @@ describe('membership purchase intents and verifications', () => {
         kind: 'stripe_checkout',
         checkout_url: 'https://checkout.stripe.test/session',
       })
-      expect(createCheckout).toHaveBeenCalledOnce()
+      expect(createCheckout).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          successUrl: `${SITEMAP_CONFIG.BASE_URL}/my/membership?checkout=success`,
+        }),
+      )
       await expect(
         getStripePurchaseIntentOwner({
           purchaseIntentId: first.body.purchase_intent.id,
