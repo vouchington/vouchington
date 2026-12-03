@@ -94,8 +94,12 @@ changed files.
   (the runner could not run) only warns.
 - Checkout-only aggregate and result gates must not spend their bounded budget reconciling
   dependencies after a branch switch.
-- Image workflows build validation-local images with no remote cache (web alone uses the GHA cache),
-  so they stay cheap and reproducible. Private infrastructure owns production image publication.
+- Image workflows build validation-local images with no remote layer cache (backend, native and web),
+  so they stay cheap and reproducible. Every measured variant (GHA cache, registry cache at mode=max
+  and mode=min, a cached `deps` stage) cost more merge-group time than it saved pull requests; the
+  measurements are in #7298. The one exception is the web image's Alpine upgrade layer: a main
+  push writes it to its own GHA scope and builds only read it, so an Alpine CDN outage cannot
+  eject a merge-queue batch. Private infrastructure owns production image publication.
 - Optional trusted web image publication takes `SENTRY_AUTH_TOKEN` when present; without it the
   validated image still publishes without source maps, and pull-request and Nightly runs never
   receive the token. A successful deploy dispatch is not deployment evidence; operators verify the
