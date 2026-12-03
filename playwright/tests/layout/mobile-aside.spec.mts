@@ -10,15 +10,14 @@
  * - Toggle button is visible at all viewports (not just mobile)
  * - Toggle button does not push page content down (zero-height overlay)
  */
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import {
   DESKTOP_VIEWPORT,
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
-  navigateTo,
   requireTestValue,
-  waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
@@ -64,7 +63,6 @@ test.describe('Mobile aside behavior', () => {
     }) => {
       await page.setViewportSize(MOBILE)
       await navigateTo(page, '/plans')
-      await waitForBelowFoldHydration(page)
 
       await page.getByTestId('aside-toggle-button').click()
 
@@ -119,7 +117,6 @@ test.describe('Mobile aside behavior', () => {
     test('clicking toggle opens aside drawer from right', async ({ page }) => {
       await page.setViewportSize(MOBILE)
       await navigateTo(page, '/discussions')
-      await waitForBelowFoldHydration(page)
 
       const toggleBtn = page.getByTestId('aside-toggle-button')
       await toggleBtn.click()
@@ -132,7 +129,6 @@ test.describe('Mobile aside behavior', () => {
     test('mobile drawer open shows aside content', async ({ page }) => {
       await page.setViewportSize(MOBILE)
       await navigateTo(page, '/discussions')
-      await waitForBelowFoldHydration(page)
 
       await page.getByTestId('aside-toggle-button').click()
       const drawer = page.getByRole('dialog')

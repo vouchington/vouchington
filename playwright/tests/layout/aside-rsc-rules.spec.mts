@@ -1,6 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 const LG_VIEWPORT = { width: 1024, height: 768 }
 
@@ -39,7 +39,7 @@ test.describe('RSC aside loading — logged in', { tag: '@smoke' }, () => {
       localStorage.removeItem('aside-connect-social')
       localStorage.removeItem('aside-upgrade-membership')
     })
-    await page.reload()
+    await reloadPage(page)
 
     const aside = page.locator('main aside')
 

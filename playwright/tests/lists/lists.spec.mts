@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { MOBILE_VIEWPORTS, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { MOBILE_VIEWPORTS, randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import {
   insertTestTopic,

@@ -1,10 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import {
-  assertNoHorizontalScroll,
-  navigateTo,
-  randomSuffix,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { assertNoHorizontalScroll, randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { upsertTestArticleUrl } from '../../helpers/rss-article-fixture.mts'
@@ -78,7 +74,6 @@ test.describe('390px horizontal overflow regression (#7112)', () => {
 
     await page.setViewportSize(MOBILE_VIEWPORT)
     await navigateTo(page, '/domains')
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('domains-search-input').fill(feed.hostname)
     await page.getByTestId('domains-search-submit').click()

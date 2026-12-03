@@ -1,10 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { signInOnLoginPage } from '../../helpers/sign-in-on-login-page.mts'
 import { chooseVote, voteChoice, voteTrigger } from '../../helpers/semantic-vote.mts'
 import { getAsideLocator } from '../../helpers/aside-locator.mts'
@@ -63,7 +59,7 @@ test.describe('Signed-out user action buttons', () => {
       await chooseVote(page, 'score-vote', 'vouch')
       expect((await voteResponse).ok()).toBe(true)
       await expect(trigger).toContainText('Vouch')
-      await page.reload()
+      await reloadPage(page)
       await waitForBelowFoldHydration(page)
       await expect(trigger).toContainText('Vouch')
     })
@@ -100,7 +96,7 @@ test.describe('Signed-out user action buttons', () => {
         .getByTestId('comment-node-content')
         .filter({ hasText: commentText })
       await expect(submittedComment).toBeVisible()
-      await page.reload()
+      await reloadPage(page)
       await waitForBelowFoldHydration(page)
       await expect(submittedComment).toBeVisible()
     })
@@ -134,7 +130,7 @@ test.describe('Signed-out user action buttons', () => {
       await followButton.click()
       expect((await followResponse).ok()).toBe(true)
       await expect(followButton).toHaveAttribute('aria-pressed', 'true')
-      await page.reload()
+      await reloadPage(page)
       await expect(followButton).toHaveAttribute('aria-pressed', 'true')
     })
 
@@ -164,7 +160,7 @@ test.describe('Signed-out user action buttons', () => {
       await muteButton.click()
       expect((await muteResponse).ok()).toBe(true)
       await expect(muteButton).toHaveAttribute('aria-pressed', 'true')
-      await page.reload()
+      await reloadPage(page)
       await expect(muteButton).toHaveAttribute('aria-pressed', 'true')
     })
   })
@@ -195,7 +191,7 @@ test.describe('Signed-out user action buttons', () => {
       await followButton.click()
       expect((await followResponse).ok()).toBe(true)
       await expect(followButton).toHaveAttribute('aria-pressed', 'true')
-      await page.reload()
+      await reloadPage(page)
       await expect(followButton).toHaveAttribute('aria-pressed', 'true')
     })
   })
@@ -232,7 +228,7 @@ test.describe('Signed-out user action buttons', () => {
       await voteChoice(page, 'news-item-vote', 'vouch').click()
       expect((await voteResponse).ok()).toBe(true)
       await expect(trigger).toContainText('Vouch')
-      await page.reload()
+      await reloadPage(page)
       await waitForBelowFoldHydration(page)
       await expect(trigger).toContainText('Vouch')
     })

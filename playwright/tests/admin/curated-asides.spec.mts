@@ -1,10 +1,11 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import {
   createTestUser,
   insertTestCommunity,
   insertTestCuratedAsideItem,
 } from '../../../backend/test-helpers/index.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'

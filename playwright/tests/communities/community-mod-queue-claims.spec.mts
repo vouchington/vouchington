@@ -1,6 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -168,7 +169,7 @@ test.describe('Mod queue — tabs, empty states, claims, escalation', () => {
   test('claim and release a report', async ({ page }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${slugA}/settings/moderation`)
-    await waitForBelowFoldHydration(page)
+
     const reportCard = page.locator(`[data-report-id="${reportIdForClaim}"]`)
     const claimBtn = reportCard.getByTestId('claim-report-button')
     await expect(claimBtn).toBeVisible()
@@ -185,7 +186,7 @@ test.describe('Mod queue — tabs, empty states, claims, escalation', () => {
   test('escalate and de-escalate a report', async ({ page }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/communities/${slugA}/settings/moderation`)
-    await waitForBelowFoldHydration(page)
+
     const reportCard = page.locator(`[data-report-id="${reportIdForEscalate}"]`)
     const escalateBtn = reportCard.getByTestId('escalate-report-button')
     await expect(escalateBtn).toBeVisible()

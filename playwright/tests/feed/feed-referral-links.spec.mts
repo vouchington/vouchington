@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { withCleanUser } from '../../helpers/auth.mts'
 
 // The seeded test user follows test-friend (00000000-...-001).

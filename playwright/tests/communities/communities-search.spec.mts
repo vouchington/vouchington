@@ -1,5 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestCommunity } from '../../../backend/test-helpers/entities/communities.mts'
 import { insertTestCommunityListItem } from '../../../backend/test-helpers/entities/community-list-items.mts'
 import { insertTestTopic } from '../../../backend/test-helpers/entities/topics.mts'

@@ -1,5 +1,5 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 const webBroker = { modes: { web: true, native: false } }
 

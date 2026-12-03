@@ -1,11 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 import { createTestPost } from '../../../backend/test-helpers/entities/create-test-entities.mts'
 
@@ -32,7 +28,6 @@ test('clicking Show earlier replies loads omitted ancestors and hides the button
   }
 
   await navigateTo(page, `/discussion/${root.id}/comment/${parentId}`)
-  await waitForBelowFoldHydration(page)
 
   await expect(page.getByText('Ancestor level 1')).toBeVisible()
   await expect(page.getByText('Ancestor level 5')).toBeVisible()
@@ -77,7 +72,6 @@ test('replying in a deep thread and opening the reply permalink renders its ance
   const depth4Id = requireTestValue(commentIds[4], 'Failed to seed depth-4 comment')
 
   await navigateTo(page, `/discussion/${root.id}/comment/${depth4Id}`)
-  await waitForBelowFoldHydration(page)
 
   await page.getByTestId('comment-reply-button').first().click()
   const replyText = `Deep reply ${suffix}`

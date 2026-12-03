@@ -1,15 +1,11 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { decodeJwt } from '@vouchington/session-jwt'
 import { test, expect } from '../../helpers/test.mts'
 import { TEST_USER_USERNAME, withCleanUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/entities/users.mts'
 import { insertEmailAddressLoginToken } from '../../../backend/test-helpers/entities/email-addresses.mts'
 import { createLoginToken } from '../../../backend/services/users/login-token.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 test.describe('Referral Attribution', () => {
   test('anonymous visitor arriving via referral link keeps session cookies and signs up through /login', async ({

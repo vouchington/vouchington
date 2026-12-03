@@ -4,6 +4,7 @@
  * (~896px), making it appear narrower than the navbar. After the fix, home content fills
  * the same 1200px column as /news.
  */
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import {
   WIDE_VIEWPORT,
@@ -11,7 +12,6 @@ import {
   collapseSidebar,
   getNavbarBox,
 } from '../../helpers/layout-collapse.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 test.describe(
   'Home content width matches header when both columns collapsed',

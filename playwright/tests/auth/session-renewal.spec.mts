@@ -1,5 +1,5 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 const SESSION_ROUTE = '**/api/v1/session'
 const RENEWAL_URL = '/session-renewal?next=%2Fnews'

@@ -2,8 +2,8 @@
  * Tests that the right aside column is internally scrollable when content
  * exceeds viewport height. Uses a short viewport to force overflow.
  */
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 // Short enough that the aside (about + dynamic discovery sections) overflows.
 const SHORT_VIEWPORT = { width: 1280, height: 320 }

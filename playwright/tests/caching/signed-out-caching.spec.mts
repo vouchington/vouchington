@@ -1,4 +1,5 @@
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
+
 import { test, expect } from '../../helpers/test.mts'
 
 test.describe('Signed-out caching', () => {
@@ -21,7 +22,7 @@ test.describe('Signed-out caching', () => {
 
     await expect(viewToggle).toHaveAccessibleName(/Compact/i)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(viewToggle).toHaveAccessibleName(/Compact/i)
 
     const signInLink = page.getByTestId('navbar-signin-link')

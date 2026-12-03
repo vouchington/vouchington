@@ -1,6 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -44,7 +45,7 @@ test.describe('community automod action', () => {
     expect((await saved).ok()).toBe(true)
 
     await expect(page).toHaveURL(`/communities/${communitySlug}/settings/moderation`)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('community-automod-action-review_queue')).toBeChecked()
     await expect(page.getByTestId('community-automod-action-unpublish')).not.toBeChecked()

@@ -1,5 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { createSiteModeratorUser, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
@@ -60,7 +61,7 @@ test.describe('Topic settings — persona boundary', () => {
 
       await expect(page.getByText('Basic info updated')).toBeVisible()
 
-      await page.reload()
+      await reloadPage(page)
       await expect(page.getByTestId('topic-settings-about')).toHaveAttribute(
         'data-hydrated',
         'true',

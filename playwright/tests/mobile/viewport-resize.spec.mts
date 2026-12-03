@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_USER_USERNAME } from '../../helpers/auth.mts'
@@ -5,7 +6,6 @@ import {
   DESKTOP_VIEWPORT,
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
-  navigateTo,
 } from 'vouchington-tooling/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']

@@ -1,5 +1,5 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 const MOCK_LOGIN_ATTEMPT_ID = 'playwright-test-login-attempt-id'
 

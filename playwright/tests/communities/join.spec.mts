@@ -1,12 +1,11 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
-  navigateTo,
   randomSuffix,
   requireTestValue,
   resetAnonymousBrowserStateBeforeNavigation,
-  waitForBelowFoldHydration,
 } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
@@ -58,7 +57,7 @@ test.describe('Community Join/Leave', () => {
 
     await loginAsUser(page, member.id)
     await navigateTo(page, `/communities/${publicSlug}`)
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByTestId('community-join-button')).toBeVisible()
     await expect(page.getByTestId('community-header-metrics')).toContainText('1 member')
 
@@ -78,7 +77,7 @@ test.describe('Community Join/Leave', () => {
     await waitForBelowFoldHydration(page)
     await expect(page.getByRole('link', { name: `@${member.username}` })).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(page.getByRole('link', { name: `@${member.username}` })).toBeVisible()
     await expect(page.getByTestId('join-button-leave')).toBeVisible()
@@ -92,7 +91,7 @@ test.describe('Community Join/Leave', () => {
     expect((await leaveResponse).ok()).toBe(true)
     await expect(page.getByTestId('community-join-button')).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(page.getByRole('link', { name: `@${member.username}` })).toBeHidden()
     await expect(page.getByTestId('community-join-button')).toBeVisible()
@@ -116,7 +115,7 @@ test.describe('Community Join/Leave', () => {
 
     await loginAsMfaUser(page, staffApplicant.id)
     await navigateTo(page, `/communities/${privateSlug}`)
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByTestId('join-button-apply-to-join')).toBeVisible()
 
     await page.getByTestId('join-button-apply-to-join').click()
@@ -162,7 +161,7 @@ test.describe('Community Join/Leave', () => {
 
     await loginAsUser(page, applicant.id)
     await navigateTo(page, `/communities/${privateSlug}`)
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByTestId('join-button-application-pending')).toBeVisible()
     await expect(page.getByTestId('join-button-application-pending')).toBeDisabled()
     await expect(page.getByTestId('community-feed-application-pending')).toBeVisible()
@@ -172,7 +171,7 @@ test.describe('Community Join/Leave', () => {
     await expect(page.getByTestId('apply-page-pending-button')).toBeVisible()
     await expect(page.getByTestId('apply-page-pending-button')).toBeDisabled()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('apply-page-pending-button')).toBeVisible()
     await expect(page.getByTestId('apply-page-pending-button')).toBeDisabled()
   })
@@ -185,7 +184,7 @@ test.describe('Community Join/Leave', () => {
 
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
     await navigateTo(page, `/communities/${publicSlug}`)
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByTestId('join-button-signed-out')).toBeVisible()
 
     await page.getByTestId('join-button-signed-out').click()

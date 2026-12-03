@@ -1,11 +1,8 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import {
-  DESKTOP_VIEWPORT,
-  navigateTo,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
 
 test.describe('Dark mode - no hardcoded colors', () => {
   test('theme preference switches between light and dark and holds across navigation', async ({
@@ -23,7 +20,7 @@ test.describe('Dark mode - no hardcoded colors', () => {
     })
 
     await navigateTo(page, '/my/preferences')
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Display')
 
     const themeSelect = page.getByTestId('preferences-theme-trigger')
@@ -32,7 +29,7 @@ test.describe('Dark mode - no hardcoded colors', () => {
     await page.getByTestId('preferences-theme-option-light').click()
     await expect(page.locator('html')).not.toHaveClass(/dark/)
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(page.locator('html')).not.toHaveClass(/dark/)
 
@@ -41,7 +38,7 @@ test.describe('Dark mode - no hardcoded colors', () => {
     await page.getByTestId('preferences-theme-option-dark').click()
     await expect(page.locator('html')).toHaveClass(/dark/)
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(page.locator('html')).toHaveClass(/dark/)
 
