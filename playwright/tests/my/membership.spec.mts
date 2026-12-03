@@ -106,6 +106,7 @@ test.describe('My Membership', () => {
     page,
   }) => {
     const user = await withCleanUser(page)
+    // ast-grep-ignore: playwright-no-query-string-navigation -- the Stripe checkout return URL is the deep link under test
     await navigateTo(page, '/my/membership?checkout=success')
 
     await expect(page.getByRole('heading', { name: /activating/i })).toBeVisible()
