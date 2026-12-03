@@ -3,10 +3,16 @@ import { createConcurrentRetirementFixture } from '@voucha/test-helpers/concurre
 import type { QueryExecutor } from '../types.mts'
 import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
 import { retireMonthlyPartitionCandidate } from './monthly-partitions.mts'
+import type { PartitionDropCandidate } from './partition-drop-guard.mts'
+
+async function cleanupOwnedMonth(candidate: PartitionDropCandidate, referenceDate: Date) {
+  const outcome = await retireMonthlyPartitionCandidate(candidate, referenceDate, 500)
+  expect(outcome).toMatchObject({ outcome: 'dropped' })
+}
 
 describe('concurrent monthly partition retirement', () => {
   it('commits a sibling insert during detach and finalizes the interrupted retirement', async () => {
-    const fixture = await createConcurrentRetirementFixture()
+    const fixture = await createConcurrentRetirementFixture(cleanupOwnedMonth)
     const retire = (query?: QueryExecutor) =>
       retireMonthlyPartitionCandidate(
         fixture.candidate,
@@ -29,7 +35,7 @@ describe('concurrent monthly partition retirement', () => {
   })
 
   it('rediscovers and drops a detached child after an interrupted drop', async () => {
-    const fixture = await createConcurrentRetirementFixture()
+    const fixture = await createConcurrentRetirementFixture(cleanupOwnedMonth)
     const { candidate, referenceDate } = fixture
     await expect(
       retireMonthlyPartitionCandidate(

@@ -10,7 +10,12 @@ import { rejectQuery } from './injected-failures.mts'
 
 const table = 'reporting_source_day_events'
 
-export async function createConcurrentRetirementFixture() {
+export async function createConcurrentRetirementFixture(
+  cleanup: (
+    candidate: { table: string; partition: string; upperBound: Date },
+    date: Date,
+  ) => Promise<void>,
+) {
   const year = randomInt(2100, 2900)
   const partition = buildMonthlyPartitionName(table, year, 1)
   const sibling = buildMonthlyPartitionName(table, year, 2)
@@ -44,12 +49,11 @@ export async function createConcurrentRetirementFixture() {
   let ownsPartitions = false
   onTestFinished(async () => {
     if (!ownsPartitions) return
-    if (await pending()) {
-      await write(`/* testConcurrentMonthlyRetirement:cleanupPending */
-        ALTER TABLE reporting_source_day_events DETACH PARTITION ${partition} FINALIZE`)
-    }
-    await write(`/* testConcurrentMonthlyRetirement:cleanup */
-      DROP TABLE IF EXISTS ${partition}, ${sibling}`)
+    await cleanup(candidate, referenceDate)
+    await cleanup(
+      { table, partition: sibling, upperBound: new Date(Date.UTC(year, 2, 1)) },
+      referenceDate,
+    )
   })
   {
     // Exact CREATE names reserve both months atomically across processes. A collision aborts
