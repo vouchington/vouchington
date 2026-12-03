@@ -62,6 +62,9 @@ async function deleteMembershipFixture(userId: string, communityIds: string[]): 
   await write(sql`/* deleteMembershipReadCommunities */
     DELETE FROM communities WHERE id = ANY(${communityIds}::uuid[])`)
   await write(sql`/* deleteMembershipReadUser */ DELETE FROM users WHERE id = ${userId}`)
+  // Autoanalyze can count the 10,000 fixture rows while they are live. Refresh the
+  // estimates after teardown so the next scenario's sample guard sees the base corpus.
+  await write('/* restoreMembershipReadCapacityStats */ ANALYZE communities, community_members')
 }
 
 export async function runCommunityMembershipReadCapacityScenarios(): Promise<void> {
