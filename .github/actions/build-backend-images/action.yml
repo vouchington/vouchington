@@ -94,14 +94,14 @@ runs:
           ${{ steps.meta-worker-cpu.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io-cli-smoke
         set: |
-          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:api
-          api.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:api,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
-          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu
-          worker-cpu.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
-          worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu-cli-smoke
-          worker-cpu-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu-cli-smoke,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
-          worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io-cli-smoke
-          worker-io-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io-cli-smoke,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:api
+          api.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu
+          worker-cpu.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu-cli-smoke
+          worker-cpu-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu-cli-smoke,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io-cli-smoke
+          worker-io-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io-cli-smoke,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
       env:
         GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
@@ -121,16 +121,16 @@ runs:
           ${{ steps.meta-worker-io.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io,worker-io-cli-smoke
         set: |
-          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:api
-          api.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:api,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
-          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu
-          worker-cpu.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
-          worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu-cli-smoke
-          worker-cpu-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-cpu-cli-smoke,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
-          worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io
-          worker-io.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
-          worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io-cli-smoke
-          worker-io-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend:worker-io-cli-smoke,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:api
+          api.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu
+          worker-cpu.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu-cli-smoke
+          worker-cpu-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-cpu-cli-smoke,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io
+          worker-io.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
+          worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io-cli-smoke
+          worker-io-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-min:worker-io-cli-smoke,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
       env:
         GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
