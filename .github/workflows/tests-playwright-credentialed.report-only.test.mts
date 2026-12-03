@@ -27,9 +27,8 @@ describe('web area wiring for the credentialed Playwright job', () => {
     expect(results).not.toHaveProperty('test-playwright-credentialed')
   })
 
-  it('keeps the job out of the coverage gate and the Codecov upload', () => {
+  it('keeps the job out of the coverage gate', () => {
     expect(needsOf('coverage')).not.toContain('test-playwright-credentialed')
-    expect(needsOf('codecov')).not.toContain('test-playwright-credentialed')
   })
 
   it('is ignored by pr-shepherd, which blocks on every failing pull-request check', () => {

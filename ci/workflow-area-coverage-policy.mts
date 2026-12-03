@@ -22,6 +22,6 @@ export function areaCoveragePolicyViolations(sources: Readonly<Record<string, st
   return [
     ...areaWiringViolations(documents),
     ...areaLcovViolations(documents),
-    ...areaCoverageReusableViolations(sources, documents),
+    ...areaCoverageReusableViolations(documents),
   ]
 }

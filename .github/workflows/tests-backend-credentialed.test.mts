@@ -75,15 +75,9 @@ describe('backend area wiring for the live-provider smoke checks', () => {
     expect(results).not.toHaveProperty('test-backend-credentialed')
   })
 
-  it('keeps live-provider results out of the coverage gate and the Codecov upload', () => {
-    const uploads = JSON.parse(String(backendJobs.codecov!.with?.uploads)) as Array<{
-      flag: string
-    }>
-
+  it('keeps live-provider results out of the coverage gate', () => {
     expect(backendJobs['test-backend-credentialed']!.with).not.toHaveProperty('publish_coverage')
     expect(needsOf('coverage')).not.toContain('test-backend-credentialed')
-    expect(needsOf('codecov')).not.toContain('test-backend-credentialed')
-    expect(uploads.map(upload => upload.flag)).not.toContain('backend-credentialed')
   })
 
   it('is ignored by pr-shepherd, which blocks on every failing pull-request check', () => {

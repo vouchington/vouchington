@@ -18,7 +18,7 @@ Area static checks are the only prerequisite for their own suites. They do not s
 areas. After selected suites pass, a pull request's area coverage job checks the full LCOV evidence
 against rules owned by that area, then its required gate reports the result. A merge group skips the
 coverage job because each entry's own lines were already gated at its pull request, and the gate
-passes the skipped job. Codecov is informational and does not gate a pull request or merge group.
+passes the skipped job.
 
 ## Change-detection diff scope
 

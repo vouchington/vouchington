@@ -3,8 +3,7 @@
 Area workflows use full LCOV artifacts only as a same-run handoff to their own patch-coverage job.
 A failed attempt may leave an unfinalized artifact name, so callers retry the upload once under a
 `-retry` name. A selected area cannot pass its required
-gate without the LCOV evidence its patch rules need. Codecov receives the same report as
-informational evidence and is never a required check.
+gate without the LCOV evidence its patch rules need.
 
 Every artifact name must stay classified `keep` or `delete` in
 [`ci/cleanup-artifacts-patterns.json`](../../../../ci/cleanup-artifacts-patterns.json). The trusted

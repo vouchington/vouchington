@@ -2,7 +2,7 @@ name: Cleanup Artifacts
 
 # Deletes intermediate CI artifacts once they are no longer needed so the
 # account stays under its billed Actions storage cap. Area workflows leave full LCOV
-# available for patch coverage and independent Codecov uploads. The scheduled sweep catches:
+# available for patch coverage. The scheduled sweep catches:
 #
 #   - cancelled delete-classified artifacts (rapid-push concurrency cancellation), which become
 #     sweep-eligible once their `created_at` is over 6 hours old

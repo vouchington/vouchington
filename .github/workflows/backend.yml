@@ -216,36 +216,6 @@ jobs:
       actions: read
       contents: read
 
-  # Informational; the `backend` gate does not wait on it. Compare each producer:
-  # contains(needs.*.result, 'success') is true when every producer was skipped.
-  codecov:
-    needs:
-      [
-        prepare-postgres,
-        test-backend-modules,
-        test-backend-unit,
-        test-explain-analyze,
-        test-postgres-schema,
-      ]
-    if: >-
-      !cancelled() &&
-      github.event_name != 'merge_group' &&
-      needs.prepare-postgres.result == 'success' &&
-      (needs.test-backend-modules.result == 'success' ||
-      needs.test-backend-unit.result == 'success' ||
-      needs.test-explain-analyze.result == 'success' ||
-      needs.test-postgres-schema.result == 'success') &&
-      !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled')
-    uses: ./.github/workflows/ci-upload-codecov.yml
-    with:
-      uploads: >-
-        [{"flag":"backend-modules","pattern":"lcov-full-backend-modules*"},{"flag":"backend-unit","pattern":"lcov-full-backend-shard-*"},{"flag":"backend-native-migrations","pattern":"lcov-full-backend-native-migrations*"},{"flag":"backend-native-mv","pattern":"lcov-full-backend-native-mv*"}]
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
-
   backend:
     name: backend
     if: ${{ !cancelled() || github.event_name == 'merge_group' }}

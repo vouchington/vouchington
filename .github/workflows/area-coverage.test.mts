@@ -48,22 +48,11 @@ describe('area coverage static policy', () => {
     ])
   })
 
-  it('requires exactly one Codecov caller', () => {
-    const documents = areaCoverageDocuments()
-    const jobs = documents['.github/workflows/backend.yml']!.jobs!
-    jobs.extra = jobs.codecov!
-    expect(areaCoveragePolicyViolations(areaCoverageSources(documents))).toEqual([
-      'backend: exactly one Codecov caller',
-    ])
-  })
-
   it('requires actual LCOV producers for an area', () => {
     const documents = areaCoverageDocuments()
     documents['.github/workflows/tests-backend.yml'] = { jobs: {} }
     expect(areaCoveragePolicyViolations(areaCoverageSources(documents))).toEqual([
       'backend: at least one LCOV producer',
-      'backend: every upload pattern matches an artifact',
-      'backend: Codecov success clause names exactly the LCOV producers',
     ])
   })
 

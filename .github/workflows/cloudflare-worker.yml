@@ -60,19 +60,6 @@ jobs:
       actions: read
       contents: read
 
-  # Informational; the `cloudflare-worker` gate does not wait on it.
-  codecov:
-    needs: [test-cloudflare-worker]
-    if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.test-cloudflare-worker.result == 'success' }}
-    uses: ./.github/workflows/ci-upload-codecov.yml
-    with:
-      uploads: >-
-        [{"flag":"cloudflare-worker","pattern":"lcov-full-cloudflare-worker*"}]
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
-
   cloudflare-worker:
     name: cloudflare-worker
     if: ${{ !cancelled() || github.event_name == 'merge_group' }}
