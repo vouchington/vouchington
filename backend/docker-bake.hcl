@@ -14,6 +14,11 @@ variable "GIT_COMMIT" {
   default = ""
 }
 
+// UTC day; changes the apt upgrade layer's cache key once a day so security updates still land.
+variable "APT_SECURITY_REFRESH" {
+  default = formatdate("YYYY-MM-DD", timestamp())
+}
+
 // Validation outputs use `type=docker` so smoke tests can `docker run` the
 // freshly-built images from the local daemon.
 //
@@ -22,9 +27,9 @@ target "_common" {
   dockerfile      = "backend/Dockerfile"
   platforms       = ["linux/arm64"]
   pull            = true
-  no-cache-filter = ["base-node", "openssl-overlay"]
   args = {
     GIT_COMMIT = "${GIT_COMMIT}"
+    APT_SECURITY_REFRESH = "${APT_SECURITY_REFRESH}"
   }
   output = ["type=docker"]
 }

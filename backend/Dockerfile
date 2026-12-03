@@ -6,7 +6,9 @@
 # Running apt-get upgrade here rather than in each downstream stage deduplicates
 # the network IO and shrinks the BuildKit cache export.
 FROM ghcr.io/vouchington/dependency-node:26-trixie-slim@sha256:36793bcbb160a6a16cede1e62b93f84e26b78a972a8a4c0b879c1c12f22761ec AS base-node
-RUN apt-get update && apt-get upgrade -y --no-install-recommends && \
+ARG APT_SECURITY_REFRESH=2026-12-02
+RUN echo "Refreshing Debian security packages: ${APT_SECURITY_REFRESH}" && \
+    apt-get update && apt-get upgrade -y --no-install-recommends && \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /var/lib/dpkg/info/*.md5sums \
            /usr/share/man /usr/share/doc /usr/share/locale /usr/share/info
 
