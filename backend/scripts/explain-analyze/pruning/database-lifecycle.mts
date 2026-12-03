@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { isLocalPostgresUrl } from '../../local-database-url.mts'
 import {
   databaseUrlWithName,
   type CommandRunner,
@@ -15,13 +16,7 @@ export function createPruningDatabaseName(): string {
 }
 
 export function assertLocalDatabaseUrl(sourceUrl: string): void {
-  const parsed = new URL(sourceUrl)
-  const connectionOverrides = ['host', 'hostaddr', 'service', 'dbname', 'port']
-  if (
-    (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') ||
-    !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname) ||
-    connectionOverrides.some(key => parsed.searchParams.has(key))
-  ) {
+  if (!isLocalPostgresUrl(new URL(sourceUrl))) {
     throw new Error('pruning proof requires a local PostgreSQL source URL')
   }
 }

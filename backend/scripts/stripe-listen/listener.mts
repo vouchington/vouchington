@@ -1,12 +1,10 @@
 import type { ChildProcess, SpawnOptions } from 'node:child_process'
 import type { ingestStripeEvent } from '@services/stripe/events'
+import { isLocalPostgresUrl } from '../local-database-url.mts'
 import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
 
 export type IngestStripeEventFn = typeof ingestStripeEvent
 export type IngestStripeEventResult = Awaited<ReturnType<IngestStripeEventFn>>
-
-export const LOCAL_DATABASE_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
-const LIBPQ_CONNECTION_OVERRIDE_PARAMS = ['host', 'hostaddr', 'service', 'dbname', 'port']
 
 export const STRIPE_LISTEN_ARGS = ['listen', '--format', 'JSON', '--color', 'off'] as const
 
@@ -35,11 +33,7 @@ export function assertLocalStripeListenEnv(env: NodeJS.ProcessEnv): void {
     throw new Error('DATABASE_URL is not a valid URL.', { cause: err })
   }
 
-  if (
-    (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') ||
-    !LOCAL_DATABASE_HOSTS.has(parsed.hostname) ||
-    LIBPQ_CONNECTION_OVERRIDE_PARAMS.some(param => parsed.searchParams.has(param))
-  ) {
+  if (!isLocalPostgresUrl(parsed)) {
     throw new Error(
       `stripe:listen requires a local PostgreSQL DATABASE_URL (got host "${parsed.hostname}").`,
     )
