@@ -4,7 +4,10 @@ import { vi } from 'vitest'
 
 configure({ testIdAttribute: 'data-pw' })
 
-import { createNextDynamicMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import {
+  createNextDynamicMock,
+  createNextLinkMock,
+} from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { Navbar as NavbarComponent } from '@/components/navbar'
 import { toClientAuthUser, toProfileMenuUser } from '@/lib/auth/client-auth-user'
 import type { User } from '@/types/user'
@@ -19,28 +22,7 @@ export function navbarUnderTest(Navbar: typeof NavbarComponent = NavbarComponent
   return <Navbar profileMenuUser={mockCurrentUser ? toProfileMenuUser(mockCurrentUser) : null} />
 }
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 const mockPathname = vi.hoisted(() => vi.fn<VitestLooseMock>(() => '/'))
 

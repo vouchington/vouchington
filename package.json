@@ -148,7 +148,7 @@
     "@vouchington/worker-runtime": "^0.3.2",
     "coverage-check": "^0.18.1",
     "dependency-cruiser": "^18.9.0",
-    "eslint-plugin-no-mistakes": "^0.109.124",
+    "eslint-plugin-no-mistakes": "^0.109.129",
     "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-react-you-might-not-need-an-effect": "^1.3.3",
     "eslint-plugin-vouchington": "^0.2.0",
@@ -157,7 +157,7 @@
     "jscpd": "^5.4.3",
     "jsdom": "^31.0.1",
     "knip": "^6",
-    "no-mistakes": "^0.109.125",
+    "no-mistakes": "^0.109.129",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-plugin-react-doctor": "^0.9.23",
@@ -168,7 +168,7 @@
     "tsrs": "^7.1.0-beta.tsrs5",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.1.2",
-    "vouchington-tooling": "^5.0.1",
+    "vouchington-tooling": "^5.0.3",
     "yaml": "^2.9.1"
   },
   "engines": {

@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react'
 import { configure } from '@testing-library/react'
 import { vi } from 'vitest'
 
 configure({ testIdAttribute: 'data-pw' })
 
-import { createNextDynamicMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import {
+  createNextDynamicMock,
+  createNextLinkMock,
+} from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import type { Topic, TopicMetrics } from '@/types/topics'
 import type { User } from '@/types/user'
 
@@ -14,28 +16,7 @@ export function setTopicCardUser(user: User | null) {
   mockCurrentUser = user
 }
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('next/dynamic'), () => createNextDynamicMock())
 

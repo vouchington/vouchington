@@ -1,9 +1,11 @@
 import { configure } from '@testing-library/react'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import '@/test-helpers/components/posts/post-detail-leaf.mock-support'
-import type { ReactNode } from 'react'
 import { vi } from 'vitest'
-import { createNextDynamicMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import {
+  createNextDynamicMock,
+  createNextLinkMock,
+} from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { Button } from '@/components/ui/button'
 import type { User } from '@/types/user'
 
@@ -95,28 +97,7 @@ vi.mock(
     }) as unknown as typeof import('../../../components/posts/post-image-lightbox'),
 )
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 export { basePost } from './post-detail-rendering-fixture'
 

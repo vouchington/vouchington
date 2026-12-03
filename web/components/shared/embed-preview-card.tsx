@@ -87,6 +87,7 @@ export function EmbedPreviewCard({
   }
 
   const hero = layout === 'hero'
+  const { lang: authoredLang, dir } = authoredLanguageAttributes(lang)
 
   return (
     <div
@@ -112,7 +113,8 @@ export function EmbedPreviewCard({
         {preview.title && (
           <p
             className='line-clamp-2 text-sm font-medium'
-            {...authoredLanguageAttributes(lang)}
+            lang={authoredLang}
+            dir={dir}
           >
             {preview.title}
           </p>
@@ -120,7 +122,8 @@ export function EmbedPreviewCard({
         {preview.description && (
           <p
             className='line-clamp-2 text-sm text-muted-foreground'
-            {...authoredLanguageAttributes(lang)}
+            lang={authoredLang}
+            dir={dir}
           >
             {preview.description}
           </p>

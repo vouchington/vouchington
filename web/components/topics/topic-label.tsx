@@ -44,7 +44,7 @@ export function TopicLabel({
         prefetch={prefetch}
         aria-label={ariaLabel}
       >
-        {children ?? getTopicDisplayTitle(topic)}
+        {children === null || children === undefined ? getTopicDisplayTitle(topic) : children}
       </Link>
     </Badge>
   )

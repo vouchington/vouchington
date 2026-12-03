@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { vi } from 'vitest'
 import { Button } from '@/components/ui/button'
 import { navMockModule } from 'vouchington-tooling/next-navigation-mock'
@@ -18,28 +18,7 @@ const turnstileCallbacks = vi.hoisted(() => ({
   reset: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(
   import('next/navigation'),

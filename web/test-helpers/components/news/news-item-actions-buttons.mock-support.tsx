@@ -1,5 +1,6 @@
 /* oxlint-disable no-mistakes/playwright-literals -- moved test support preserves existing Testing Library selectors */
 
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { vi } from 'vitest'
@@ -103,20 +104,7 @@ vi.mock(import('@/lib/api/client/elections'), () => ({
   submitRssFeedItemVote: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({ href, children, ...props }: { href: string; children: ReactNode }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('lucide-react'), () =>
   mockLucideReact({

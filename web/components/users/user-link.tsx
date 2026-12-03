@@ -21,6 +21,7 @@ export function UserLink({
   children,
   ...props
 }: UserLinkProps) {
+  const defaultLabel = user.username ? `@${user.username}` : user.id
   return (
     <Link
       data-pw='user-link'
@@ -29,7 +30,7 @@ export function UserLink({
       className={className}
       {...props}
     >
-      {children ?? (user.username ? `@${user.username}` : user.id)}
+      {children === null || children === undefined ? defaultLabel : children}
     </Link>
   )
 }

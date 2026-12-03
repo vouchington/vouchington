@@ -1,7 +1,10 @@
 import { configure } from '@testing-library/react'
-import React, { type ReactNode } from 'react'
+import React from 'react'
 import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
-import { trackDynamicImport } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import {
+  createNextLinkMock,
+  trackDynamicImport,
+} from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import type { User } from '@/types/user'
 import { vi } from 'vitest'
 
@@ -66,28 +69,7 @@ vi.mock(import('@/components/shared/entity-bookmark-button'), () => ({
   EntityBookmarkButton: () => <div data-pw='subscribe-button' />,
 }))
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(import('@/components/shared/user-avatar'), () => ({
   UserAvatar: () => <div data-pw='user-avatar' />,
@@ -131,7 +113,7 @@ vi.mock(
           data-html={html}
           data-classname={className ?? ''}
           data-features={features !== undefined ? JSON.stringify(features) : ''}
-          {...(lang ? { 'data-lang': lang } : {})}
+          data-lang={lang || undefined}
         />
       ),
     }) as unknown as typeof import('@/components/shared/markdown-content'),

@@ -78,7 +78,7 @@
     "@vouchington/worker-runtime": "^0.3.2",
     "glide-mq": "^0.20.0",
     "jose": "^6.2.18",
-    "no-mistakes": "^0.109.125",
+    "no-mistakes": "^0.109.129",
     "openai": "^7.64.0",
     "otpauth": "^9.6.0",
     "pgvector": "^0.3.0",
@@ -88,7 +88,7 @@
     "undici": "^8.13.1",
     "uuid": "^14.0.3",
     "valkyries": "^0.16.0",
-    "vouchington-tooling": "^5.0.1"
+    "vouchington-tooling": "^5.0.3"
   },
   "devDependencies": {
     "@apple/app-store-server-library": "^3.1.0",

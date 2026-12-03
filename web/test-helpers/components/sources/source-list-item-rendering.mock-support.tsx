@@ -1,5 +1,5 @@
+import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 import { navMockModule } from 'vouchington-tooling/next-navigation-mock'
 import type { ViewRssFeed } from '@/types/rss-feeds'
@@ -12,28 +12,7 @@ vi.mock(
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
 
-vi.mock(
-  import('next/link'),
-  () =>
-    ({
-      default: ({
-        children,
-        href,
-        ...props
-      }: {
-        children: ReactNode
-        href: string
-        [k: string]: unknown
-      }) => (
-        <a
-          href={href}
-          {...props}
-        >
-          {children}
-        </a>
-      ),
-    }) as unknown as typeof import('next/link'),
-)
+vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(
   import('../../../components/sources/rss-feed-action-slot'),
