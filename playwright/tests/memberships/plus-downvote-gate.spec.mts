@@ -2,7 +2,8 @@ import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { voteTrigger, voteChoice } from '../../helpers/semantic-vote.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestPost,
@@ -44,7 +45,7 @@ test.describe('Plus downvote count gate', () => {
       stripe_customer_id: `cus_pw_${suffix}`,
     })
 
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('vote-count-up')).toContainText('+7')
     await expect(page.getByTestId('vote-count-down')).toBeVisible()

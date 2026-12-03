@@ -1,4 +1,4 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { cookieOrigin } from '../../helpers/cookie-origin.mts'
@@ -77,7 +77,7 @@ test.describe('My Membership', () => {
     })
     await updateTestMembershipExpiresAt(membership.id, new Date(Date.now() + THIRTY_DAYS_MS))
 
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
     await expect(page.getByTestId('membership-status-badge')).toContainText('active')
@@ -138,7 +138,7 @@ test.describe('My Membership', () => {
     await expect(page.getByTestId('membership-status-badge')).toContainText('active')
     await expect(page.getByText('Cancels at end of period')).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByText('Cancels at end of period')).toBeVisible()
   })
 
@@ -185,7 +185,7 @@ test.describe('My Membership', () => {
     await expect(page.getByTestId('membership-plan-name')).toContainText(/pro Plan/i)
     await expect(page.getByTestId('membership-status-badge')).toContainText('active')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('membership-plan-name')).toContainText(/pro Plan/i)
   })
 
