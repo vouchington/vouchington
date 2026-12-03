@@ -132,7 +132,7 @@ test.describe('Membership Refund Panel — Admin', () => {
     await expect(page.getByTestId('membership-refund-submit-button')).toContainText('Issue Refund')
 
     await openRadixDropdown(page.getByTestId('membership-refund-reason-select'))
-    await page.getByRole('option', { name: 'Requested by customer' }).click()
+    await page.getByTestId('membership-refund-reason-requested').click()
     await page.getByTestId('membership-refund-amount-input').fill('5.00')
     await page.getByTestId('membership-refund-note-textarea').fill('Partial goodwill credit')
 
@@ -156,7 +156,9 @@ test.describe('Membership Refund Panel — Admin', () => {
       idempotency_key: expect.stringMatching(UUID_PATTERN),
     })
 
-    await expect(page.getByText('Goodwill refund issued')).toBeVisible()
+    await expect(page.locator('[data-sonner-toast][data-type="success"]')).toContainText(
+      'Goodwill refund issued',
+    )
     await expect(page.getByTestId('membership-refund-amount-input')).toHaveValue('')
     await expect(page.getByTestId('membership-refund-note-textarea')).toHaveValue('')
     await expect(page.getByTestId('membership-refund-charge-option')).toContainText(
@@ -209,7 +211,9 @@ test.describe('Membership Refund Panel — Admin', () => {
     })
     expect(capturedPayload.amount).toBeUndefined()
 
-    await expect(page.getByText('Refund issued and access revoked')).toBeVisible()
+    await expect(page.locator('[data-sonner-toast][data-type="success"]')).toContainText(
+      'Refund issued and access revoked',
+    )
     await expect(page.getByTestId('membership-refund-empty')).toBeVisible()
   })
 })
