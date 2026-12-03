@@ -6,12 +6,14 @@ import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
 type Step = {
+  name?: string
   env?: Record<string, string>
+  if?: string
   run?: string
 }
 
 type Workflow = {
-  jobs: { 'seed-explain': { steps: Step[] } }
+  jobs: Record<'seed-explain' | 'explain-analyze', { steps: Step[] }>
 }
 
 const ANCHOR_ENV = 'EXPLAIN_SEED_ANCHOR_DATE'
@@ -30,14 +32,42 @@ function proofInstants(): readonly string[] {
   return [override]
 }
 
-function seedExplainJob() {
-  const workflow = load(readFileSync('.github/workflows/explain-analyze.yml', 'utf8')) as Workflow
-  return workflow.jobs['seed-explain']
+function explainJobs() {
+  return (load(readFileSync('.github/workflows/explain-analyze.yml', 'utf8')) as Workflow).jobs
 }
+
+describe('explain-analyze native coverage', () => {
+  it('gates the crawl-tier coverage handoff on publish_coverage', () => {
+    const jobs = explainJobs()
+    const upload = jobs['seed-explain'].steps.find(
+      step => step.name === 'Upload crawl tier check coverage',
+    )
+    const download = jobs['explain-analyze'].steps.find(
+      step => step.name === 'Add crawl tier check coverage',
+    )
+
+    expect(upload?.if).toBe('${{ inputs.publish_coverage }}')
+    expect(download?.if).toBe("${{ inputs.publish_coverage && matrix.shard == 'feeds-search' }}")
+  })
+
+  it.each([
+    ['seed-explain', 'Check native RSS crawl tier snapshot and dispatch'],
+    ['explain-analyze', 'Run the EXPLAIN domain group'],
+    ['explain-analyze', 'Run the EXPLAIN scale fixture'],
+    ['explain-analyze', 'Prove pruning on migrated explicit partitions'],
+  ] as const)('gates native coverage in %s / %s on publish_coverage', (job, name) => {
+    const step = explainJobs()[job].steps.find(candidate => candidate.name === name)
+
+    expect(step?.env?.NATIVE_V8_COVERAGE_DIR).toBe(
+      "${{ inputs.publish_coverage && format('{0}/backend/scripts/explain-analyze/output/pruning-v8', github.workspace) || '' }}",
+    )
+    expect(step?.run).toMatch(/^bash \.github\/workflows\/with-native-v8-coverage\.sh node /)
+  })
+})
 
 describe('explain-analyze seed anchor day', () => {
   it('exports the UTC day 960 minutes before the job, not the runner zone day', () => {
-    const pinStep = seedExplainJob().steps.find(candidate =>
+    const pinStep = explainJobs()['seed-explain'].steps.find(candidate =>
       candidate.run?.includes(`${ANCHOR_ENV}=`),
     )
     const script = `
