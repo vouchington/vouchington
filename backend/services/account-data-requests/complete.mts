@@ -1,5 +1,6 @@
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { retryDataRequestDeadlock } from './retry-deadlock.mts'
 
 export async function markDataRequestReady(
   requestId: string,
@@ -7,7 +8,7 @@ export async function markDataRequestReady(
   expiresAt: Date,
   processingAttemptId?: string,
 ): Promise<boolean> {
-  const { rowCount } = await write(sql`/* markDataRequestReady */
+  const statement = sql`/* markDataRequestReady */
     UPDATE user_data_requests
     SET completed_at = CURRENT_TIMESTAMP,
         s3_key = ${s3Key},
@@ -17,8 +18,13 @@ export async function markDataRequestReady(
       AND completed_at IS NULL
       AND failed_at IS NULL
       AND (${processingAttemptId ?? null}::uuid IS NULL OR processing_attempt_id = ${processingAttemptId ?? null})
-  `)
-  return (rowCount ?? 0) > 0
+  `
+  return retryDataRequestDeadlock(async () => {
+    const first = await write(statement)
+    // A split that commits while this statement waits can move the target out of its plan.
+    const { rowCount } = first.rowCount ? first : await write(statement)
+    return (rowCount ?? 0) > 0
+  })
 }
 
 export async function markDataRequestFailed(

@@ -37,6 +37,7 @@ export const CORE_SCENARIOS = [
   'classifier-human-vote-comparison-community',
   'classifier-human-vote-comparison-post',
   'classifier-human-vote-comparison-rss-feed-item',
+  'classifier-range-retirement-completed',
   ...COMMENT_SCENARIO_IDS,
   'conversation-messages',
   'notification-unread-summary-at-cap',

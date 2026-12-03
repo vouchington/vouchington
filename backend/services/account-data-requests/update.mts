@@ -2,13 +2,22 @@ import { getDataRequestLimits } from './work-limits.mts'
 import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockActiveDataRequestUser } from './active-user-lock.mts'
+import { retryDataRequestDeadlock } from './retry-deadlock.mts'
 
 export const DATA_REQUEST_UPLOAD_LEASE_MS = 600_000
-const MAX_UPLOAD_LEASE_TRANSACTION_ATTEMPTS = 3
 
-export async function markDataRequestProcessing(
+export function markDataRequestProcessing(
   requestId: string,
   processingAttemptId?: string,
+): Promise<boolean> {
+  return retryDataRequestDeadlock(() =>
+    claimDataRequestProcessingOnce(requestId, processingAttemptId),
+  )
+}
+
+async function claimDataRequestProcessingOnce(
+  requestId: string,
+  processingAttemptId: string | undefined,
 ): Promise<boolean> {
   await using transaction = await beginTransaction()
   const userId = await getDataRequestUserId(transaction, requestId)
@@ -24,22 +33,14 @@ export async function markDataRequestProcessing(
   return true
 }
 
-export async function leaseDataRequestUpload(
+export function leaseDataRequestUpload(
   requestId: string,
   processingAttemptId: string,
   leaseMs = DATA_REQUEST_UPLOAD_LEASE_MS,
 ): Promise<Date | null> {
-  // A split can deadlock the lease during each of its two attaches. Each retry uses
-  // a fresh transaction to see current routing and recheck the account and attempt.
-  for (let attempt = 1; attempt < MAX_UPLOAD_LEASE_TRANSACTION_ATTEMPTS; attempt += 1) {
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- Wait for rollback before starting a new transaction.
-      return await leaseDataRequestUploadOnce(requestId, processingAttemptId, leaseMs)
-    } catch (err) {
-      if ((err as { code?: string } | null)?.code !== '40P01') throw err
-    }
-  }
-  return leaseDataRequestUploadOnce(requestId, processingAttemptId, leaseMs)
+  return retryDataRequestDeadlock(() =>
+    leaseDataRequestUploadOnce(requestId, processingAttemptId, leaseMs),
+  )
 }
 
 async function leaseDataRequestUploadOnce(
@@ -48,11 +49,7 @@ async function leaseDataRequestUploadOnce(
   leaseMs: number,
 ): Promise<Date | null> {
   await using transaction = await beginTransaction()
-  // The first read can take its snapshot before waiting for an attach and then
-  // route to the new child. A second read sees the rows committed by the split.
-  const userId =
-    (await getDataRequestUserId(transaction, requestId)) ??
-    (await getDataRequestUserId(transaction, requestId))
+  const userId = await getDataRequestUserId(transaction, requestId)
   if (!userId || !(await lockActiveDataRequestUser(transaction, userId))) return null
   const { rows } = await transaction<{
     upload_lease_expires_at: Date
@@ -92,9 +89,12 @@ async function getDataRequestUserId(
   query: Parameters<typeof lockActiveDataRequestUser>[0],
   requestId: string,
 ): Promise<string | null> {
-  const { rows } = await query<{ user_id: string | null }>(sql`/* markDataRequestProcessing:user */
+  const statement = sql`/* markDataRequestProcessing:user */
     SELECT user_id FROM user_data_requests WHERE id = ${requestId}
-  `)
+  `
+  const first = await query<{ user_id: string | null }>(statement)
+  // A lookup waiting for an attach can route to the new child with its pre-attach snapshot.
+  const { rows } = first.rows.length ? first : await query<{ user_id: string | null }>(statement)
   return rows[0]?.user_id ?? null
 }
 

@@ -45,7 +45,7 @@ export async function getDataRequestById(
 ): Promise<UserDataRequest | null> {
   // Lag-sensitive: the SSE route reads this after subscribing, so a worker
   // completion that published before the stream connected is still seen.
-  const { rows } = await write(sql`/* getDataRequestById */
+  const statement = sql`/* getDataRequestById */
     SELECT
       id,
       user_id,
@@ -67,17 +67,22 @@ export async function getDataRequestById(
       AND requested_by_id = ${requestedById}
       AND id = ${requestId}
     LIMIT 1
-  `)
+  `
+  const first = await write(statement)
+  // A split can move the row while an in-flight lookup still sees the old partition map.
+  const { rows } = first.rows.length ? first : await write(statement)
   const row = rows[0] as UserDataRequestRow | undefined
   return row ? attachDerivedStatus(row) : null
 }
 
 /** Fails closed: a missing request or a deleted requester (NULL) is not made by the subject. */
 export async function wasDataRequestMadeBySubject(requestId: string): Promise<boolean> {
-  const { rows } = await read(sql`/* wasDataRequestMadeBySubject */
+  const statement = sql`/* wasDataRequestMadeBySubject */
     SELECT requested_by_id = user_id AS made_by_subject
     FROM user_data_requests
     WHERE id = ${requestId}
-  `)
+  `
+  const first = await read(statement)
+  const { rows } = first.rows.length ? first : await read(statement)
   return (rows[0] as { made_by_subject: boolean | null } | undefined)?.made_by_subject === true
 }

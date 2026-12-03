@@ -130,8 +130,10 @@ The operator can retry with the attempt included. The worker checks the total ro
 against the row budget before DDL and caps the rows moved from each table. Concurrent writes outside
 the range can grow either DEFAULT after the sample. The statement timeout bounds attach validation.
 Request and attempt moves preserve the rows actually deleted, including updates committed during
-the move. If a split or retirement deadlocks an upload lease, the lease can retry in a fresh
-transaction at each attach before the export worker handles the error.
+the move. Export claims, upload leases, and completion writes retry PostgreSQL deadlocks before
+the worker handles the error. Request lookups that find no row take a fresh snapshot so they can
+see a request moved by an overlapping split. Account erasure returns to account-data cleanup if
+finalization finds a retained export attempt or an export that still needs cleanup.
 
 Partition operations rely on the relation locks PostgreSQL takes for the DDL and foreign keys.
 A lock timeout aborts the transaction so an operator can retry or monthly maintenance can pick up

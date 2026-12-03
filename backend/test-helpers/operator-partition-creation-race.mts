@@ -4,7 +4,7 @@ import sql from 'sql-template-strings'
 import { onTestFinished } from 'vitest'
 import { updatePostTitleMarkdown } from './entities/posts.mts'
 
-export async function createOperatorPartitionRaceSchema() {
+export async function createOperatorPartitionRaceSchema(includePublic = false) {
   const begin = beginTransaction
   const schema = `partition_race_${randomUUID().replaceAll('-', '')}`
   // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Concurrent operator DDL needs a private namespace visible to both connections. This schema is unique to the test.
@@ -17,7 +17,7 @@ export async function createOperatorPartitionRaceSchema() {
     const transaction = await begin()
     try {
       await transaction(
-        `/* testPartitionRace:searchPath */ SET LOCAL search_path TO ${schema}, pg_catalog`,
+        `/* testPartitionRace:searchPath */ SET LOCAL search_path TO ${schema}, pg_catalog${includePublic ? ', public' : ''}`,
       )
       return transaction
     } catch (err) {

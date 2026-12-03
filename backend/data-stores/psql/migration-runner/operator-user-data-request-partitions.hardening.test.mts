@@ -6,6 +6,7 @@ import {
 } from '@voucha/test-helpers/operator-partition-creation-race'
 import {
   createExportRangeRaceTables,
+  createPartitionRaceExportUser,
   invalidatePartitionRaceExportReference,
   readPartitionRaceExportRange,
   readPartitionRaceExportLease,
@@ -15,7 +16,13 @@ import {
 import { parseClassifierPartitionRange } from './classifier-partition-range.mts'
 import { guardAndCreateUserDataRequestRange } from './operator-user-data-request-partitions.mts'
 import { guardAndRetireUserDataRequestRange } from './operator-user-data-request-retirement.mts'
-import { runExportPartitionLeaseOverlap } from '@voucha/test-helpers/operator-export-lease-race'
+import {
+  runExportLeaseAfterTwoDeadlocks,
+  runExportPartitionLeaseOverlap,
+  runExportRequestSplitOverlap,
+} from '@voucha/test-helpers/operator-export-lease-race'
+import { markDataRequestProcessing } from '../../../services/account-data-requests/update.mts'
+import { markDataRequestReady } from '../../../services/account-data-requests/complete.mts'
 
 const input = { fromDate: '2020-02-01', toDate: '2020-02-02' }
 const { fromId, nameSuffix } = parseClassifierPartitionRange(input)
@@ -104,4 +111,62 @@ describe('partition creation with concurrent writes', () => {
       expect(await readPartitionRaceExportLease(check, fromId)).toEqual(result.lease)
     },
   )
+
+  it('commits the third lease transaction after two deadlock aborts', async () => {
+    const begin = await createOperatorPartitionRaceSchema()
+    {
+      await using setup = await begin()
+      await createExportRangeRaceTables(setup, fromId)
+      await startPartitionRaceExport(setup, fromId)
+      await setup.commit()
+    }
+    const result = await runExportLeaseAfterTwoDeadlocks(begin, fromId)
+    expect(result).toEqual({ attempts: 3, lease: expect.any(Date) })
+    await using check = await begin()
+    expect(await readPartitionRaceExportLease(check, fromId)).toEqual(result.lease)
+  })
+
+  it('claims a queued export whose owner lookup waits for the split', async () => {
+    const begin = await createOperatorPartitionRaceSchema()
+    {
+      await using setup = await begin()
+      await createExportRangeRaceTables(setup, fromId)
+      await createPartitionRaceExportUser(setup, fromId)
+      await setup.commit()
+    }
+    await expect(
+      runExportRequestSplitOverlap(
+        begin,
+        'createUserDataRequestRange:restoreAttempts',
+        '/* markDataRequestProcessing:user */',
+        query => guardAndCreateUserDataRequestRange(query, input),
+        () => markDataRequestProcessing(fromId),
+      ),
+    ).resolves.toBe(true)
+  })
+
+  it('saves the uploaded export when completion waits for the request attach', async () => {
+    const begin = await createOperatorPartitionRaceSchema()
+    {
+      await using setup = await begin()
+      await createExportRangeRaceTables(setup, fromId)
+      await startPartitionRaceExport(setup, fromId)
+      await setup.commit()
+    }
+    await expect(
+      runExportRequestSplitOverlap(
+        begin,
+        'createUserDataRequestRange:attachRequests',
+        '/* markDataRequestReady */',
+        query => guardAndCreateUserDataRequestRange(query, input),
+        () =>
+          markDataRequestReady(
+            fromId,
+            'partition-race.zip',
+            new Date(Date.now() + 86_400_000),
+            fromId,
+          ),
+      ),
+    ).resolves.toBe(true)
+  })
 })

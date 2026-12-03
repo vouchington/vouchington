@@ -41,7 +41,11 @@ export async function createClassifierRangeRaceTables(query: OwnedTransaction, f
   )
 }
 
-export async function createExportRangeRaceTables(query: OwnedTransaction, fromId: string) {
+export async function createExportRangeRaceTables(
+  query: OwnedTransaction,
+  fromId: string,
+  userId = fromId,
+) {
   await query.client.query(`
     CREATE TABLE user_data_requests (LIKE public.user_data_requests INCLUDING ALL)
       PARTITION BY RANGE (id);
@@ -63,20 +67,24 @@ export async function createExportRangeRaceTables(query: OwnedTransaction, fromI
       EXECUTE FUNCTION public.fn_project_active_user_data_request_claim()
   `)
   await query(
-    '/* testPartitionRace:insertRequest */ INSERT INTO user_data_requests (id, user_id, requested_by_id) VALUES ($1, $1, $1)',
-    [fromId],
+    '/* testPartitionRace:insertRequest */ INSERT INTO user_data_requests (id, user_id, requested_by_id) VALUES ($1, $2, $2)',
+    [fromId, userId],
   )
 }
 
 export async function startPartitionRaceExport(query: OwnedTransaction, requestId: string) {
-  await query.client.query('CREATE TABLE users (id uuid PRIMARY KEY, deleted_at timestamptz)')
-  await query('/* testPartitionRace:exportUser */ INSERT INTO users (id) VALUES ($1)', [requestId])
+  await createPartitionRaceExportUser(query, requestId)
   await query(
     `/* testPartitionRace:startExport */ UPDATE user_data_requests SET processing_attempt_id = id,
       processing_started_at = CURRENT_TIMESTAMP WHERE id = $1`,
     [requestId],
   )
   await writePartitionRaceExportAttempt(query, requestId)
+}
+
+export async function createPartitionRaceExportUser(query: OwnedTransaction, requestId: string) {
+  await query.client.query('CREATE TABLE users (id uuid PRIMARY KEY, deleted_at timestamptz)')
+  await query('/* testPartitionRace:exportUser */ INSERT INTO users (id) VALUES ($1)', [requestId])
 }
 
 export async function readPartitionRaceExportLease(query: QueryExecutor, requestId: string) {
