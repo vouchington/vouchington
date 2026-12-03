@@ -1,11 +1,11 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { getTransactionClient, type TransactionQuery } from '@data-stores/psql'
 
 // Keep the fixture visible to EXPLAIN while undoing the measured service call's writes.
 export async function withRolledBackCapture<T>(
   transaction: TransactionQuery,
   capture: () => Promise<T>,
 ): Promise<T> {
-  const { client } = transaction
+  const client = getTransactionClient(transaction)
   await client.query('/* beginScenarioCapture */ SAVEPOINT scenario_capture')
   try {
     return await capture()
@@ -21,7 +21,7 @@ export async function withScenarioSavepoint(
   run: () => Promise<void>,
 ): Promise<void> {
   if (!transaction) return run()
-  const { client } = transaction
+  const client = getTransactionClient(transaction)
   await client.query('/* beginExplainScenarioSavepoint */ SAVEPOINT explain_scenario_capture')
   try {
     await run()

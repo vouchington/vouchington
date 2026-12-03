@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { writePool, type PoolClient } from '@data-stores/psql'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 
 const FIRST_YEAR = 3003
 const SLOT_YEARS = 4
@@ -20,7 +21,7 @@ export type TestModerationTransparencyDateReservation = {
  * Four-year slots cannot overlap, and occupied slots are never reused.
  */
 export async function acquireTestModerationTransparencyDateReservation(): Promise<TestModerationTransparencyDateReservation> {
-  const client = await writePool.connect()
+  const client = await checkoutPoolClient(writePool)
   try {
     await client.query('BEGIN')
     await client.query('SELECT set_config($1, $2, true)', [
@@ -55,7 +56,7 @@ export async function acquireTestModerationTransparencyDateReservation(): Promis
 
 /** Proves mutual exclusion: fails to acquire the shared advisory lock from a second session. */
 export async function isTestModerationTransparencyLockHeldByAnotherSession(): Promise<boolean> {
-  const observer = await writePool.connect()
+  const observer = await checkoutPoolClient(writePool)
   try {
     const { rows } = await observer.query<{ acquired: boolean }>(
       '/* isTestModerationTransparencyLockHeldByAnotherSession */ SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS acquired',

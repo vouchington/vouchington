@@ -1,3 +1,4 @@
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createServer, connect } from 'node:net'
 import {
@@ -168,7 +169,7 @@ function getRegisteredPsqlPoolSocketHandles(): PsqlPoolSocketHandles | null {
 }
 
 async function holdAdvisoryLock(key: string) {
-  const client = await writePool.connect()
+  const client = await checkoutPoolClient(writePool)
   let processId: number
   try {
     const { rows } = await client.query<{ process_id: number }>(
@@ -208,7 +209,7 @@ async function holdAdvisoryLock(key: string) {
 }
 
 async function waitOnAdvisoryLock(key: string, marker: string): Promise<void> {
-  const client = await writePool.connect()
+  const client = await checkoutPoolClient(writePool)
   try {
     await client.query(`/* ${marker} */ SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
       key,

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import { getTransactionClient, beginTransaction, write } from '@data-stores/psql'
 import { deleteExpiredCopyrightGuestCapabilities } from '@services/copyright-notices/operational-retention-guest-capabilities'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -39,7 +39,8 @@ export async function runCopyrightGuestRetentionScenario(): Promise<void> {
       SCENARIO_ID,
       async () => {
         // Replay must start with the same capabilities the service call deletes.
-        await transaction.client.query('SAVEPOINT guest_retention_capture')
+        const client = getTransactionClient(transaction)
+        await client.query('/* beginGuestRetentionCapture */ SAVEPOINT guest_retention_capture')
         await transaction(`/* enableCopyrightOperationalRetention */
           SET LOCAL app.copyright_operational_retention = 'on'`)
         assert.equal(
@@ -87,8 +88,12 @@ export async function runCopyrightGuestRetentionScenario(): Promise<void> {
           activities,
           fixture.expectedActivities.toSorted((a, b) => a.noticeId.localeCompare(b.noticeId)),
         )
-        await transaction.client.query('ROLLBACK TO SAVEPOINT guest_retention_capture')
-        await transaction.client.query('RELEASE SAVEPOINT guest_retention_capture')
+        await client.query(
+          '/* rollbackGuestRetentionCapture */ ROLLBACK TO SAVEPOINT guest_retention_capture',
+        )
+        await client.query(
+          '/* releaseGuestRetentionCapture */ RELEASE SAVEPOINT guest_retention_capture',
+        )
       },
       undefined,
       DELETE_MARKER,

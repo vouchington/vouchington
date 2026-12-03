@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto'
-import type { TransactionQuery } from '@data-stores/psql'
+import { getTransactionClient, type TransactionQuery } from '@data-stores/psql'
 import { v7 } from 'uuid'
 
 // A disjoint, randomly chosen historical minute lets the SES trigger enforce its real-age guard
@@ -82,7 +82,7 @@ export async function getTestRejectedSesRetentionDelete(
 ): Promise<unknown> {
   // The transaction wrapper fails closed after a rejected statement. The borrowed client
   // keeps this SAVEPOINT probe recoverable without poisoning the fixture transaction.
-  const client = query.client
+  const client = getTransactionClient(query)
   await client.query(
     '/* getTestRejectedSesRetentionDeleteSavepoint */ SAVEPOINT reject_test_ses_retention_delete',
   )

@@ -1,3 +1,4 @@
+import { getTransactionClient } from '@data-stores/psql'
 import {
   explainAnalyze as captureExplain,
   type ExplainPlanCacheMode,
@@ -67,7 +68,7 @@ export async function explainAnalyze(
     ...captureOptions,
     withClient: async run => {
       if (transaction) {
-        const { client } = transaction
+        const client = getTransactionClient(transaction)
         // The capture's rollback restores its local settings and any writes to the fixture.
         return run({
           async query(statement, parameters) {

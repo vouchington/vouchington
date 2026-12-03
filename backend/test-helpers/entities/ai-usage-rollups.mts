@@ -1,10 +1,11 @@
 import { advisoryLockPool, write } from '@data-stores/psql'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import sql from 'sql-template-strings'
 import { randomUUID } from 'node:crypto'
 
 /** Coordinates AI usage retention and partition DDL across test files on a shared database. */
 export async function reserveTestAiUsageRetentionSweep(): Promise<() => Promise<void>> {
-  const client = await advisoryLockPool.connect()
+  const client = await checkoutPoolClient(advisoryLockPool)
   try {
     await client.query(`/* reserveTestAiUsageRetentionSweep */
       SELECT pg_advisory_lock(hashtextextended('test-ai-usage-retention-sweep', 0))`)

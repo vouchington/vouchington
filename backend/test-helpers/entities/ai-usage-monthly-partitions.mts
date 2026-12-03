@@ -1,4 +1,5 @@
 import { advisoryLockPool, type PoolClient, write } from '@data-stores/psql'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import {
   assertSafeSqlIdentifier,
   createMonthlyPartitions,
@@ -25,7 +26,7 @@ export async function renameTestAiUsageMonth(from: string, to: string): Promise<
 export async function reserveTestAiUsageMonths(
   dates: readonly Date[],
 ): Promise<(ownedIds: readonly string[], ownedCommunityIds?: readonly string[]) => Promise<void>> {
-  const client = await advisoryLockPool.connect()
+  const client = await checkoutPoolClient(advisoryLockPool)
   const months = new Map<string, Date>()
   const names = [
     ...new Set(

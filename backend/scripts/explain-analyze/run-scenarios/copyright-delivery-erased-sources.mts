@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { getTransactionClient, type TransactionQuery } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { encodeCursor } from '@modules/pagination'
 import { searchRecoverableCopyrightDeliveryIntentIds } from '@services/copyright-notices/delivery-intent-recovery'
@@ -90,11 +90,12 @@ export async function runCopyrightDeliveryErasedSourceScenarios(
       { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 1 },
     ],
   })
+  const client = getTransactionClient(transaction)
   await runAndCapture(
     claim,
     async () => {
       // Check the real claim, then restore its fixture state before replay.
-      await transaction.client.query('SAVEPOINT delivery_claim_capture')
+      await client.query('/* beginDeliveryClaimCapture */ SAVEPOINT delivery_claim_capture')
       assert.equal(
         await claimCopyrightDeliveryIntent(fixture.erasedPendingId, { query: transaction }),
         null,
@@ -131,8 +132,12 @@ export async function runCopyrightDeliveryErasedSourceScenarios(
           attempt_count: 1,
           has_lease: true,
         })
-        await transaction.client.query('ROLLBACK TO SAVEPOINT delivery_claim_capture')
-        await transaction.client.query('RELEASE SAVEPOINT delivery_claim_capture')
+        await client.query(
+          '/* rollbackDeliveryClaimCapture */ ROLLBACK TO SAVEPOINT delivery_claim_capture',
+        )
+        await client.query(
+          '/* releaseDeliveryClaimCapture */ RELEASE SAVEPOINT delivery_claim_capture',
+        )
       },
     },
   )

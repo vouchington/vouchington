@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { read, write, writePool } from '@data-stores/psql'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import {
   advisoryLockPool,
   beginBoundedTransaction,
@@ -65,7 +66,7 @@ export async function captureDefaultStatementTimeoutAttribution() {
     '/* holdDefaultStatementTimeoutProbe */ SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
     [lockKey],
   )
-  const client = await writePool.connect()
+  const client = await checkoutPoolClient(writePool)
   let reusable = false
   try {
     const before = await client.query<{ pid: number; timeout_ms: number }>(

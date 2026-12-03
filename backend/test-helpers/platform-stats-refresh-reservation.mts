@@ -1,4 +1,5 @@
 import { writePool } from '@data-stores/psql'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 
 const REFRESH_ADVISORY_LOCK_NAME = 'refresh-materialized-view'
 const LOCK_STATEMENT_TIMEOUT = '4s'
@@ -9,7 +10,7 @@ export type PlatformStatsRefreshReservation = {
 
 /** Hold the production refresher's session lock without performing a refresh. */
 export async function acquirePlatformStatsRefreshReservation(): Promise<PlatformStatsRefreshReservation> {
-  const client = await writePool.connect()
+  const client = await checkoutPoolClient(writePool)
   let previousStatementTimeout: string | undefined
   try {
     const setting = await client.query<{ statement_timeout: string }>(
