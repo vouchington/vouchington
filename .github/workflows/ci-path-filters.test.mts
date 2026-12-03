@@ -200,6 +200,16 @@ describe('detect-changes path filters', () => {
     }
   })
 
+  it.each(['explain-analyze', 'postgres-schema'])(
+    'selects %s when only the native V8 coverage wrapper changes',
+    name => {
+      const filters = loadDetectChangesFilters()
+      expect(filterMatches(filters[name], '.github/workflows/with-native-v8-coverage.sh')).toBe(
+        true,
+      )
+    },
+  )
+
   it('selects initialize-smoke inputs and ignores a ci-tools contract test', () => {
     const shellScripts = loadDetectChangesFilters()['shell-scripts']
     const hits = ['dev/initialize', 'dev/lib/db-target.sh', 'ci/download-with-diagnostics.sh']
