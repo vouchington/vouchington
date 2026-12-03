@@ -1,0 +1,40 @@
+name: Timeout headroom
+description: >
+  Warns, without failing the job, about tests above half their timeout (from the shard's JUnit
+  report) and about this job's completed steps above 80% of their `timeout-minutes` (from the
+  Actions jobs API and the workflow file). Thresholds live in ci/timeout-headroom.mts. Run it as
+  the job's last step with a not-cancelled condition and `continue-on-error: true`; it needs a
+  checkout, Node, and `actions: read`.
+inputs:
+  junit-path:
+    description: JUnit report written by this shard.
+    required: true
+  test-timeout-seconds:
+    description: The suite's configured per-test timeout in seconds.
+    required: true
+  workflow-file:
+    description: Repository path of the workflow file that defines this job.
+    required: true
+  job-id:
+    description: Key of this job in the workflow file.
+    required: true
+  github-token:
+    description: Token with the actions read permission.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Warn on tests without timeout headroom
+      shell: bash
+      env:
+        JUNIT_PATH: ${{ inputs.junit-path }}
+        TEST_TIMEOUT_SECONDS: ${{ inputs.test-timeout-seconds }}
+      run: node "$GITHUB_WORKSPACE/ci/timeout-headroom.mts" tests "$TEST_TIMEOUT_SECONDS" "$JUNIT_PATH"
+    - name: Warn on steps without timeout headroom
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        WORKFLOW_FILE: ${{ inputs.workflow-file }}
+        JOB_ID: ${{ inputs.job-id }}
+      run: node "$GITHUB_WORKSPACE/ci/timeout-headroom.mts" steps "$WORKFLOW_FILE" "$JOB_ID"
