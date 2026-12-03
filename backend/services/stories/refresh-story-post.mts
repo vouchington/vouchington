@@ -8,7 +8,6 @@ import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/met
 import { recordPostPublicationChange } from '@services/post-publication'
 import { enqueueStoryPostAgent } from '@queues/ai-agents/enqueues/story-post'
 import { enqueueReconcileStoryPostRelatedUrlProjectionsBestEffort } from '@queues/story-post-related-url-projections/enqueues'
-import { getStoriesWorkLimit } from './work-limits.mts'
 import { getPostStoryByStoryId } from './get-post-stories.mts'
 import {
   dispatchStoryPostRelationEffects,
@@ -84,7 +83,7 @@ async function refreshStoryPostForStoryInTransaction(
 
   const postId = postStory.post_id
   const topicIdsToLock = await readStoryTopicIds(query, storyId)
-  const lockPageSize = getStoriesWorkLimit('crawl_effect_page_size')
+  const lockPageSize = 1_000
   await lockStoryRelationPages(lockPageSize, afterObjectId =>
     // lock-reason: prevents: writing a stale topic projection after a concurrent story source change; writer: story assignment, clustering and category relation writes.
     query<{ object_id: string }>(sql`/* refreshStoryPostForStory:lockTopics */
