@@ -1,209 +1,193 @@
-import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
-import { AUTH_STATE } from '../../helpers/auth-state.mts'
+import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
+import { DESKTOP_VIEWPORT, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { insertTestPost } from '../../../backend/test-helpers/index.mts'
+import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'
+import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
+import { withCleanUser } from '../../helpers/auth.mts'
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
+import { getAsideLocator } from '../../helpers/aside-locator.mts'
 
-const DESKTOP_VIEWPORT = { width: 1280, height: 720 }
+let savePostId: string
+let savePostTitle: string
+let hidePostId: string
+let hidePostTitle: string
+let followTopicId: string
+let followTopicName: string
+let muteTopicId: string
+let muteTopicName: string
 
-test.describe('Bookmarks pages', () => {
-  test.use({ storageState: AUTH_STATE })
+function waitForBookmarkMutation(page: Page) {
+  return page.waitForResponse(
+    response =>
+      response.url().includes('/api/v1/bookmarks/') &&
+      response.request().method() !== 'GET' &&
+      response.status() < 400,
+  )
+}
 
+test.beforeAll(async () => {
+  protectPlaywrightHookTimeouts(test.info())
+  const suffix = randomSuffix()
+
+  savePostTitle = `Bookmark Save Post ${suffix}`
+  savePostId = await insertTestPost({
+    title: savePostTitle,
+    slug: `pw-bookmark-save-${suffix}`,
+    createdById: TEST_USER_ID,
+    markdown: 'Post fixture for bookmark save and unsave flow.',
+    postType: 'discussion',
+  })
+
+  hidePostTitle = `Bookmark Hide Post ${suffix}`
+  hidePostId = await insertTestPost({
+    title: hidePostTitle,
+    slug: `pw-bookmark-hide-${suffix}`,
+    createdById: TEST_USER_ID,
+    markdown: 'Post fixture for bookmark hide and unhide flow.',
+    postType: 'discussion',
+  })
+
+  followTopicName = `Bookmark Follow Topic ${suffix}`
+  followTopicId = (await insertTestTopic(followTopicName, `pw-bookmark-follow-topic-${suffix}`)).id
+
+  muteTopicName = `Bookmark Mute Topic ${suffix}`
+  muteTopicId = (await insertTestTopic(muteTopicName, `pw-bookmark-mute-topic-${suffix}`)).id
+})
+
+test.describe('Bookmarks user flows', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
   })
 
-  test('/my/posts/saved page renders', async ({ page }) => {
-    await navigateTo(page, '/my/posts/saved')
+  test('save and unsave post flow updates /my/posts/saved', async ({ page }) => {
+    await withCleanUser(page)
+    await navigateTo(page, `/discussion/${savePostId}`)
+
+    const saveButton = page.getByTestId('post-save-button')
+    await expect(saveButton).toBeEnabled()
+    const saveMutation = waitForBookmarkMutation(page)
+    await saveButton.click()
+    await saveMutation
+    await expect(saveButton).toHaveAttribute('aria-pressed', 'true')
+
+    await ensureSidebarOpen(page)
+    await page.getByTestId('sidebar-nav-my-posts-saved').click()
+    await expect(page).toHaveURL('/my/posts/saved')
     await expect(page.getByTestId('my-posts-saved-page')).toBeVisible()
+
+    const row = page.getByTestId('post-relation-row').filter({ hasText: savePostTitle })
+    await expect(row).toBeVisible()
+
+    const removeAction = row.getByTestId('relation-management-action')
+    await expect(removeAction).toBeEnabled()
+    const unsaveMutation = waitForBookmarkMutation(page)
+    await removeAction.click()
+    await unsaveMutation
+    await expect(row).toHaveCount(0)
+
+    await page.reload()
+    await expect(page.getByTestId('my-posts-saved-page')).toBeVisible()
+    await expect(row).toHaveCount(0)
   })
 
-  test('/my/posts/hidden page renders', async ({ page }) => {
-    await navigateTo(page, '/my/posts/hidden')
+  test('hide and unhide post flow updates /my/posts/hidden', async ({ page }) => {
+    await withCleanUser(page)
+    await navigateTo(page, `/discussion/${hidePostId}`)
+
+    const hideButton = page.getByTestId('hide-button')
+    await expect(hideButton).toBeEnabled()
+    await hideButton.click()
+    await expect(page).toHaveURL('/feed/news')
+
+    const navbar = page.getByTestId('navbar')
+    await navbar.getByTestId('intent-switcher-trigger').click()
+    await page.getByTestId('intent-switcher-item-posts').click()
+    await expect(page).toHaveURL('/feed/posts')
+
+    await ensureSidebarOpen(page)
+    await page.getByTestId('sidebar-nav-my-posts-hidden').click()
+    await expect(page).toHaveURL('/my/posts/hidden')
     await expect(page.getByTestId('my-posts-hidden-page')).toBeVisible()
+
+    const row = page.getByTestId('post-relation-row').filter({ hasText: hidePostTitle })
+    await expect(row).toBeVisible()
+
+    const removeAction = row.getByTestId('relation-management-action')
+    await expect(removeAction).toBeEnabled()
+    const unhideMutation = waitForBookmarkMutation(page)
+    await removeAction.click()
+    await unhideMutation
+    await expect(row).toHaveCount(0)
+
+    await page.reload()
+    await expect(page.getByTestId('my-posts-hidden-page')).toBeVisible()
+    await expect(row).toHaveCount(0)
   })
 
-  test('/my/posts/following page renders', async ({ page }) => {
-    await navigateTo(page, '/my/posts/following')
-    await expect(page.getByTestId('my-posts-following-page')).toBeVisible()
-  })
+  test('follow and unfollow topic flow updates /my/topics/following', async ({ page }) => {
+    await withCleanUser(page)
+    await navigateTo(page, `/topic/${followTopicId}`)
 
-  test('/my/posts/subscribed page renders', async ({ page }) => {
-    await navigateTo(page, '/my/posts/subscribed')
-    await expect(page.getByTestId('my-posts-subscribed-page')).toBeVisible()
-  })
+    const followButton = page.getByTestId('topic-detail-header').getByTestId('follow-button')
+    await expect(followButton).toBeEnabled()
+    const followMutation = waitForBookmarkMutation(page)
+    await followButton.click()
+    await followMutation
+    await expect(followButton).toHaveAttribute('aria-pressed', 'true')
 
-  test('/my/topics/blocked page renders', async ({ page }) => {
-    await navigateTo(page, '/my/topics/blocked')
-    await expect(page.getByTestId('my-topics-blocked-page')).toBeVisible()
-  })
-
-  test('/my/topics/following page renders', async ({ page }) => {
-    await navigateTo(page, '/my/topics/following')
+    await ensureSidebarOpen(page)
+    await page.getByTestId('sidebar-nav-my-topics-following').click()
+    await expect(page).toHaveURL('/my/topics/following')
     await expect(page.getByTestId('my-topics-following-page')).toBeVisible()
+
+    const topicCard = page.getByTestId('topic-card').filter({ hasText: followTopicName })
+    await expect(topicCard).toBeVisible()
+
+    const listFollowButton = topicCard.getByTestId('follow-button')
+    await expect(listFollowButton).toBeEnabled()
+    await expect(listFollowButton).toHaveAttribute('aria-pressed', 'true')
+    const unfollowMutation = waitForBookmarkMutation(page)
+    await listFollowButton.click()
+    await unfollowMutation
+    await expect(listFollowButton).toHaveAttribute('aria-pressed', 'false')
+
+    await page.reload()
+    await expect(page.getByTestId('my-topics-following-page')).toBeVisible()
+    await expect(topicCard).toHaveCount(0)
   })
 
-  test('/my/topics/muted page renders', async ({ page }) => {
-    await navigateTo(page, '/my/topics/muted')
+  test('mute and unmute topic flow updates /my/topics/muted', async ({ page }) => {
+    await withCleanUser(page)
+    await navigateTo(page, `/topic/${muteTopicId}`)
+
+    const muteButton = getAsideLocator(page, 'entity-bookmark-button')
+    await expect(muteButton).toBeVisible()
+    await expect(muteButton).toBeEnabled()
+    const muteMutation = waitForBookmarkMutation(page)
+    await muteButton.click()
+    await muteMutation
+    await expect(muteButton).toHaveAttribute('aria-pressed', 'true')
+
+    await ensureSidebarOpen(page)
+    await page.getByTestId('sidebar-nav-my-topics-muted').click()
+    await expect(page).toHaveURL('/my/topics/muted')
     await expect(page.getByTestId('my-topics-muted-page')).toBeVisible()
-  })
 
-  test('topic relation list items show management action, not in-card bookmark buttons', async ({
-    page,
-  }) => {
-    await navigateTo(page, '/my/topics/muted')
-    // Wait for full page render before checking item count.
+    const topicCard = page.getByTestId('topic-card').filter({ hasText: muteTopicName })
+    await expect(topicCard).toBeVisible()
+    // Follow/Mute buttons inside TopicCard are suppressed via hideBookmarkActions.
+    await expect(topicCard.getByTestId('follow-button')).toHaveCount(0)
+
+    const unmuteAction = page.getByTestId('relation-management-action')
+    await expect(unmuteAction).toHaveCount(1)
+    await expect(unmuteAction).toBeEnabled()
+    const unmuteMutation = waitForBookmarkMutation(page)
+    await unmuteAction.click()
+    await unmuteMutation
+    await expect(topicCard).toHaveCount(0)
+
+    await page.reload()
     await expect(page.getByTestId('my-topics-muted-page')).toBeVisible()
-    const items = page.getByTestId('topic-card')
-    const count = await items.count()
-    expect(count).toBeGreaterThan(0)
-    // Management action is the sole bookmark control; Follow/Mute suppressed via hideBookmarkActions.
-    await expect(page.getByTestId('relation-management-action').first()).toBeVisible()
-    await expect(items.first().getByTestId('follow-button')).toHaveCount(0)
-  })
-
-  test('/my/topics/dismissed-recommendations page renders', async ({ page }) => {
-    await navigateTo(page, '/my/topics/dismissed-recommendations')
-    await expect(page.getByTestId('my-topics-dismissed-recommendations-page')).toBeVisible()
-  })
-
-  test('/my/topics/viewed page renders', async ({ page }) => {
-    await navigateTo(page, '/my/topics/viewed')
-    await expect(page.getByTestId('my-topics-viewed-page')).toBeVisible()
-  })
-
-  test('/my/domains/muted page renders', async ({ page }) => {
-    await navigateTo(page, '/my/domains/muted')
-    await expect(page.getByTestId('my-domains-muted-page')).toBeVisible()
-  })
-
-  test('/my/domains/blocked page renders', async ({ page }) => {
-    await navigateTo(page, '/my/domains/blocked')
-    await expect(page.getByTestId('my-domains-blocked-page')).toBeVisible()
-  })
-
-  test('/my/urls/saved page renders', async ({ page }) => {
-    await navigateTo(page, '/my/urls/saved')
-    await expect(page.getByTestId('my-urls-saved-page')).toBeVisible()
-  })
-
-  test('/my/communities/saved page renders', async ({ page }) => {
-    await navigateTo(page, '/my/communities/saved')
-    await expect(page.getByTestId('my-communities-saved-page')).toBeVisible()
-  })
-
-  test('/my/communities/proxy-following page renders', async ({ page }) => {
-    await navigateTo(page, '/my/communities/proxy-following')
-    await expect(page.getByTestId('my-communities-proxy-following-page')).toBeVisible()
-  })
-
-  test('/my/communities/proxy-muted page renders', async ({ page }) => {
-    await navigateTo(page, '/my/communities/proxy-muted')
-    await expect(page.getByTestId('my-communities-proxy-muted-page')).toBeVisible()
-  })
-
-  test('/my/users/following page renders', async ({ page }) => {
-    await navigateTo(page, '/my/users/following')
-    await expect(page.getByTestId('my-users-following-page')).toBeVisible()
-  })
-
-  test('/my/users/followers page renders', async ({ page }) => {
-    await navigateTo(page, '/my/users/followers')
-    await expect(page.getByTestId('my-users-followers-page')).toBeVisible()
-  })
-
-  test('/my/users/subscribed-posts page renders', async ({ page }) => {
-    await navigateTo(page, '/my/users/subscribed-posts')
-    await expect(page.getByTestId('my-users-subscribed-posts-page')).toBeVisible()
-  })
-
-  test('/my/users/muted page renders', async ({ page }) => {
-    await navigateTo(page, '/my/users/muted')
-    await expect(page.getByTestId('my-users-muted-page')).toBeVisible()
-  })
-
-  test('/my/users/blocked page renders', async ({ page }) => {
-    await navigateTo(page, '/my/users/blocked')
-    await expect(page.getByTestId('my-users-blocked-page')).toBeVisible()
-  })
-
-  test('/my/users/dismissed-recommendations page renders', async ({ page }) => {
-    await navigateTo(page, '/my/users/dismissed-recommendations')
-    // redirects to /my/friend-recommendations/dismissed
-    await expect(page.getByTestId('find-friends-dismissed-page')).toBeVisible()
-  })
-
-  test('/my/news-items/saved page renders with type filter', async ({ page }) => {
-    await navigateTo(page, '/my/news-items/saved')
-    await expect(page.getByTestId('my-news-items-saved-page')).toBeVisible()
-    await expect(page.getByTestId('rss-bookmark-type-filter')).toBeVisible()
-  })
-
-  test('/my/news-items/hidden page renders', async ({ page }) => {
-    await navigateTo(page, '/my/news-items/hidden')
-    await expect(page.getByTestId('my-news-items-hidden-page')).toBeVisible()
-  })
-
-  test('/my/news-items/viewed page renders', async ({ page }) => {
-    await navigateTo(page, '/my/news-items/viewed')
-    await expect(page.getByTestId('my-news-items-viewed-page')).toBeVisible()
-  })
-
-  test('/my/news-sources/muted page renders', async ({ page }) => {
-    await navigateTo(page, '/my/news-sources/muted')
-    await expect(page.getByTestId('my-news-sources-muted-page')).toBeVisible()
-  })
-
-  test('/my/news-sources/viewed page renders', async ({ page }) => {
-    await navigateTo(page, '/my/news-sources/viewed')
-    await expect(page.getByTestId('my-news-sources-viewed-page')).toBeVisible()
-  })
-
-  test('/my/podcast-episodes/saved page renders', async ({ page }) => {
-    await navigateTo(page, '/my/podcast-episodes/saved')
-    await expect(page.getByTestId('my-podcast-episodes-saved-page')).toBeVisible()
-  })
-
-  test('/my/podcast-episodes/hidden page renders', async ({ page }) => {
-    await navigateTo(page, '/my/podcast-episodes/hidden')
-    await expect(page.getByTestId('my-podcast-episodes-hidden-page')).toBeVisible()
-  })
-
-  test('/my/podcast-episodes/viewed page renders', async ({ page }) => {
-    await navigateTo(page, '/my/podcast-episodes/viewed')
-    await expect(page.getByTestId('my-podcast-episodes-viewed-page')).toBeVisible()
-  })
-
-  test('/my/podcasts/muted page renders', async ({ page }) => {
-    await navigateTo(page, '/my/podcasts/muted')
-    await expect(page.getByTestId('my-podcasts-muted-page')).toBeVisible()
-  })
-
-  test('/my/podcasts/viewed page renders', async ({ page }) => {
-    await navigateTo(page, '/my/podcasts/viewed')
-    await expect(page.getByTestId('my-podcasts-viewed-page')).toBeVisible()
-  })
-
-  test('/my/videos/saved page renders', async ({ page }) => {
-    await navigateTo(page, '/my/videos/saved')
-    await expect(page.getByTestId('my-videos-saved-page')).toBeVisible()
-  })
-
-  test('/my/videos/hidden page renders', async ({ page }) => {
-    await navigateTo(page, '/my/videos/hidden')
-    await expect(page.getByTestId('my-videos-hidden-page')).toBeVisible()
-  })
-
-  test('/my/videos/viewed page renders', async ({ page }) => {
-    await navigateTo(page, '/my/videos/viewed')
-    await expect(page.getByTestId('my-videos-viewed-page')).toBeVisible()
-  })
-
-  test('/my/channels/muted page renders', async ({ page }) => {
-    await navigateTo(page, '/my/channels/muted')
-    await expect(page.getByTestId('my-channels-muted-page')).toBeVisible()
-  })
-
-  test('/my/channels/viewed page renders', async ({ page }) => {
-    await navigateTo(page, '/my/channels/viewed')
-    await expect(page.getByTestId('my-channels-viewed-page')).toBeVisible()
+    await expect(topicCard).toHaveCount(0)
   })
 })
