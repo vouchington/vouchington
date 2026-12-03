@@ -10,6 +10,7 @@ import { POST_NOTIFICATION_RECIPIENT_VISIBILITY } from './reconcile-post-recipie
 import { POST_NOTIFICATION_RECIPIENT_COMMUNITY_VISIBILITY } from './reconcile-post-recipient-community-visibility.mts'
 import { getPostRouteSlug } from './shared.mts'
 
+/** Both writers bind the entity, cursor, limit, and write-specific value before the post fields. */
 export function postRecipientParameters(post: PostNotificationSnapshot) {
   return [
     post.parent_post_id,
@@ -162,6 +163,7 @@ export async function insertPostNotificationBatch(
       targetPath,
       ...postRecipientParameters(post),
     ],
+    { retryCheckout: false },
   )
   return rows
 }

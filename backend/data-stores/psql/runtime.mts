@@ -1,4 +1,4 @@
-import type { QueryMethod } from './types.mts'
+import type { QueryMethod, WriteQueryMethod } from './types.mts'
 import {
   createBoundedCursorApi,
   resolveCursorOptionsFromQueryOptions,
@@ -72,8 +72,26 @@ export const read: QueryMethod = (input, valuesOrOptions, options) =>
       ? runtimeWrite(input, valuesOrOptions, options)
       : runtimeRead(input, valuesOrOptions, options),
   )
-export const write: QueryMethod = (input, valuesOrOptions, options) =>
-  runWithSingleQueryCapture(() => runtimeWrite(input, valuesOrOptions, options))
+export const write: WriteQueryMethod = (input, valuesOrOptions, options) =>
+  runWithSingleQueryCapture(async () => {
+    if (options?.retryCheckout !== false) return runtimeWrite(input, valuesOrOptions, options)
+    const boundOptions =
+      valuesOrOptions && ('client' in valuesOrOptions || 'query' in valuesOrOptions)
+        ? valuesOrOptions
+        : undefined
+    const queryOptions = { ...boundOptions, ...options }
+    if (queryOptions.client || queryOptions.query) {
+      return runtimeWrite(input, valuesOrOptions, options)
+    }
+
+    // The executor skips its pool checkout retries when it receives a borrowed client.
+    const client = await writePool.connect()
+    try {
+      return await runtimeWrite(input, valuesOrOptions, { ...queryOptions, client })
+    } finally {
+      client.release()
+    }
+  })
 
 export const { createAsyncGeneratorFromCursor, executeHandlerWithCursorInBatches } =
   createBoundedCursorApi(psql)

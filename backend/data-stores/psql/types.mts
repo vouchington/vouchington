@@ -16,3 +16,9 @@ export type QueryMethod = <Row extends pg.QueryResultRow = Record<string, unknow
   valuesOrOptions?: QueryValues | QueryOptions,
   options?: QueryOptions,
 ) => Promise<pg.QueryResult<Row>>
+
+export type WriteQueryMethod = <Row extends pg.QueryResultRow = Record<string, unknown>>(
+  input: QueryInput,
+  valuesOrOptions?: QueryValues | QueryOptions,
+  options?: QueryOptions & { retryCheckout?: false },
+) => Promise<pg.QueryResult<Row>>

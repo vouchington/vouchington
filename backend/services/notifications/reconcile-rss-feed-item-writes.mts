@@ -137,6 +137,7 @@ export async function insertRssFeedItemNotificationBatch(
     ORDER BY recipients.user_id
   `,
     [item.rss_feed_item_id, page.afterUserId ?? FIRST_RECIPIENT_UUID, page.limit, item.url],
+    { retryCheckout: false },
   )
   return rows
 }

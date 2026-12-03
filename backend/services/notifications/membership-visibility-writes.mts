@@ -75,6 +75,7 @@ export async function reconcileMembershipNotificationVisibility(
       input.after?.notificationId ?? FIRST_RECIPIENT_UUID,
       ...(input.kind === 'post' ? postRecipientParameters(input.post) : []),
     ],
+    { retryCheckout: false },
   )
   const pruned = rows.filter(row => row.pruned).length
   const last = rows.at(-1)

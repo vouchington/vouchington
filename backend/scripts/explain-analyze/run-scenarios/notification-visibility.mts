@@ -20,6 +20,7 @@ import { cleanupNotificationVisibility } from '../seed-data/notification-visibil
 import { runAnalyze } from '../seed-data/maintenance.mts'
 import { refreshExplainMaterializedViews } from '../seed-data/materialized-view-maintenance.mts'
 import { runNotificationPopulationScenarios } from './notification-population.mts'
+import { seedUuid } from '../seed-data/common.mts'
 
 export async function runNotificationVisibilityScenarios(): Promise<void> {
   try {
@@ -27,11 +28,82 @@ export async function runNotificationVisibilityScenarios(): Promise<void> {
     await seedNotificationVisibility()
     await runAnalyze()
     await captureNotificationVisibility()
+    await captureLiveMembershipPrunes()
     await runNotificationPopulationScenarios()
   } finally {
     await cleanupNotificationVisibility()
     await runAnalyze()
     await refreshExplainMaterializedViews(refreshMaterializedView, statement => write(statement))
+  }
+}
+
+async function captureLiveMembershipPrunes(): Promise<void> {
+  const cap = getContentVisibilityPageLimit()
+  const userIds = Array.from({ length: cap }, (_, index) => seedUuid(10_000 + index, '01'))
+  const cases = [
+    ['post', s.posts[0]!, 'post_id', 'post_new', reconcilePostMembershipVisibility],
+    [
+      'rss_feed_item',
+      s.items[0]!,
+      'rss_feed_item_id',
+      'rss_item_new',
+      reconcileRssFeedItemMembershipVisibility,
+    ],
+  ] as const
+  for (const [entity, targetId, column, kind, run] of cases) {
+    const scenario = `notification-${entity === 'post' ? 'post' : 'rss'}-membership-prune-page`
+    const values = [targetId, userIds]
+    const publicationColumn =
+      entity === 'post' ? 'publication_post_id' : 'publication_rss_feed_item_id'
+    await write(
+      `/* seedLiveNotificationMembershipPrune */
+        INSERT INTO notifications (user_id, entity_type, kind, ${column}, target_path)
+        SELECT user_id, $3::notification_entity_types, $4::notification_kinds, $1::uuid, $5
+        FROM UNNEST($2::uuid[]) fixture(user_id)`,
+      [
+        ...values,
+        entity,
+        kind,
+        entity === 'post' ? '/posts/visibility-seed' : '/rss-feed-items/visibility-seed',
+      ],
+    )
+    try {
+      registerScenarioContract(scenario, {
+        seededRows: { notifications: s.count * 5 + cap },
+        crossPartition: {
+          notifications: 'The publication index selects one page across recipient partitions.',
+        },
+        expectations: [
+          { kind: 'maxProcessedRows', relation: 'notifications', max: cap * 3 },
+          { kind: 'queryBinds', token: 'LIMIT' },
+        ],
+      })
+      await runAndCapture(
+        scenario,
+        async () => {
+          const page = await run(targetId)
+          assert.equal(page.pruned, cap)
+        },
+        undefined,
+        'pruneMembershipVisibilityTargetPage',
+        {
+          afterCapture: async () => {
+            await write(
+              `/* restoreLiveNotificationMembershipPrune */
+              UPDATE notifications SET deleted_at = NULL, delete_reason = NULL
+              WHERE ${publicationColumn} = $1 AND user_id = ANY($2::uuid[])`,
+              values,
+            )
+          },
+        },
+      )
+    } finally {
+      await write(
+        `/* cleanupLiveNotificationMembershipPrune */
+          DELETE FROM notifications WHERE ${publicationColumn} = $1 AND user_id = ANY($2::uuid[])`,
+        values,
+      )
+    }
   }
 }
 
