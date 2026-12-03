@@ -276,7 +276,9 @@ COMMENT ON COLUMN review_dispute_lifecycle_changes.change_type IS 'The type of s
 COMMENT ON COLUMN review_dispute_lifecycle_changes.changed_by_id IS 'The user who performed the action; NULL for system actions.';
 COMMENT ON COLUMN review_dispute_lifecycle_changes.metadata IS 'Extra structured metadata for this lifecycle event (e.g. AI model, token counts).';
 
-COMMENT ON TABLE review_dispute_lifecycle_changes IS 'Append-only staff review dispute audit. Owner: Moderation. Retention owner: cleanupPartitions (Moderation). Scheduled monthly retirement uses review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes and disputes within six months of resolution or delivery are excluded from scheduled retirement. When a legal hold keeps a past-retention month, the retirement run rebuilds that month around the held and open rows (up to the max_held_rows cap), so rows no hold protects leave on schedule; the month is dropped once the hold ends.';
+COMMENT ON TABLE review_dispute_lifecycle_changes IS 'Append-only audit history for staff review disputes.
+Retention window: Whole monthly partitions retire under review_dispute_lifecycle_retention_months (36 months default, 6 minimum, 120 maximum). EU Regulation 2022/2065 Article 20(1) requires complaint access “for a period of at least six months following the decision”; open disputes and disputes within six months of resolution or delivery are excluded from scheduled retirement. When a legal hold keeps a past-retention month, the retirement run rebuilds that month around the held and open rows (up to the max_held_rows cap), so rows no hold protects leave on schedule; the month is dropped once the hold ends.
+Retention owner: cleanupPartitions (Moderation).';
 
 CREATE TABLE IF NOT EXISTS post_dispute_annotations (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
