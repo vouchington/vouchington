@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { beginTransaction, write } from '@data-stores/psql'
 import { encodeScopedTierPreciseUuidCursor } from '@modules/pagination'
 import { copyrightStaffQueueCursorScope } from '@services/copyright-notices/read-models-staff'
 import {
@@ -8,6 +9,7 @@ import {
 import { ANCILLARY_SEED_ROW_UPPER_BOUND } from '../plan-ancillary-seeded-rows.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
+import { seedCopyrightFormReviewRecovery } from '../seed-data/copyright-form-review-recovery.mts'
 import {
   analyzeCopyrightStaffCaseQueue,
   seedCopyrightStaffCaseQueue,
@@ -20,12 +22,21 @@ import {
 } from '../seed-data/copyright-staff-case-queue.mts'
 
 const pageSize = 100
+const retiredReviewCount = 201
 const operation = 'listPendingCopyrightStaffCases'
 
 export async function runCopyrightStaffCaseQueueScenarios(): Promise<void> {
   const fixture = await seedCopyrightStaffCaseQueue()
   try {
-    await analyzeCopyrightStaffCaseQueue()
+    await using transaction = await beginTransaction()
+    // Reviewed form intakes exercise the queue's anti-join without entering its open pages.
+    await seedCopyrightFormReviewRecovery(transaction, retiredReviewCount, {
+      retirePendingReviews: true,
+    })
+    await analyzeCopyrightStaffCaseQueue(transaction)
+    await transaction(
+      '/* analyzeStaffQueueReviewedForms */ ANALYZE copyright_notice_form_intake_reviews, copyright_notice_submission_assessment_identities',
+    )
     const moderator = { ...seedUser, roles: ['moderator'] }
     const cursorFor = (index: number) =>
       encodeScopedTierPreciseUuidCursor(
@@ -68,7 +79,10 @@ export async function runCopyrightStaffCaseQueueScenarios(): Promise<void> {
           if (index > 0) assert.ok(cursor.after, 'The first staff case page must provide a cursor')
           const args =
             index === 0 ? initial : copyrightStaffQueueParser.parse({ after: cursor.after })
-          const page = await listCopyrightStaffQueuePage(moderator, args, { now: STAFF_CASE_CLOCK })
+          const page = await listCopyrightStaffQueuePage(moderator, args, {
+            now: STAFF_CASE_CLOCK,
+            query: transaction,
+          })
           assert.deepEqual(
             page.copyright_notices.map(({ id, reasons, claimant, next_deadline: deadline }) => ({
               id,
@@ -104,9 +118,13 @@ export async function runCopyrightStaffCaseQueueScenarios(): Promise<void> {
         },
         suffix,
         operation,
+        { transaction },
       )
     }
   } finally {
     await fixture.cleanup()
+    await write(
+      '/* restoreStaffQueueReviewedFormStats */ ANALYZE copyright_notice_form_intake_reviews, copyright_notice_submission_assessment_identities',
+    )
   }
 }

@@ -9,6 +9,7 @@ const historyPerOutcome = 1_200
 export async function seedCopyrightFormReviewRecovery(
   query: TransactionQuery,
   pendingCount: number,
+  { retirePendingReviews = false }: { retirePendingReviews?: boolean } = {},
 ) {
   // The pending IDs sort before the shared fixture without narrowing the live query by IDs.
   const timestamp = Date.UTC(1970, 0, 4) + randomInt(86_400_000)
@@ -93,6 +94,16 @@ export async function seedCopyrightFormReviewRecovery(
   assert.equal(completed.rowCount, historyPerOutcome)
 
   const pendingIds = intakeIds.slice(2 * historyPerOutcome)
+  if (retirePendingReviews) {
+    const retired = await query(
+      `/* retireStaffQueueBackgroundFormReviews */
+       UPDATE copyright_notice_form_intake_reviews
+       SET reviewed_by_id = NULL
+       WHERE copyright_notice_form_intake_id = ANY($1::uuid[])`,
+      [pendingIds],
+    )
+    assert.equal(retired.rowCount, pendingIds.length)
+  }
   return {
     pendingIds,
     seededRows: {
