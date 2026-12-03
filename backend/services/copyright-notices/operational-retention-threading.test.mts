@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { createCopyrightNoticeSchemaFixture } from '@voucha/test-helpers/data-stores/psql/copyright-notice-schema'
@@ -27,6 +27,7 @@ import {
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import {
   insertPreservationHoldForTest,
+  releaseOpenPreservationHoldsForTest,
   releasePreservationHoldAtForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
@@ -216,6 +217,7 @@ describe('copyright operational thread retention', () => {
     const before = await readCopyrightThreadReferenceState(intake.id)
     const party = await createTestUserDirect()
     await insertPreservationHoldForTest(party.id, notice.moderator.id)
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([party.id], notice.moderator.id))
     await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
     const options = { now: future(181), replyDays: 180, batchSize: 1, maxBatches: 3 }
     await sweepCopyrightCaseThreads(options)

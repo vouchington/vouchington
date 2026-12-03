@@ -1,6 +1,7 @@
 import { optionArgs, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
 import { encodeCursor } from '@modules/pagination'
 import {
+  HIGHEST_POST_ID,
   createRandomString,
   createTestUser,
   insertTestCommunity,
@@ -21,7 +22,6 @@ type Page = {
 type PageOf = (after: string) => Promise<Page>
 
 const INVALID_CURSOR = { success: false, error: 'Invalid cursor' }
-const HIGHEST_ID = 'ffffffff-ffff-7fff-bfff-ffffffffffff'
 const MAX_PAGES = 40
 
 // A signed-in user that is also a valid MCP caller (no paid plan).
@@ -31,7 +31,7 @@ const asCaller = (user: Awaited<ReturnType<typeof createTestUser>>) => ({
 })
 type Caller = ReturnType<typeof asCaller>
 /** A cursor that starts the listing at the scores up to and including `score`. */
-const startAt = (score: number) => encodeCursor({ score: score + 0.5, id: HIGHEST_ID })
+const startAt = (score: number) => encodeCursor({ score: score + 0.5, id: HIGHEST_POST_ID })
 
 /** Pages down from `after` until every wanted id has been seen, and returns every entry seen. */
 async function seenUntil(wanted: string[], after: string, pageOf: PageOf): Promise<Entry[]> {
@@ -150,7 +150,7 @@ describe('discover_communities.search sort trending — real DB', () => {
   it('refuses a malformed cursor and a cursor of another kind', async () => {
     for (const after of [
       'not-a-cursor',
-      encodeCursor({ id: HIGHEST_ID }),
+      encodeCursor({ id: HIGHEST_POST_ID }),
       encodeCursor({ score: 1, id: 'not-a-uuid' }),
     ]) {
       expect(await trending({ after })).toEqual(INVALID_CURSOR)

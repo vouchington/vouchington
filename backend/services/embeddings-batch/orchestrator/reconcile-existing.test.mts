@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
+  HIGHEST_POST_ID,
   beginTransaction,
   createTestBatch,
   createTestUserDirect,
@@ -36,10 +37,7 @@ describe('copyExistingEmbeddings', () => {
   it('returns an empty bounded page after the greatest UUID cursor', async () => {
     await expect(
       copyExistingEmbeddings('topics', {
-        after: encodeScopedUuidCursor(
-          'ffffffff-ffff-7fff-bfff-ffffffffffff',
-          'embedding-reconciliation:topics:id-asc',
-        ),
+        after: encodeScopedUuidCursor(HIGHEST_POST_ID, 'embedding-reconciliation:topics:id-asc'),
         limit: 1,
       }),
     ).resolves.toEqual({ updatedIds: [], scannedCount: 0, nextCursor: null })

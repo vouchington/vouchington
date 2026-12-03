@@ -1,5 +1,6 @@
 backend:
   - '.github/ci-path-filters.yml'
+  - 'ci/backend-leak-check.sql'
   - 'ci/backend-unit-pg-waits.sql'
   - 'ci/backend-unit-unfinished-files.mts'
   - 'ci/timeout-headroom.mts'

@@ -3,7 +3,7 @@ import {
   readCopyrightPurgeAssessmentPointers,
 } from '@voucha/test-helpers/copyright-purge-writer-race'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
 import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
@@ -17,6 +17,7 @@ import {
   settleCopyrightCasePurgeFixtureActions,
   useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { placeUserPreservationHold } from '../users/preservation-holds.mts'
 import { runCopyrightAccountClockSyncPage } from './retention-account-clock-sync.mts'
 import { placeCopyrightCasePreservationHold } from './retention-review-closures.mts'
@@ -54,6 +55,7 @@ describe('copyright case purge holds placed mid-purge', () => {
     expect(first.hasMore).toBe(true)
 
     await placeUserPreservationHold(admin, entry.posterId, 'party-hold-during-purge')
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([entry.posterId], admin.id))
     const deferred = await runIsolatedCopyrightCasePurgePage(first.data, PURGE_NOW)
     expect(deferred).toMatchObject({ hasMore: true, deferred: true })
     expect(deferred.data).toEqual(first.data)

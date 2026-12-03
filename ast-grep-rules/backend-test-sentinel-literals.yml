@@ -1,0 +1,37 @@
+id: backend-test-sentinel-literals
+language: Tsx
+severity: error
+message: 'The id prefix ffffffff-ffff-7fff sorts after every UUIDv7, so a post stored under it skews every unbounded growth read until it is deleted, and ci/backend-leak-check.sql fails the shard that leaves one. Take the id from HIGHEST_POST_ID (a cursor) or createHighestPostId (a stored post) in @voucha/test-helpers instead of writing the literal.'
+# Only the helper that reserves the prefix may spell it. A test that stores such a post and deletes
+# it still takes its id from the helper, so the rule targets the literal, not the cleanup.
+files:
+  - 'backend/**/*.test.mts'
+  - 'backend/**/__tests__/**/*.mts'
+  - 'backend/test-helpers/**/*.mts'
+ignores:
+  - 'backend/test-helpers/entities/highest-post-id.mts'
+  # Allowlisted by #7317: a partition bound inside DDL text, not a post id, and it stores no row.
+  - 'backend/data-stores/psql/migration-runner/operator-user-data-request-partitions.test.mts'
+rule:
+  kind: string_fragment
+  regex: 'ffffffff-ffff-7fff'
+examples:
+  - file: backend/services/feeds/example.test.mts
+    code: |
+      const after = encodeCursor({ id: 'ffffffff-ffff-7fff-bfff-ffffffffffff' })
+    isValid: false
+  - file: backend/api/v1/admin/example.test.mts
+    code: |
+      const id = `ffffffff-ffff-7fff-8000-${prefix}001`
+    isValid: false
+  - file: backend/services/feeds/example.test.mts
+    code: |
+      import { HIGHEST_POST_ID, createHighestPostId } from '@voucha/test-helpers'
+
+      const after = encodeCursor({ id: HIGHEST_POST_ID })
+      const stored = createHighestPostId(prefix, 1)
+    isValid: true
+  - file: backend/test-helpers/entities/highest-post-id.mts
+    code: |
+      const HIGHEST_POST_ID_PREFIX = 'ffffffff-ffff-7fff'
+    isValid: true

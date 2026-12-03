@@ -216,6 +216,7 @@ jobs:
           VITEST_CI_REPORTERS: run
           VITEST_DIAGNOSTICS: ${{ (inputs.diagnostics || vars.VITEST_DIAGNOSTICS == '1') && '1' || '0' }}
           REQUEST_QUERY_PROFILE_DIAGNOSTICS: '1'
+          BACKEND_LEAK_ATTRIBUTION: '1'
           REQUEST_QUERY_PROFILE_HITS_FILE: backend-query-profile-hits-shard-${{ matrix.shard }}.json
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
           VITEST_JUNIT_OUTPUT_FILE: test-report.junit.xml

@@ -1,6 +1,6 @@
 import { refreshMaterializedView } from '@data-stores/psql/migration-runner/refresh-materialized-view'
 import { encodeCursor } from '@modules/pagination'
-import { createTestTopic, createTestUser } from '@voucha/test-helpers'
+import { HIGHEST_POST_ID, createTestTopic, createTestUser } from '@voucha/test-helpers'
 import { insertTestUserReferralProgramLink } from '@voucha/test-helpers/entities/referral-links'
 import {
   createReferralProgramFixture,
@@ -13,8 +13,6 @@ import { acquirePlatformStatsRefreshReservation } from '@voucha/test-helpers/pla
 import { refreshMaterializedViewForTest } from '@voucha/test-helpers/refresh-materialized-view-for-test'
 import { describe, expect, it } from 'vitest'
 import { getTopicIds } from './get-ids.mts'
-
-const HIGHEST_ID = 'ffffffff-ffff-7fff-bfff-ffffffffffff'
 
 // The immediately greater UUID places this owned row first among equal-score rows.
 function cursorBefore(id: string, score: number): string {
@@ -87,7 +85,7 @@ describe('referral program link-count ranking', () => {
     await expect(getTopicIds({ sort: 'link_count', omitLimit: true })).rejects.toThrow(/page limit/)
     for (const score of [1.5, -1, Number.MAX_SAFE_INTEGER + 1]) {
       await expect(
-        getTopicIds({ sort: 'link_count', after: encodeCursor({ score, id: HIGHEST_ID }) }),
+        getTopicIds({ sort: 'link_count', after: encodeCursor({ score, id: HIGHEST_POST_ID }) }),
       ).rejects.toMatchObject({ status: 400 })
     }
   })

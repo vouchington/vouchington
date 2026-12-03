@@ -118,11 +118,40 @@ if [ -n "${CI_SHARD_FILES:-}" ]; then
 else
   shard_args=(--shard "$CI_SHARD")
 fi
+vitest_status=0
 (
   unset VITEST_MAX_WORKERS
   export VITEST_BACKEND_MAX_WORKERS="$vitest_workers"
   export VITEST_AI_USAGE_DDL_MAX_WORKERS=1
   pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/analytics-integration --project backend-data-stores --project backend-ai-usage-monthly-ddl --project backend-partition-retirement --project backend-review-dispute-retirement --project backend-held-rebuild-retirement --project backend-platform-stats-cache --project backend-mocks --project backend-migration-initializers --project backend-real-glide-mq "${shard_args[@]}"
-) 2>&1 | tee backend-unit-output.log | console_filter
+) 2>&1 | tee backend-unit-output.log | console_filter || vitest_status=$?
+# Fails the shard when the tests left state their rules forbid (ci/backend-leak-check.sql) and names
+# the files whose per-file snapshots saw it appear. Runs after a failed run too: the leaker is often
+# why a later test failed. It reads this shard's own database after every fork has exited.
+check_database_leaks() {
+  local rows leaks
+  if ! rows=$(PGAPPNAME=ci-backend-leak-check PGCONNECT_TIMEOUT=10 psql "$DATABASE_URL" -X -At -F '|' \
+    -v ON_ERROR_STOP=1 -f ci/backend-leak-check.sql); then
+    echo '::error::Backend leak check could not query the database'
+    return 1
+  fi
+  # posts_after_2200 and open_legal_holds are report-only until #7331 fixes the helpers and files
+  # that leave them behind and makes both kinds fail; every other kind fails the shard now.
+  leaks=$(printf '%s\n' "$rows" | awk -F '|' '$2 > 0 && $1 != "posts_after_2200" && $1 != "open_legal_holds" { printf "%s=%s ", $1, $2 }')
+  backlog=$(printf '%s\n' "$rows" | awk -F '|' '$2 > 0 && ($1 == "posts_after_2200" || $1 == "open_legal_holds") { printf "%s=%s ", $1, $2 }')
+  [ -z "$leaks$backlog" ] && return 0
+  if [ -n "$backlog" ]; then
+    echo "::warning::Backend tests left rows that #7331 will make fail: ${backlog}"
+  fi
+  echo 'Suspect files (their own snapshot saw the rows appear; a file running in parallel can also show):'
+  grep -h '^\[backend-leak-suspect\]' backend-unit-output.log || echo '  none recorded'
+  [ -z "$leaks" ] && return 0
+  echo "::error::Backend tests left forbidden rows in the shared database: ${leaks}"
+  return 1
+}
+leak_status=0
+check_database_leaks || leak_status=$?
+if [ "$vitest_status" -ne 0 ]; then exit "$vitest_status"; fi
+if [ "$leak_status" -ne 0 ]; then exit "$leak_status"; fi
 node backend/test-helpers/api/request-query-profile-stale.mts --collect \
   "$CI_SHARD" backend-unit-output.log "$REQUEST_QUERY_PROFILE_HITS_FILE"
