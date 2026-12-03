@@ -9,6 +9,7 @@ import { deleteTestModeratorActions } from '@voucha/test-helpers/entities/modera
 import {
   insertPreservationHoldForTest,
   readPreservationHoldsForTest,
+  releaseOpenPreservationHoldsForTest,
   releasePreservationHoldForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { runRetentionWithPendingHoldForTest } from '@voucha/test-helpers/preservation-hold-retention-race'
@@ -86,6 +87,7 @@ describe('annual integrity review action retention', () => {
       occurredAt: window.secondEligibleDate,
       occurredAtSequence: 1,
     })
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([heldTarget.id], staff.id))
     const holdId = await insertPreservationHoldForTest(heldTarget.id, staff.id)
     onTestFinished(() => deleteTestModeratorActions([oldReview.id, oldOrdinary.id, heldReview.id]))
 

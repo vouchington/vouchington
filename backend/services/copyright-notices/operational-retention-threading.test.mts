@@ -194,7 +194,9 @@ describe('copyright operational thread retention', () => {
     const options = { now: future(181), replyDays: 180, batchSize: 1, maxBatches: 1 }
     await sweepCopyrightCaseThreads(options)
 
-    const holdId = await insertPreservationHoldForTest(notice.claimantId!, notice.moderator.id)
+    const claimantId = notice.claimantId!
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([claimantId], notice.moderator.id))
+    const holdId = await insertPreservationHoldForTest(claimantId, notice.moderator.id)
     await releasePreservationHoldAtForTest(holdId, notice.moderator.id, future(181))
     await sweepCopyrightCaseThreads({ ...options, maxBatches: 100 })
     const sibling = await createRetentionMinimalCase()

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { beginTransaction, createTestUserDirect } from '@voucha/test-helpers'
 import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import {
   addHeldCopyrightRationaleParty,
   prepareCopyrightRationalePreservationPage,
@@ -13,6 +14,7 @@ import { sourcePlan } from '../data-retention/security-record-plans.mts'
 describe('copyright rationale retention preservation', () => {
   it('rechecks a newly held party before deleting the selected rationale page', async () => {
     const [actor, party] = await Promise.all([createTestUserDirect(), createTestUserDirect()])
+    onTestFinished(() => releaseOpenPreservationHoldsForTest([party.id], party.id))
     let protectedId: string | undefined
     let noticeId: string | undefined
     let committedParty = false

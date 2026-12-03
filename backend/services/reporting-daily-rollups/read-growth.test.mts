@@ -2,11 +2,33 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   acquireTestFutureDateWindow,
   createTestUser,
+  createTestUserWithId,
+  createTestUsername,
   hardDeleteTestPost,
+  hardDeleteTestUser,
   insertTestPost,
 } from '@voucha/test-helpers'
-import { getMinUuidv7ForDate } from '@modules/utils'
-import { countGrowthDauMau } from './read-growth.mts'
+import { getDateFromUuidv7, getMinUuidv7ForDate, mintUuidv7 } from '@modules/utils'
+import { countGrowthDauMau, readGrowthDayCounts } from './read-growth.mts'
+
+describe('readGrowthDayCounts', () => {
+  it('skips signup rows with no creation date', async () => {
+    // Keep the UUIDv4 above the UUIDv7 time bound so the raw signup query encounters it.
+    const userId = `ffffffff${crypto.randomUUID().slice(8)}`
+    const datedUserId = mintUuidv7()
+    const now = getDateFromUuidv7(datedUserId)!
+    await createTestUserWithId(userId, createTestUsername())
+    onTestFinished(() => hardDeleteTestUser(userId))
+    await createTestUserWithId(datedUserId, createTestUsername())
+    onTestFinished(() => hardDeleteTestUser(datedUserId))
+
+    const days = await readGrowthDayCounts(now, now, false, 'users')
+    expect(
+      days.find(({ day }) => day === now.toISOString().slice(0, 10))?.user_count,
+    ).toBeGreaterThan(0)
+    expect(days.map(({ day }) => day)).not.toContain(null)
+  })
+})
 
 describe('countGrowthDauMau', () => {
   it('counts a DAU author in MAU when yesterday has no rollup row for them', async () => {

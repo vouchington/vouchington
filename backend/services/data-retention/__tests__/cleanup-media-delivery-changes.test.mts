@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   beginTransaction,
   createTestUser,
@@ -21,6 +21,7 @@ import { membership } from '@voucha/test-helpers/media-delivery-membership-fixtu
 import {
   insertPreservationHoldForTest,
   readPreservationHoldsForTest,
+  releaseOpenPreservationHoldsForTest,
   releasePreservationHoldAtForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
@@ -278,6 +279,7 @@ describe('media delivery transition retention', () => {
     }
 
     if (releasedDaysAgo !== 'never-held') {
+      onTestFinished(() => releaseOpenPreservationHoldsForTest([user.id], admin.id))
       const holdId = await insertPreservationHoldForTest(user.id, admin.id)
       if (releasedDaysAgo !== null) {
         await releasePreservationHoldAtForTest(holdId, admin.id, at(releasedDaysAgo))

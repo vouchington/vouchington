@@ -1,5 +1,7 @@
+import { onTestFinished } from 'vitest'
 import { placeUserPreservationHold } from '../services/users/preservation-holds.mts'
 import type { PrivateUser } from '../services/users/types.mts'
+import { releaseOpenPreservationHoldsForTest } from './entities/user-legal-preservation-holds.mts'
 import { afterPostgresTransactionQueryForTest } from './injected-postgres-transactions.mts'
 import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
 import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
@@ -12,6 +14,7 @@ export async function runRetentionWithPendingHoldForTest(
   retainedId: string,
   cleanup: () => Promise<unknown>,
 ) {
+  onTestFinished(() => releaseOpenPreservationHoldsForTest([accountId], admin.id))
   const accountLocked = Promise.withResolvers<number>()
   const allowHoldCommit = Promise.withResolvers<void>()
   const restoreHold = afterPostgresTransactionQueryForTest(
