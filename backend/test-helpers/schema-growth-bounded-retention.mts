@@ -44,6 +44,10 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
     'A bounded sweep retires global replay keys after their audit month drops and provider work finishes.',
   ],
   [
+    'membership_refund_attributions',
+    'A bounded sweep retires attributions for released bindings once the seven-year fiscal window elapses after release, the audit month drops, and no open operation or account legal preservation hold remains.',
+  ],
+  [
     'membership_purchase_intents',
     'Live subscription and native launch replays remain; unlaunched, failed, ownerless, or provider-expired intents with expiry over 30 days ago and no verification reference are deleted by bounded UUIDv7 keyset cleanup.',
   ],

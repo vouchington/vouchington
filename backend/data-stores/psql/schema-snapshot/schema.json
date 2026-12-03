@@ -585,7 +585,8 @@
         "followed_user_import_requests",
         "pending_user_import_requests",
         "copyright_trusted_flagger_changes",
-        "membership_change_replay_keys"
+        "membership_change_replay_keys",
+        "membership_refund_attributions"
       ]
     },
     "identity_verification_attempt_sources": {
@@ -70546,7 +70547,7 @@
           "type": "uuid"
         }
       },
-      "comment": "Minimal attribution for Stripe refunds to an account that held a subscription before it was rebound. Refund intake reads one row per billing binding and membership.\nRetention window: Follows the billing lineage binding while that binding can route provider refunds. Attribution cascades when the binding is removed.\nRetention owner: Payments.",
+      "comment": "Minimal attribution for Stripe refunds to an account that held a subscription before it was rebound. Refund intake reads one row per billing binding and membership.\nRetention window: Retained while the billing lineage binding is open; after the binding is released, a bounded sweep deletes the attribution once the seven-year fiscal audit window has elapsed since release, the latest audit row has expired, no incomplete membership operation references the binding, and no account legal preservation hold is open. Attribution also cascades if the binding is removed.\nRetention owner: runDataRetentionCleanup (Payments).",
       "foreignKeys": {
         "membership_refund_attribution_membership_lineage_binding_i_fkey": {
           "columns": ["membership_lineage_binding_id"],
@@ -70576,7 +70577,7 @@
           "validated": true
         }
       },
-      "growth": "unbounded",
+      "growth": "bounded",
       "indexes": {
         "idx_membership_refund_attributions__binding_recency": {
           "accessMethod": "btree",
@@ -70668,6 +70669,26 @@
           ],
           "predicate": null,
           "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        },
+        "uq_membership_refund_attributions__latest_change_id": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE UNIQUE INDEX uq_membership_refund_attributions__latest_change_id ON public.membership_refund_attributions USING btree (latest_change_id)",
+          "includedColumns": [],
+          "keys": [
+            {
+              "column": "latest_change_id",
+              "descending": false,
+              "expression": "latest_change_id",
+              "nullsFirst": false,
+              "opclass": "uuid_ops"
+            }
+          ],
+          "predicate": null,
+          "primary": false,
           "ready": true,
           "unique": true,
           "valid": true

@@ -429,9 +429,11 @@ CREATE INDEX idx_membership_refund_attributions__membership_id
   ON membership_refund_attributions (membership_id);
 CREATE INDEX idx_membership_refund_attributions__user_id
   ON membership_refund_attributions (user_id);
+CREATE UNIQUE INDEX uq_membership_refund_attributions__latest_change_id
+  ON membership_refund_attributions (latest_change_id);
 COMMENT ON TABLE membership_refund_attributions IS 'Minimal attribution for Stripe refunds to an account that held a subscription before it was rebound. Refund intake reads one row per billing binding and membership.
-Retention window: Follows the billing lineage binding while that binding can route provider refunds. Attribution cascades when the binding is removed.
-Retention owner: Payments.';
+Retention window: Retained while the billing lineage binding is open; after the binding is released, a bounded sweep deletes the attribution once the seven-year fiscal audit window has elapsed since release, the latest audit row has expired, no incomplete membership operation references the binding, and no account legal preservation hold is open. Attribution also cascades if the binding is removed.
+Retention owner: runDataRetentionCleanup (Payments).';
 COMMENT ON COLUMN membership_refund_attributions.membership_lineage_binding_id IS 'Ownership interval selected using the Stripe charge creation time.';
 COMMENT ON COLUMN membership_refund_attributions.membership_id IS 'Membership projection identity originally associated with the charge owner.';
 COMMENT ON COLUMN membership_refund_attributions.user_id IS 'Original refund recipient identity, including after account purge.';

@@ -86,11 +86,6 @@ export function buildUnboundedUnpartitionedTables(
         tables: EXTRA_UNBOUNDED_TABLES,
         reason: 'Rows grow with their owning entity or workflow.',
       },
-      {
-        tables: ['membership_refund_attributions'],
-        reason:
-          'Refund attribution grows with Stripe bindings and projections, and lookup remains indexed by binding. Reconsider when historical bindings stop routing refunds.',
-      },
     ],
     entries: [
       [

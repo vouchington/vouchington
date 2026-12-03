@@ -76,22 +76,22 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
 }
 
 function cutoffFor(kind: HistoryKind, now: Date): Date {
-  const cutoffs = {
-    dynamic_configuration_revisions: subtractUtcMonths(now, 12),
-    fediverse_instance_integration_changes: subtractUtcMonths(now, 12),
-    rss_feed_setting_changes: getRetentionCutoffDate(90, now),
-    followed_user_import_requests: now,
-    pending_user_import_requests: getRetentionCutoffDate(180, now),
-    membership_change_replay_keys: new Date(
-      Date.UTC(now.getUTCFullYear() - MEMBERSHIP_HISTORY_RETENTION_YEARS, 0, 1),
-    ),
-    community_agent_prompt_revisions: now,
-    copyright_trusted_flagger_changes: getRetentionCutoffDate(
-      getCopyrightTrustedFlaggerChangeRetentionDays(),
-      now,
-    ),
-  } satisfies Record<HistoryKind, Date>
-  return cutoffs[kind]
+  const fiscalYear = now.getUTCFullYear() - MEMBERSHIP_HISTORY_RETENTION_YEARS
+  const fiscalCutoff = new Date(Date.UTC(fiscalYear, 0, 1))
+  const trustedDays = getCopyrightTrustedFlaggerChangeRetentionDays()
+  return (
+    {
+      dynamic_configuration_revisions: subtractUtcMonths(now, 12),
+      fediverse_instance_integration_changes: subtractUtcMonths(now, 12),
+      rss_feed_setting_changes: getRetentionCutoffDate(90, now),
+      followed_user_import_requests: now,
+      pending_user_import_requests: getRetentionCutoffDate(180, now),
+      membership_change_replay_keys: fiscalCutoff,
+      membership_refund_attributions: fiscalCutoff,
+      community_agent_prompt_revisions: now,
+      copyright_trusted_flagger_changes: getRetentionCutoffDate(trustedDays, now),
+    } satisfies Record<HistoryKind, Date>
+  )[kind]
 }
 
 function subtractUtcMonths(now: Date, months: number): Date {

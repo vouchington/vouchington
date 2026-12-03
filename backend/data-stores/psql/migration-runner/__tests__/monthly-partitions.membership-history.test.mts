@@ -69,6 +69,15 @@ describe('membership audit partition retirement', () => {
       stripe_subscription_id: subscriptionId,
       binding_bound_at: new Date(eventDate.getTime() - 1),
     })
+    const openSubscriptionId = `sub_${randomUUID()}`
+    const openSource = await createTestMembership({
+      user_id: user.id,
+      sku_id: sku.id,
+      provider_application_id: applicationId,
+      provider_environment: 'test',
+      stripe_subscription_id: openSubscriptionId,
+      binding_bound_at: new Date(eventDate.getTime() - 1),
+    })
     await createTestMembershipHistoryMonth(eventDate)
     const stripeEventId = `evt_${randomUUID()}`
     const change = await insertTestRefundSourceBoundaryChange({
@@ -76,6 +85,12 @@ describe('membership audit partition retirement', () => {
       userId: user.id,
       at: eventDate,
       stripeEventId,
+    })
+    await insertTestRefundSourceBoundaryChange({
+      sourceId: openSource.membership_source_id,
+      userId: user.id,
+      at: eventDate,
+      stripeEventId: `evt_${randomUUID()}`,
     })
     await releaseMembershipSourceForRebindForTest(
       source.membership_source_id,
@@ -150,6 +165,48 @@ describe('membership audit partition retirement', () => {
       lowerBoundDate: eventDate,
       upperBoundDate: new Date(eventDate.getTime() + 1),
     })
-    expect(result.membership_change_replay_keys.changed).toBe(1)
+    expect(result.membership_change_replay_keys.changed).toBe(2)
+
+    const insideWindow = await cleanupHistories({
+      kinds: ['membership_refund_attributions'],
+      maxBatches: 1,
+      now: new Date(deadline.getTime() - 1),
+      lowerBoundDate: eventDate,
+      upperBoundDate: new Date(eventDate.getTime() + 1),
+    })
+    expect(insideWindow.membership_refund_attributions.changed).toBe(0)
+
+    const attributionHold = await insertPreservationHoldForTest(user.id, user.id)
+    const heldAttribution = await cleanupHistories({
+      kinds: ['membership_refund_attributions'],
+      maxBatches: 1,
+      now: deadline,
+      lowerBoundDate: eventDate,
+      upperBoundDate: new Date(eventDate.getTime() + 1),
+    })
+    expect(heldAttribution.membership_refund_attributions.changed).toBe(0)
+    await releasePreservationHoldForTest(attributionHold, user.id)
+
+    const retiredAttribution = await cleanupHistories({
+      kinds: ['membership_refund_attributions'],
+      maxBatches: 1,
+      now: deadline,
+      lowerBoundDate: eventDate,
+      upperBoundDate: new Date(eventDate.getTime() + 1),
+    })
+    expect(retiredAttribution.membership_refund_attributions.changed).toBe(1)
+    await expect(
+      getMembershipRefundTargetByStripeSubscriptionId(subscriptionId, 'test', eventDate, {
+        applicationId,
+      }),
+    ).resolves.toBeNull()
+    await expect(
+      getMembershipRefundTargetByStripeSubscriptionId(openSubscriptionId, 'test', eventDate, {
+        applicationId,
+      }),
+    ).resolves.toMatchObject({
+      membershipSourceId: openSource.membership_source_id,
+      userId: user.id,
+    })
   })
 })

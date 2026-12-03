@@ -9,7 +9,8 @@ CREATE TYPE history_retention_cleanup_names AS ENUM (
   'followed_user_import_requests',
   'pending_user_import_requests',
   'copyright_trusted_flagger_changes',
-  'membership_change_replay_keys'
+  'membership_change_replay_keys',
+  'membership_refund_attributions'
 );
 
 CREATE TABLE IF NOT EXISTS history_retention_cursors (

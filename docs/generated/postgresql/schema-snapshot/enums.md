@@ -833,6 +833,7 @@
 - `pending_user_import_requests`
 - `copyright_trusted_flagger_changes`
 - `membership_change_replay_keys`
+- `membership_refund_attributions`
 
 ## `identity_verification_attempt_sources`
 
