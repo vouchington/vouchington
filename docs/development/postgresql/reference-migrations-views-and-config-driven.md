@@ -48,13 +48,12 @@ rebuild, not config-driven repair generators. One check catches drift:
   place after a database applied it fails the run before any SQL executes, instead of being
   skipped or re-applied. A ledger row with no checksum also fails; recreate that database.
 
-**Nothing checks the live schema after migrations.** The migrate task does not compare the live
-catalog with the committed snapshot, so drift between staging or production and `schema.json` is
-not detected after a run.
-
-The snapshot includes column ordinal positions, so refine an unpublished migration by preserving
-`CREATE TABLE` column order and validate against a complete fresh migration; an incrementally
-patched development database can match while a fresh install does not.
+CI checks final schema contracts on a fresh database built from the
+[canonical migrations](../../../backend/data-stores/psql/migrations),
+[config-driven creators](../../../backend/data-stores/psql/config-driven),
+and [managed views](../../../backend/data-stores/psql/views). The staging and production migration
+tasks check the migration ledger. Preserve existing `CREATE TABLE` column order when refining a
+creator and validate against a complete fresh migration.
 
 Extension versions are provisioned by the platform, not by migrations: managed Postgres, Homebrew,
 and CI images each install whatever version they bundle. Do not pin

@@ -56,7 +56,7 @@ describe('no-mistakes catalog', () => {
     })
   })
 
-  it('writes the catalog in the same formatted, key-sorted form as schema.json', async () => {
+  it('writes the catalog in formatted, key-sorted form', async () => {
     const root = await tempRoot()
     await writeNoMistakesCatalog({ catalog, root, format: formatForTest })
 
@@ -84,7 +84,7 @@ describe('no-mistakes catalog', () => {
     const check = () =>
       writeNoMistakesCatalog({ catalog, root, format: formatForTest, check: true })
 
-    await expect(check()).rejects.toThrow(/db:snapshot:update/)
+    await expect(check()).rejects.toThrow(/db:no-mistakes-catalog/)
     await expect(check()).rejects.toThrow(path)
     await expect(readFile(path, 'utf8')).rejects.toThrow(/ENOENT/)
 
@@ -114,19 +114,19 @@ describe('no-mistakes catalog', () => {
     for (const check of [false, true]) {
       await expect(
         writeNoMistakesCatalog({ catalog, root, format: formatForTest, check }),
-      ).rejects.toThrow('Unsafe generated PostgreSQL schema snapshot path')
+      ).rejects.toThrow('Unsafe generated no-mistakes catalog path')
     }
     await expect(readFile(sentinelPath, 'utf8')).resolves.toBe(sentinel)
   })
 
-  it('rejects a symlinked or missing snapshot root', async () => {
+  it('rejects a symlinked or missing catalog directory', async () => {
     const parent = await tempRoot()
     const target = await tempRoot()
     await symlink(target, join(parent, 'linked'))
 
     await expect(
       writeNoMistakesCatalog({ catalog, root: join(parent, 'linked'), format: formatForTest }),
-    ).rejects.toThrow('Unsafe generated PostgreSQL schema snapshot path')
+    ).rejects.toThrow('Unsafe generated no-mistakes catalog path')
     await expect(
       writeNoMistakesCatalog({ catalog, root: join(parent, 'absent'), format: formatForTest }),
     ).rejects.toThrow(/ENOENT/)
@@ -139,6 +139,6 @@ describe('no-mistakes catalog', () => {
 
     await expect(
       writeNoMistakesCatalog({ catalog, root, format: formatForTest, check: true }),
-    ).rejects.toThrow('Unsafe generated PostgreSQL schema snapshot path')
+    ).rejects.toThrow('Unsafe generated no-mistakes catalog path')
   })
 })

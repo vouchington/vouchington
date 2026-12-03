@@ -8,6 +8,8 @@ const EXTERNAL_WORKFLOW_ENV_ALLOWLIST = new Set([
   // R2's S3-compatible endpoint, not by repo TypeScript code.
   'AWS_REQUEST_CHECKSUM_CALCULATION',
   'AWS_RESPONSE_CHECKSUM_VALIDATION',
+  // The gh CLI uses this to select the repository for the query-profile issue check.
+  'GH_REPO',
   // Git commit identity — consumed by git directly, not by TypeScript code.
   // Set in commit-creating workflows such as pnpm-dedupe.
   // Enforced by the fixed-branch automation PR workflows.

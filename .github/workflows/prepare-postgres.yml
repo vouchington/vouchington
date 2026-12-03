@@ -80,16 +80,13 @@ jobs:
           retention-days: 7
           overwrite: true
           if-no-files-found: ignore
-      # pg_dump/pg_restore reparses and flattens Boolean expression parentheses. Validate
-      # the canonical migration output before that semantically equivalent round trip.
-      - name: Check PostgreSQL schema snapshot is up to date
-        working-directory: backend
-        run: node data-stores/psql/schema-snapshot/generate.mts --check
-        timeout-minutes: 2
       - name: Check contracts against the migrated PostgreSQL schema
         env:
           ENVIRONMENT: staging
         run: node ci/check-migrated-postgres-contracts.mts
+        timeout-minutes: 2
+      - name: Check no-mistakes PostgreSQL catalog
+        run: pnpm run db:no-mistakes-catalog --check
         timeout-minutes: 2
       - name: Prepare AI usage reservation fixture months
         timeout-minutes: 2

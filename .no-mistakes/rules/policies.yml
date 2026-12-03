@@ -664,19 +664,6 @@
     unknownCalls: ignore
     targets:
       - function: { file: ci/repo-topology.mts, symbol: loadRepoTopology }
-- name: Vitest tests do not generate the full PostgreSQL schema snapshot
-  rule: forbidden-calls
-  scope: repository
-  options:
-    roots:
-      - vitest: true
-    # Follow resolved helper calls without guessing unresolved or dynamic provenance.
-    traversal: transitive
-    unknownCalls: ignore
-    targets:
-      - function:
-          file: backend/data-stores/psql/schema-snapshot/generate.mts
-          symbol: generateSchemaSnapshot
 - name: exported error classes are constructed in production
   rule: unconstructed-error-class
   scope: repository
@@ -2623,7 +2610,6 @@
         [backend, backend-live-providers, cloudflare-worker, lambdas, static, tooling, web]
       .github/workflows/plan-completion.yml: [audit]
       .github/workflows/pnpm-dedupe.yml: [dedupe]
-      .github/workflows/postgresql-snapshot-update.yml: [generate, prepare, publish]
       .github/workflows/prepare-postgres.yml: [prepare-postgres]
       .github/workflows/publish-backend-images.yml: [build, resolve-main-images]
       .github/workflows/publish-web-images.yml: [build, resolve-main-images, seed-alpine-cache]
@@ -2900,12 +2886,6 @@
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
       .github/workflows/plan-completion.yml:
         { pending: coalesce-latest, cancellation: retain-running, scope: [fixed-resource] }
-      .github/workflows/postgresql-snapshot-update.yml:
-        {
-          pending: coalesce-latest,
-          cancellation: retain-running,
-          scope: [run, event, input-resource],
-        }
       .github/workflows/static.yml:
         { pending: coalesce-latest, cancellation: conditional, scope: [pull-request, sha, event] }
       .github/workflows/storybook.yml:

@@ -1,5 +1,9 @@
 export const PG_ENV_REVIEW_REASONS = new Map<string, string>([
   [
+    'READ_DATABASE_URL',
+    'Postgres read-replica connection URL resolved at process start. The primary URL is the fallback.',
+  ],
+  [
     'DATABASE_PORT',
     'Postgres connection port read by @vouchington/postgres at process start; keep environment-scoped with deployment network wiring.',
   ],

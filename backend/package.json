@@ -51,8 +51,6 @@
     "typecheck:email-templates": "tsc --noEmit --incremental --project ../email-templates/tsconfig.json",
     "db:migrate": "node entrypoints/api/migrate.mts",
     "db:clean": "bash ../dev/db-clean --db-only",
-    "db:snapshot:update": "node ../dev/postgresql-snapshot-update.mts",
-    "db:snapshot:check": "node data-stores/psql/schema-snapshot/generate.mts --check",
     "seed:playwright": "node test-helpers/playwright-seed-data.mts",
     "db:seed": "node scripts/seeds/dev-seed.mts"
   },

@@ -113,18 +113,6 @@ describe('Area CI triggers', () => {
     )
   })
 
-  it('runs backend and tooling consumers for generated schema Markdown without selecting runtime builds', () => {
-    const paths = [
-      'docs/generated/postgresql/schema-snapshot/README.md',
-      'docs/generated/postgresql/schema-snapshot/views.md',
-      'docs/generated/postgresql/schema-snapshot/tables/widgets.md',
-    ]
-    expectFilterMatches('backend', paths)
-    expectFilterMatches('tooling', paths)
-    expectRefinedRuntimeFilterMisses('build-backend', paths)
-    expectRefinedRuntimeFilterMisses('build-web', paths)
-  })
-
   it('runs Storybook for every browser-runtime input', () => {
     const runtimeInputs = [
       'pnpm-lock.yaml',

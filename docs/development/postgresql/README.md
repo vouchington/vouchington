@@ -14,8 +14,6 @@ the `vouchington-postgres` skill (queries, locks, views).
 - [Cursors](reference-cursors.md)
 - [Migrations, Views, and Config-Driven](reference-migrations-views-and-config-driven.md)
 - [EXPLAIN ANALYZE Framework](explain-analyze/README.md)
-- [Schema snapshot](schema-snapshot/README.md)
-- [Generated schema index](../../generated/postgresql/schema-snapshot/README.md)
 
 ## Dynamic SQL
 

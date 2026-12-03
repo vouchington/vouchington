@@ -45,7 +45,7 @@
 **/*.stories.tsx
 **/__tests__
 **/__tests__/**
-# no-mistakes schema catalog; only the snapshot generator reads it.
+# no-mistakes schema catalog; used by repository static analysis.
 backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
 **/test-helpers/**
 !backend/test-helpers/package.json
