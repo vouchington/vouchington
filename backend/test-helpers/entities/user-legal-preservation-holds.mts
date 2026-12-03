@@ -1,6 +1,7 @@
 import { beginTransaction, read, type QueryExecutor } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
+import { onTestFinished } from 'vitest'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import type { getUserPreservationHoldState } from '../../services/users/preservation-holds.mts'
 
@@ -8,11 +9,10 @@ type UserPreservationHold = Awaited<
   ReturnType<typeof getUserPreservationHoldState>
 >['holds'][number]
 
-async function runInTransaction(statement: SQLStatement): Promise<{ id?: string }[]> {
+async function runInTransaction(statement: SQLStatement): Promise<void> {
   await using query = await beginTransaction()
-  const { rows } = await query<{ id?: string }>(statement)
+  await query(statement)
   await query.commit()
-  return rows
 }
 
 /** Keep an owned hold within the caller's rollback-only partition guard test. */
@@ -33,6 +33,7 @@ export async function createTestPreservationHold(
   reference: string,
 ): Promise<{ placed_at: Date }> {
   const id = uuidv7()
+  onTestFinished(() => releasePreservationHoldForTest(id, placedById))
   const ciphertext = encryptSecret(reference, `user-legal-preservation-hold:${id}`)
   await using query = await beginTransaction()
   const { rows } = await query<{ created_at: Date }>(sql`/* createTestPreservationHold */
@@ -54,10 +55,14 @@ export async function insertPreservationHoldForTest(
   placedById: string,
   referenceCiphertext = 'cipher',
 ): Promise<string> {
-  const rows = await runInTransaction(sql`/* insertTestPreservationHold */
+  await using query = await beginTransaction()
+  const { rows } = await query<{ id: string }>(sql`/* insertTestPreservationHold */
     INSERT INTO user_legal_preservation_holds (account_user_id, placed_by_id, reference_ciphertext)
     VALUES (${accountUserId}, ${placedById}, ${referenceCiphertext}) RETURNING id`)
-  return rows[0]!.id!
+  const id = rows[0]!.id
+  onTestFinished(() => releasePreservationHoldForTest(id, placedById))
+  await query.commit()
+  return id
 }
 
 /**
@@ -80,7 +85,8 @@ export async function releasePreservationHoldForTest(
 ): Promise<void> {
   await runInTransaction(sql`/* releaseTestPreservationHold */
     UPDATE user_legal_preservation_holds
-    SET released_at = CURRENT_TIMESTAMP, released_by_id = ${releasedById} WHERE id = ${holdId}`)
+    SET released_at = CURRENT_TIMESTAMP, released_by_id = ${releasedById}
+    WHERE id = ${holdId} AND released_at IS NULL`)
 }
 
 /** Releases a hold at a chosen time so retention windows can be tested without waiting. */

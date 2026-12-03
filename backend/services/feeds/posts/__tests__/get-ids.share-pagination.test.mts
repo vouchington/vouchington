@@ -17,7 +17,7 @@ import {
 import { getPostFeedIds } from '../get-ids.mts'
 import type { PostFeedOptions } from '../../types.mts'
 import { createTestPostId } from '@voucha/test-helpers/entities/post-ids'
-import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
+import { hardDeleteTestPost } from '@voucha/test-helpers/entities/posts-deletion'
 
 async function findOwnedDelivery(
   viewer: Parameters<typeof getPostFeedIds>[0],
@@ -98,7 +98,7 @@ describe('post share delivery pagination', () => {
           expect(page.results.some(row => row.delivery_type === 'share')).toBe(false)
         }
       } finally {
-        await deleteTestPost(post.id)
+        await hardDeleteTestPost(post.id)
       }
     },
   )

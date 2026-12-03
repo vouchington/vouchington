@@ -59,6 +59,38 @@ describe('backend uncredentialed Docker test workflow', () => {
     expect(script.indexOf(' --collect \\')).toBeGreaterThan(script.indexOf(vitestPipeline))
   })
 
+  it.each([
+    ['posts_after_2200|0\nopen_legal_holds|0', 0, 'Backend leak check passed'],
+    ['posts_after_2200|1\nopen_legal_holds|0', 1, 'posts_after_2200=1'],
+    ['posts_after_2200|0\nopen_legal_holds|1', 1, 'open_legal_holds=1'],
+  ])('sets the shard exit status for leak report %j', (rows, status, message) => {
+    const directory = mkdtempSync(join(tmpdir(), 'backend-leak-check-'))
+    try {
+      const gate = runBackendTestsScript.slice(
+        runBackendTestsScript.indexOf('check_database_leaks() {'),
+      )
+      const result = spawnSync(
+        'bash',
+        [
+          '-c',
+          `
+          psql() { printf '%s\\n' "$LEAK_CHECK_ROWS"; }
+          node() { return 0; }
+          : > backend-unit-output.log
+          vitest_status=0
+          ${gate}
+        `,
+        ],
+        { cwd: directory, encoding: 'utf8', env: { ...process.env, LEAK_CHECK_ROWS: rows } },
+      )
+      expect(result.status).toBe(status)
+      expect(result.stdout).toContain(message)
+      expect(result.stderr).toBe('')
+    } finally {
+      rmSync(directory, { force: true, recursive: true })
+    }
+  })
+
   // Runs the real step script in an empty directory against a stub `pnpm` that records its argv.
   // The script's later steps (workers lookup, hit collection) fail there, which does not matter.
   function vitestArgs(env: { CI_SHARD: string; CI_SHARD_FILES?: string }): string[] {

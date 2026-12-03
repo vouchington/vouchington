@@ -1,7 +1,7 @@
+import { hardDeleteTestPosts } from '@voucha/test-helpers/entities/posts-deletion'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUserDirect,
-  deleteTestPost,
   insertTestPost,
   setPostVotesScoreUp,
   seedSearchEmbeddingCache,
@@ -87,7 +87,7 @@ describe('Hacker News hot search bounds', () => {
       }
     } finally {
       restoreVisibility()
-      await Promise.all(ids.map(id => deleteTestPost(id)))
+      await hardDeleteTestPosts(ids)
     }
   })
 
@@ -140,7 +140,7 @@ describe('Hacker News hot search bounds', () => {
         ),
       ).toEqual([pending, approved])
     } finally {
-      await Promise.all(ids.map(id => deleteTestPost(id)))
+      await hardDeleteTestPosts(ids)
     }
   })
 
@@ -202,7 +202,7 @@ describe('Hacker News hot search bounds', () => {
       expect(page.results.map(row => row.id)).toEqual([reply, root])
     } finally {
       restoreVisibility()
-      await Promise.all(ids.map(id => deleteTestPost(id)))
+      await hardDeleteTestPosts(ids)
     }
   })
 
@@ -239,7 +239,7 @@ describe('Hacker News hot search bounds', () => {
       expect(page.results.map(row => row.id)).toEqual([ids[0]])
     } finally {
       restoreVisibility()
-      await Promise.all(ids.map(id => deleteTestPost(id)))
+      await hardDeleteTestPosts(ids)
     }
   })
 
@@ -287,7 +287,7 @@ describe('Hacker News hot search bounds', () => {
         expect(second.results.map(row => row.id)).toEqual(expected.slice(1))
       } finally {
         restoreVisibility()
-        await Promise.all(ids.map(id => deleteTestPost(id)))
+        await hardDeleteTestPosts(ids)
       }
     },
   )
