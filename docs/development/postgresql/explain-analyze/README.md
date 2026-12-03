@@ -250,9 +250,11 @@ disposable database must be recreated. Use measured wall times to keep each grou
 runtime budget in [CI](../../ci.md). A scenario missing from all jobs or duplicated
 across shards fails the merge manifest checks. The
 `explain-analyze-gates` job merges the capture artifacts, requires every manifest scenario once, and
-enforces the plan gates, baselines and native coverage over the merged results. It uploads them as
-`explain-analyze-results`; a failed capture leaves only its own `explain-analyze-results-<shard>`
-artifact. The same runner reports the combined verdict to the required `backend` check. The gate
+enforces the plan gates and baselines over the merged results. Selected runs publish plan evidence
+as `explain-analyze-results`. Pull-request runs also collect native V8 records and convert them to
+LCOV for Backend Patch Coverage. A failed capture leaves only its own
+`explain-analyze-results-<shard>` artifact. The same runner reports the combined verdict to the
+required `backend` check. The gate
 fails when the seed or any capture job did not succeed and reports success for an intentional skip.
 
 The seed job restores the prepared bootstrap database for the crawl-tier check alongside Node setup.

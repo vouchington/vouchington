@@ -85,8 +85,7 @@ export function workflowSafetyViolations(
       }
       if (/\bnpx --yes skills update\b/.test(step.run ?? '') && !step.env?.GH_TOKEN)
         violations.push(`${label}: skills update needs GH_TOKEN`)
-      // The Codecov upload job holds OIDC and runs no repository action code; it is non-gating.
-      if (step.uses?.startsWith('actions/download-artifact@') && slug !== 'ci-upload-codecov')
+      if (step.uses?.startsWith('actions/download-artifact@'))
         violations.push(
           `${label}: use ./.github/actions/download-artifact; the upstream action stays alive after success (#5453)`,
         )

@@ -22,8 +22,6 @@ type Workflow = {
 const workflowsDir = '.github/workflows'
 const detectChanges = './.github/workflows/ci-detect-changes.yml'
 const resultGateAction = 'vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@'
-// Jobs that consume suite results rather than run a suite.
-const fanIns = new Set(['coverage', 'codecov'])
 // Report-only suites the required gate does not wait on, by area. The live-provider smoke checks
 // (backend) and the credentialed browser checks against real cloud resources (web) fail a run
 // without failing the gate (docs/development/tests.md#live-provider-smoke-checks).
@@ -132,7 +130,7 @@ describe('area workflows', () => {
     const staticJobs = Object.keys(jobs).filter(id => id === `static-${area}`)
     const preparationJobs = preparations[area] ?? []
     const suites = Object.keys(jobs).filter(
-      id => ![area, 'changes', ...staticJobs, ...preparationJobs].includes(id) && !fanIns.has(id),
+      id => ![area, 'changes', 'coverage', ...staticJobs, ...preparationJobs].includes(id),
     )
     const parallel = parallelStaticAreas.has(area)
     const suiteShape = (id: string) => {
@@ -180,14 +178,14 @@ describe('area workflows', () => {
   })
 
   // The gate is the required check: named after the area, always running, and fed every job
-  // except the informational Codecov upload and the report-only suites.
+  // except the report-only suites.
   it.each(areas)('gates $area on every blocking job', ({ area, workflow }) => {
     const jobs = workflow.jobs ?? {}
     const gate = jobs[area]!
     const gateStep = gate.steps?.find(step => step.uses?.startsWith(resultGateAction))
     const results = JSON.parse(String(gateStep?.with?.results)) as Record<string, unknown>
     const expected = Object.keys(jobs).filter(
-      id => id !== area && id !== 'codecov' && !(reportOnly[area] ?? []).includes(id),
+      id => id !== area && !(reportOnly[area] ?? []).includes(id),
     )
     expect(gate.name).toBe(area)
     // A cancelled merge-group run still evaluates its gate, which fails on the real failed job

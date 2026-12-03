@@ -72,7 +72,6 @@ jobs:
     permissions:
       actions: write
       contents: read
-      id-token: write
       pull-requests: read
 
   lambdas:
@@ -80,7 +79,6 @@ jobs:
     permissions:
       actions: write
       contents: read
-      id-token: write
       pull-requests: read
 
   tooling:
@@ -88,5 +86,4 @@ jobs:
     permissions:
       actions: write
       contents: read
-      id-token: write
       pull-requests: read

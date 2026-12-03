@@ -59,7 +59,6 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     expect(credJob).toContain('id-token: write')
     const credWf = read('.github/workflows/tests-playwright-credentialed.yml')
     expect(credWf).not.toContain('OPENAI_API_KEY')
-    expect(credWf).not.toContain('./.github/actions/upload-codecov')
   })
 
   it('keeps static analysis independent of repository secrets', () => {

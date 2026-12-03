@@ -9,7 +9,7 @@ on:
         type: boolean
         default: false
       publish_coverage:
-        description: Publish native materialized-view LCOV for backend coverage
+        description: Collect and publish native materialized-view LCOV for backend coverage
         required: false
         type: boolean
         default: false

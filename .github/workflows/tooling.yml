@@ -32,7 +32,7 @@ jobs:
     if: needs.changes.outputs.area-tooling == 'true'
     uses: ./.github/workflows/tests-ts-shared.yml
     with:
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -43,7 +43,7 @@ jobs:
     uses: ./.github/workflows/tests-tooling.yml
     with:
       run_tooling: ${{ needs.changes.outputs.area-tooling == 'true' }}
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -54,7 +54,7 @@ jobs:
     if: needs.changes.outputs.area-tooling == 'true'
     uses: ./.github/workflows/tests-portability.yml
     with:
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -80,25 +80,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-
-  # Informational; the `tooling` gate does not wait on it.
-  codecov:
-    needs: [changes, test-ts-shared, test-tooling, test-portability]
-    if: >-
-      !cancelled() &&
-      github.event_name != 'merge_group' &&
-      needs.changes.outputs.area-tooling == 'true' &&
-      contains(needs.*.result, 'success') &&
-      !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled')
-    uses: ./.github/workflows/ci-upload-codecov.yml
-    with:
-      uploads: >-
-        [{"flag":"ts-shared","pattern":"lcov-full-ts-shared*"},{"flag":"tooling","pattern":"lcov-full-tooling*"},{"flag":"portability-linux","pattern":"lcov-full-portability-linux*"}]
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
 
   tooling:
     name: tooling

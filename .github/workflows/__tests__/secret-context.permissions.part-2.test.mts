@@ -152,13 +152,8 @@ describe('secret-backed workflow context gates (permissions and security)', () =
 
       expect(workflow).toContain('contents: read')
       expect(workflow).not.toContain('id-token: write')
-      expect(workflow).not.toContain('./.github/actions/upload-codecov')
       expect(workflow).not.toContain('secrets.')
     }
-
-    expect(read('.github/workflows/tests-playwright.yml')).not.toContain(
-      './.github/actions/upload-codecov',
-    )
   })
 
   it('keeps backend credential jobs in the single reusable workflow', () => {

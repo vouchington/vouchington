@@ -64,11 +64,8 @@ export function areaLcovViolations(documents: Documents): string[] {
   return violations
 }
 
-/** Keep credentialed informational uploads separate from the blocking coverage checker. */
-export function areaCoverageReusableViolations(
-  sources: Readonly<Record<string, string>>,
-  documents: Documents,
-): string[] {
+/** Check the permissions and entry point of the reusable patch coverage job. */
+export function areaCoverageReusableViolations(documents: Documents): string[] {
   const violations: string[] = []
   const check = (valid: boolean, label: string): void => {
     if (!valid) violations.push(label)
@@ -83,32 +80,5 @@ export function areaCoverageReusableViolations(
     coverage?.steps?.at(-1)?.run?.includes('./ci/coverage-artifacts.sh area-check') === true,
     'coverage reusable: final step checks area artifacts',
   )
-  check(!sources[coveragePath]?.includes('CODECOV_TOKEN'), 'coverage reusable: no Codecov token')
-  const codecovPath = '.github/workflows/ci-upload-codecov.yml'
-  const codecov = documents[codecovPath]?.jobs?.['upload-codecov']
-  const upload = codecov?.steps?.find(step => step.uses?.startsWith('codecov/codecov-action@'))
-  check(codecov?.permissions?.['id-token'] === 'write', 'Codecov reusable: OIDC permission')
-  check(codecov?.['continue-on-error'] === true, 'Codecov reusable: upload is informational')
-  check(
-    /^codecov\/codecov-action@[0-9a-f]{40}$/.test(upload?.uses ?? ''),
-    'Codecov reusable: pinned upload action',
-  )
-  check(
-    upload?.with?.flags === '${{ matrix.flag }}' && upload.with.use_oidc === true,
-    'Codecov reusable: per-suite flags and OIDC',
-  )
-  check(
-    codecov?.steps !== undefined && !codecov.steps.some(step => step.run !== undefined),
-    'Codecov reusable: no shell steps',
-  )
-  check(
-    sources[codecovPath]?.includes('persist-credentials: false'),
-    'Codecov reusable: checkout credentials disabled',
-  )
-  check(
-    !sources[codecovPath]?.includes('./.github/actions/'),
-    'Codecov reusable: no local composite action',
-  )
-  check(!sources[codecovPath]?.includes('CODECOV_TOKEN'), 'Codecov reusable: no Codecov token')
   return violations
 }

@@ -2561,7 +2561,6 @@
           cancel-test-postgres-schema,
           cancel-typecheck-bun,
           changes,
-          codecov,
           coverage,
           prepare-postgres,
           publish-backend-images,
@@ -2582,14 +2581,12 @@
         [static-backend, static-cloudflare, static-lambdas, static-web]
       .github/workflows/ci-area-coverage.yml: [coverage]
       .github/workflows/ci-detect-changes.yml: [detect-changes]
-      .github/workflows/ci-upload-codecov.yml: [upload-codecov]
       .github/workflows/cleanup-artifacts.yml: [cleanup-sweep]
       .github/workflows/cloudflare-worker.yml:
         [
           cancel-test-cloudflare-worker,
           changes,
           cloudflare-worker,
-          codecov,
           coverage,
           static-cloudflare-worker,
           test-cloudflare-worker,
@@ -2611,7 +2608,7 @@
       .github/workflows/initialize-smoke-test.yml: [initialize-smoke-test]
       .github/workflows/label-pr.yml: [label]
       .github/workflows/lambdas.yml:
-        [cancel-test-lambdas, changes, codecov, coverage, lambdas, static-lambdas, test-lambdas]
+        [cancel-test-lambdas, changes, coverage, lambdas, static-lambdas, test-lambdas]
       .github/workflows/lint-links.yml: [lint-links]
       .github/workflows/main-backend.yml:
         [backend-deploy-intent, detect-image-publication, publish-backend-images]
@@ -2664,7 +2661,6 @@
           cancel-test-tooling,
           cancel-test-ts-shared,
           changes,
-          codecov,
           coverage,
           initialize-smoke-test,
           test-portability,
@@ -2681,7 +2677,6 @@
           cancel-test-web-api,
           cancel-test-web-integration,
           changes,
-          codecov,
           coverage,
           publish-web-images,
           static-web,
@@ -2737,8 +2732,6 @@
       - - '.github/workflows/backend.yml#prepare-postgres'
         - '.github/workflows/backend.yml#coverage'
       - - '.github/workflows/backend.yml#prepare-postgres'
-        - '.github/workflows/backend.yml#codecov'
-      - - '.github/workflows/backend.yml#prepare-postgres'
         - '.github/workflows/backend.yml#backend'
       - - '.github/workflows/main-backend.yml#detect-image-publication'
         - '.github/workflows/main-backend.yml#backend-deploy-intent'
@@ -2779,12 +2772,6 @@
         - '.github/workflows/lambdas.yml#changes'
         - '.github/workflows/tooling.yml#changes'
         - '.github/workflows/web.yml#changes'
-      .github/workflows/ci-upload-codecov.yml:
-        - '.github/workflows/backend.yml#codecov'
-        - '.github/workflows/cloudflare-worker.yml#codecov'
-        - '.github/workflows/lambdas.yml#codecov'
-        - '.github/workflows/tooling.yml#codecov'
-        - '.github/workflows/web.yml#codecov'
       .github/workflows/cloudflare-worker.yml:
         - '.github/workflows/nightly.yml#cloudflare-worker'
       .github/workflows/explain-analyze.yml:
@@ -2847,7 +2834,6 @@
       .github/workflows/checks-static.yml: 'parallel-safe idempotent manual tests'
       .github/workflows/ci-area-coverage.yml: 'short-lived read-only area coverage check'
       .github/workflows/ci-detect-changes.yml: 'short-lived read-only CI classification'
-      .github/workflows/ci-upload-codecov.yml: 'independent informational coverage upload'
       .github/workflows/cancel-dequeued-merge-group-runs.yml: 'the reusable callee owns the concurrency group'
       .github/workflows/cancel-replaced-merge-group-runs.yml: 'the reusable callee owns the concurrency group'
       .github/workflows/cleanup-artifacts.yml: 'the reusable callee owns the concurrency group'

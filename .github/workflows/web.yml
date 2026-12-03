@@ -50,7 +50,7 @@ jobs:
     needs: [static-web]
     uses: ./.github/workflows/tests-web.yml
     with:
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -59,7 +59,7 @@ jobs:
     needs: [static-web]
     uses: ./.github/workflows/tests-web-api.yml
     with:
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -69,7 +69,7 @@ jobs:
     uses: ./.github/workflows/tests-web-integration.yml
     with:
       shared_build_available: true
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -86,7 +86,7 @@ jobs:
       checkout_ref: ${{ github.sha }}
       # Stable per-PR cancellation key so a new head cancels its stale Storybook build.
       concurrency_key: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || '' }}
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -172,28 +172,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-
-  # Informational; the `web` gate does not wait on it. Compare each producer:
-  # contains(needs.*.result, 'success') is true when every producer was skipped.
-  codecov:
-    needs: [test-web, test-web-api, test-web-integration, storybook]
-    if: >-
-      !cancelled() &&
-      github.event_name != 'merge_group' &&
-      (needs.test-web.result == 'success' ||
-      needs.test-web-api.result == 'success' ||
-      needs.test-web-integration.result == 'success' ||
-      needs.storybook.result == 'success') &&
-      !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled')
-    uses: ./.github/workflows/ci-upload-codecov.yml
-    with:
-      uploads: >-
-        [{"flag":"web","pattern":"lcov-full-web-shard-*"},{"flag":"web-api","pattern":"lcov-full-web-api-shard-*"},{"flag":"web-integration","pattern":"lcov-full-web-integration-shard-*"},{"flag":"web-storybook","pattern":"lcov-full-web-storybook{,-retry}"},{"flag":"web-storybook-browser","pattern":"lcov-full-web-storybook-browser*"}]
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
 
   web:
     name: web

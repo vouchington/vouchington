@@ -32,7 +32,6 @@ const areaGates = requiredGates.filter(gate => gate !== 'gitleaks')
 const informational = new Set([
   'changes',
   'coverage',
-  'codecov',
   'test-backend-credentialed',
   'test-playwright-credentialed',
 ])

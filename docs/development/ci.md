@@ -178,14 +178,13 @@ converter owns that normalization; workflows preserve each native producer's cap
 Patch coverage is enforced by each area's `coverage` job on pull requests only, over the layer's own
 lines (rules in `.coverage-rules.yml`). Each queued entry was already gated at its pull request, and
 the combined queued range would charge an entry with other entries' lines and add a job per area and
-an ejection path for nothing. Merge groups skip Vitest, Storybook, and native V8 coverage: each area
-passes `publish_coverage: ${{ github.event_name != 'merge_group' }}` to its suites. The EXPLAIN
-scenarios, RSS crawl-tier check, partition-pruning proof, and PostgreSQL materialized-view checks
-still run. They skip native V8 instrumentation, the seed coverage artifact handoff, and LCOV
-conversion. The required gates accept the skipped `coverage` job, and the `codecov` job skips.
-Pull requests, nightly and area dispatch runs upload full LCOV, and the
-informational `codecov` job sends it under a carryforward flag without gating. Each concurrency group starts with a
-literal area prefix and cancels only superseded pull-request runs, and
+an ejection path for nothing. Each area passes `publish_coverage: ${{ github.event_name == 'pull_request' }}`
+to its suites. Merge groups, nightly runs and manual dispatches skip Vitest, Storybook, and native
+V8 coverage, including the seed coverage handoff, LCOV conversion and uploads. Selected runs still
+execute the EXPLAIN scenarios and plan gates, the RSS crawl-tier check, the partition-pruning proof,
+and the PostgreSQL materialized-view checks. Required area gates accept the skipped `coverage` job.
+Each concurrency group starts with a literal area prefix and cancels only superseded pull-request
+runs, and
 [`nightly.yml`](../../.github/workflows/nightly.yml) calls every area daily.
 
 [`forward-clock.yml`](../../.github/workflows/forward-clock.yml) runs weekly, never on a pull request or
@@ -249,8 +248,8 @@ artifacts over the REST API, downloads each with a finite curl deadline, verifie
 GitHub recorded at upload (a missing or mismatched digest fails), extracts it, and exits. It has no
 forced exit; the run's listing can lag just-uploaded artifacts (#5673), so a caller that knows the
 set passes `expected-names` and the step re-reads the listing until each appears or fails naming the
-missing ones; the workflow safety policy rejects the upstream action everywhere except the non-gating Codecov upload job, which holds OIDC and runs no repository action code. If a backend-unit
-shard's prepared database download fails, inspect that step's error before investigating missing
+missing ones; the workflow safety policy rejects the upstream action in every workflow. If a
+backend-unit shard's prepared database download fails, inspect that step's error before investigating missing
 coverage: database restore, backend setup, and tests have not started, so missing coverage is a
 downstream consequence.
 
@@ -292,10 +291,8 @@ branch is current with `main`; otherwise find the root cause and fix the flake.
   a PR body or closes a Plan, so a clear marker means only that no warning was found, and
   planned-but-unopened work still needs a human audit.
 - **PR shepherding** configures bot-comment classifiers through
-  [`.pr-shepherdrc.yml`](../../.pr-shepherdrc.yml). Vendor notice formats decide suppression, never an
-  author's identity alone, and Codecov comments can arrive before coverage uploads finish, so
-  coverage checks determine actionable failures. General notice rules belong in pr-shepherd rather
-  than repository-local classifiers.
+  [`.pr-shepherdrc.yml`](../../.pr-shepherdrc.yml). Vendor notice formats decide suppression.
+  pr-shepherd owns the general notice rules.
 
 ## CI operations references
 

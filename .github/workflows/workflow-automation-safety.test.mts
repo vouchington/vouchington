@@ -78,11 +78,6 @@ describe('workflow automation safety', () => {
     ).toEqual([
       'fixture#test step 0: use ./.github/actions/download-artifact; the upstream action stays alive after success (#5453)',
     ])
-    expect(
-      workflowSafetyViolations('.github/workflows/ci-upload-codecov.yml', '', {
-        jobs: { test: { steps: [{ uses: 'actions/download-artifact@synthetic' }] } },
-      }),
-    ).toEqual([])
   })
 
   it('keeps startup settings repository-owned while allowing the null BASH_ENV', () => {

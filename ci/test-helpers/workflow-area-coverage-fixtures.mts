@@ -9,27 +9,17 @@ export function areaCoverageDocuments(): Record<string, Workflow> {
       jobs: {
         first: {
           uses: `./.github/workflows/tests-${area}.yml`,
-          with: { publish_coverage: "${{ github.event_name != 'merge_group' }}" },
+          with: { publish_coverage: "${{ github.event_name == 'pull_request' }}" },
         },
         second: {
           uses: `./.github/workflows/tests-${area}.yml`,
-          with: { publish_coverage: "${{ github.event_name != 'merge_group' }}" },
+          with: { publish_coverage: "${{ github.event_name == 'pull_request' }}" },
         },
         coverage: {
           uses: './.github/workflows/ci-area-coverage.yml',
           with: { area },
           needs: ['first', 'second'],
           if: "!cancelled() && github.event_name == 'pull_request'",
-        },
-        codecov: {
-          uses: './.github/workflows/ci-upload-codecov.yml',
-          with: { uploads: JSON.stringify([{ flag: area, pattern: `lcov-full-${area}*` }]) },
-          needs: ['first', 'second', 'changes'],
-          permissions: { 'id-token': 'write' },
-          if:
-            area === 'tooling'
-              ? "!cancelled() && github.event_name != 'merge_group' && needs.changes.outputs.area-tooling == 'true'"
-              : "!cancelled() && github.event_name != 'merge_group' && (needs.first.result == 'success' || needs.second.result == 'success')",
         },
         [area]: {
           needs: ['coverage'],
@@ -66,21 +56,6 @@ export function areaCoverageDocuments(): Record<string, Workflow> {
       coverage: {
         permissions: { actions: 'read', contents: 'read' },
         steps: [{ run: './ci/coverage-artifacts.sh area-check' }],
-      },
-    },
-  }
-  documents['.github/workflows/ci-upload-codecov.yml'] = {
-    jobs: {
-      'upload-codecov': {
-        permissions: { 'id-token': 'write' },
-        'continue-on-error': true,
-        steps: [
-          { uses: `actions/checkout@${'1'.repeat(40)}`, with: { 'persist-credentials': false } },
-          {
-            uses: `codecov/codecov-action@${'1'.repeat(40)}`,
-            with: { flags: '${{ matrix.flag }}', use_oidc: true },
-          },
-        ],
       },
     },
   }

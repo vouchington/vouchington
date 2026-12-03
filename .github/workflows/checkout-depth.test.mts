@@ -56,7 +56,6 @@ type Retryable = Step & { run?: string } & {
 // Workflows whose checkout carries its own id, condition, or history needs, or publishes images
 // under a pinned step shape, and is not retried here.
 const unretried = new Set([
-  '.github/workflows/ci-upload-codecov.yml',
   '.github/workflows/ghcr-cleanup.yml',
   '.github/workflows/publish-backend-images.yml',
   '.github/workflows/publish-web-images.yml',
