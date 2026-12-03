@@ -1,6 +1,7 @@
 import { test, expect, withMonitoredPage } from '../../helpers/test.mts'
 import { loginAsMfaUser, loginAsUser, withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import {
   createTestUser,
   insertTestCommunity,
@@ -128,7 +129,7 @@ test('accepts a community invite and joins as a member', async ({ page }) => {
   await expect(page).toHaveURL(`/communities/${community.id}`)
   await expect(page.getByTestId('community-header-name')).toContainText(community.name)
 
-  await page.reload()
+  await reloadPage(page)
   await expect(page.getByTestId('community-header-name')).toContainText(community.name)
 })
 

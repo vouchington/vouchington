@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo } from '../../helpers/hydration.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { mockCompletedRssFeedImport } from '../../helpers/rss-feed-import-route-mocks.mts'

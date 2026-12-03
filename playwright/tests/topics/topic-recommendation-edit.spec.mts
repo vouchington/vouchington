@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createEligibleTestUser } from '../../helpers/contribution-users.mts'
@@ -53,7 +54,7 @@ test.describe('Topic recommendation edit', () => {
     await expect(row).toBeVisible()
     await expect(row.getByTestId('topic-recommendation-row-title')).toContainText(updatedTitle)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(
       page
         .getByTestId(`topic-recommendation-row-${topicSlug}`)

@@ -1,5 +1,6 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { navigateTo } from '../../helpers/hydration.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_USER_USERNAME } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'

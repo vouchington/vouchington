@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo } from '../../helpers/hydration.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { setUserVerificationFields } from '../../../backend/test-helpers/entities/identity-verification.mts'
 import { invalidate } from '../../../backend/services/entity-cache/invalidate.mts'

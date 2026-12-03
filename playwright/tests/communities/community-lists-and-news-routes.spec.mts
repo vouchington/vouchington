@@ -2,7 +2,8 @@ import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import {
   createTestRssFeedItemWithUrl,
   insertTestCommunity,
@@ -56,7 +57,7 @@ test('redirects /communities/[slug]/lists to topics tab and removes a seeded lis
   await expect(card).toHaveCount(0)
   await expect(page.getByTestId('empty-state')).toBeVisible()
 
-  await page.reload()
+  await reloadPage(page)
   await expect(page.getByTestId('empty-state')).toBeVisible()
 })
 

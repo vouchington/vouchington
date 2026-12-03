@@ -1,5 +1,5 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo } from '../../helpers/hydration.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { createTestMembership } from '../../../backend/test-helpers/index.mts'
 import { invalidate } from '../../../backend/services/entity-cache/invalidate.mts'
