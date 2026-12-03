@@ -32,15 +32,13 @@ export function slowTests(junitXml: string, timeoutSeconds: number): Warning[] {
       slowest.set(name, Math.max(seconds, slowest.get(name) ?? 0))
     }
   }
-  return [...slowest]
-    .filter(([, seconds]) => seconds > timeoutSeconds * TEST_HEADROOM_FRACTION)
-    .map(([name, seconds]): Warning => ({
-      kind: 'test',
-      name,
-      seconds,
-      limitSeconds: timeoutSeconds,
-    }))
-    .toSorted((a, b) => b.seconds - a.seconds)
+  const warnings: Warning[] = []
+  for (const [name, seconds] of slowest) {
+    if (seconds > timeoutSeconds * TEST_HEADROOM_FRACTION) {
+      warnings.push({ kind: 'test', name, seconds, limitSeconds: timeoutSeconds })
+    }
+  }
+  return warnings.toSorted((a, b) => b.seconds - a.seconds)
 }
 
 type WorkflowStep = { name?: string; uses?: string; run?: string; 'timeout-minutes'?: number }
@@ -129,23 +127,26 @@ async function currentJobSteps(env: NodeJS.ProcessEnv): Promise<ApiStep[]> {
       'GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, RUNNER_NAME and GH_TOKEN are required',
     )
   }
-  // A matrix job is told apart from its siblings by the runner it is running on.
-  for (let page = 1; page <= 5; page += 1) {
-    const url = `https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100&page=${page}`
-    const response = await fetch(url, {
-      headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json' },
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!response.ok) throw new Error(`jobs API returned ${response.status}`)
-    const { jobs } = (await response.json()) as {
-      jobs: { runner_name?: string; status: string; steps?: ApiStep[] }[]
-    }
-    const job = jobs.find(
-      ({ runner_name, status }) => runner_name === RUNNER_NAME && status === 'in_progress',
-    )
-    if (job) return job.steps ?? []
-    if (jobs.length < 100) break
-  }
+  // A matrix job is told apart from its siblings by the runner it is running on. One run holds
+  // well under 300 jobs, so three pages read in parallel cover it.
+  const pages = await Promise.all(
+    [1, 2, 3].map(async page => {
+      const url = `https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100&page=${page}`
+      const response = await fetch(url, {
+        headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json' },
+        signal: AbortSignal.timeout(20_000),
+      })
+      if (!response.ok) throw new Error(`jobs API returned ${response.status}`)
+      const { jobs } = (await response.json()) as {
+        jobs: { runner_name?: string; status: string; steps?: ApiStep[] }[]
+      }
+      return jobs
+    }),
+  )
+  const job = pages
+    .flat()
+    .find(({ runner_name, status }) => runner_name === RUNNER_NAME && status === 'in_progress')
+  if (job) return job.steps ?? []
   throw new Error(`no in-progress job found on runner ${RUNNER_NAME}`)
 }
 
