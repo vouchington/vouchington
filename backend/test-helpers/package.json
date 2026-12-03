@@ -79,7 +79,7 @@
     "@vouchington/worker-runtime": "^0.3.2",
     "glide-mq": "^0.20.0",
     "jose": "^6.2.19",
-    "no-mistakes": "^0.109.135",
+    "no-mistakes": "^0.109.136",
     "openai": "^7.66.0",
     "otpauth": "^9.6.0",
     "pgvector": "^0.3.0",

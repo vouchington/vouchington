@@ -89,6 +89,9 @@ test-report.junit.xml
 .grok/worktrees/
 .worktrees/
 
+# Generated no-mistakes PostgreSQL catalog (generated per CI run and local no-mistakes check)
+backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+
 # Cloudflare Worker dev secrets
 cloudflare-worker/.dev.vars
 tmp/
