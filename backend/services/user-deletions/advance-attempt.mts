@@ -1,15 +1,24 @@
 import { getUserDeletionsWorkLimit } from './work-limits.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 import sql from 'sql-template-strings'
 import { purgeDeletedUserBallotPage } from './deleted-user-ballot-page.mts'
 import { getNextUserDeletionPhase, type UserDeletionPhase } from './phases.mts'
 import { createUserDeletionSuccessor } from './successor.mts'
 import type { UserDeletionBatchResult, UserDeletionRequest } from './types.mts'
 
-export async function advanceUserDeletionAttempt(
+export function advanceUserDeletionAttempt(
   request: UserDeletionRequest,
   hasMore: boolean,
   delayMs = 0,
+): Promise<UserDeletionBatchResult> {
+  return retryPostgresDeadlock(() => advanceUserDeletionAttemptOnce(request, hasMore, delayMs))
+}
+
+async function advanceUserDeletionAttemptOnce(
+  request: UserDeletionRequest,
+  hasMore: boolean,
+  delayMs: number,
 ): Promise<UserDeletionBatchResult> {
   await using query = await beginTransaction()
   const nextPhase = hasMore ? request.currentPhase : getNextUserDeletionPhase(request.currentPhase)
@@ -135,7 +144,7 @@ async function getFinalizationRetryPhase(
         SELECT 1 FROM user_deletion_relation_impacts
         WHERE request_id = ${request.id} AND recomputed_at IS NULL
       )
-      AND NOT fn_user_deletion_has_remaining_owned_data(${request.userId}) AS can_complete,
+      AND NOT fn_user_deletion_has_remaining_owned_data(${request.userId}, FALSE) AS can_complete,
       fn_user_deletion_has_export_work(${request.userId}) AS has_export_work
   `)
   // A split can move attempts outside the account-data batch's in-flight partition scan.

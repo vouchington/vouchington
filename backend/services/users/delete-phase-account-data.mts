@@ -1,11 +1,16 @@
 import sql from 'sql-template-strings'
 import { withUserDeletionTransaction } from './delete-phase-transaction.mts'
+import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
 
-export async function processUserDeletionAccountDataBatch(
+export function processUserDeletionAccountDataBatch(
   userId: string,
   requestId: string,
   batchSize: number,
 ) {
+  return retryPostgresDeadlock(() => processAccountDataBatchOnce(userId, requestId, batchSize))
+}
+
+function processAccountDataBatchOnce(userId: string, requestId: string, batchSize: number) {
   return withUserDeletionTransaction(async query => {
     const referrals = await query(sql`/* processUserDeletionAccountData:referrals */
       WITH candidates AS (

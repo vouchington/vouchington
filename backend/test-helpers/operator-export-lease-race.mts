@@ -82,7 +82,7 @@ export async function runExportPartitionLeaseOverlap(
   }
 }
 
-export async function runExportRequestSplitOverlap<Result>(
+export async function runExportPartitionOverlap<Result>(
   begin: () => Promise<OwnedTransaction>,
   marker: string,
   queryMarker: string,
@@ -120,7 +120,7 @@ export async function runExportRequestSplitOverlap<Result>(
       )
       await operator.commit()
     }
-    if (!started) throw new Error(`Export split did not reach ${marker}`)
+    if (!started) throw new Error(`Export partition operation did not reach ${marker}`)
     return await writer.promise
   } finally {
     if (started) await writer.promise.catch(() => undefined)
@@ -175,12 +175,16 @@ export async function failPartitionRaceExport(query: OwnedTransaction, requestId
   )
 }
 
-export async function seedReadyPartitionRaceExport(query: OwnedTransaction, requestId: string) {
+export async function seedReadyPartitionRaceExport(
+  query: OwnedTransaction,
+  requestId: string,
+  objectKey = 'partition-race.zip',
+) {
   await query(
     `/* testPartitionRace:readyExport */ UPDATE user_data_requests
       SET completed_at = CURRENT_TIMESTAMP, processing_started_at = CURRENT_TIMESTAMP,
-          expires_at = CURRENT_TIMESTAMP + INTERVAL '1 day', s3_key = 'partition-race.zip'
+          expires_at = CURRENT_TIMESTAMP + INTERVAL '1 day', s3_key = $2
       WHERE id = $1`,
-    [requestId],
+    [requestId, objectKey],
   )
 }

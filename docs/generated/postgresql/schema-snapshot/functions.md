@@ -1952,10 +1952,10 @@ CREATE OR REPLACE FUNCTION public.fn_user_deletion_has_export_work(target_user_i
  STABLE
 ```
 
-## `fn_user_deletion_has_remaining_owned_data(target_user_id uuid)`
+## `fn_user_deletion_has_remaining_owned_data(target_user_id uuid, check_export_work boolean)`
 
 ```sql
-CREATE OR REPLACE FUNCTION public.fn_user_deletion_has_remaining_owned_data(target_user_id uuid)
+CREATE OR REPLACE FUNCTION public.fn_user_deletion_has_remaining_owned_data(target_user_id uuid, check_export_work boolean DEFAULT true)
  RETURNS boolean
  LANGUAGE plpgsql
 ```

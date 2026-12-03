@@ -30,6 +30,7 @@ export async function retireUserDataRequestRange(input: RequestRangeInput): Prom
     await preflight(`/* retireUserDataRequestRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
     if (!(await hasRetirableRange(preflight, range))) return
     await assertNoAttemptKeys(preflight, `${ATTEMPTS}__${range.nameSuffix}`)
+    await assertRequestChildRetirable(preflight, `${REQUESTS}__${range.nameSuffix}`, new Date())
     await preflight.commit()
   }
   await using query = await beginBoundedTransaction(transactionBudget)
@@ -97,6 +98,15 @@ async function guardAndDropRequestChild(
   requestChild: string,
   referenceDate: Date,
 ): Promise<void> {
+  await assertRequestChildRetirable(query, requestChild, referenceDate)
+  await query(`/* retireUserDataRequestRange:dropRequests */ DROP TABLE ${requestChild}`)
+}
+
+async function assertRequestChildRetirable(
+  query: QueryExecutor,
+  requestChild: string,
+  referenceDate: Date,
+): Promise<void> {
   const cutoff = new Date(referenceDate.getTime() - 30 * 86_400_000)
   const { rows: unfinished } = await query(`/* retireUserDataRequestRange:unfinished */
     SELECT id FROM ${requestChild}
@@ -114,7 +124,6 @@ async function guardAndDropRequestChild(
   const { rows: artifacts } = await query(`/* retireUserDataRequestRange:artifacts */
     SELECT id FROM ${requestChild} WHERE s3_key IS NOT NULL ORDER BY id LIMIT 1`)
   if (artifacts.length) throw new Error('Request history range retains an S3 object key')
-  await query(`/* retireUserDataRequestRange:dropRequests */ DROP TABLE ${requestChild}`)
 }
 
 async function assertNoAttemptKeys(query: QueryExecutor, attemptChild: string): Promise<void> {

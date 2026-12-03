@@ -19,7 +19,7 @@ import { guardAndRetireUserDataRequestRange } from './operator-user-data-request
 import {
   runExportLeaseAfterTwoDeadlocks,
   runExportPartitionLeaseOverlap,
-  runExportRequestSplitOverlap,
+  runExportPartitionOverlap,
   seedReadyPartitionRaceExport,
 } from '@voucha/test-helpers/operator-export-lease-race'
 import { markDataRequestProcessing } from '../../../services/account-data-requests/update.mts'
@@ -137,7 +137,7 @@ describe('partition creation with concurrent writes', () => {
       await setup.commit()
     }
     await expect(
-      runExportRequestSplitOverlap(
+      runExportPartitionOverlap(
         begin,
         'createUserDataRequestRange:restoreAttempts',
         '/* markDataRequestProcessing:user */',
@@ -156,7 +156,7 @@ describe('partition creation with concurrent writes', () => {
       await setup.commit()
     }
     await expect(
-      runExportRequestSplitOverlap(
+      runExportPartitionOverlap(
         begin,
         'createUserDataRequestRange:attachRequests',
         '/* markDataRequestReady */',
@@ -181,7 +181,7 @@ describe('partition creation with concurrent writes', () => {
       await setup.commit()
     }
     await expect(
-      runExportRequestSplitOverlap(
+      runExportPartitionOverlap(
         begin,
         'createUserDataRequestRange:restoreAttempts',
         '/* getLatestDataRequest */',

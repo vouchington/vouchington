@@ -88,7 +88,7 @@ export async function createPartitionRaceExportUser(query: OwnedTransaction, req
 }
 
 export async function readPartitionRaceExportLease(query: QueryExecutor, requestId: string) {
-  const { rows } = await query<{ upload_lease_expires_at: Date }>(
+  const { rows } = await query<{ upload_lease_expires_at: Date | null }>(
     `/* testPartitionRace:readLease */ SELECT upload_lease_expires_at FROM user_data_request_attempts
      WHERE request_id = $1 AND processing_attempt_id = $1`,
     [requestId],

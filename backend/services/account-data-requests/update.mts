@@ -75,12 +75,16 @@ export async function finishDataRequestUpload(
   requestId: string,
   processingAttemptId: string,
 ): Promise<void> {
-  await write(sql`/* finishDataRequestUpload */
+  const statement = sql`/* finishDataRequestUpload */
     UPDATE user_data_request_attempts
     SET upload_lease_expires_at = NULL
     WHERE request_id = ${requestId}
       AND processing_attempt_id = ${processingAttemptId}
-  `)
+  `
+  await retryPostgresDeadlock(async () => {
+    const first = await write(statement)
+    if (!first.rowCount) await write(statement)
+  })
 }
 
 async function getDataRequestUserId(

@@ -165,7 +165,9 @@ $$;
 COMMENT ON FUNCTION fn_user_data_request_needs_erasure(TIMESTAMPTZ, TIMESTAMPTZ, TEXT) IS
   'True when account erasure must fail an unfinished export or clear a completed export key.';
 
-CREATE OR REPLACE FUNCTION fn_user_deletion_has_remaining_owned_data(target_user_id UUID)
+CREATE OR REPLACE FUNCTION fn_user_deletion_has_remaining_owned_data(
+  target_user_id UUID, check_export_work BOOLEAN DEFAULT TRUE
+)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 AS $$
@@ -244,7 +246,7 @@ BEGIN
     SELECT 1 FROM bluesky_follow_records
     WHERE follower_user_id = target_user_id OR followee_user_id = target_user_id
   ) THEN RETURN TRUE; END IF;
-  IF fn_user_deletion_has_export_work(target_user_id) THEN RETURN TRUE; END IF;
+  IF check_export_work AND fn_user_deletion_has_export_work(target_user_id) THEN RETURN TRUE; END IF;
   IF EXISTS (
     SELECT 1 FROM oauth_clients
     WHERE owner_user_id = target_user_id AND revoked_at IS NULL
@@ -273,7 +275,7 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION fn_user_deletion_has_remaining_owned_data(UUID) IS
+COMMENT ON FUNCTION fn_user_deletion_has_remaining_owned_data(UUID, BOOLEAN) IS
   'Final fenced proof that no deletion-owned rows or active OAuth credentials remain before lifecycle completion.';
 
 COMMENT ON TABLE user_deletion_requests IS 'Durable user-deletion lifecycle with timestamp-derived progress and fenced worker attempts.';
