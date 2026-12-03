@@ -2,7 +2,6 @@ import { EventEmitter } from 'node:events'
 import type { ChildProcess } from 'node:child_process'
 import { PassThrough } from 'node:stream'
 import { finished } from 'node:stream/promises'
-import { setImmediate } from 'node:timers/promises'
 import { describe, expect, it, vi } from 'vitest'
 import {
   runStripeListener,
@@ -77,11 +76,10 @@ describe('runStripeListener', () => {
     stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_1', 'invoice.paid'))}\n`)
     stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_2', 'invoice.paid'))}\n`)
     stdout.end()
-    child.emit('close', 0, null)
-
-    await setImmediate()
+    await finished(stdout)
     expect(ingestOrder).toEqual(['evt_1'])
     firstIngest.resolve()
+    child.emit('close', 0, null)
 
     await expect(handle.done).resolves.toBe(0)
     expect(errors).toEqual([])
