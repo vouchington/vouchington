@@ -33,3 +33,5 @@ which keeps the failure log and failure artifacts.
 
 No shard owns a singleton duty: pages-router, dependency, typecheck, build, and smoke checks live in
 static jobs, and backend port allocation and smoke run in their own workflow.
+
+Every Playwright, web and backend-unit shard ends with a `timeout-headroom` step (`ci/timeout-headroom.mts`). It warns, as annotations and a job summary and never as a failure, about tests above 50% of the suite timeout (read from the shard JUnit report; per-test overrides are banned, so one configured value per suite) and about completed steps above 80% of their `timeout-minutes` (durations from the Actions jobs API). Keep the `test-timeout-seconds` input equal to the suite config.

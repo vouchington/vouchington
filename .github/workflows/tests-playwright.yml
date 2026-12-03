@@ -236,6 +236,18 @@ jobs:
           path: test-report.junit.xml
           retention-days: 7
           if-no-files-found: ignore
+      - name: Warn on tests and steps without timeout headroom
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: ./.github/actions/timeout-headroom
+        with:
+          junit-path: test-report.junit.xml
+          # The suite's configured per-test timeout; overrides are banned, so it applies to every test.
+          test-timeout-seconds: '30'
+          workflow-file: .github/workflows/tests-playwright.yml
+          job-id: playwright-tests
+          github-token: ${{ github.token }}
       - name: Upload Playwright test-results (traces, screenshots, videos)
         if: ${{ !cancelled() && (failure() || steps.run-playwright.outputs.retried == 'true') }}
         timeout-minutes: 1

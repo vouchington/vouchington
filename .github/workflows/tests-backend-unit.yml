@@ -240,6 +240,18 @@ jobs:
           path: test-report.junit.xml
           retention-days: 7
           if-no-files-found: ignore
+      - name: Warn on tests and steps without timeout headroom
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: ./.github/actions/timeout-headroom
+        with:
+          junit-path: test-report.junit.xml
+          # The suite's configured per-test timeout; overrides are banned, so it applies to every test.
+          test-timeout-seconds: '5'
+          workflow-file: .github/workflows/tests-backend-unit.yml
+          job-id: backend-tests
+          github-token: ${{ github.token }}
       - name: Upload backend-shard-${{ matrix.shard }} timings report
         # Only a passing shard on main records timings, so a killed or failed shard never does.
         if: ${{ github.ref == 'refs/heads/main' && steps.backend-tests.outcome == 'success' }}
