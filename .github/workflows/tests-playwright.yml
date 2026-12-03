@@ -51,7 +51,7 @@ jobs:
         with:
           deadline-seconds: '270'
       # Timings live in the `playwright-timings` artifact of the newest Nightly run on main that
-      # saved one, not in the Actions cache, whose least-recently-used eviction dropped them (#7311).
+      # saved one: an artifact is not evicted when the repository's Actions cache fills up.
       # One bounded listing, no polling. A lookup or download failure leaves no file, so the shards
       # fall back to --shard=i/n and "Compute Playwright shards" warns.
       - name: Find newest Playwright timings run
