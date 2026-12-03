@@ -16,7 +16,7 @@ export type ReferralLinkFeedRow = {
 export type ReferralLinkFeedUserRow = {
   account_type: AccountType
   id: string
-  username: string
+  username: string | null
   display_name: string | null
   profile_image_id: string | null
 }

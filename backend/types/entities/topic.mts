@@ -72,10 +72,6 @@ export function getTopicTypeSlug(topicType: string) {
   return topicTypes[topicType as TopicTypes]?.slug ?? topicType
 }
 
-export function getTopicTypeSlugPlural(topicType: string) {
-  return topicTypes[topicType as TopicTypes]?.slugPlural ?? `${topicType}s`
-}
-
 export function getTopicTypeFromSlug(slug: string): TopicTypes | undefined {
   const entry = Object.entries(topicTypes).find(([, v]) => v.slug === slug)
   return entry?.[0] as TopicTypes | undefined

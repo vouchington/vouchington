@@ -13,7 +13,8 @@ function getCommentAuthor(post: Post, t: Awaited<ReturnType<typeof getTranslatio
   if (post.placeholder_state === 'unmoderated')
     return t('extracted.comments.commentPermalink.pendingReview_f1c45f3f')
   if (post.deleted_at) return t('extracted.comments.commentPermalink.deleted_dd5f43ed')
-  if (post.created_by?.username) return post.created_by.username
+  const authorLabel = post.created_by?.display_account?.name || post.created_by?.username
+  if (authorLabel) return authorLabel
   if (post.is_anonymous) return t('extracted.comments.commentPermalink.anonymous_e7a8aa2d')
   return t('extracted.comments.commentPermalink.deleted_dd5f43ed')
 }

@@ -58,7 +58,7 @@ describe('renderMarkdownBatch', () => {
     const entities = [{ id: '1', markdown: `Check #${slug}` }]
     const result = await renderMarkdownBatch(entities)
 
-    expect(result['1']).toContain(`href="/topics/${slug}"`)
+    expect(result['1']).toContain(`href="/topic/${slug}"`)
     expect(result['1']).toContain('md-link-topic')
   })
 

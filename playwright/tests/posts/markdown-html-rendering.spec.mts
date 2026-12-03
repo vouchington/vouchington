@@ -11,6 +11,7 @@ let rootSlug = ''
 let commentId = ''
 let mentionUsername = ''
 let topicSlug = ''
+let topicName = ''
 const CANONICAL_BASE_URL = 'https://voucha.ai'
 
 test.beforeAll(async () => {
@@ -25,8 +26,9 @@ test.beforeAll(async () => {
 
   mentionUsername = mentionedUser.username
   topicSlug = `md-topic-${random}`
+  topicName = `Markdown Topic ${random}`
   await insertTestTopic({
-    name: `Markdown Topic ${random}`,
+    name: topicName,
     slug: topicSlug,
     createdById: author.id,
   })
@@ -77,8 +79,7 @@ test.describe('Markdown HTML Rendering', () => {
     const userLink = page.locator(`a[href="/user/${mentionUsername}"]`)
     await expect(userLink).toBeVisible()
 
-    // #topic currently renders /topics/<slug> instead of /topic/<slug>, so clicking #topic is intentionally omitted here.
-    const topicLink = page.locator(`a[href="/topics/${topicSlug}"]`)
+    const topicLink = page.locator(`a[href="/topic/${topicSlug}"]`)
     await expect(topicLink).toBeVisible()
 
     const postLink = page.locator('a[href*="/discussion/md-ref-"]')
@@ -119,5 +120,16 @@ test.describe('Markdown HTML Rendering', () => {
     await expect(page).toHaveURL(`/discussion/${rootSlug}/comment/${commentId}`)
     await expect(page.locator('main').getByTestId('comment-permalink-root-link')).toBeVisible()
     await expect(page.locator('main')).toContainText('Comment body')
+  })
+
+  test('clicking a #topic markdown link opens the topic page', async ({ page }) => {
+    await navigateTo(page, `/discussion/${hostSlug}`)
+
+    const topicLink = page.locator(`a[href="/topic/${topicSlug}"]`)
+    await expect(topicLink).toBeVisible()
+
+    await topicLink.click()
+    await expect(page).toHaveURL(new RegExp(`/topic/${topicSlug}(?:/|$)`))
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(topicName)
   })
 })

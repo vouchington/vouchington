@@ -227,4 +227,58 @@ describe('PostDetail byline and layout', () => {
     expect(screen.getByText('Posted by Anonymous')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Posted by/i })).toBeNull()
   })
+
+  it('renders fallback avatar icon and user link when author username is null', () => {
+    const post: Post = {
+      ...basePost,
+      title: 'Nameless author',
+      created_by_id: 'user-abc',
+      created_by: {
+        account_type: null,
+        __entity_type: 'user' as const,
+        id: 'user-abc',
+        username: null,
+        display_account: null,
+        profile_image_id: null,
+      },
+    }
+    const { container } = render(
+      <PostDetail
+        post={post}
+        html=''
+      />,
+    )
+    const link = screen.getByRole('link', { name: /Posted by Unknown/i })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/user/user-abc'))
+    const avatar = container.querySelector('[data-pw="user-avatar"]')
+    expect(avatar).not.toBeNull()
+    expect(avatar?.textContent).toBe('')
+    expect(avatar?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('renders display_account name and initials when author username is null', () => {
+    const post: Post = {
+      ...basePost,
+      title: 'OAuth author',
+      created_by_id: 'user-abc',
+      created_by: {
+        account_type: null,
+        __entity_type: 'user' as const,
+        id: 'user-abc',
+        username: null,
+        display_account: { name: 'Ada Lovelace' },
+        profile_image_id: null,
+      },
+    }
+    const { container } = render(
+      <PostDetail
+        post={post}
+        html=''
+      />,
+    )
+    const link = screen.getByRole('link', { name: /Posted by Ada Lovelace/i })
+    expect(link).toHaveAttribute('href', expect.stringContaining('/user/user-abc'))
+    const avatar = container.querySelector('[data-pw="user-avatar"]')
+    expect(avatar?.textContent).toBe('AD')
+  })
 })

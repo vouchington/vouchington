@@ -3,7 +3,7 @@ import {
   getPostByAnyCachedBatch,
   getTopicByAnyCachedBatch,
 } from '@services/entity-fetch'
-import { getTopicTypeSlugPlural } from '@voucha/types/entities/topic'
+import { getTopicTypeSlug } from '@voucha/types/entities/topic'
 import { getUserDisplayName } from '@services/users/display-name'
 import { getPostRouteSegment } from './routes.mts'
 import type {
@@ -58,7 +58,7 @@ export const mentionConfigs = [
     batchGet: getTopicByAnyCachedBatch,
     buildResolved: (mention, entity) => {
       const topic = entity as { id: string; slug: string; name: string; topic_type: string }
-      const topicType = getTopicTypeSlugPlural(topic.topic_type)
+      const topicType = getTopicTypeSlug(topic.topic_type)
       return {
         type: 'topic',
         raw: mention.raw,

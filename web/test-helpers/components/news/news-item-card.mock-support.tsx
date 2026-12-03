@@ -95,7 +95,7 @@ vi.mock(import('@/components/tags/add-tag-form'), () => ({
 }))
 
 vi.mock(import('@/components/shared/shared-byline'), () => ({
-  SharedByline: ({ sharedByUser }: { sharedByUser?: { username?: string } }) =>
+  SharedByline: ({ sharedByUser }: { sharedByUser?: { username?: string | null } }) =>
     sharedByUser?.username ? (
       <div>
         <span>Shared by</span>{' '}

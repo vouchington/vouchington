@@ -14,9 +14,12 @@ export function buildCommentsForSchema(
     if (!comment) return []
     const text = createExcerpt(comment.markdown, 300)
     if (!text) return []
+    const authorName = comment.is_anonymous
+      ? undefined
+      : comment.created_by?.display_account?.name || comment.created_by?.username || undefined
     return [
       {
-        ...(comment.is_anonymous ? {} : { authorName: comment.created_by?.username }),
+        ...(authorName ? { authorName } : {}),
         datePublished: comment.created_at,
         text,
       },

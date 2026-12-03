@@ -36,7 +36,8 @@ export type PostElection = BackendPostElection
 export interface PostCreatedBy {
   __entity_type: 'user'
   id: string
-  username: string
+  username: string | null
+  display_account?: { name: string | null } | null
   profile_image_id: string | null
   profile_image_placement?: import('./user').ImagePlacementTuple | null
   account_type: AccountType

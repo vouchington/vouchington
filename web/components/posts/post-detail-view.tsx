@@ -68,7 +68,10 @@ export function PostDetailView({
   currentUserId = null,
   labels = DEFAULT_POST_DETAIL_LABELS,
 }: PostDetailViewProps) {
-  const authorName = post.created_by?.username ?? (post.is_anonymous ? 'Anonymous' : 'Unknown')
+  const authorName =
+    post.created_by?.display_account?.name ||
+    post.created_by?.username ||
+    (post.is_anonymous ? 'Anonymous' : 'Unknown')
   const canDiscussInCommunity =
     !post.community_id &&
     post.post_type !== 'comment' &&
@@ -100,7 +103,6 @@ export function PostDetailView({
           linkEmbed={linkEmbed}
         />
         <PostDetailMetadata
-          authorName={authorName}
           author={post.created_by}
           createdAt={post.created_at}
           bylineLabel={labels.postedBy(authorName)}

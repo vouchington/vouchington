@@ -30,13 +30,17 @@ export function ReferralLinkFeedCard({ item, user }: ReferralLinkFeedCardProps) 
             <div className='flex items-center gap-2'>
               <UserAvatar
                 profileImagePlacement={user.profile_image_placement}
-                username={user.username}
+                username={user.display_name || user.username}
                 size='sm'
               />
               <UserLink
                 data-pw='referral-link-feed-card-user-link'
                 user={user}
-              />
+              >
+                {user.username
+                  ? `@${user.username}`
+                  : user.display_name || t('shared.user.deletedUser')}
+              </UserLink>
             </div>
           )}
           <div className='flex flex-col gap-1'>

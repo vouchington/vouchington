@@ -38,7 +38,7 @@ export interface BlueskyAccountInfo {
 }
 export interface User {
   id: string
-  username?: string
+  username?: string | null
   email_address?: string
   roles: string[]
   profile_image_id?: string | null
@@ -98,7 +98,6 @@ export interface User {
 }
 export type UpdateUserBody = Pick<
   User,
-  | 'username'
   | 'use_display_name_from'
   | 'cards_visibility'
   | 'rewards_program_statuses_visibility'
@@ -123,12 +122,13 @@ export type UpdateUserBody = Pick<
   | 'country'
   | 'ui_locale'
 > & {
+  username?: string
   processing_restricted_at?: boolean
   should_receive_third_party_marketing?: boolean
 }
 export interface PublicUser {
   id: string
-  username?: string
+  username?: string | null
   roles?: readonly string[]
   profile_image_id?: string | null
   profile_image_placement?: ImagePlacementTuple | null

@@ -61,7 +61,7 @@ vi.mock(
 )
 
 vi.mock(import('@/components/shared/user-avatar'), () => ({
-  UserAvatar: ({ username }: { username: string }) => <div>{username}</div>,
+  UserAvatar: ({ username }: { username?: string | null }) => <div>{username}</div>,
 }))
 
 vi.mock(

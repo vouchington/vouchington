@@ -183,10 +183,10 @@ describe('entity-links', () => {
         slug: 'cryptocurrency',
         name: 'Bitcoin',
         topicType: 'topic',
-        url: '/topics/cryptocurrency',
+        url: '/topic/cryptocurrency',
       }
       expect(formatMentionAsHtml(mention)).toBe(
-        '<a href="/topics/cryptocurrency" class="md-link-topic" title="Bitcoin">Bitcoin</a>',
+        '<a href="/topic/cryptocurrency" class="md-link-topic" title="Bitcoin">Bitcoin</a>',
       )
     })
 

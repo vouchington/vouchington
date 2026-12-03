@@ -15,7 +15,6 @@ export const Author: Story = {
   render: () => (
     <StoryFrame width='max-w-xl'>
       <PostDetailMetadata
-        authorName='Alex Morgan'
         author={alexUser}
         createdAt={reviewPost.created_at}
         bylineLabel='Posted by Alex Morgan'
@@ -29,7 +28,6 @@ export const OfficialAccount: Story = {
   render: () => (
     <StoryFrame width='max-w-xl'>
       <PostDetailMetadata
-        authorName='voucha-agent'
         author={officialUser}
         createdAt={reviewPost.created_at}
         bylineLabel='Posted by voucha-agent'

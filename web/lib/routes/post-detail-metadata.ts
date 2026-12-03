@@ -31,6 +31,7 @@ export async function buildPostDetailMetadata({
       !isIndexableForSeo(voteScoreNet) ||
       !!post.archived_at
     const canonicalPath = getPostPath(slug, post)
+    const authorName = post.created_by?.display_account?.name || post.created_by?.username
     return createPageMetadata({
       title: getPostTitle(post),
       description: createExcerpt(postResponse.html ?? post.markdown),
@@ -40,7 +41,7 @@ export async function buildPostDetailMetadata({
       type: 'article',
       publishedTime: post.created_at,
       modifiedTime: post.updated_at,
-      authors: post.created_by?.username ? [post.created_by.username] : undefined,
+      authors: authorName ? [authorName] : undefined,
       contentLanguage: getEffectiveContentLanguage({
         declaredLanguage: post.declared_language,
         detectedLanguage: post.lingua_rs_detected_language,

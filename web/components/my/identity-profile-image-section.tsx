@@ -14,7 +14,7 @@ interface IdentityProfileImageSectionProps {
   imageLoading: boolean
   profileImageId: string | null
   profileImagePlacement?: ImagePlacementTuple | null
-  username: string
+  username?: string | null
 }
 
 export function IdentityProfileImageSection({
