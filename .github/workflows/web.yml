@@ -50,7 +50,7 @@ jobs:
     needs: [static-web]
     uses: ./.github/workflows/tests-web.yml
     with:
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -59,7 +59,7 @@ jobs:
     needs: [static-web]
     uses: ./.github/workflows/tests-web-api.yml
     with:
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -69,7 +69,7 @@ jobs:
     uses: ./.github/workflows/tests-web-integration.yml
     with:
       shared_build_available: true
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read
@@ -86,7 +86,7 @@ jobs:
       checkout_ref: ${{ github.sha }}
       # Stable per-PR cancellation key so a new head cancels its stale Storybook build.
       concurrency_key: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || '' }}
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read

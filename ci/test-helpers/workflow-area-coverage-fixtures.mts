@@ -9,11 +9,11 @@ export function areaCoverageDocuments(): Record<string, Workflow> {
       jobs: {
         first: {
           uses: `./.github/workflows/tests-${area}.yml`,
-          with: { publish_coverage: "${{ github.event_name != 'merge_group' }}" },
+          with: { publish_coverage: "${{ github.event_name == 'pull_request' }}" },
         },
         second: {
           uses: `./.github/workflows/tests-${area}.yml`,
-          with: { publish_coverage: "${{ github.event_name != 'merge_group' }}" },
+          with: { publish_coverage: "${{ github.event_name == 'pull_request' }}" },
         },
         coverage: {
           uses: './.github/workflows/ci-area-coverage.yml',

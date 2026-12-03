@@ -178,13 +178,13 @@ converter owns that normalization; workflows preserve each native producer's cap
 Patch coverage is enforced by each area's `coverage` job on pull requests only, over the layer's own
 lines (rules in `.coverage-rules.yml`). Each queued entry was already gated at its pull request, and
 the combined queued range would charge an entry with other entries' lines and add a job per area and
-an ejection path for nothing. Merge groups skip Vitest, Storybook, and native V8 coverage: each area
-passes `publish_coverage: ${{ github.event_name != 'merge_group' }}` to its suites. The EXPLAIN
-scenarios, RSS crawl-tier check, partition-pruning proof, and PostgreSQL materialized-view checks
-still run. They skip native V8 instrumentation, the seed coverage artifact handoff, and LCOV
-conversion. The required gates accept the skipped `coverage` job. Pull requests, nightly and area
-dispatch runs upload full LCOV. Each concurrency group starts with a literal area prefix and
-cancels only superseded pull-request runs, and
+an ejection path for nothing. Each area passes `publish_coverage: ${{ github.event_name == 'pull_request' }}`
+to its suites. Merge groups, nightly runs and manual dispatches skip Vitest, Storybook, and native
+V8 coverage, including the seed coverage handoff, LCOV conversion and uploads. Selected runs still
+execute the EXPLAIN scenarios and plan gates, the RSS crawl-tier check, the partition-pruning proof,
+and the PostgreSQL materialized-view checks. Required area gates accept the skipped `coverage` job.
+Each concurrency group starts with a literal area prefix and cancels only superseded pull-request
+runs, and
 [`nightly.yml`](../../.github/workflows/nightly.yml) calls every area daily.
 
 [`forward-clock.yml`](../../.github/workflows/forward-clock.yml) runs weekly, never on a pull request or

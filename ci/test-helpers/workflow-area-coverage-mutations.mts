@@ -17,11 +17,11 @@ export const areaCoverageMutations: Mutation[] = [
     violations: ['backend: coverage inputs equal its area'],
   },
   {
-    name: 'producer publication',
+    name: 'producer coverage on nightly and dispatch runs',
     mutate: d => {
-      backend(d).first!.with!.publish_coverage = false
+      backend(d).first!.with!.publish_coverage = "${{ github.event_name != 'merge_group' }}"
     },
-    violations: ['backend: every producer publishes coverage outside merge groups'],
+    violations: ['backend: every producer publishes coverage only on pull requests'],
   },
   {
     name: 'coverage dependencies',

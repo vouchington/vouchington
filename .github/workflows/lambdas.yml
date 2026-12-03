@@ -40,7 +40,7 @@ jobs:
     needs: [static-lambdas]
     uses: ./.github/workflows/tests-lambdas.yml
     with:
-      publish_coverage: ${{ github.event_name != 'merge_group' }}
+      publish_coverage: ${{ github.event_name == 'pull_request' }}
     permissions:
       actions: read
       contents: read

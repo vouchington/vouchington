@@ -9,8 +9,8 @@ import {
   type Documents,
 } from './workflow-area-coverage-model.mts'
 
-const notMergeGroupClause = "github.event_name != 'merge_group'"
-const publishCoverageExpression = `\${{ ${notMergeGroupClause} }}`
+const pullRequestClause = "github.event_name == 'pull_request'"
+const publishCoverageExpression = `\${{ ${pullRequestClause} }}`
 
 export function areaWiringViolations(documents: Documents): string[] {
   const areas = Object.entries(documents).flatMap(([path, document]) =>
@@ -52,7 +52,7 @@ export function areaWiringViolations(documents: Documents): string[] {
     check(isDeepStrictEqual(coverage.with, { area }), `${area}: coverage inputs equal its area`)
     check(
       producers.every(([, job]) => job.with?.publish_coverage === publishCoverageExpression),
-      `${area}: every producer publishes coverage outside merge groups`,
+      `${area}: every producer publishes coverage only on pull requests`,
     )
     check(
       producerIds.every(id => needsOf(coverage).includes(id)),
@@ -75,9 +75,7 @@ export function areaWiringViolations(documents: Documents): string[] {
       `${area}: patch coverage has no OIDC`,
     )
     check(
-      ['!cancelled()', "github.event_name == 'pull_request'"].every(clause =>
-        clausesOf(coverage.if).includes(clause),
-      ),
+      ['!cancelled()', pullRequestClause].every(clause => clausesOf(coverage.if).includes(clause)),
       `${area}: patch coverage runs on uncancelled pull requests`,
     )
     check(!coverage.if?.includes('merge_group'), `${area}: patch coverage excludes merge groups`)
