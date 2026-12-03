@@ -6,10 +6,8 @@ import {
 } from './entities/account-data-requests.mts'
 import { createDataRequest } from '../services/account-data-requests/create.mts'
 import { getDataRequestById } from '../services/account-data-requests/get.mts'
-import {
-  markDataRequestProcessing,
-  markDataRequestReady,
-} from '../services/account-data-requests/update.mts'
+import { markDataRequestProcessing } from '../services/account-data-requests/update.mts'
+import { markDataRequestReady } from '../services/account-data-requests/complete.mts'
 import { read } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 

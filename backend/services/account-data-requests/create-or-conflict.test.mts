@@ -6,7 +6,7 @@ import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { createDataRequest } from './create.mts'
 import { createDataRequestOrConflict } from './create-or-conflict.mts'
 import { getLatestDataRequest } from './get.mts'
-import { markDataRequestFailed } from './update.mts'
+import { markDataRequestFailed } from './complete.mts'
 
 describe('createDataRequestOrConflict', () => {
   it('returns conflict when insert races and hits active unique index (23505)', async () => {

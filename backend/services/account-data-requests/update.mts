@@ -2,7 +2,9 @@ import { getDataRequestLimits } from './work-limits.mts'
 import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockActiveDataRequestUser } from './active-user-lock.mts'
-import { getDataRequestUserId } from './get.mts'
+
+export const DATA_REQUEST_UPLOAD_LEASE_MS = 600_000
+const MAX_UPLOAD_LEASE_TRANSACTION_ATTEMPTS = 3
 
 export async function markDataRequestProcessing(
   requestId: string,
@@ -20,6 +22,80 @@ export async function markDataRequestProcessing(
   if (!claimed) return false
   await transaction.commit()
   return true
+}
+
+export async function leaseDataRequestUpload(
+  requestId: string,
+  processingAttemptId: string,
+  leaseMs = DATA_REQUEST_UPLOAD_LEASE_MS,
+): Promise<Date | null> {
+  // A split can deadlock the lease during each of its two attaches. Each retry uses
+  // a fresh transaction to see current routing and recheck the account and attempt.
+  for (let attempt = 1; attempt < MAX_UPLOAD_LEASE_TRANSACTION_ATTEMPTS; attempt += 1) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- Wait for rollback before starting a new transaction.
+      return await leaseDataRequestUploadOnce(requestId, processingAttemptId, leaseMs)
+    } catch (err) {
+      if ((err as { code?: string } | null)?.code !== '40P01') throw err
+    }
+  }
+  return leaseDataRequestUploadOnce(requestId, processingAttemptId, leaseMs)
+}
+
+async function leaseDataRequestUploadOnce(
+  requestId: string,
+  processingAttemptId: string,
+  leaseMs: number,
+): Promise<Date | null> {
+  await using transaction = await beginTransaction()
+  // The first read can take its snapshot before waiting for an attach and then
+  // route to the new child. A second read sees the rows committed by the split.
+  const userId =
+    (await getDataRequestUserId(transaction, requestId)) ??
+    (await getDataRequestUserId(transaction, requestId))
+  if (!userId || !(await lockActiveDataRequestUser(transaction, userId))) return null
+  const { rows } = await transaction<{
+    upload_lease_expires_at: Date
+  }>(sql`/* leaseDataRequestUpload */
+    UPDATE user_data_request_attempts attempt
+    SET upload_lease_expires_at = CURRENT_TIMESTAMP
+      + (${leaseMs}::int * INTERVAL '1 millisecond')
+    FROM user_data_requests request
+    WHERE attempt.request_id = request.id
+      AND request.id = ${requestId}
+      AND request.processing_attempt_id = ${processingAttemptId}
+      AND request.processing_started_at IS NOT NULL
+      AND request.completed_at IS NULL
+      AND request.failed_at IS NULL
+      AND attempt.processing_attempt_id = request.processing_attempt_id
+    RETURNING attempt.upload_lease_expires_at
+  `)
+  const leaseExpiresAt = rows[0]?.upload_lease_expires_at ?? null
+  if (!leaseExpiresAt) return null
+  await transaction.commit()
+  return leaseExpiresAt
+}
+
+export async function finishDataRequestUpload(
+  requestId: string,
+  processingAttemptId: string,
+): Promise<void> {
+  await write(sql`/* finishDataRequestUpload */
+    UPDATE user_data_request_attempts
+    SET upload_lease_expires_at = NULL
+    WHERE request_id = ${requestId}
+      AND processing_attempt_id = ${processingAttemptId}
+  `)
+}
+
+async function getDataRequestUserId(
+  query: Parameters<typeof lockActiveDataRequestUser>[0],
+  requestId: string,
+): Promise<string | null> {
+  const { rows } = await query<{ user_id: string | null }>(sql`/* markDataRequestProcessing:user */
+    SELECT user_id FROM user_data_requests WHERE id = ${requestId}
+  `)
+  return rows[0]?.user_id ?? null
 }
 
 async function claimDataRequestProcessing(
@@ -59,45 +135,6 @@ async function claimDataRequestProcessing(
     `)
   if ((rowCount ?? 0) === 0) return false
   return true
-}
-
-export async function markDataRequestReady(
-  requestId: string,
-  s3Key: string,
-  expiresAt: Date,
-  processingAttemptId?: string,
-): Promise<boolean> {
-  const { rowCount } = await write(sql`/* markDataRequestReady */
-    UPDATE user_data_requests
-    SET completed_at = CURRENT_TIMESTAMP,
-        s3_key = ${s3Key},
-        expires_at = ${expiresAt}
-    WHERE id = ${requestId}
-      AND processing_started_at IS NOT NULL
-      AND completed_at IS NULL
-      AND failed_at IS NULL
-      AND (${processingAttemptId ?? null}::uuid IS NULL OR processing_attempt_id = ${processingAttemptId ?? null})
-  `)
-  return (rowCount ?? 0) > 0
-}
-
-export async function markDataRequestFailed(
-  requestId: string,
-  processingAttemptId?: string,
-  errorMessage = 'Account data export failed',
-  terminal = true,
-): Promise<boolean> {
-  const { rowCount } = await write(sql`/* markDataRequestFailed */
-    UPDATE user_data_requests
-    SET failed_at = CASE WHEN ${terminal} THEN CURRENT_TIMESTAMP ELSE NULL END,
-        processing_started_at = NULL,
-        last_error_message = ${errorMessage.slice(0, 2000)}
-    WHERE id = ${requestId}
-      AND completed_at IS NULL
-      AND failed_at IS NULL
-      AND (${processingAttemptId ?? null}::uuid IS NULL OR processing_attempt_id = ${processingAttemptId ?? null})
-  `)
-  return (rowCount ?? 0) > 0
 }
 
 /**

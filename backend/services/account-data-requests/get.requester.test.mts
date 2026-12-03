@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createTestUser, safeUsername } from '@voucha/test-helpers'
 import { createDataRequest } from './create.mts'
 import { createDataRequestOrConflict } from './create-or-conflict.mts'
-import { markDataRequestFailed } from './update.mts'
+import { markDataRequestFailed } from './complete.mts'
 import { getDataRequestById, getLatestDataRequest, wasDataRequestMadeBySubject } from './get.mts'
 
 async function createSubjectAndAdmin(label: string) {

@@ -11,11 +11,8 @@ import { createDataRequest } from './create.mts'
 import { claimRecoverableDataRequests } from './recovery.mts'
 import { dataRequestConfig } from './work-limits.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import {
-  markDataRequestProcessing,
-  markDataRequestReady,
-  markDataRequestFailed,
-} from './update.mts'
+import { markDataRequestProcessing } from './update.mts'
+import { markDataRequestReady, markDataRequestFailed } from './complete.mts'
 
 describe('account data request recovery', () => {
   it('uses updated dispatch and processing recovery windows in the actual claim predicates', async () => {

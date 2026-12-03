@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import { createPostgresLockObservers } from 'vouchington-tooling/postgres-test-faults'
 import * as setup from '../data-stores/psql/setup.mts'
-import { leaseDataRequestUpload } from '../services/account-data-requests/upload-lease.mts'
+import { leaseDataRequestUpload } from '../services/account-data-requests/update.mts'
 import {
   beforePartitionStatement,
   type createOperatorPartitionRaceSchema,
