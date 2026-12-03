@@ -1,7 +1,7 @@
 id: playwright-hydration-helper-import
 language: Tsx
 severity: error
-message: 'Import navigateTo and waitForBelowFoldHydration from playwright/helpers/hydration.mts, not vouchington-tooling/playwright. The local helpers also wait for the data-hydrated signal the root app shell sets after hydration. Storybook pages never set it, so Storybook specs are exempt.'
+message: 'Import navigateTo and waitForBelowFoldHydration from playwright/helpers/hydration.mts, not vouchington-tooling/playwright. The local helpers also wait for the data-hydrated signal the root app shell sets after hydration. Storybook pages never set it, so Storybook specs and pages outside the app shell are exempt.'
 files:
   - 'playwright/**/*.ts'
   - 'playwright/**/*.mts'
@@ -9,6 +9,7 @@ ignores:
   - 'playwright/helpers/hydration.mts'
   - 'playwright/tests/storybook/**'
   - 'playwright/tests/rate-limiting/rate-limit-error-page.spec.mts'
+  - 'playwright/tests/admin/queues-mq-dashboard.spec.mts'
 rule:
   kind: import_statement
   regex: "(?s)\\b(navigateTo|waitForBelowFoldHydration)\\b.*from\\s*'vouchington-tooling/playwright'"
