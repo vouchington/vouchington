@@ -84,7 +84,6 @@
     testHelperRoots:
       - test-helpers
       - backend/test-helpers
-      - backend/data-stores/psql/test-helpers
       - web/test-helpers
       - web/storybook
       - cloudflare-worker/test-helpers
