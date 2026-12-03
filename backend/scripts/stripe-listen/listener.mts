@@ -8,6 +8,14 @@ export type IngestStripeEventResult = Awaited<ReturnType<IngestStripeEventFn>>
 
 export const STRIPE_LISTEN_ARGS = ['listen', '--format', 'JSON', '--color', 'off'] as const
 
+/**
+ * `pnpm run stripe:listen -- --events x` forwards the literal `--` to the script, which the Stripe
+ * CLI would read as the end of its flags, so one leading separator is dropped.
+ */
+export function stripeListenExtraArgs(argv: readonly string[]): string[] {
+  return argv[0] === '--' ? argv.slice(1) : [...argv]
+}
+
 const STOP_SIGTERM_TIMEOUT_MS = 2_000
 
 /**

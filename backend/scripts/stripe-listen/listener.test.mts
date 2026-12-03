@@ -6,6 +6,7 @@ import {
   STRIPE_LISTEN_ARGS,
   assertLocalStripeListenEnv,
   runStripeListener,
+  stripeListenExtraArgs,
   type IngestStripeEventFn,
   type SpawnStripeProcess,
 } from './listener.mts'
@@ -158,6 +159,20 @@ describe('createStripeEventStreamParser stray braces', () => {
 
     expect(malformed).toEqual(['{ stray brace from a status line\n'])
     expect(events.map(event => event.id)).toEqual(['evt_compact', 'evt_pretty'])
+  })
+})
+
+describe('stripeListenExtraArgs', () => {
+  it('drops the separator pnpm forwards and keeps real flags', () => {
+    expect(stripeListenExtraArgs(['--', '--events', 'invoice.paid'])).toEqual([
+      '--events',
+      'invoice.paid',
+    ])
+    expect(stripeListenExtraArgs(['--events', 'invoice.paid'])).toEqual([
+      '--events',
+      'invoice.paid',
+    ])
+    expect(stripeListenExtraArgs([])).toEqual([])
   })
 })
 
