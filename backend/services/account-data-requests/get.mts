@@ -10,7 +10,18 @@ export async function getLatestDataRequest(
   userId: string,
   requestedById: string,
 ): Promise<UserDataRequest | null> {
-  const statement = sql`/* getLatestDataRequest */
+  // Take a fresh snapshot if a split moved the export during the first lookup.
+  return (
+    (await readLatestDataRequest(userId, requestedById)) ??
+    readLatestDataRequest(userId, requestedById)
+  )
+}
+
+export async function readLatestDataRequest(
+  userId: string,
+  requestedById: string,
+): Promise<UserDataRequest | null> {
+  const { rows } = await read(sql`/* getLatestDataRequest */
     -- cross-partition: the latest request for this subject and requester can be in any retained request range
     SELECT
       id,
@@ -33,9 +44,7 @@ export async function getLatestDataRequest(
       AND requested_by_id = ${requestedById}
     ORDER BY id DESC
     LIMIT 1
-  `
-  const first = await read(statement)
-  const { rows } = first.rows.length ? first : await read(statement)
+  `)
   const row = rows[0] as UserDataRequestRow | undefined
   return row ? attachDerivedStatus(row) : null
 }

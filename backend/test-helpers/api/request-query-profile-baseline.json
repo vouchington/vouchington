@@ -162,7 +162,7 @@
     "maxCount": 2,
     "reason": "An export range split can move the row during the initial lookup. One fresh statement after an empty result preserves visibility before the stream returns 404.",
     "permanent": true,
-    "code": "backend/services/account-data-requests/get.mts:75",
+    "code": "backend/services/account-data-requests/get.mts:84",
     "routes": ["GET /api/v1/users/:idOrSlug/data-request/stream"]
   },
   {
@@ -170,11 +170,10 @@
     "maxCount": 2,
     "reason": "An export range split can move a request after the lookup starts. A fresh statement after an empty result can see the moved export.",
     "permanent": true,
-    "code": "backend/services/account-data-requests/get.mts:38",
+    "code": "backend/services/account-data-requests/get.mts:16",
     "routes": [
       "GET /api/v1/users/:idOrSlug/data-request",
-      "GET /api/v1/users/:idOrSlug/data-request/stream",
-      "POST /api/v1/users/:idOrSlug/data-request"
+      "GET /api/v1/users/:idOrSlug/data-request/stream"
     ]
   },
   {
