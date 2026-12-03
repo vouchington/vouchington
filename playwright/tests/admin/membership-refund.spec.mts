@@ -1,5 +1,11 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { test, expect, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
+import {
+  test,
+  expect,
+  protectPlaywrightHookTimeouts,
+  type Page,
+  type Request,
+} from '../../helpers/test.mts'
 import { openRadixDropdown, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
@@ -16,6 +22,9 @@ interface RefundRequestPayload {
   idempotency_key: string
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const REFUNDABLE_CHARGES_PATH = '/api/v1/memberships/refundable-charges'
+
 const baseCharge = {
   invoice_id: 'in_test_123',
   charge_id: 'ch_test_123',
@@ -31,6 +40,7 @@ const baseCharge = {
 async function stubRefundFlow(
   page: Page,
   flow: {
+    memberId: string
     chargesBeforeRefund: Array<typeof baseCharge>
     chargesAfterRefund: Array<typeof baseCharge>
     refundResponse: {
@@ -42,13 +52,12 @@ async function stubRefundFlow(
 ) {
   let charges = flow.chargesBeforeRefund
   let capturedPayload: RefundRequestPayload | null = null
-  await page.route('**/api/v1/memberships/refundable-charges*', route =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ charges }),
-    }),
-  )
+  await page.route(`**${REFUNDABLE_CHARGES_PATH}*`, route => {
+    if (!isMemberChargeLookup(route.request(), flow.memberId)) {
+      return route.fulfill({ status: 400, json: { message: 'Expected the target member ID' } })
+    }
+    return route.fulfill({ json: { charges } })
+  })
   await page.route('**/api/v1/memberships/refunds', route => {
     capturedPayload = route.request().postDataJSON() as RefundRequestPayload
     charges = flow.chargesAfterRefund
@@ -61,17 +70,26 @@ async function stubRefundFlow(
   return { getPayload: () => capturedPayload }
 }
 
-function waitForRefundAndReload(page: Page) {
-  return Promise.all([
+function isMemberChargeLookup(request: Request, memberId: string): boolean {
+  const url = new URL(request.url())
+  const userIds = url.searchParams.getAll('user_id')
+  return (
+    request.method() === 'GET' &&
+    url.pathname === REFUNDABLE_CHARGES_PATH &&
+    userIds.length === 1 &&
+    userIds[0] === memberId
+  )
+}
+
+async function waitForRefundAndReload(page: Page, memberId: string): Promise<void> {
+  const [refundResponse, refreshedCharges] = await Promise.all([
     page.waitForResponse(
       res => res.url().includes('/api/v1/memberships/refunds') && res.request().method() === 'POST',
     ),
-    page.waitForResponse(
-      res =>
-        res.url().includes('/api/v1/memberships/refundable-charges') &&
-        res.request().method() === 'GET',
-    ),
+    page.waitForResponse(res => isMemberChargeLookup(res.request(), memberId)),
   ])
+  expect(refundResponse.status()).toBe(201)
+  expect(refreshedCharges.ok()).toBe(true)
 }
 
 let testUserId = ''
@@ -94,6 +112,7 @@ test.describe('Membership Refund Panel — Admin', () => {
     page,
   }) => {
     const refundStub = await stubRefundFlow(page, {
+      memberId: testUserId,
       chargesBeforeRefund: [baseCharge],
       chargesAfterRefund: [{ ...baseCharge, amount_refunded: { amount: 500, currency: 'usd' } }],
       refundResponse: {
@@ -114,7 +133,7 @@ test.describe('Membership Refund Panel — Admin', () => {
     await page.getByTestId('membership-refund-amount-input').fill('5.00')
     await page.getByTestId('membership-refund-note-textarea').fill('Partial goodwill credit')
 
-    const responsesPromise = waitForRefundAndReload(page)
+    const responsesPromise = waitForRefundAndReload(page, testUserId)
     await page.getByTestId('membership-refund-submit-button').click()
     await responsesPromise
 
@@ -131,9 +150,8 @@ test.describe('Membership Refund Panel — Admin', () => {
       cancel: false,
       amount: { amount: 500, currency: 'usd' },
       note: 'Partial goodwill credit',
-      idempotency_key: expect.any(String),
+      idempotency_key: expect.stringMatching(UUID_PATTERN),
     })
-    expect(capturedPayload.idempotency_key.length).toBeGreaterThan(0)
 
     await expect(page.getByText('Goodwill refund issued')).toBeVisible()
     await expect(page.getByTestId('membership-refund-amount-input')).toHaveValue('')
@@ -150,6 +168,7 @@ test.describe('Membership Refund Panel — Admin', () => {
     page,
   }) => {
     const refundStub = await stubRefundFlow(page, {
+      memberId: testUserId,
       chargesBeforeRefund: [baseCharge],
       chargesAfterRefund: [],
       refundResponse: {
@@ -167,7 +186,7 @@ test.describe('Membership Refund Panel — Admin', () => {
       'Refund & Revoke Access',
     )
 
-    const responsesPromise = waitForRefundAndReload(page)
+    const responsesPromise = waitForRefundAndReload(page, testUserId)
     await page.getByTestId('membership-refund-submit-button').click()
     await responsesPromise
 
@@ -183,10 +202,9 @@ test.describe('Membership Refund Panel — Admin', () => {
       reason: 'goodwill',
       cancel: true,
       note: null,
-      idempotency_key: expect.any(String),
+      idempotency_key: expect.stringMatching(UUID_PATTERN),
     })
     expect(capturedPayload.amount).toBeUndefined()
-    expect(capturedPayload.idempotency_key.length).toBeGreaterThan(0)
 
     await expect(page.getByText('Refund issued and access revoked')).toBeVisible()
     await expect(page.getByTestId('membership-refund-empty')).toBeVisible()
