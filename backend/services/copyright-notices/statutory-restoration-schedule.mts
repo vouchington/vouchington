@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, type QueryOptions } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { createEligibleCopyrightRestoreIntent } from './restoration.mts'
 import {
@@ -21,7 +21,7 @@ type DueRestorationPage = CopyrightSweepIdPage & {
 
 /** Pages the deadlines whose day-ten US-DMCA restoration is due at `now` and not yet materialized. */
 export function searchDueStatutoryCopyrightRestorationDeadlineIds(
-  options: CopyrightSweepPageOptions & { now: Date },
+  options: CopyrightSweepPageOptions & Pick<QueryOptions, 'query'> & { now: Date },
 ): Promise<DueRestorationPage> {
   // Keep the LIMIT 1 scalar subquery: it checks each deadline in id order, so the page LIMIT stops
   // the scan. EXISTS or DISTINCT lets PostgreSQL join and sort every due deadline instead.
@@ -66,7 +66,9 @@ export function searchDueStatutoryCopyrightRestorationDeadlineIds(
       ORDER BY page.id`)
       // Eligibility gained after this page read waits for the next scheduled sweep;
       // each selected target still takes its locks and revalidates before an intent is created.
-      const result = await read<{ id: string; candidates: RestoreCandidate[] }>(statement)
+      const result = await read<{ id: string; candidates: RestoreCandidate[] }>(statement, {
+        query: options.query,
+      })
       candidateRows = result.rows
       return result
     },

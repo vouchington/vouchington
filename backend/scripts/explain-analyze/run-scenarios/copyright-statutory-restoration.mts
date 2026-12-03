@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
+import { beginTransaction, write } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { searchDueStatutoryCopyrightRestorationDeadlineIds } from '@services/copyright-notices/statutory-restoration-schedule'
 import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
-import { seedCopyrightStatutoryRestoration } from '../seed-data/copyright-statutory-restoration.mts'
+import {
+  analyzeCopyrightStatutoryRestoration,
+  seedCopyrightStatutoryRestoration,
+} from '../seed-data/copyright-statutory-restoration.mts'
 
 const operation = 'searchDueStatutoryCopyrightRestorationDeadlineIds'
 const pageSize = 100
@@ -12,8 +16,9 @@ const pageSize = 100
 export async function runCopyrightStatutoryRestorationCapacityScenarios(): Promise<void> {
   const { batchSize } = getCopyrightSweepLimits('restorations')
   assert.equal(batchSize, pageSize)
-  const fixture = await seedCopyrightStatutoryRestoration()
   try {
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightStatutoryRestoration(transaction)
     assert.equal(fixture.eligibleIds.length, 240)
     let after: string | undefined
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
@@ -41,6 +46,7 @@ export async function runCopyrightStatutoryRestorationCapacityScenarios(): Promi
         scenario,
         async () => {
           const page = await searchDueStatutoryCopyrightRestorationDeadlineIds({
+            query: transaction,
             limit: batchSize,
             after: cursor.after,
             now: fixture.now,
@@ -64,12 +70,12 @@ export async function runCopyrightStatutoryRestorationCapacityScenarios(): Promi
         },
         suffix,
         operation,
-        { exactCapturedNames: [operation] },
+        { transaction, exactCapturedNames: [operation] },
       )
       assert.ok(cursor.next)
       after = cursor.next
     }
   } finally {
-    await fixture.cleanup()
+    await analyzeCopyrightStatutoryRestoration(write)
   }
 }

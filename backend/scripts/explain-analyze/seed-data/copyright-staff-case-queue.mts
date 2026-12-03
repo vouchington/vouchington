@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets/encryption'
 import { copyrightFormSecretPurpose } from '@services/copyright-notices/form-intakes'
 import { seedUser } from '../run-support.mts'
@@ -163,8 +163,8 @@ async function cleanup(ids: readonly string[]) {
   await analyzeCopyrightStaffCaseQueue()
 }
 
-export async function analyzeCopyrightStaffCaseQueue() {
-  await write(`/* analyzeCopyrightStaffCaseQueue */
+export async function analyzeCopyrightStaffCaseQueue(query: QueryExecutor = write) {
+  await query(`/* analyzeCopyrightStaffCaseQueue */
     ANALYZE copyright_notices, copyright_notice_submissions, copyright_notice_form_intakes,
       copyright_notice_counter_notice_reviews, copyright_notice_deadlines`)
 }

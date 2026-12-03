@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
 
 const historyPerOutcome = 1_200
 
-export async function seedCopyrightFormReviewRecovery(pendingCount: number) {
+export async function seedCopyrightFormReviewRecovery(
+  query: TransactionQuery,
+  pendingCount: number,
+  { retirePendingReviews = false }: { retirePendingReviews?: boolean } = {},
+) {
   // The pending IDs sort before the shared fixture without narrowing the live query by IDs.
   const timestamp = Date.UTC(1970, 0, 4) + randomInt(86_400_000)
   const count = 2 * historyPerOutcome + pendingCount
@@ -18,7 +22,6 @@ export async function seedCopyrightFormReviewRecovery(pendingCount: number) {
   const submissionIds = ids(1)
   const intakeIds = ids(2)
   const receivedAt = new Date(timestamp)
-  await using query = await beginTransaction()
   const admissions = await query(
     `/* seedCopyrightFormReviewRecoveryAdmissions */
      WITH cohort AS (
@@ -89,9 +92,18 @@ export async function seedCopyrightFormReviewRecovery(pendingCount: number) {
     [submissionIds.slice(historyPerOutcome, 2 * historyPerOutcome), receivedAt, seedUser.id],
   )
   assert.equal(completed.rowCount, historyPerOutcome)
-  await query.commit()
 
   const pendingIds = intakeIds.slice(2 * historyPerOutcome)
+  if (retirePendingReviews) {
+    const retired = await query(
+      `/* retireStaffQueueBackgroundFormReviews */
+       UPDATE copyright_notice_form_intake_reviews
+       SET reviewed_by_id = NULL
+       WHERE copyright_notice_form_intake_id = ANY($1::uuid[])`,
+      [pendingIds],
+    )
+    assert.equal(retired.rowCount, pendingIds.length)
+  }
   return {
     pendingIds,
     seededRows: {
@@ -101,18 +113,6 @@ export async function seedCopyrightFormReviewRecovery(pendingCount: number) {
       copyright_notice_submissions: count,
       copyright_notice_submission_assessment_identities: historyPerOutcome,
       copyright_restrictions: 0,
-    },
-    retire: async () => {
-      // Retire only this fixture's recoverable reviews by clearing their nullable reviewer.
-      // There are no automated restrictions in these cases to leave pending after erasure.
-      const retired = await write(
-        `/* retireCopyrightFormReviewRecovery */
-         UPDATE copyright_notice_form_intake_reviews
-         SET reviewed_by_id = NULL
-         WHERE copyright_notice_form_intake_id = ANY($1::uuid[])`,
-        [pendingIds],
-      )
-      assert.equal(retired.rowCount, pendingIds.length)
     },
   }
 }

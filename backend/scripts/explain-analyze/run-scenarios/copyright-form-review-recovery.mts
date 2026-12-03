@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { encodeCursor } from '@modules/pagination'
 import { searchRecoverableCopyrightFormReviewIntakeIds } from '@services/copyright-notices/form-reviews-recovery'
 import { getCopyrightSweepLimits } from '@services/copyright-notices/work-limits'
@@ -12,11 +12,13 @@ const operation = 'searchRecoverableCopyrightFormReviewIntakeIds'
 export async function runCopyrightFormReviewRecoveryScenarios() {
   const { batchSize: limit } = getCopyrightSweepLimits('forms')
   assert.equal(limit, 100)
-  const fixture = await seedCopyrightFormReviewRecovery(2 * limit + 1)
+  const analyze = `/* analyzeCopyrightFormReviewRecovery */
+    ANALYZE copyright_notice_form_intake_reviews, copyright_notice_form_intakes,
+      copyright_notice_submissions, copyright_notice_submission_assessment_identities`
   try {
-    await write(`/* analyzeCopyrightFormReviewRecovery */
-      ANALYZE copyright_notice_form_intake_reviews, copyright_notice_form_intakes,
-        copyright_notice_submissions, copyright_notice_submission_assessment_identities`)
+    await using transaction = await beginTransaction()
+    const fixture = await seedCopyrightFormReviewRecovery(transaction, 2 * limit + 1)
+    await transaction(analyze)
     const cursor: { after?: string } = {}
     for (const [index, suffix] of ['first', 'continuation'].entries()) {
       const expected = fixture.pendingIds.slice(index * limit, (index + 1) * limit)
@@ -36,6 +38,7 @@ export async function runCopyrightFormReviewRecoveryScenarios() {
         scenario,
         async () => {
           const page = await searchRecoverableCopyrightFormReviewIntakeIds({
+            query: transaction,
             limit,
             after: cursor.after,
           })
@@ -51,10 +54,10 @@ export async function runCopyrightFormReviewRecoveryScenarios() {
         },
         suffix,
         operation,
-        { exactCapturedNames: [operation] },
+        { transaction, exactCapturedNames: [operation] },
       )
     }
   } finally {
-    await fixture.retire()
+    await write(analyze)
   }
 }
