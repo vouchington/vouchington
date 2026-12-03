@@ -77,7 +77,12 @@ export interface StripeListenerHandle {
 export function runStripeListener(options: RunStripeListenerOptions): StripeListenerHandle {
   assertLocalStripeListenEnv(options.env)
 
-  const args = [...STRIPE_LISTEN_ARGS, ...(options.extraArgs ?? [])]
+  const extraArgs = options.extraArgs ?? []
+  if (extraArgs.some(arg => arg === '--live' || arg.startsWith('--live='))) {
+    throw new Error('stripe:listen only receives Stripe sandbox events; --live is not allowed.')
+  }
+
+  const args = [...STRIPE_LISTEN_ARGS, ...extraArgs]
   const child = options.spawn('stripe', args, {
     env: options.env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -92,6 +97,12 @@ export function runStripeListener(options: RunStripeListenerOptions): StripeList
   let closed = false
 
   async function processEventSafely(event: LocalStripeEvent): Promise<void> {
+    if (event.livemode !== false) {
+      options.logError(
+        `[stripe:listen] skipping live-mode event ${event.type} (${event.id}); only sandbox events are stored locally`,
+      )
+      return
+    }
     try {
       await dispatchStripeEvent(event, options.ingest, options.log)
     } catch (err) {

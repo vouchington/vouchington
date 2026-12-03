@@ -193,6 +193,35 @@ describe('runStripeListener', () => {
     ])
   })
 
+  it('refuses --live and skips events that are not sandbox events', async () => {
+    const { child, stdout } = createFakeChildProcess()
+    const spawnMock = vi.fn<SpawnStripeProcess>(() => child)
+    const ingestMock = vi.fn<IngestStripeEventFn>()
+    const errors: unknown[] = []
+    const base = {
+      env: localEnv,
+      spawn: spawnMock,
+      ingest: ingestMock,
+      log: () => {},
+      logError: (...args: unknown[]) => errors.push(args),
+    }
+
+    expect(() => runStripeListener({ ...base, extraArgs: ['--live'] })).toThrow(/--live/)
+    expect(() => runStripeListener({ ...base, extraArgs: ['--live=true'] })).toThrow(/--live/)
+    expect(spawnMock).not.toHaveBeenCalled()
+
+    const handle = runStripeListener(base)
+    stdout.write(
+      `${JSON.stringify({ ...createFakeStripeEvent('evt_live', 'invoice.paid'), livemode: true })}\n`,
+    )
+    stdout.end()
+    child.emit('close', 0, null)
+
+    await expect(handle.done).resolves.toBe(0)
+    expect(ingestMock).not.toHaveBeenCalled()
+    expect((errors[0] as unknown[])[0]).toContain('skipping live-mode event')
+  })
+
   it('fails clearly when the stripe CLI binary is missing', async () => {
     const { child } = createFakeChildProcess()
     const handle = runStripeListener({
