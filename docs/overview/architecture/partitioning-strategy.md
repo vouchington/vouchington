@@ -110,8 +110,9 @@ WHERE child.relnamespace = current_schema()::regnamespace
 ORDER BY child.relname;
 ```
 
-Verify the marked child's month is past the declared 370-day retention window, measured from its
-exclusive upper bound. An attached child with `inhdetachpending = false` can be left to the rolled
+Verify the marked child's month is past the
+[reporting ledger's declared retention window](../../../backend/data-stores/psql/config-driven/utils/partition-config-monthly.mts),
+measured from its exclusive upper bound. An attached child with `inhdetachpending = false` can be left to the rolled
 back worker. For a pending child, run `ALTER TABLE reporting_source_day_events DETACH PARTITION
 <child> FINALIZE`. Once the marked child is detached, verify it has no parent in `pg_inherits`, then
 run `DROP TABLE <child>` without `CASCADE`. Repeat the inventory to confirm the repair.

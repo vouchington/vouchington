@@ -1,10 +1,11 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   createConcurrentRetirementFixture,
   recoverReportingRetirementFixtures,
 } from '@voucha/test-helpers/concurrent-partition-retirement'
 import { reserveReportingRetirementParent } from '@voucha/test-helpers/reporting-retirement-reservation'
 import type { QueryExecutor } from '../types.mts'
+import { retireMonthlyPartitionConcurrently } from './concurrent-monthly-retirement.mts'
 import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
 import { retireMonthlyPartitionCandidate } from './monthly-partitions.mts'
 import type { PartitionDropCandidate } from './partition-drop-guard.mts'
@@ -14,9 +15,56 @@ async function cleanupOwnedMonth(candidate: PartitionDropCandidate, referenceDat
   expect(outcome).toMatchObject({ outcome: 'dropped' })
 }
 
+describe('concurrent retirement catalog checks', () => {
+  const candidate = {
+    table: 'reporting_source_day_events',
+    partition: 'reporting_source_day_events__p_2000_01',
+    upperBound: new Date('2000-02-01T00:00:00.000Z'),
+  }
+
+  it('rejects a candidate with an inconsistent expiration bound before querying', async () => {
+    const query = vi.fn<() => never>()
+    await expect(
+      retireMonthlyPartitionConcurrently(query, {
+        ...candidate,
+        upperBound: new Date('2000-01-01T00:00:00.000Z'),
+      }),
+    ).rejects.toThrow('Invalid retirement range')
+    expect(query).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      state: { attached: true, bound: 'DEFAULT' },
+      error: 'Concurrent retirement requires explicit monthly ranges',
+    },
+    {
+      state: { attached: false, is_partition: false, marked: false },
+      error: 'Refusing to drop an unverified retirement child',
+    },
+  ])(
+    'refuses unsafe catalog state without changing the child ($error)',
+    async ({ state, error }) => {
+      const query = vi.fn<QueryExecutor>().mockResolvedValue({
+        rows: [state],
+        rowCount: 1,
+        command: 'SELECT',
+        oid: 0,
+        fields: [],
+      })
+      await expect(
+        retireMonthlyPartitionConcurrently(query as unknown as QueryExecutor, candidate),
+      ).rejects.toThrow(error)
+      expect(query).toHaveBeenCalledTimes(1)
+    },
+  )
+})
+
 describe('concurrent monthly partition retirement', () => {
+  const reservationWaitMs = 15_000
+  // no-mistakes-timeout-reason: parallel runs wait for both cases and cleanup in the preceding suite
   beforeAll(async () => {
-    const release = await reserveReportingRetirementParent()
+    const release = await reserveReportingRetirementParent(AbortSignal.timeout(reservationWaitMs))
     try {
       await recoverReportingRetirementFixtures(cleanupOwnedMonth)
       return release
@@ -24,7 +72,7 @@ describe('concurrent monthly partition retirement', () => {
       await release()
       throw err
     }
-  })
+  }, 20_000)
 
   it('commits a sibling insert during detach and finalizes the interrupted retirement', async () => {
     const fixture = await createConcurrentRetirementFixture(cleanupOwnedMonth)

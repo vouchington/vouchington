@@ -4,7 +4,9 @@ import { createConnection, createServer, type Socket } from 'node:net'
 import { write } from '@data-stores/psql'
 
 /** A host-local reservation for tests that share the reporting parent and its single pending slot. */
-export async function reserveReportingRetirementParent(): Promise<() => Promise<void>> {
+export async function reserveReportingRetirementParent(
+  deadline: AbortSignal,
+): Promise<() => Promise<void>> {
   const {
     rows: [target],
   } = await write<{ id: string }>(
@@ -15,7 +17,6 @@ export async function reserveReportingRetirementParent(): Promise<() => Promise<
   // The OS reclaims it on process exit, including after a crash.
   const hash = createHash('sha256').update(`reporting-retirement:${target!.id}`).digest()
   const endpoint = { host: '127.0.0.1', port: 49_152 + (hash.readUInt16BE() % 16_384) }
-  const deadline = AbortSignal.timeout(4_000)
   for (;;) {
     deadline.throwIfAborted()
     const peers = new Set<Socket>()
