@@ -233,7 +233,7 @@ jobs:
         run: ci/mise-install-with-retry.sh
         timeout-minutes: 6
       - name: Run no-mistakes
-        run: pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check
+        run: pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check --skip requires:schemaCatalogPath
         timeout-minutes: 6
       - name: Check Storybook component coverage
         run: source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-story-coverage.sh"

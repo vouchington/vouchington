@@ -45,7 +45,7 @@
 **/*.stories.tsx
 **/__tests__
 **/__tests__/**
-# no-mistakes schema catalog; used by repository static analysis.
+# Generated no-mistakes schema catalog stays out of Docker build contexts.
 backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
 **/test-helpers/**
 !backend/test-helpers/package.json

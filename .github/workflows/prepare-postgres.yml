@@ -2,6 +2,11 @@ name: Prepare Backend PostgreSQL
 
 on:
   workflow_call:
+    inputs:
+      upload_catalog:
+        description: Upload the no-mistakes catalog for the backend analysis job
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -85,9 +90,20 @@ jobs:
           ENVIRONMENT: staging
         run: node ci/check-migrated-postgres-contracts.mts
         timeout-minutes: 2
-      - name: Check no-mistakes PostgreSQL catalog
-        run: pnpm run db:no-mistakes-catalog --check
+      - name: Generate no-mistakes PostgreSQL catalog
+        if: inputs.upload_catalog
+        run: pnpm run db:no-mistakes-catalog
         timeout-minutes: 2
+      - name: Upload no-mistakes PostgreSQL catalog
+        if: inputs.upload_catalog
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: no-mistakes-catalog-${{ github.run_id }}
+          path: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
       - name: Dump prepared PostgreSQL database
         timeout-minutes: 2
         run: |

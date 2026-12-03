@@ -47,6 +47,7 @@
     "web-integration-shard-*",
     "web-test-report-*",
     "backend-postgres-*",
+    "no-mistakes-catalog-*",
     "explain-analyze-results",
     "explain-analyze-results-*",
     "explain-seeded-postgres-*",

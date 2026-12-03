@@ -19,7 +19,7 @@ export const staticCommands: CiLocalCommand[] = [
     'no-mistakes',
     'pnpm run no-mistakes',
     'static-code-analysis.yml',
-    'pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check',
+    'pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check --skip requires:schemaCatalogPath',
   ),
   workflowCommand('squawk', 'pnpm run squawk', 'prepare-postgres.yml'),
   workflowCommand(

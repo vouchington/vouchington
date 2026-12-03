@@ -42,13 +42,14 @@ which single-document lockfile readers and GitHub's dependency graph
 (dependabot/dependabot-core#15904) do not fully read.
 
 <a id="no-mistakes-releases"></a>A `no-mistakes` release can change the format of its PostgreSQL
-catalog. Prepare a fresh database using the PostgreSQL 18 image pinned in
-[`prepare-postgres.yml`](../../.github/workflows/prepare-postgres.yml) and apply the migrations.
-Make sure `psql` is on `PATH` in the shell that runs the catalog command. Set `DATABASE_URL`
-explicitly and run `pnpm run db:no-mistakes-catalog` from the repository root.
-Commit the updated `no-mistakes-catalog.json` when regeneration changes it. The PostgreSQL
-preparation job verifies the catalog using the same image. The executor `importSpecifier` options
-are explicit in the [rules policy](../../.no-mistakes/rules/policies.yml) and the Oxlint configuration.
+catalog. CI generates the catalog from the migrated database using the locked `no-mistakes`
+version. Backend analysis downloads that run's catalog. Static analysis runs without a database
+and skips catalog-backed rules.
+
+Locally, point `DATABASE_URL` (in the environment or in `.env`) at a freshly migrated development
+database and run `pnpm run no-mistakes`. This regenerates the gitignored catalog before running
+the rules. Pre-push generates it and runs the catalog-backed rules when that connection is
+configured. With no database URL, both entry points report that they skipped those rules.
 
 Dependabot groups only verified package families and release trains; catch-all version and security
 groups are forbidden so each PR stays reviewable. Security updates are eligible immediately. Major
