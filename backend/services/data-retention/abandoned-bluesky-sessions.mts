@@ -50,8 +50,25 @@ async function deleteExpiredNonHandoffCompletions(
   lowerBoundDate?: Date,
   transaction?: TransactionQuery,
 ): Promise<number> {
-  await using owned = transaction ? undefined : await beginTransaction()
-  const query = transaction ?? owned!
+  if (transaction)
+    return deleteExpiredNonHandoffCompletionsOn(transaction, cutoffDate, batchSize, lowerBoundDate)
+  await using owned = await beginTransaction()
+  const deleted = await deleteExpiredNonHandoffCompletionsOn(
+    owned,
+    cutoffDate,
+    batchSize,
+    lowerBoundDate,
+  )
+  await owned.commit()
+  return deleted
+}
+
+async function deleteExpiredNonHandoffCompletionsOn(
+  query: TransactionQuery,
+  cutoffDate: Date,
+  batchSize: number,
+  lowerBoundDate?: Date,
+): Promise<number> {
   const statement = sql`/* deleteExpiredNonHandoffCompletions */
     DELETE FROM bluesky_link_completions completion
     WHERE completion.account_link_authorization_id = ANY(ARRAY(
@@ -71,10 +88,7 @@ async function deleteExpiredNonHandoffCompletions(
       FOR UPDATE OF completion SKIP LOCKED
     ))`)
   const { rowCount } = await query(statement)
-  const result = rowCount ?? 0
-
-  if (owned) await owned.commit()
-  return result
+  return rowCount ?? 0
 }
 
 async function deleteExpiredAuthorizations(
@@ -86,7 +100,6 @@ async function deleteExpiredAuthorizations(
 ): Promise<number> {
   await using owned = transaction ? undefined : await beginTransaction()
   const query = transaction ?? owned!
-
   const targets = await findExpiredAuthorizations(
     statuses,
     cutoffDate,
