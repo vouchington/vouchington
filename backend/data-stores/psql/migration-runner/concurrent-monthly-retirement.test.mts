@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { createConcurrentRetirementFixture } from '@voucha/test-helpers/concurrent-partition-retirement'
+import type { QueryExecutor } from '../types.mts'
+import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
+import { retireMonthlyPartitionCandidate } from './monthly-partitions.mts'
+
+describe('concurrent monthly partition retirement', () => {
+  it('commits a sibling insert during detach and finalizes the interrupted retirement', async () => {
+    const fixture = await createConcurrentRetirementFixture()
+    const retire = (query?: QueryExecutor) =>
+      retireMonthlyPartitionCandidate(
+        fixture.candidate,
+        fixture.referenceDate,
+        500,
+        undefined,
+        undefined,
+        undefined,
+        query,
+      )
+
+    await expect(fixture.interruptDetachDuringSiblingWrite(retire)).resolves.toMatchObject({
+      reason: 'lock-contention',
+    })
+    await expect(fixture.pending()).resolves.toBe(true)
+    await expect(fixture.siblingExists()).resolves.toBe(true)
+    await expect(retire()).resolves.toMatchObject({ outcome: 'dropped' })
+    await expect(fixture.retiredTableExists()).resolves.toBe(false)
+    await expect(fixture.siblingExists()).resolves.toBe(true)
+  })
+
+  it('rediscovers and drops a detached child after an interrupted drop', async () => {
+    const fixture = await createConcurrentRetirementFixture()
+    const { candidate, referenceDate } = fixture
+    await expect(
+      retireMonthlyPartitionCandidate(
+        candidate,
+        referenceDate,
+        500,
+        undefined,
+        undefined,
+        undefined,
+        fixture.refuseDrop,
+      ),
+    ).resolves.toMatchObject({ reason: 'retirement-error' })
+    await expect(fixture.retiredTableExists()).resolves.toBe(true)
+    await expect(fixture.pending()).resolves.toBeUndefined()
+    await expect(
+      listMonthlyDropCandidates(undefined, 1, {
+        priority: 2,
+        partition: candidate.partition.replace(/01$/u, '00'),
+      }),
+    ).resolves.toMatchObject({ candidates: [candidate] })
+    await expect(
+      retireMonthlyPartitionCandidate(candidate, referenceDate, 500),
+    ).resolves.toMatchObject({
+      outcome: 'dropped',
+    })
+  })
+})

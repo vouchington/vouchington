@@ -7,14 +7,6 @@ import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-
 import type { QueryExecutor } from '../types.mts'
 import type { PartitionDropCandidate } from './partition-drop-guard.mts'
 
-const CONCURRENT_RETIREMENT_TABLES: ReadonlySet<string> = new Set([
-  'rss_feed_crawls',
-  'topic_revisions',
-  'post_revisions',
-  'reporting_source_day_events',
-  'session_referral_attributions',
-])
-
 export const CONCURRENT_RETIREMENT_MARKER = 'voucha: monthly partition retirement in progress'
 
 export function canRetireMonthlyPartitionConcurrently(
@@ -22,7 +14,7 @@ export function canRetireMonthlyPartitionConcurrently(
   policy: PartitionDropPolicy | undefined,
 ): boolean {
   return Boolean(
-    CONCURRENT_RETIREMENT_TABLES.has(table) &&
+    table === 'reporting_source_day_events' &&
     policy &&
     !policy.legalHoldAccountColumn &&
     !policy.copyrightHistory &&

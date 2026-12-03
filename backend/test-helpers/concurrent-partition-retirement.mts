@@ -1,27 +1,24 @@
-import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { randomInt } from 'node:crypto'
+import { onTestFinished } from 'vitest'
+import { beginTransaction, write, writePool, type QueryExecutor } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
-import { expectedMonthlyPartitionBound } from '@vouchington/postgres/partitions'
+import {
+  buildMonthlyPartitionName,
+  expectedMonthlyPartitionBound,
+} from '@vouchington/postgres/partitions'
 import { rejectQuery } from './injected-failures.mts'
 
-export const concurrentRetirementCandidate = {
-  table: 'session_referral_attributions',
-  partition: 'session_referral_attributions__p_1991_01',
-  upperBound: new Date('1991-02-01T00:00:00Z'),
-}
+const table = 'reporting_source_day_events'
 
 export async function createConcurrentRetirementFixture() {
-  const siblingSession = randomUUID()
-  const retiredId = getMinUuidv7ForDate(new Date('1991-01-15T00:00:00Z'))
-  const { partition } = concurrentRetirementCandidate
-  await write(`/* testConcurrentMonthlyRetirement:create */
-    CREATE TABLE ${partition} PARTITION OF session_referral_attributions
-      ${expectedMonthlyPartitionBound(1991, 1)}`)
-  await write(
-    `/* testConcurrentMonthlyRetirement:insertOld */
-    INSERT INTO session_referral_attributions (id, session_id) VALUES ($1, $2)`,
-    [retiredId, randomUUID()],
-  )
+  const year = randomInt(2100, 2900)
+  const partition = buildMonthlyPartitionName(table, year, 1)
+  const sibling = buildMonthlyPartitionName(table, year, 2)
+  const candidate = { table, partition, upperBound: new Date(Date.UTC(year, 1, 1)) }
+  const referenceDate = new Date(Date.UTC(year + 2, 0, 1))
+  const retiredId = getMinUuidv7ForDate(new Date(Date.UTC(year, 0, 15)))
+  const siblingId = getMinUuidv7ForDate(new Date(Date.UTC(year, 1, 15)))
+
   async function pending() {
     const { rows } = await write<{ pending: boolean }>(
       `/* testConcurrentMonthlyRetirement:pending */
@@ -30,66 +27,107 @@ export async function createConcurrentRetirementFixture() {
     )
     return rows[0]?.pending
   }
+  async function insertSibling() {
+    await using writer = await beginTransaction()
+    await writer(
+      "/* testConcurrentMonthlyRetirement:writerDeadline */ SET LOCAL statement_timeout = '750ms'",
+    )
+    await writer(
+      `/* testConcurrentMonthlyRetirement:insertSibling */
+      INSERT INTO reporting_source_day_events (id, source_type, source_on)
+      VALUES ($1, 'user_follow', $2::date)`,
+      [siblingId, `${year}-02-15`],
+    )
+    await writer.commit()
+  }
+
+  let ownsPartitions = false
+  onTestFinished(async () => {
+    if (!ownsPartitions) return
+    if (await pending()) {
+      await write(`/* testConcurrentMonthlyRetirement:cleanupPending */
+        ALTER TABLE reporting_source_day_events DETACH PARTITION ${partition} FINALIZE`)
+    }
+    await write(`/* testConcurrentMonthlyRetirement:cleanup */
+      DROP TABLE IF EXISTS ${partition}, ${sibling}`)
+  })
+  {
+    // Exact CREATE names reserve both months atomically across processes. A collision aborts
+    // both creates, and the cleanup above only runs once our reservation has committed.
+    await using setup = await beginTransaction()
+    const {
+      rows: [slot],
+    } = await setup<{ occupied: boolean }>(
+      `/* testConcurrentMonthlyRetirement:slot */
+      SELECT to_regclass($1) IS NOT NULL OR to_regclass($2) IS NOT NULL AS occupied`,
+      [partition, sibling],
+    )
+    if (slot?.occupied) throw new Error(`Reporting retirement fixture month ${year} is occupied`)
+    await setup(`/* testConcurrentMonthlyRetirement:createRetiring */
+      CREATE TABLE ${partition} PARTITION OF reporting_source_day_events
+        ${expectedMonthlyPartitionBound(year, 1)}`)
+    await setup(`/* testConcurrentMonthlyRetirement:createSibling */
+      CREATE TABLE ${sibling} PARTITION OF reporting_source_day_events
+        ${expectedMonthlyPartitionBound(year, 2)}`)
+    await setup(
+      `/* testConcurrentMonthlyRetirement:insertOld */
+      INSERT INTO reporting_source_day_events (id, source_type, source_on)
+      VALUES ($1, 'user_follow', $2::date)`,
+      [retiredId, `${year}-01-15`],
+    )
+    await setup.commit()
+    ownsPartitions = true
+  }
   return {
+    candidate,
+    referenceDate,
+    pending,
     refuseDrop: rejectQuery(
       write,
       statement => statement.startsWith('/* concurrentMonthlyRetirement:drop */'),
       'interrupted before dropping the detached table',
     ),
-    async openReader() {
-      const reader = await beginTransaction()
+    async interruptDetachDuringSiblingWrite<Result>(
+      retire: (query: QueryExecutor) => Promise<Result>,
+    ) {
+      await using reader = await beginTransaction()
+      await reader(
+        `/* testConcurrentMonthlyRetirement:readOld */
+        SELECT id FROM reporting_source_day_events WHERE id = $1`,
+        [retiredId],
+      )
+      const client = await writePool.connect()
       try {
-        await reader(
-          `/* testConcurrentMonthlyRetirement:readOld */
-          SELECT id FROM session_referral_attributions WHERE id = $1`,
-          [retiredId],
-        )
-        return reader
-      } catch (err) {
-        await reader[Symbol.asyncDispose]()
-        throw err
+        await client.query("/* testConcurrentMonthlyRetirement:deadline */ SET lock_timeout = '1s'")
+        const query: QueryExecutor = async (input, values) => {
+          if (
+            typeof input !== 'string' ||
+            !input.startsWith('/* concurrentMonthlyRetirement:detach */')
+          )
+            return write(input, values)
+          // The old reader keeps phase two waiting. PostgreSQL cancels that wait at lock_timeout.
+          let detachFinished = false
+          const detach = client.query(input).finally(() => {
+            detachFinished = true
+          })
+          const siblingInsert = insertSibling().then(() => !detachFinished)
+          const [detached, inserted] = await Promise.allSettled([detach, siblingInsert])
+          if (inserted.status === 'rejected') throw inserted.reason
+          if (!inserted.value) throw new Error('Sibling insert did not commit during detach')
+          if (detached.status === 'rejected') throw detached.reason
+          return detached.value
+        }
+        return await retire(query)
+      } finally {
+        // This dedicated client has a session setting for a standalone DDL statement.
+        client.release(true)
       }
     },
-    pending,
-    async waitForPendingDetach() {
-      // PostgreSQL has no event for the first commit of concurrent detach.
-      const deadline = performance.now() + 2_000
-      while (performance.now() < deadline) {
-        if (await pending()) return
-      }
-      throw new Error(`Retirement did not mark ${partition} pending`)
-    },
-    async cancelDetach() {
-      const { rows } = await write<{ cancelled: boolean }>(
-        `/* testConcurrentMonthlyRetirement:cancel */
-        SELECT pg_cancel_backend(pid) AS cancelled
-        FROM pg_stat_activity
-        WHERE datname = current_database() AND pid <> pg_backend_pid()
-          AND query LIKE '/* concurrentMonthlyRetirement:detach */%'
-          AND query LIKE '%' || $1 || '%'
-        LIMIT 1`,
-        [partition],
-      )
-      return rows[0]?.cancelled
-    },
-    async insertSibling() {
-      await using writer = await beginTransaction()
-      await writer(
-        "/* testConcurrentMonthlyRetirement:deadline */ SET LOCAL statement_timeout = '1s'",
-      )
-      const { rows } = await writer<{ id: string }>(
-        `/* testConcurrentMonthlyRetirement:insertSibling */
-        INSERT INTO session_referral_attributions (session_id) VALUES ($1) RETURNING id`,
-        [siblingSession],
-      )
-      await writer.commit()
-      return rows[0]!.id
-    },
-    async siblingExists(id: string) {
+    async siblingExists() {
       const { rowCount } = await write(
         `/* testConcurrentMonthlyRetirement:readSibling */
-        SELECT 1 FROM session_referral_attributions WHERE id = $1 AND session_id = $2`,
-        [id, siblingSession],
+        SELECT 1 FROM reporting_source_day_events WHERE id = $1`,
+        [siblingId],
       )
       return rowCount === 1
     },
