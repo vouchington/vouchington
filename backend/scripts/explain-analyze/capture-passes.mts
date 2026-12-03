@@ -10,6 +10,7 @@ import { writeFileSync } from 'node:fs'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
 import { assertRequiredPlanShape } from './plan-gates.mts'
+import { assertGatedTablesFitAnalyzeSample } from './statistics-sample-guard.mts'
 import { getScenarioContract } from './plan-expectations.mts'
 import { PLAN_ANALYSIS_OPTIONS } from './plan-analysis-options.mts'
 import { getResampleRelations, SEQ_SCAN_BASELINE } from './seq-scan-baseline.mts'
@@ -133,6 +134,7 @@ async function capturePlan(input: Capture, pass: 1 | 2): Promise<ExplainResult> 
   }
   result.scenario_id = input.scenarioId
   result.capture_index = input.captureIndex
+  await assertGatedTablesFitAnalyzeSample(result, input.transaction)
   await probeSeqScanAlternative(input, result)
   return result
 }
