@@ -87,8 +87,14 @@ runs:
           ${{ steps.meta-worker-cpu.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io-cli-smoke
         set: |
-          *.cache-from=type=gha,scope=backend-images-arm64
-          *.cache-to=type=gha,scope=backend-images-arm64,mode=max
+          api.cache-from=type=gha,scope=backend-api-arm64
+          api.cache-to=type=gha,scope=backend-api-arm64,mode=max,ignore-error=true
+          worker-cpu.cache-from=type=gha,scope=backend-worker-cpu-arm64
+          worker-cpu.cache-to=type=gha,scope=backend-worker-cpu-arm64,mode=max,ignore-error=true
+          worker-cpu-cli-smoke.cache-from=type=gha,scope=backend-worker-cpu-cli-smoke-arm64
+          worker-cpu-cli-smoke.cache-to=type=gha,scope=backend-worker-cpu-cli-smoke-arm64,mode=max,ignore-error=true
+          worker-io-cli-smoke.cache-from=type=gha,scope=backend-worker-io-cli-smoke-arm64
+          worker-io-cli-smoke.cache-to=type=gha,scope=backend-worker-io-cli-smoke-arm64,mode=max,ignore-error=true
       env:
         GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
@@ -108,8 +114,16 @@ runs:
           ${{ steps.meta-worker-io.outputs.bake-file }}
         targets: api,worker-cpu,worker-cpu-cli-smoke,worker-io,worker-io-cli-smoke
         set: |
-          *.cache-from=type=gha,scope=backend-images-arm64
-          *.cache-to=type=gha,scope=backend-images-arm64,mode=max
+          api.cache-from=type=gha,scope=backend-api-arm64
+          api.cache-to=type=gha,scope=backend-api-arm64,mode=max,ignore-error=true
+          worker-cpu.cache-from=type=gha,scope=backend-worker-cpu-arm64
+          worker-cpu.cache-to=type=gha,scope=backend-worker-cpu-arm64,mode=max,ignore-error=true
+          worker-cpu-cli-smoke.cache-from=type=gha,scope=backend-worker-cpu-cli-smoke-arm64
+          worker-cpu-cli-smoke.cache-to=type=gha,scope=backend-worker-cpu-cli-smoke-arm64,mode=max,ignore-error=true
+          worker-io.cache-from=type=gha,scope=backend-worker-io-arm64
+          worker-io.cache-to=type=gha,scope=backend-worker-io-arm64,mode=max,ignore-error=true
+          worker-io-cli-smoke.cache-from=type=gha,scope=backend-worker-io-cli-smoke-arm64
+          worker-io-cli-smoke.cache-to=type=gha,scope=backend-worker-io-cli-smoke-arm64,mode=max,ignore-error=true
       env:
         GIT_COMMIT: ${{ github.sha }}
         DOCKER_BUILD_RECORD_UPLOAD: 'false'

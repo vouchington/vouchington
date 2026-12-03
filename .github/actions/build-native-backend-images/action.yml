@@ -17,8 +17,12 @@ runs:
           api.tags=voucha-native/api:smoke
           worker-cpu.tags=voucha-native/worker-cpu:smoke
           worker-io.tags=voucha-native/worker-io:smoke
-          *.cache-from=type=gha,scope=backend-native-images-arm64
-          *.cache-to=type=gha,scope=backend-native-images-arm64,mode=max
+          api.cache-from=type=gha,scope=backend-native-api-arm64
+          api.cache-to=type=gha,scope=backend-native-api-arm64,mode=max,ignore-error=true
+          worker-cpu.cache-from=type=gha,scope=backend-native-worker-cpu-arm64
+          worker-cpu.cache-to=type=gha,scope=backend-native-worker-cpu-arm64,mode=max,ignore-error=true
+          worker-io.cache-from=type=gha,scope=backend-native-worker-io-arm64
+          worker-io.cache-to=type=gha,scope=backend-native-worker-io-arm64,mode=max,ignore-error=true
       env:
         DOCKER_BUILD_RECORD_UPLOAD: 'false'
         BUILDX_METADATA_PROVENANCE: disabled
