@@ -22,12 +22,31 @@ export function assertLocalStripeListenEnv(env: NodeJS.ProcessEnv): void {
     }
   }
 
-  if (!env.DATABASE_URL) {
+  const {
+    DATABASE_HOST,
+    DATABASE_NAME,
+    DATABASE_PASSWORD,
+    DATABASE_PORT,
+    DATABASE_SSLMODE,
+    DATABASE_URL,
+    DATABASE_USER,
+    READ_DATABASE_URL,
+  } = env
+  if (!DATABASE_URL) {
     throw new Error('DATABASE_URL is not set. Run: source .env')
   }
 
-  assertLocalPostgresTarget(resolveDatabaseConnectionString(env), 'write')
-  if (env.READ_DATABASE_URL) assertLocalPostgresTarget(env.READ_DATABASE_URL, 'read')
+  const writeTarget = resolveDatabaseConnectionString({
+    DATABASE_HOST,
+    DATABASE_NAME,
+    DATABASE_PASSWORD,
+    DATABASE_PORT,
+    DATABASE_SSLMODE,
+    DATABASE_URL,
+    DATABASE_USER,
+  })
+  assertLocalPostgresTarget(writeTarget, 'write')
+  if (READ_DATABASE_URL) assertLocalPostgresTarget(READ_DATABASE_URL, 'read')
 }
 
 function assertLocalPostgresTarget(databaseUrl: string, role: 'write' | 'read'): void {
