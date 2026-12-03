@@ -4,14 +4,13 @@ import { reconcileNotificationsForPost } from '@services/notifications/reconcile
 import { reconcileNotificationsForRssFeedItem } from '@services/notifications/reconcile-rss-feed-item'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
+import { seedUuid } from '../seed-data/common.mts'
 import { NOTIFICATION_VISIBILITY_SEED as s } from '../seed-data/notification-visibility.mts'
 
 const subscriberCount = 10_000
 const batchSize = 100
-const subscriberIds = Array.from(
-  { length: subscriberCount },
-  (_, index) => `01ff0000-fe00-7000-8000-${index.toString(16).padStart(12, '0')}`,
-)
+// Borrow users from the shared corpus; only subscriptions and notifications belong to this scenario.
+const subscriberIds = Array.from({ length: subscriberCount }, (_, index) => seedUuid(index, '01'))
 const cursorIndex = 4999
 const cursorUserId = subscriberIds[cursorIndex]!
 const lastUserId = subscriberIds[cursorIndex + batchSize]!
@@ -109,12 +108,6 @@ async function analyzeSubscriptions(): Promise<void> {
 
 async function seedSubscribers(): Promise<void> {
   await write(
-    `/* seedNotificationPopulation:users */ INSERT INTO users (id, username)
-      SELECT id, 'notif-population-' || ordinal
-      FROM UNNEST($1::uuid[]) WITH ORDINALITY AS subscriber(id, ordinal)`,
-    [subscriberIds],
-  )
-  await write(
     `/* seedNotificationPopulation:postSubscription */
       INSERT INTO relation__user__subscribe__user (subject_id, object_id, created_at)
       SELECT id, $2, TIMESTAMPTZ '2020-01-01' FROM UNNEST($1::uuid[]) subscriber(id)`,
@@ -156,8 +149,11 @@ async function seedSubscribers(): Promise<void> {
 
 async function cleanupCreatedNotifications(): Promise<void> {
   await write(
-    '/* cleanupNotificationPopulation:notifications */ DELETE FROM notifications WHERE user_id = ANY($1::uuid[])',
-    [subscriberIds],
+    `/* cleanupNotificationPopulation:notifications */
+      DELETE FROM notifications
+      WHERE user_id <> $3
+        AND (publication_post_id = $1 OR publication_rss_feed_item_id = $2)`,
+    [s.posts[0], s.items[0], s.user],
   )
 }
 
@@ -186,13 +182,5 @@ async function cleanupSubscribers(): Promise<void> {
   await write(
     '/* cleanupNotificationPopulation:itemTopic */ DELETE FROM relation__rss_feed_item__category__topic WHERE subject_id = $1 AND object_id = $2',
     [s.items[0], s.topic],
-  )
-  await write(
-    '/* cleanupNotificationPopulation:users */ DELETE FROM users WHERE id = ANY($1::uuid[])',
-    [subscriberIds],
-  )
-  await write(
-    '/* cleanupNotificationPopulation:identities */ DELETE FROM retained_user_identities WHERE id = ANY($1::uuid[])',
-    [subscriberIds],
   )
 }
