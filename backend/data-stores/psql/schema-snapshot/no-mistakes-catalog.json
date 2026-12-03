@@ -49209,6 +49209,7 @@
           "constraintBacked": false,
           "definition": "CREATE INDEX idx_copyright_notices__accepted_id ON public.copyright_notices USING btree (accepted_at DESC, id DESC) WHERE (accepted_at IS NOT NULL)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
