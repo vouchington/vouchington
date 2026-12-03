@@ -135,9 +135,8 @@ runs from the default branch, so a change to it takes effect only after it merge
 
 - **Plan.** It runs `no-mistakes tests plan` for Vitest and Playwright with the `pullRequest`
   environment of [`.no-mistakes/testPlan`](../../.no-mistakes/testPlan/default.yml), over the pull
-  request's own diff. The plan holds two safety rules: any backend source change also selects
-  `backend-contract-artifacts`, and `backend/data-stores/psql/**` also selects the generated-columns
-  freshness test; `backend/api/**` selects every Playwright spec.
+  request's own diff. The Vitest plan also selects `backend-contract-artifacts` for backend source
+  changes and the generated-columns freshness test for changes under `backend/data-stores/psql/**`.
 - **Measurement.** It compares the plan with the run's own JUnit reports and writes a step summary,
   one `test-plan-shadow` log line and a 7-day `test-plan-shadow-<run id>` artifact. They hold the
   planned and total test files, the estimated job-minutes saved (the summed JUnit durations of
