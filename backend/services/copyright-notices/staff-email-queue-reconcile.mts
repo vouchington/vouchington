@@ -1,7 +1,10 @@
 import { read, write, type QueryExecutor } from '@data-stores/psql'
+import { observeSharedDbScope } from '@data-stores/psql/shared-db-scope-observer'
+import { sharedDbCursorScope, sharedDbIdsScope } from '@vouchington/postgres/query-telemetry'
 import sql from 'sql-template-strings'
 import {
-  queryCopyrightSweepIdPage,
+  parseCopyrightSweepPageOptions,
+  toCopyrightSweepIdPage,
   type CopyrightSweepIdPage,
   type CopyrightSweepPageOptions,
 } from './sweep-id-pages.mts'
@@ -12,21 +15,27 @@ import {
  * be a predicate here: a rolling deploy leaves stale or missing rows that no index can find, so
  * each run walks a capped window and the job chain resumes from the saved cursor.
  */
-export function searchCopyrightStaffEmailQueueIntakeIds(
+export async function searchCopyrightStaffEmailQueueIntakeIds(
   options: CopyrightSweepPageOptions = {},
   query: QueryExecutor = read,
 ): Promise<CopyrightSweepIdPage> {
-  return queryCopyrightSweepIdPage(
+  if (options.ids?.length === 0) return toCopyrightSweepIdPage([], options.limit ?? 100)
+  const { limit, afterId } = parseCopyrightSweepPageOptions(
     options,
     'Invalid copyright staff email queue reconcile cursor',
-    'searchCopyrightStaffEmailQueueIntakeIds',
-    'rowId',
-    sql`/* searchCopyrightStaffEmailQueueIntakeIds */
-      SELECT id FROM (
-        SELECT intake.id AS id FROM copyright_notice_email_intakes intake
-      ) live WHERE TRUE`,
-    statement => query(statement),
   )
+  const statement = sql`/* searchCopyrightStaffEmailQueueIntakeIds */
+    SELECT id FROM copyright_notice_email_intakes WHERE TRUE`
+  if (options.ids) {
+    observeSharedDbScope('searchCopyrightStaffEmailQueueIntakeIds', sharedDbIdsScope(options.ids))
+    statement.append(sql` AND id = ANY(${options.ids}::uuid[])`)
+  } else {
+    observeSharedDbScope('searchCopyrightStaffEmailQueueIntakeIds', sharedDbCursorScope(afterId))
+  }
+  if (afterId) statement.append(sql` AND id > ${afterId}`)
+  statement.append(sql` ORDER BY id LIMIT ${limit + 1}`)
+  const { rows } = await query<{ id: string }>(statement)
+  return toCopyrightSweepIdPage(rows, limit)
 }
 
 /**

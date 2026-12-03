@@ -111,7 +111,7 @@ function copyrightSweepKeyset(
   }
 }
 
-function toCopyrightSweepIdPage(
+export function toCopyrightSweepIdPage(
   rows: ReadonlyArray<{ id: string }>,
   limit: number,
 ): CopyrightSweepIdPage {
