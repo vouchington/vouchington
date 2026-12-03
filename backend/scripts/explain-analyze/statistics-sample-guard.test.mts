@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest'
+import type { ExplainResult } from '@vouchington/explain-plan'
 import {
+  assertNoStaleSampleBaseline,
   describeSampleOverflow,
+  findUncoveredOverflows,
+} from './statistics-sample-baseline.mts'
+import {
   findSampleOverflows,
   type RelationRead,
   type RelationStatistics,
 } from './statistics-sample-guard.mts'
 
-const read: RelationRead = { relation: 'copyright_notices', conditions: '(status = $1)' }
+const read: RelationRead = {
+  relation: 'copyright_notices',
+  table: 'copyright_notices',
+  conditions: '(status = $1)',
+}
 const stats = (reltuples: number, statusTarget: number): RelationStatistics => ({
   relation: 'copyright_notices',
   reltuples,
@@ -21,9 +30,6 @@ describe('findSampleOverflows', () => {
   it('rejects a table over the limit and names the sample size', () => {
     const [overflow] = findSampleOverflows([read], [stats(42_154, -1)], 100)
     expect(overflow).toMatchObject({ reltuples: 42_154, sampleLimit: 30_000 })
-    expect(describeSampleOverflow('copyright-notices', overflow!)).toContain(
-      'Shrink the copyright_notices seed, or raise the statistics target',
-    )
   })
 
   it('accepts an oversized table whose gated column target covers it', () => {
@@ -38,5 +44,47 @@ describe('findSampleOverflows', () => {
   it('rejects an oversized table with no identifiable gated column', () => {
     const [overflow] = findSampleOverflows([{ ...read, conditions: '' }], [stats(42_154, 200)], 100)
     expect(overflow?.uncoveredColumns).toEqual([])
+  })
+})
+
+describe('findUncoveredOverflows', () => {
+  const overflow = (reltuples: number) => ({
+    relation: 'topics',
+    table: 'topics',
+    reltuples,
+    sampleLimit: 30_000,
+    uncoveredColumns: [],
+  })
+
+  it('fails a table missing from the baseline and says to bound the query', () => {
+    const [found] = findUncoveredOverflows([overflow(42_000)], {})
+    expect(found?.recorded).toBeUndefined()
+    const message = describeSampleOverflow('sitemap-topics-page', found!.overflow)
+    expect(message).toContain('scenario sitemap-topics-page gates a read of topics with 42000 rows')
+    expect(message).toContain('Make the query bounded')
+  })
+
+  it('accepts a recorded table within 10% growth', () => {
+    expect(findUncoveredOverflows([overflow(46_200)], { topics: 42_000 })).toEqual([])
+  })
+
+  it('fails a recorded table that grew more than 10%', () => {
+    expect(findUncoveredOverflows([overflow(46_201)], { topics: 42_000 })[0]?.recorded).toBe(42_000)
+  })
+})
+
+describe('assertNoStaleSampleBaseline', () => {
+  const observed = {
+    sample_overflow_rows: { topics: 42_000 },
+  } as unknown as ExplainResult
+
+  it('accepts a baseline whose tables are all still over the limit', () => {
+    expect(() => assertNoStaleSampleBaseline([observed], { topics: 42_000 })).not.toThrow()
+  })
+
+  it('fails a baseline table no capture read over the limit', () => {
+    expect(() => assertNoStaleSampleBaseline([observed], { topics: 42_000, urls: 34_000 })).toThrow(
+      'urls',
+    )
   })
 })

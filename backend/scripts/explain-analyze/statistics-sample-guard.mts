@@ -3,12 +3,14 @@ import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import { getScenarioContract } from './plan-expectations.mts'
 import { baseRelationName } from './plan-nodes.mts'
-
-/**
- * ANALYZE samples 300 * statistics target rows per table. Past that the statistics are a random
- * sample, so a gate that bounds the rows a plan processed can flip between runs (#7302, #7168).
- */
-export const ANALYZE_ROWS_PER_STATISTICS_TARGET = 300
+import { OVERSIZED_GATED_TABLES } from './statistics-sample-guard-data.mts'
+import {
+  ANALYZE_ROWS_PER_STATISTICS_TARGET,
+  describeSampleOverflow,
+  findUncoveredOverflows,
+  type ResultWithOverflows,
+  type SampleOverflow,
+} from './statistics-sample-baseline.mts'
 
 const CONDITION_KEYS = [
   'Index Cond',
@@ -22,7 +24,10 @@ const CONDITION_KEYS = [
 ] as const
 
 export interface RelationRead {
+  /** The relation the plan scanned: a partition leaf, whose statistics the planner used. */
   relation: string
+  /** The partitioned parent, or the relation itself; the key a baseline entry uses. */
+  table: string
   /** The condition text of every node that read the relation, which names the gated columns. */
   conditions: string
 }
@@ -32,14 +37,6 @@ export interface RelationStatistics {
   reltuples: number
   /** Column name to attstattarget; -1 is the server default. */
   columnTargets: Readonly<Record<string, number>>
-}
-
-export interface SampleOverflow {
-  relation: string
-  reltuples: number
-  sampleLimit: number
-  /** Gated columns whose target is too low to cover the table; empty when no column is gated. */
-  uncoveredColumns: readonly string[]
 }
 
 /**
@@ -56,17 +53,19 @@ export function gatedRelationReads(result: ExplainResult): RelationRead[] {
     ),
   )
   if (gated.size === 0) return []
-  const conditionsByRelation = new Map<string, string[]>()
+  const reads = new Map<string, { table: string; conditions: string[] }>()
   for (const node of collectPlanNodes(result.plan)) {
     const relation = node['Relation Name']
-    if (typeof relation !== 'string' || !gated.has(baseRelationName(node))) continue
-    const conditions = conditionsByRelation.get(relation) ?? []
-    for (const key of CONDITION_KEYS) conditions.push(stringFromUnknown(node[key] ?? ''))
-    conditionsByRelation.set(relation, conditions)
+    const table = baseRelationName(node)
+    if (typeof relation !== 'string' || !gated.has(table)) continue
+    const read = reads.get(relation) ?? { table, conditions: [] }
+    for (const key of CONDITION_KEYS) read.conditions.push(stringFromUnknown(node[key] ?? ''))
+    reads.set(relation, read)
   }
-  return [...conditionsByRelation].map(([relation, conditions]) => ({
+  return [...reads].map(([relation, read]) => ({
     relation,
-    conditions: conditions.join(' '),
+    table: read.table,
+    conditions: read.conditions.join(' '),
   }))
 }
 
@@ -94,27 +93,13 @@ export function findSampleOverflows(
     if (gatedColumns.length === 0 || uncoveredColumns.length > 0)
       overflows.push({
         relation: read.relation,
+        table: read.table,
         reltuples: entry.reltuples,
         sampleLimit,
         uncoveredColumns,
       })
   }
   return overflows
-}
-
-export function describeSampleOverflow(scenarioId: string, overflow: SampleOverflow): string {
-  const { relation, reltuples, sampleLimit, uncoveredColumns } = overflow
-  const why =
-    uncoveredColumns.length > 0
-      ? `columns ${uncoveredColumns.join(', ')} have a statistics target too low for ${reltuples} rows`
-      : 'no gated column has a raised statistics target'
-  return (
-    `EXPLAIN scenario ${scenarioId} reads ${relation} with ${reltuples} rows, over the ` +
-    `${sampleLimit} rows ANALYZE samples (${ANALYZE_ROWS_PER_STATISTICS_TARGET} x ` +
-    `default_statistics_target); ${why}, so its plan can flip between runs. Shrink the ` +
-    `${relation} seed, or raise the statistics target on the gated columns in the seed setup ` +
-    `(ALTER TABLE ${relation} ALTER COLUMN <column> SET STATISTICS <n>, then ANALYZE ${relation}).`
-  )
 }
 
 interface StatisticsRow {
@@ -158,6 +143,20 @@ export async function assertGatedTablesFitAnalyzeSample(
     entry.columnTargets[row.column_name] = row.attstattarget
     statistics.set(row.relation, entry)
   }
-  const [overflow] = findSampleOverflows(reads, [...statistics.values()], defaultStatisticsTarget)
-  if (overflow) throw new Error(describeSampleOverflow(result.scenario_id ?? 'unknown', overflow))
+  const overflows = findSampleOverflows(reads, [...statistics.values()], defaultStatisticsTarget)
+  const uncovered = findUncoveredOverflows(overflows, OVERSIZED_GATED_TABLES)
+  if (uncovered.length > 0)
+    throw new Error(
+      uncovered
+        .map(({ overflow, recorded }) =>
+          describeSampleOverflow(result.scenario_id ?? 'unknown', overflow, recorded),
+        )
+        .join('\n'),
+    )
+  if (overflows.length > 0) {
+    const overflowRows: Record<string, number> = {}
+    for (const overflow of overflows)
+      overflowRows[overflow.table] = Math.max(overflowRows[overflow.table] ?? 0, overflow.reltuples)
+    ;(result as ResultWithOverflows).sample_overflow_rows = overflowRows
+  }
 }
