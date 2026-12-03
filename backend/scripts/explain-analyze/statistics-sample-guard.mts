@@ -80,8 +80,10 @@ export function findSampleOverflows(
   const overflows: SampleOverflow[] = []
   for (const read of reads) {
     const entry = byRelation.get(read.relation)
+    if (!entry)
+      throw new Error(`EXPLAIN gate reads ${read.relation}, which has no pg_class statistics row`)
     // A reltuples of -1 means the table was never analyzed, so no sample was taken.
-    if (!entry || entry.reltuples <= sampleLimit) continue
+    if (entry.reltuples <= sampleLimit) continue
     const gatedColumns = Object.keys(entry.columnTargets).filter(column =>
       new RegExp(String.raw`\b${column}\b`).test(read.conditions),
     )
@@ -129,7 +131,10 @@ export async function assertGatedTablesFitAnalyzeSample(
     [reads.map(read => read.relation)],
   )
   const defaultStatisticsTarget = rows[0]?.default_statistics_target
-  if (defaultStatisticsTarget === undefined) return
+  if (defaultStatisticsTarget === undefined)
+    throw new Error(
+      `EXPLAIN scenario ${result.scenario_id ?? 'unknown'} gates ${reads.map(read => read.relation).join(', ')}, which have no pg_class statistics rows`,
+    )
   const statistics = new Map<
     string,
     RelationStatistics & { columnTargets: Record<string, number> }

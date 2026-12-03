@@ -32,6 +32,10 @@ describe('findSampleOverflows', () => {
     expect(overflow).toMatchObject({ reltuples: 42_154, sampleLimit: 30_000 })
   })
 
+  it('fails a gated read with no statistics row instead of skipping it', () => {
+    expect(() => findSampleOverflows([read], [], 100)).toThrow('no pg_class statistics row')
+  })
+
   it('accepts an oversized table whose gated column target covers it', () => {
     expect(findSampleOverflows([read], [stats(42_154, 200)], 100)).toEqual([])
   })
