@@ -28,6 +28,9 @@ async function getCatalogProductId(
   return match.id
 }
 
+// The purchase-intent endpoint rejects an idempotency key that is not a UUID.
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 type PurchaseIntentRequestBody = {
   provider?: unknown
   product_id?: unknown
@@ -149,9 +152,8 @@ test.describe('Plans Page', () => {
     expect(captured.body).toStrictEqual({
       provider: 'stripe',
       product_id: plusYearlyProductId,
-      idempotency_key: expect.any(String),
+      idempotency_key: expect.stringMatching(UUID_PATTERN),
     })
-    expect(captured.body?.idempotency_key).toMatch(/\S/)
     await expect(page).toHaveURL(checkoutUrl)
   })
 
@@ -176,9 +178,8 @@ test.describe('Plans Page', () => {
     expect(captured.body).toStrictEqual({
       provider: 'stripe',
       product_id: proMonthlyProductId,
-      idempotency_key: expect.any(String),
+      idempotency_key: expect.stringMatching(UUID_PATTERN),
     })
-    expect(captured.body?.idempotency_key).toMatch(/\S/)
     await expect(page).toHaveURL(checkoutUrl)
   })
 
