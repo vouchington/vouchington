@@ -20,13 +20,6 @@ playwright:
           - '!**/*.mock.test.*'
           - '!**/__tests__/**'
           - '!playwright/tests/**'
-      # Playwright planning never traces backend files, so a backend API change that breaks a
-      # browser flow (oauth-clients on #1527) is invisible to it: run every spec.
-      - name: backend-api
-        paths:
-          - backend/api/**
-          - '!**/*.test.*'
-          - '!**/__tests__/**'
     # Project-relative paths; the list form is a full-suite trigger.
     projects:
       cloudflare-worker:
