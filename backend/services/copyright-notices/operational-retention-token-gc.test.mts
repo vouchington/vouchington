@@ -63,6 +63,7 @@ describe('copyright orphan thread token retention', () => {
       } else {
         await positionCopyrightOperationalCursor('orphan_email_thread_tokens', firstId, secondId)
       }
+      const initialCursor = await readCopyrightOrphanTokenCursor()
       const restore = runBeforePostgresStatementForTest(
         '/* advanceCopyrightOperationalRetentionCursor */',
         async () => {
@@ -82,7 +83,9 @@ describe('copyright orphan thread token retention', () => {
       })
       const cursor = await readCopyrightOrphanTokenCursor()
       expect(cursor.cursor_record_id).toBe(finishes ? null : secondId)
-      if (finishes) expect(cursor.sweep_upper_bound_record_id).toBeNull()
+      expect(cursor.sweep_upper_bound_record_id).toBe(
+        finishes ? null : initialCursor.sweep_upper_bound_record_id,
+      )
       expect(stale).toEqual({ scanned: 0, deleted: 0, hasMore: false })
       expect(await readCopyrightOperationalRow('email_thread_tokens', firstId)).toBe(false)
       expect(await readCopyrightOperationalRow('email_thread_tokens', secondId)).toBe(false)
