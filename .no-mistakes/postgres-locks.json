@@ -197,11 +197,6 @@
       "category": "for-update"
     },
     {
-      "key": "1e55c8604e8b41416266bd23b92cf29a#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "for-update"
-    },
-    {
       "key": "1ea7b07b44179c8a7469ba6241545cca#1",
       "file": "backend/services/rss-feed-items/categories-chunks.mts",
       "category": "for-update"
@@ -210,11 +205,6 @@
       "key": "1ec0fdfda0f3dade7daa5e281ce5df47#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "nowait"
-    },
-    {
-      "key": "1f060c5ae4b2cceaa1598d671e9d4e99#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "skip-locked"
     },
     {
       "key": "1f0fbd80babed62b1c130a96b8a12a88#1",
@@ -304,11 +294,6 @@
     {
       "key": "31ee163832051a6079288539a5be7224#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "322eabb66dcb77b1671957bb01abce97#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
       "category": "for-update"
     },
     {
@@ -602,11 +587,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "5fb326df3771f034ff0afa2b38a28bfb#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "for-update"
-    },
-    {
       "key": "60ae12e0028f46ce6e97cffb2c8e1dc9#1",
       "file": "backend/services/post-publication/identity-bridges.mts",
       "category": "for-key-share"
@@ -842,11 +822,6 @@
       "category": "for-update"
     },
     {
-      "key": "8e7916ea7ff26c8bb17d143931293807#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "90a447a526acfeae40870c469c4f50cf#1",
       "file": "backend/services/rss-feed-items/hacker-news-flags.mts",
       "category": "for-no-key-update"
@@ -854,11 +829,6 @@
     {
       "key": "926c0fa994f88a6399b496dff3931c72#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "9316cd4feffdcb64eb099072b343e461#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
       "category": "for-update"
     },
     {
@@ -1057,11 +1027,6 @@
       "category": "for-update"
     },
     {
-      "key": "b19a7efbe2e728a94e6abd1bf3be8c64#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "b2d83216d73ab3820a33eae979600e30#1",
       "file": "backend/services/data-retention/security-record-page.mts",
       "category": "for-update"
@@ -1222,11 +1187,6 @@
       "category": "for-update"
     },
     {
-      "key": "d2552d3b0ba02ef2189b4272e036cd81#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "for-update"
-    },
-    {
       "key": "d26d50aa248f303e9a2a0c220a27736d#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "skip-locked"
@@ -1320,11 +1280,6 @@
       "key": "da428936f9c982571e18aef9b1ef1a58#1",
       "file": "backend/services/posts/update.mts",
       "category": "for-update"
-    },
-    {
-      "key": "da945b005a650beb39b259b731178657#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "skip-locked"
     },
     {
       "key": "daacc66d3b575bc2de42ccbfcb71e918#1",

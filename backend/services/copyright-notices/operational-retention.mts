@@ -73,10 +73,11 @@ async function sweepPage(
   const { rows: cursorRows } = await transaction<{
     cursor_record_id: string | null
     sweep_upper_bound_record_id: string | null
-  }>(sql`/* lockCopyrightOperationalRetentionCursor */
-    SELECT cursor_record_id, sweep_upper_bound_record_id
+    version: string
+  }>(sql`/* readCopyrightOperationalRetentionCursor */
+    SELECT cursor_record_id, sweep_upper_bound_record_id, xmin::text AS version
     FROM copyright_notice_operational_retention_cursors
-    WHERE kind = ${kind}::copyright_notice_operational_retention_kinds FOR UPDATE`)
+    WHERE kind = ${kind}::copyright_notice_operational_retention_kinds`)
   const cursor = cursorRows[0]!
   const upperBound = cursor.sweep_upper_bound_record_id ?? cutoffId
   const statement: SQLStatement =
@@ -88,31 +89,36 @@ async function sweepPage(
       ORDER BY id LIMIT ${batchSize}`)
   const { rows: rawRows } = await transaction<{ id: string }>(statement)
   const rawIds = rawRows.map(row => row.id)
-  if (kind === 'guest_capabilities' && rawIds.length > 0)
+  const hasMore = rawIds.length === batchSize
+  // Compare the row version so a completed pass cannot make a stale page current again.
+  // The winning page commits its deletion and cursor together.
+  const { rowCount: advanced } =
+    await transaction(sql`/* advanceCopyrightOperationalRetentionCursor */
+    UPDATE copyright_notice_operational_retention_cursors
+    SET cursor_record_id = ${hasMore ? rawIds.at(-1)! : null}::uuid,
+      sweep_upper_bound_record_id = ${hasMore ? upperBound : null}::uuid
+    WHERE kind = ${kind}::copyright_notice_operational_retention_kinds
+      AND xmin::text = ${cursor.version}`)
+  if (advanced === 0) return { scanned: 0, deleted: 0, hasMore: false }
+
+  let ids = rawIds
+  if (kind === 'guest_capabilities' && rawIds.length > 0) {
     await lockCopyrightGuestCapabilityCases(transaction, rawIds)
-  // Lock only the already capped raw ID page. SKIP LOCKED cannot walk an unbounded
-  // prefix of busy rows, and skipped rows become eligible again on the next pass.
-  const { rows: lockedRows } =
-    rawIds.length === 0
-      ? { rows: [] as { id: string }[] }
-      : await transaction<{ id: string }>(
-          sql`/* lockCopyrightOperationalRetentionPage */ SELECT id FROM `
-            .append(TABLES[kind])
-            .append(sql` WHERE id = ANY(${rawIds}::uuid[]) FOR UPDATE SKIP LOCKED`),
-        )
-  const ids = lockedRows.map(row => row.id)
+    // lock-reason: prevents: retention waiting on capability writers that still need to finish case clock or legal history writes; writer: revokeCopyrightGuestCapability and appendCopyrightGuestFiling.
+    // Only probe the capped page. A busy capability is revisited in the next pass.
+    const { rows: lockedRows } = await transaction<{ id: string }>(
+      sql`/* lockCopyrightOperationalRetentionPage */
+        SELECT id FROM copyright_notice_guest_capabilities
+        WHERE id = ANY(${rawIds}::uuid[]) FOR UPDATE SKIP LOCKED`,
+    )
+    ids = lockedRows.map(row => row.id)
+  }
   let deleted = 0
   if (ids.length > 0) {
     await transaction(sql`/* enableCopyrightOperationalRetention */
       SET LOCAL app.copyright_operational_retention = 'on'`)
     deleted = await deleteSelected(transaction, kind, ids, cutoff, tokenGcCutoffId)
   }
-  const hasMore = rawIds.length === batchSize
-  await transaction(sql`/* advanceCopyrightOperationalRetentionCursor */
-    UPDATE copyright_notice_operational_retention_cursors
-    SET cursor_record_id = ${hasMore ? rawIds.at(-1)! : null}::uuid,
-      sweep_upper_bound_record_id = ${hasMore ? upperBound : null}::uuid
-    WHERE kind = ${kind}::copyright_notice_operational_retention_kinds`)
   await transaction.commit()
   return { scanned: rawIds.length, deleted, hasMore }
 }
