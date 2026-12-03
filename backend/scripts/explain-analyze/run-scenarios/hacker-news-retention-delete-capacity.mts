@@ -49,6 +49,17 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
           queryContains: 'deleteExpiredHackerNewsComments',
           noSort: true,
         },
+        // One pass over the selected children, with headroom for one URL's children.
+        {
+          kind: 'maxProcessedRows',
+          relation: 'url_hacker_news_stories',
+          max: (batchSize + 1) * 12,
+        },
+        {
+          kind: 'maxProcessedRows',
+          relation: 'url_hacker_news_comments',
+          max: (batchSize + 1) * 18,
+        },
         { kind: 'maxProcessedRows', relation: 'url_hacker_news_totals', max: batchSize },
       ],
       seededRows: fixture.seededRows,

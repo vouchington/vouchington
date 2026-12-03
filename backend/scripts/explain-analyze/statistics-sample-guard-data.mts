@@ -37,6 +37,8 @@ export const OVERSIZED_GATED_TABLES: Readonly<Record<string, number>> = {
   topic_aliases: 105000,
   topics: 53000,
   url_crawl_states: 35000,
+  url_hacker_news_comments: 42000,
+  url_hacker_news_stories: 31000,
   url_hacker_news_totals: 101000,
   url_hostnames: 538000,
   urls: 73000,
