@@ -3,7 +3,7 @@ description: >
   Warns, without failing the job, about tests above half their timeout (from the shard's JUnit
   report) and about this job's completed steps above 80% of their `timeout-minutes` (from the
   Actions jobs API and the workflow file). Thresholds live in ci/timeout-headroom.mts. Run it as
-  the job's last step with `if: ${{ !cancelled() }}` and `continue-on-error: true`; it needs a
+  the job's last step with a not-cancelled condition and `continue-on-error: true`; it needs a
   checkout, Node, and `actions: read`.
 inputs:
   junit-path:
