@@ -29,7 +29,7 @@ the `vouchington-postgres` skill (queries, locks, views).
 
 ## Statement bounds
 
-[`postgres-bounded-statements`](../../../.no-mistakes/rules/policies.yml) enforces bounds on
+[`postgres-bounded-statements`](../../../.no-mistakes/rules/sql-analysis-skips.yml) enforces bounds on
 statements and on candidate pools built inside them. Use a schema key, a finite domain, or a
 SQL limit over the rows the statement needs. When the proof comes from a validated input or
 caller-side batch, use the analyzer's `no-mistakes-bound postgres-bounded-statements rows<=N`

@@ -1,0 +1,20 @@
+[
+  "multi-row FOR UPDATE locks have a deterministic order",
+  "production PostgreSQL writers acquire conflicts in catalog order",
+  "production PostgreSQL locks use catalog key prefixes",
+  "DML must not write PostgreSQL generated columns",
+  "runtime and seed SQL do not change timeout settings",
+  "runtime queries use cursor pagination",
+  "unbounded SQL identifiers are rejected",
+  "transformed uuid predicates are advised",
+  "statements are bounded",
+  "locks are taken only on written rows",
+  "reject unsafe PostgreSQL query shapes",
+  "generated UUIDv7 timestamps are not query predicates",
+  "development-runtime helpers avoid generated UUIDv7 timestamp predicates",
+  "runtime DML omits trigger-maintained updated_at",
+  "tables are read and returned with explicit columns",
+  "topics queries keep the active-topic filter",
+  "view reads constrain their lookup keys",
+  "partitioned reads constrain the partition key"
+]

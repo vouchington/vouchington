@@ -40,13 +40,14 @@ and its generated extension versions move together.
 
 ## no-mistakes Catalog
 
-`backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json` is the only input the
-`schemaCatalogPath` option of `postgres-conflict-ordering`, `postgres-lock-ordering`, and
-`postgres-key-column-types` in
-[`.no-mistakes/rules/policies.yml`](../../../../.no-mistakes/rules/policies.yml) reads. `no-mistakes` owns this format and its
-generator and never reads `schema.json`; `schema.json` and the catalog describe one database for two
-readers and are generated, written, and compared together. Backend images omit the catalog through
-[`.dockerignore`](../../../../.dockerignore). The compiled runtime does not stage `schema.json`.
+The `postgres-conflict-ordering`, `postgres-lock-ordering`, and `postgres-key-column-types` rules
+read `backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json` through `schemaCatalogPath`.
+The ordering rules are configured in the [SQL analysis skip fragment](../../../../.no-mistakes/rules/sql-analysis-skips.yml).
+`postgres-key-column-types` is configured in the [general policy](../../../../.no-mistakes/rules/policies.yml).
+
+`no-mistakes` owns the catalog format and its generator. The catalog and `schema.json` describe one
+database for two readers and are generated, written, and compared together. Backend images omit the
+catalog through [`.dockerignore`](../../../../.dockerignore). The compiled runtime does not stage `schema.json`.
 
 - **Generation.** `generate.mts` calls the `no-mistakes` N-API `generatePostgresCatalog` with
   `connectionEnv: 'DATABASE_URL'`, `schema: 'public'`, `coverage: 'complete'`, and a fixed

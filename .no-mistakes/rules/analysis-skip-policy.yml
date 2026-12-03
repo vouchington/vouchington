@@ -1,0 +1,57 @@
+- name: keep the SQL analysis skip inventory in the repository
+  rule: doc-consistency
+  scope: repository
+  options:
+    requiredFiles:
+      - .no-mistakes/rules/sql-analysis-skips.yml
+      - static-code-analysis/sql-analysis-skips.json
+
+- name: keep rule-wide SQL analysis skips at the reviewed baseline
+  rule: structured-config-policy
+  scope: repository
+  options:
+    policies:
+      - files: ['.no-mistakes/rules/sql-analysis-skips.yml']
+        valueAssertions:
+          - key: '[].name'
+            kind: equals-file
+            file: static-code-analysis/sql-analysis-skips.json
+            fromKey: '[]'
+            message: Rule names must match the SQL analysis skip baseline. Remove resolved entries from both files.
+          - key: '[]'
+            kind: object-shape
+            forbiddenKeys: [options.unanalyzable]
+          - key: '[].options.unanalyzableSql'
+            kind: equals
+            value: ignore
+      - files: ['.no-mistakes/rules/analysis-overrides.yml']
+        valueAssertions:
+          - key: '[]'
+            kind: object-shape
+            forbiddenKeys: [options.unanalyzableSql]
+          - key: '[].options.unanalyzable'
+            kind: string-glob
+            glob: '{advise,report}'
+
+- name: keep per-rule analysis overrides in their inventory files
+  rule: structured-config-policy
+  scope: repository
+  exclude:
+    - .no-mistakes/rules/sql-analysis-skips.yml
+    - .no-mistakes/rules/analysis-overrides.yml
+  options:
+    policies:
+      - files: ['.no-mistakes/rules/**/*.{yml,yaml,json,jsonc}']
+        valueAssertions:
+          - key: '[]'
+            kind: object-shape
+            forbiddenKeys: [options.unanalyzable, options.unanalyzableSql]
+            message: Put per-rule unanalyzable overrides in analysis-overrides.yml or the reviewed sql-analysis-skips.yml.
+      - files: ['.no-mistakes.{yml,yaml,json,jsonc}']
+        when:
+          - key: rules
+        valueAssertions:
+          - key: 'rules.[]'
+            kind: object-shape
+            forbiddenKeys: [options.unanalyzable, options.unanalyzableSql]
+            message: Put per-rule unanalyzable overrides in analysis-overrides.yml or the reviewed sql-analysis-skips.yml.
