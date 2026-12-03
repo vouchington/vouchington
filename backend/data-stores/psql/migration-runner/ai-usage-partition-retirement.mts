@@ -29,6 +29,16 @@ export function aiUsageReplayKeysSql(partition: string, referenceDate: Date): st
       AND id >= '${cutoff}'::uuid`
 }
 
+export async function getAiUsageReplayRefusal(
+  query: QueryExecutor,
+  partition: string,
+  referenceDate: Date,
+): Promise<'in-flight' | null> {
+  const { rows } = await query(`/* getPartitionDropRefusal:aiUsageReplay */
+    SELECT 1 WHERE EXISTS (${aiUsageReplayKeysSql(partition, referenceDate)} LIMIT 1)`)
+  return rows.length > 0 ? 'in-flight' : null
+}
+
 /** Fold only facts that will leave the parent, then clear the inbound FK before detach. */
 export async function prepareAiUsagePartitionRetirement(
   query: QueryExecutor,

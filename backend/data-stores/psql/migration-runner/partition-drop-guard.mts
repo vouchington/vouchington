@@ -7,7 +7,7 @@ import {
   type PartitionDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
-import { aiUsageReplayKeysSql } from './ai-usage-partition-retirement.mts'
+import { aiUsageReplayKeysSql, getAiUsageReplayRefusal } from './ai-usage-partition-retirement.mts'
 import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
 import { legalHoldAccountProbe } from './held-row-sources.mts'
 import {
@@ -178,10 +178,7 @@ export async function getPartitionDropRefusal(
     return rows.length > 0 || hasInFlightAt(index + 1)
   }
   if (await hasInFlightAt(0)) return 'in-flight'
-  if (candidate.table === AI_USAGE_RECORDS) {
-    const { rows } = await query(`/* getPartitionDropRefusal:aiUsageReplay */
-      SELECT 1 WHERE EXISTS (${aiUsageReplayKeysSql(partition, referenceDate)} LIMIT 1)`)
-    if (rows.length > 0) return 'in-flight'
-  }
-  return null
+  return candidate.table === AI_USAGE_RECORDS
+    ? getAiUsageReplayRefusal(query, partition, referenceDate)
+    : null
 }
