@@ -43,9 +43,12 @@ vi.mock<typeof import('valkyries/lease')>(import('valkyries/lease'), async origi
 describe('creation lease consumer fault policy through real background CPU workers', () => {
   let fixture: Awaited<ReturnType<typeof acquireEmbeddingQuotaFixture>>
   let cooldown: Awaited<ReturnType<typeof acquireEmbeddingCreationCooldown>>
-  // no-mistakes-timeout-reason: advisory locks serialize shared embedding creation quota and cooldown fixtures across forks
-  beforeEach(async ({ signal }) => {
+  // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation quota fixture across forks
+  beforeEach(async () => {
     fixture = await acquireEmbeddingQuotaFixture()
+  }, 25_000)
+  // no-mistakes-timeout-reason: advisory lock serializes shared embedding creation cooldown fixture across forks
+  beforeEach(async ({ signal }) => {
     cooldown = await acquireEmbeddingCreationCooldown(signal)
     cooldown.beforeRelease(() => fixture.close())
   }, 25_000)
