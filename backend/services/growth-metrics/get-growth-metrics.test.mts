@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import {
+  acquireTestFutureDateWindow,
   createTestUser,
   hardDeleteTestPost,
   insertPostElectionVote,
@@ -67,8 +68,11 @@ describe('getContentProduction', () => {
 
 describe('getEngagement', () => {
   it('excludes repaired legacy sentiment events while counting semantic votes', async () => {
-    const periodStart = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1_000)
+    const window = await acquireTestFutureDateWindow()
+    onTestFinished(() => window.release())
+    const periodStart = new Date(window.start.getTime() + 86_400_000)
     const voteTime = new Date(periodStart.getTime() + 1_000)
+    const now = new Date(voteTime.getTime() + 1_000)
     const user = await createTestUser()
     const suffix = crypto.randomUUID()
     const [repairedPostId, semanticPostId] = await Promise.all([
@@ -86,7 +90,9 @@ describe('getEngagement', () => {
       }),
     ])
     try {
-      const before = await getEngagement('all', periodStart)
+      const readEngagement = async () =>
+        getEngagement('all', periodStart, await readGrowthRequestFacts(periodStart, now))
+      const before = await readEngagement()
 
       await Promise.all([
         insertPostElectionVote(user.id, repairedPostId, 2, getMinUuidv7ForDate(voteTime)),
@@ -100,8 +106,7 @@ describe('getEngagement', () => {
         ),
       ])
 
-      const result = await getEngagement('all', periodStart)
-
+      const result = await readEngagement()
       expect(result.votes_cast).toBe(before.votes_cast + 1)
     } finally {
       await Promise.all([hardDeleteTestPost(repairedPostId), hardDeleteTestPost(semanticPostId)])

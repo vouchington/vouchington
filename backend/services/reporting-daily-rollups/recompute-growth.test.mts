@@ -11,6 +11,7 @@ import {
   readTestReportingSourceDayEvents,
   recomputeTestGrowthDay,
 } from '@voucha/test-helpers/reporting-daily-rollups'
+import { readGrowthRequestFacts } from './read-growth.mts'
 
 describe('reporting daily recomputation', () => {
   it('replaces completed-day author membership and retains a recoverable day after physical source deletion', async () => {
@@ -42,15 +43,22 @@ describe('reporting daily recomputation', () => {
     const { getContentProduction } = await import('../growth-metrics/get-content-production.mts')
     const lowerAuthor = await createTestUser()
     const upperAuthor = await createTestUser()
-    const window = await acquireTestFutureDateWindow({ unboundedRead: true })
+    const futureAuthor = await createTestUser()
+    const window = await acquireTestFutureDateWindow()
     onTestFinished(() => window.release())
     const date = new Date(window.start.getTime() + 86_400_000)
-    const before = await getContentProduction('all', date)
+    const now = new Date(date.getTime() + 12 * 3_600_000)
+    const afterNow = new Date(now.getTime() + 60_000)
+    const readContent = async () =>
+      getContentProduction('all', date, await readGrowthRequestFacts(date, now))
+    const before = await readContent()
+    expect(before.total_posts).toBe(0)
     const ids: string[] = []
     try {
       for (const [id, author] of [
         [getMinUuidv7ForDate(date), lowerAuthor],
         [getMaxUuidv7ForDate(date), upperAuthor],
+        [getMinUuidv7ForDate(afterNow), futureAuthor],
       ] as const) {
         ids.push(
           await insertTestPost({
@@ -62,8 +70,8 @@ describe('reporting daily recomputation', () => {
           }),
         )
       }
-      const after = await getContentProduction('all', date)
-      expect(after.total_posts).toBe(before.total_posts + 1)
+      const after = await readContent()
+      expect(after.total_posts).toBe(1)
     } finally {
       for (const id of ids) await hardDeleteTestPost(id)
     }

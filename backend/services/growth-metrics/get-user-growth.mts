@@ -11,17 +11,14 @@ export async function getUserGrowth(
   periodStart: Date,
   facts?: GrowthRequestFacts,
 ): Promise<UserGrowth> {
-  const now = Date.now()
+  const now = new Date()
+  const nowMs = now.getTime()
   const [days, allDays, { dau, mau }] = facts
     ? [facts.days, facts.allDays, facts]
     : await Promise.all([
-        readGrowthDayCounts(periodStart, new Date(), true, 'users'),
-        readGrowthDayCounts(new Date(0), new Date(), false, 'users'),
-        countGrowthDauMau(
-          new Date(now - 86_400_000),
-          new Date(now - 30 * 86_400_000),
-          new Date(now),
-        ),
+        readGrowthDayCounts(periodStart, now, true, 'users'),
+        readGrowthDayCounts(new Date(0), now, false, 'users'),
+        countGrowthDauMau(new Date(nowMs - 86_400_000), new Date(nowMs - 30 * 86_400_000), now),
       ])
   return {
     total_users: allDays.reduce((sum, day) => sum + day.user_count, 0),
