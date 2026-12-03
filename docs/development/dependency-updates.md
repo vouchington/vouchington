@@ -44,7 +44,8 @@ which single-document lockfile readers and GitHub's dependency graph
 <a id="no-mistakes-releases"></a>A `no-mistakes` release can change the format of its PostgreSQL
 catalog. Prepare a fresh database using the PostgreSQL 18 image pinned in
 [`prepare-postgres.yml`](../../.github/workflows/prepare-postgres.yml) and apply the migrations.
-Set `DATABASE_URL` explicitly and run `pnpm run db:no-mistakes-catalog` from the repository root.
+Make sure `psql` is on `PATH` in the shell that runs the catalog command. Set `DATABASE_URL`
+explicitly and run `pnpm run db:no-mistakes-catalog` from the repository root.
 Commit the updated `no-mistakes-catalog.json` when regeneration changes it. The PostgreSQL
 preparation job verifies the catalog using the same image. The executor `importSpecifier` options
 are explicit in the [rules policy](../../.no-mistakes/rules/policies.yml) and the Oxlint configuration.
