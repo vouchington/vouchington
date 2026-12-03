@@ -71,17 +71,6 @@ export function allRangesAttached(
   return true
 }
 
-export function assertAllRangesAttached(
-  children: readonly ClassifierChild[],
-  nameSuffix: string,
-  fromId: string,
-  toId: string,
-): void {
-  if (!allRangesAttached(children, nameSuffix, fromId, toId)) {
-    throw new Error('Classifier partition range is incomplete')
-  }
-}
-
 export function assertEveryDefaultAttached(children: readonly ClassifierChild[]): void {
   for (const table of CLASSIFIER_RESULT_TABLES) {
     if (

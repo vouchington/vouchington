@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QueryExecutor } from '../types.mts'
 import { CLASSIFIER_RESULT_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
-import { assertAllRangesAttached } from './classifier-partition-catalog.mts'
+import { allRangesAttached } from './classifier-partition-catalog.mts'
 import {
   CLASSIFIER_PARTITION_MAX_TOTAL_ROWS,
   parseClassifierPartitionRange,
@@ -248,9 +248,7 @@ describe('operator classifier range sealing SQL contract', () => {
     ).toBe(false)
   })
 
-  it('requires all four aligned children when validating an attached range', () => {
-    expect(() => assertAllRangesAttached([], range.nameSuffix, range.fromId, range.toId)).toThrow(
-      'incomplete',
-    )
+  it('reports when no children are attached for the requested range', () => {
+    expect(allRangesAttached([], range.nameSuffix, range.fromId, range.toId)).toBe(false)
   })
 })
