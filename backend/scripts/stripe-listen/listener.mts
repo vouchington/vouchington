@@ -1,4 +1,5 @@
 import type { ChildProcess, SpawnOptions } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import type { ingestStripeEvent } from '@services/stripe/events'
 import { prepareStripeListen } from './env.mts'
 import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
@@ -49,8 +50,12 @@ export function runStripeListener(options: RunStripeListenerOptions): StripeList
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
-  if (child.stderr && options.stderr) {
-    child.stderr.pipe(options.stderr, { end: false })
+  const stderr = options.stderr
+  if (child.stderr && stderr) {
+    const lines = createInterface({ input: child.stderr, crlfDelay: Infinity })
+    lines.on('line', line => {
+      stderr.write(`${line.replace(/\bwhsec_[A-Za-z0-9_-]+/g, '[redacted]')}\n`)
+    })
   }
 
   let ingestQueue = Promise.resolve()

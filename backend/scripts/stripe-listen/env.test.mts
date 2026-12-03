@@ -45,6 +45,27 @@ describe('assertLocalStripeListenEnv', () => {
       }),
     ).toThrow(/local PostgreSQL/)
   })
+
+  it('rejects a non-local write target that overrides a loopback DATABASE_URL', () => {
+    expect(() =>
+      assertLocalStripeListenEnv({
+        DATABASE_URL: 'postgres://localhost:5432/voucha',
+        DATABASE_HOST: 'remote.example.test',
+        DATABASE_NAME: 'voucha',
+        DATABASE_USER: 'local-test-user',
+        DATABASE_PASSWORD: 'unused-test-password',
+      }),
+    ).toThrow(/local PostgreSQL/)
+  })
+
+  it('rejects a non-local read target alongside a loopback write target', () => {
+    expect(() =>
+      assertLocalStripeListenEnv({
+        DATABASE_URL: 'postgres://localhost:5432/voucha',
+        READ_DATABASE_URL: 'postgres://remote.example.test:5432/voucha',
+      }),
+    ).toThrow(/local PostgreSQL/)
+  })
 })
 
 describe('stripeListenExtraArgs', () => {

@@ -1,13 +1,14 @@
 import { EventEmitter } from 'node:events'
 import type { ChildProcess } from 'node:child_process'
 import { PassThrough } from 'node:stream'
+import { finished } from 'node:stream/promises'
+import { setImmediate } from 'node:timers/promises'
 import { describe, expect, it, vi } from 'vitest'
 import {
   runStripeListener,
   type IngestStripeEventFn,
   type SpawnStripeProcess,
 } from './listener.mts'
-import { STRIPE_LISTEN_ARGS } from './env.mts'
 import { createFakeStripeEvent } from '../../test-helpers/stripe-listen-event.mts'
 
 function createFakeChildProcess(): {
@@ -43,9 +44,11 @@ describe('runStripeListener', () => {
   it('spawns stripe listen with JSON format and dispatches events sequentially to ingest', async () => {
     const { child, stdout } = createFakeChildProcess()
     const spawnMock = vi.fn<SpawnStripeProcess>(() => child)
+    const firstIngest = Promise.withResolvers<void>()
     const ingestOrder: string[] = []
     const ingestMock = vi.fn<IngestStripeEventFn>(async event => {
       ingestOrder.push(event.id)
+      if (event.id === 'evt_1') await firstIngest.promise
       return {
         id: `rec_${event.id}`,
         stripe_event_id: event.id,
@@ -67,7 +70,7 @@ describe('runStripeListener', () => {
 
     expect(spawnMock).toHaveBeenCalledWith(
       'stripe',
-      [...STRIPE_LISTEN_ARGS, '--events', 'invoice.paid'],
+      ['listen', '--format', 'JSON', '--color', 'off', '--events', 'invoice.paid'],
       { env: { ...localEnv, STRIPE_API_KEY: 'sk_test_local' }, stdio: ['ignore', 'pipe', 'pipe'] },
     )
 
@@ -76,6 +79,10 @@ describe('runStripeListener', () => {
     stdout.end()
     child.emit('close', 0, null)
 
+    await setImmediate()
+    expect(ingestOrder).toEqual(['evt_1'])
+    firstIngest.resolve()
+
     await expect(handle.done).resolves.toBe(0)
     expect(errors).toEqual([])
     expect(ingestOrder).toEqual(['evt_1', 'evt_2'])
@@ -83,6 +90,32 @@ describe('runStripeListener', () => {
       '[stripe:listen] ingested invoice.paid (evt_1) -> record=rec_evt_1 status=received',
       '[stripe:listen] duplicate invoice.paid (evt_2) -> record=rec_evt_2 status=received',
     ])
+  })
+
+  it('redacts a signing secret split across stderr chunks and preserves diagnostics', async () => {
+    const { child, stderr } = createFakeChildProcess()
+    const forwarded = new PassThrough()
+    const lines: string[] = []
+    forwarded.on('data', chunk => lines.push(String(chunk)))
+    const handle = runStripeListener({
+      env: localEnv,
+      spawn: () => child,
+      ingest: vi.fn<IngestStripeEventFn>(),
+      log: () => {},
+      logError: () => {},
+      stderr: forwarded,
+    })
+
+    stderr.write('Ready. Your webhook signing secret is wh')
+    stderr.write('sec_sandbox_test (^C to quit)\n')
+    stderr.end('Another Stripe diagnostic')
+    await finished(stderr)
+    child.emit('close', 0, null)
+
+    await expect(handle.done).resolves.toBe(0)
+    expect(lines.join('')).toBe(
+      'Ready. Your webhook signing secret is [redacted] (^C to quit)\nAnother Stripe diagnostic\n',
+    )
   })
 
   it('requires a sandbox STRIPE_SECRET_KEY and hands it to the CLI as STRIPE_API_KEY', () => {

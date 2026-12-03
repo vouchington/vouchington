@@ -1,6 +1,7 @@
+import { resolveDatabaseConnectionString } from '@vouchington/postgres'
 import { isLocalPostgresUrl } from '../local-database-url.mts'
 
-export const STRIPE_LISTEN_ARGS = ['listen', '--format', 'JSON', '--color', 'off'] as const
+const STRIPE_LISTEN_ARGS = ['listen', '--format', 'JSON', '--color', 'off'] as const
 
 /**
  * `pnpm run stripe:listen -- --events x` forwards the literal `--` to the script, which the Stripe
@@ -11,7 +12,7 @@ export function stripeListenExtraArgs(argv: readonly string[]): string[] {
 }
 
 /**
- * Refuses to run when targeting staging/production or any non-local DATABASE_URL.
+ * Refuses to run when targeting staging, production, or any non-local PostgreSQL connection.
  */
 export function assertLocalStripeListenEnv(env: NodeJS.ProcessEnv): void {
   for (const key of ['NODE_ENV', 'ENVIRONMENT'] as const) {
@@ -21,21 +22,22 @@ export function assertLocalStripeListenEnv(env: NodeJS.ProcessEnv): void {
     }
   }
 
-  const databaseUrl = env.DATABASE_URL
-  if (!databaseUrl) {
+  if (!env.DATABASE_URL) {
     throw new Error('DATABASE_URL is not set. Run: source .env')
   }
 
-  let parsed: URL
-  try {
-    parsed = new URL(databaseUrl)
-  } catch (err) {
-    throw new Error('DATABASE_URL is not a valid URL.', { cause: err })
-  }
+  assertLocalPostgresTarget(resolveDatabaseConnectionString(env), 'write')
+  if (env.READ_DATABASE_URL) assertLocalPostgresTarget(env.READ_DATABASE_URL, 'read')
+}
 
+function assertLocalPostgresTarget(databaseUrl: string, role: 'write' | 'read'): void {
+  const parsed = URL.parse(databaseUrl)
+  if (!parsed) {
+    throw new Error(`The PostgreSQL ${role} connection URL is invalid.`)
+  }
   if (!isLocalPostgresUrl(parsed)) {
     throw new Error(
-      `stripe:listen requires a local PostgreSQL DATABASE_URL (got host "${parsed.hostname}").`,
+      `stripe:listen requires a local PostgreSQL ${role} target (got host "${parsed.hostname}").`,
     )
   }
 }
