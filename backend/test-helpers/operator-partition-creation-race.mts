@@ -5,6 +5,9 @@ import { onTestFinished, vi } from 'vitest'
 import * as setup from '../data-stores/psql/setup.mts'
 import { updatePostTitleMarkdown } from './entities/posts.mts'
 
+const beginBoundedTransaction = setup.beginBoundedTransaction
+type TransactionBudget = Parameters<typeof beginBoundedTransaction>[0]
+
 export async function createOperatorPartitionRaceSchema(includePublic = false) {
   const begin = beginTransaction
   const schema = `partition_race_${randomUUID().replaceAll('-', '')}`
@@ -14,8 +17,8 @@ export async function createOperatorPartitionRaceSchema(includePublic = false) {
     // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Remove only this test's private namespace and its partition fixtures.
     await write(`/* testPartitionRace:dropSchema */ DROP SCHEMA ${schema} CASCADE`)
   })
-  return async function beginScopedTransaction() {
-    const transaction = await begin()
+  return async function beginScopedTransaction(budget?: TransactionBudget) {
+    const transaction = budget ? await beginBoundedTransaction(budget) : await begin()
     try {
       await transaction(
         `/* testPartitionRace:searchPath */ SET LOCAL search_path TO ${schema}, pg_catalog${includePublic ? ', public' : ''}`,
