@@ -26,6 +26,7 @@ import {
   retireMonthlyPartitionCandidate,
 } from '@data-stores/psql/migration-runner/monthly-partitions'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
+import { setTestAiUsageRetirementExpiry } from '@voucha/test-helpers/entities/ai-usage-partition-retirement'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -123,9 +124,7 @@ describe('AI usage monthly fold overflow', () => {
             const ended = new Promise<void>(resolve => {
               transaction.client.once('end', resolve)
             })
-            await transaction(
-              "/* expireAiUsageRetirementForTest */ SELECT set_config('transaction_timeout', '50ms', true)",
-            )
+            await setTestAiUsageRetirementExpiry(transaction)
             await ended
             expired = true
           }

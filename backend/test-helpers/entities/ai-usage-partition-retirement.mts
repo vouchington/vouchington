@@ -12,6 +12,12 @@ import sql from 'sql-template-strings'
 
 const policy = PARTITION_DROP_POLICIES.ai_usage_records
 
+export async function setTestAiUsageRetirementExpiry(transaction: TransactionQuery): Promise<void> {
+  await transaction(
+    "/* expireAiUsageRetirementForTest */ SELECT set_config('transaction_timeout', '50ms', true)",
+  )
+}
+
 /** Inject a catalog/creator fault at the owned transaction boundary without changing shared DDL. */
 export async function withTestAiUsagePreparationFault(
   partition: string,
