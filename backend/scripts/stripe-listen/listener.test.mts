@@ -202,7 +202,13 @@ describe('runStripeListener', () => {
     await stopPromise
     expect(ingestMock).toHaveBeenCalledTimes(2)
     await expect(handle.done).resolves.toBe(0)
-    expect(errors).toHaveLength(1)
-    expect((errors[0] as unknown[])[0]).toContain('stripe events resend evt_fail')
+    expect(errors).toEqual([
+      [
+        expect.stringContaining(
+          'STRIPE_API_KEY="${STRIPE_SECRET_KEY:?Load your sandbox key}" stripe events resend EVENT_ID',
+        ),
+        { eventId: 'evt_fail', eventType: 'invoice.paid', err: expect.any(Error) },
+      ],
+    ])
   })
 })

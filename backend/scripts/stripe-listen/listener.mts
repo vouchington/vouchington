@@ -68,8 +68,8 @@ export function runStripeListener(options: RunStripeListenerOptions): StripeList
       await dispatchStripeEvent(event, options.ingest, options.log)
     } catch (err) {
       options.logError(
-        `[stripe:listen] failed to ingest ${event.type} (${event.id}); replay with: stripe events resend ${event.id}`,
-        err,
+        '[stripe:listen] Failed to ingest Stripe event. To replay, replace EVENT_ID and run STRIPE_API_KEY="${STRIPE_SECRET_KEY:?Load your sandbox key}" stripe events resend EVENT_ID',
+        { eventId: event.id, eventType: event.type, err },
       )
     }
   }

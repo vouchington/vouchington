@@ -29,7 +29,14 @@ Run the local event receiver alongside `./dev/servers`:
 pnpm run stripe:listen
 ```
 
-The script spawns `stripe listen --format JSON` and persists each event through `ingestStripeEvent()`, which deduplicates on `stripe_event_id` and enqueues membership processing. It refuses to run against staging, production, or any non-local `DATABASE_URL`. If ingest fails and logs an event ID, resend it with `stripe events resend <event_id>`.
+The script spawns `stripe listen --format JSON` and persists each event through `ingestStripeEvent()`, which deduplicates on `stripe_event_id` and enqueues membership processing. It refuses to run against staging, production, or any non-local `DATABASE_URL`.
+
+If ingestion fails, keep the listener running and resend the logged event ID using the same sandbox key as checkout. Replace `evt_...` with the ID from the listener log.
+
+```bash
+source ~/voucha.env
+STRIPE_API_KEY="${STRIPE_SECRET_KEY:?Load your sandbox key}" stripe events resend evt_...
+```
 
 ## Test checkout and activation
 
