@@ -34,6 +34,13 @@ target "_common" {
   output = ["type=docker"]
 }
 
+// Dependency stage only: built for its cache, never run or shipped.
+target "deps" {
+  inherits = ["_common"]
+  target   = "deps"
+  output   = ["type=cacheonly"]
+}
+
 target "api" {
   inherits = ["_common"]
   target   = "api"

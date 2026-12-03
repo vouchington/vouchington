@@ -1,7 +1,8 @@
 # syntax=ghcr.io/vouchington/dependency-dockerfile:1-labs@sha256:ad43eec41369d9ef94412c0d1eb3203d12218d01da225afc92a3aeba3a0e7796
 
-# Stage 1: Build
-FROM ghcr.io/vouchington/dependency-node:26-slim@sha256:36793bcbb160a6a16cede1e62b93f84e26b78a972a8a4c0b879c1c12f22761ec AS builder
+# Stage 1a: Install the web dependencies. This stage reads only the manifests and the
+# lockfile, so its layers are reusable until a dependency changes.
+FROM ghcr.io/vouchington/dependency-node:26-slim@sha256:36793bcbb160a6a16cede1e62b93f84e26b78a972a8a4c0b879c1c12f22761ec AS deps
 
 # Install web dependencies first (separate layer for caching)
 WORKDIR /app
@@ -21,6 +22,9 @@ COPY --parents web/package.json backend/types/package.json ts-shared/*/package.j
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --ignore-scripts --filter 'web...' && \
     pnpm rebuild --pending --filter 'web...'
+
+# Stage 1b: Build the web app from source on top of the installed dependencies.
+FROM deps AS builder
 
 # Deferred third-party lifecycle scripts only need installed dependencies and
 # package manifests, so the install/rebuild layer remains reusable across web

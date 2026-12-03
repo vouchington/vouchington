@@ -50,9 +50,11 @@ RUN set -- /usr/lib/*-linux-gnu/libssl.so.3 && \
 FROM ghcr.io/vouchington/dependency-distroless-cc:nonroot@sha256:08476c244888bfb425bae1ae4dd7c17f093e972aab8426883d97f3c6f280f7c1 AS runtime-base
 COPY --from=openssl-overlay /distroless-openssl/ /
 
-# Stage 1: Install the workspace and compile the backend executables. Each runtime image ships one
-# executable and the files it reads from disk, not a node_modules tree.
-FROM base-node AS builder
+# Stage 1a: Install the workspace dependencies. This stage reads only the manifests and the
+# lockfile, so its layers are reusable until a dependency changes, and the build cache can
+# store it on its own. Each runtime image ships one executable and the files it reads from
+# disk, not a node_modules tree.
+FROM base-node AS deps
 
 WORKDIR /app
 
@@ -95,6 +97,9 @@ ENV LINGUA_RS_STRICT_INSTALL=1
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --filter @entrypoints/api... --filter @entrypoints/worker-cpu... --filter @entrypoints/worker-io... --filter ./email-templates... --ignore-scripts && \
     pnpm rebuild --pending --filter @entrypoints/api... --filter @entrypoints/worker-cpu... --filter @entrypoints/worker-io... --filter ./email-templates...
+
+# Stage 1b: Compile the backend executables from source on top of the installed dependencies.
+FROM deps AS builder
 
 # Copy only the source trees needed by the backend runtime build. The shared
 # root .dockerignore also admits the web workspace for web/Dockerfile, but
