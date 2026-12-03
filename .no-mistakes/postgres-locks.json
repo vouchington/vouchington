@@ -2249,11 +2249,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/copyright-notices/staff-email-queue-reconcile.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/copyright-notices/statement-of-reasons-facts.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
