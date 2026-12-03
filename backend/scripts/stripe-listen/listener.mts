@@ -77,6 +77,16 @@ export interface StripeListenerHandle {
 export function runStripeListener(options: RunStripeListenerOptions): StripeListenerHandle {
   assertLocalStripeListenEnv(options.env)
 
+  // Checkout creates sessions with STRIPE_SECRET_KEY, so the CLI must listen on that same account
+  // instead of whichever account its own `stripe login` profile points at.
+  const secretKey = options.env.STRIPE_SECRET_KEY
+  if (!secretKey) {
+    throw new Error('STRIPE_SECRET_KEY is not set. Run: source .env')
+  }
+  if (/^(sk|rk)_live_/.test(secretKey)) {
+    throw new Error('stripe:listen requires a Stripe sandbox STRIPE_SECRET_KEY, not a live key.')
+  }
+
   const extraArgs = options.extraArgs ?? []
   if (extraArgs.some(arg => arg === '--live' || arg.startsWith('--live='))) {
     throw new Error('stripe:listen only receives Stripe sandbox events; --live is not allowed.')
@@ -84,7 +94,7 @@ export function runStripeListener(options: RunStripeListenerOptions): StripeList
 
   const args = [...STRIPE_LISTEN_ARGS, ...extraArgs]
   const child = options.spawn('stripe', args, {
-    env: options.env,
+    env: { ...options.env, STRIPE_API_KEY: secretKey },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 

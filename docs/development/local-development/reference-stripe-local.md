@@ -8,7 +8,7 @@ Local Stripe checkout uses Stripe sandbox mode. Staging and production receive S
 
 1. Put your Stripe sandbox test key (`STRIPE_SECRET_KEY`) in `~/voucha.env`.
 2. Run `./dev/initialize web`, then start the stack with `./dev/servers`.
-3. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and run `stripe login` once.
+3. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and run `stripe login` once. The listener passes `STRIPE_SECRET_KEY` to the CLI as `STRIPE_API_KEY`, so it always listens on the same sandbox checkout uses; it refuses to start without that key or with a live key.
 
 ## Dynamic Config flags
 

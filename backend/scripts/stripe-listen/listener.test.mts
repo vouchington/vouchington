@@ -146,6 +146,7 @@ describe('runStripeListener', () => {
   const localEnv: NodeJS.ProcessEnv = {
     NODE_ENV: 'development',
     DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/voucha',
+    STRIPE_SECRET_KEY: 'sk_test_local',
   }
 
   it('spawns stripe listen with JSON format and dispatches events sequentially to ingest', async () => {
@@ -176,7 +177,7 @@ describe('runStripeListener', () => {
     expect(spawnMock).toHaveBeenCalledWith(
       'stripe',
       [...STRIPE_LISTEN_ARGS, '--events', 'invoice.paid'],
-      { env: localEnv, stdio: ['ignore', 'pipe', 'pipe'] },
+      { env: { ...localEnv, STRIPE_API_KEY: 'sk_test_local' }, stdio: ['ignore', 'pipe', 'pipe'] },
     )
 
     stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_1', 'invoice.paid'))}\n`)
@@ -191,6 +192,29 @@ describe('runStripeListener', () => {
       '[stripe:listen] ingested invoice.paid (evt_1) -> record=rec_evt_1 status=received',
       '[stripe:listen] duplicate invoice.paid (evt_2) -> record=rec_evt_2 status=received',
     ])
+  })
+
+  it('requires a sandbox STRIPE_SECRET_KEY and hands it to the CLI as STRIPE_API_KEY', () => {
+    const spawnMock = vi.fn<SpawnStripeProcess>(() => createFakeChildProcess().child)
+    const base = {
+      spawn: spawnMock,
+      ingest: vi.fn<IngestStripeEventFn>(),
+      log: () => {},
+      logError: () => {},
+    }
+    const { STRIPE_SECRET_KEY: _omitted, ...withoutKey } = localEnv
+
+    expect(() => runStripeListener({ ...base, env: withoutKey })).toThrow(/STRIPE_SECRET_KEY/)
+    expect(() =>
+      runStripeListener({ ...base, env: { ...localEnv, STRIPE_SECRET_KEY: 'sk_live_abc' } }),
+    ).toThrow(/sandbox/)
+    expect(spawnMock).not.toHaveBeenCalled()
+
+    runStripeListener({
+      ...base,
+      env: { ...localEnv, STRIPE_API_KEY: 'sk_test_other_account' },
+    })
+    expect(spawnMock.mock.calls[0]?.[2].env?.STRIPE_API_KEY).toBe('sk_test_local')
   })
 
   it('refuses --live and skips events that are not sandbox events', async () => {
