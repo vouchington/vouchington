@@ -7,8 +7,14 @@ export function areaCoverageDocuments(): Record<string, Workflow> {
   for (const area of ['backend', 'cloudflare-worker', 'lambdas', 'tooling', 'web']) {
     documents[`.github/workflows/${area}.yml`] = {
       jobs: {
-        first: { uses: `./.github/workflows/tests-${area}.yml`, with: { publish_coverage: true } },
-        second: { uses: `./.github/workflows/tests-${area}.yml`, with: { publish_coverage: true } },
+        first: {
+          uses: `./.github/workflows/tests-${area}.yml`,
+          with: { publish_coverage: "${{ github.event_name != 'merge_group' }}" },
+        },
+        second: {
+          uses: `./.github/workflows/tests-${area}.yml`,
+          with: { publish_coverage: "${{ github.event_name != 'merge_group' }}" },
+        },
         coverage: {
           uses: './.github/workflows/ci-area-coverage.yml',
           with: { area },
@@ -22,8 +28,8 @@ export function areaCoverageDocuments(): Record<string, Workflow> {
           permissions: { 'id-token': 'write' },
           if:
             area === 'tooling'
-              ? "!cancelled() && needs.changes.outputs.area-tooling == 'true'"
-              : "!cancelled() && (needs.first.result == 'success' || needs.second.result == 'success')",
+              ? "!cancelled() && github.event_name != 'merge_group' && needs.changes.outputs.area-tooling == 'true'"
+              : "!cancelled() && github.event_name != 'merge_group' && (needs.first.result == 'success' || needs.second.result == 'success')",
         },
         [area]: {
           needs: ['coverage'],

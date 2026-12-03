@@ -162,7 +162,7 @@ describe('secret-backed workflow context gates (permissions and security)', () =
     expect(storybookJob).not.toContain('deployments: write')
     expect(storybookJob).not.toContain('publish_static_artifact')
     expect(storybookJob).not.toContain('presign_manifest:')
-    expect(storybookJob).toContain('publish_coverage: true')
+    expect(storybookJob).toContain("publish_coverage: ${{ github.event_name != 'merge_group' }}")
     expect(storybookJob).toContain("cancel_in_progress: ${{ github.event_name == 'pull_request' }}")
     expect(storybookJob).not.toContain('publish_prefix:')
     expect(storybookJob).toContain('checkout_ref: ${{ github.sha }}')

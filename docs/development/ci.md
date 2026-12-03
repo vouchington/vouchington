@@ -175,8 +175,11 @@ converter owns that normalization; workflows preserve each native producer's cap
 Patch coverage is enforced by each area's `coverage` job on pull requests only, over the layer's own
 lines (rules in `.coverage-rules.yml`). Each queued entry was already gated at its pull request, and
 the combined queued range would charge an entry with other entries' lines and add a job per area and
-an ejection path for nothing. Every event still uploads full LCOV, and the informational `codecov`
-job sends it under a carryforward flag without gating. Each concurrency group starts with a
+an ejection path for nothing. Merge groups collect no coverage at all: each area passes
+`publish_coverage: ${{ github.event_name != 'merge_group' }}` to its suites, so they run without
+`VITEST_COVERAGE_ENABLED` and upload no LCOV, and the `codecov` job skips. The required gates already
+accept the skipped `coverage` job. Pull requests, nightly and dispatch runs upload full LCOV, and the
+informational `codecov` job sends it under a carryforward flag without gating. Each concurrency group starts with a
 literal area prefix and cancels only superseded pull-request runs, and
 [`nightly.yml`](../../.github/workflows/nightly.yml) calls every area daily.
 

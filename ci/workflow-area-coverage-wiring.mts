@@ -15,6 +15,9 @@ import {
   type Upload,
 } from './workflow-area-coverage-model.mts'
 
+const notMergeGroupClause = "github.event_name != 'merge_group'"
+const publishCoverageExpression = `\${{ ${notMergeGroupClause} }}`
+
 export function areaWiringViolations(documents: Documents): string[] {
   const areas = Object.entries(documents).flatMap(([path, document]) =>
     Object.values(document.jobs ?? {}).some(job => job.uses === areaCoverageWorkflow)
@@ -59,8 +62,8 @@ export function areaWiringViolations(documents: Documents): string[] {
     check(producers.length > 0, `${area}: at least one LCOV producer`)
     check(isDeepStrictEqual(coverage.with, { area }), `${area}: coverage inputs equal its area`)
     check(
-      producers.every(([, job]) => job.with?.publish_coverage === true),
-      `${area}: every producer publishes coverage`,
+      producers.every(([, job]) => job.with?.publish_coverage === publishCoverageExpression),
+      `${area}: every producer publishes coverage outside merge groups`,
     )
     check(
       producerIds.every(id => needsOf(coverage).includes(id)),
@@ -131,10 +134,7 @@ export function areaWiringViolations(documents: Documents): string[] {
       `${area}: patch coverage runs on uncancelled pull requests`,
     )
     check(!coverage.if?.includes('merge_group'), `${area}: patch coverage excludes merge groups`)
-    check(
-      !codecov.if?.includes('github.event_name'),
-      `${area}: uploads are independent of event name`,
-    )
+    check(clausesOf(codecov.if).includes(notMergeGroupClause), `${area}: uploads skip merge groups`)
     allUploads.push(...uploads)
     allArtifacts.push(
       ...Object.values(jobs).flatMap(job => fullLcovArtifacts(calledWorkflow(documents, job))),

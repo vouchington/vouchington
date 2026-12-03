@@ -21,7 +21,7 @@ export const areaCoverageMutations: Mutation[] = [
     mutate: d => {
       backend(d).first!.with!.publish_coverage = false
     },
-    violations: ['backend: every producer publishes coverage'],
+    violations: ['backend: every producer publishes coverage outside merge groups'],
   },
   {
     name: 'coverage dependencies',
@@ -75,7 +75,8 @@ export const areaCoverageMutations: Mutation[] = [
   {
     name: 'tooling bounds-only selection',
     mutate: d => {
-      d['.github/workflows/tooling.yml']!.jobs!.codecov!.if = '!cancelled()'
+      d['.github/workflows/tooling.yml']!.jobs!.codecov!.if =
+        "!cancelled() && github.event_name != 'merge_group'"
     },
     violations: ['tooling: skip uploads when only bounds runs'],
   },
@@ -83,7 +84,7 @@ export const areaCoverageMutations: Mutation[] = [
     name: 'producer success inventory',
     mutate: d => {
       backend(d).codecov!.if =
-        "needs.first.result == 'success' || needs.changes.result == 'success'"
+        "github.event_name != 'merge_group' && (needs.first.result == 'success' || needs.changes.result == 'success')"
     },
     violations: ['backend: Codecov success clause names exactly the LCOV producers'],
   },
@@ -102,11 +103,14 @@ export const areaCoverageMutations: Mutation[] = [
     violations: ['backend: patch coverage excludes merge groups'],
   },
   {
-    name: 'event-independent uploads',
+    name: 'merge-group uploads',
     mutate: d => {
-      backend(d).codecov!.if += " && github.event_name == 'pull_request'"
+      backend(d).codecov!.if = backend(d).codecov!.if!.replace(
+        " && github.event_name != 'merge_group'",
+        '',
+      )
     },
-    violations: ['backend: uploads are independent of event name'],
+    violations: ['backend: uploads skip merge groups'],
   },
   {
     name: 'invalid flags',
