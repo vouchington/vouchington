@@ -3,7 +3,6 @@ import {
   assignPostgresTransactionIdForTest,
   withCommittedPostgresTransactionForTest,
   withPostgresTransactionForTest,
-  withReadOnlyPostgresTransactionForTest,
 } from '@voucha/test-helpers/postgres-transaction'
 import {
   beginTransaction,
@@ -23,6 +22,7 @@ import {
 import { getTerminalActivityIdentityRetentionDays } from '@services/ap-inbox-activities/config'
 import { createRemoteActorFixture } from '@voucha/test-helpers/ap-inbox-activity-fixtures'
 import { recordLike, undoLike } from '@services/ap-post-likes'
+import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import {
   cleanupActivityPubTerminalIdentityPage,
@@ -210,33 +210,29 @@ describe('retained Like activity terminal cleanup', () => {
     },
   )
 
-  it('propagates an unrelated PostgreSQL failure during the identity delete', async () => {
+  it('propagates a RESTRICT violation for a different constraint', async () => {
     await withPostgresTransactionForTest(async query => {
       const now = new Date()
       const actor = await insertOperationalRemoteActorForTest(query, now)
       const { postId } = await insertOperationalLocalPostForTest(query)
-      const activityId = `${actor.actorUri}/likes/read-only`
+      const activityId = `${actor.actorUri}/likes/different-constraint`
       await undoLike(postId, { id: actor.id, actor_uri: actor.actorUri }, activityId, { query })
       const identity = (await readOperationalLikeIdentityForTest(query, activityId))!
       await setTerminalActivityTimeForTest(query, 'like', activityId, new Date(now.getTime() - 1))
 
-      let payloadPhase = true
+      const scoped = scopeTerminalActivityQueryForTest(query, 'like', [identity.id])
+      const unrelated = Object.assign(new Error('Unrelated RESTRICT violation'), {
+        code: '23001',
+        constraint: 'unrelated_constraint',
+      })
+      const failing = rejectQuery(
+        scoped,
+        statement => statement.includes('/* deleteTerminalLikeIdentityPage */'),
+        unrelated,
+      )
       await expect(
-        cleanupActivityPubTerminalIdentityPage(
-          operation => {
-            if (payloadPhase) {
-              payloadPhase = false
-              return operation(scopeTerminalActivityQueryForTest(query, 'like', [identity.id]))
-            }
-            return withReadOnlyPostgresTransactionForTest(readOnly =>
-              operation(scopeTerminalActivityQueryForTest(readOnly, 'like', [identity.id])),
-            )
-          },
-          'like',
-          now,
-          1,
-        ),
-      ).rejects.toMatchObject({ code: '25006' })
+        cleanupActivityPubTerminalIdentityPage(operation => operation(failing), 'like', now, 1),
+      ).rejects.toBe(unrelated)
     })
   })
 
