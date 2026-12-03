@@ -1,12 +1,12 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { setTopicBestSortInputs } from '../../../backend/test-helpers/entities/topic-metrics.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 test.describe('Topic sort filters', () => {
   test('shows New and Best sort options by default', async ({ page }) => {
     await navigateTo(page, '/cards')
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-new')).toBeVisible()
@@ -15,7 +15,6 @@ test.describe('Topic sort filters', () => {
 
   test('does not show Trending sort option', async ({ page }) => {
     await navigateTo(page, '/cards')
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-trending')).toBeHidden()
@@ -23,7 +22,6 @@ test.describe('Topic sort filters', () => {
 
   test('does not show Relevance sort option without a search query', async ({ page }) => {
     await navigateTo(page, '/cards')
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeHidden()
@@ -31,7 +29,6 @@ test.describe('Topic sort filters', () => {
 
   test('shows Relevance sort option when a search query is active', async ({ page }) => {
     await navigateTo(page, '/cards')
-    await waitForBelowFoldHydration(page)
 
     const searchInput = page.getByRole('searchbox', { name: 'Search list' })
     await searchInput.fill('chase')
@@ -44,7 +41,6 @@ test.describe('Topic sort filters', () => {
 
   test('sets sort=relevance in URL when search is submitted', async ({ page }) => {
     await navigateTo(page, '/cards')
-    await waitForBelowFoldHydration(page)
 
     const searchInput = page.getByTestId('list-filters-search-input')
     await searchInput.pressSequentially('chase')
@@ -57,7 +53,6 @@ test.describe('Topic sort filters', () => {
 
   test('Relevance sort option disappears after clearing search', async ({ page }) => {
     await navigateTo(page, '/cards')
-    await waitForBelowFoldHydration(page)
 
     const searchInput = page.getByRole('searchbox', { name: 'Search list' })
     await searchInput.fill('chase')
@@ -99,7 +94,6 @@ test.describe('Topic sort filters', () => {
     await setTopicBestSortInputs(topicC.id, 1)
 
     await navigateTo(page, '/topics')
-    await waitForBelowFoldHydration(page)
 
     const searchInput = page.getByRole('searchbox', { name: 'Search list' })
     await searchInput.fill(`Playwright Best ${unique}`)

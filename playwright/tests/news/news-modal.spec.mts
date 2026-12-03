@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 
-import { navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
+import { requireTestValue } from 'vouchington-tooling/playwright'
 import { captureIndividualElectionRequests } from '../../helpers/election-requests.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { voteTrigger } from '../../helpers/semantic-vote.mts'

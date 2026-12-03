@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import {
   test,
   expect,
@@ -6,7 +7,7 @@ import {
   protectPlaywrightHookTimeouts,
 } from '../../helpers/test.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 

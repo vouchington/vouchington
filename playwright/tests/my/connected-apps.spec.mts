@@ -1,7 +1,8 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import {
   TEST_OAUTH_RESOURCE,
   createTestApprovedOAuthAuthorization,
@@ -44,7 +45,7 @@ test.describe('My Connected Apps', () => {
     expect((await revocation).status()).toBe(204)
 
     await expect(row).toHaveCount(0)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(
       page.getByTestId('connected-app-row').filter({ hasText: client.client_name }),

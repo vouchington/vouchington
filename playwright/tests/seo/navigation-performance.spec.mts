@@ -1,4 +1,5 @@
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { navigateTo } from '../../helpers/hydration.mts'
+
 import { expect, test } from '../../helpers/test.mts'
 
 test.describe('Navigation performance hints', { tag: '@smoke' }, () => {

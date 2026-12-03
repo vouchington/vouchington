@@ -3567,6 +3567,8 @@
       'components/feed/media-item-listing-page.tsx#MediaItemListingPage': >-
         Async server media/auth fetch composition; MediaItemListingView has shared listing stories,
         NewsItemClusterList has entities/news stories, and the modal pieces have RSS item stories.
+      'components/hydration-marker.tsx#HydrationMarker': >-
+        Renders null; it only sets data-hydrated on the document root in an effect.
       'components/sequential-suspense.tsx#SequentialSuspense': >-
         Behavior-only Suspense nesting for async server components, which Storybook cannot render
         client-side; it has no UI of its own.

@@ -1,5 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { searchNews } from '../../helpers/search-news.mts'
 import {
@@ -91,7 +92,7 @@ test.describe('News full-story discussion CTA', () => {
       page.getByTestId('comment-node-content').filter({ hasText: commentText }),
     ).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(
       page.getByTestId('comment-node-content').filter({ hasText: commentText }),
     ).toBeVisible()

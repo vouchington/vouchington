@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser, withCleanUser } from '../../helpers/auth.mts'
@@ -8,12 +9,7 @@ import {
   createTestUserWithAge,
   insertTestPost,
 } from '../../../backend/test-helpers/index.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 
@@ -95,7 +91,6 @@ test.describe('Post Detail Pages', () => {
 
     await loginAsUser(page, contributor.id)
     await navigateTo(page, `/discussion/${postId}`)
-    await waitForBelowFoldHydration(page)
 
     const trigger = voteTrigger(page, 'score-vote').first()
     await expect(trigger).toBeVisible()
@@ -113,7 +108,7 @@ test.describe('Post Detail Pages', () => {
     await expect(trigger).toContainText('Vouch')
     await expect(page.getByTestId('vote-count-up').first()).toContainText('+1')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     // Aggregate votes_count_up is refreshed asynchronously by the vote-aggregation worker,
@@ -133,7 +128,7 @@ test.describe('Post Detail Pages', () => {
     await expect(trigger).toContainText('Disavow')
     await expect(page.getByTestId('vote-count-up').first()).toContainText('+0')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     await expect(trigger).toContainText('Disavow')
@@ -163,7 +158,6 @@ test.describe('Post Detail Pages', () => {
     page,
   }) => {
     await navigateTo(page, '/review/019c64e6-f720-7002-a002-000000000001')
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('post-detail-tab-comments')).toContainText(/Comments \(\d+\)/)
 
@@ -206,7 +200,6 @@ test.describe('Post Detail Pages', () => {
         page,
       }) => {
         await navigateTo(page, `/${segment}/${id}`)
-        await waitForBelowFoldHydration(page)
 
         await expect(page).toHaveURL(`/${segment}/${id}`)
         await expect(page.getByTestId(`post-detail-type-badge-${badgeType}`)).toBeVisible()

@@ -1,8 +1,9 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 test.describe('Source follow toggle', () => {
   let topicId: string
@@ -36,7 +37,7 @@ test.describe('Source follow toggle', () => {
     await followSourceBtn.click()
     await followResponse
     await expect(followSourceBtn).toHaveAttribute('aria-pressed', 'true')
-    await page.reload()
+    await reloadPage(page)
     await expect(followSourceBtn).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -57,7 +58,7 @@ test.describe('Source follow toggle', () => {
     await followTopicBtn.click()
     await followResponse
     await expect(followTopicBtn).toHaveAttribute('aria-pressed', 'true')
-    await page.reload()
+    await reloadPage(page)
     await expect(followTopicBtn).toHaveAttribute('aria-pressed', 'true')
   })
 })

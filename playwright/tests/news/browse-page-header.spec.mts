@@ -1,12 +1,11 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('BrowsePageHeader', () => {
   test('all-items dropdown navigates between News, Videos, and Podcast Episodes', async ({
     page,
   }) => {
     await navigateTo(page, '/news')
-    await waitForBelowFoldHydration(page)
 
     const heading = page.getByTestId('browse-page-heading')
     const trigger = page.getByTestId('browse-title-dropdown-trigger')
@@ -40,7 +39,6 @@ test.describe('BrowsePageHeader', () => {
     page,
   }) => {
     await navigateTo(page, '/news-sources')
-    await waitForBelowFoldHydration(page)
 
     const heading = page.getByTestId('browse-page-heading')
     const trigger = page.getByTestId('browse-title-dropdown-trigger')

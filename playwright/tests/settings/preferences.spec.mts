@@ -1,6 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('Preferences Page', () => {
   test.use({ storageState: AUTH_STATE })
@@ -24,7 +24,7 @@ test.describe('Preferences Page', () => {
       }
     })
     await navigateTo(page, '/my/preferences')
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Display')
   })
 
@@ -57,7 +57,7 @@ test.describe('Preferences Page', () => {
     await page.getByTestId('preferences-theme-option-dark').click()
     await expect(page.locator('html')).toHaveClass(/dark/)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.locator('html')).toHaveClass(/dark/)
     await expect(themeSelect).toContainText('Dark')
   })
@@ -67,7 +67,7 @@ test.describe('Preferences Page', () => {
     await listStyleSelect.press(' ')
     await page.getByTestId('preferences-list-style-option-compact').click()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(listStyleSelect).toContainText('Compact')
   })
 })

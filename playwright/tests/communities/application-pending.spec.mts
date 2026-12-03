@@ -1,11 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -127,7 +123,7 @@ test.describe('Community Application Review', () => {
     expect((await rejectResponse).ok()).toBe(true)
     await expect(page.getByText('Rejected', { exact: true })).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByText('Rejected', { exact: true })).toBeVisible()
   })
 })

@@ -1,9 +1,9 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_USER_USERNAME, loginAsAdmin, withCleanUser } from '../../helpers/auth.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 const TOPIC_RECOMMENDATION_ID = randomUUID()
 const NON_EXISTENT_ID = randomUUID()

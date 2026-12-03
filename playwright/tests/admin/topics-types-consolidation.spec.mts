@@ -1,5 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 
@@ -125,7 +126,7 @@ test.describe('Topic types consolidation', () => {
     // Reload and confirm the toggles persisted.
     const topicId = topic.id
     await expect(page).toHaveURL(`/topic/${topicId}/settings/behavior`)
-    await page.reload()
+    await reloadPage(page)
     await page.waitForLoadState('load')
     await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL(`/topic/${topicId}/settings/behavior`)

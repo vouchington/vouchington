@@ -1,8 +1,9 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
 
 test.describe('Membership test ids', () => {

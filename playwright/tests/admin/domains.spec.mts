@@ -1,5 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestCrawler, insertTestUrlHostname } from '../../../backend/test-helpers/index.mts'
 
@@ -74,7 +75,6 @@ test.describe('Admin Domains', () => {
   test('should filter domains by search query', async ({ page }) => {
     await navigateTo(page, '/domains')
 
-    await waitForBelowFoldHydration(page)
     await page.getByTestId('domains-search-input').pressSequentially(detailHostname)
     const searchButton = page.getByTestId('domains-search-submit')
     await searchButton.click()
@@ -128,7 +128,6 @@ test.describe('Admin Domains', () => {
 
   test('should navigate between domain list and detail', async ({ page }) => {
     await navigateTo(page, '/domains')
-    await waitForBelowFoldHydration(page)
 
     await page.getByRole('searchbox', { name: 'Search domains' }).pressSequentially(detailHostname)
     await page.getByTestId('domains-search-submit').click()

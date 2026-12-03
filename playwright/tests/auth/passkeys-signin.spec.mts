@@ -10,8 +10,9 @@
  * The WebAuthn backend flows are covered by backend service and route unit tests. These specs
  * verify the login-form UI behavior: button visibility, success navigation, and error paths.
  */
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
 const FAKE_OPTIONS = {

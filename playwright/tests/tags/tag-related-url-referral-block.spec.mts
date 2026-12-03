@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 

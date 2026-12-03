@@ -1,7 +1,8 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestCard } from '../../../backend/test-helpers/entities/cards.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 test.describe('Cards Settings Page', () => {
   test('adds a card in settings, persists across reload, and removes it', async ({ page }) => {
@@ -41,7 +42,7 @@ test.describe('Cards Settings Page', () => {
     const cardRowName = page.getByTestId('cards-row-name').filter({ hasText: cardName })
     await expect(cardRowName).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(cardRowName).toBeVisible()
 
     const removeButton = page.getByTestId('card-row-remove')
@@ -63,7 +64,7 @@ test.describe('Cards Settings Page', () => {
 
     await expect(cardRowName).toHaveCount(0)
 
-    await page.reload()
+    await reloadPage(page)
     await expect(cardRowName).toHaveCount(0)
   })
 

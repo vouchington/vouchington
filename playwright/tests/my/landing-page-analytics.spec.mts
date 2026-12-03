@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { createTestLandingPage } from '../../../backend/test-helpers/index.mts'
 import { createTestLandingPageLinkItem } from '../../../backend/test-helpers/entities/landing-pages.mts'
 
@@ -76,7 +77,7 @@ test.describe('Landing Page Analytics', () => {
     await expect
       .poll(async () => {
         if ((await itemRow.count()) === 0) {
-          await page.reload()
+          await reloadPage(page)
         }
         return itemRow.count()
       })

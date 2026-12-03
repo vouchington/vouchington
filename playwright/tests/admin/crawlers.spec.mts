@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { insertTestCrawler } from '../../helpers/insert-test-crawler.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 
 // Seeded crawler for read-only tests
@@ -94,7 +95,7 @@ test.describe('Admin Crawlers', () => {
   test('should keep crawler detail accessible after a reload', async ({ page }) => {
     await navigateTo(page, `/crawler/${SEEDED_CRAWLER_ID}`)
 
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('crawler-detail-heading')).toContainText('Crawler Details')
     await expect(page.getByTestId('crawler-edit-link')).toBeVisible()

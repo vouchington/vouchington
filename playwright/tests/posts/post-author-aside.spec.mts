@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import {
   createTestPost,
@@ -7,7 +8,7 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 import { createRandomString } from '../../../backend/test-helpers/data.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import { createProfileLink } from '../../../backend/services/my/profile-links.mts'
 import { getAsideLocator } from '../../helpers/aside-locator.mts'
 
@@ -67,7 +68,6 @@ test.describe('Post Author Aside', () => {
   }) => {
     await loginAsUser(page, viewerId)
     await navigateTo(page, `/discussion/${postSlug}`)
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('post-author-aside-heading')).toBeVisible()
     await expect(page.getByTestId('post-author-aside-user-link')).toContainText(authorUsername)
@@ -91,7 +91,7 @@ test.describe('Post Author Aside', () => {
     await unfollowPromise
     await expect(followBtn).toHaveAttribute('aria-pressed', 'false')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(followBtn).toHaveAttribute('aria-pressed', 'false')
 
@@ -122,7 +122,6 @@ test.describe('Post Author Aside', () => {
   }) => {
     await loginAsUser(page, authorId)
     await navigateTo(page, `/discussion/${postSlug}`)
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('post-author-aside-heading')).toBeVisible()
     await expect(page.getByTestId('follow-button')).toHaveCount(0)

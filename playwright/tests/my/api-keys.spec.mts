@@ -1,12 +1,9 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { randomUUID } from 'node:crypto'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import {
-  navigateTo,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { requireTestValue } from 'vouchington-tooling/playwright'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 
 let ordinaryOwnerId = ''
@@ -132,7 +129,7 @@ test.describe('My API Keys Page', () => {
 
     await page.getByTestId('api-keys-dismiss-raw-key-button').click()
     await expect(page.getByTestId('api-keys-created-alert')).toBeHidden()
-    await page.reload()
+    await reloadPage(page)
     // page.reload() only waits for the 'load' event; React hasn't necessarily
     // hydrated yet, so the click below can fire before React attaches its
     // onClick handler, silently dropping it. See navigateTo(), which does the

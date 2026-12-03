@@ -1,6 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect, type Page, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   insertTestCommunity,
   insertTestCommunityMember,
@@ -55,7 +56,6 @@ test.describe('Community Posts', () => {
 
   test('creates a community post visible in global discovery', async ({ page }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}/posts/create`)
-    await waitForBelowFoldHydration(page)
 
     const title = `Community discussion ${randomSuffix()}`
     await page.getByTestId('post-form-title-input').fill(title)
@@ -80,7 +80,7 @@ test.describe('Community Posts', () => {
 
   test('starts a community discussion from a global post', async ({ page }) => {
     await navigateTo(page, `/discussion/${SEEDED_DISCUSSION_ID}`)
-    await waitForBelowFoldHydration(page)
+
     const discussButton = page.getByTestId('discuss-in-community-button')
     await expect(discussButton).toBeVisible()
     await discussButton.click()
@@ -119,7 +119,7 @@ test.describe('Community Posts', () => {
     await insertTestCommunityPostReview({ communityId: COMMUNITY_ID, postId })
 
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await waitForBelowFoldHydration(page)
+
     expect(await communityHasPost(page, postTitle)).toBe(true)
     const communityLabel = page.getByTestId('post-card-community-label').first()
     await expect(communityLabel).toBeVisible()
@@ -154,7 +154,6 @@ test.describe('Community Posts', () => {
 
   test('shows Hot and New sort options on the community posts page', async ({ page }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await waitForBelowFoldHydration(page)
 
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-hot')).toBeVisible()

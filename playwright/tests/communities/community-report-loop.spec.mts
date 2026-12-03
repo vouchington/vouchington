@@ -1,7 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { submitPostReportViaDialog } from '../../helpers/report-post-dialog.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,

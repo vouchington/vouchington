@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { assertNoHorizontalScroll, navigateTo } from 'vouchington-tooling/playwright'
+import { assertNoHorizontalScroll } from 'vouchington-tooling/playwright'
 import { loginAsMfaUser } from '../../helpers/auth.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import { createTestUser } from '../../../backend/test-helpers/entities/users.mts'

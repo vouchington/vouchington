@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 
 test.describe('Rewards Programs Page', () => {
@@ -16,7 +17,6 @@ test.describe('Rewards Programs Page', () => {
 
   test('searches rewards programs and opens topic detail page', async ({ page }) => {
     await navigateTo(page, '/rewards-programs')
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Rewards Programs')
     const searchInput = page.getByTestId('list-filters-search-input')

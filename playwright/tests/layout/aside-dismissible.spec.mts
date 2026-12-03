@@ -1,10 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import {
-  DESKTOP_VIEWPORT,
-  navigateTo,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 
@@ -19,7 +16,7 @@ test.describe('Dismissible asides', () => {
 
     // Ensure the aside is not dismissed from a previous test run
     await page.evaluate(() => localStorage.removeItem('aside-connect-social'))
-    await page.reload()
+    await reloadPage(page)
 
     const aside = page.locator('main aside')
     const connectSocial = aside.getByTestId('connect-social-aside-content')
@@ -36,7 +33,7 @@ test.describe('Dismissible asides', () => {
 
     // Ensure the aside is not dismissed from a previous test run
     await page.evaluate(() => localStorage.removeItem('aside-connect-social'))
-    await page.reload()
+    await reloadPage(page)
 
     const aside = page.locator('main aside')
     const connectSocial = aside.getByTestId('connect-social-aside-content')
@@ -46,7 +43,7 @@ test.describe('Dismissible asides', () => {
     await expect(connectSocial).toBeHidden()
 
     // Reload the page — the aside should stay hidden (localStorage persisted)
-    await page.reload()
+    await reloadPage(page)
 
     await expect(aside.getByTestId('connect-social-aside-content')).toBeHidden()
   })
@@ -56,7 +53,7 @@ test.describe('Dismissible asides', () => {
     await navigateTo(page, '/feed/posts')
 
     await page.evaluate(() => localStorage.removeItem('aside-connect-social'))
-    await page.reload()
+    await reloadPage(page)
 
     const aside = page.locator('main aside')
     const connectSocial = aside.getByTestId('connect-social-aside-content')
@@ -76,7 +73,7 @@ test.describe('Dismissible asides', () => {
       page.locator('main aside').getByTestId('connect-social-aside-content'),
     ).toBeHidden()
 
-    await page.reload()
+    await reloadPage(page)
     await page.waitForLoadState('load')
     await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL('/feed/news')
@@ -91,7 +88,7 @@ test.describe('Dismissible asides', () => {
     await navigateTo(page, '/feed/posts')
 
     await page.evaluate(() => localStorage.removeItem('aside-connect-social'))
-    await page.reload()
+    await reloadPage(page)
 
     const aside = page.locator('main aside')
     await expect(aside.getByTestId('connect-social-aside-content')).toBeVisible()

@@ -1,5 +1,5 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 test.describe('Web Search Page', () => {
   test('shows empty state initially, for short queries, and clears the search input', async ({

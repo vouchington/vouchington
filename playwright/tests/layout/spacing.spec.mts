@@ -1,9 +1,9 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import {
   DESKTOP_VIEWPORT,
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
-  navigateTo,
 } from 'vouchington-tooling/playwright'
 
 test.describe('Layout spacing', { tag: '@smoke' }, () => {

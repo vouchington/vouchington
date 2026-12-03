@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
-import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, navigateTo } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
 
 const LG_VIEWPORT = { width: 1024, height: 768 }
 

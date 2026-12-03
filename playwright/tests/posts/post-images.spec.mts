@@ -1,11 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import {
-  TEST_PNG,
-  navigateTo,
-  randomSuffix,
-  removeLocalStorageKeys,
-} from 'vouchington-tooling/playwright'
+import { TEST_PNG, randomSuffix, removeLocalStorageKeys } from 'vouchington-tooling/playwright'
 import { selectNewSort } from '../../helpers/list-filters.mts'
 import {
   insertTestImage,
@@ -207,7 +203,7 @@ test.describe('Post Images', () => {
     await selectNewSort(page)
 
     await removeLocalStorageKeys(page, ['list-style'])
-    await page.reload()
+    await reloadPage(page)
 
     // A first pointer interaction must wait until the hydrated trigger is actionable.
     const viewToggle = page.getByTestId('post-view-toggle-trigger')
@@ -220,7 +216,7 @@ test.describe('Post Images', () => {
     await compactOption.click()
 
     // The compact preference survives a production client refresh.
-    await page.reload()
+    await reloadPage(page)
     await expect(viewToggle).toBeEnabled()
     await expect(viewToggle).toHaveAttribute('aria-label', 'View: Compact')
 

@@ -1,6 +1,6 @@
+import { navigateTo } from '../helpers/hydration.mts'
 import { test, expect, type Page } from '../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../helpers/auth-state.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 const TARGET_QUEUE_NAME = 'find-your-friends'
 const TARGET_JOB_NAME = 'dispatchGithubFriends'

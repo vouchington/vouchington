@@ -1,7 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { createTestUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 let targetUserId = ''
 let targetPostId = ''
@@ -49,7 +50,6 @@ test.describe('Report submission', () => {
   test('user submits report on a post via dedicated report button', async ({ page }) => {
     await navigateTo(page, `/discussion/${targetPostId}`)
 
-    await waitForBelowFoldHydration(page)
     // Open the unified overflow kebab to access the report item
     const overflowTrigger = page.getByTestId('post-detail-overflow-trigger')
     await expect(overflowTrigger).toBeVisible()

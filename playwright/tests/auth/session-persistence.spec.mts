@@ -1,10 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
@@ -29,7 +25,7 @@ test.describe('Session Persistence', () => {
     await expect(page).toHaveURL(/\/feed\/news/)
 
     // Refresh the page — session should persist
-    await page.reload()
+    await reloadPage(page)
     await page.waitForLoadState('load')
     await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL(/\/feed\/news/)
@@ -41,7 +37,7 @@ test.describe('Session Persistence', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('New Discussion')
 
     // Refresh on create page — should stay authenticated, not redirect to login
-    await page.reload()
+    await reloadPage(page)
     await page.waitForLoadState('load')
     await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL('/discussions/create')

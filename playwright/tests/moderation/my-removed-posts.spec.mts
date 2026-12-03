@@ -1,10 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import {
   createTestUser,
@@ -87,7 +83,6 @@ test.describe('My Removed Posts — /my/removed-posts page', () => {
     await loginAsUser(page, moderatorUserId)
     await navigateTo(page, `/discussion/${postSlug}`)
 
-    await waitForBelowFoldHydration(page)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(postTitle)
 
     await page.getByTestId('post-detail-overflow-trigger').click()

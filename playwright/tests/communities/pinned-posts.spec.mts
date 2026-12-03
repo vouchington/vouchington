@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -147,7 +148,7 @@ test.describe('Community Pinned Posts', () => {
     await expect(page.getByTestId('post-card-root').nth(1)).toContainText(firstPinnedTitle)
 
     // Reload and confirm the reordered pins persist
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('community-feed-pinned-badge')).toHaveCount(2)
     await expect(page.getByTestId('post-card-root').nth(0)).toContainText(secondPinnedTitle)
     await expect(page.getByTestId('post-card-root').nth(1)).toContainText(firstPinnedTitle)

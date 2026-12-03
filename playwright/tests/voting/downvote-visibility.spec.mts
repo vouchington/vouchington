@@ -1,9 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { signInOnLoginPage } from '../../helpers/sign-in-on-login-page.mts'
 import { chooseVote, voteDownCount, voteTrigger } from '../../helpers/semantic-vote.mts'
@@ -64,7 +61,7 @@ test.describe('Downvote Visibility by Membership Tier', () => {
     expect((await voteResponse).ok()).toBe(true)
     await expect(trigger).toContainText('Disavow')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     await expect(trigger).toContainText('Disavow')
@@ -96,7 +93,7 @@ test.describe('Downvote Visibility by Membership Tier', () => {
     await expect(downCount).toBeVisible()
     await expect(downCount).toContainText(/−[1-9]\d*/)
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     await expect(trigger).toContainText('Disavow')

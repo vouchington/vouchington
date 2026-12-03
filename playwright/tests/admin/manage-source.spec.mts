@@ -1,3 +1,4 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import {
   test,
   expect,
@@ -9,7 +10,7 @@ import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { linkTopicHostname } from '../../helpers/link-topic-hostname.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 // Seeded topic with an RSS feed (topic_type = 'card'). Read-only — never mutate.
 const SEEDED_TOPIC_ID = '019c64e6-f8a0-7000-a000-000000000001'

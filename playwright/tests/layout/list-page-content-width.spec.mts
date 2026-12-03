@@ -4,6 +4,7 @@
  * wrapped content in max-w-4xl (~896px), making content appear narrower than
  * the navbar when the aside was toggled closed.
  */
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import {
   WIDE_VIEWPORT,
@@ -11,7 +12,6 @@ import {
   collapseSidebar,
   getNavbarBox,
 } from '../../helpers/layout-collapse.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
 
 test.describe(
   'List page content width matches header when columns collapsed',

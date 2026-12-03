@@ -1,9 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { voteChoice, voteTrigger } from '../../helpers/semantic-vote.mts'
 import {
@@ -44,7 +41,7 @@ test.describe('Existing vote state after reload', () => {
     await votePromise
 
     await expect(page).toHaveURL('/news')
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     await expect(voteTrigger(page, 'news-item-vote').first()).toContainText('Vouch')

@@ -1,8 +1,9 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 test.describe('Source detail page', () => {
   let suffix = ''
@@ -109,7 +110,7 @@ test.describe('Source detail page', () => {
     await expect(muteButton).toHaveAttribute('aria-pressed', 'true')
     await expect(muteButton).toHaveText('Muted')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(muteButton).toHaveAttribute('aria-pressed', 'true')
     await expect(muteButton).toHaveText('Muted')
     await expect(muteButton).toBeEnabled()
@@ -125,7 +126,7 @@ test.describe('Source detail page', () => {
     await expect(muteButton).toHaveAttribute('aria-pressed', 'false')
     await expect(muteButton).toHaveText('Mute')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(muteButton).toHaveAttribute('aria-pressed', 'false')
     await expect(muteButton).toHaveText('Mute')
   })

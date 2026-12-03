@@ -1,6 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestCommunity,
@@ -92,7 +93,7 @@ test.describe('Community agent prompts', () => {
 
     // Reload to get server-rendered history (SSR re-fetches after mutation completes)
     await expect(page).toHaveURL(`/communities/${communitySlug}/settings/moderation`)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('community-agent-prompt-history-entry').first()).toBeVisible()

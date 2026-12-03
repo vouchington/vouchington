@@ -1,5 +1,5 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
 
 // Seed data: Review post '019c64e6-f720-7002-a002-000000000001'
 // Tests run anonymously — AnonymousStructuredDataScript renders JSON-LD only for
@@ -27,7 +27,6 @@ test.describe('review page — no render errors', () => {
     // navigation via Next.js <Link>, exercising React rendering the JSON-LD <script>
     // tag on the client rather than server-rendered HTML.
     await navigateTo(page, '/')
-    await waitForBelowFoldHydration(page)
 
     await page.getByRole('link', { name: /Honest reviews from people you trust\./ }).click()
     await expect(page).toHaveURL(/\/reviews$/)

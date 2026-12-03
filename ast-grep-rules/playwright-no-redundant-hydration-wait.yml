@@ -1,0 +1,35 @@
+id: playwright-no-redundant-hydration-wait
+language: Tsx
+severity: error
+message: 'Remove `await waitForBelowFoldHydration(page)` right after `await navigateTo(...)`. navigateTo already runs the same wait and then waits for the data-hydrated signal.'
+files:
+  - 'playwright/**/*.ts'
+  - 'playwright/**/*.mts'
+ignores:
+  - 'playwright/helpers/hydration.mts'
+rule:
+  kind: expression_statement
+  has:
+    pattern: 'await waitForBelowFoldHydration(page)'
+  follows:
+    kind: expression_statement
+    has:
+      pattern: 'await navigateTo($$$)'
+fix: ''
+examples:
+  - code: |
+      await navigateTo(page, '/home')
+      await waitForBelowFoldHydration(page)
+    isValid: false
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      await page.reload()
+      await waitForBelowFoldHydration(page)
+    isValid: true
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      await navigateTo(page, '/home')
+      await page.getByRole('button').click()
+      await waitForBelowFoldHydration(page)
+    isValid: true
+    file: 'playwright/tests/home.spec.mts'

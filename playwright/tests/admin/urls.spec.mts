@@ -1,11 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { randomUUID } from 'node:crypto'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import {
   createTestUser,
@@ -39,7 +35,7 @@ test.describe('Admin URLs', () => {
       createTestUser(),
     ])
     const owner = requireTestValue(maybeOwner, 'Failed to create RSS feed owner')
-    const [firstUrlId, , topicId] = await Promise.all([
+    const [firstUrlId, topicId] = await Promise.all([
       insertTestUrl({ url: page1Url, hostnameId }),
       insertTestUrl({ url: page2Url, hostnameId }),
       insertTestTopic({

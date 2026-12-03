@@ -1,8 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
-  navigateTo,
   randomSuffix,
   resetAnonymousBrowserStateBeforeNavigation,
 } from 'vouchington-tooling/playwright'

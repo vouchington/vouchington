@@ -1,3 +1,4 @@
+import { reloadPage } from '../../helpers/hydration.mts'
 import { expect } from '../../helpers/test.mts'
 import {
   navigateToTagVotingDiscussion,
@@ -138,7 +139,7 @@ test.describe('Tag Voting', () => {
     await expect(confirmButton).toHaveAttribute('aria-pressed', 'true')
 
     // Refresh page
-    await page.reload()
+    await reloadPage(page)
     await page.setViewportSize({ width: 1280, height: 720 })
     await waitForVoteButtonHydration(page)
 

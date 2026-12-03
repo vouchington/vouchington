@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { randomBytes } from 'node:crypto'
 import { expect, test, type Page } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { loginAsMfaUser } from '../../helpers/auth.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import { createTestUser } from '../../../backend/test-helpers/entities/users.mts'

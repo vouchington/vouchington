@@ -1,3 +1,4 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import {
   expect,
   test,
@@ -8,7 +9,7 @@ import {
 import { createTestUser, followUser, insertTestPost } from '../../../backend/test-helpers/index.mts'
 import { createDeviceAndSessionTokens } from '../../../backend/services/jwt-session/index.mts'
 import { processFollowerDistributionChunk } from '../../../backend/services/follower-distributions/index.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   countManualSendNotifications,
   countPostFeedShares,
@@ -54,7 +55,7 @@ async function loginAsUser(page: Page, userId: string) {
     },
   ])
 
-  await page.reload()
+  await reloadPage(page)
 }
 
 async function processLatestPostDistribution(action: 'post_share' | 'post_send', postId: string) {

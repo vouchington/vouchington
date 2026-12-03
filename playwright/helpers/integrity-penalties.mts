@@ -1,5 +1,6 @@
+import { waitForBelowFoldHydration } from './hydration.mts'
 import { expect, type Page } from './test.mts'
-import { openRadixDropdown, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from 'vouchington-tooling/playwright'
 
 export type IntegrityPenaltyStatusLabel = 'Active' | 'Revoked' | 'All'
 

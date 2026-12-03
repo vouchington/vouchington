@@ -1,15 +1,12 @@
+import { navigateTo, waitForBelowFoldHydration } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { selectNewSort } from '../../helpers/list-filters.mts'
-import {
-  navigateTo,
-  openRadixDropdown,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { openRadixDropdown } from 'vouchington-tooling/playwright'
 
 test.describe('Post sort filters', () => {
   test('shows Hot and New sort options by default', async ({ page }) => {
     await navigateTo(page, '/discussions')
-    await waitForBelowFoldHydration(page)
+
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-hot')).toBeVisible()
     await expect(page.getByTestId('list-filters-sort-option-new')).toBeVisible()
@@ -17,7 +14,7 @@ test.describe('Post sort filters', () => {
 
   test('does not show Relevance sort option without a search query', async ({ page }) => {
     await navigateTo(page, '/discussions')
-    await waitForBelowFoldHydration(page)
+
     await page.getByTestId('list-filters-sort-trigger').press(' ')
     await expect(page.getByTestId('list-filters-sort-option-relevance')).toBeHidden()
   })
@@ -41,7 +38,7 @@ test.describe('Post sort filters', () => {
 
   test('sets sort=relevance in URL when search is submitted', async ({ page }) => {
     await navigateTo(page, '/discussions')
-    await waitForBelowFoldHydration(page)
+
     const searchInput = page.getByTestId('list-filters-search-input')
     await searchInput.pressSequentially('chase')
     await searchInput.press('Enter')

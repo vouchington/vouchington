@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { createHash } from 'node:crypto'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { searchNews } from '../../helpers/search-news.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
@@ -116,7 +117,7 @@ test.describe('News page RSS feed bookmark batching', () => {
     const savedCard = page.getByTestId('news-item-card').filter({ hasText: articleTitle })
     await expect(savedCard).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(savedCard).toBeVisible()
 
     const unsaveResponse = page.waitForResponse(

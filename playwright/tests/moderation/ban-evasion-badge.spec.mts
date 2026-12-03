@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import {
   createTestUser,
@@ -10,7 +11,7 @@ import {
 } from '../../../backend/test-helpers/index.mts'
 import { loginAsAdmin, loginAsUser, createSiteModeratorUser } from '../../helpers/auth.mts'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 test.describe.configure({ mode: 'serial' })
 

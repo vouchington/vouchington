@@ -1,5 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
@@ -34,7 +35,7 @@ test.describe('Recently Viewed Sources', () => {
       .filter({ hasText: `Test Feed ${suffix}` })
     await expect(viewedCard).toBeVisible()
 
-    await page.reload()
+    await reloadPage(page)
     await expect(viewedCard).toBeVisible()
 
     await viewedCard.getByRole('heading', { level: 2 }).getByRole('link').click()

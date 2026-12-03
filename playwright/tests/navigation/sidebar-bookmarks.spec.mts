@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, navigateTo } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 

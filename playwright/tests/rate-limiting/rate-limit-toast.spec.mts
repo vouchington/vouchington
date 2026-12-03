@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'
 
 // Rate limiting is disabled by default (enabled=false in DynamicConfig).

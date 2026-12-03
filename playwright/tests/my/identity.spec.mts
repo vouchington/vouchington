@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { TEST_PNG, navigateTo, requireTestValue } from 'vouchington-tooling/playwright'
+import { TEST_PNG, requireTestValue } from 'vouchington-tooling/playwright'
 import { setFeatureFlags } from '../../helpers/feature-flags.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { TEST_USER_ID } from '../../../integration-tests/web/helpers/constants.mts'

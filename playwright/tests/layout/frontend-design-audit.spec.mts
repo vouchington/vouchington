@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Locator } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { assertNoHorizontalScroll, navigateTo } from 'vouchington-tooling/playwright'
+import { assertNoHorizontalScroll } from 'vouchington-tooling/playwright'
 
 const mobileViewport = { width: 375, height: 812 } as const
 async function assertLocatorTouchTarget(locator: Locator) {

@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUserWithAge,
   CONTRIBUTING_USER_AGE_MS,
@@ -26,7 +27,6 @@ test.describe('Data Point Create — submit redirects to post detail', () => {
   test('submitting a bank account data point redirects to /data-point/:slug', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, '/data-points/create')
-    await waitForBelowFoldHydration(page)
 
     const suffix = randomSuffix()
 
