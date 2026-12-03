@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest'
 describe('route localization CI wiring', () => {
   it('runs the live route catalog checker once after selector validation and preserves sibling guards', () => {
     const workflow = parse(readFileSync('.github/workflows/static-code-analysis.yml', 'utf8')) as {
-      jobs: Record<string, { steps: { name?: string; run?: string; if?: unknown }[] }>
+      jobs: Record<string, { steps?: { name?: string; run?: string; if?: unknown }[] }>
     }
-    const steps = workflow.jobs['no-mistakes']!.steps
+    const steps = workflow.jobs['no-mistakes']!.steps!
     const matches = Object.values(workflow.jobs).flatMap(job =>
-      job.steps.filter(
+      (job.steps ?? []).filter(
         step => step.run?.trim() === 'node ci/check-live-web-route-localization.mts',
       ),
     )
@@ -25,7 +25,7 @@ describe('route localization CI wiring', () => {
     )
     expect(selector).toBeGreaterThanOrEqual(0)
     expect(steps.indexOf(matches[0]!)).toBe(selector + 1)
-    const staticSteps = workflow.jobs['static-code-analysis']!.steps
+    const staticSteps = workflow.jobs['static-code-analysis']!.steps!
     expect(
       staticSteps.some(step => step.run?.trim() === 'node ci/check-live-native-resources.mts'),
     ).toBe(true)

@@ -1,12 +1,10 @@
 import { resolve } from 'node:path'
 import { format } from 'oxfmt'
-import type { PostgresCatalog } from 'no-mistakes'
 import { stableStringify } from '@modules/utils/stable-stringify'
 import {
   writeSchemaSnapshot as writeFromPostgres,
   type SchemaSnapshot,
 } from '@vouchington/postgres/pg-schema-snapshot'
-import { writeNoMistakesCatalog } from './no-mistakes-catalog.mts'
 
 const __dirname = import.meta.dirname
 const committedMarkdownRoot = resolve(
@@ -57,68 +55,27 @@ function rewriteStaleError(error: unknown): never {
   throw error
 }
 
-async function writeSchemaSnapshot({
-  snapshot,
-  markdown,
-  catalog,
-  check,
-  root,
-  markdownRoot,
-}: {
-  snapshot: SchemaSnapshot
-  markdown: Map<string, string>
-  catalog?: PostgresCatalog
-  check: boolean
-  root: string
-  markdownRoot?: string
-}): Promise<void> {
-  // Both writers run so one stale file never hides the other in a single --check report.
-  const outcomes = await Promise.allSettled([
-    writeFromPostgres({
-      snapshot,
-      markdown,
-      check,
-      root,
-      ...(markdownRoot === undefined ? {} : { markdownRoot }),
-      format: formatWithOxfmt,
-      stringify: stableStringify,
-    }).catch(rewriteStaleError),
-    catalog === undefined
-      ? undefined
-      : writeNoMistakesCatalog({ catalog, root, format: formatWithOxfmt, check }),
-  ])
-  const failures = outcomes.flatMap(outcome =>
-    outcome.status === 'rejected' ? [outcome.reason as Error] : [],
-  )
-  const [firstFailure] = failures
-  if (failures.length === 1) throw firstFailure
-  if (failures.length > 1) {
-    throw new AggregateError(failures, failures.map(failure => failure.message).join('\n\n'))
-  }
-}
-
-/** Publish a finite schema snapshot and its app-owned catalogs and Markdown outputs. */
+/** Publish a finite schema snapshot and its Markdown outputs. */
 export async function publishSchemaSnapshot({
   snapshot,
   markdown,
-  catalog,
   check = false,
   root,
   markdownRoot,
 }: {
   snapshot: SchemaSnapshot
   markdown: Map<string, string>
-  catalog?: PostgresCatalog
   check?: boolean
   root?: string
   markdownRoot?: string
 }): Promise<void> {
   const outputs = resolveSchemaSnapshotOutputRoots({ root, markdownRoot })
-  await writeSchemaSnapshot({
+  await writeFromPostgres({
     snapshot,
     markdown,
-    catalog,
     check,
     ...outputs,
-  })
+    format: formatWithOxfmt,
+    stringify: stableStringify,
+  }).catch(rewriteStaleError)
 }

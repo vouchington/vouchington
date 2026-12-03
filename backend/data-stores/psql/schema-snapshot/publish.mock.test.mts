@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { format } from 'oxfmt'
 import { publishSchemaSnapshot } from './publish.mts'
 import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
-import type { PostgresCatalog } from 'no-mistakes'
 
 vi.mock<typeof import('oxfmt')>(import('oxfmt'), async importOriginal => {
   const actual = await importOriginal()
@@ -22,16 +21,6 @@ const snapshot: SchemaSnapshot = {
   functions: {},
   policies: {},
 }
-const catalog: PostgresCatalog = {
-  formatVersion: 2,
-  coverage: 'complete',
-  schema: 'public',
-  currentDatabase: 'voucha',
-  tables: {},
-  functions: {},
-  enums: {},
-  views: {},
-}
 
 describe('schema publisher formatting failures', () => {
   const roots: string[] = []
@@ -40,7 +29,7 @@ describe('schema publisher formatting failures', () => {
     await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })))
   })
 
-  it('preserves formatter diagnostics while still publishing the independent catalog', async () => {
+  it('preserves formatter diagnostics instead of rewriting them as stale snapshot errors', async () => {
     const root = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), 'schema-publisher-error-'))
     roots.push(root)
     const target = join(root, 'schema.json')
@@ -55,15 +44,11 @@ describe('schema publisher formatting failures', () => {
       })
     })
 
-    const publishing = publishSchemaSnapshot({ snapshot, markdown: new Map(), catalog, root })
+    const publishing = publishSchemaSnapshot({ snapshot, markdown: new Map(), root })
     await expect(publishing).rejects.toThrow(
       `oxfmt failed to format ${target}:\nowned formatter diagnostic`,
     )
-    await expect(publishing).rejects.not.toBeInstanceOf(AggregateError)
     await expect(publishing).rejects.not.toThrow('The PostgreSQL schema snapshot is stale.')
     await expect(readFile(target, 'utf8')).rejects.toThrow(/ENOENT/)
-    expect(JSON.parse(await readFile(join(root, 'no-mistakes-catalog.json'), 'utf8'))).toEqual(
-      catalog,
-    )
   })
 })

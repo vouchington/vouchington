@@ -8,10 +8,6 @@ import {
 describe('snapshot artifact destinations', () => {
   it.each([
     ['schema.json', 'backend/data-stores/psql/schema-snapshot/schema.json'],
-    [
-      'no-mistakes-catalog.json',
-      'backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json',
-    ],
     ['markdown/README.md', 'docs/generated/postgresql/schema-snapshot/README.md'],
     ['markdown/tables/widgets.md', 'docs/generated/postgresql/schema-snapshot/tables/widgets.md'],
   ])('maps the unchanged artifact path %s to its repository owner', (artifactPath, expected) => {
@@ -20,13 +16,19 @@ describe('snapshot artifact destinations', () => {
     expect(snapshotArtifactPath(destination)).toBe(artifactPath)
   })
 
-  it.each(['../schema.json', 'markdown/../escape.md', 'markdown/tables/file.sql', '/schema.json'])(
-    'rejects an artifact path outside the existing whitelist: %s',
-    path => expect(() => snapshotRepositoryPath(path)).toThrow('Unexpected snapshot artifact path'),
+  it.each([
+    'no-mistakes-catalog.json',
+    '../schema.json',
+    'markdown/../escape.md',
+    'markdown/tables/file.sql',
+    '/schema.json',
+  ])('rejects an artifact path outside the existing whitelist: %s', path =>
+    expect(() => snapshotRepositoryPath(path)).toThrow('Unexpected snapshot artifact path'),
   )
 
   it.each([
     'backend/data-stores/psql/schema-snapshot/generate.mts',
+    'backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json',
     'backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.test.mts',
     'backend/data-stores/psql/schema-snapshot/rendered/README.md',
     'docs/development/postgresql/schema-snapshot/README.md',

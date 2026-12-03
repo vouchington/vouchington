@@ -30,12 +30,9 @@ describe('view lookup predicate configuration', () => {
     })) as unknown as {
       rules: Rule[]
     }
-    const catalog = JSON.parse(
+    const snapshot = JSON.parse(
       await readFile(
-        new URL(
-          '../../backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json',
-          import.meta.url,
-        ),
+        new URL('../../backend/data-stores/psql/schema-snapshot/schema.json', import.meta.url),
         'utf8',
       ),
     ) as { views: Record<string, { materialized: boolean }> }
@@ -63,7 +60,7 @@ describe('view lookup predicate configuration', () => {
       },
     })
     expect(rule.options.relations.map(relation => relation.table).toSorted()).toEqual(
-      Object.entries(catalog.views)
+      Object.entries(snapshot.views)
         .filter(([name, view]) => name.startsWith('view_') && !view.materialized)
         .map(([name]) => name)
         .toSorted(),

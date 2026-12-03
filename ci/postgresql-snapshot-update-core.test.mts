@@ -41,7 +41,6 @@ async function fixtureRoot(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'postgresql-snapshot-update-'))
   await mkdir(join(root, 'markdown/tables'), { recursive: true })
   await writeFile(join(root, 'schema.json'), '{"formatVersion":2}\n')
-  await writeFile(join(root, 'no-mistakes-catalog.json'), '{"coverage":"complete"}\n')
   await writeFile(join(root, 'markdown/README.md'), '# Schema\n')
   await writeFile(join(root, 'markdown/tables/posts.md'), '# Posts\n')
   return root
@@ -129,7 +128,6 @@ describe('PostgreSQL snapshot update contracts', () => {
       await expect(assertSnapshotManifest(root, manifest, identity)).resolves.toEqual([
         'markdown/README.md',
         'markdown/tables/posts.md',
-        'no-mistakes-catalog.json',
         'schema.json',
       ])
       await expect(
@@ -149,7 +147,7 @@ describe('PostgreSQL snapshot update contracts', () => {
     }
   })
 
-  it.each(['schema.json', 'no-mistakes-catalog.json', 'markdown/README.md'])(
+  it.each(['schema.json', 'markdown/README.md'])(
     'requires %s in the generated snapshot artifact',
     async required => {
       const root = await fixtureRoot()
@@ -163,6 +161,18 @@ describe('PostgreSQL snapshot update contracts', () => {
       }
     },
   )
+
+  it('rejects no-mistakes-catalog.json in the generated snapshot artifact', async () => {
+    const root = await fixtureRoot()
+    try {
+      await writeFile(join(root, 'no-mistakes-catalog.json'), '{"coverage":"complete"}\n')
+      await expect(describeGeneratedSnapshotFiles(root)).rejects.toThrow(
+        'Unexpected snapshot artifact path: no-mistakes-catalog.json',
+      )
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
 
   it('rejects candidate checkout symlinks in generated-file ancestors and leaves', async () => {
     const root = await fixtureRoot()

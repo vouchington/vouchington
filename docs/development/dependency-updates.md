@@ -40,13 +40,7 @@ edit. An enforced package-manager pin would make pnpm write `pnpm-lock.yaml` as 
 which single-document lockfile readers and GitHub's dependency graph
 (dependabot/dependabot-core#15904) do not fully read.
 
-<a id="no-mistakes-releases"></a>A `no-mistakes` release can change more than rule behavior: the package also generates
-`backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json`, which `db:snapshot:check` compares
-byte for byte. When a bump changes the generated catalog, `tests-postgres-schema.yml` fails until a
-maintainer comments `/postgresql-snapshot-update` on the PR, which commits the regenerated catalog. See
-[schema snapshot](postgresql/schema-snapshot/README.md#no-mistakes-catalog). Its executor options
-(`importSpecifier`) are explicit in the [rules policy](../../.no-mistakes/rules/policies.yml) and every `.oxlintrc.json`, so a release that
-tightens executor selection reports a configuration error instead of skipping checks.
+<a id="no-mistakes-releases"></a>A `no-mistakes` release can change the format of its generated PostgreSQL catalog (`backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json`). Because the catalog is gitignored and generated fresh per CI run (and by `pnpm run no-mistakes` locally), a `no-mistakes` bump no longer fails `db:snapshot:check` or needs `/postgresql-snapshot-update`. See [schema snapshot](postgresql/schema-snapshot/README.md#no-mistakes-catalog). Its executor options (`importSpecifier`) are explicit in the [rules policy](../../.no-mistakes/rules/policies.yml) and every `.oxlintrc.json`, so a release that tightens executor selection reports a configuration error instead of skipping checks.
 
 Dependabot groups only verified package families and release trains; catch-all version and security
 groups are forbidden so each PR stays reviewable. Security updates are eligible immediately. Major

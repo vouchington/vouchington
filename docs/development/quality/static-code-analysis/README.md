@@ -111,7 +111,7 @@ Schema test allowlists are checked against the current snapshot from their evalu
 
 ## PostgreSQL Conflict Ordering
 
-`postgres-conflict-ordering` and `postgres-lock-ordering` (catalog-backed `no-mistakes` rules over the generated [catalog](../../postgresql/schema-snapshot/README.md#no-mistakes-catalog)) require a multi-row UPSERT's conflict target and source `ORDER BY` to begin with the same unique-index key sequence, and multi-row row locks to follow the same prefix, so concurrent writers acquire locks in one order and cannot deadlock. Dynamic SQL that reaches the parser fails closed. Tests, fixtures, migrations, views, and manual scripts are outside the production paths.
+`postgres-conflict-ordering` and `postgres-lock-ordering` (catalog-backed `no-mistakes` rules over the per-run generated [catalog](../../postgresql/schema-snapshot/README.md#no-mistakes-catalog)) require a multi-row UPSERT's conflict target and source `ORDER BY` to begin with the same unique-index key sequence, and multi-row row locks to follow the same prefix, so concurrent writers acquire locks in one order and cannot deadlock. Dynamic SQL that reaches the parser fails closed. Tests, fixtures, migrations, views, and manual scripts are outside the production paths. The catalog file is generated on demand and gitignored rather than committed, because only `no-mistakes` reads it and committing it made queued schema PRs go stale whenever another migration or `no-mistakes` release merged ahead of them.
 
 ## Effective Vitest project timeout admission
 

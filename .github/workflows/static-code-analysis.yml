@@ -167,9 +167,21 @@ jobs:
         timeout-minutes: 1
         run: source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-verify-clean-worktree.sh"
 
+  prepare-postgres:
+    uses: ./.github/workflows/prepare-postgres.yml
+    with:
+      catalog_only: true
+    permissions:
+      actions: read
+      contents: read
+
   no-mistakes:
+    needs: [prepare-postgres]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -190,6 +202,15 @@ jobs:
         with:
           cache: false
         timeout-minutes: 3
+      - name: Download no-mistakes PostgreSQL catalog
+        uses: ./.github/actions/download-artifact
+        timeout-minutes: 2
+        with:
+          name: no-mistakes-catalog-${{ github.run_id }}
+          path: backend/data-stores/psql/schema-snapshot
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
       - name: Run no-mistakes
         run: pnpm exec no-mistakes --timeout 0 --lock-timeout 0 check
         timeout-minutes: 6

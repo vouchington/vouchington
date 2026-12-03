@@ -1,6 +1,5 @@
 import { buildSchemaSnapshot } from './build-snapshot.mts'
 import { readSchemaCatalog } from './catalog-queries.mts'
-import { readNoMistakesCatalog } from './no-mistakes-catalog.mts'
 import { renderSchemaMarkdown } from './render-markdown.mts'
 import { publishSchemaSnapshot } from './publish.mts'
 
@@ -9,11 +8,9 @@ export async function generateSchemaSnapshot({
   check = false,
 }: { check?: boolean } = {}): Promise<void> {
   const snapshot = buildSchemaSnapshot(await readSchemaCatalog())
-  const { generatePostgresCatalog } = await import('no-mistakes')
   await publishSchemaSnapshot({
     snapshot,
     markdown: renderSchemaMarkdown(snapshot),
-    catalog: await readNoMistakesCatalog(generatePostgresCatalog),
     check,
   })
 }

@@ -46,7 +46,12 @@ describe('no-mistakes config', () => {
 
     expectNoMistakesCurrentRange(pkg.devDependencies['no-mistakes'])
     expectNoMistakesCurrentRange(pkg.devDependencies['eslint-plugin-no-mistakes'])
-    expect(pkg.scripts['no-mistakes']).toBe('no-mistakes --timeout 180 --lock-timeout 55 check')
+    expect(pkg.scripts['no-mistakes:catalog']).toContain(
+      'node backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.mts',
+    )
+    expect(pkg.scripts['no-mistakes']).toBe(
+      'pnpm run no-mistakes:catalog && no-mistakes --timeout 180 --lock-timeout 55 check',
+    )
 
     const ciPkg = JSON.parse(readRepoFile('ci/package.json')) as {
       dependencies: Record<string, string>

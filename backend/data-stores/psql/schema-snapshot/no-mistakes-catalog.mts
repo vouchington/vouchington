@@ -1,5 +1,5 @@
 import type { Stats } from 'node:fs'
-import { lstat, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { PostgresCatalog, PostgresCatalogOptions } from 'no-mistakes'
 import { stableStringify } from '@modules/utils/stable-stringify'
@@ -21,12 +21,20 @@ export const noMistakesCatalogOptions = {
   currentDatabase: NO_MISTAKES_CATALOG_DATABASE,
 } as const satisfies PostgresCatalogOptions
 
-export type CatalogFormatter = (path: string, raw: string) => Promise<string>
-
 export function readNoMistakesCatalog(
   generate: (options: PostgresCatalogOptions) => Promise<PostgresCatalog>,
 ): Promise<PostgresCatalog> {
   return generate(noMistakesCatalogOptions)
+}
+
+export function requireCatalogDatabaseUrl(databaseUrl = process.env.DATABASE_URL): string {
+  if (!databaseUrl) {
+    throw new Error(
+      'DATABASE_URL is required to generate backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json. ' +
+        'Run `./dev/initialize backend` (or pass DATABASE_URL for a migrated PostgreSQL 18 database) and retry.',
+    )
+  }
+  return databaseUrl
 }
 
 function unsafeCatalogPath(path: string): Error {
@@ -42,13 +50,12 @@ async function lstatOrNull(path: string): Promise<Stats | null> {
   /* v8 ignore stop */
 }
 
-async function readExisting(root: string, path: string): Promise<string | null> {
+async function assertSafeCatalogTarget(root: string, path: string): Promise<void> {
   const rootStatus = await lstat(root)
   if (rootStatus.isSymbolicLink() || !rootStatus.isDirectory()) throw unsafeCatalogPath(root)
   const status = await lstatOrNull(path)
-  if (status === null) return null
+  if (status === null) return
   if (status.isSymbolicLink() || !status.isFile()) throw unsafeCatalogPath(path)
-  return readFile(path, 'utf8')
 }
 
 async function replaceFile(path: string, content: string): Promise<void> {
@@ -64,22 +71,40 @@ async function replaceFile(path: string, content: string): Promise<void> {
 export async function writeNoMistakesCatalog({
   catalog,
   root,
-  format,
-  check = false,
 }: {
   catalog: PostgresCatalog
   root: string
-  format: CatalogFormatter
-  check?: boolean
-}): Promise<void> {
+}): Promise<string> {
   const path = join(root, NO_MISTAKES_CATALOG_FILE)
-  const content = await format(path, stableStringify(catalog))
-  const existing = await readExisting(root, path)
-  if (existing === content) return
-  if (!check) return replaceFile(path, content)
-  throw new Error(
-    'The no-mistakes PostgreSQL catalog is stale. Regenerate it against a PostgreSQL 18 database ' +
-      "(matching CI's digest-pinned pgvector/pgvector:pg18 image) by running " +
-      `\`pnpm run db:snapshot:update\` and commit the result:\n- ${path}`,
-  )
+  await assertSafeCatalogTarget(root, path)
+  await replaceFile(path, stableStringify(catalog))
+  return path
 }
+
+/* v8 ignore start -- live-DB generation has no unit test; exercised by CI and local no-mistakes runs. */
+export async function generateNoMistakesCatalog({
+  migrate = false,
+  root = import.meta.dirname,
+}: { migrate?: boolean; root?: string } = {}): Promise<string> {
+  requireCatalogDatabaseUrl()
+  if (migrate) {
+    const { applyAllMigrations } = await import('../migrate.mts')
+    const { close } = await import('../runtime.mts')
+    try {
+      await applyAllMigrations()
+    } finally {
+      await close()
+    }
+  }
+  const { generatePostgresCatalog } = await import('no-mistakes')
+  const catalog = await readNoMistakesCatalog(generatePostgresCatalog)
+  return writeNoMistakesCatalog({ catalog, root })
+}
+
+if (import.meta.main) {
+  const migrate = process.argv.includes('--migrate')
+  const outputPath = await generateNoMistakesCatalog({ migrate })
+  console.log(`no-mistakes PostgreSQL catalog written to ${outputPath}.`)
+  process.exit(0)
+}
+/* v8 ignore stop */

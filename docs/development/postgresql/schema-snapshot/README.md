@@ -3,9 +3,11 @@
 The [generator](../../../../backend/data-stores/psql/schema-snapshot/generate.mts) writes a committed
 PostgreSQL schema snapshot from `pg_catalog`/`information_schema` introspection. The
 [runtime JSON catalog](../../../../backend/data-stores/psql/schema-snapshot/schema.json) stays in its
-backend package beside the [no-mistakes catalog](#no-mistakes-catalog); the
+backend package; the
 [generated Markdown index](../../../generated/postgresql/schema-snapshot/README.md) and table/reference
-pages live under `docs/generated/postgresql/schema-snapshot/`. The snapshot
+pages live under `docs/generated/postgresql/schema-snapshot/`. The
+[no-mistakes catalog](#no-mistakes-catalog) is generated on demand and gitignored rather than
+committed. The snapshot
 exists because the backend schema is assembled from migrations, config-driven definitions, and
 views and `pg_dump`/`psql \d` output is unusable as a diffable artifact: it enumerates every
 partition child individually (24+ partitioned parents × many children) and is not byte-stable across
@@ -23,53 +25,48 @@ every DDL-affecting change must regenerate and commit the snapshot alongside it.
   the current branch's open pull request in the repository `gh repo view` resolves. The command only
   dispatches CI; it does not read or change the worktree database.
 - The workflow migrates a fresh PostgreSQL 18 service from the exact PR head and commits only
-  `schema.json`, `no-mistakes-catalog.json`, and generated Markdown files to that head. An
-  unchanged snapshot creates no commit. The artifact format is those three whitelisted artifact paths
-  (`schema.json`, `no-mistakes-catalog.json`, `markdown/**`); the publisher requires all of them and
-  maps each to its separate repository owner. Fetch the publisher commit before
-  further local work or rebasing.
-- Ordinary PR CI then migrates its own fresh database and checks the committed snapshot and
-  catalog with `generate.mts --check`. Local `pnpm run db:snapshot:check` continues to check the configured
+  `schema.json` and generated Markdown files to that head. An unchanged snapshot creates no commit.
+  The artifact format is those two whitelisted artifact paths (`schema.json`, `markdown/**`); the
+  publisher requires both and maps each to its separate repository owner. Fetch the publisher commit
+  before further local work or rebasing.
+- Ordinary PR CI then migrates its own fresh database and checks the committed snapshot with
+  `generate.mts --check`. Local `pnpm run db:snapshot:check` continues to check the configured
   worktree database after clean migration.
 
 **PG18 parity matters.** `pg_get_constraintdef`, `pg_get_indexdef`, `pg_get_viewdef`, and
-`pg_get_functiondef` deparse output can shift wording across major PostgreSQL versions, and the
-no-mistakes catalog carries the same deparsed text. Generate the committed snapshot and catalog against the digest-pinned PostgreSQL 18 image in
-`tests-postgres-schema.yml`; the workflow reads the candidate PR's image pin, so an image update
-and its generated extension versions move together.
+`pg_get_functiondef` deparse output can shift wording across major PostgreSQL versions. Generate the
+committed snapshot against the digest-pinned PostgreSQL 18 image in `tests-postgres-schema.yml`; the
+workflow reads the candidate PR's image pin, so an image update and its generated extension versions
+move together.
 
 ## no-mistakes Catalog
 
-`backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json` is the only input the
-`schemaCatalogPath` option of `postgres-conflict-ordering`, `postgres-lock-ordering`, and
-`postgres-key-column-types` in
-[`.no-mistakes/rules/policies.yml`](../../../../.no-mistakes/rules/policies.yml) reads. `no-mistakes` owns this format and its
-generator and never reads `schema.json`; `schema.json` and the catalog describe one database for two
-readers and are generated, written, and compared together. Backend images omit the catalog through
+`backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json` is gitignored and never
+committed. Only `no-mistakes` reads it (through `schemaCatalogPath` in
+[`.no-mistakes/rules/policies.yml`](../../../../.no-mistakes/rules/policies.yml)), and its bytes
+change on both schema edits and `no-mistakes` catalog format bumps; committing it caused queued
+schema PRs to go stale whenever another migration or dependency update merged ahead of them.
+`schema.json` and the generated Markdown remain committed as the human-readable schema reference;
+eventually `no-mistakes` will analyze migration SQL directly and the catalog file will be removed.
+Backend images also omit any locally generated catalog through
 [`.dockerignore`](../../../../.dockerignore); `verifyLiveSchemaMatchesSnapshot` reads `schema.json`
 only.
 
-- **Generation.** `generate.mts` calls the `no-mistakes` N-API `generatePostgresCatalog` with
-  `connectionEnv: 'DATABASE_URL'`, `schema: 'public'`, `coverage: 'complete'`, and a fixed
-  `currentDatabase` (the generator's `--current-database` option). It spawns `psql`, so `psql` must be
-  on `PATH`; the CI runners already provide it.
-- **Fixed `currentDatabase`.** The catalog records the database name that application SQL treats as
-  local when a reference is database-qualified. App SQL never qualifies a reference, so the name
-  changes no finding. It is fixed to the canonical application database name (`voucha`) so a
-  per-worktree database (`voucha-<hash>`), CI's `postgres` database, and the publisher's database all
-  produce identical bytes.
-- **Regeneration and freshness.** The `/postgresql-snapshot-update` flow above regenerates and commits
-  it. `generate.mts --check`, which `db:snapshot:check` and `tests-postgres-schema.yml` run, compares
-  `schema.json`, the Markdown, and the catalog, and reports every stale file in one error. There is no
-  catalog-only CI step; a migration that changes an index, constraint, column, or function body moves
-  both JSON files.
-- **Formatting.** The catalog passes through the same oxfmt `format()` call as `schema.json` before it is
-  written or compared, so `oxfmt --check` accepts it and no ignore entry exists. Regenerate it only
-  through `generate.mts` or `/postgresql-snapshot-update`: a raw `no-mistakes postgres catalog`
-  write has different whitespace and `--check` reports it stale.
-- **Release bumps.** A `no-mistakes` release can change the generated catalog. Dependabot's grouped
-  update PR then fails `generate.mts --check` until it receives `/postgresql-snapshot-update`; see
-  [dependency updates](../../dependency-updates.md#no-mistakes-releases).
+- **Single generation entrypoint.**
+  [`no-mistakes-catalog.mts`](../../../../backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.mts)
+  owns generation so it can be deleted on its own once `no-mistakes` reads migrations directly. It
+  calls `no-mistakes`'s N-API `generatePostgresCatalog` with `connectionEnv: 'DATABASE_URL'`,
+  `schema: 'public'`, `coverage: 'complete'`, and a fixed `currentDatabase` (`voucha`, so per-worktree
+  databases and CI's `postgres` database produce identical bytes). It spawns `psql`, so `psql` must
+  be on `PATH`; the CI runners already provide it.
+- **CI.** `.github/workflows/static-code-analysis.yml` runs `prepare-postgres.yml` with
+  `catalog_only: true`, which migrates a fresh PostgreSQL 18 container, runs
+  `no-mistakes-catalog.mts --migrate`, and uploads `no-mistakes-catalog-<run_id>`. The `no-mistakes`
+  job depends on `prepare-postgres` and downloads the catalog into
+  `backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json` before invoking `no-mistakes`.
+- **Local runs.** `pnpm run no-mistakes` runs `pnpm run no-mistakes:catalog` first, generating the
+  catalog against `DATABASE_URL` (loading `.env` when `DATABASE_URL` is unset). `generate.mts --check`
+  and `/postgresql-snapshot-update` do not generate, check, or commit `no-mistakes-catalog.json`.
 
 ## Architecture
 
@@ -97,17 +94,17 @@ only.
   only resolves a topic-suffixed `<stem>.<topic>.test.mts` back to its `<stem>.mts` source when the
   test lives in a `__tests__/` directory. `generate.test.mts` stays colocated since its name is an
   exact match for `generate.mts` (no suffix, no `__tests__/` needed).
-- `no-mistakes-catalog.mts` — pins the `generatePostgresCatalog` options, and writes or compares
-  `no-mistakes-catalog.json` with the same symlink refusals as the platform writer.
-  `__tests__/generate.catalog.test.mts` covers the shared check flow.
+- `no-mistakes-catalog.mts` — standalone generator for the gitignored `no-mistakes-catalog.json`:
+  pins `generatePostgresCatalog` options, optionally runs migrations (`--migrate`), and writes the
+  catalog atomically with the same symlink refusals as the platform writer.
 - `generate.mts` — the live schema generator used by the snapshot workflow and the `--check` CLI.
-  Exports
-  `generateSchemaSnapshot({ check })` and `writeSchemaSnapshot({ snapshot, markdown, catalog, check, root, markdownRoot })`
-  for unit testing against temporary JSON and Markdown directories; the direct-execution guard at the bottom only runs when
-  invoked as a script. It detects missing, changed, legacy, and orphaned generated Markdown files;
-  update mode removes only legacy `schema.md` and proven orphans in the generated Markdown directory. Before comparing or
-  writing, generated files are passed through oxfmt's `format()` API so committed bytes match
-  `oxfmt --check`.
+  Exports `generateSchemaSnapshot({ check })`; `publish.mts` exports
+  `publishSchemaSnapshot({ snapshot, markdown, check, root, markdownRoot })` for unit testing
+  against temporary JSON and Markdown directories. The direct-execution guard at the bottom of
+  `generate.mts` only runs when invoked as a script. It detects missing, changed, legacy, and
+  orphaned generated Markdown files; update mode removes only legacy `schema.md` and proven orphans
+  in the generated Markdown directory. Before comparing or writing, generated files are passed
+  through oxfmt's `format()` API so committed bytes match `oxfmt --check`.
 
 Local development databases can be rebuilt with `db:clean`. Staging uses the private
 infrastructure staging database reset runbook (the "Staging database reset" step of the

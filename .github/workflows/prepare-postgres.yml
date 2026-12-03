@@ -2,6 +2,12 @@ name: Prepare Backend PostgreSQL
 
 on:
   workflow_call:
+    inputs:
+      catalog_only:
+        description: 'Generate and upload only the no-mistakes PostgreSQL catalog instead of preparing the backend test database dump'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -57,20 +63,23 @@ jobs:
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 6
       - name: Check PostgreSQL SQL safety
+        if: ${{ !inputs.catalog_only }}
         run: pnpm exec squawk backend/data-stores/psql/migrations/*.sql backend/data-stores/psql/config-driven/*.sql backend/data-stores/psql/views/*.sql
         timeout-minutes: 2
       - name: Migrate and verify backend test database
+        if: ${{ !inputs.catalog_only }}
         working-directory: backend
         timeout-minutes: 3
         run: |
           ENVIRONMENT=staging node data-stores/psql/migrate.mts
           node scripts/data-retention/check-retained-relation-bootstrap.mts
       - name: Check staging RSS fresh bootstrap
+        if: ${{ !inputs.catalog_only }}
         working-directory: backend
         run: node data-stores/psql/check-staging-rss-bootstrap.mts
         timeout-minutes: 1
       - name: Upload retained relation bootstrap receipt
-        if: always()
+        if: ${{ always() && !inputs.catalog_only }}
         timeout-minutes: 1
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -83,24 +92,43 @@ jobs:
       # pg_dump/pg_restore reparses and flattens Boolean expression parentheses. Validate
       # the canonical migration output before that semantically equivalent round trip.
       - name: Check PostgreSQL schema snapshot is up to date
+        if: ${{ !inputs.catalog_only }}
         working-directory: backend
         run: node data-stores/psql/schema-snapshot/generate.mts --check
         timeout-minutes: 2
       - name: Prepare AI usage reservation fixture months
+        if: ${{ !inputs.catalog_only }}
         timeout-minutes: 2
         run: node backend/test-helpers/prepare-ai-usage-date-partitions.mts
       - name: Dump prepared PostgreSQL database
+        if: ${{ !inputs.catalog_only }}
         timeout-minutes: 2
         run: |
           docker run --rm --network host \
             ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 \
             pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL" > "$RUNNER_TEMP/backend-postgres.dump"
       - name: Upload prepared PostgreSQL database
+        if: ${{ !inputs.catalog_only }}
         timeout-minutes: 2
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: backend-postgres-${{ github.run_id }}
           path: ${{ runner.temp }}/backend-postgres.dump
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+      - name: Generate no-mistakes PostgreSQL catalog
+        if: ${{ inputs.catalog_only }}
+        working-directory: backend
+        timeout-minutes: 3
+        run: node data-stores/psql/schema-snapshot/no-mistakes-catalog.mts --migrate
+      - name: Upload no-mistakes PostgreSQL catalog
+        if: ${{ inputs.catalog_only }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: no-mistakes-catalog-${{ github.run_id }}
+          path: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
           retention-days: 7
           overwrite: true
           if-no-files-found: error
