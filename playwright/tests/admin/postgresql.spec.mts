@@ -25,11 +25,17 @@ test.describe('PostgreSQL Dashboard', () => {
   })
 
   test('has a refresh button', async ({ page }) => {
-    await expect(page.getByTestId('postgresql-header-refresh')).toBeVisible()
-    const buttons = page.locator('button')
-    await expect(buttons.filter({ hasText: 'Refresh' })).toBeVisible()
-    // The dashboard loading glyph is the shared Spinner. Reference it for selector coverage.
-    void page.getByTestId('spinner')
+    const refreshButton = page.getByTestId('postgresql-header-refresh')
+    await expect(refreshButton).toBeVisible()
+    await expect(refreshButton).toBeEnabled()
+    const responsePromise = page.waitForResponse(
+      response =>
+        response.url().includes('/api/v1/psql/migrations') && response.request().method() === 'GET',
+    )
+    await refreshButton.click()
+    const response = await responsePromise
+    expect(response.ok()).toBe(true)
+    await expect(page.getByTestId('migration-status-title')).toBeVisible()
   })
 
   test('shows Create Partitions button', async ({ page }) => {
@@ -86,5 +92,28 @@ test.describe('PostgreSQL Dashboard', () => {
     ).toBeVisible()
     await expect(page.getByText('1 created, 2 updated, 3 unchanged, 0 errors')).toBeVisible()
     await expect(syncButton).toBeEnabled()
+  })
+})
+
+test.describe('PostgreSQL loading spinner', () => {
+  test.use({ storageState: ADMIN_AUTH_STATE })
+
+  test('renders spinner while initial status requests are pending', async ({ page }) => {
+    const gate = Promise.withResolvers<void>()
+    await page.route('**/api/v1/psql/migrations', async route => {
+      await gate.promise
+      await route.continue()
+    })
+    await page.route('**/api/v1/admin/postgresql/stream', async route => {
+      await gate.promise
+      await route.continue()
+    })
+
+    await navigateTo(page, '/admin/postgresql')
+
+    await expect(page.getByTestId('spinner')).toBeVisible()
+    gate.resolve()
+    await expect(page.getByTestId('migration-status-title')).toBeVisible()
+    await expect(page.getByTestId('spinner')).toBeHidden()
   })
 })

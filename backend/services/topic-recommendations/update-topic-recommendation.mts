@@ -17,6 +17,7 @@ import {
 } from './materialize-topic-recommendation.mts'
 import { replaceTopicRecommendationLandingPageUrls } from './replace-landing-page-urls.mts'
 import { recordPostPublicationChange } from '@services/post-publication'
+import { invalidate } from '@services/entity-cache/invalidate'
 import { lockTopicRecommendationForMutation } from './get-locked-topic-recommendation-approval.mts'
 
 export async function updateTopicRecommendation(
@@ -136,6 +137,7 @@ export async function updateTopicRecommendation(
     const updated = reloaded as TopicRecommendationPost
     await query.commit()
 
+    await invalidate.posts(recommendation.id)
     void enqueueOnPostUpdated(recommendation.id)
     return updated
   } catch (err) {
