@@ -27,8 +27,16 @@ unbounded-table policies, with their rationale and reconsideration triggers, liv
   intact for a later sweep.
 - Every drop is checked in the backend against its declared window, open legal holds and
   unfinished work. A refusal leaves other eligible partitions available for retirement. The
-  admin status preview caps row probes and marks unchecked children `check-pending`; cleanup
-  always performs its own locked check before detach.
+  admin status preview caps row probes and marks unchecked children `check-pending`. Guarded
+  retirement checks protections in the same transaction as ordinary detach.
+- The anonymous `reporting_source_day_events` ledger has age-based retention, no DEFAULT, and
+  no foreign keys. Its monthly retirement checks the range and uses standalone
+  `DETACH PARTITION CONCURRENTLY`, so writes to other months can proceed. A pending detach hides
+  the old month from new parent reads. The next sweep uses `FINALIZE` if detach was interrupted.
+  A retirement marker on the child lets the sweep find and drop it if detach committed but drop
+  did not. Tables with preservation or erasure requirements, and tables whose outgoing foreign
+  keys can block other writers during teardown, retain transactional retirement.
+
 - A hold keeps a past-retention child whole except for the tables whose INSERT triggers leave a
   historical row unchanged (`REBUILDABLE_HELD_TABLES` in `held-row-sources.mts`: the review
   dispute history and the MCP call audit). For those, the same locked transaction rebuilds the
@@ -83,6 +91,31 @@ Whole-range age retirement is unsuitable for
 [review-dispute resolution runs](https://github.com/vouchington/vouchington/pull/5783): references
 to a latest requested or draft-producing run can remain in any age range, so dropping a range
 would discard a result still in use.
+
+### Reporting ledger retirement after worker rollback
+
+A worker release from before concurrent retirement discovers only rows in `pg_inherits`. After
+rolling back to that release, check for marked reporting children before relying on its scheduled
+sweep. Run the inventory on the writer.
+
+```sql
+SELECT child.relname, inheritance.inhdetachpending
+FROM pg_class AS child
+LEFT JOIN pg_inherits AS inheritance
+  ON inheritance.inhrelid = child.oid
+  AND inheritance.inhparent = 'reporting_source_day_events'::regclass
+WHERE child.relnamespace = current_schema()::regnamespace
+  AND starts_with(child.relname::text, 'reporting_source_day_events__p_')
+  AND obj_description(child.oid, 'pg_class') = 'voucha: monthly partition retirement in progress'
+ORDER BY child.relname;
+```
+
+Verify the marked child's month is past the
+[reporting ledger's declared retention window](../../../backend/data-stores/psql/config-driven/utils/partition-config-monthly.mts),
+measured from its exclusive upper bound. An attached child with `inhdetachpending = false` can be left to the rolled
+back worker. For a pending child, run `ALTER TABLE reporting_source_day_events DETACH PARTITION
+<child> FINALIZE`. Once the marked child is detached, verify it has no parent in `pg_inherits`, then
+run `DROP TABLE <child>` without `CASCADE`. Repeat the inventory to confirm the repair.
 
 ### Foreign keys into partition parents
 

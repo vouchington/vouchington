@@ -108,7 +108,6 @@ describe('monthly partition retirement locks', () => {
   it.each([
     'crawl_chunks',
     'crawls',
-    'reporting_source_day_events',
     'session_referral_attributions',
     'copyright_repeat_infringer_reviews',
   ])('locks %s parent before child when no referenced-table lock precedes it', async table => {
@@ -144,10 +143,12 @@ describe('monthly partition retirement locks', () => {
     expect(statements).toEqual(expected)
   })
 
-  it('accepts every monthly table and retirementReferenceTables set in PARTITION_DROP_POLICIES', async () => {
+  it('accepts the transactional monthly tables and their retirement reference sets', async () => {
     expect(ALL_MONTHLY_PARTITION_TABLES.length).toBeGreaterThan(0)
     await Promise.all(
-      ALL_MONTHLY_PARTITION_TABLES.map(async ({ table }) => {
+      ALL_MONTHLY_PARTITION_TABLES.filter(
+        ({ table }) => table !== 'reporting_source_day_events',
+      ).map(async ({ table }) => {
         expect(PARTITION_DROP_POLICIES[table]).toBeDefined()
         const blockingStatements: string[] = []
         const blockingTx = (async (statement: string) => {

@@ -6,6 +6,7 @@ import { backendDataStoreTestDefaults } from './backend-data-projects.mts'
  * review disputes, retained identities), waiting on some and refusing with `lock-contention` on
  * others. Retirement files share `retained_user_identities` and must run apart from other
  * projects and fixtures. Their separate group orders enforce that isolation.
+ * The reporting retirement fixture uses its own parent and runs after ordinary writers as well.
  */
 export const backendPartitionRetirementProjects: TestProjectConfiguration[] = [
   {
@@ -18,6 +19,7 @@ export const backendPartitionRetirementProjects: TestProjectConfiguration[] = [
       runner: './test-helpers/vitest.runner.shared-db-scope-guard.mts',
       include: [
         'backend/data-stores/psql/migration-runner/guard-and-retire-monthly-partition.test.mts',
+        'backend/data-stores/psql/migration-runner/concurrent-monthly-retirement.test.mts',
       ],
       exclude: ['**/node_modules/**', '**/.git/**'],
     },

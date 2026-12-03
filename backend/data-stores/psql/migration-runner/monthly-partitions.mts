@@ -13,33 +13,22 @@ import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
 import { observeAiUsageRetirementConnection } from './ai-usage-partition-retirement.mts'
 import {
+  canRetireMonthlyPartitionConcurrently,
+  retireMonthlyPartitionConcurrently,
+} from './concurrent-monthly-retirement.mts'
+import {
   createPostClearancePartitions,
   POST_CLEARANCE_CHANGES,
 } from './create-post-clearance-partitions.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
-import {
-  getPartitionDropAgeRefusal,
-  type PartitionDropCandidate,
-  type PartitionDropRefusal,
-} from './partition-drop-guard.mts'
+import { getPartitionDropAgeRefusal, type PartitionDropCandidate } from './partition-drop-guard.mts'
 import {
   listAttachedMonthlyDropCandidate,
   listMonthlyDropCandidates,
+  type PartitionCleanupPage,
   type PartitionCleanupCursor,
+  type PartitionDropOutcome,
 } from './monthly-partition-candidates.mts'
-type PartitionDropOutcome = {
-  table: string
-  partition: string
-  outcome: 'dropped' | 'compacted' | 'refused'
-  reason?: PartitionDropRefusal | 'lock-contention' | 'retirement-error' | 'held-rows-over-cap'
-  /** The configured cap a `held-rows-over-cap` refusal exceeded; raising it lets cleanup proceed. */
-  maxHeldRows?: number
-}
-export type PartitionCleanupPage = {
-  outcomes: PartitionDropOutcome[]
-  hasMore: boolean
-  nextCursor?: PartitionCleanupCursor
-}
 const DEFAULT_PARTITION_CLEANUP_LIMIT = 5
 export async function createMonthlyPartitions(): Promise<void> {
   const clearance = ALL_MONTHLY_PARTITION_TABLES.find(
@@ -162,12 +151,17 @@ export async function retireMonthlyPartitionCandidate(
   begin: typeof beginTransaction = beginTransaction,
   retention?: MonthlyPartitionRetentionOverrides,
   maxHeldRows?: number,
+  query: QueryExecutor = write,
 ): Promise<PartitionDropOutcome> {
   const base = { table: candidate.table, partition: candidate.partition }
   const policy = resolvePartitionDropPolicy(candidate.table, retention)
   const preflightReason = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
+    if (canRetireMonthlyPartitionConcurrently(candidate.table, policy)) {
+      await retireMonthlyPartitionConcurrently(query, candidate)
+      return { ...base, outcome: 'dropped' }
+    }
     const opened = await begin()
     if (candidate.table === AI_USAGE_RECORDS) observeAiUsageRetirementConnection(opened)
     await using transaction = opened
