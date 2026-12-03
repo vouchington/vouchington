@@ -1,8 +1,8 @@
+import { hardDeleteTestPosts } from '@voucha/test-helpers/entities/posts-deletion'
 import { describe, expect, it } from 'vitest'
 import { createTestPostId } from '@voucha/test-helpers/entities/post-ids'
 import {
   createRandomString,
-  deleteTestPost,
   createTestUser,
   createTestPost,
   hidePost,
@@ -86,7 +86,7 @@ describe('hot post feed', () => {
       const recent = await collectUntilEntities(viewer, { ...options, sort: 'new', limit: 20 }, ids)
       expect(new Set(recent.map(row => row.entity_id))).toEqual(new Set(ids))
     } finally {
-      await Promise.all(ids.map(id => deleteTestPost(id)))
+      await hardDeleteTestPosts(ids)
     }
   })
 

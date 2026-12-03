@@ -1,8 +1,8 @@
+import { hardDeleteTestPosts } from '@voucha/test-helpers/entities/posts-deletion'
 import { describe, expect, it } from 'vitest'
 import {
   createRandomString,
   createTestUserDirect,
-  deleteTestPost,
   insertTestPost,
   setPostVotesScoreUp,
 } from '@voucha/test-helpers'
@@ -67,7 +67,7 @@ describe('getPostIds hot-score pagination', () => {
       expect(page2.results.map(result => result.id)).toEqual([currentPostId])
       expect(page2.results[0]?.id).not.toBe(page1.results[0]?.id)
     } finally {
-      await Promise.all([deleteTestPost(futurePostId), deleteTestPost(currentPostId)])
+      await hardDeleteTestPosts([futurePostId, currentPostId])
     }
   })
 })
