@@ -237,6 +237,11 @@
       "category": "for-update"
     },
     {
+      "key": "2548aff5ad440ae0a7c2d2d7bd9ab898#1",
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/target-ledger.mts",
+      "category": "for-update"
+    },
+    {
       "key": "25dabb7895e0047ade278307ea1f39ed#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
@@ -244,6 +249,11 @@
     {
       "key": "268f57298c7c75a0209d040f487c7b2c#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "298e6438a2af4c9569c3c2baceb9389d#1",
+      "file": "backend/services/stories/refresh-story-post.mts",
       "category": "for-update"
     },
     {
@@ -269,6 +279,11 @@
     {
       "key": "2c98456295d88ea59bb2cb47585e23cb#1",
       "file": "backend/services/review-disputes/update-dispute-draft.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "2d5a43ea1d06ec795ca8752869a59841#1",
+      "file": "backend/services/stories/refresh-story-post.mts",
       "category": "for-update"
     },
     {
@@ -3582,11 +3597,6 @@
       "file": "backend/services/posts/check-privacy-access-batch.mts",
       "reason": "executor SQL could not be resolved",
       "count": 2
-    },
-    {
-      "file": "backend/services/posts/create/comment-scope.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
     },
     {
       "file": "backend/services/posts/get-visible-collection-rows.mts",

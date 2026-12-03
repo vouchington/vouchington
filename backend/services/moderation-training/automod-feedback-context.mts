@@ -7,14 +7,14 @@ export async function getAutomodFeedbackContext(
   sourceType: string,
   id: string,
   expectedInputSha256: Buffer | null,
-  options: { query: QueryExecutor },
+  { query }: { query: QueryExecutor },
 ): Promise<{
   post_id: string
   agent_moderation_id: string | null
   input_sha256: Buffer | null
 } | null> {
   if (sourceType === 'agent_moderation' || sourceType === 'community_prompt') {
-    const { rows } = await options.query(sql`/* getAutomodFeedbackContext:agent */
+    const { rows } = await query(sql`/* getAutomodFeedbackContext:agent */
       SELECT am.post_id, am.id AS agent_moderation_id, am.input_sha256
       FROM agent_moderations am
       JOIN posts p ON p.id = am.post_id
@@ -60,7 +60,7 @@ export async function getAutomodFeedbackContext(
     )
   }
 
-  const { rows } = await options.query(sql`/* getAutomodFeedbackContext:post */
+  const { rows } = await query(sql`/* getAutomodFeedbackContext:post */
     SELECT
       p.id AS post_id,
       NULL::uuid AS agent_moderation_id,
@@ -95,14 +95,17 @@ export async function getAutomodFeedbackContext(
   )
 }
 
-export async function hasExistingAutomodFeedback(input: {
+export async function hasExistingAutomodFeedback({
+  query,
+  ...input
+}: {
   sourceType: string
   postId: string
   agentModerationId: string | null
   inputSha256: Buffer | null
   query: QueryExecutor
 }): Promise<boolean> {
-  const { rows } = await input.query(sql`/* hasExistingAutomodFeedback */
+  const { rows } = await query(sql`/* hasExistingAutomodFeedback */
     SELECT 1
     FROM moderation_training_feedbacks mtf
     WHERE mtf.source_type = ${input.sourceType}

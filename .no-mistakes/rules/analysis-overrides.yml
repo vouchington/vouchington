@@ -6,7 +6,8 @@
     effort: low
     unanalyzable: advise
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     extraExecutorNames: [readPool, writePool]
     include:
@@ -26,7 +27,8 @@
     effort: low
     unanalyzable: advise
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     include:
       - backend/test-helpers/entities/create-test-entities.mts
@@ -50,7 +52,8 @@
   scope: repository
   options:
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
     executorTypeNames:
       [TransactionQuery, QueryExecutor, PoolClient, QueryOptions, OwnedTransaction, Pool]
     testGlobs:
@@ -157,7 +160,8 @@
   options:
     unanalyzable: advise
     importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     extraExecutorNames: [readPool, writePool]
     exclude:

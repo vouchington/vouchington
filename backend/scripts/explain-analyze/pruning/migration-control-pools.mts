@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import type { Psql } from '@vouchington/postgres'
 
 type ObservedClient = Pick<
@@ -32,7 +33,7 @@ export function observeMigrationPools(platform: Psql) {
     // Prime/release also observes any startup connection retained before the observer attached.
     const primed = await Promise.allSettled(
       pools.map(async pool => {
-        const client = await pool.connect()
+        const client = await checkoutPoolClient(pool)
         client.release()
       }),
     )

@@ -11,7 +11,10 @@ export async function reconcileFailedIneligiblePurchaseReversal(
     remainingRefundableMinorUnits: string | null
   },
   observedRemainingMinorUnits: number,
-  options: {
+  {
+    query,
+    ...options
+  }: {
     externallySatisfiedMinorUnits?: number
     providerRefundObservedSucceeded: boolean
     query: QueryExecutor
@@ -33,7 +36,7 @@ export async function reconcileFailedIneligiblePurchaseReversal(
     return currentRemainingMinorUnits
   if (!operation.failed || operation.hasReceipt || observedRemaining >= currentRemainingMinorUnits)
     return currentRemainingMinorUnits
-  const { rows } = await options.query(sql`/* reconcileFailedIneligiblePurchaseReversal */
+  const { rows } = await query(sql`/* reconcileFailedIneligiblePurchaseReversal */
     UPDATE membership_operations
     SET remaining_refundable_minor_units = ${observedRemaining}
     WHERE id = ${operation.id}

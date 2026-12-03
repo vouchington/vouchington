@@ -1,4 +1,4 @@
-import type { QueryOptions } from '@data-stores/psql/types'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput, Post } from '../types.mts'
 import type { CreatePostDefaults } from './validation.mts'
@@ -24,7 +24,7 @@ export async function resolvePostScope({
 }: {
   creator: PrivateUser
   defaults: CreatePostDefaults
-  options: QueryOptions
+  options: { query: TransactionQuery }
   updates: CreatePostInput
   /** Parent already checked by delegated parent/root authorization. */
   parentPost?: Post

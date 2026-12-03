@@ -1,4 +1,4 @@
-import type { QueryMethod, WriteQueryMethod } from './types.mts'
+import type { PoolClient, QueryMethod, TransactionQuery, WriteQueryMethod } from './types.mts'
 import {
   createBoundedCursorApi,
   resolveCursorOptionsFromQueryOptions,
@@ -109,3 +109,7 @@ startPoolStatsTelemetry({
 })
 
 export { Pool }
+
+export function getTransactionClient(transaction: TransactionQuery): PoolClient {
+  return transaction.client
+}

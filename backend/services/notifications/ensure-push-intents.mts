@@ -1,4 +1,4 @@
-import { write, type QueryOptions } from '@data-stores/psql'
+import { write, type QueryExecutor, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export type NotificationPushInput = { userId: string; notificationId: string }
@@ -6,7 +6,7 @@ export type NotificationPushInput = { userId: string; notificationId: string }
 /** Restores missing durable push intents for eligible notifications. */
 export async function ensureNotificationPushIntents(
   notifications: NotificationPushInput[],
-  options: QueryOptions = {},
+  { query }: { query?: QueryExecutor; client?: QueryOptions['client']; readOnly?: boolean } = {},
 ): Promise<number> {
   const deduped = [
     ...new Map(notifications.map(item => [`${item.userId}:${item.notificationId}`, item])).values(),
@@ -35,8 +35,8 @@ export async function ensureNotificationPushIntents(
     )
     SELECT COUNT(*)::integer AS eligible_count FROM eligible
   `
-  const { rows } = options.query
-    ? await options.query<{ eligible_count: number }>(statement)
+  const { rows } = query
+    ? await query<{ eligible_count: number }>(statement)
     : await write<{ eligible_count: number }>(statement)
   return rows[0]?.eligible_count ?? 0
 }

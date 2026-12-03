@@ -1,5 +1,5 @@
 import { read, write } from '@data-stores/psql'
-import type { QueryOptions } from '@data-stores/psql/types'
+import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { getStoriesWorkLimit } from './work-limits.mts'
 
@@ -66,4 +66,25 @@ export async function pruneStoryPostCategoryTopics(
     // oxlint-enable no-await-in-loop
     if ((rowCount ?? 0) < pageSize) break
   }
+}
+
+export async function readStoryTopicIds(
+  query: TransactionQuery,
+  storyId: string,
+): Promise<string[]> {
+  const { rows } = await query<{ topic_ids: string[] | null }>(
+    sql`/* refreshStoryPostForStory */
+    SELECT
+      ARRAY_AGG(DISTINCT c.topic_id) FILTER (WHERE c.topic_id IS NOT NULL) AS topic_ids
+    -- no-mistakes-disable-next-line postgres-required-predicates: story membership can attach already-created items, so item IDs may predate story_id
+    FROM rss_feed_items rfi
+    LEFT JOIN rss_feed_item_categories c
+      ON c.rss_feed_item_id = rfi.id
+      AND c.topic_id IS NOT NULL
+    WHERE rfi.story_id = ${storyId}
+      AND rfi.deleted_at IS NULL
+  `,
+  )
+
+  return rows[0]?.topic_ids ?? []
 }
