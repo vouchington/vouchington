@@ -5,6 +5,7 @@ import {
   withDominantPostFixtures,
 } from '@voucha/test-helpers/entities/trending-posts'
 import { deleteTestPost, getTestPostDeletedAt } from '@voucha/test-helpers/entities/posts'
+import { countTestPosts } from '@voucha/test-helpers/rss-hard-delete-queries'
 import { getPostIds } from '@services/posts/search/get-ids'
 
 describe('trending post fixture cleanup on failure', () => {
@@ -31,7 +32,7 @@ describe('trending post fixture cleanup on failure', () => {
     ).rejects.toThrow('simulated failure after fixture insertion')
 
     expect(insertedPostId).toBeDefined()
-    expect(await getTestPostDeletedAt(insertedPostId!)).toBeInstanceOf(Date)
+    expect(await countTestPosts([insertedPostId!])).toBe(0)
   })
 
   it('generates cleanup ownership independently of a caller-provided postId', async () => {
@@ -51,7 +52,7 @@ describe('trending post fixture cleanup on failure', () => {
       })
 
       expect(await getTestPostDeletedAt(existingFixture.postId)).toBeNull()
-      expect(await getTestPostDeletedAt(ownedPostId!)).toBeInstanceOf(Date)
+      expect(await countTestPosts([ownedPostId!])).toBe(0)
     } finally {
       await deleteTestPost(existingFixture.postId)
     }
@@ -77,7 +78,7 @@ describe('trending post fixture cleanup on failure', () => {
       expect(ownedPostIds).toHaveLength(2)
       await Promise.all(
         ownedPostIds!.map(async postId => {
-          expect(await getTestPostDeletedAt(postId)).toBeInstanceOf(Date)
+          expect(await countTestPosts([postId])).toBe(0)
         }),
       )
       expect(await getTestPostDeletedAt(existingFixture.postId)).toBeNull()
@@ -109,7 +110,7 @@ describe('trending post fixture cleanup on failure', () => {
       ).rejects.toThrow(TypeError)
 
       expect(await getTestPostDeletedAt(existingFixture.postId)).toBeNull()
-      expect(await getTestPostDeletedAt(ownedPostId!)).toBeInstanceOf(Date)
+      expect(await countTestPosts([ownedPostId!])).toBe(0)
     } finally {
       await deleteTestPost(existingFixture.postId)
     }

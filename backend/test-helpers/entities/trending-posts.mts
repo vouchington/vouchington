@@ -6,7 +6,8 @@ import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import { createTestUserDirect } from './users.mts'
-import { insertTestPost, deleteTestPost } from './posts.mts'
+import { insertTestPost } from './posts.mts'
+import { hardDeleteTestPost } from './posts-deletion.mts'
 import { createRandomString } from '../data.mts'
 
 export type CreateTrendingPostDataOptions = {
@@ -110,7 +111,7 @@ export async function withDominantPostFixtures<T>(
   }
 
   const cleanupResults = await Promise.allSettled(
-    [...new Set(ownedPostIds)].map(postId => deleteTestPost(postId)),
+    [...new Set(ownedPostIds)].map(postId => hardDeleteTestPost(postId)),
   )
   const cleanupErrors = cleanupResults.reduce<unknown[]>((errors, result) => {
     if (result.status === 'rejected') errors.push(result.reason)

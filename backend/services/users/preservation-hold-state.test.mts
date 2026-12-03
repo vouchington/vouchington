@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestUser, hardDeleteTestUser, softDeleteUserAt } from '@voucha/test-helpers'
+import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { getUserPreservationHoldState, placeUserPreservationHold } from './preservation-holds.mts'
 
 describe('user preservation hold state', () => {
@@ -23,6 +24,7 @@ describe('user preservation hold state', () => {
       accountDeletedAt: deletedAt,
       holds: [expect.objectContaining({ id: hold.id })],
     })
+    await releaseOpenPreservationHoldsForTest([user.id], admin.id)
   })
 
   it('returns 404 after the users row has been hard-deleted', async () => {

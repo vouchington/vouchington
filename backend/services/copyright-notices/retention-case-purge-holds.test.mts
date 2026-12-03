@@ -17,6 +17,7 @@ import {
   settleCopyrightCasePurgeFixtureActions,
   useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { placeUserPreservationHold } from '../users/preservation-holds.mts'
 import { runCopyrightAccountClockSyncPage } from './retention-account-clock-sync.mts'
 import { placeCopyrightCasePreservationHold } from './retention-review-closures.mts'
@@ -74,6 +75,7 @@ describe('copyright case purge holds placed mid-purge', () => {
     }
     expect(page.hasMore).toBe(false)
     expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({ live: true })
+    await releaseOpenPreservationHoldsForTest([entry.posterId], admin.id)
   }, 30_000)
 
   // no-mistakes-timeout-reason: reviewed email fixture, emulator evidence bucket, and bounded pages

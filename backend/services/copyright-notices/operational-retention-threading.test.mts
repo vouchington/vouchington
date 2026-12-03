@@ -27,6 +27,7 @@ import {
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import {
   insertPreservationHoldForTest,
+  releaseOpenPreservationHoldsForTest,
   releasePreservationHoldAtForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
@@ -231,6 +232,7 @@ describe('copyright operational thread retention', () => {
     await sweepCopyrightCaseThreads({ ...options, maxBatches: 100 })
     expect((await readCopyrightThreadReferenceState(siblingIntake.id)).referenceCount).toBe(0)
     expect(await readCopyrightThreadReferenceState(intake.id)).toEqual(before)
+    await releaseOpenPreservationHoldsForTest([party.id], notice.moderator.id)
   })
 
   it('keeps thread references while the case has an active restriction', async () => {
