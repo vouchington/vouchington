@@ -211,6 +211,7 @@ web-integration:
   - 'integration-tests/web-api/**'
 postgres-schema:
   - '.github/ci-path-filters.yml'
+  - '.github/workflows/with-native-v8-coverage.sh'
   - '.squawk.toml'
   - 'static-code-analysis/run-squawk.mts'
   - 'vitest.config.mts'
@@ -333,6 +334,7 @@ explain-analyze:
   - '.github/workflows/ci-detect-changes.yml'
   - '.github/workflows/ci-detect-changes/**'
   - '.github/workflows/explain-analyze*.{yml,sh}'
+  - '.github/workflows/with-native-v8-coverage.sh'
   - '.github/workflows/prepare-postgres.yml'
   - '.github/actions/{download-artifact,setup-backend,start-valkey,valkey-logs}/**'
   - 'ci/artifact-upload-outcome.mts'
