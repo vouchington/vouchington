@@ -1,5 +1,6 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix as rand } from 'vouchington-tooling/playwright'
+import { randomSuffix as rand } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
@@ -46,7 +47,7 @@ test.describe('Official Referral Links — admin management', () => {
     ).toBeVisible()
 
     // Reload to verify the created official link persists and shows the badge on the public list
-    await page.reload()
+    await reloadPage(page)
     await expect(page).toHaveURL(
       `/referral-program/${program.referralProgramTopicSlug}/referral-links`,
     )

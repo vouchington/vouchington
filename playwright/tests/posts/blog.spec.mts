@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestPost } from '../../../backend/test-helpers/entities/posts.mts'
 
 const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
@@ -19,7 +20,6 @@ test.describe('Blog Posts Page', () => {
     })
 
     await navigateTo(page, '/blog')
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Voucha Blog')
     const searchInput = page.getByLabel('Search list')

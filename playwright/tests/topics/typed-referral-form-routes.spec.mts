@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { insertTestEmptyReferralProgram } from '../../helpers/insert-test-referral-program.mts'
 import { createTestUser } from '../../../backend/test-helpers/entities/users.mts'

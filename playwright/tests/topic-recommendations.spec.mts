@@ -1,8 +1,8 @@
+import { navigateTo } from '../helpers/hydration.mts'
 import { expect, test } from '../helpers/test.mts'
 import { loginAsAdmin, loginAsTestUser, loginAsUser } from '../helpers/auth.mts'
 import {
   assertNoHorizontalScroll,
-  navigateTo,
   randomSuffix,
   requireTestValue,
 } from 'vouchington-tooling/playwright'

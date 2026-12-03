@@ -1,7 +1,8 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test, type Locator, type Page } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { revokeTestOAuthClient } from '../../../backend/test-helpers/entities/oauth-client-management.mts'
 import { createOwnedOAuthApp } from '../../../backend/services/oauth-authorization-server/app-management.mts'
 import { randomTestOAuthRedirectUri } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
@@ -81,7 +82,7 @@ test.describe('My OAuth Apps', () => {
     await expect(row).toContainText(redirectUri)
     await expect(row).toContainText('mcp.user:read')
     await expect(row.getByTestId('oauth-app-rotate-secret-button')).toBeVisible()
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(oauthAppRows(page, name)).toBeVisible()
   })
@@ -172,7 +173,7 @@ test.describe('My OAuth Apps', () => {
     await renamedRow.getByTestId('oauth-app-confirm-button').click()
     expect((await revocation).status()).toBe(204)
     await expect(renamedRow).toHaveCount(0)
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(oauthAppRows(page, renamed)).toHaveCount(0)
   })

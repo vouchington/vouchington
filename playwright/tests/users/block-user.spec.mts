@@ -1,7 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { type Page, expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { getAsideLocator } from '../../helpers/aside-locator.mts'
 
 function waitForBlockRequest(page: Page, method: 'PUT' | 'DELETE') {

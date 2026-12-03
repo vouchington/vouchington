@@ -1,3 +1,4 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { createTestUserDirect } from '../../../backend/test-helpers/entities/users-direct.mts'
 import {
   deleteOwnedHouseholdsForTestUser,
@@ -6,7 +7,7 @@ import {
 } from '../../../backend/test-helpers/entities/households.mts'
 import type { PrivateUser } from '../../../backend/services/users/types.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { MOBILE_VIEWPORTS, navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { MOBILE_VIEWPORTS, randomSuffix } from 'vouchington-tooling/playwright'
 import { test, expect, type Page } from '../../helpers/test.mts'
 
 const OLDER = new Date('2026-07-01T00:00:00Z')

@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, navigateTo, openRadixDropdown } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, openRadixDropdown } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { SHORT_WAIT_TIMEOUT_MS } from '../../helpers/timeouts.mts'

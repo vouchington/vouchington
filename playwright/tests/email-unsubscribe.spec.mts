@@ -1,3 +1,4 @@
+import { navigateTo, reloadPage } from '../helpers/hydration.mts'
 import { expect, test } from '../helpers/test.mts'
 import { loginAsUser } from '../helpers/auth.mts'
 import {
@@ -5,7 +6,7 @@ import {
   getEmailPreferences,
 } from '../../backend/services/users/email-preferences.mts'
 import { createTestUser } from '../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 test.describe('Email unsubscribe', () => {
   test('unsubscribes via an email link without auth, shows confirmation, and updates notification settings', async ({
@@ -50,7 +51,7 @@ test.describe('Email unsubscribe', () => {
         response.request().method() === 'GET' &&
         response.status() === 200,
     )
-    await page.reload()
+    await reloadPage(page)
     await inboxReadyPromise
 
     const inboxOpenButton = page.getByTestId('inbox-open-button')

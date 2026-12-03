@@ -1,10 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import {
-  navigateTo,
-  randomSuffix,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { chooseVote, voteTrigger } from '../../helpers/semantic-vote.mts'
 import { signInOnLoginPage } from '../../helpers/sign-in-on-login-page.mts'
@@ -53,7 +49,7 @@ test.describe('Domain Voting', () => {
     await expect(trigger).toContainText('Vouch')
     await expect(page.getByTestId('vote-count-up')).toContainText('+1')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(trigger).toContainText('Vouch')
     await waitForBelowFoldHydration(page)
 
@@ -61,7 +57,7 @@ test.describe('Domain Voting', () => {
     await expect(trigger).toContainText('Disavow')
     await expect(page.getByTestId('vote-count-down')).toContainText('−1')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(trigger).toContainText('Disavow')
   })
 
@@ -100,7 +96,7 @@ test.describe('Domain Voting', () => {
     await castDomainVote(page, 'vouch')
     await expect(trigger).toContainText('Vouch')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
     await expect(trigger).toContainText('Vouch')
   })

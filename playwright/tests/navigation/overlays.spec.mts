@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 
 test.describe('Dialog Overlays', () => {

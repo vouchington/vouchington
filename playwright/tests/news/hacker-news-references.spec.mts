@@ -1,9 +1,10 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import {
   insertHackerNewsReferencesForTest,
   setHackerNewsReferenceFlagsForTest,
 } from '../../../backend/test-helpers/hacker-news-references.mts'
 import { insertTestRssFeedItem } from '../../../backend/test-helpers/entities/rss-feed-items.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'

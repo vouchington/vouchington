@@ -1,5 +1,6 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { voteChoice, voteTrigger } from '../../helpers/semantic-vote.mts'
@@ -25,7 +26,6 @@ test.describe('Referral Programs Page', () => {
 
   test('searches referral programs and opens topic detail page', async ({ page }) => {
     await navigateTo(page, '/referral-programs')
-    await waitForBelowFoldHydration(page)
 
     await expect(page.getByTestId('page-header-title')).toContainText('Referral Programs')
     const searchInput = page.getByTestId('list-filters-search-input')
@@ -52,7 +52,6 @@ test.describe('Referral Programs Page', () => {
   }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/referral-programs')
-    await waitForBelowFoldHydration(page)
 
     await expect(voteTrigger(page, 'score-vote')).toHaveCount(0)
 
@@ -91,7 +90,6 @@ test.describe('Referral Programs Page', () => {
     await insertSemanticTopicLikeVote(contributorId, topicId)
 
     await navigateTo(page, '/referral-programs')
-    await waitForBelowFoldHydration(page)
 
     const main = page.getByRole('main')
     const searchInput = main.getByTestId('list-filters-search-input')
@@ -119,7 +117,7 @@ test.describe('Referral Programs Page', () => {
 
     await expect(trigger).toContainText('Vouch')
 
-    await page.reload()
+    await reloadPage(page)
     await waitForBelowFoldHydration(page)
 
     await expect(trigger).toContainText('Vouch')

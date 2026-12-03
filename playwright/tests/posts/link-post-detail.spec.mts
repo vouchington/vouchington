@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   insertTestLinkPostWithCrawl,
   insertTestLinkPostBare,
@@ -38,7 +39,7 @@ test('link post with article embed shows article embed', async ({ page }) => {
   })
 
   await navigateTo(page, '/links')
-  await waitForBelowFoldHydration(page)
+
   await searchAndOpenLinkPost(page, title, slug)
 
   await expect(page.getByTestId('link-post-article-embed-detail')).toBeVisible()
@@ -56,7 +57,7 @@ test('link post with audio embed shows audio embed', async ({ page }) => {
   })
 
   await navigateTo(page, '/links')
-  await waitForBelowFoldHydration(page)
+
   await searchAndOpenLinkPost(page, title, slug)
 
   const audioEmbed = page.getByTestId('link-post-audio-embed')
@@ -73,7 +74,7 @@ test('link post with no crawl data shows bare source URL link', async ({ page })
   })
 
   await navigateTo(page, '/links')
-  await waitForBelowFoldHydration(page)
+
   await searchAndOpenLinkPost(page, title, slug)
 
   const sourceUrlLink = page.getByTestId('link-post-source-url')
@@ -90,7 +91,6 @@ test('link post with YouTube URL shows video embed', async ({ page }) => {
   })
 
   await navigateTo(page, `/link/${slug}`)
-  await waitForBelowFoldHydration(page)
 
   const videoEmbed = page.getByTestId('link-post-video-embed')
   await expect(videoEmbed).toBeVisible()
@@ -117,7 +117,6 @@ test('link post with podcast episode shows podcast embed and mini player', async
   )
 
   await navigateTo(page, `/link/${slug}`)
-  await waitForBelowFoldHydration(page)
 
   await expect(page.getByTestId('post-detail-heading')).toContainText(title)
   await expect(page.getByTestId('link-post-podcast-embed')).toBeVisible()

@@ -1,6 +1,7 @@
+import { navigateTo } from '../helpers/hydration.mts'
 import { expect, test } from '../helpers/test.mts'
 import { loginAsUser } from '../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { createEligibleTestUser } from '../helpers/contribution-users.mts'
 
 test.describe('typed topic recommendations', () => {

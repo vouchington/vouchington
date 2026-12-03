@@ -1,5 +1,6 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo, randomSuffix } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { selectNewSort } from '../../helpers/list-filters.mts'
 import { insertTestLinkPostWithCrawl } from '../../../backend/test-helpers/entities/link-posts.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'

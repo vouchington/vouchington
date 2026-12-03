@@ -1,9 +1,10 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { type Page, expect, test } from '../../helpers/test.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 import { getAsideLocator } from '../../helpers/aside-locator.mts'
 import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 function randomUsernameSuffix(): string {
   return randomSuffix().replaceAll(/[0-9]/g, digit =>
@@ -67,7 +68,7 @@ test.describe('Blocked and muted user lists', () => {
     await expect(page.getByTestId('empty-state')).toBeVisible()
     await expect(page.getByTestId('empty-state-title')).toContainText('No blocked users')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('empty-state-title')).toContainText('No blocked users')
   })
 
@@ -116,7 +117,7 @@ test.describe('Blocked and muted user lists', () => {
     await expect(page.getByTestId('empty-state')).toBeVisible()
     await expect(page.getByTestId('empty-state-title')).toContainText('No muted users')
 
-    await page.reload()
+    await reloadPage(page)
     await expect(page.getByTestId('empty-state-title')).toContainText('No muted users')
   })
 })

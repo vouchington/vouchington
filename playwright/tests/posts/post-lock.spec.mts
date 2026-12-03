@@ -1,7 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 import { insertTestPost, createTestUser } from '../../../backend/test-helpers/index.mts'
 import { lockPost } from '../../../backend/services/posts/lock.mts'
 
@@ -40,7 +41,6 @@ test.describe('Post Lock — author/admin', () => {
 
     await navigateTo(page, `/discussion/${postId}`)
 
-    await waitForBelowFoldHydration(page)
     // Open the overflow kebab to reveal the lock toggle
     await page.getByTestId('post-detail-overflow-trigger').click()
 
@@ -73,7 +73,6 @@ test.describe('Post Lock — non-author', () => {
     await loginAsUser(page, nonAuthorId)
     await navigateTo(page, `/discussion/${postId}`)
 
-    await waitForBelowFoldHydration(page)
     await expect(page.getByTestId('post-detail-lock-button')).toHaveCount(0)
   })
 

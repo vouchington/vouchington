@@ -1,0 +1,46 @@
+id: playwright-no-socket-binding-imports
+language: Tsx
+severity: error
+message: 'Playwright specs and helpers must not import a module that binds a socket (backend/test-helpers/api/server and the other listener helpers). A listener in the runner process can shadow the worker port from Chromium (#5846, #5701). Import service-level helpers, or drive the running stack over HTTP.'
+files:
+  - 'playwright/**/*.ts'
+  - 'playwright/**/*.mts'
+rule:
+  any:
+    - kind: import_statement
+    - kind: export_statement
+    - all:
+        - kind: call_expression
+        - any:
+            - pattern: import($$$ARGS)
+            - pattern: require($$$ARGS)
+  regex: "(test-helpers/api/(server|http-boundary)|test-helpers/(fetch-safe-test-server|api-query-options-server|gcs-emulator|request-client-info-listener|truncated-http-response|platform-stats-owned-server))(\\.[cm]?[jt]s)?['\"]"
+examples:
+  - code: |
+      import { startApiTestServer } from '../../backend/test-helpers/api/server.mts'
+    isValid: false
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      import { startApiTestServer } from '../../backend/test-helpers/api/server'
+    isValid: false
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      const server = await import('../../backend/test-helpers/gcs-emulator.mts')
+    isValid: false
+    file: 'playwright/helpers/upload.mts'
+  - code: |
+      export { startGcsEmulator } from '../../backend/test-helpers/gcs-emulator.mts'
+    isValid: false
+    file: 'playwright/helpers/upload.mts'
+  - code: |
+      import { createTestUser } from '../../backend/test-helpers/index.mts'
+    isValid: true
+    file: 'playwright/tests/home.spec.mts'
+  - code: |
+      import { isApiTestServerStarted } from '../../backend/test-helpers/api/server-global.mts'
+    isValid: true
+    file: 'playwright/config/api-test-server-guard-reporter.mts'
+  - code: |
+      import { startApiTestServer } from '../../backend/test-helpers/api/server.mts'
+    isValid: true
+    file: 'backend/test-helpers/api/server.test.mts'

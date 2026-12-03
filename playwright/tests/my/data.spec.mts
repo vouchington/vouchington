@@ -1,7 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+
 import { createDataRequest } from '../../../backend/services/account-data-requests/create.mts'
 import {
   markDataRequestProcessing,

@@ -1,6 +1,7 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { navigateTo, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
 
@@ -25,7 +26,7 @@ test.describe('News Preferences Page', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 })
     await navigateTo(page, '/my/news-preferences')
-    await waitForBelowFoldHydration(page)
+
     await expect(page.getByRole('heading', { level: 1 })).toContainText('News Preferences')
   })
 
@@ -56,7 +57,7 @@ test.describe('News Preferences Page', () => {
   test('can toggle a mute button', async ({ page }) => {
     await withCleanUser(page)
     await navigateTo(page, '/my/news-preferences')
-    await waitForBelowFoldHydration(page)
+
     const firstMuteButton = page.locator('[data-pw^="news-pref-mute-"]').first()
     await expect(firstMuteButton).toBeVisible()
     await expect(firstMuteButton).toHaveAttribute('aria-pressed', 'false')

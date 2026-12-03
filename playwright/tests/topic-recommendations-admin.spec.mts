@@ -1,6 +1,7 @@
+import { navigateTo } from '../helpers/hydration.mts'
 import { expect, test, type Page } from '../helpers/test.mts'
 import { loginAsTestUser as loginAsAdmin, loginAsUser } from '../helpers/auth.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,

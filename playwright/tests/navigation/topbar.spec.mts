@@ -1,8 +1,8 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test, type Locator } from '../../helpers/test.mts'
 import {
   DESKTOP_VIEWPORT,
   MOBILE_VIEWPORTS,
-  navigateTo,
   requireTestValue,
 } from 'vouchington-tooling/playwright'
 import { collapseSidebar } from '../../helpers/layout-collapse.mts'

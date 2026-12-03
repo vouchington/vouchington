@@ -1,10 +1,10 @@
+import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_USER_USERNAME, withCleanUser } from '../../helpers/auth.mts'
 import {
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
-  navigateTo,
   randomSuffix,
   requireTestValue,
 } from 'vouchington-tooling/playwright'

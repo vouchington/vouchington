@@ -1,6 +1,7 @@
+import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 import { loginAsAdmin } from '../../helpers/auth.mts'
-import { navigateTo, randomSuffix, waitForBelowFoldHydration } from 'vouchington-tooling/playwright'
+import { randomSuffix } from 'vouchington-tooling/playwright'
 
 async function logout(page: import('../../helpers/test.mts').Page) {
   await page.evaluate(async () => {
@@ -33,7 +34,6 @@ test.describe('Post Broadcast & Privacy', () => {
     page,
   }) => {
     await navigateTo(page, '/discussions/create')
-    await waitForBelowFoldHydration(page)
 
     // Expand Advanced collapsible to reveal Audience and Anonymous controls
     await page.getByTestId('post-form-advanced-toggle').click()
@@ -51,7 +51,6 @@ test.describe('Post Broadcast & Privacy', () => {
     page,
   }) => {
     await navigateTo(page, '/discussions/create')
-    await waitForBelowFoldHydration(page)
 
     // Fill title and content
     const titleInput = page.getByTestId('post-form-title-input')
@@ -87,14 +86,13 @@ test.describe('Post Broadcast & Privacy', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/i)
 
     await logout(page)
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('status-page-title')).toContainText('Page not found')
   })
 
   test('anonymous posts hide authors after logout', async ({ page }) => {
     await navigateTo(page, '/discussions/create')
-    await waitForBelowFoldHydration(page)
 
     await page
       .getByTestId('post-form-title-input')
@@ -112,7 +110,7 @@ test.describe('Post Broadcast & Privacy', () => {
     await expect(page.getByTestId('post-detail-byline')).toContainText('Posted by tests')
 
     await logout(page)
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('post-detail-byline')).toContainText('Posted by Anonymous')
   })
@@ -121,7 +119,6 @@ test.describe('Post Broadcast & Privacy', () => {
     page,
   }) => {
     await navigateTo(page, '/discussions/create')
-    await waitForBelowFoldHydration(page)
 
     const title = `Users Public ${randomSuffix()}`
     await page.getByTestId('post-form-title-input').pressSequentially(title)
@@ -140,7 +137,7 @@ test.describe('Post Broadcast & Privacy', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/i)
 
     await logout(page)
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('navbar-signin-link')).toBeVisible()
     await expect(page.locator('body')).toContainText(title)
@@ -148,7 +145,6 @@ test.describe('Post Broadcast & Privacy', () => {
 
   test('users-private posts are noindexed and hidden from logged-out users', async ({ page }) => {
     await navigateTo(page, '/discussions/create')
-    await waitForBelowFoldHydration(page)
 
     await page
       .getByTestId('post-form-title-input')
@@ -171,7 +167,7 @@ test.describe('Post Broadcast & Privacy', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/i)
 
     await logout(page)
-    await page.reload()
+    await reloadPage(page)
 
     await expect(page.getByTestId('status-page-title')).toContainText('Page not found')
   })

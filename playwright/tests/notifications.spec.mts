@@ -1,8 +1,9 @@
+import { navigateTo } from '../helpers/hydration.mts'
 import { expect, test } from '../helpers/test.mts'
 import { withCleanUser } from '../helpers/auth.mts'
 import { createTestUser } from '../../backend/test-helpers/index.mts'
 import { createFollowNotification } from '../../backend/services/notifications/create-follow-notification.mts'
-import { navigateTo, randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 
 test.describe('/my/notifications page', () => {
   test('opens a follow notification, lands on the follower profile, and marks it read', async ({

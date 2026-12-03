@@ -1,10 +1,7 @@
+import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { createHash, randomBytes } from 'node:crypto'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import {
-  navigateTo,
-  requireTestValue,
-  waitForBelowFoldHydration,
-} from 'vouchington-tooling/playwright'
+import { requireTestValue } from 'vouchington-tooling/playwright'
 import { expect, test } from '../../helpers/test.mts'
 
 const USER_MCP_RESOURCE_METADATA_PATH = '/.well-known/oauth-protected-resource/api/v1/mcp'
@@ -62,7 +59,7 @@ test.describe('OAuth consent', () => {
       'OAuth authorize redirect must include request_id',
     )
     await expect(page).toHaveURL(`/oauth/consent?request_id=${requestId}`)
-    await page.reload()
+    await reloadPage(page)
     await page.waitForLoadState('load')
     await waitForBelowFoldHydration(page)
     await expect(page).toHaveURL(`/oauth/consent?request_id=${requestId}`)
