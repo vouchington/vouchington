@@ -12,11 +12,6 @@
       "category": "for-update"
     },
     {
-      "key": "01533571f2047d759b4a5a5ad4c68186#1",
-      "file": "backend/services/data-retention/cleanup-activitypub-tombstones.mts",
-      "category": "for-update"
-    },
-    {
       "key": "0278759f0dec1a146acdef9e2b9bebf9#1",
       "file": "backend/services/vote-weight/admin-set.mts",
       "category": "for-update"
@@ -234,11 +229,6 @@
     {
       "key": "22bfdf699d1e11c764c57c737c6b2916#1",
       "file": "backend/services/user-import-export/topic-import-attempts.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "24264234c76b345e3bc8227c9f299750#1",
-      "file": "backend/services/data-retention/cleanup-activitypub-tombstones.mts",
       "category": "for-update"
     },
     {
@@ -1232,11 +1222,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "d4626896c6d5dd27b6dae7b28ba4ea18#1",
-      "file": "backend/services/data-retention/cleanup-activitypub-tombstones.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "d4bb58223cc06be5f250d801f3002058#1",
       "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
       "category": "for-update"
@@ -1450,11 +1435,6 @@
       "key": "fdf5caf8b5828d7e6cdf095ddbdb1e0a#1",
       "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
       "category": "for-update"
-    },
-    {
-      "key": "fe632e730f9d96f792a06172d10db506#1",
-      "file": "backend/services/data-retention/cleanup-activitypub-tombstones.mts",
-      "category": "skip-locked"
     },
     {
       "key": "fe678c01499ed70bbcbc7c0c446a0662#1",

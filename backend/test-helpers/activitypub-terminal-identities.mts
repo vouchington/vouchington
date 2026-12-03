@@ -1,4 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
+import { withCommittedPostgresTransactionForTest } from './postgres-transaction.mts'
 
 const SOURCES = {
   follow: {
@@ -55,36 +56,30 @@ export async function setTerminalActivityTimeForTest(
     )
 }
 
-/** Adds only a fixture-id restriction before the real capped production SELECT. */
-export function scopeTerminalActivityQueryForTest(
-  query: TransactionQuery,
+/** Adds only a fixture-id restriction before the real capped production candidate scan. */
+export function scopeTerminalActivityQueryForTest<Query extends TransactionQuery>(
+  query: Query,
   kind: Kind,
   ids: readonly string[],
-): TransactionQuery {
+): Query {
   const source = SOURCES[kind]
   return new Proxy(query, {
     apply(target, thisArgument, args: Parameters<TransactionQuery>) {
       const [statement, values] = args
       if (typeof statement !== 'string') throw new Error('Expected a named terminal cleanup query')
-      if (!statement.includes('/* cleanupActivityPubTerminalIdentityPage */')) {
+      if (kind === 'like' && statement.includes('/* deleteTerminalLikeIdentityPage */')) {
         const picked = values?.[0]
-        const owned = new Set(ids)
-        if (
-          !Array.isArray(picked) ||
-          picked.some((id: unknown) => typeof id !== 'string' || !owned.has(id))
-        ) {
+        if (!Array.isArray(picked) || picked.some(id => !ids.includes(id))) {
           throw new Error('Terminal cleanup mutation escaped owned fixture IDs')
         }
-        const identityDelete =
-          statement.includes('/* deleteTerminalActivityIdentityPage */') &&
-          statement.includes(`DELETE FROM ${source.table} target`)
-        const payloadDelete =
-          kind === 'like' &&
-          statement.includes('/* deleteTerminalActivityLikePayloadPage */') &&
-          statement.includes('DELETE FROM activitypub_post_likes')
-        if (!identityDelete && !payloadDelete)
-          throw new Error('Unexpected terminal cleanup mutation')
         return Reflect.apply(target, thisArgument, args)
+      }
+      const marker =
+        kind === 'like'
+          ? 'deleteTerminalActivityLikePayloadPage'
+          : 'deleteTerminalFollowIdentityPage'
+      if (!statement.includes(`/* ${marker} */`)) {
+        throw new Error('Unexpected terminal cleanup query')
       }
       const selector = `WHERE ${source.terminalAt} < $1::timestamptz`
       if (
@@ -131,4 +126,15 @@ export async function removeTerminalLikePayloadForTest(query: TransactionQuery, 
      DELETE FROM activitypub_post_likes WHERE id = $1::uuid AND deleted_at IS NOT NULL`,
     [id],
   )
+}
+
+export async function deleteTerminalLikeFixtureForTest(id: string): Promise<void> {
+  await withCommittedPostgresTransactionForTest(async query => {
+    await removeTerminalLikePayloadForTest(query, id)
+    await query(
+      `/* deleteTerminalLikeFixtureForTest */
+       DELETE FROM activitypub_post_like_activities WHERE id = $1::uuid`,
+      [id],
+    )
+  })
 }
