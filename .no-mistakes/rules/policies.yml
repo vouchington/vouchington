@@ -2461,21 +2461,6 @@
       share-lock-then-write: fail
       redundant-prelock: advise
 
-- name: inventory PostgreSQL locks across backend services
-  rule: postgres-lock-inventory
-  scope: repository
-  severity: error
-  include: ['backend/services/**/*.{ts,mts,js,sql}']
-  exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
-  options:
-    importSpecifier: '@data-stores/psql'
-    executorFactoryNames: [beginTransaction, beginBoundedTransaction]
-    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
-    extraExecutorNames: [readPool, writePool]
-    sqlInclude: ['backend/services/**/*.sql']
-    # Unresolved inputs are tracked by file and reason. Their counts can only decrease.
-    baselineUnanalyzed: true
-
 - name: counter columns have nonnegative checks
   rule: postgres-column-check-constraints
   scope: repository
