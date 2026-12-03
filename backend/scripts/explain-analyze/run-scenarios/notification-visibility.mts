@@ -54,13 +54,13 @@ async function captureNotificationVisibility(): Promise<void> {
     ],
     [
       'notification-post-membership-target-page',
-      'selectMembershipVisibilityTargetPage',
+      'pruneMembershipVisibilityTargetPage',
       (after?: ContentVisibilityCursor) => reconcilePostMembershipVisibility(s.posts[0]!, after),
       1,
     ],
     [
       'notification-rss-membership-target-page',
-      'selectMembershipVisibilityTargetPage',
+      'pruneMembershipVisibilityTargetPage',
       (after?: ContentVisibilityCursor) =>
         reconcileRssFeedItemMembershipVisibility(s.items[0]!, after),
       1,

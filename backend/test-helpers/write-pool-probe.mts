@@ -1,6 +1,9 @@
 import { write, writePool } from '@data-stores/psql'
 
 export async function probeWritePool(value: number): Promise<number | undefined> {
+  if (writePool.idleCount === 0 && writePool.totalCount >= (writePool.options.max ?? 1)) {
+    throw new Error('The write pool has no connection available for the probe')
+  }
   const result = await write<{ value: number }>(
     '/* testWritePoolProbe */ SELECT $1::int AS value',
     [value],

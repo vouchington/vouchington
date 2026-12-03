@@ -3366,12 +3366,7 @@
     {
       "file": "backend/services/notifications/membership-visibility-writes.mts",
       "reason": "executor SQL could not be resolved",
-      "count": 3
-    },
-    {
-      "file": "backend/services/notifications/reconcile-batches.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
     },
     {
       "file": "backend/services/notifications/reconcile-post-writes.mts",
@@ -3379,24 +3374,9 @@
       "count": 1
     },
     {
-      "file": "backend/services/notifications/reconcile-post.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/notifications/reconcile-rss-feed-item-writes.mts",
       "reason": "executor SQL could not be resolved",
       "count": 1
-    },
-    {
-      "file": "backend/services/notifications/reconcile-rss-feed-item.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/notifications/reconcile-temp-tables.mts",
-      "reason": "executor SQL could not be resolved",
-      "count": 4
     },
     {
       "file": "backend/services/oauth-accounts/authorization-exchange-completion.mts",
