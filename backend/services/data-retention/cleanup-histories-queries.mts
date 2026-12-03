@@ -6,6 +6,10 @@ import {
 } from './history-retained-revisions.mts'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
 import type { HistoryKind } from './cleanup-histories-candidates.mts'
+import {
+  lockRefundAttributionAccounts,
+  lockTrustedFlaggerChainAccounts,
+} from './cleanup-histories-account-locks.mts'
 
 /** Mutate only candidate ids; per-key probes stop at the owner-approved rank. */
 export async function mutatePage(
@@ -110,6 +114,7 @@ export async function mutatePage(
       return result.rowCount ?? 0
     }
     case 'membership_refund_attributions': {
+      await lockRefundAttributionAccounts(query, ids)
       const result = await query(
         `/* deleteExpiredMembershipRefundAttributions */
          DELETE FROM membership_refund_attributions AS attribution
@@ -137,6 +142,7 @@ export async function mutatePage(
       return result.rowCount ?? 0
     }
     case 'copyright_trusted_flagger_changes': {
+      await lockTrustedFlaggerChainAccounts(query, ids)
       const result = await query(
         `/* deleteOldTrustedFlaggerHistoryPage */
          WITH RECURSIVE eligible AS (
