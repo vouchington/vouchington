@@ -4,9 +4,40 @@ import {
   parseMonthlyPartitionName,
 } from '@vouchington/postgres/partitions'
 import type { QueryExecutor } from '../types.mts'
+import type { OwnedTransaction } from '../setup.mts'
 
 const SAVED_RESPONSE_KEYS = 'rebuild_ai_usage_response_keys'
 const REPLAY_RETENTION_DAYS = 90
+
+/** PostgreSQL terminates this session on deadline expiry, even between queries. */
+export function observeAiUsageRetirementConnection(transaction: OwnedTransaction): void {
+  const client = transaction.client
+  let connectionError: Error | undefined
+  const observeError = (error: Error) => {
+    connectionError ??= error
+  }
+  const detach = () => {
+    client.off('error', observeError)
+    client.off('end', detach)
+  }
+  client.on('error', observeError)
+  client.once('end', detach)
+
+  const dispose = transaction[Symbol.asyncDispose]
+  transaction[Symbol.asyncDispose] = async () => {
+    try {
+      await dispose.call(transaction)
+    } catch (err) {
+      // A failed rollback discards the client. Its socket can still emit errors until end.
+      if (connectionError)
+        throw new AggregateError([connectionError, err], 'AI usage retirement connection failed', {
+          cause: err,
+        })
+      throw err
+    }
+    detach()
+  }
+}
 
 function usageMonth(partition: string) {
   const parsed = parseMonthlyPartitionName(partition)!

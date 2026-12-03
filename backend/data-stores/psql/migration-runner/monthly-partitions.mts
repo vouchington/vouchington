@@ -1,13 +1,17 @@
 import onError from '@modules/on-error'
 import { createMonthlyPartitions as createPlatformMonthlyPartitions } from '@vouchington/postgres/partitions'
 import { ALL_MONTHLY_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
-import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-policies.mts'
+import {
+  AI_USAGE_RECORDS,
+  PARTITION_DROP_POLICIES,
+} from '../config-driven/utils/partition-drop-policies.mts'
 import {
   resolvePartitionDropPolicy,
   type MonthlyPartitionRetentionOverrides,
 } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
+import { observeAiUsageRetirementConnection } from './ai-usage-partition-retirement.mts'
 import {
   createPostClearancePartitions,
   POST_CLEARANCE_CHANGES,
@@ -23,7 +27,6 @@ import {
   listMonthlyDropCandidates,
   type PartitionCleanupCursor,
 } from './monthly-partition-candidates.mts'
-
 type PartitionDropOutcome = {
   table: string
   partition: string
@@ -32,15 +35,12 @@ type PartitionDropOutcome = {
   /** The configured cap a `held-rows-over-cap` refusal exceeded; raising it lets cleanup proceed. */
   maxHeldRows?: number
 }
-
 export type PartitionCleanupPage = {
   outcomes: PartitionDropOutcome[]
   hasMore: boolean
   nextCursor?: PartitionCleanupCursor
 }
-
 const DEFAULT_PARTITION_CLEANUP_LIMIT = 5
-
 export async function createMonthlyPartitions(): Promise<void> {
   const clearance = ALL_MONTHLY_PARTITION_TABLES.find(
     table => table.table === POST_CLEARANCE_CHANGES,
@@ -51,7 +51,6 @@ export async function createMonthlyPartitions(): Promise<void> {
   if (others.length > 0) await createPlatformMonthlyPartitions(write, { tables: others })
   if (clearance) await createPostClearancePartitions(clearance)
 }
-
 export async function cleanupPartitions(
   referenceDate: Date,
   options: {
@@ -169,7 +168,9 @@ export async function retireMonthlyPartitionCandidate(
   const preflightReason = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
-    await using transaction = await begin()
+    const opened = await begin()
+    if (candidate.table === AI_USAGE_RECORDS) observeAiUsageRetirementConnection(opened)
+    await using transaction = opened
     const reason = await guardAndRetireMonthlyPartition(
       transaction,
       candidate,

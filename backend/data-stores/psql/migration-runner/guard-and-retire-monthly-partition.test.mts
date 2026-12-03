@@ -73,15 +73,14 @@ describe('AI usage partition retirement locking', () => {
       guardAndRetireMonthlyPartition(transaction, candidate, policy, now, 1),
     ).resolves.toBe('in-flight')
 
-    expect(tags(statements).at(-1)).toBe('getPartitionDropRefusal:aiUsageReplay')
-    expect(tags(statements)).not.toContain('retireAiUsagePartition:fold')
+    expect(tags(statements)).toEqual(['getPartitionDropRefusal:aiUsageReplay'])
   })
 
   it('locks referenced tables, then the parent and child, all without waiting', async () => {
     const { statements, transaction } = recordingTransaction({ protectedReplay: false })
 
     await expect(
-      guardAndRetireMonthlyPartition(transaction, candidate, policy, now, 1),
+      guardAndRetireMonthlyPartition(transaction, candidate, policy, now, 1, 1),
     ).resolves.toBe(null)
 
     expect(tags(statements).slice(0, 6)).toEqual([

@@ -8,7 +8,10 @@ import {
   type PartitionDropPolicy,
 } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
-import { prepareAiUsagePartitionRetirement } from './ai-usage-partition-retirement.mts'
+import {
+  getAiUsageReplayRefusal,
+  prepareAiUsagePartitionRetirement,
+} from './ai-usage-partition-retirement.mts'
 import { applyRetirementLockBudget } from './apply-retirement-lock-budget.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import { rebuildHeldMonthlyPartition } from './rebuild-held-monthly-partition.mts'
@@ -37,6 +40,10 @@ export async function guardAndRetireMonthlyPartition(
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   if (table === AI_USAGE_RECORDS) {
+    if (maxHeldRows === undefined) {
+      const refusal = await getAiUsageReplayRefusal(transaction, partition, referenceDate)
+      if (refusal) return refusal
+    }
     // Bound the entire lock window, including the fold, replay key writes, and replacement DDL.
     await transaction(
       "/* retireAiUsagePartition:transactionBudget */ SELECT set_config('transaction_timeout', '2s', true)",

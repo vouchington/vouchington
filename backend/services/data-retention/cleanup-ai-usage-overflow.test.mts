@@ -1,7 +1,12 @@
 import { randomInt } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
-import { createTestUser, insertTestAiUsageRecord, insertTestCommunity } from '@voucha/test-helpers'
+import {
+  beginTransaction,
+  createTestUser,
+  insertTestAiUsageRecord,
+  insertTestCommunity,
+} from '@voucha/test-helpers'
 import {
   isTestAiUsagePartitionAttached,
   reserveTestAiUsageMonths,
@@ -15,7 +20,12 @@ import {
   reserveTestAiUsageRetentionSweep,
   seedTestAiUsageCommunityRollup,
 } from '@voucha/test-helpers/entities/ai-usage-rollups'
-import { cleanupPartitions } from '@data-stores/psql/migration-runner/monthly-partitions'
+import {
+  cleanupPartitions,
+  retireMonthlyDropCandidates,
+  retireMonthlyPartitionCandidate,
+} from '@data-stores/psql/migration-runner/monthly-partitions'
+import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -64,6 +74,7 @@ describe('AI usage monthly fold overflow', () => {
     const tableBefore = await readTestAiUsagePhysicalTableId(rawId)
     expect(tableBefore).not.toBeNull()
 
+    const captureOffset = sentryCaptureExceptionMock.mock.calls.length
     await expect(
       cleanupPartitions(new Date(eligibleAt), {
         feedbackBatchSize: 1,
@@ -71,6 +82,9 @@ describe('AI usage monthly fold overflow', () => {
         target: { table: 'ai_usage_records', monthStart: january },
       }),
     ).resolves.toMatchObject({ outcomes: [{ outcome: 'refused', reason: 'retirement-error' }] })
+    expect(
+      sentryCaptureExceptionMock.mock.calls.slice(captureOffset).map(([reported]) => reported),
+    ).toContainEqual(expect.objectContaining({ cause: expect.objectContaining({ code: '22003' }) }))
     expect(await isTestAiUsagePartitionAttached(`ai_usage_records__p_${year}_01`)).toBe(true)
     expect(await readTestAiUsagePhysicalTableId(rawId)).toBe(tableBefore)
     expect(await countTestAiUsageRows(ownedIds)).toBe(2)
@@ -79,5 +93,62 @@ describe('AI usage monthly fold overflow', () => {
       ai_usage_record_id: heldId,
     })
     expect(await readTestAiUsageRollups(community.id, monthStart)).toEqual(before)
+  })
+
+  it('rolls back an expired retirement session and proceeds to the next candidate', async () => {
+    const year = 8700 + randomInt(600)
+    const january = new Date(Date.UTC(year, 0, 1))
+    const february = new Date(Date.UTC(year, 1, 1))
+    const releaseMonths = await reserveTestAiUsageMonths([january, february])
+    const ownedIds: string[] = []
+    onTestFinished(() => releaseMonths(ownedIds, []))
+    const rawId = await insertTestAiUsageRecord({
+      id: uuidv7({ msecs: january.getTime() + DAY_MS }),
+      costMicrounits: 10,
+    })
+    ownedIds.push(rawId)
+    const candidates = ['01', '02'].map((month, index) => ({
+      table: 'ai_usage_records',
+      partition: `ai_usage_records__p_${year}_${month}`,
+      upperBound: new Date(Date.UTC(year, index + 1, 1)),
+    }))
+    const now = new Date(Date.UTC(year, 2, 1) + 180 * DAY_MS)
+    let expired = false
+    const beginExpiring = async () => {
+      const transaction = await beginTransaction()
+      return new Proxy(transaction, {
+        async apply(query, receiver, args) {
+          const result = await Reflect.apply(query, receiver, args)
+          if (String(args[0]).includes('retireAiUsagePartition:fold')) {
+            const ended = new Promise<void>(resolve => {
+              transaction.client.once('end', resolve)
+            })
+            await transaction(
+              "/* expireAiUsageRetirementForTest */ SELECT set_config('transaction_timeout', '50ms', true)",
+            )
+            await ended
+            expired = true
+          }
+          return result
+        },
+      })
+    }
+    await expect(
+      retireMonthlyDropCandidates(candidates, now, 1, candidate =>
+        retireMonthlyPartitionCandidate(
+          candidate,
+          now,
+          1,
+          candidate === candidates[0] ? beginExpiring : beginTransaction,
+        ),
+      ),
+    ).resolves.toEqual([
+      expect.objectContaining({ outcome: 'refused', reason: 'retirement-error' }),
+      expect.objectContaining({ outcome: 'dropped' }),
+    ])
+    expect(expired).toBe(true)
+    expect(await isTestAiUsagePartitionAttached(candidates[0]!.partition)).toBe(true)
+    expect(await isTestAiUsagePartitionAttached(candidates[1]!.partition)).toBe(false)
+    expect(await countTestAiUsageRows(ownedIds)).toBe(1)
   })
 })

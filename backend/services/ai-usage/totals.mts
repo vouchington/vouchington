@@ -40,8 +40,8 @@ export async function getCommunityAiCostTotals(
     : null
   const query = sql`/* getCommunityAiCostTotals */
     WITH usage_totals AS (
-      -- The recent tail and folded pages are disjoint because each page folds and deletes in one
-      -- transaction. Old and recent calls can therefore share the same calendar month.
+      -- Raw and rolled-up usage stay disjoint because retirement folds only the rows leaving
+      -- the partition in the same transaction. The same month can have both kinds of usage.
       SELECT community_id, COUNT(*)::numeric AS request_count,
         SUM(input_tokens)::numeric AS total_input_tokens,
         SUM(output_tokens)::numeric AS total_output_tokens,
