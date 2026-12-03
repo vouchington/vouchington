@@ -37,12 +37,11 @@ describe('copyright guest capability retention clock', () => {
       maxBatches: 1,
       recordIds: [capabilityId],
     }
+    let concurrentSweep: Awaited<ReturnType<typeof sweepCopyrightOperationalRetention>> | undefined
     const restore = runBeforePostgresStatementForTest(
       '/* revokeCopyrightGuestCapability:event */',
       async () => {
-        await expect(
-          sweepCopyrightOperationalRetention('guest_capabilities', options),
-        ).resolves.toEqual({ scanned: 1, deleted: 0, hasMore: false })
+        concurrentSweep = await sweepCopyrightOperationalRetention('guest_capabilities', options)
       },
     )
     onTestFinished(restore)
@@ -53,6 +52,7 @@ describe('copyright guest capability retention clock', () => {
       capabilityId,
       revokedAt: now,
     })
+    expect(concurrentSweep).toEqual({ scanned: 1, deleted: 0, hasMore: false })
     expect(await readCopyrightOperationalRow('guest_capabilities', capabilityId)).toBe(true)
     await expect(
       sweepCopyrightOperationalRetention('guest_capabilities', options),
