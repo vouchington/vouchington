@@ -1,7 +1,7 @@
 name: Build native backend images
 description: >
   Builds the shipped api/worker-cpu/worker-io images locally for the credential-free native image
-  probe, with a GitHub Actions layer cache. Runs inside the caller's buildx builder and publishes
+  probe, with a GitHub Actions layer cache scoped to this image set. Runs inside the caller's buildx builder and publishes
   nothing.
 
 runs:
