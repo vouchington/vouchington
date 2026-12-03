@@ -35,17 +35,19 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
     registerScenarioContract(scenario, {
       allowEmptyResult: true,
       expectations: [
-        // Read each selected story once for the candidate page and once for deletion.
+        { kind: 'queryBinds', token: 'ANY', queryContains: 'deleteExpiredHackerNewsStories' },
         {
-          kind: 'maxProcessedRows',
-          relation: 'url_hacker_news_stories',
-          max: batchSize * 12 * 2,
+          kind: 'usesIndexes',
+          indexes: ['url_hacker_news_stories_pkey'],
+          queryContains: 'deleteExpiredHackerNewsStories',
+          noSort: true,
         },
-        // Read each selected comment once for the candidate page and once for deletion.
+        { kind: 'queryBinds', token: 'ANY', queryContains: 'deleteExpiredHackerNewsComments' },
         {
-          kind: 'maxProcessedRows',
-          relation: 'url_hacker_news_comments',
-          max: batchSize * 18 * 2,
+          kind: 'usesIndexes',
+          indexes: ['url_hacker_news_comments_pkey'],
+          queryContains: 'deleteExpiredHackerNewsComments',
+          noSort: true,
         },
         { kind: 'maxProcessedRows', relation: 'url_hacker_news_totals', max: batchSize },
       ],
