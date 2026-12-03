@@ -101,6 +101,7 @@ describe('runVitestProjectGroup', () => {
           'backend-review-dispute-retirement',
           '--project',
           'backend-held-rebuild-retirement',
+          '--project',
           'backend-membership-history-retirement',
           '--project',
           'backend-platform-stats-cache',
