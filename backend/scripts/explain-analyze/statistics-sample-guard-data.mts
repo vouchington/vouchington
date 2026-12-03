@@ -10,7 +10,6 @@ export const OVERSIZED_GATED_TABLES: Readonly<Record<string, number>> = {
   community_members: 45000,
   copyright_notice_email_intake_receipts: 82000,
   copyright_notice_email_reviewed_recommendations: 66000,
-  copyright_notice_submissions: 37000,
   copyright_notices: 48000,
   hostname_votes: 38000,
   images: 188000,
@@ -45,8 +44,6 @@ export const OVERSIZED_GATED_TABLES: Readonly<Record<string, number>> = {
   urls: 73000,
   user_email_addresses: 42000,
   user_landing_page_candidates: 60000,
-  user_referral_program_links: 45000,
   user_roles: 31000,
   user_sessions: 112000,
-  users: 31000,
 }
