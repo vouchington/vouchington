@@ -26,36 +26,36 @@ const baseCharge = {
   description: 'Playwright community membership',
 }
 
-async function stubRefundableCharges(
+// The charge list changes only when the refund POST succeeds, so the reload assertions prove the
+// panel refetched after the submit rather than depending on how many GETs happened before it.
+async function stubRefundFlow(
   page: Page,
-  responses: Array<{ charges: Array<typeof baseCharge> }>,
-) {
-  let callCount = 0
-  await page.route('**/api/v1/memberships/refundable-charges*', route => {
-    const body = responses[Math.min(callCount++, responses.length - 1)]!
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(body),
-    })
-  })
-}
-
-async function stubRefundSubmit(
-  page: Page,
-  responseBody: {
-    outcome: 'completed'
-    refund: { id: string }
-    cancellation_status: 'not_requested' | 'completed'
+  flow: {
+    chargesBeforeRefund: Array<typeof baseCharge>
+    chargesAfterRefund: Array<typeof baseCharge>
+    refundResponse: {
+      outcome: 'completed'
+      refund: { id: string }
+      cancellation_status: 'not_requested' | 'completed'
+    }
   },
 ) {
+  let charges = flow.chargesBeforeRefund
   let capturedPayload: RefundRequestPayload | null = null
+  await page.route('**/api/v1/memberships/refundable-charges*', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ charges }),
+    }),
+  )
   await page.route('**/api/v1/memberships/refunds', route => {
     capturedPayload = route.request().postDataJSON() as RefundRequestPayload
+    charges = flow.chargesAfterRefund
     return route.fulfill({
       status: 201,
       contentType: 'application/json',
-      body: JSON.stringify(responseBody),
+      body: JSON.stringify(flow.refundResponse),
     })
   })
   return { getPayload: () => capturedPayload }
@@ -93,14 +93,14 @@ test.describe('Membership Refund Panel — Admin', () => {
   test('submits a partial goodwill refund, resets the form, and reloads charges', async ({
     page,
   }) => {
-    await stubRefundableCharges(page, [
-      { charges: [baseCharge] },
-      { charges: [{ ...baseCharge, amount_refunded: { amount: 500, currency: 'usd' } }] },
-    ])
-    const refundStub = await stubRefundSubmit(page, {
-      outcome: 'completed',
-      refund: { id: 're_pw_goodwill' },
-      cancellation_status: 'not_requested',
+    const refundStub = await stubRefundFlow(page, {
+      chargesBeforeRefund: [baseCharge],
+      chargesAfterRefund: [{ ...baseCharge, amount_refunded: { amount: 500, currency: 'usd' } }],
+      refundResponse: {
+        outcome: 'completed',
+        refund: { id: 're_pw_goodwill' },
+        cancellation_status: 'not_requested',
+      },
     })
 
     await navigateTo(page, `/user/${testUserId}/admin`)
@@ -149,11 +149,14 @@ test.describe('Membership Refund Panel — Admin', () => {
   test('submits a full refund with cancel=true and shows empty refundable charges after reload', async ({
     page,
   }) => {
-    await stubRefundableCharges(page, [{ charges: [baseCharge] }, { charges: [] }])
-    const refundStub = await stubRefundSubmit(page, {
-      outcome: 'completed',
-      refund: { id: 're_pw_revoke' },
-      cancellation_status: 'completed',
+    const refundStub = await stubRefundFlow(page, {
+      chargesBeforeRefund: [baseCharge],
+      chargesAfterRefund: [],
+      refundResponse: {
+        outcome: 'completed',
+        refund: { id: 're_pw_revoke' },
+        cancellation_status: 'completed',
+      },
     })
 
     await navigateTo(page, `/user/${testUserId}/admin`)
