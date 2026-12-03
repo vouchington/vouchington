@@ -331,15 +331,17 @@ describe('runStripeListener', () => {
     expect(killCalls).toEqual(['SIGINT'])
     child.emit('close', 0, null)
 
-    let stopped = false
-    void stopPromise.then(() => {
-      stopped = true
-    })
-    await Promise.resolve()
-    expect(stopped).toBe(false)
+    const settled: string[] = []
+    void stopPromise.then(() => settled.push('stopped'))
+    void handle.done.then(() => settled.push('done'))
+    // Let every already-queued microtask run: a close handler that skipped the ingest queue
+    // would have settled both promises by now.
+    await new Promise(resolve => setImmediate(resolve))
+    expect(settled).toEqual([])
 
     releaseSecond()
     await stopPromise
+    expect(ingestMock).toHaveBeenCalledTimes(2)
     await expect(handle.done).resolves.toBe(0)
     expect(errors).toHaveLength(1)
     expect((errors[0] as unknown[])[0]).toContain('stripe events resend evt_fail')
