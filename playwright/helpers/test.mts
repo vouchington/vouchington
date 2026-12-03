@@ -98,7 +98,9 @@ export async function clientIpFixture(
 }
 
 export const test = runnablePlaywrightTest(
-  guardPlaywrightTestTimeouts(base).extend<BrowserErrorFixtures & ClientIpFixtures & UiErrorFixtures>({
+  guardPlaywrightTestTimeouts(base).extend<
+    BrowserErrorFixtures & ClientIpFixtures & UiErrorFixtures
+  >({
     clientIp: [clientIpFixture, { auto: true }],
     browserErrors: [browserErrorsFixture, { auto: true }],
     // Set via test.use() with a reason; each opts a spec out of one failure class on purpose.
