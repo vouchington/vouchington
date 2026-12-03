@@ -4,6 +4,7 @@ import {
   createTestPost,
   createTestTopic,
   createTestUser,
+  HIGHEST_POST_ID,
   insertPostFeedShareForTest,
   insertScoredPostTopicCategoryRelation,
   setPostDeletedForTest,
@@ -46,7 +47,7 @@ describe('topic share raw input continuation', () => {
       })
       const initialAfter = encodeCursor({
         timestamp: `${new Date(baseMs + 4).toISOString().slice(0, -1)}000Z`,
-        id: 'ffffffff-ffff-7fff-bfff-ffffffffffff',
+        id: HIGHEST_POST_ID,
       })
       const options = {
         feed_type: 'follow_users' as const,
