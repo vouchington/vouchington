@@ -36,3 +36,18 @@ export async function withRepeatableReadPostgresTransactionForTest<Result>(
   await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
   return await operation(query)
 }
+
+/** Run a statement in a real read-only transaction to exercise PostgreSQL write rejection. */
+export async function withReadOnlyPostgresTransactionForTest<Result>(
+  operation: (query: TransactionQuery) => Promise<Result>,
+): Promise<Result> {
+  return withPostgresTransactionForTest(async query => {
+    await query('/* setTestTransactionReadOnly */ SET TRANSACTION READ ONLY')
+    return operation(query)
+  })
+}
+
+/** Assign an XID before installing a lock observer for a transaction that will write later. */
+export async function assignPostgresTransactionIdForTest(query: TransactionQuery): Promise<void> {
+  await query('/* assignTestPostgresTransactionId */ SELECT pg_current_xact_id()')
+}

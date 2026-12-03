@@ -76,8 +76,8 @@ export async function cleanupActivityPubTerminalIdentityPage(
   })
   if (ids.length === 0) return 0
 
-  // Undo can recreate a payload after the DELETE snapshot. Retry this FK conflict
-  // once with a fresh snapshot, then leave a still-contested page for the daily sweep.
+  // Undo can recreate a payload after the DELETE snapshot. Retry its PostgreSQL
+  // RESTRICT violation once, then leave a still-contested page for the daily sweep.
   const deleteIdentities = () =>
     runInTransaction(async query => {
       const { rowCount } = await query(
@@ -92,7 +92,7 @@ export async function cleanupActivityPubTerminalIdentityPage(
       if (
         err instanceof Error &&
         'code' in err &&
-        err.code === '23503' &&
+        err.code === '23001' &&
         'constraint' in err &&
         err.constraint === 'fk_activitypub_post_likes__activity_scope'
       ) {
