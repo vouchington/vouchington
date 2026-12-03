@@ -210,6 +210,9 @@ describe('finite ActivityPub terminal identity retention', () => {
         },
       },
     )
+    await withPostgresTransactionForTest(async query => {
+      expect(await readTerminalActivityIdentitiesForTest(query, 'follow', [old.id])).toEqual([])
+    })
   })
 
   it('keeps terminal retention beyond a later increase of the replay window', () => {
