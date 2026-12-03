@@ -8,7 +8,7 @@ import {
   type SpawnStripeProcess,
 } from './listener.mts'
 import { STRIPE_LISTEN_ARGS } from './env.mts'
-import { createFakeStripeEvent } from './stripe-event.fixture.mts'
+import { createFakeStripeEvent } from './__tests__/fake-stripe-event.mts'
 
 function createFakeChildProcess(): {
   child: ChildProcess
@@ -193,9 +193,9 @@ describe('runStripeListener', () => {
     void handle.done.then(() => settled.push('done'))
     // Let every already-queued microtask run: a close handler that skipped the ingest queue
     // would have settled both promises by now.
-    await new Promise<void>(resolve => {
-      setImmediate(resolve)
-    })
+    for (let turn = 0; turn < 25; turn += 1) {
+      await Promise.resolve()
+    }
     expect(settled).toEqual([])
 
     releaseSecond()

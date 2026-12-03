@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
-import { createFakeStripeEvent } from './stripe-event.fixture.mts'
+import { createFakeStripeEvent } from './__tests__/fake-stripe-event.mts'
 
 describe('createStripeEventStreamParser', () => {
   it('parses single-line, multi-line chunked JSON events, and strings containing braces', () => {

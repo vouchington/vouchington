@@ -1,4 +1,4 @@
-import type { LocalStripeEvent } from './parser.mts'
+import type { LocalStripeEvent } from '../parser.mts'
 
 export function createFakeStripeEvent(id = 'evt_test_1', type = 'invoice.paid'): LocalStripeEvent {
   return {
