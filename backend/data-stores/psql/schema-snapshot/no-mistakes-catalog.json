@@ -80355,6 +80355,7 @@
           "constraintBacked": false,
           "definition": "CREATE UNIQUE INDEX uq_membership_refund_attributions__latest_change_id ON public.membership_refund_attributions USING btree (latest_change_id)",
           "immediate": true,
+          "includedColumns": [],
           "keys": [
             {
               "collation": null,
