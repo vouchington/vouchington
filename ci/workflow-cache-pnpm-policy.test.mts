@@ -56,15 +56,6 @@ describe('workflow cache and pnpm policies', () => {
     ).toBe(false)
   })
 
-  it('allows only the Playwright shard timings directory in tests-playwright', () => {
-    const playwrightWorkflow = '.github/workflows/tests-playwright.yml'
-    expect(cachePathsAreAllowed('playwright-timings', playwrightWorkflow)).toBe(true)
-    expect(cachePathsAreAllowed('playwright-timings', '.github/workflows/other.yml')).toBe(false)
-    expect(cachePathsAreAllowed(['playwright-timings', 'node_modules'], playwrightWorkflow)).toBe(
-      false,
-    )
-  })
-
   it('allows only the backend-unit shard timings directory in tests-backend-unit', () => {
     const backendWorkflow = '.github/workflows/tests-backend-unit.yml'
     expect(cachePathsAreAllowed('backend-unit-timings', backendWorkflow)).toBe(true)

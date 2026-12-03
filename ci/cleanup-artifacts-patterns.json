@@ -8,6 +8,7 @@
     "next-static-*",
     "postgresql-snapshot-*",
     "web-build-timings-*",
+    "playwright-timings",
     "backend-junit-shard-*",
     "backend-file-progress-shard-*",
     "retained-relation-bootstrap-*",

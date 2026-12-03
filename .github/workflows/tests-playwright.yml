@@ -31,6 +31,7 @@ jobs:
     env:
       LINGUA_RS_SKIP_DOWNLOAD: '1'
     permissions:
+      actions: read
       contents: read
     outputs:
       shard-total: ${{ steps.shards.outputs.shard-total }}
@@ -49,16 +50,28 @@ jobs:
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
-      # The newest timings a Nightly run on main saved (the key never matches, so the prefix does).
-      # A miss leaves no file and the shards fall back to --shard=i/n.
-      - name: Restore Playwright shard timings
+      # Timings live in the `playwright-timings` artifact of the newest Nightly run on main that
+      # saved one: an artifact is not evicted when the repository's Actions cache fills up.
+      # One bounded listing, no polling. A lookup or download failure leaves no file, so the shards
+      # fall back to --shard=i/n and "Compute Playwright shards" warns.
+      - name: Find newest Playwright timings run
+        id: timings-run
         timeout-minutes: 1
         continue-on-error: true
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node ci/playwright/latest-timings-run.mts
+      - name: Download Playwright shard timings
+        if: ${{ steps.timings-run.outputs.run-id != '' }}
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: ./.github/actions/download-artifact
         with:
+          name: playwright-timings
           path: playwright-timings
-          key: playwright-timings-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: playwright-timings-
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.timings-run.outputs.run-id }}
       - name: Compute Playwright shards
         id: shards
         timeout-minutes: 1
@@ -273,10 +286,12 @@ jobs:
         uses: ./.github/actions/valkey-logs
         timeout-minutes: 1
 
-  # Runs on main only (the Nightly run). Pull requests and merge groups read what it saves.
+  # Runs on main only (the Nightly run). Pull requests and merge groups read what it saves. It runs
+  # when at least one shard passed: only passing shards upload reports, and a spec whose shard failed
+  # keeps its timing from the previous artifact, so one red test does not freeze the plan.
   playwright-timings:
     needs: [shards, playwright-tests]
-    if: ${{ github.ref == 'refs/heads/main' && needs.playwright-tests.result == 'success' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.shards.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -304,18 +319,43 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
+      # The previous artifact supplies timings for specs whose shard did not report this run.
+      - name: Find previous Playwright timings run
+        id: previous-run
+        timeout-minutes: 1
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node ci/playwright/latest-timings-run.mts
+      - name: Download previous Playwright shard timings
+        if: ${{ steps.previous-run.outputs.run-id != '' }}
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: ./.github/actions/download-artifact
+        with:
+          name: playwright-timings
+          path: ${{ runner.temp }}/previous-playwright-timings
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.previous-run.outputs.run-id }}
       - name: Merge shard timings
         timeout-minutes: 1
         env:
           REPORT_DIRECTORY: ${{ runner.temp }}/playwright-timing-reports
+          PREVIOUS_TIMINGS: ${{ runner.temp }}/previous-playwright-timings/timings.json
           SHARD_TOTAL: ${{ needs.shards.outputs.shard-total }}
         run: |
-          mkdir playwright-timings
-          node ci/playwright/timings.mts merge playwright-timings/timings.json "$REPORT_DIRECTORY" "$SHARD_TOTAL"
+          mkdir -p playwright-timings "$REPORT_DIRECTORY"
+          node ci/playwright/timings.mts merge playwright-timings/timings.json "$REPORT_DIRECTORY" "$SHARD_TOTAL" "$PREVIOUS_TIMINGS"
+      # The repository's 7-day artifact retention policy applies. Every Nightly with a passing shard
+      # refreshes the artifact, so only seven nights with no passing shard lose it. No file means no
+      # shard passed.
       - name: Save Playwright shard timings
         timeout-minutes: 2
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          path: playwright-timings
-          key: playwright-timings-${{ github.run_id }}-${{ github.run_attempt }}
+          overwrite: true
+          name: playwright-timings
+          path: playwright-timings/timings.json
+          retention-days: 7
+          if-no-files-found: ignore
