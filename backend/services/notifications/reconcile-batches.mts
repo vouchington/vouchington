@@ -1,15 +1,9 @@
 import { getContentVisibilityPageLimit, getNotificationsWorkLimit } from './work-limits.mts'
-import { writePool, type PoolClient } from '@data-stores/psql'
-import onError from '@modules/on-error'
-import {
-  type CreatedNotification,
-  createTempTableName,
-  createTempTables,
-  dispatchCreatedNotificationBatches,
-  dropTempTables,
-} from './reconcile-temp-tables.mts'
 
-export type { CreatedNotification } from './reconcile-temp-tables.mts'
+export type CreatedNotification = { user_id: string; id: string }
+export const FIRST_RECIPIENT_UUID = '00000000-0000-0000-0000-000000000000'
+
+export type RecipientBatchRow = { user_id: string; id: string | null }
 
 export type ReconcileNotificationsOptions = {
   batchSize?: number
@@ -23,6 +17,17 @@ export type ReconcileNotificationsOptions = {
 /** The keyset slice of recipients one job owns: ids after `afterUserId`, at most `limit`. */
 export type RecipientPage = { afterUserId: string | null; limit: number }
 
+export function recipientScope(mode: 'first' | 'continuation' | 'membership'): string {
+  switch (mode) {
+    case 'first':
+      return 'AND rel.subject_id >= $2'
+    case 'continuation':
+      return 'AND rel.subject_id > $2'
+    case 'membership':
+      return 'AND rel.subject_id = ANY(ARRAY(SELECT user_id FROM membership_targets))'
+  }
+}
+
 export type ReconcileNotificationsResult = {
   created: number
   pruned: number
@@ -32,24 +37,8 @@ export type ReconcileNotificationsResult = {
   nextAfterUserId?: string
 }
 
-type ReconcileNotificationBatchConfig = {
-  batchQueryComment:
-    | 'selectRssFeedItemNotificationRecipientBatch'
-    | 'selectPostNotificationRecipientBatch'
-  createRecipients: (
-    client: PoolClient,
-    recipientTable: string,
-    page: RecipientPage,
-  ) => Promise<void>
-  insertBatch: (
-    client: PoolClient,
-    recipientIds: string[],
-    createdTable: string,
-  ) => Promise<CreatedNotification[]>
-}
-
 export async function reconcileNotificationBatches(
-  config: ReconcileNotificationBatchConfig,
+  insertBatch: (page: RecipientPage) => Promise<RecipientBatchRow[]>,
   options: ReconcileNotificationsOptions = {},
 ): Promise<ReconcileNotificationsResult> {
   const DEFAULT_RECONCILE_BATCH_SIZE = getNotificationsWorkLimit('reconcile_batch_size')
@@ -63,87 +52,34 @@ export async function reconcileNotificationBatches(
   if (!Number.isInteger(pageSize) || pageSize <= 0) {
     throw new Error('pageSize must be a positive integer')
   }
-  const afterUserId = options.afterUserId ?? null
-
-  const client = await writePool.connect()
-  const recipientTable = createTempTableName('temp_notification_reconcile_recipients')
-  const createdTable = createTempTableName('temp_notification_reconcile_created')
-
-  try {
-    await createTempTables(client, recipientTable, createdTable)
-    await config.createRecipients(client, recipientTable, { afterUserId, limit: pageSize })
-
-    let created = 0
-    let recipients = 0
-    let lastUserId: string | null = null
-    while (true) {
-      // oxlint-disable-next-line no-await-in-loop -- each keyset page mutates session temp tables before advancing its cursor
-      const batch = await createNextRecipientNotificationBatch(
-        client,
-        config,
-        recipientTable,
-        createdTable,
-        lastUserId,
-        batchSize,
-      )
-      if (!batch) break
-
-      lastUserId = batch.lastUserId
-      created += batch.created
-      recipients += batch.recipients
+  let afterUserId = options.afterUserId ?? null
+  let recipients = 0
+  let created = 0
+  const createdNotifications: CreatedNotification[] = []
+  while (recipients < pageSize) {
+    const limit = Math.min(batchSize, pageSize - recipients)
+    // oxlint-disable-next-line no-await-in-loop -- each statement returns the cursor for the next batch
+    const rows = await insertBatch({ afterUserId, limit })
+    for (const { user_id, id } of rows) {
+      if (id === null) continue
+      created++
+      if (options.onCreatedNotifications) createdNotifications.push({ user_id, id })
     }
-
-    // A full page may be followed by more recipients: only then does this job stop at its last id.
-    const nextAfterUserId = recipients === pageSize && lastUserId ? lastUserId : undefined
-    await dispatchCreatedNotificationBatches(
-      client,
-      createdTable,
-      batchSize,
-      options.onCreatedNotifications,
-    )
-    return { created, pruned: 0, ...(nextAfterUserId ? { nextAfterUserId } : {}) }
-  } finally {
-    await dropTempTables(client, recipientTable, createdTable).catch(onError)
-    client.release()
+    recipients += rows.length
+    afterUserId = rows.at(-1)?.user_id ?? afterUserId
+    if (rows.length < limit) break
   }
-}
 
-async function createNextRecipientNotificationBatch(
-  client: PoolClient,
-  config: ReconcileNotificationBatchConfig,
-  recipientTable: string,
-  createdTable: string,
-  lastUserId: string | null,
-  batchSize: number,
-): Promise<{ lastUserId: string; created: number; recipients: number } | null> {
-  const query = `user_id
-      FROM ${recipientTable}
-      WHERE ($1::uuid IS NULL OR user_id > $1)
-      ORDER BY user_id
-      LIMIT $2
-    `
-  const values = [lastUserId, batchSize]
-  const result =
-    config.batchQueryComment === 'selectRssFeedItemNotificationRecipientBatch'
-      ? await client.query<{ user_id: string }>(
-          `/* selectRssFeedItemNotificationRecipientBatch */\n      SELECT ${query}`,
-          values,
-        )
-      : await client.query<{ user_id: string }>(
-          `/* selectPostNotificationRecipientBatch */\n      SELECT ${query}`,
-          values,
-        )
-  const rows: Array<{ user_id: string }> = result.rows
-  if (rows.length === 0) return null
-
-  const createdBatch = await config.insertBatch(
-    client,
-    rows.map(row => row.user_id),
-    createdTable,
-  )
+  // As before, finish writing this page before dispatching its newly inserted rows.
+  if (options.onCreatedNotifications) {
+    for (let offset = 0; offset < createdNotifications.length; offset += batchSize) {
+      // oxlint-disable-next-line no-await-in-loop -- the callback applies backpressure between delivery batches
+      await options.onCreatedNotifications(createdNotifications.slice(offset, offset + batchSize))
+    }
+  }
   return {
-    lastUserId: rows.at(-1)!.user_id,
-    created: createdBatch.length,
-    recipients: rows.length,
+    created,
+    pruned: 0,
+    ...(recipients === pageSize && afterUserId ? { nextAfterUserId: afterUserId } : {}),
   }
 }

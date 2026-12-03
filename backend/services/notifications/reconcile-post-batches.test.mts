@@ -128,7 +128,7 @@ describe('reconcile-post batches', () => {
     )
   })
 
-  it('prunes only unread post notifications outside the bounded recipient table', async () => {
+  it('prunes only unread post notifications for users who lost eligibility', async () => {
     const author = await createTestUser()
     if (!author) throw new Error('Failed to create user')
     const postCreatedAt = new Date(Date.now() + 2_000)

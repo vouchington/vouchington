@@ -262,16 +262,6 @@
           file: backend/services/memberships/stripe-catalog.mts,
           callee: 'publishStripeCatalogMapping',
         }
-      # Loop is closed by the recipient temp table, which is created with LIMIT pageSize (reconcile-batches.mts:73), so at most pageSize/batchSize iterations; each iteration mutates session temp tables before the cursor advances.
-      - {
-          file: backend/services/notifications/reconcile-batches.mts,
-          callee: 'createNextRecipientNotificationBatch',
-        }
-      # Loop is closed by the created-notification temp table filled from one pageSize recipient page, so at most pageSize/batchSize iterations; each callback applies backpressure before the keyset cursor advances.
-      - {
-          file: backend/services/notifications/reconcile-temp-tables.mts,
-          callee: 'dispatchNextCreatedNotificationBatch',
-        }
       # Closed set: one DELETE per retention table inside a loop capped by `remaining > 0 && deleted < budget` (retention.mts:60).
       - {
           file: backend/services/oauth-authorization-server/retention.mts,

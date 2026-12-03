@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { extractExecutedPostgresSql } from 'no-mistakes'
 import { describe, expect, it } from 'vitest'
 import { buildCoverageReport, formatCoverageReport, reportCoverage } from '../explain-coverage.mts'
+import { sessionLocalRead } from './explain-coverage-test-fixtures.mts'
 
 describe('EXPLAIN coverage for incomplete SQL', () => {
   it('never covers incomplete composed search SQL despite matching names', async () => {
@@ -103,14 +104,9 @@ describe('EXPLAIN coverage for incomplete SQL', () => {
           completedScenarioIds: ['fixture'],
         }),
       )
-      const fileName = 'backend/services/notifications/reconcile-batches.mts'
-      const source = readFileSync(join(import.meta.dirname, '../..', fileName), 'utf8')
-      const report = await reportCoverage([{ fileName, source }], resultsPath, ['fixture'])
-      expect(report).toMatchObject({ annotatedStatements: 2, reads: 2, coveredReads: 0 })
-      expect(report.uncoveredReads.map(read => read.name)).toEqual([
-        'selectRssFeedItemNotificationRecipientBatch',
-        'selectPostNotificationRecipientBatch',
-      ])
+      const report = await reportCoverage([sessionLocalRead], resultsPath, ['fixture'])
+      expect(report).toMatchObject({ annotatedStatements: 1, reads: 1, coveredReads: 0 })
+      expect(report.uncoveredReads.map(read => read.name)).toEqual(['readSessionItems'])
     } finally {
       rmSync(fixtureDir, { recursive: true, force: true })
     }

@@ -3,8 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { reportCoverage } from '../explain-coverage.mts'
+import { sessionLocalRead } from './explain-coverage-test-fixtures.mts'
+
 describe('EXPLAIN extractor overlap', () => {
-  it('counts overlapping extraction passes once while retaining subpath cursor and notification reads', async () => {
+  it('counts overlapping extraction passes once while retaining subpath cursor and raw client reads', async () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-extractors-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
@@ -13,33 +15,26 @@ describe('EXPLAIN extractor overlap', () => {
         JSON.stringify({
           results: [
             {
-              name: 'selectRssFeedItemNotificationRecipientBatch',
-              query_text: '/* selectRssFeedItemNotificationRecipientBatch */ SELECT user_id',
-              scenario_id: 'fixture',
-            },
-            {
-              name: 'selectPostNotificationRecipientBatch',
-              query_text: '/* selectPostNotificationRecipientBatch */ SELECT user_id',
+              name: 'readSessionItems',
+              query_text: '/* readSessionItems */ SELECT id FROM session_items',
               scenario_id: 'fixture',
             },
           ],
           completedScenarioIds: ['fixture'],
         }),
       )
-      const paths = [
-        'backend/services/notifications/reconcile-batches.mts',
-        'backend/services/referral-program-link-validations/contains-referral-links.mts',
+      const cursorPath =
+        'backend/services/referral-program-link-validations/contains-referral-links.mts'
+      const sources = [
+        sessionLocalRead,
+        {
+          fileName: cursorPath,
+          source: readFileSync(join(import.meta.dirname, '../..', cursorPath), 'utf8'),
+        },
       ]
-      const sources = paths.map(fileName => ({
-        fileName,
-        source: readFileSync(join(import.meta.dirname, '../..', fileName), 'utf8'),
-      }))
       const report = await reportCoverage(sources, resultsPath, ['fixture'])
-      expect(report).toMatchObject({ annotatedStatements: 3, reads: 3, coveredReads: 0 })
-      expect(report.ambiguousReads.map(read => read.name)).toEqual([
-        'selectRssFeedItemNotificationRecipientBatch',
-        'selectPostNotificationRecipientBatch',
-      ])
+      expect(report).toMatchObject({ annotatedStatements: 2, reads: 2, coveredReads: 0 })
+      expect(report.ambiguousReads.map(read => read.name)).toEqual(['readSessionItems'])
       expect(report.uncoveredReads.map(read => read.name)).toEqual(['containsReferralLinks'])
     } finally {
       rmSync(fixtureDir, { recursive: true, force: true })

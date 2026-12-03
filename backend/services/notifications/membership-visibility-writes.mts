@@ -1,105 +1,89 @@
-import {
-  beginTransaction,
-  writePool,
-  type PoolClient,
-  type TransactionQuery,
-} from '@data-stores/psql'
-import { createTempTableName } from './reconcile-temp-tables.mts'
+import { write } from '@data-stores/psql'
 import type {
   ContentVisibilityCursor,
   ContentVisibilityPage,
 } from './content-visibility-writes.mts'
+import type { PostNotificationSnapshot } from './reconcile-post-snapshot.mts'
+import { postRecipientCtes, postRecipientParameters } from './reconcile-post-writes.mts'
+import {
+  rssFeedItemRecipientCtes,
+  type RssFeedItemSnapshot,
+} from './reconcile-rss-feed-item-writes.mts'
 import { getContentVisibilityPageLimit } from './work-limits.mts'
 
-const FIRST_UUID = '00000000-0000-0000-0000-000000000000'
+import { FIRST_RECIPIENT_UUID } from './reconcile-batches.mts'
 
-type MembershipVisibilityInput = {
-  kind: 'post' | 'rss'
-  entityId: string
-  eligible: boolean
-  after?: ContentVisibilityCursor
-  populateRecipients: (client: PoolClient, table: string, userIds: string[]) => Promise<void>
-}
+type MembershipVisibilityInput = (
+  | { kind: 'post'; post: PostNotificationSnapshot }
+  | { kind: 'rss'; item: RssFeedItemSnapshot }
+) & { after?: ContentVisibilityCursor }
 
 /** Prune one raw publication-target page after rechecking its candidate users. */
 export async function reconcileMembershipNotificationVisibility(
   input: MembershipVisibilityInput,
 ): Promise<ContentVisibilityPage> {
-  if (!input.eligible) return { updated: 0, pruned: 0 }
+  const snapshot = input.kind === 'post' ? input.post : input.item
+  if (!snapshot.is_content_eligible) return { updated: 0, pruned: 0 }
+
   const pageSize = getContentVisibilityPageLimit()
+  const entityId = input.kind === 'post' ? input.post.id : input.item.rss_feed_item_id
   const publicationColumn =
     input.kind === 'post' ? 'publication_post_id' : 'publication_rss_feed_item_id'
   const liveColumn = input.kind === 'post' ? 'post_id' : 'rss_feed_item_id'
   const cursorOperator = input.after ? '>' : '>='
-  const client = await writePool.connect()
-  try {
-    await using transaction = await beginTransaction({ client })
-    const { rows } = await transaction<{ user_id: string; id: string }>(
-      `/* selectMembershipVisibilityTargetPage */
-        SELECT notification.user_id, notification.id
-        FROM notifications notification
-        -- Bound the complete publication prefix so its index also owns the requested order.
-        WHERE notification.${publicationColumn} <= $1
-          AND notification.user_id >= $2::uuid
-          AND (notification.${publicationColumn}, notification.user_id, notification.id)
-            ${cursorOperator} ($1::uuid, $2::uuid, $3::uuid)
-        ORDER BY notification.${publicationColumn}, notification.user_id, notification.id
-        LIMIT $4`,
-      [
-        input.entityId,
-        input.after?.userId ?? FIRST_UUID,
-        input.after?.notificationId ?? FIRST_UUID,
-        pageSize,
-      ],
+  const recipientCtes =
+    input.kind === 'post' ? postRecipientCtes('membership') : rssFeedItemRecipientCtes('membership')
+  const { rows } = await write<{ user_id: string; id: string; pruned: boolean }>(
+    `/* pruneMembershipVisibilityTargetPage */
+    WITH membership_targets AS MATERIALIZED (
+      SELECT notification.user_id, notification.id
+      FROM notifications notification
+      -- Bound the complete publication prefix so its index also owns the requested order.
+      WHERE notification.${publicationColumn} <= $1
+        AND notification.user_id >= $2::uuid
+        AND (notification.${publicationColumn}, notification.user_id, notification.id)
+          ${cursorOperator} ($1::uuid, $2::uuid, $4::uuid)
+      ORDER BY notification.${publicationColumn}, notification.user_id, notification.id
+      LIMIT $3
+    ),
+    ${recipientCtes},
+    pruned AS (
+      UPDATE notifications notification
+      SET deleted_at = CURRENT_TIMESTAMP,
+          delete_reason = 'system_pruned'
+      FROM membership_targets target
+      -- Each singleton pair remains an index probe instead of hashing the full update target.
+      WHERE notification.user_id = ANY (ARRAY[target.user_id])
+        AND notification.id = ANY (ARRAY[target.id])
+        AND notification.${liveColumn} = $1
+        AND notification.delivery_type = 'subscription'
+        AND notification.deleted_at IS NULL
+        AND notification.read_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM recipients WHERE recipients.user_id = target.user_id
+        )
+      RETURNING notification.user_id, notification.id
     )
-    let pruned = 0
-    if (rows.length > 0) {
-      const table = await prepareMembershipRecipients(transaction, client, input, [
-        ...new Set(rows.map(row => row.user_id)),
-      ])
-      const { rowCount } = await transaction(
-        `/* pruneMembershipVisibilityTargetPage */
-          UPDATE notifications notification
-          SET deleted_at = CURRENT_TIMESTAMP,
-              delete_reason = 'system_pruned'
-          FROM UNNEST($2::uuid[], $3::uuid[]) target(user_id, id)
-          -- Each singleton pair remains an index probe instead of hashing the full update target.
-          WHERE notification.user_id = ANY (ARRAY[target.user_id])
-            AND notification.id = ANY (ARRAY[target.id])
-            AND notification.${liveColumn} = $1
-            AND notification.delivery_type = 'subscription'
-            AND notification.deleted_at IS NULL
-            AND notification.read_at IS NULL
-            AND NOT EXISTS (
-              SELECT 1 FROM ${table} recipients WHERE recipients.user_id = notification.user_id
-            )`,
-        [input.entityId, rows.map(row => row.user_id), rows.map(row => row.id)],
-      )
-      pruned = rowCount ?? 0
-    }
-    await transaction.commit()
-    const last = rows.at(-1)
-    return {
-      updated: pruned,
-      pruned,
-      ...(rows.length === pageSize && last
-        ? { nextCursor: { userId: last.user_id, notificationId: last.id } }
-        : {}),
-    }
-  } finally {
-    client.release()
+    SELECT target.user_id, target.id, pruned.id IS NOT NULL AS pruned
+    FROM membership_targets target
+    LEFT JOIN pruned USING (user_id, id)
+    ORDER BY target.user_id, target.id`,
+    [
+      entityId,
+      input.after?.userId ?? FIRST_RECIPIENT_UUID,
+      pageSize,
+      input.after?.notificationId ?? FIRST_RECIPIENT_UUID,
+      ...(input.kind === 'post' ? postRecipientParameters(input.post) : []),
+    ],
+    { retryCheckout: false },
+  )
+  const pruned = rows.filter(row => row.pruned).length
+  const last = rows.at(-1)
+  return {
+    updated: pruned,
+    pruned,
+    ...(rows.length === pageSize && last
+      ? { nextCursor: { userId: last.user_id, notificationId: last.id } }
+      : {}),
   }
-}
-
-async function prepareMembershipRecipients(
-  query: TransactionQuery,
-  client: PoolClient,
-  input: MembershipVisibilityInput,
-  userIds: string[],
-): Promise<string> {
-  const table = createTempTableName('temp_notification_membership_recipients')
-  await query(`/* createMembershipVisibilityRecipients */
-    CREATE TEMP TABLE ${table} (user_id UUID PRIMARY KEY) ON COMMIT DROP`)
-  await input.populateRecipients(client, table, userIds)
-  return table
 }
