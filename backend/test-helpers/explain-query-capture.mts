@@ -1,4 +1,5 @@
-import { writePool } from '@data-stores/psql'
+import { type PoolClient, writePool } from '@data-stores/psql'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import {
   clearCapturedQueries,
   disableQueryCapture,
@@ -24,7 +25,7 @@ export async function runRawPoolCaptureProbe(
   clearCapturedQueries()
   enableQueryCapture()
   const restore = installCapture()
-  const first = await writePool.connect()
+  const first = await checkoutPoolClient(writePool)
   const wrapped = first.query
   let second = first
   let error: unknown
@@ -33,8 +34,9 @@ export async function runRawPoolCaptureProbe(
     await first.query({ text: '/* rawCaptureConfig */ SELECT $1::integer AS value', values: [42] })
     await first.query('/* rawCaptureIgnored */ SELECT $1::text AS value', ['ignored'])
     first.release()
-    second = await writePool.connect()
-    await second.query('/* rawCaptureString */ SELECT $1::text AS value', ['reacquired'])
+    const reacquired = await checkoutPoolClient(writePool)
+    second = reacquired
+    await reacquired.query('/* rawCaptureString */ SELECT $1::text AS value', ['reacquired'])
     if (callbackError) throw callbackError
   } catch (err) {
     error = err
@@ -45,7 +47,7 @@ export async function runRawPoolCaptureProbe(
   restore()
   const restoredOriginalQuery = second.query === originalQuery
   try {
-    await second.query('/* rawCaptureString */ SELECT $1::text AS value', ['after-restore'])
+    await queryAfterRestore(second)
     return {
       beforeRestore,
       afterRestore: getCapturedQueries(),
@@ -58,4 +60,8 @@ export async function runRawPoolCaptureProbe(
     second.release()
     disableQueryCapture()
   }
+}
+
+async function queryAfterRestore(client: PoolClient): Promise<void> {
+  await client.query('/* rawCaptureString */ SELECT $1::text AS value', ['after-restore'])
 }

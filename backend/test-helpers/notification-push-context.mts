@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { getTransactionClient, type TransactionQuery } from '@data-stores/psql'
 
 export async function getNotificationPushIntentConversationForTest(
   query: TransactionQuery,
@@ -22,7 +22,7 @@ export async function attemptNotificationPushIntentConversationChangeForTest(
 ): Promise<string | null> {
   // Expected SQL errors must use the borrowed client: TransactionQuery marks
   // its session failed even after a PostgreSQL savepoint rollback.
-  const client = query.client
+  const client = getTransactionClient(query)
   await client.query('/* pushContextSavepoint */ SAVEPOINT push_context_test')
   try {
     await client.query(
@@ -46,7 +46,7 @@ export async function moveNotificationConversationForTest(
   notificationId: string,
   conversationId: string,
 ): Promise<string | null> {
-  const client = query.client
+  const client = getTransactionClient(query)
   await client.query('/* notificationContextSavepoint */ SAVEPOINT notification_context_test')
   try {
     await client.query(

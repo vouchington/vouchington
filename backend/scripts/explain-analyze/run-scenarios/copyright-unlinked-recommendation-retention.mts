@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import {
+  getTransactionClient,
+  beginTransaction,
+  write,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import { deleteChildPage } from '@services/copyright-notices/operational-retention-email-intake-operations'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
@@ -52,10 +57,11 @@ export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Pro
       ],
     })
     await query(enableRecommendationRetention)
+    const client = getTransactionClient(query)
     await runAndCapture(
       scenario,
       async () => {
-        await query.client.query(
+        await client.query(
           '/* beginCopyrightUnlinkedRecommendationRetentionWrite */ SAVEPOINT observed_unlinked_recommendation',
         )
         assert.equal(
@@ -96,10 +102,10 @@ export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Pro
             0,
           )
           await checkCrossMonthHistory(query)
-          await query.client.query(
+          await client.query(
             '/* rollbackCopyrightUnlinkedRecommendationRetentionWrite */ ROLLBACK TO SAVEPOINT observed_unlinked_recommendation',
           )
-          await query.client.query(
+          await client.query(
             '/* releaseCopyrightUnlinkedRecommendationRetentionWrite */ RELEASE SAVEPOINT observed_unlinked_recommendation',
           )
         },

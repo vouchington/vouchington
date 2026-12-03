@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import {
+  getTransactionClient,
+  beginTransaction,
+  write,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   getApplicationQuestions,
@@ -76,10 +81,11 @@ export async function runApplicationQuestions(): Promise<void> {
       questions_per_community: cap,
     })
     try {
+      const client = getTransactionClient(transaction)
       await runAndCapture(
         scenario,
         async () => {
-          await transaction.client.query(
+          await client.query(
             '/* beginObservedApplicationQuestionWrite */ SAVEPOINT application_question_write',
           )
           const result = await setApplicationQuestions(seedUser.id, communityId, replacement, {
@@ -106,10 +112,10 @@ export async function runApplicationQuestions(): Promise<void> {
               replacementIds,
             )
             await assertQuestionHistory(transaction, communityIds, retiredIds, survivors)
-            await transaction.client.query(
+            await client.query(
               '/* rollbackObservedApplicationQuestionWrite */ ROLLBACK TO SAVEPOINT application_question_write',
             )
-            await transaction.client.query(
+            await client.query(
               '/* releaseObservedApplicationQuestionWrite */ RELEASE SAVEPOINT application_question_write',
             )
           },

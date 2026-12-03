@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import {
+  getTransactionClient,
+  beginTransaction,
+  write,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import { deleteChildPage } from '@services/copyright-notices/operational-retention-email-intake-operations'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -36,10 +41,11 @@ export async function runCopyrightUnlinkedEmailRetentionScenario(): Promise<void
       ],
     })
     await query(enableEmailChildDelete)
+    const client = getTransactionClient(query)
     await runAndCapture(
       scenario,
       async () => {
-        await query.client.query(
+        await client.query(
           '/* beginCopyrightUnlinkedEmailRetentionWrite */ SAVEPOINT observed_unlinked_email',
         )
         assert.equal(
@@ -75,10 +81,10 @@ export async function runCopyrightUnlinkedEmailRetentionScenario(): Promise<void
             0,
           )
           // Both plan modes replay from the original attachment cohort.
-          await query.client.query(
+          await client.query(
             '/* rollbackCopyrightUnlinkedEmailRetentionWrite */ ROLLBACK TO SAVEPOINT observed_unlinked_email',
           )
-          await query.client.query(
+          await client.query(
             '/* releaseCopyrightUnlinkedEmailRetentionWrite */ RELEASE SAVEPOINT observed_unlinked_email',
           )
         },

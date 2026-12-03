@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { getTransactionClient, type TransactionQuery } from '@data-stores/psql'
 import { v7 } from 'uuid'
 import { getTestRejectedSesRetentionDelete } from './notification-email-retention.mts'
 
@@ -7,7 +7,7 @@ export async function getTestRejectedUnfoldedSesRetentionDelete(
   eventId: string,
   cutoff: Date,
 ): Promise<unknown> {
-  const client = query.client
+  const client = getTransactionClient(query)
   await client.query(
     `/* authorizeTestSesRetentionIds */ SELECT set_config('app.ses_bounce_retention_ids', $1, true)`,
     [eventId],
@@ -25,7 +25,7 @@ export async function getTestRejectedSesRetentionContextMutations(
   eventAt: Date,
   cutoff: Date,
 ): Promise<{ eventUpdate: unknown; unrelatedDelete: unknown }> {
-  const client = query.client
+  const client = getTransactionClient(query)
   const auditId = v7({ msecs: eventAt.getTime() })
   await query(
     `/* insertTestUnrelatedAppendOnlyRevision */

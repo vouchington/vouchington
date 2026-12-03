@@ -14,13 +14,16 @@ import type { MembershipStatus } from '@voucha/types/entities/membership'
 // never depend on (this package's own owning service already devDeps this package for its
 // tests). This mirrors the service's history insert with raw SQL.
 // Duplication is intentional — see repo test-helpers dependency policy.
-export async function recordTestMembershipChange(options: {
+export async function recordTestMembershipChange({
+  query,
+  ...options
+}: {
   membershipId: string
   userId: string
   toProductId: string
   query: QueryExecutor
 }): Promise<void> {
-  const { rows } = await options.query<{ id: string }>(sql`/* recordTestMembershipChange */
+  const { rows } = await query<{ id: string }>(sql`/* recordTestMembershipChange */
     INSERT INTO membership_changes (
       membership_id,
       user_id,
@@ -35,7 +38,7 @@ export async function recordTestMembershipChange(options: {
       ${options.toProductId}
     ) RETURNING id
   `)
-  await options.query(sql`/* recordTestMembershipRefundAttributions */
+  await query(sql`/* recordTestMembershipRefundAttributions */
     SELECT fn_record_membership_refund_attributions(ARRAY[${rows[0]!.id}]::uuid[])`)
 }
 

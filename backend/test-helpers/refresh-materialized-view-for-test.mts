@@ -1,4 +1,5 @@
 import { assertWhitelistedSqlIdentifier, type PoolClient, writePool } from '@data-stores/psql'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import { refreshMaterializedView } from '@data-stores/psql/migration-runner/refresh-materialized-view'
 
 const REFRESH_ADVISORY_LOCK_NAME = 'refresh-materialized-view'
@@ -20,7 +21,7 @@ const REFRESHABLE_MATERIALIZED_VIEWS = new Set([
 async function withMaterializedViewRefreshLockHeldForTest<Result>(
   fn: (client: PoolClient) => Promise<Result>,
 ): Promise<Result> {
-  const client = await writePool.connect()
+  const client = await checkoutPoolClient(writePool)
   let locked = false
   let actionError: Error | undefined
   let unlockError: Error | undefined
@@ -51,7 +52,7 @@ export async function refreshMaterializedViewForTest(viewName: string): Promise<
     return
   }
   const quotedView = quoteAllowedView(viewName)
-  await withMaterializedViewRefreshLockHeldForTest(async client => {
+  await withMaterializedViewRefreshLockHeldForTest(async (client: PoolClient) => {
     await client.query(
       `/* refreshMaterializedViewForTest.refresh */ REFRESH MATERIALIZED VIEW CONCURRENTLY ${quotedView}`,
     )

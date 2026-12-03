@@ -19,7 +19,10 @@ export type FederationRetentionFixtureIds = {
   currentFollowerDistributionId: string
 }
 /** Inserts old, current, terminal, and active source rows for retention tests. */
-export async function insertFederationRetentionFixturesForTest(input: {
+export async function insertFederationRetentionFixturesForTest({
+  query,
+  ...input
+}: {
   senderUserId: string
   recipientUserId: string
   postId: string
@@ -40,7 +43,7 @@ export async function insertFederationRetentionFixturesForTest(input: {
     .replace('T', ' ')}.123456+00`
   const oldCompletion = expiredDistributionCompletedAtInput
   for (const [index, id] of expiredInboxActivityIds.entries()) {
-    await input.query(
+    await query(
       `/* insertExpiredFederationInboxActivityForTest */
        INSERT INTO activitypub_inbox_activities (id, activity_id, activity_type, actor_uri, received_at)
        VALUES ($1::uuid, $2, CASE WHEN $4 = 0 THEN 'Follow' ELSE 'Create' END, $3, $5)`,
@@ -53,7 +56,7 @@ export async function insertFederationRetentionFixturesForTest(input: {
       ],
     )
   }
-  await input.query(
+  await query(
     `/* insertCurrentFederationInboxActivityForTest */
      INSERT INTO activitypub_inbox_activities (id, activity_id, activity_type, actor_uri)
      VALUES ($1::uuid, $2, 'Create', $3)`,
@@ -64,7 +67,7 @@ export async function insertFederationRetentionFixturesForTest(input: {
     ],
   )
   for (const [index, id] of expiredFollowerDistributionIds.entries()) {
-    await input.query(
+    await query(
       `/* insertExpiredFederationFollowerDistributionForTest */
        INSERT INTO follower_distributions (
          id, sender_user_id, action, audience, post_id, completed_at, failed_at
@@ -73,27 +76,27 @@ export async function insertFederationRetentionFixturesForTest(input: {
          CASE WHEN $4 = 1 THEN $5::timestamptz ELSE NULL END)`,
       [id, input.senderUserId, input.postId, index, oldCompletion],
     )
-    await input.query(
+    await query(
       `/* insertExpiredFederationFollowerSelectedRecipientForTest */
        INSERT INTO follower_distribution_selected_recipients (distribution_id, recipient_user_id)
        VALUES ($1::uuid, $2::uuid)`,
       [id, input.recipientUserId],
     )
-    await input.query(
+    await query(
       `/* insertExpiredFederationFollowerDeliveryForTest */
        INSERT INTO follower_distribution_deliveries (distribution_id, recipient_user_id)
        VALUES ($1::uuid, $2::uuid)`,
       [id, input.recipientUserId],
     )
   }
-  await input.query(
+  await query(
     `/* insertActiveFederationFollowerDistributionForTest */
      INSERT INTO follower_distributions (
        id, sender_user_id, action, audience, post_id
      ) VALUES ($1::uuid, $2::uuid, 'post_share', 'all_followers', $3::uuid)`,
     [activeFollowerDistributionId, input.senderUserId, input.postId],
   )
-  await input.query(
+  await query(
     `/* insertCurrentFederationFollowerDistributionForTest */
      INSERT INTO follower_distributions (
        id, sender_user_id, action, audience, post_id, completed_at
