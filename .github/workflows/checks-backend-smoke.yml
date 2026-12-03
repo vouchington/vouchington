@@ -67,9 +67,6 @@ jobs:
             worker-io.tags=voucha-native/worker-io:smoke
             *.cache-from=type=gha,scope=backend-native-images-arm64
             *.cache-to=type=gha,scope=backend-native-images-arm64,mode=max
-        env:
-          DOCKER_BUILD_RECORD_UPLOAD: 'false'
-          BUILDX_METADATA_PROVENANCE: disabled
       - name: Probe DuckDB in shipped executables and images
         timeout-minutes: 2
         run: .github/workflows/checks-backend-native-images.sh
