@@ -7,8 +7,10 @@ import { createUserDeletionRequest } from '@services/user-deletions'
 import { background } from '@queues/background/queues'
 import { createTestUser } from '@voucha/test-helpers'
 import {
+  answerPostgresWritesForTest,
   rejectNextPostgresTransactionForTest,
   rejectPostgresWriteForTest,
+  runBeforePostgresStatementForTest,
 } from '@voucha/test-helpers/injected-failures'
 import {
   getUserDeletionRequestForTest,
@@ -16,6 +18,7 @@ import {
 } from '@voucha/test-helpers/services/user-deletions/user-deletion-lifecycle'
 import {
   ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB,
+  ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB,
   ACCOUNT_LIFECYCLE_USER_DELETION_JOB,
 } from '@queues/background/enqueues/account-lifecycle-jobs'
 import { processUserDeletionJob } from './user-deletion-job.mts'
@@ -84,6 +87,37 @@ describe('user-deletions processor', () => {
     await expect(
       processUserDeletionJob(job(ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB.name)),
     ).rejects.toThrow('recovery sweep reached')
+  })
+
+  it('does not run the deleted-user ballot sweep when recovery succeeds', async () => {
+    onTestFinished(answerPostgresWritesForTest('claimRecoverableUserDeletions', [[]]))
+    onTestFinished(
+      runBeforePostgresStatementForTest('readDeletedUserBallotSweepPosition', async () => {
+        throw new Error('ballot sweep should not run during recovery')
+      }),
+    )
+
+    await expect(
+      processUserDeletionJob(job(ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB.name)),
+    ).resolves.toBeUndefined()
+  })
+
+  it('routes a ballot sweep job to the deleted-user ballot sweep without running recovery', async () => {
+    onTestFinished(
+      rejectPostgresWriteForTest(
+        'claimRecoverableUserDeletions',
+        new Error('recovery sweep should not run during ballot sweep'),
+      ),
+    )
+    onTestFinished(
+      runBeforePostgresStatementForTest('readDeletedUserBallotSweepPosition', async () => {
+        throw new Error('ballot sweep reached')
+      }),
+    )
+
+    await expect(
+      processUserDeletionJob(job(ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB.name)),
+    ).rejects.toThrow('ballot sweep reached')
   })
 
   it('recovers bounded owned pages and leaves an eligible neighbor unchanged', async () => {

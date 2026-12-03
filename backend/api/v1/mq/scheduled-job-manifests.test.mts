@@ -133,6 +133,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/reconcileStoryPostRelatedUrlProjections',
   'background/blacklistDispatcher',
   'background/userDeletionRecovery',
+  'background/deletedUserBallotSweep',
   'background/topic-merge-recover-stalled',
   'background/voteWeightAgeMilestones',
   'background/voteWeightMembershipExpirations',
@@ -274,8 +275,6 @@ describe('scheduled job manifest catalog', () => {
   })
 })
 
-function resolve<T>(value: T | (() => T)): T
-function resolve<T>(value: T | (() => T) | undefined): T | undefined
 function resolve<T>(value: T | (() => T) | undefined): T | undefined {
   return typeof value === 'function' ? (value as () => T)() : value
 }

@@ -18,6 +18,7 @@ import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
 import {
   ACCOUNT_LIFECYCLE_RECOVER_DELETIONS_JOB,
   ACCOUNT_LIFECYCLE_RECOVER_EXPORTS_JOB,
+  ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB,
 } from '@queues/background/enqueues/account-lifecycle-jobs'
 import {
   BLUESKY_FOLLOW_PROPAGATION_BACKFILL_DISCONNECTS_JOB,
@@ -33,7 +34,10 @@ import {
 } from '@queues/bluesky-follow-propagation/enqueues'
 import { enqueueReconcileEntities } from '@queues/entity-listeners/enqueues'
 import { enqueueRecoverExportRequests } from '@queues/account-lifecycle/enqueues/account-data-requests'
-import { enqueueRecoverUserDeletions } from '@queues/account-lifecycle/enqueues/user-deletions'
+import {
+  enqueueRecoverUserDeletions,
+  enqueueSweepDeletedUserBallots,
+} from '@queues/account-lifecycle/enqueues/user-deletions'
 import { enqueueRecoverStripeEvents } from '@queues/memberships/enqueues'
 import { enqueueBackfillCrawlEmbeds } from '@queues/crawl-embeds/enqueues'
 import { BACKGROUND_BACKFILLS } from './backfills-background.mts'
@@ -80,6 +84,14 @@ export const CORE_BACKFILLS: BackfillEntry[] = [
     description: 'Recover durable user deletions that were never started or became stale',
     source_table: 'user_deletion_requests',
     trigger: createBackfillTrigger(enqueueRecoverUserDeletions),
+  },
+  {
+    id: 'deleted-user-ballot-sweep',
+    queue_name: BACKGROUND_QUEUE_NAME,
+    job_name: ACCOUNT_LIFECYCLE_SWEEP_DELETED_USER_BALLOTS_JOB.name,
+    description: 'Sweep late ballots left behind by deleted users in bounded pages',
+    source_table: 'users,deleted_user_ballot_cleanup_cursors',
+    trigger: createBackfillTrigger(enqueueSweepDeletedUserBallots),
   },
   {
     id: 'stripe-event-recovery',
