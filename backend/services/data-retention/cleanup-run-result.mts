@@ -16,7 +16,6 @@ import type { VoteBallotCleanupPage } from './cleanup-vote-ballots.mts'
 import type { UserAgentStringCleanupPage } from './cleanup-user-agent-strings.mts'
 import type { VoteIntegrityDetailCleanupPage } from './cleanup-vote-integrity-details.mts'
 import type { OperationalTombstoneCleanupResult } from './cleanup-operational-tombstone-types.mts'
-import type { AiUsageCleanupResult } from './cleanup-ai-usage-types.mts'
 import type { CleanupResult } from './cleanup-run-shapes.mts'
 import { cleanupLegalRecords } from './cleanup-legal-records.mts'
 import { cleanupCompletedImportBatches } from './cleanup-import-batches.mts'
@@ -90,5 +89,4 @@ export type DataRetentionCleanupResult = {
   otherHostnameBlocks: OperationalTombstoneCleanupResult
   deletedConversations: OperationalTombstoneCleanupResult
   appAttestationKeys: OperationalTombstoneCleanupResult
-  aiUsageRecords: AiUsageCleanupResult
 }

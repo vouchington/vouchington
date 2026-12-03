@@ -88,7 +88,7 @@ export default async function processPsql(
         return retireClassifierResultRange(data.classifierRange, getClassifierRetentionDays())
       }
       if (data?.requestRange) return retireUserDataRequestRange(data.requestRange)
-      return processMonthlyPartitionCleanup(data?.partitionContinuation, dependencies, jobId)
+      return processMonthlyPartitionCleanup(data, dependencies, jobId)
     }
     case 'dataRetentionCleanup': {
       await dataRetentionConfig.waitForInitialization()
@@ -123,10 +123,6 @@ export default async function processPsql(
                   },
                 }
               : {}),
-            aiUsageRecords: {
-              ...options?.retention?.aiUsageRecords,
-              active: data.continuation.activeAiUsage ?? false,
-            },
           })
         : await runDataRetentionCleanup(getDataRetentionLimits(), options?.retention)
       const aiFamilies = AI_RETENTION_FAMILIES.filter(family => result[family].hasMore)

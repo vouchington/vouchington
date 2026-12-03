@@ -34,8 +34,6 @@ export type PartitionDropPolicy = {
   retirementReferenceTables?: readonly string[]
   /** Inbound FKs cleared before the detach, without a lock; the schema test requires coverage. */
   preDetachReferenceCleanups?: readonly PreDetachReferenceCleanup[]
-  /** The child is raw evidence whose rows are removed only after an atomic fold. */
-  mustBeEmpty?: boolean
   /** Each predicate must have a matching partial index on the partition parent. */
   inFlightPredicates?: readonly string[]
 }
@@ -48,6 +46,8 @@ export const REVIEW_DISPUTE_HISTORY_RETENTION = { minimum: 6, default: 36, maxim
 export const MCP_CALL_AUDIT = 'mcp_call_audit_events'
 // 365-day ("up to 12 months") ceiling - 31-day max month - 1-day daily cleanup cadence = 333.
 export const MCP_CALL_AUDIT_RETENTION = { minimum: 90, default: 333, maximum: 333 } as const
+export const AI_USAGE_RECORDS = 'ai_usage_records'
+export const AI_USAGE_RAW_RETENTION = { minimum: 180, default: 180, maximum: 3_650 } as const
 
 const NULL_MINIMUM_POLICIES: PolicyEntry[] = [
   ...POST_PARTITION_TABLES,
@@ -132,13 +132,12 @@ export const PARTITION_DROP_POLICIES: Record<string, PartitionDropPolicy> = Obje
       legalBasis: 'docs/requirements/users/ACCOUNT-DELETION-DATA-REQUEST.md',
     },
   ]),
-  // Any row left after bounded folding, including protected replay usage, blocks DROP.
+  // The retirement transaction folds discarded rows and preserves unexpired response keys.
   [
-    'ai_usage_records',
+    AI_USAGE_RECORDS,
     {
-      minimumRetentionDays: 180,
+      minimumRetentionDays: AI_USAGE_RAW_RETENTION.default,
       legalBasis: 'docs/overview/architecture/partitioning-strategy.md',
-      mustBeEmpty: true,
       retirementReferenceTables: [
         'ai_usage_provider_response_keys',
         'communities',

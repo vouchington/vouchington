@@ -4,8 +4,15 @@ import {
   parseMonthlyPartitionName,
   retireMonthlyPartition,
 } from '@vouchington/postgres/partitions'
-import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
+import {
+  AI_USAGE_RECORDS,
+  type PartitionDropPolicy,
+} from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
+import {
+  prepareAiUsagePartitionRetirement,
+  restoreAiUsageReplayKeys,
+} from './ai-usage-partition-retirement.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import {
   createProtectedRowsTableSql,
@@ -18,11 +25,10 @@ import type { PartitionDropCandidate } from './partition-drop-guard.mts'
 const PROTECTED_ROWS_TABLE = 'rebuild_held_partition_rows'
 
 /**
- * A past-retention child that a hold keeps is rebuilt around the rows still protected, so rows no
- * hold protects leave on the retirement schedule instead of staying until the hold ends.
+ * Rebuild a past-retention child around the rows its protection predicates still keep.
  *
  * The caller owns the transaction, which already holds the parent and child ACCESS EXCLUSIVE and
- * the hold-writer locks, and has just seen the hold refusal. The protected rows go to a
+ * any policy-specific writer locks, and has just seen the protection refusal. The protected rows go to a
  * transaction-local temporary table, the child retires through the ordinary path, and a new child
  * with the same name and bounds receives them. Null means the partition holds no unprotected row; `held-rows-over-cap` means more protected
  * rows than `maxHeldRows`, so nothing changed and unheld rows stay until the cap is raised.
@@ -37,7 +43,10 @@ export async function rebuildHeldMonthlyPartition(
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   const parsed = parseMonthlyPartitionName(candidate.partition)!
-  const sources = [...legalHoldSources(policy), ...inFlightSources(policy, referenceDate)]
+  const sources = [
+    ...legalHoldSources(policy),
+    ...inFlightSources(policy, referenceDate, candidate),
+  ]
 
   const unprotected = await transaction(unprotectedRowProbeSql(partition, sources))
   if (unprotected.rows.length === 0) return null
@@ -62,6 +71,13 @@ export async function rebuildHeldMonthlyPartition(
   const held = countRows[0]!.held
   if (held > maxHeldRows) return 'held-rows-over-cap'
 
+  if (table === AI_USAGE_RECORDS)
+    await prepareAiUsagePartitionRetirement(
+      transaction,
+      partition,
+      referenceDate,
+      PROTECTED_ROWS_TABLE,
+    )
   await retireMonthlyPartition(
     transaction,
     {
@@ -93,5 +109,6 @@ export async function rebuildHeldMonthlyPartition(
     LIMIT 1`,
   )
   if (differing.length > 0) throw new Error(`Rebuilt ${partition} changed a protected row`)
+  if (table === AI_USAGE_RECORDS) await restoreAiUsageReplayKeys(transaction)
   return 'compacted'
 }

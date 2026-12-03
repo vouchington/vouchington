@@ -135,17 +135,17 @@ figures are tracked in [#1804](https://github.com/vouchington/vouchington/issues
 publishes no figures.
 
 Per-call AI usage is finite because model-call details and classifier run payloads are operational
-evidence. An atomic retention pass moves aged usage into monthly cost totals before deleting the
-same raw rows. Community totals retain their all-time meaning; a separate platform total includes
-calls without a community. A provider response key younger than its replay window holds its raw
-row even if the call timestamp is older. Classifier reports reject windows outside their receipt
-retention period, since a monthly community total cannot reconstruct one run's cost or latency.
+evidence. The monthly partition job folds departing usage into community and platform cost totals
+in the same transaction as retirement. The platform total includes calls without a community.
+When a provider response key still falls within its replay window, retirement can rebuild the
+month around its protected raw row and preserve the key. Classifier reports reject windows
+outside their receipt retention period, since a monthly community total cannot reconstruct one
+run's cost or latency. See the [partitioning strategy](partitioning-strategy.md).
 
 Usage recording does not hold tier or subject locks while preparing a missing historical month.
 Lookup registration and partition maintenance commit independently before the usage insert, so
-DDL cannot invert the writer's lock order. Retirement still requires empty raw history and retains
-the response replay guard. A failed usage insert can leave an unused tier lookup value; that value
-does not claim a call occurred or affect provider execution.
+DDL cannot invert the writer's lock order. A failed usage insert can leave an unused tier lookup
+value without recording a call or affecting provider execution.
 
 Measurement limits remain explicit:
 

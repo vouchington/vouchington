@@ -33,6 +33,7 @@ describe('monthly partition cleanup continuation', () => {
 
     const referenceDate = cleanup.mock.calls[0]?.[0]
     expect(referenceDate).toBeInstanceOf(Date)
+    expect(cleanup.mock.calls[0]?.[1].scheduledAiUsageRebuild).toBe(false)
     expect((await psql.getJob(continuationJobId(rootJobId, 1)))?.data).toEqual({
       partitionContinuation: {
         rootJobId,
@@ -104,6 +105,7 @@ describe('monthly partition cleanup continuation', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
         mcp_call_audit_retention_days: 200,
+        ai_usage_raw_retention_days: 210,
       }),
     )
     const after = { priority: 2, partition: 'topic_revisions__p_2025_09' }
@@ -122,19 +124,22 @@ describe('monthly partition cleanup continuation', () => {
 
     await processPsql(
       'cleanupPartitions',
-      { partitionContinuation: continuation },
+      { partitionContinuation: continuation, scheduledAiUsageRebuild: true },
       { cleanupPartitions: cleanup },
       'partition-cleanup-current',
     )
     expect(cleanup).toHaveBeenCalledExactlyOnceWith(new Date(continuation.referenceDate), {
       feedbackBatchSize: expect.any(Number),
       maxHeldRows: expect.any(Number),
+      scheduledAiUsageRebuild: true,
       limit: 1,
       after,
       reviewDisputeRetentionMonths: 42,
       mcpCallAuditRetentionDays: 200,
+      aiUsageRawRetentionDays: 210,
     })
     expect((await psql.getJob(continuationJobId(continuation.rootJobId, 2)))?.data).toEqual({
+      scheduledAiUsageRebuild: true,
       partitionContinuation: { ...continuation, step: 2, after: next },
     })
 

@@ -37,7 +37,9 @@ flowchart LR
   [service](../services/README.md); business logic never lives in the worker.
 - The PostgreSQL queue uses the same job names for scheduled crawl partition maintenance and
   operator actions. Only an authenticated admin request carries explicit classifier batch bounds;
-  scheduled payloads remain empty, so classifier ranges are never created or retired on a schedule.
+  classifier ranges are never created or retired on a schedule. Scheduled partition cleanup carries
+  `scheduledAiUsageRebuild: true` through its continuations. This allows it to rebuild around
+  replay-protected AI usage rows. Manual cleanup leaves a replay-protected month attached.
   Explicit classifier ranges share one ordered lane. A bounded retention sweep publishes its next
   page as a distinct queued job so a backlog drains without waiting for the next schedule.
 - `backend/worker-runtime/` wires workers, and `backend/entrypoints/{worker-cpu,worker-io}/` choose

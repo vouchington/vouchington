@@ -30,6 +30,14 @@ const partitionStatus: PartitionStatusResponseBody = {
         { name: 'crawls_2026_03', size_bytes: 0, drop_refusal: null },
       ],
     },
+    {
+      name: 'ai_usage_records',
+      partition_count: 1,
+      total_size_bytes: 0,
+      partitions: [
+        { name: 'ai_usage_records__p_2025_01', size_bytes: 0, drop_refusal: 'in-flight' },
+      ],
+    },
   ],
 }
 
@@ -71,6 +79,8 @@ describe('PartitionConfirmDialog', () => {
     expect(screen.getByText(/still inside its retention window/)).toBeVisible()
     expect(screen.getByText('crawls.crawls_2026_02')).toBeVisible()
     expect(screen.getByText(/backend will check this partition during cleanup/)).toBeVisible()
+    expect(screen.getByText('ai_usage_records.ai_usage_records__p_2025_01')).toBeVisible()
+    expect(screen.getByText(/Only scheduled cleanup can rebuild this month/)).toBeVisible()
     expect(screen.queryByText('crawls.crawls_2026_03')).toBeNull()
     expect(confirm).toBeEnabled()
 

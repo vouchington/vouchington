@@ -17,7 +17,6 @@
     "url_hostname_cache_invalidation_work_items"
   ],
   "cursorTables": [
-    "ai_usage_retention_cursors",
     "auth_session_retention_cleanup_cursors",
     "boilerplate_removal_hostname_cursors",
     "classifier_retention_cursors",
@@ -205,7 +204,6 @@
     "ai_usage_global_monthly_rollups",
     "ai_usage_provider_response_keys",
     "ai_usage_records",
-    "ai_usage_retention_cursors",
     "amazon_ses_address_suppressions",
     "amazon_ses_bounce_events",
     "amazon_ses_bounce_subtypes",
@@ -803,7 +801,6 @@
     "agent_prompts.trigger_agent_prompts_updated_at",
     "agents.trigger_agents_system_account",
     "agents.trigger_agents_updated_at",
-    "ai_usage_retention_cursors.trigger_ai_usage_retention_cursors_updated_at",
     "amazon_ses_bounce_events.trigger_amazon_ses_bounce_events_append_only",
     "api_keys.trigger_api_keys_updated_at",
     "api_keys.trigger_register_retained_api_key_identity",
@@ -1704,7 +1701,6 @@
     "ai_usage_records.idx_ai_usage_records__currency_code",
     "ai_usage_records.idx_ai_usage_records__post_id",
     "ai_usage_records.idx_ai_usage_records__service_tier_id",
-    "ai_usage_retention_cursors.ai_usage_retention_cursors_pkey",
     "amazon_ses_address_suppressions.amazon_ses_address_suppressions_email_address_key",
     "amazon_ses_address_suppressions.amazon_ses_address_suppressions_pkey",
     "amazon_ses_bounce_events.amazon_ses_bounce_events_pkey",

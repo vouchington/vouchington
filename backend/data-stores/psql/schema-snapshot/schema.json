@@ -6220,7 +6220,7 @@
           "type": "bigint"
         }
       },
-      "comment": "All-time cost facts for live communities, folded from old per-call usage in bounded atomic pages.",
+      "comment": "All-time cost facts for live communities, folded atomically as monthly raw partitions retire.",
       "foreignKeys": {
         "ai_usage_community_monthly_rollups_community_id_fkey": {
           "columns": ["community_id"],
@@ -6576,7 +6576,7 @@
           "type": "text"
         }
       },
-      "comment": "Global idempotency map from a provider response or decision id to its single partitioned ai_usage_records row.",
+      "comment": "Global idempotency map from a provider response or decision id to its single partitioned ai_usage_records row.\nRetention window: Keys protect records for 90 days from the key ID timestamp. Expired keys are removed on retirement of the corresponding usage month.\nRetention owner: cleanupPartitions.",
       "foreignKeys": {
         "ai_usage_provider_response_keys_ai_usage_record_id_fkey": {
           "columns": ["ai_usage_record_id"],
@@ -6907,7 +6907,7 @@
           "type": "uuid"
         }
       },
-      "comment": "Per-call LLM usage and cost for every model-calling agent, retained as raw evidence until a bounded atomic monthly fold retires it.",
+      "comment": "Per-call LLM usage and cost. Monthly partition cleanup folds the rows it retires into cost rollups. It rebuilds expired children around usage with an unexpired response key.\nRetention window: Configured raw usage window, at least 180 days, rounded up to complete UTC months. Usage with a response key in its 90-day replay window survives.\nRetention owner: cleanupPartitions.",
       "foreignKeys": {
         "ai_usage_records_community_id_fkey": {
           "columns": ["community_id"],
@@ -7102,93 +7102,6 @@
       },
       "relationKind": "partitioned table",
       "triggers": {},
-      "uniqueConstraints": {}
-    },
-    "ai_usage_retention_cursors": {
-      "checkConstraints": {
-        "ai_usage_retention_cursors_is_singleton_check": "CHECK (is_singleton)"
-      },
-      "columns": {
-        "cursor_id": {
-          "collation": null,
-          "comment": "Last examined raw usage id; cleared after a complete pass so late backdated calls are revisited.",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 2,
-          "type": "uuid"
-        },
-        "is_singleton": {
-          "collation": null,
-          "comment": "The one AI usage retention sweep.",
-          "defaultExpression": "true",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 1,
-          "type": "boolean"
-        },
-        "sweep_upper_bound_id": {
-          "collation": null,
-          "comment": "Fixed exclusive UUIDv7 cutoff for the active scan; cleared when that pass completes.",
-          "defaultExpression": null,
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": true,
-          "ordinalPosition": 3,
-          "type": "uuid"
-        },
-        "updated_at": {
-          "collation": null,
-          "comment": "Last checkpoint change time.",
-          "defaultExpression": "now()",
-          "generated": null,
-          "generatedExpression": null,
-          "identity": null,
-          "nullable": false,
-          "ordinalPosition": 4,
-          "type": "timestamp with time zone"
-        }
-      },
-      "comment": "Persistent UUIDv7 position of the bounded AI usage fold and delete sweep.",
-      "foreignKeys": {},
-      "growth": "bounded",
-      "indexes": {
-        "ai_usage_retention_cursors_pkey": {
-          "accessMethod": "btree",
-          "constraintBacked": true,
-          "definition": "CREATE UNIQUE INDEX ai_usage_retention_cursors_pkey ON public.ai_usage_retention_cursors USING btree (is_singleton)",
-          "includedColumns": [],
-          "keys": [
-            {
-              "column": "is_singleton",
-              "descending": false,
-              "expression": "is_singleton",
-              "nullsFirst": false,
-              "opclass": "bool_ops"
-            }
-          ],
-          "predicate": null,
-          "primary": true,
-          "ready": true,
-          "unique": true,
-          "valid": true
-        }
-      },
-      "partition": null,
-      "physicalPartition": null,
-      "primaryKey": {
-        "columns": ["is_singleton"],
-        "definition": "PRIMARY KEY (is_singleton)"
-      },
-      "relationKind": "table",
-      "triggers": {
-        "trigger_ai_usage_retention_cursors_updated_at": "CREATE TRIGGER trigger_ai_usage_retention_cursors_updated_at BEFORE UPDATE ON public.ai_usage_retention_cursors FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at()"
-      },
       "uniqueConstraints": {}
     },
     "amazon_ses_address_suppressions": {

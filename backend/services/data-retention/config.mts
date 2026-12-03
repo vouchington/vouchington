@@ -1,4 +1,7 @@
-import { MCP_CALL_AUDIT_RETENTION } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
+import {
+  AI_USAGE_RAW_RETENTION,
+  MCP_CALL_AUDIT_RETENTION,
+} from '@data-stores/psql/config-driven/utils/partition-drop-policies'
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
@@ -19,7 +22,7 @@ const DATA_RETENTION_CONFIG_KEY = 'data-retention-config'
 
 export const DEFAULT_DATA_RETENTION_CONFIG = {
   batch_size: 500,
-  ai_usage_raw_retention_days: 180,
+  ai_usage_raw_retention_days: AI_USAGE_RAW_RETENTION.default,
   ai_rerun_retention_days: 90,
   classifier_retention_days: 90,
   mcp_call_audit_retention_days: MCP_CALL_AUDIT_RETENTION.default,
@@ -55,7 +58,7 @@ export type DataRetentionConfig = Record<keyof typeof DEFAULT_DATA_RETENTION_CON
 
 export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   batch_size: 5_000,
-  ai_usage_raw_retention_days: 3_650,
+  ai_usage_raw_retention_days: AI_USAGE_RAW_RETENTION.maximum,
   ai_rerun_retention_days: 365,
   classifier_retention_days: 365,
   mcp_call_audit_retention_days: MCP_CALL_AUDIT_RETENTION.maximum,
@@ -165,7 +168,10 @@ export function getAIRetentionPageLimits(): DataRetentionLimits {
 }
 
 export function getAiUsageRawRetentionDays(): number {
-  return Math.max(180, readDataRetentionField('ai_usage_raw_retention_days'))
+  return Math.max(
+    AI_USAGE_RAW_RETENTION.minimum,
+    readDataRetentionField('ai_usage_raw_retention_days'),
+  )
 }
 
 export function getCopyrightTrustedFlaggerChangeRetentionDays(): number {

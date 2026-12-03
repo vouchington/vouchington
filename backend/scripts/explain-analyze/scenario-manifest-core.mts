@@ -84,7 +84,7 @@ export const CORE_SCENARIOS = [
   ...RELATION_SCENARIOS,
   'first-community-post-id-index',
   'text-embedding-retention-at-cap',
-  'ai-usage-retention-full-fold-page',
+  'ai-usage-retention-monthly-fold',
   'deleted-conversation-receipt-retention-at-cap',
   'deleted-conversation-message-retention-at-cap',
   'deleted-conversation-participant-retention-at-cap',

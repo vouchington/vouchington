@@ -25,7 +25,7 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
   ],
   [
     'ai_usage_provider_response_keys',
-    'A key younger than the response replay window protects its raw usage row; bounded raw folding later deletes that row and cascades the key.',
+    'An unexpired key protects its raw usage row. Monthly partition retirement clears keys before detach and restores protected keys with their rows in the same transaction.',
   ],
   [
     'stripe_event_processing_work_items',

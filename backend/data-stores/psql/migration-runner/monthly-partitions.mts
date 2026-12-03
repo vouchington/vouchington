@@ -1,13 +1,17 @@
 import onError from '@modules/on-error'
 import { createMonthlyPartitions as createPlatformMonthlyPartitions } from '@vouchington/postgres/partitions'
 import { ALL_MONTHLY_PARTITION_TABLES } from '../config-driven/utils/partition-config.mts'
-import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-policies.mts'
+import {
+  AI_USAGE_RECORDS,
+  PARTITION_DROP_POLICIES,
+} from '../config-driven/utils/partition-drop-policies.mts'
 import {
   resolvePartitionDropPolicy,
   type MonthlyPartitionRetentionOverrides,
 } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
+import { observeAiUsageRetirementConnection } from './ai-usage-partition-retirement.mts'
 import {
   createPostClearancePartitions,
   POST_CLEARANCE_CHANGES,
@@ -23,7 +27,6 @@ import {
   listMonthlyDropCandidates,
   type PartitionCleanupCursor,
 } from './monthly-partition-candidates.mts'
-
 type PartitionDropOutcome = {
   table: string
   partition: string
@@ -32,15 +35,12 @@ type PartitionDropOutcome = {
   /** The configured cap a `held-rows-over-cap` refusal exceeded; raising it lets cleanup proceed. */
   maxHeldRows?: number
 }
-
 export type PartitionCleanupPage = {
   outcomes: PartitionDropOutcome[]
   hasMore: boolean
   nextCursor?: PartitionCleanupCursor
 }
-
 const DEFAULT_PARTITION_CLEANUP_LIMIT = 5
-
 export async function createMonthlyPartitions(): Promise<void> {
   const clearance = ALL_MONTHLY_PARTITION_TABLES.find(
     table => table.table === POST_CLEARANCE_CHANGES,
@@ -51,7 +51,6 @@ export async function createMonthlyPartitions(): Promise<void> {
   if (others.length > 0) await createPlatformMonthlyPartitions(write, { tables: others })
   if (clearance) await createPostClearancePartitions(clearance)
 }
-
 export async function cleanupPartitions(
   referenceDate: Date,
   options: {
@@ -60,7 +59,7 @@ export async function cleanupPartitions(
     after?: PartitionCleanupCursor
     query?: QueryExecutor
     maxHeldRows?: number
-    /** A fold knows its completed month, so its continuation checks only that attached child. */
+    scheduledAiUsageRebuild?: boolean
     target?: { table: string; monthStart: Date }
   } & MonthlyPartitionRetentionOverrides,
 ): Promise<PartitionCleanupPage> {
@@ -71,7 +70,9 @@ export async function cleanupPartitions(
       options.feedbackBatchSize,
       beginTransaction,
       options,
-      options.maxHeldRows,
+      candidate.table === AI_USAGE_RECORDS && options.scheduledAiUsageRebuild !== true
+        ? undefined
+        : options.maxHeldRows,
     )
   if (options.target) {
     const candidates = await listAttachedMonthlyDropCandidate(
@@ -102,7 +103,6 @@ export async function cleanupPartitions(
   return { outcomes, hasMore: page.hasMore, nextCursor: page.nextCursor }
 }
 
-/** One clearance partition per page bounds the feedback references cleared across candidates. */
 export async function retireMonthlyDropCandidates(
   candidates: readonly PartitionDropCandidate[],
   referenceDate: Date,
@@ -155,7 +155,6 @@ export async function retirePartitionsSequentially(
   )
 }
 
-/** Retire one discovered monthly child; callers may inspect a refusal without sweeping siblings. */
 export async function retireMonthlyPartitionCandidate(
   candidate: PartitionDropCandidate,
   referenceDate: Date,
@@ -169,7 +168,9 @@ export async function retireMonthlyPartitionCandidate(
   const preflightReason = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
-    await using transaction = await begin()
+    const opened = await begin()
+    if (candidate.table === AI_USAGE_RECORDS) observeAiUsageRetirementConnection(opened)
+    await using transaction = opened
     const reason = await guardAndRetireMonthlyPartition(
       transaction,
       candidate,

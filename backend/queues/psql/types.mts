@@ -122,6 +122,7 @@ export type ClassifierPartitionRange = {
 export type PsqlPartitionJobData = {
   classifierRange?: ClassifierPartitionRange
   requestRange?: ClassifierPartitionRange
+  scheduledAiUsageRebuild?: true
   partitionContinuation?: {
     rootJobId: string
     step: number
@@ -141,7 +142,6 @@ export type PsqlRetentionJobData = {
     activePostModerationKinds: PostModerationRetentionKind[]
     /** Bounded final-purge cursor; the continuation job is sensitive because it names a user. */
     userPurge?: { userId: string; communityId: string; afterModeratorId: string }
-    activeAiUsage?: boolean
   }
 }
 

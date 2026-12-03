@@ -2,8 +2,12 @@ import {
   assertSafeSqlIdentifier,
   parseMonthlyPartitionName,
 } from '@vouchington/postgres/partitions'
-import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
+import {
+  AI_USAGE_RECORDS,
+  type PartitionDropPolicy,
+} from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
+import { aiUsageReplayKeysSql, getAiUsageReplayRefusal } from './ai-usage-partition-retirement.mts'
 import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
 import { legalHoldAccountProbe } from './held-row-sources.mts'
 import {
@@ -105,7 +109,8 @@ export async function getPartitionDropStatusRefusals(
     const inFlightChecks = (policy.inFlightPredicates ?? []).map(
       predicate => `EXISTS (SELECT 1 FROM ${partition} WHERE ${predicate} LIMIT 1)`,
     )
-    if (policy.mustBeEmpty) inFlightChecks.push(`EXISTS (SELECT 1 FROM ${partition} LIMIT 1)`)
+    if (candidate.table === AI_USAGE_RECORDS)
+      inFlightChecks.push(`EXISTS (${aiUsageReplayKeysSql(partition, referenceDate)} LIMIT 1)`)
     if (inFlightChecks.length > 0) {
       checks.push(`WHEN ${inFlightChecks.join(' OR ')} THEN 'in-flight'`)
     }
@@ -173,10 +178,7 @@ export async function getPartitionDropRefusal(
     return rows.length > 0 || hasInFlightAt(index + 1)
   }
   if (await hasInFlightAt(0)) return 'in-flight'
-  if (policy.mustBeEmpty) {
-    const { rows } = await query(`/* getPartitionDropRefusal:nonempty */
-      SELECT 1 FROM ${partition} LIMIT 1`)
-    if (rows.length > 0) return 'in-flight'
-  }
-  return null
+  return candidate.table === AI_USAGE_RECORDS
+    ? getAiUsageReplayRefusal(query, partition, referenceDate)
+    : null
 }

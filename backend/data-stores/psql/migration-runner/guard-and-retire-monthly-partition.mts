@@ -3,13 +3,25 @@ import {
   parseMonthlyPartitionName,
   retireMonthlyPartition,
 } from '@vouchington/postgres/partitions'
-import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
+import {
+  AI_USAGE_RECORDS,
+  type PartitionDropPolicy,
+} from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
+import {
+  assertAiUsageRetirementBounds,
+  getAiUsageReplayRefusal,
+  prepareAiUsagePartitionRetirement,
+} from './ai-usage-partition-retirement.mts'
 import { applyRetirementLockBudget } from './apply-retirement-lock-budget.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import { rebuildHeldMonthlyPartition } from './rebuild-held-monthly-partition.mts'
 import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
-import { canRebuildHeldPartition } from './held-row-sources.mts'
+import {
+  canRebuildHeldPartition,
+  inFlightSources,
+  unprotectedRowProbeSql,
+} from './held-row-sources.mts'
 import {
   lockMonthlyPartitionParent,
   lockRetirementReferenceTables,
@@ -32,15 +44,21 @@ export async function guardAndRetireMonthlyPartition(
 ): Promise<PartitionDropRefusal | 'compacted' | 'held-rows-over-cap' | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
-  await applyRetirementLockBudget(transaction, policy?.retirementLockTimeoutMs)
-  // Common case first: a child that still holds rows (for example protected replay usage) cannot be
-  // retired, so decide that with an unlocked read before taking any lock on a hot parent table.
-  if (policy?.mustBeEmpty) {
-    const { rows } = await transaction(
-      `/* cleanupPartitions:probeNonEmpty */ SELECT 1 FROM ${partition} LIMIT 1`,
+  if (table === AI_USAGE_RECORDS) {
+    const refusal = await getAiUsageReplayRefusal(transaction, partition, referenceDate)
+    if (refusal) {
+      if (maxHeldRows === undefined || !policy) return refusal
+      const { rows } = await transaction(
+        unprotectedRowProbeSql(partition, inFlightSources(policy, referenceDate, candidate)),
+      )
+      if (rows.length === 0) return refusal
+    }
+    // Bound the entire lock window, including the fold, replay key writes, and replacement DDL.
+    await transaction(
+      "/* retireAiUsagePartition:transactionBudget */ SELECT set_config('transaction_timeout', '2s', true)",
     )
-    if (rows.length > 0) return 'in-flight'
   }
+  await applyRetirementLockBudget(transaction, policy?.retirementLockTimeoutMs)
   // Party writers update this generation before appending history. Fence them first so the
   // final hold probe cannot miss an already-held account newly joining a case.
   if (policy?.copyrightHistory) {
@@ -64,6 +82,7 @@ export async function guardAndRetireMonthlyPartition(
   await transaction(
     `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE${historyLockNowait}`,
   )
+  if (table === AI_USAGE_RECORDS) await assertAiUsageRetirementBounds(transaction, partition)
   // Review-dispute retirement already locks retained identities, which every new account hold references.
   if (
     policy?.copyrightHistory ||
@@ -77,7 +96,7 @@ export async function guardAndRetireMonthlyPartition(
   // Recheck holds after locking the history so this transaction sees holds added since status was read.
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
   if (
-    reason === 'legal-hold' &&
+    (reason === 'legal-hold' || (candidate.table === AI_USAGE_RECORDS && reason === 'in-flight')) &&
     maxHeldRows !== undefined &&
     policy &&
     canRebuildHeldPartition(candidate.table, policy)
@@ -101,6 +120,8 @@ export async function guardAndRetireMonthlyPartition(
     )
     if (feedbackPending) return 'feedback-references-pending'
   }
+  if (candidate.table === AI_USAGE_RECORDS)
+    await prepareAiUsagePartitionRetirement(transaction, partition, referenceDate)
   const parsed = parseMonthlyPartitionName(candidate.partition)!
   await retireMonthlyPartition(
     transaction,

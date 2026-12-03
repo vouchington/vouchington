@@ -1,5 +1,6 @@
 import { advisoryLockPool, type PoolClient, write } from '@data-stores/psql'
 import {
+  assertSafeSqlIdentifier,
   createMonthlyPartitions,
   buildMonthlyPartitionName,
 } from '@vouchington/postgres/partitions'
@@ -10,6 +11,12 @@ import {
 } from '../../data-stores/psql/migration-runner/partition-drop-guard.mts'
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
+
+export async function renameTestAiUsageMonth(from: string, to: string): Promise<void> {
+  await write(
+    `/* renameTestAiUsageMonth */ ALTER TABLE ${assertSafeSqlIdentifier(from)} RENAME TO ${assertSafeSqlIdentifier(to)}`,
+  )
+}
 
 /**
  * Task-owned real DDL fixture: the prelaunch monthly contract needs historical physical children
