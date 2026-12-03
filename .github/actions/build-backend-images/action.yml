@@ -95,18 +95,13 @@ runs:
         targets: deps,api,worker-cpu,worker-cpu-cli-smoke,worker-io-cli-smoke
         set: |
           deps.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
-          deps.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
           api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:api
-          api.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
           worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-cpu
-          worker-cpu.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-cpu,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
           worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-cpu-cli-smoke
-          worker-cpu-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-cpu-cli-smoke,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
           worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-io-cli-smoke
-          worker-io-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-io-cli-smoke,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
       env:
         GIT_COMMIT: ${{ github.sha }}
@@ -128,21 +123,15 @@ runs:
         targets: deps,api,worker-cpu,worker-cpu-cli-smoke,worker-io,worker-io-cli-smoke
         set: |
           deps.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
-          deps.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
           api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:api
-          api.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:api,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           api.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
           worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-cpu
-          worker-cpu.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-cpu,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           worker-cpu.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
           worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-cpu-cli-smoke
-          worker-cpu-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-cpu-cli-smoke,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           worker-cpu-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
           worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-io
-          worker-io.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-io,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           worker-io.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
           worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-io-cli-smoke
-          worker-io-cli-smoke.cache-to=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-d-min:worker-io-cli-smoke,mode=min,image-manifest=true,oci-mediatypes=true,ignore-error=true
           worker-io-cli-smoke.cache-from=type=registry,ref=ghcr.io/${{ github.repository }}/cache-backend-deps:arm64
       env:
         GIT_COMMIT: ${{ github.sha }}
