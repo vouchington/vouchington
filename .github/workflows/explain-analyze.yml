@@ -360,13 +360,13 @@ jobs:
         timeout-minutes: 13
         env: &native-coverage
           NATIVE_V8_COVERAGE_DIR: ${{ inputs.publish_coverage && format('{0}/backend/scripts/explain-analyze/output/pruning-v8', github.workspace) || '' }}
-        run: &run-explain bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/explain-analyze/run.mts
+        run: bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/explain-analyze/run.mts
       - name: Run the EXPLAIN scale fixture
         if: ${{ matrix.shard == 'partition' || matrix.shard == 'hn-scale' }}
         # The slow partition and HN fixtures took 5.3 and 6.5 minutes respectively.
         timeout-minutes: 12
         env: *native-coverage
-        run: *run-explain
+        run: bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/explain-analyze/run.mts
       - name: Prove pruning on migrated explicit partitions
         # The proof builds its own database, so one shard owns it; the lighter shard takes it.
         if: ${{ matrix.shard == 'partition' }}
