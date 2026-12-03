@@ -70,7 +70,7 @@ export async function cleanupPartitions(
       options.feedbackBatchSize,
       beginTransaction,
       options,
-      candidate.table === AI_USAGE_RECORDS && options.scheduledAiUsageRebuild === false
+      candidate.table === AI_USAGE_RECORDS && options.scheduledAiUsageRebuild !== true
         ? undefined
         : options.maxHeldRows,
     )

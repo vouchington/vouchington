@@ -81,6 +81,7 @@ describe('AI usage monthly fold overflow', () => {
       cleanupPartitions(new Date(eligibleAt), {
         feedbackBatchSize: 1,
         maxHeldRows: 1,
+        scheduledAiUsageRebuild: true,
         target: { table: 'ai_usage_records', monthStart: january },
       }),
     ).resolves.toMatchObject({ outcomes: [{ outcome: 'refused', reason: 'retirement-error' }] })

@@ -184,24 +184,25 @@ describe('AI usage retention', () => {
       unpriced_request_count: 1,
       total_cost: { amount: '84', currency: 'usd' },
     })
-    const retire = (referenceDate: Date, maxHeldRows?: number) =>
+    const retire = (referenceDate: Date, maxHeldRows: number, scheduledAiUsageRebuild?: boolean) =>
       cleanupPartitions(referenceDate, {
         feedbackBatchSize: 1,
         maxHeldRows,
+        scheduledAiUsageRebuild,
         target: targetMonth(month),
       })
 
-    await expect(retire(new Date(eligibleAt))).resolves.toMatchObject({
+    await expect(retire(new Date(eligibleAt), 2)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'in-flight' }],
     })
-    await expect(retire(new Date(eligibleAt), 1)).resolves.toMatchObject({
+    await expect(retire(new Date(eligibleAt), 1, true)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'held-rows-over-cap', maxHeldRows: 1 }],
     })
     expect(await countTestAiUsageRows(ownedIds)).toBe(3)
     expect(await readTestAiUsageResponseKey(expiredResponse)).not.toBeNull()
     expect(await readTestAiUsageRollups(community.id, monthStart)).toEqual(rollupBefore)
 
-    await expect(retire(new Date(eligibleAt), 2)).resolves.toMatchObject({
+    await expect(retire(new Date(eligibleAt), 2, true)).resolves.toMatchObject({
       outcomes: [{ outcome: 'compacted' }],
     })
     expect(await isTestAiUsagePartitionAttached(`ai_usage_records__p_${year}_03`)).toBe(true)
@@ -223,13 +224,13 @@ describe('AI usage retention', () => {
     })
     expect(await readCommunityCost(community.id)).toEqual(communityBefore)
 
-    await expect(retire(new Date(eligibleAt), 2)).resolves.toMatchObject({
+    await expect(retire(new Date(eligibleAt), 2, true)).resolves.toMatchObject({
       outcomes: [{ outcome: 'refused', reason: 'in-flight' }],
     })
     expect(await readTestAiUsagePhysicalTableId(heldPriced)).toBe(rebuiltTableId)
     expect(await readTestAiUsageRollups(community.id, monthStart)).toEqual(compacted)
 
-    await expect(retire(new Date(eligibleAt + 1), 2)).resolves.toMatchObject({
+    await expect(retire(new Date(eligibleAt + 1), 2, true)).resolves.toMatchObject({
       outcomes: [{ outcome: 'dropped' }],
     })
     expect(await isTestAiUsagePartitionAttached(`ai_usage_records__p_${year}_03`)).toBe(false)
