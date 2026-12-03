@@ -138,6 +138,11 @@ if (import.meta.main) {
     process.env['SHARD_TOTAL_OVERRIDE'],
   )
   const outputs = `shard-total=${total}\nshard-matrix=${JSON.stringify(shardMatrix(total))}\nshard-files=${JSON.stringify(shardFiles)}\n`
+  if (Object.keys(shardFiles).length === 0) {
+    console.log(
+      '::warning::Playwright shard timings are missing, stale or too thin; falling back to --shard=i/n by test count',
+    )
+  }
   const output = process.env['GITHUB_OUTPUT']
   if (output) appendFileSync(output, outputs)
   console.log(outputs.trimEnd())

@@ -15,9 +15,13 @@ over the code default, so a code edit has no effect while it is set.
 
 Backend-unit and Playwright shards run explicit file lists balanced by recorded time, not
 `--shard=i/n`. Passing shards on `main` (the Nightly run) upload per-file durations, a `*-timings`
-job merges them into one Actions cache entry (`backend-unit-timings-*`, `playwright-timings-*`), and
-each run's prep job restores the newest one and assigns files with `ci/assign-shards.mts`. Missing,
-stale (14 days) or thin (under half the files) timings fall back to `--shard=i/n`. Web, web-api and
+job merges them into one file. Backend-unit saves it as an Actions cache entry
+(`backend-unit-timings-*`); Playwright saves it as the `playwright-timings` artifact (14 days) because
+cache eviction dropped it (#7311). The Playwright `shards` job downloads the artifact of the newest
+Nightly run on main that has one, and the merge job runs when any shard passed, keeping the previous
+timing of a spec whose shard failed. Each run's prep job assigns files with `ci/assign-shards.mts`.
+Missing, stale (14 days) or thin (under half the files) timings fall back to `--shard=i/n`, and
+Playwright prints a warning annotation when it does. Web, web-api and
 web-integration stay count-based: web's shards are already balanced, and the other two
 run as one shard.
 
