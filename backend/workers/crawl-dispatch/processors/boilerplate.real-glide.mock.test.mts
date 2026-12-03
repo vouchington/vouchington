@@ -13,7 +13,7 @@ import { createCrawl } from '@services/crawls/create'
 import { updateCrawl } from '@services/crawls/update'
 import { addUrls } from '@services/urls/upsert'
 import { updateUrlHostname } from '@services/urls-hostnames/update'
-import { createTestUser, insertTestUrlHostname } from '@voucha/test-helpers'
+import { HIGHEST_POST_ID, createTestUser, insertTestUrlHostname } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import {
@@ -210,7 +210,7 @@ describe('boilerplate removal hostname sweep cursor', () => {
       expect(await getTestBoilerplateRemovalHostnameCursor()).toBe(hostnameId)
     }
 
-    await setTestBoilerplateRemovalHostnameCursor('ffffffff-ffff-7fff-bfff-ffffffffffff')
+    await setTestBoilerplateRemovalHostnameCursor(HIGHEST_POST_ID)
     expect(await processBoilerplateRemovalDispatcher(admit)).toEqual([])
     expect(await getTestBoilerplateRemovalHostnameCursor()).toBeNull()
 

@@ -10,7 +10,7 @@ import { recoverStripePurchaseCollisions } from '../../../workers/memberships/pr
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { memberships } from '@queues/memberships/queues'
-import { getTestIneligiblePurchaseReversal } from '@voucha/test-helpers'
+import { HIGHEST_POST_ID, getTestIneligiblePurchaseReversal } from '@voucha/test-helpers'
 import {
   readTestStripePurchaseCollisionReview,
   readTestStripePurchaseCollisionWork,
@@ -219,7 +219,7 @@ describe('durable ineligible Stripe purchase case producer', () => {
       for (const id of [...pages, taskId]) await (await memberships.getJob(id))?.remove()
     })
     const upperPage = await enqueueRecoverStripePurchaseCollisions(
-      { after: 'ffffffff-ffff-7fff-bfff-ffffffffffff' },
+      { after: HIGHEST_POST_ID },
       {
         jobId: `test-collision-upper-${randomUUID()}`,
         deduplication: { id: randomUUID(), mode: 'simple' },

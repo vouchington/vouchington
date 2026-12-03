@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { memberships } from '@queues/memberships/queues'
 import { createMembershipVerification } from '@services/memberships'
-import { createTestUser } from '@voucha/test-helpers'
+import { HIGHEST_POST_ID, createTestUser } from '@voucha/test-helpers'
 import { completeMembershipVerification } from '@voucha/test-helpers/data-stores/psql/membership-verifications'
 import { recoverMembershipVerifications } from './verification-recovery.mts'
 import type { RecoverMembershipVerificationsData } from '@queues/memberships/types'
@@ -23,7 +23,7 @@ describe('membership verification recovery with real PostgreSQL and GlideMQ', ()
     })
     // A cursor need not retain its source row. This upper UUIDv7 cursor keeps the empty
     // resumed range isolated from other tests' pending verifications on the shared database.
-    const after = 'ffffffff-ffff-7fff-bfff-ffffffffffff'
+    const after = HIGHEST_POST_ID
     const job = await memberships.add(
       'recoverMembershipVerifications',
       { after },

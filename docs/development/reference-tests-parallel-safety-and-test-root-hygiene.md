@@ -28,6 +28,10 @@ An owner-directed partition lifecycle regression may need real child creation an
 - When an async-generator mock completes or fails without streaming values, put `yield* []` right before the terminal `return` or `throw`, after parameter capture.
 - Capture a deliberate async failure released by a lock or barrier immediately with `.catch(error => error)` and assert it after the holder finishes, so no assertion promise rejects unobserved.
 
+## A shard leaves no sentinel rows behind
+
+Every shard of `tests-backend-unit` ends with `ci/backend-leak-check.sql` against its own database and fails on any row of: a post after year 2200 or under `ffffffff-ffff-7fff`, the all-zero embedding hash in `gemini_embedding_2_embeddings`, an open `user_legal_preservation_holds` row, or a user whose id is not a UUIDv7. Those rows break unrelated files that land in the same shard. In CI (`BACKEND_LEAK_ATTRIBUTION=1`), `vitest.setup.leak-attribution.mts` also snapshots the same counts around each file and logs `[backend-leak-suspect]` lines naming files that saw a count grow. Files run in parallel on one database, so a line is a suspect, not proof. The `backend-test-sentinel-literals` ast-grep rule keeps the `ffffffff-ffff-7fff` literal inside `highest-post-id.mts`; tests take ids from `HIGHEST_POST_ID` and `createHighestPostId`.
+
 ## Live GlideMQ workers must not leak across isolate:false files
 
 `backend-data-stores` runs forks with `isolate: false`, so importing a `createWorker(...)` singleton starts a real consumer for every later file in that fork. The test shim's `add()` blocks until attached workers drain the job, so once a worker is attached, `getJobs('waiting')` is deterministically empty and a failing job makes the enqueue call itself throw.

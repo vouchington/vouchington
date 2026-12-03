@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { hardDeleteTestPosts, insertTestPost, createTestUser } from '@voucha/test-helpers'
+import {
+  hardDeleteTestPosts,
+  insertTestPost,
+  createTestUser,
+} from '@voucha/test-helpers'
 import { addUserRole } from '@services/users/roles-permissions'
 import { getPrivateUserByAny } from '@services/users/get'
 import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/pagination'

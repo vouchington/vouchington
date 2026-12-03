@@ -1,5 +1,5 @@
 import { encodeCursor } from '@modules/pagination'
-import { createTestTopic, createTestUser } from '@voucha/test-helpers'
+import { HIGHEST_POST_ID, createTestTopic, createTestUser } from '@voucha/test-helpers'
 import { expect, it, describe } from 'vitest'
 import searchTopicsTool from './search-topics.mts'
 
@@ -60,7 +60,7 @@ describe('search-topics', () => {
     await expect(
       searchPage({ sort: 'link_count', q: `#missing-${crypto.randomUUID()}` }),
     ).rejects.toMatchObject({ status: 400 })
-    const after = encodeCursor({ score: 1, id: 'ffffffff-ffff-7fff-bfff-ffffffffffff' })
+    const after = encodeCursor({ score: 1, id: HIGHEST_POST_ID })
     await expect(searchPage({ sort: 'link_count', q: 'cards', after })).rejects.toMatchObject({
       status: 400,
       message: expect.stringContaining('does not combine'),
@@ -70,7 +70,7 @@ describe('search-topics', () => {
   it('returns an invalid cursor result for an out-of-range link count', async () => {
     const after = encodeCursor({
       score: Number.MAX_SAFE_INTEGER + 1,
-      id: 'ffffffff-ffff-7fff-bfff-ffffffffffff',
+      id: HIGHEST_POST_ID,
     })
     await expect(
       searchTopicsTool.function(null as never)({ sort: 'link_count', after }),

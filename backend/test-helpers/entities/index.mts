@@ -181,6 +181,7 @@ export {
   type TestAiUsageDateReservation,
 } from './ai-usage-date-reservation.mts'
 export { acquireTestFutureDateWindow, type TestFutureDateWindow } from './future-date-window.mts'
+export { HIGHEST_POST_ID, createHighestPostId } from './highest-post-id.mts'
 export * from './lists.mts'
 export * from './read-states.mts'
 export * from './bluesky-linked-accounts.mts'
