@@ -16,10 +16,18 @@ import { cleanupHistories } from '../cleanup-histories.mts'
 const day = 24 * 60 * 60 * 1_000
 const kind = 'copyright_trusted_flagger_changes' as const
 
-async function seedChain(flaggerId: string, changedById: string, base: Date, offset: number) {
+async function seedChain(
+  flaggerId: string,
+  changedById: string,
+  base: Date,
+  offset: number,
+  length = 3,
+) {
   const ids: string[] = []
   let previousId: string | null = null
-  for (const [index, changeType] of (['suspended', 'reinstated', 'suspended'] as const).entries()) {
+  for (const [index, changeType] of (['suspended', 'reinstated', 'suspended'] as const)
+    .slice(0, length)
+    .entries()) {
     previousId = await insertTrustedFlaggerChangeAt(
       flaggerId,
       changedById,
@@ -69,5 +77,56 @@ describe('copyright trusted flagger history retention hold race', () => {
     ])
     expect(await readRemainingHistoryIds(kind, heldIds)).toEqual(heldIds)
     expect(await readRemainingHistoryIds(kind, unheldIds)).toEqual([unheldIds[2]])
+  })
+
+  it('keeps a chain whose existing change actor hold commits before the delete', async () => {
+    const ownedIds = await reserveHistoryRetentionFixtureIds(kind)
+    const { base, ...range } = createHistoryRetentionWindow(10 * day)
+    const [admin, heldActor, flaggerUser, controlUser] = await Promise.all([
+      createTestUser({ administrator: true }),
+      createTestUser({ administrator: true }),
+      createTestUser(),
+      createTestUser(),
+    ])
+    const [actorFlagger, controlFlagger] = await Promise.all([
+      createTestCopyrightTrustedFlagger(admin, flaggerUser.id),
+      createTestCopyrightTrustedFlagger(admin, controlUser.id),
+    ])
+    // The last change is the held actor's and lies past the purge page's upper bound.
+    const seed = async (flaggerId: string, lastActorId: string, offset: number) => {
+      const ids = await seedChain(flaggerId, admin.id, base, offset, 2)
+      const last = await insertTrustedFlaggerChangeAt(
+        flaggerId,
+        lastActorId,
+        ids[1]!,
+        'suspended',
+        new Date(base.getTime() + 11 * day + offset),
+      )
+      return [...ids, last]
+    }
+    const actorIds = await seed(actorFlagger.id, heldActor.id, 0)
+    const controlIds = await seed(controlFlagger.id, admin.id, 20)
+    ownedIds.push(...actorIds, ...controlIds)
+
+    const hold = await runRetentionWithPendingHoldForTest(
+      admin,
+      heldActor.id,
+      'deleteOldTrustedFlaggerHistoryPage',
+      actorIds[0]!,
+      () =>
+        cleanupHistories({
+          kinds: [kind],
+          ...range,
+          batchSize: 20,
+          maxBatches: 2,
+          now: new Date(base.getTime() + 1_110 * day),
+        }),
+    )
+
+    expect(await readPreservationHoldsForTest(heldActor.id)).toEqual([
+      expect.objectContaining({ id: hold.id, released_at: null }),
+    ])
+    expect(await readRemainingHistoryIds(kind, actorIds)).toEqual(actorIds)
+    expect(await readRemainingHistoryIds(kind, controlIds)).toEqual([controlIds[2]])
   })
 })

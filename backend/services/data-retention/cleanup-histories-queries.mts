@@ -142,7 +142,8 @@ export async function mutatePage(
       return result.rowCount ?? 0
     }
     case 'copyright_trusted_flagger_changes': {
-      await lockTrustedFlaggerChainAccounts(query, ids)
+      // A chain whose actors are not all locked (appended since the read) waits for the next pass.
+      const lockedAccountIds = await lockTrustedFlaggerChainAccounts(query, ids)
       const result = await query(
         `/* deleteOldTrustedFlaggerHistoryPage */
          WITH RECURSIVE eligible AS (
@@ -156,6 +157,12 @@ export async function mutatePage(
             AND successor.previous_copyright_trusted_flagger_change_id = old.id
            WHERE old.id = ANY($1::uuid[])
              AND successor.id < $2::uuid
+             AND (flagger.user_id IS NULL OR flagger.user_id = ANY($3::uuid[]))
+             AND NOT EXISTS (
+               SELECT 1 FROM copyright_trusted_flagger_changes AS unlocked_row
+               WHERE unlocked_row.copyright_trusted_flagger_id = old.copyright_trusted_flagger_id
+                 AND NOT (unlocked_row.changed_by_id = ANY($3::uuid[]))
+             )
              AND NOT EXISTS (
                SELECT 1 FROM user_legal_preservation_holds AS preservation_hold
                WHERE preservation_hold.account_user_id = flagger.user_id
@@ -184,7 +191,7 @@ export async function mutatePage(
          USING deletable_prefix
          WHERE target.id = deletable_prefix.id
            AND target.id = ANY($1::uuid[])`,
-        [ids, getMinUuidv7ForDate(cutoff)],
+        [ids, getMinUuidv7ForDate(cutoff), lockedAccountIds],
       )
       return result.rowCount ?? 0
     }
