@@ -107,9 +107,9 @@ async function sweepPage(
     // lock-reason: prevents: retention waiting on capability writers that still need to finish case clock or legal history writes; writer: revokeCopyrightGuestCapability and appendCopyrightGuestFiling.
     // Only probe the capped page. A busy capability is revisited in the next pass.
     const { rows: lockedRows } = await transaction<{ id: string }>(
-      sql`/* lockCopyrightOperationalRetentionPage */ SELECT id FROM `
-        .append(TABLES[kind])
-        .append(sql` WHERE id = ANY(${rawIds}::uuid[]) FOR UPDATE SKIP LOCKED`),
+      sql`/* lockCopyrightOperationalRetentionPage */
+        SELECT id FROM copyright_notice_guest_capabilities
+        WHERE id = ANY(${rawIds}::uuid[]) FOR UPDATE SKIP LOCKED`,
     )
     ids = lockedRows.map(row => row.id)
   }
