@@ -49,8 +49,8 @@ export async function guardAndCreateUserDataRequestRange(
   if (attached === TABLES.length) return
   if (attached !== 0) throw new Error('Request history range is only partly attached')
 
-  // PostgreSQL validates the remaining DEFAULT when attaching the range. Bound that scan,
-  // not only the rows copied into the new children.
+  // Refuse an already oversized DEFAULT before starting DDL. The statement timeout
+  // bounds ATTACH validation if rows arrive after this sample.
   const { rows: defaultRows } = await query<{ parent_table: string }>(
     `/* createUserDataRequestRange:defaultBudget */
      SELECT '${REQUESTS}'::text AS parent_table FROM (
@@ -71,9 +71,7 @@ export async function guardAndCreateUserDataRequestRange(
   const attemptChild = `${ATTEMPTS}__${range.nameSuffix}`
   const move = { query, range, requestChild, attemptChild }
   await createRangeChildren(move)
-  const attempts = await moveRangeRows(move)
-  await restoreAttempts(move, attempts)
-  await restoreActiveClaims(move)
+  await moveRangeRows(move)
 }
 
 async function createRangeChildren({
@@ -87,7 +85,13 @@ async function createRangeChildren({
     CREATE TABLE ${attemptChild} (LIKE ${ATTEMPTS} INCLUDING ALL)`)
 }
 
-async function moveRangeRows({ query, range, requestChild, attemptChild }: RangeMove) {
+async function moveRangeRows(move: RangeMove): Promise<void> {
+  const attempts = await stageAndAttachAttempts(move)
+  await moveRequests(move.query, move.range, move.requestChild)
+  return restoreRangeDependents(move, attempts)
+}
+
+async function stageAndAttachAttempts({ query, range, attemptChild }: RangeMove): Promise<string> {
   const bounds = [range.fromId, range.toId, range.maxDefaultRows]
   const {
     rows: [staged],
@@ -110,7 +114,6 @@ async function moveRangeRows({ query, range, requestChild, attemptChild }: Range
   await query(`/* createUserDataRequestRange:attachAttempts */
     ALTER TABLE ${ATTEMPTS} ATTACH PARTITION ${attemptChild}
     FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
-  await moveRequests(query, range, requestChild)
   return staged!.attempts
 }
 
@@ -138,13 +141,15 @@ async function moveRequests(
     FOR VALUES FROM ('${range.fromId}') TO ('${range.toId}')`)
 }
 
-async function restoreAttempts({ query, attemptChild }: RangeMove, attempts: string) {
+async function restoreRangeDependents(move: RangeMove, attempts: string): Promise<void> {
+  const { query, attemptChild } = move
   await query(
     `/* createUserDataRequestRange:restoreAttempts */
     INSERT INTO ${attemptChild} (${ATTEMPT_COLUMNS})
     SELECT ${ATTEMPT_COLUMNS} FROM jsonb_populate_recordset(NULL::${attemptChild}, $1::jsonb)`,
     [attempts],
   )
+  await restoreActiveClaims(move)
 }
 
 async function restoreActiveClaims({ query, requestChild }: RangeMove): Promise<void> {

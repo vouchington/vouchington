@@ -51,18 +51,28 @@ export async function guardAndRetireUserDataRequestRange(
   if (refusal) throw new Error(`Request history range retirement refused: ${refusal}`)
   const requestChild = `${REQUESTS}__${range.nameSuffix}`
   const attemptChild = `${ATTEMPTS}__${range.nameSuffix}`
-  // DETACH drains writers. Any refusal rolls back both DDL statements.
-  await query(`/* retireUserDataRequestRange:detachAttempts */
-    ALTER TABLE ${ATTEMPTS} DETACH PARTITION ${attemptChild}`)
-  await assertNoAttempts(query, attemptChild)
-  await query(`/* retireUserDataRequestRange:detachRequests */
-    ALTER TABLE ${REQUESTS} DETACH PARTITION ${requestChild}`)
-  await assertRequestsRetirable(query, requestChild, referenceDate)
-  await query(`/* retireUserDataRequestRange:dropAttempts */ DROP TABLE ${attemptChild}`)
-  await query(`/* retireUserDataRequestRange:dropRequests */ DROP TABLE ${requestChild}`)
+  // DETACH drains writers. A refusal rolls back every DDL statement in this transaction.
+  await retireAttemptChild(query, attemptChild)
+  await retireRequestChild(query, requestChild, referenceDate)
 }
 
-async function assertRequestsRetirable(
+async function retireAttemptChild(query: QueryExecutor, attemptChild: string): Promise<void> {
+  await query(`/* retireUserDataRequestRange:detachAttempts */
+    ALTER TABLE ${ATTEMPTS} DETACH PARTITION ${attemptChild}`)
+  await guardAndDropAttemptChild(query, attemptChild)
+}
+
+async function retireRequestChild(
+  query: QueryExecutor,
+  requestChild: string,
+  referenceDate: Date,
+): Promise<void> {
+  await query(`/* retireUserDataRequestRange:detachRequests */
+    ALTER TABLE ${REQUESTS} DETACH PARTITION ${requestChild}`)
+  await guardAndDropRequestChild(query, requestChild, referenceDate)
+}
+
+async function guardAndDropRequestChild(
   query: QueryExecutor,
   requestChild: string,
   referenceDate: Date,
@@ -84,10 +94,12 @@ async function assertRequestsRetirable(
   const { rows: artifacts } = await query(`/* retireUserDataRequestRange:artifacts */
     SELECT id FROM ${requestChild} WHERE s3_key IS NOT NULL ORDER BY id LIMIT 1`)
   if (artifacts.length) throw new Error('Request history range retains an S3 object key')
+  await query(`/* retireUserDataRequestRange:dropRequests */ DROP TABLE ${requestChild}`)
 }
 
-async function assertNoAttempts(query: QueryExecutor, attemptChild: string): Promise<void> {
+async function guardAndDropAttemptChild(query: QueryExecutor, attemptChild: string): Promise<void> {
   const { rows: attempts } = await query(`/* retireUserDataRequestRange:attempts */
     SELECT request_id FROM ${attemptChild} ORDER BY request_id LIMIT 1`)
   if (attempts.length) throw new Error('Request history range retains S3 attempt keys')
+  await query(`/* retireUserDataRequestRange:dropAttempts */ DROP TABLE ${attemptChild}`)
 }

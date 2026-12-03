@@ -135,26 +135,26 @@ describe('operator export-request range SQL contract', () => {
     ['recent', 'recent terminal export'],
     ['artifacts', 'S3 object key'],
     ['attempts', 'S3 attempt keys'],
-  ] as const)('refuses %s rows before dropping either child', async (blocked, message) => {
+  ] as const)('refuses %s rows before dropping the request child', async (blocked, message) => {
     const capture = captureOperator()
     capture.attach()
     capture.refuse(blocked)
     await expect(
       guardAndRetireUserDataRequestRange(capture.query, input, referenceDate),
     ).rejects.toThrow(message)
-    expect(position(capture.statements, 'retireUserDataRequestRange:dropAttempts')).toBe(-1)
+    expect(position(capture.statements, 'retireUserDataRequestRange:dropRequests')).toBe(-1)
   })
 
-  it('checks both detached children before dropping them without CASCADE', async () => {
+  it('checks each detached child before dropping it without CASCADE', async () => {
     const capture = captureOperator()
     capture.attach()
     await guardAndRetireUserDataRequestRange(capture.query, input, referenceDate)
     const order = [
       'retireUserDataRequestRange:detachAttempts',
       'retireUserDataRequestRange:attempts',
+      'retireUserDataRequestRange:dropAttempts',
       'retireUserDataRequestRange:detachRequests',
       'retireUserDataRequestRange:unfinished',
-      'retireUserDataRequestRange:dropAttempts',
       'retireUserDataRequestRange:dropRequests',
     ]
     for (let index = 1; index < order.length; index++) {
