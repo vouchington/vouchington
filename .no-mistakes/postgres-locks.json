@@ -602,11 +602,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "5fb326df3771f034ff0afa2b38a28bfb#1",
-      "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "for-update"
-    },
-    {
       "key": "60ae12e0028f46ce6e97cffb2c8e1dc9#1",
       "file": "backend/services/post-publication/identity-bridges.mts",
       "category": "for-key-share"
