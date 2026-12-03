@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { BrowserContext, Route, TestInfo } from '@playwright/test'
 import { playwrightTimeoutFixture } from '../../config/test-timeout.mts'
-import { browserErrorsFixture } from '../test.mts'
+import { browserErrorsFixture, clientIpFixture } from '../test.mts'
 
 // One millisecond over the 30 s product cap.
 const TIMEOUT_ABOVE_CAP_MS = 30_001
@@ -115,5 +115,64 @@ describe('guarded browser monitor', () => {
     ).rejects.toThrow(/Unhandled browser issue detected/)
     expect(info.attach).toHaveBeenCalledOnce()
     expect(context.listeners.get('weberror')?.size).toBe(0)
+  })
+})
+
+describe('clientIpFixture', () => {
+  type UrlMatcher = (url: URL) => boolean
+  type RouteHandler = (route: Route) => Promise<void>
+
+  async function installFixture() {
+    const context = new MockBrowserContext()
+    let clientIp = ''
+    await clientIpFixture(
+      { context: context as unknown as BrowserContext, baseURL: 'http://localhost:9453' },
+      run => {
+        clientIp = run
+        return Promise.resolve()
+      },
+      { workerIndex: 1, retry: 0 } as unknown as TestInfo,
+    )
+    const [matcher, handler] = context.route.mock.calls[0] as unknown as [UrlMatcher, RouteHandler]
+    return { clientIp, matcher, handler }
+  }
+
+  function fakeRoute(headers: Record<string, string>) {
+    const fallback = vi.fn<(options: { headers: Record<string, string> }) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
+    const route = {
+      request: () => ({ allHeaders: () => Promise.resolve(headers) }),
+      fallback,
+    } as unknown as Route
+    return { route, fallback }
+  }
+
+  it('gives each test a distinct client IP and scopes it to auth API calls on the Worker origin', async () => {
+    const first = await installFixture()
+    const second = await installFixture()
+    expect(first.clientIp).not.toBe(second.clientIp)
+    expect(first.matcher(new URL('http://localhost:9453/api/v1/auth/email-address/login'))).toBe(
+      true,
+    )
+    expect(first.matcher(new URL('http://localhost:9453/api/v1/posts'))).toBe(false)
+    expect(first.matcher(new URL('https://example.com/api/v1/auth/email-address/login'))).toBe(
+      false,
+    )
+  })
+
+  it('adds the IP, falls back to later handlers, and keeps an IP the test set itself', async () => {
+    const { clientIp, handler } = await installFixture()
+    const added = fakeRoute({ accept: '*/*' })
+    await handler(added.route)
+    expect(added.fallback).toHaveBeenCalledWith({
+      headers: { 'cf-connecting-ip': clientIp, accept: '*/*' },
+    })
+
+    const explicit = fakeRoute({ 'cf-connecting-ip': '2001:db8::1' })
+    await handler(explicit.route)
+    expect(explicit.fallback).toHaveBeenCalledWith({
+      headers: { 'cf-connecting-ip': '2001:db8::1' },
+    })
   })
 })

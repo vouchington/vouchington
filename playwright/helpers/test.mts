@@ -27,6 +27,10 @@ interface BrowserErrorFixtureArgs {
   vouchaTestTimeout?: void
 }
 
+interface ClientIpFixtures {
+  clientIp: string
+}
+
 interface UiErrorFixtures {
   allowErrorPage: string | undefined
   allowErrorToasts: string | undefined
@@ -71,8 +75,38 @@ export async function uiErrorsFixture(
   }
 }
 
+let clientIpCounter = 0
+
+/**
+ * Gives each test its own client IP on the auth API. Every browser in a shard reaches the Worker
+ * from 127.0.0.1, and wrangler dev keeps a client-sent `CF-Connecting-IP` (production Cloudflare
+ * overwrites it), so without this every real login in the shard shares one IP-keyed limiter
+ * (`assertEmailTokenVerificationAllowed` refuses the 10th verification per IP per minute).
+ */
+export async function clientIpFixture(
+  { context, baseURL }: { context: BrowserContext; baseURL: string | undefined },
+  run: (clientIp: string) => Promise<void>,
+  testInfo: TestInfo,
+) {
+  clientIpCounter += 1
+  const clientIp = `2001:db8:${testInfo.workerIndex.toString(16)}:${testInfo.retry.toString(16)}::${clientIpCounter.toString(16)}`
+  const workerOrigin = new URL(baseURL ?? 'http://localhost').origin
+  await context.route(
+    url => url.origin === workerOrigin && url.pathname.startsWith('/api/v1/auth/'),
+    async route => {
+      const headers = await route.request().allHeaders()
+      // fallback lets a spec's own handlers still run; an IP the test set itself wins.
+      await route.fallback({ headers: { 'cf-connecting-ip': clientIp, ...headers } })
+    },
+  )
+  await run(clientIp)
+}
+
 export const test = runnablePlaywrightTest(
-  guardPlaywrightTestTimeouts(base).extend<BrowserErrorFixtures & UiErrorFixtures>({
+  guardPlaywrightTestTimeouts(base).extend<
+    BrowserErrorFixtures & ClientIpFixtures & UiErrorFixtures
+  >({
+    clientIp: [clientIpFixture, { auto: true }],
     browserErrors: [browserErrorsFixture, { auto: true }],
     // Set via test.use() with a reason; each opts a spec out of one failure class on purpose.
     allowErrorPage: [undefined, { option: true }],
