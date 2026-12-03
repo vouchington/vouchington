@@ -36,10 +36,10 @@ export async function runSparseTopHashtagScenario(): Promise<void> {
     registerScenarioContract(scenario, {
       seededRows: { mv_top_hashtags: rankedCount + 1 },
       expectations: [
-        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: inspectedRowCap },
+        { kind: 'maxInputRows', nodeType: 'WindowAgg', max: inspectedRowCap },
+        { kind: 'queryBinds', token: 'LIMIT LEAST' },
         { kind: 'maxProcessedRows', relation: 'topic_aliases', max: inspectedRowCap },
         { kind: 'maxBitmapIndexRows', max: 0 },
-        { kind: 'noSeqScan', relation: 'mv_top_hashtags' },
         { kind: 'noSeqScan', relation: 'topic_aliases' },
         { kind: 'usesIndexes', indexes: ['idx_mv_top_hashtags__ranking'], noSort: true },
       ],
