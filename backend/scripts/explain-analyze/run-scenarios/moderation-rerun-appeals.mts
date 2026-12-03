@@ -85,9 +85,10 @@ export async function runAppealScenarios(
     'markAppealResolutionRunsFailed',
   )
   for (const batchSize of [10, 30] as const) {
-    const batchRunIds = await Promise.all(
-      Array.from({ length: batchSize }, () => addAppealRun(transaction, appealId)),
-    )
+    const batchRunIds: string[] = []
+    for (let i = 0; i < batchSize; i++) {
+      batchRunIds.push(await addAppealRun(transaction, appealId))
+    }
     const scenarioId = `appeal-rerun-failed-batch-${batchSize}` as const
     register(scenarioId, batchSize * 2)
     await captureRerunMutation(

@@ -1,8 +1,8 @@
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import {
   read,
-  beginTransaction,
   registerPostCommitAction,
+  runWithTransaction,
   type TransactionQuery,
 } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -21,22 +21,17 @@ export async function redeemInviteCode(
   code: string,
   { query }: { query?: TransactionQuery } = {},
 ): Promise<CommunityInvite> {
-  if (!query) {
-    await using transaction = await beginTransaction()
-    const invite = await redeemInviteCodeOn(transaction, currentUserId, code)
-    await transaction.commit()
-    await invalidateCommunityMemberUserMetrics(currentUserId)
+  return runWithTransaction(query, async transaction => {
+    const invite = await redeemInviteCodeOn(currentUserId, code, transaction)
+    registerPostCommitAction(transaction, () => invalidateCommunityMemberUserMetrics(currentUserId))
     return invite
-  }
-  const invite = await redeemInviteCodeOn(query, currentUserId, code)
-  registerPostCommitAction(query, () => invalidateCommunityMemberUserMetrics(currentUserId))
-  return invite
+  })
 }
 
 async function redeemInviteCodeOn(
-  query: TransactionQuery,
   currentUserId: string,
   code: string,
+  query: TransactionQuery,
 ): Promise<CommunityInvite> {
   const options = { query }
   const codeHash = hashCommunityInviteCode(code)

@@ -33,22 +33,22 @@ export async function createModInternalMessageForLiveStaff(
 
   if (query)
     return createLiveStaffMessage(
-      query,
       currentUserId,
       provenance,
       conversationId,
       communityId,
       bodyText,
+      query,
       observedTime,
     )
   await using transaction = await beginTransaction()
   const message = await createLiveStaffMessage(
-    transaction,
     currentUserId,
     provenance,
     conversationId,
     communityId,
     bodyText,
+    transaction,
     observedTime,
   )
   if (message) await transaction.commit()
@@ -56,12 +56,12 @@ export async function createModInternalMessageForLiveStaff(
 }
 
 async function createLiveStaffMessage(
-  query: TransactionQuery,
   currentUserId: string,
   provenance: ContentProvenance,
   conversationId: string,
   communityId: string,
   bodyText: string,
+  query: TransactionQuery,
   observedTime?: Date | null,
 ): Promise<DirectMessage | null> {
   const live = await userHasLiveCommunityStaffRole(currentUserId, communityId, {

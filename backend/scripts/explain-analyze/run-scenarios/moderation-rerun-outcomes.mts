@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 import { getReportJudgementRunResult } from '@services/moderation-reports/judgement-by-id'
 import { insertReportJudgement } from '@services/moderation-reports/judgements'
 import {
@@ -17,6 +17,7 @@ import { runStuckReportExpiryScenario } from './moderation-rerun-stuck-report-ex
 import { registerModerationRerunScenario as register } from './moderation-rerun-contract.mts'
 import { runAndCapture } from '../run-support.mts'
 import { captureRerunMutation } from './moderation-rerun-replay.mts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 import { seedUuid } from '../seed-data/common.mts'
 import { seedModerationRerunOutcomes } from '../seed-data/moderation-rerun-outcomes.mts'
 
@@ -107,9 +108,10 @@ export async function runModerationRerunOutcomeScenarios(): Promise<void> {
       'markReportJudgementRunsFailed',
     )
     for (const batchSize of [10, 30] as const) {
-      const batchRunIds = await Promise.all(
-        Array.from({ length: batchSize }, () => createReportJudgementRun(reportId, options)),
-      )
+      const batchRunIds: string[] = []
+      for (let i = 0; i < batchSize; i++) {
+        batchRunIds.push(await createReportJudgementRun(reportId, options))
+      }
       const scenarioId = `report-rerun-failed-batch-${batchSize}` as const
       register(scenarioId, batchSize * 2)
       await captureRerunMutation(
@@ -143,27 +145,20 @@ export async function runModerationRerunOutcomeScenarios(): Promise<void> {
     )
 
     await runAppealScenarios(transaction, appealId)
-    await withRerunCohort(transaction, () =>
+    await withRolledBackCapture(transaction, () =>
       runModerationRerunRetentionScenarios(transaction, reportId, appealId),
     )
     await runReviewDisputeRetentionScenario()
-    await withRerunCohort(transaction, () => runStuckAppealExpiryScenario(transaction, appealId))
-    await withRerunCohort(transaction, () => runStuckReportExpiryScenario(transaction, reportId))
+    await withRolledBackCapture(transaction, () =>
+      runStuckAppealExpiryScenario(transaction, appealId),
+    )
+    await withRolledBackCapture(transaction, () =>
+      runStuckReportExpiryScenario(transaction, reportId),
+    )
   } finally {
     // Later fixtures share these tables. Remove dead cohort tuples and refresh physical estimates.
     await write(
       '/* vacuumAfterModerationRerunOutcomes */ VACUUM (ANALYZE) moderation_report_judgements, moderation_report_judgement_runs, moderation_appeal_resolution_runs',
     )
   }
-}
-
-/** Keep the temporary old-run cohorts out of later captures on the same fixture. */
-async function withRerunCohort(
-  transaction: TransactionQuery,
-  run: () => Promise<void>,
-): Promise<void> {
-  await transaction.client.query('SAVEPOINT explain_rerun_cohort')
-  await run()
-  await transaction.client.query('ROLLBACK TO SAVEPOINT explain_rerun_cohort')
-  await transaction.client.query('RELEASE SAVEPOINT explain_rerun_cohort')
 }
