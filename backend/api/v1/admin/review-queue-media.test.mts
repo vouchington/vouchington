@@ -8,7 +8,7 @@ import {
   insertTestPostImage,
   markImageDeleted,
 } from '@voucha/test-helpers'
-import { hardDeleteTestPosts } from '@voucha/test-helpers/entities/posts-deletion'
+import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { postContentLimitsConfig } from '@services/post-content-limits'
 import type { PrivateUser } from '@services/users/types'
@@ -19,9 +19,13 @@ import {
   recordPostModerationDisposition,
 } from '@services/post-clearance'
 
-const REVIEW_QUEUE_MEDIA_ID_PREFIX = getMinUuidv7ForDate(
-  new Date('9997-12-31T23:59:58.000Z'),
-).slice(0, 14)
+function reviewQueueFixtureIdPrefix(): string {
+  // The cursor and its posts occupy one random UUID suffix range within a single millisecond.
+  // Keep them ahead of concurrent ordinary inserts. Immutable image placements retain their posts.
+  const timestampPrefix = getMinUuidv7ForDate(new Date(Date.now() + 60_000)).slice(0, 14)
+  const ownedSuffix = crypto.randomUUID().replaceAll('-', '').slice(0, 9)
+  return `${timestampPrefix}7fff-8000-${ownedSuffix}`
+}
 
 async function attachCompletedImages(
   postId: string,
@@ -54,12 +58,14 @@ describe('GET /api/v1/posts/review-queue media', () => {
   })
 
   it('returns provider-neutral media reveal metadata for zero and one image', async () => {
-    const prefix = crypto.randomUUID().replaceAll('-', '').slice(0, 9)
-    const noImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}001`
-    const oneImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}002`
-    const passOneImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}003`
-    const afterId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}004`
-    onTestFinished(() => hardDeleteTestPosts([noImageId, oneImageId, passOneImageId]))
+    const prefix = reviewQueueFixtureIdPrefix()
+    const noImageId = `${prefix}001`
+    const oneImageId = `${prefix}002`
+    const passOneImageId = `${prefix}003`
+    const afterId = `${prefix}004`
+    onTestFinished(async () => {
+      await Promise.all([noImageId, oneImageId, passOneImageId].map(deleteTestPost))
+    })
     for (const [id, title, markdown] of [
       [noImageId, 'no-image', 'No attached image'],
       [oneImageId, 'one-image', 'One attached image'],
@@ -156,11 +162,13 @@ describe('GET /api/v1/posts/review-queue media', () => {
   })
 
   it('returns every stored completed non-deleted image after the cap is lowered', async () => {
-    const prefix = crypto.randomUUID().replaceAll('-', '').slice(0, 9)
-    const twentyImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}001`
-    const overTwentyImageId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}002`
-    const afterId = `${REVIEW_QUEUE_MEDIA_ID_PREFIX}7fff-8000-${prefix}003`
-    onTestFinished(() => hardDeleteTestPosts([twentyImageId, overTwentyImageId]))
+    const prefix = reviewQueueFixtureIdPrefix()
+    const twentyImageId = `${prefix}001`
+    const overTwentyImageId = `${prefix}002`
+    const afterId = `${prefix}003`
+    onTestFinished(async () => {
+      await Promise.all([twentyImageId, overTwentyImageId].map(deleteTestPost))
+    })
     for (const [id, title] of [
       [twentyImageId, 'twenty'],
       [overTwentyImageId, 'over-twenty'],
