@@ -4,7 +4,7 @@ import { navigateTo } from 'vouchington-tooling/playwright'
 
 const LG_VIEWPORT = { width: 1024, height: 768 }
 
-test.describe('Aside ordering — static before RSC', () => {
+test.describe('Aside ordering — static before RSC', { tag: '@smoke' }, () => {
   test('post listing: About precedes RSC asides', async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/discussions')
@@ -26,7 +26,7 @@ test.describe('Aside ordering — static before RSC', () => {
   })
 })
 
-test.describe('RSC aside loading — logged in', () => {
+test.describe('RSC aside loading — logged in', { tag: '@smoke' }, () => {
   test.use({ storageState: AUTH_STATE })
 
   test('feed page shows RSC asides in SequentialAsideSuspense', async ({ page }) => {

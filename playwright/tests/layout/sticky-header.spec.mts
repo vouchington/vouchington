@@ -7,7 +7,7 @@
 import { expect, test } from '../../helpers/test.mts'
 import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS, navigateTo } from 'vouchington-tooling/playwright'
 
-test.describe('Sticky header', () => {
+test.describe('Sticky header', { tag: '@smoke' }, () => {
   test('navbar stays visible after scrolling at desktop viewport', async ({ page }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
     await navigateTo(page, '/discussions')

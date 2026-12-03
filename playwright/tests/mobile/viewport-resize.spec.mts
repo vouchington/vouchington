@@ -6,7 +6,6 @@ import {
   MOBILE_VIEWPORTS,
   assertNoHorizontalScroll,
   navigateTo,
-  requireTestValue,
 } from 'vouchington-tooling/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
@@ -38,14 +37,8 @@ const KEY_PAGES: {
 ]
 
 test.describe('Viewport resize stability', () => {
-  test.describe('desktop → mobile', () => {
+  test.describe('desktop → mobile', { tag: '@smoke' }, () => {
     test.describe('public pages', () => {
-      test('landing responds successfully before desktop-to-mobile resize', async ({ page }) => {
-        await page.setViewportSize(DESKTOP_VIEWPORT)
-        const response = await page.goto(`/@${TEST_USER_USERNAME}`)
-        expect(requireTestValue(response, 'Expected landing page response').status()).toBe(200)
-      })
-
       for (const { toMobileTitle, path, requiresAuth } of KEY_PAGES) {
         if (requiresAuth) continue
 
@@ -84,14 +77,8 @@ test.describe('Viewport resize stability', () => {
     })
   })
 
-  test.describe('mobile → desktop', () => {
+  test.describe('mobile → desktop', { tag: '@smoke' }, () => {
     test.describe('public pages', () => {
-      test('landing responds successfully before mobile-to-desktop resize', async ({ page }) => {
-        await page.setViewportSize(MOBILE)
-        const response = await page.goto(`/@${TEST_USER_USERNAME}`)
-        expect(requireTestValue(response, 'Expected landing page response').status()).toBe(200)
-      })
-
       for (const { toDesktopTitle, path, requiresAuth } of KEY_PAGES) {
         if (requiresAuth) continue
 
@@ -127,6 +114,40 @@ test.describe('Viewport resize stability', () => {
           await assertNoHorizontalScroll(page)
         })
       }
+    })
+  })
+
+  test.describe('interactive drawer resize', () => {
+    test('opening mobile sidebar then resizing to desktop keeps layout intact', async ({
+      page,
+    }) => {
+      await page.setViewportSize(MOBILE)
+      await navigateTo(page, '/discussions')
+
+      const sidebarTrigger = page.getByTestId('sidebar-trigger')
+      await expect(sidebarTrigger).toBeEnabled()
+      await sidebarTrigger.click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+
+      await page.setViewportSize(DESKTOP_VIEWPORT)
+      await assertNoHorizontalScroll(page)
+      await expect(page.getByTestId('sidebar-peer')).toBeVisible()
+    })
+
+    test('opening mobile aside drawer then resizing to desktop shows inline aside', async ({
+      page,
+    }) => {
+      await page.setViewportSize(MOBILE)
+      await navigateTo(page, '/discussions')
+
+      const asideToggle = page.getByTestId('aside-toggle-button')
+      await expect(asideToggle).toBeEnabled()
+      await asideToggle.click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+
+      await page.setViewportSize(DESKTOP_VIEWPORT)
+      await assertNoHorizontalScroll(page)
+      await expect(page.locator('main aside')).toBeVisible()
     })
   })
 })

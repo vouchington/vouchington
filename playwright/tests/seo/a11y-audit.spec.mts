@@ -87,10 +87,10 @@ async function analyzePageA11y(page: Page, path: string) {
   throw errorToThrow
 }
 
-test.describe('Accessibility audit @a11y', () => {
-  test.describe('public routes', () => {
+test.describe('Accessibility audit', { tag: ['@a11y', '@smoke'] }, () => {
+  test.describe('public routes', { tag: '@smoke' }, () => {
     for (const { name, path } of publicRoutes) {
-      test.describe(name, () => {
+      test.describe(name, { tag: '@smoke' }, () => {
         test('has no axe violations', async ({ page }) => {
           await assertNoAxeViolations(page, path)
         })
@@ -98,11 +98,11 @@ test.describe('Accessibility audit @a11y', () => {
     }
   })
 
-  test.describe('authenticated routes', () => {
+  test.describe('authenticated routes', { tag: '@smoke' }, () => {
     test.use({ storageState: AUTH_STATE })
 
     for (const { name, path } of authenticatedRoutes) {
-      test.describe(name, () => {
+      test.describe(name, { tag: '@smoke' }, () => {
         test('has no axe violations', async ({ page }) => {
           await assertNoAxeViolations(page, path)
         })
@@ -110,11 +110,11 @@ test.describe('Accessibility audit @a11y', () => {
     }
   })
 
-  test.describe('admin routes', () => {
+  test.describe('admin routes', { tag: '@smoke' }, () => {
     test.use({ storageState: AUTH_STATE })
 
     for (const { name, path } of adminRoutes) {
-      test.describe(name, () => {
+      test.describe(name, { tag: '@smoke' }, () => {
         test('has no axe violations', async ({ page }) => {
           await assertNoAxeViolations(page, path)
         })

@@ -1,141 +1,119 @@
 import { test, expect } from '../../helpers/test.mts'
-import { navigateTo } from 'vouchington-tooling/playwright'
+import { DESKTOP_VIEWPORT, navigateTo } from 'vouchington-tooling/playwright'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-
-const DESKTOP_VIEWPORT = { width: 1280, height: 720 }
-
-async function ensureSidebarOpen(page: Parameters<typeof navigateTo>[0]) {
-  const sidebarPeer = page.getByTestId('sidebar-peer')
-  if ((await sidebarPeer.getAttribute('data-state')) !== 'expanded') {
-    await page.getByTestId('sidebar-trigger').click()
-  }
-  const sidebar = page.locator('[data-sidebar="sidebar"]')
-  await expect(sidebar).toBeVisible()
-  return sidebar
-}
+import { ensureSidebarOpen } from '../../helpers/layout-collapse.mts'
 
 test.describe('Sidebar Bookmarks groups', () => {
   test.use({ storageState: AUTH_STATE })
 
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
-    await navigateTo(page, '/')
   })
 
-  test('authenticated: posts intent Bookmarks group is visible with correct links', async ({
+  test('authenticated: posts intent Bookmarks link navigates to /my/posts/saved', async ({
     page,
   }) => {
     await navigateTo(page, '/posts')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-group-bookmarks')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-posts-saved')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-posts-saved')).toHaveAttribute(
-      'href',
-      '/my/posts/saved',
-    )
+
+    await sidebar.getByTestId('sidebar-nav-my-posts-saved').click()
+    await expect(page).toHaveURL('/my/posts/saved')
+    await expect(page.getByTestId('my-posts-saved-page')).toBeVisible()
   })
 
-  test('authenticated: topics intent Bookmarks group is visible with correct links', async ({
+  test('authenticated: topics intent Bookmarks link navigates to /my/topics/following', async ({
     page,
   }) => {
     await navigateTo(page, '/topics')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-group-bookmarks')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-topics-following')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-topics-following')).toHaveAttribute(
-      'href',
-      '/my/topics/following',
-    )
+
+    await sidebar.getByTestId('sidebar-nav-my-topics-following').click()
+    await expect(page).toHaveURL('/my/topics/following')
+    await expect(page.getByTestId('my-topics-following-page')).toBeVisible()
   })
 
-  test('authenticated: web-search intent Bookmarks group is visible with correct links', async ({
+  test('authenticated: web-search intent Bookmarks link navigates to /my/urls/saved', async ({
     page,
   }) => {
     await navigateTo(page, '/domains')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-group-bookmarks')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-urls-saved')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-urls-saved')).toHaveAttribute(
-      'href',
-      '/my/urls/saved',
-    )
+
+    await sidebar.getByTestId('sidebar-nav-my-urls-saved').click()
+    await expect(page).toHaveURL('/my/urls/saved')
+    await expect(page.getByTestId('my-urls-saved-page')).toBeVisible()
   })
 
-  test('authenticated: communities intent Bookmarks group is visible with correct links', async ({
+  test('authenticated: communities intent Bookmarks links navigate to community bookmark pages', async ({
     page,
   }) => {
     await navigateTo(page, '/communities')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-group-bookmarks')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-communities-saved')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-communities-saved')).toHaveAttribute(
-      'href',
-      '/my/communities/saved',
-    )
-    await expect(sidebar.getByTestId('sidebar-nav-my-communities-proxy-following')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-communities-proxy-following')).toHaveAttribute(
-      'href',
-      '/my/communities/proxy-following',
-    )
-    await expect(sidebar.getByTestId('sidebar-nav-my-communities-proxy-muted')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-communities-proxy-muted')).toHaveAttribute(
-      'href',
-      '/my/communities/proxy-muted',
-    )
+
+    await sidebar.getByTestId('sidebar-nav-my-communities-saved').click()
+    await expect(page).toHaveURL('/my/communities/saved')
+    await expect(page.getByTestId('my-communities-saved-page')).toBeVisible()
+
+    await sidebar.getByTestId('sidebar-nav-my-communities-proxy-following').click()
+    await expect(page).toHaveURL('/my/communities/proxy-following')
+    await expect(page.getByTestId('my-communities-proxy-following-page')).toBeVisible()
+
+    await sidebar.getByTestId('sidebar-nav-my-communities-proxy-muted').click()
+    await expect(page).toHaveURL('/my/communities/proxy-muted')
+    await expect(page.getByTestId('my-communities-proxy-muted-page')).toBeVisible()
   })
 
-  test('authenticated: friends intent Bookmarks group is visible with correct links', async ({
+  test('authenticated: friends intent Bookmarks link navigates to /my/users/following', async ({
     page,
   }) => {
     await navigateTo(page, '/users')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-group-bookmarks')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-users-following')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-users-following')).toHaveAttribute(
-      'href',
-      '/my/users/following',
-    )
+
+    await sidebar.getByTestId('sidebar-nav-my-users-following').click()
+    await expect(page).toHaveURL('/my/users/following')
+    await expect(page.getByTestId('my-users-following-page')).toBeVisible()
   })
 
-  test('authenticated: news intent shows News Bookmarks and Source Bookmarks groups', async ({
+  test('authenticated: news intent shows News and Source Bookmarks and navigates to /my/news-items/saved', async ({
     page,
   }) => {
     await navigateTo(page, '/news')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-group-news-bookmarks')).toBeVisible()
     await expect(sidebar.getByTestId('sidebar-group-source-bookmarks')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-news-items-saved')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-news-items-saved')).toHaveAttribute(
-      'href',
-      '/my/news-items/saved',
-    )
+
+    await sidebar.getByTestId('sidebar-nav-my-news-items-saved').click()
+    await expect(page).toHaveURL('/my/news-items/saved')
+    await expect(page.getByTestId('my-news-items-saved-page')).toBeVisible()
   })
 
-  test('authenticated: podcasts intent shows Episode Bookmarks and Source Bookmarks groups', async ({
+  test('authenticated: podcasts intent shows Episode and Source Bookmarks and navigates to /my/podcast-episodes/saved', async ({
     page,
   }) => {
     await navigateTo(page, '/podcast-episodes')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-group-episode-bookmarks')).toBeVisible()
     await expect(sidebar.getByTestId('sidebar-group-source-bookmarks')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-podcast-episodes-saved')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-podcast-episodes-saved')).toHaveAttribute(
-      'href',
-      '/my/podcast-episodes/saved',
-    )
+
+    await sidebar.getByTestId('sidebar-nav-my-podcast-episodes-saved').click()
+    await expect(page).toHaveURL('/my/podcast-episodes/saved')
+    await expect(page.getByTestId('my-podcast-episodes-saved-page')).toBeVisible()
   })
 
-  test('authenticated: videos intent shows Video Bookmarks and Source Bookmarks groups', async ({
+  test('authenticated: videos intent shows Video and Source Bookmarks and navigates to /my/videos/saved', async ({
     page,
   }) => {
     await navigateTo(page, '/videos')
     const sidebar = await ensureSidebarOpen(page)
     await expect(sidebar.getByTestId('sidebar-group-video-bookmarks')).toBeVisible()
     await expect(sidebar.getByTestId('sidebar-group-source-bookmarks')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-videos-saved')).toBeVisible()
-    await expect(sidebar.getByTestId('sidebar-nav-my-videos-saved')).toHaveAttribute(
-      'href',
-      '/my/videos/saved',
-    )
+
+    await sidebar.getByTestId('sidebar-nav-my-videos-saved').click()
+    await expect(page).toHaveURL('/my/videos/saved')
+    await expect(page.getByTestId('my-videos-saved-page')).toBeVisible()
   })
 })

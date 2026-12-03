@@ -3,7 +3,7 @@ import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { TEST_USER_USERNAME } from '../../helpers/auth.mts'
 import { navigateTo } from 'vouchington-tooling/playwright'
 
-test.describe('Site navigation structured data', () => {
+test.describe('Site navigation structured data', { tag: '@smoke' }, () => {
   test.use({ storageState: AUTH_STATE })
 
   test('suppresses all JSON-LD on plans for authenticated viewers', async ({ page }) => {
