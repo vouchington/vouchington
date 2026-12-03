@@ -94,41 +94,47 @@ async function liftCopyrightRestrictionAndResolveDeadline(input: {
   now: Date
   query: OwnedTransaction
 }): Promise<void> {
-  await liftCopyrightRestrictionInTransaction(
-    input.legal.copyright_restriction_id,
-    input.now,
-    input.query,
-  )
-  const targetId = await getCopyrightRestrictionTargetId(
-    input.legal.copyright_restriction_id,
-    input.query,
-  )
-  await createCopyrightPosterNoticesInTransaction(
-    {
-      noticeId: input.legal.copyright_notice_id,
-      targetId,
-      restrictionId: input.legal.copyright_restriction_id,
-      event: 'restriction_ended',
-      restorationOutcome: input.restorationOutcome,
-      restorationCause: input.legal.reversal_by_administrator_lift
-        ? 'administrator_lift'
-        : input.legal.reversal_by_complaint
-          ? 'complaint_reversed'
-          : input.legal.reversal_by_appeal
-            ? 'appeal_reversed'
-            : input.legal.reversal_by_review
-              ? 'review_reversed'
-              : input.legal.hold_resolution_authorized || input.legal.filing_release_authorized
-                ? 'hold_resolved'
-                : 'counter_notice_window',
+  await runSequentially([
+    () =>
+      liftCopyrightRestrictionInTransaction(
+        input.legal.copyright_restriction_id,
+        input.now,
+        input.query,
+      ),
+    async () => {
+      const targetId = await getCopyrightRestrictionTargetId(
+        input.legal.copyright_restriction_id,
+        input.query,
+      )
+      await createCopyrightPosterNoticesInTransaction(
+        {
+          noticeId: input.legal.copyright_notice_id,
+          targetId,
+          restrictionId: input.legal.copyright_restriction_id,
+          event: 'restriction_ended',
+          restorationOutcome: input.restorationOutcome,
+          restorationCause: input.legal.reversal_by_administrator_lift
+            ? 'administrator_lift'
+            : input.legal.reversal_by_complaint
+              ? 'complaint_reversed'
+              : input.legal.reversal_by_appeal
+                ? 'appeal_reversed'
+                : input.legal.reversal_by_review
+                  ? 'review_reversed'
+                  : input.legal.hold_resolution_authorized || input.legal.filing_release_authorized
+                    ? 'hold_resolved'
+                    : 'counter_notice_window',
+        },
+        input.query,
+      )
     },
-    input.query,
-  )
-  await resolveCopyrightDeadlineIfComplete(
-    input.legal.copyright_notice_deadline_id,
-    input.now,
-    input.query,
-  )
+    () =>
+      resolveCopyrightDeadlineIfComplete(
+        input.legal.copyright_notice_deadline_id,
+        input.now,
+        input.query,
+      ),
+  ])
 }
 
 async function clearUnavailableWithholding(
