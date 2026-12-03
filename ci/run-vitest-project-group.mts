@@ -20,6 +20,7 @@ const dockerBackedBackendProjects = [
   'backend-partition-retirement',
   'backend-review-dispute-retirement',
   'backend-held-rebuild-retirement',
+  'backend-membership-history-retirement',
   'backend-platform-stats-cache',
   'backend-mocks',
   'backend-real-glide-mq',

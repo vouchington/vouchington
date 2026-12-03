@@ -126,6 +126,9 @@ function registerMaterializedViewContracts(): void {
     ],
   })
   registerScenarioContract('mv-revenue-changes-refresh', {
+    crossPartition: {
+      membership_changes: 'The all-time revenue change rollup counts all retained history.',
+    },
     expectations: [{ kind: 'maxProcessedRows', relation: 'membership_changes', max: 3000 }],
     seededRows: { membership_changes: 1 },
   })

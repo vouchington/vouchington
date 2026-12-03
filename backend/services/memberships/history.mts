@@ -15,7 +15,18 @@ export async function getMembershipHistory(
   const cursor = options.after
     ? decodeScopedUuidCursor(options.after, scope, 'Invalid membership history cursor')
     : null
+  // Account history includes every retained month, including held history.
   const query = sql`/* getMembershipHistory */
+    WITH page AS (
+      SELECT id, membership_id, user_id, change_type, from_membership_product_id,
+        to_membership_product_id, cancelled_at, expired_at, past_due_at, paused_at,
+        should_cancel_at_period_end, changed_by_id, note, membership_change_replay_key_id, created_at
+      FROM membership_changes
+      WHERE user_id = ${userId}`
+  if (cursor) query.append(sql` AND id < ${cursor.id}::uuid`)
+  query.append(sql`
+      ORDER BY id DESC LIMIT ${limit + 1}
+    )
     SELECT
       membership_change.id,
       membership_change.membership_id,
@@ -32,16 +43,14 @@ export async function getMembershipHistory(
       membership_change.should_cancel_at_period_end,
       membership_change.changed_by_id,
       membership_change.note,
-      membership_change.stripe_event_id,
-      membership_change.membership_provider_evidence_record_id,
+      replay.stripe_event_id,
+      replay.membership_provider_evidence_record_id,
       membership_change.created_at
-    FROM membership_changes membership_change
+    FROM page membership_change
+    LEFT JOIN membership_change_replay_keys replay ON replay.id = membership_change.membership_change_replay_key_id
     LEFT JOIN membership_products from_product ON from_product.id = membership_change.from_membership_product_id
     LEFT JOIN membership_products to_product ON to_product.id = membership_change.to_membership_product_id
-    WHERE membership_change.user_id = ${userId}
-  `
-  if (cursor) query.append(sql` AND membership_change.id < ${cursor.id}::uuid`)
-  query.append(sql` ORDER BY membership_change.id DESC LIMIT ${limit + 1}`)
+    ORDER BY membership_change.id DESC`)
   const { rows } = await read<MembershipChange>(query, options)
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit)

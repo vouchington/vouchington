@@ -6,6 +6,7 @@ import { getUserReferralLinks } from '@services/user-referral-program-links/get'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
+  OWNER_HISTORY,
   seedAccountMembershipHistory,
   seedAccountReferralFixture,
 } from './account-history-fixtures.mts'
@@ -56,9 +57,14 @@ export async function runAccountHistoryScenarios(): Promise<void> {
       '/* analyzeAccountMembershipHistory */ ANALYZE membership_changes, membership_products',
     )
     registerScenarioContract('account-membership-history-at-cap', {
+      seededRows: { membership_changes: history.seededChanges },
+      crossPartition: {
+        membership_changes: 'The account history page includes changes from all retained months.',
+      },
       expectations: [
-        { kind: 'noSeqScan', relation: 'membership_changes' },
-        { kind: 'maxProcessedRows', relation: 'membership_changes', max: LIMIT + 1 },
+        { kind: 'queryBinds', token: 'LIMIT' },
+        // A bitmap scan can read the owner's history before paging. Allow a few extra rows in tiny leaves.
+        { kind: 'maxProcessedRows', relation: 'membership_changes', max: OWNER_HISTORY + 8 },
       ],
     })
     await captureHistoryPages(

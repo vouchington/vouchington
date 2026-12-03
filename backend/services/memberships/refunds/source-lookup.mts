@@ -58,7 +58,7 @@ export async function getMembershipRefundTargetByStripeSubscriptionId(
   const { rows } = await query(sql`/* getMembershipRefundTargetByStripeSubscriptionId */
     WITH refund_source AS (
       SELECT source.id AS membership_source_id,
-        origin_binding.bound_at, origin_binding.released_at, origin_binding.user_id
+        origin_binding.id AS binding_id, origin_binding.released_at, origin_binding.user_id
       FROM membership_provider_lineages lineage
       INNER JOIN membership_provider_contexts provider_context
         ON provider_context.id = lineage.membership_provider_context_id
@@ -66,7 +66,7 @@ export async function getMembershipRefundTargetByStripeSubscriptionId(
         ON source.membership_provider_lineage_id = lineage.id
         AND source.source_kind = 'direct'
       INNER JOIN LATERAL (
-        SELECT binding.bound_at, binding.released_at, binding.user_id
+        SELECT binding.id, binding.released_at, binding.user_id
         FROM membership_lineage_bindings binding
         WHERE binding.membership_provider_lineage_id = lineage.id
           AND binding.source_kind = 'direct'
@@ -107,27 +107,19 @@ export async function getMembershipRefundTargetByStripeSubscriptionId(
         ORDER BY membership.id DESC
         LIMIT 1)
         UNION ALL
-        (SELECT membership_change.membership_id, membership_change.user_id,
-          membership_change.id AS target_id, 1 AS target_priority
-        FROM membership_changes membership_change
-        WHERE membership_change.membership_source_id = source.membership_source_id
-          -- Binding writers use CURRENT_TIMESTAMP, which can retain microseconds. UUIDv7
-          -- timestamp extraction has millisecond precision, so both bounds require a ceiling.
-          AND membership_change.id >= fn_min_uuidv7(
-            date_trunc('milliseconds', source.bound_at) + CASE
-              WHEN source.bound_at > date_trunc('milliseconds', source.bound_at)
-              THEN INTERVAL '1 millisecond' ELSE INTERVAL '0' END
-          )
-          AND membership_change.id < CASE
-            WHEN source.released_at IS NULL
-            THEN 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid
-            ELSE fn_min_uuidv7(
-              date_trunc('milliseconds', source.released_at) + CASE
+        (SELECT attribution.membership_id, attribution.user_id,
+          attribution.latest_change_id AS target_id, 1 AS target_priority
+        FROM membership_refund_attributions attribution
+        WHERE (attribution.membership_lineage_binding_id, attribution.latest_change_id)
+            >= (source.binding_id, '00000000-0000-0000-0000-000000000000'::uuid)
+          AND (attribution.membership_lineage_binding_id, attribution.latest_change_id)
+            < (source.binding_id, CASE
+              WHEN source.released_at IS NULL THEN 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid
+              ELSE fn_min_uuidv7(date_trunc('milliseconds', source.released_at) + CASE
                 WHEN source.released_at > date_trunc('milliseconds', source.released_at)
-                THEN INTERVAL '1 millisecond' ELSE INTERVAL '0' END
-            )
-          END
-        ORDER BY membership_change.id DESC
+                THEN INTERVAL '1 millisecond' ELSE INTERVAL '0' END)
+            END)
+        ORDER BY attribution.membership_lineage_binding_id DESC, attribution.latest_change_id DESC
         LIMIT 1)
       ) source_target
       ORDER BY target_priority, target_id DESC

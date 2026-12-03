@@ -602,6 +602,14 @@ CREATE OR REPLACE FUNCTION public.fn_project_user_profile_link_image_placement()
  LANGUAGE plpgsql
 ```
 
+## `fn_record_membership_refund_attributions(change_ids uuid[])`
+
+```sql
+CREATE OR REPLACE FUNCTION public.fn_record_membership_refund_attributions(change_ids uuid[])
+ RETURNS void
+ LANGUAGE sql
+```
+
 ## `fn_register_agent_moderation_retention_post_hash`
 
 ```sql

@@ -35,6 +35,7 @@ CREATE OR REPLACE VIEW view_memberships AS
     m.paused_at,
     m.should_cancel_at_period_end,
     (
+      -- cross-partition: latest history can come from any retained month for a long-lived membership.
       SELECT change.id FROM membership_changes change
       WHERE change.membership_id = m.id
       ORDER BY change.id DESC LIMIT 1

@@ -41,6 +41,14 @@ export function getPartitionDropAgeRefusal(
   if (!candidate.upperBound || !Number.isFinite(candidate.upperBound.getTime()))
     return 'no-declared-retention'
   if (!Number.isFinite(referenceDate.getTime())) return 'no-declared-retention'
+  const minimumCalendarYears = policy?.minimumRetentionCalendarYears
+  if (minimumCalendarYears !== undefined) {
+    if (!Number.isSafeInteger(minimumCalendarYears) || minimumCalendarYears < 0)
+      return 'no-declared-retention'
+    const cutoff = Date.UTC(referenceDate.getUTCFullYear() - minimumCalendarYears, 0, 1)
+    if (!Number.isFinite(cutoff)) return 'no-declared-retention'
+    return candidate.upperBound.getTime() > cutoff ? 'inside-retention' : null
+  }
   if (minimumMonths !== undefined) {
     if (!Number.isSafeInteger(minimumMonths) || minimumMonths < 0) return 'no-declared-retention'
     const cutoff = Date.UTC(

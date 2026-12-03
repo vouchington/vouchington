@@ -23,6 +23,7 @@ export const RETAINED_USER_REFERENCES = [
   ['topic_merge_operations', 'requested_by_id'],
   ['membership_changes', 'user_id'],
   ['membership_changes', 'changed_by_id'],
+  ['membership_refund_attributions', 'user_id'],
   ['membership_grants', 'granted_by_id'],
   ['membership_grants', 'revoked_by_id'],
   ['membership_refunds', 'user_id'],

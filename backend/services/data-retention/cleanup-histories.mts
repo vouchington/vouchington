@@ -1,5 +1,6 @@
 import { beginTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
+import { MEMBERSHIP_HISTORY_RETENTION_YEARS } from '@data-stores/psql/config-driven/utils/partition-drop-policies'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
@@ -75,19 +76,22 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
 }
 
 function cutoffFor(kind: HistoryKind, now: Date): Date {
-  const cutoffs = {
-    dynamic_configuration_revisions: subtractUtcMonths(now, 12),
-    fediverse_instance_integration_changes: subtractUtcMonths(now, 12),
-    rss_feed_setting_changes: getRetentionCutoffDate(90, now),
-    followed_user_import_requests: now,
-    pending_user_import_requests: getRetentionCutoffDate(180, now),
-    community_agent_prompt_revisions: now,
-    copyright_trusted_flagger_changes: getRetentionCutoffDate(
-      getCopyrightTrustedFlaggerChangeRetentionDays(),
-      now,
-    ),
-  } satisfies Record<HistoryKind, Date>
-  return cutoffs[kind]
+  const fiscalYear = now.getUTCFullYear() - MEMBERSHIP_HISTORY_RETENTION_YEARS
+  const fiscalCutoff = new Date(Date.UTC(fiscalYear, 0, 1))
+  const trustedDays = getCopyrightTrustedFlaggerChangeRetentionDays()
+  return (
+    {
+      dynamic_configuration_revisions: subtractUtcMonths(now, 12),
+      fediverse_instance_integration_changes: subtractUtcMonths(now, 12),
+      rss_feed_setting_changes: getRetentionCutoffDate(90, now),
+      followed_user_import_requests: now,
+      pending_user_import_requests: getRetentionCutoffDate(180, now),
+      membership_change_replay_keys: fiscalCutoff,
+      membership_refund_attributions: fiscalCutoff,
+      community_agent_prompt_revisions: now,
+      copyright_trusted_flagger_changes: getRetentionCutoffDate(trustedDays, now),
+    } satisfies Record<HistoryKind, Date>
+  )[kind]
 }
 
 function subtractUtcMonths(now: Date, months: number): Date {
@@ -105,8 +109,6 @@ function subtractUtcMonths(now: Date, months: number): Date {
   return firstOfMonth
 }
 
-type Page = HistoryCleanupResult & { cursorId: string | null }
-
 async function cleanupHistoryPage(
   kind: HistoryKind,
   batchSize: number,
@@ -115,7 +117,7 @@ async function cleanupHistoryPage(
   upperBoundId: string | null,
   testCursorId: string | null,
   persistentCursorForTest: boolean,
-): Promise<Page> {
+): Promise<HistoryCleanupResult & { cursorId: string | null }> {
   await using transaction = await beginTransaction()
   const persistent = lowerBoundId === null || persistentCursorForTest
   let cursorId = testCursorId

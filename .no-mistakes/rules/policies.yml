@@ -1852,6 +1852,7 @@
       backend-partition-retirement: [backend]
       backend-review-dispute-retirement: [backend]
       backend-held-rebuild-retirement: [backend]
+      backend-membership-history-retirement: [backend]
       backend-post-revision-retirement: [backend]
       backend-ai-usage-monthly-ddl: [backend]
       backend-platform-stats-cache: [backend]
@@ -3059,6 +3060,8 @@
         reason: 'Frozen UUIDv7 sweep end may outlive a deleted history row; it is an operational checkpoint, not a relationship.'
       - object: column:membership_entitlement_effects.membership_change_id
         reason: 'The originating change ID deduplicates the effect after audit expiry. Delivery uses the live user.'
+      - object: column:membership_refund_attributions.latest_change_id
+        reason: 'The originating change ID orders refund attribution after audit expiry. The foreign keys identify the refund target.'
       - object: column:media_delivery_registry_projection_work_items.failed_change_id
         reason: 'The exact failed transition ID stays on the replay work item after audit expiry.'
       - object: column:domain_blocklist_sources.url

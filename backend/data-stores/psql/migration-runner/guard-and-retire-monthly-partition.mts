@@ -5,6 +5,7 @@ import {
 } from '@vouchington/postgres/partitions'
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
+import { applyRetirementLockBudget } from './apply-retirement-lock-budget.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
 import { rebuildHeldMonthlyPartition } from './rebuild-held-monthly-partition.mts'
 import { clearBoundedFeedbackReferences } from './feedback-reference-retirement.mts'
@@ -31,6 +32,7 @@ export async function guardAndRetireMonthlyPartition(
 ): Promise<PartitionDropRefusal | 'compacted' | 'held-rows-over-cap' | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
+  await applyRetirementLockBudget(transaction, policy?.retirementLockTimeoutMs)
   // Common case first: a child that still holds rows (for example protected replay usage) cannot be
   // retired, so decide that with an unlocked read before taking any lock on a hot parent table.
   if (policy?.mustBeEmpty) {

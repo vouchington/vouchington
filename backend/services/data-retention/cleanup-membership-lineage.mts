@@ -13,7 +13,7 @@ export async function releaseMembershipLineageBindings(
       WHERE user_id = ${userId} AND released_at IS NULL
       ORDER BY id LIMIT ${batchSize})
     UPDATE membership_lineage_bindings
-    SET released_at = CURRENT_TIMESTAMP,
+    SET released_at = clock_timestamp(),
         release_reason = 'account_hard_deleted'
     WHERE id IN (SELECT id FROM candidates) AND released_at IS NULL`)
   return rowCount ?? 0

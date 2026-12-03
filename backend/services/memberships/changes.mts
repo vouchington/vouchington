@@ -1,5 +1,6 @@
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { recordMembershipEntitlementEffects } from './entitlement-effects.mts'
+import sql from 'sql-template-strings'
 import {
   buildMembershipChangesInsert,
   type MembershipChangeInput,
@@ -48,6 +49,8 @@ export async function recordMembershipChanges(
   }>(statement)
   if (rows.length === 0) return changes.map(() => false)
 
+  await run(sql`/* recordMembershipRefundAttributions */
+    SELECT fn_record_membership_refund_attributions(${rows.map(row => row.id)}::uuid[])`)
   await recordMembershipEntitlementEffects(
     rows.map(row => ({ membershipChangeId: row.id, userId: row.user_id })),
     run,

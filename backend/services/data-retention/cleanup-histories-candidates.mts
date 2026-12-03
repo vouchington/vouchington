@@ -8,6 +8,8 @@ export const HISTORY_KINDS = [
   'followed_user_import_requests',
   'pending_user_import_requests',
   'copyright_trusted_flagger_changes',
+  'membership_change_replay_keys',
+  'membership_refund_attributions',
 ] as const
 
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
@@ -97,6 +99,30 @@ export async function listRawCandidates(
            AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
            AND id < $2::uuid AND followed_at IS NULL
          ORDER BY id LIMIT $4`,
+        params,
+      )
+      return rows
+    }
+    case 'membership_change_replay_keys': {
+      const { rows } = await query<Candidate>(
+        `/* listRawMembershipChangeReplayKeyCandidates */
+         SELECT id FROM membership_change_replay_keys
+         WHERE id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND id < $2::uuid
+         ORDER BY id LIMIT $4`,
+        params,
+      )
+      return rows
+    }
+    case 'membership_refund_attributions': {
+      const { rows } = await query<Candidate>(
+        `/* listRawMembershipRefundAttributionCandidates */
+         SELECT latest_change_id AS id FROM membership_refund_attributions
+         WHERE latest_change_id >= COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND latest_change_id > COALESCE($1::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+           AND latest_change_id < $2::uuid
+         ORDER BY latest_change_id LIMIT $4`,
         params,
       )
       return rows

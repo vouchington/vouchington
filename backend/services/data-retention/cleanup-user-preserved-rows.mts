@@ -59,7 +59,6 @@ export async function cleanupUserPreservedRows(
       return rowCount ?? 0
     },
     (limit: number) => pseudonymizeIdentityVerificationAttempts(query, [userId], limit),
-    (limit: number) => releaseMembershipLineageBindings(query, userId, limit),
     (limit: number) => terminateRetainedMembershipGrants(query, userId, limit),
     async (_limit: number) => {
       const { rowCount } = await query(sql`/* cleanupSoftDeletedUserBatch: revoke identity link */
@@ -81,6 +80,8 @@ export async function cleanupUserPreservedRows(
       return rowCount ?? 0
     },
     (limit: number) => detachProviderMembershipSources(query, userId, limit),
+    // Finish old-owner projection writes before fixing the cutoff for Stripe refund attribution.
+    (limit: number) => releaseMembershipLineageBindings(query, userId, limit),
   ]
   for (const stage of stages) {
     if (budget.remainingRows === 0) return { hasMore: true, afterCommit }

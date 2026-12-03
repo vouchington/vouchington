@@ -7,7 +7,6 @@ import {
   getHistoryActorContracts,
   getForeignKeysIntoRetiringHistory,
 } from '../../../test-helpers/data-stores/psql/schema-history-contracts.mts'
-import { historyTablesWithoutRetentionComments } from '../../../test-helpers/data-stores/psql/schema-history-retention-exceptions.mts'
 
 describe('history storage contracts', () => {
   afterAll(onGracefulShutdown)
@@ -20,8 +19,8 @@ describe('history storage contracts', () => {
   it('documents a retention window and owner for every history table', async () => {
     assert.deepEqual(
       await getHistoryTablesWithoutRetentionComments(),
-      historyTablesWithoutRetentionComments.toSorted(),
-      'In COMMENT ON TABLE, add nonempty Retention window: and Retention owner: lines. Remove any resolved exception from schema-history-retention-exceptions.mts.',
+      [],
+      'In COMMENT ON TABLE, add nonempty Retention window: and Retention owner: lines.',
     )
   })
 

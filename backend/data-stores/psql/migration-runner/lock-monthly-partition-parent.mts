@@ -1,6 +1,7 @@
 import { assertSafeSqlIdentifier } from '@vouchington/postgres/partitions'
 import type { QueryExecutor } from '../types.mts'
 import { lockCopyrightMonthlyParent } from './lock-copyright-partition-parent.mts'
+import { lockMembershipChangesParent } from './lock-membership-changes-parent.mts'
 
 export type UnsupportedMonthlyPartitionLockCode =
   | 'unsupported_monthly_partition_parent'
@@ -26,9 +27,7 @@ export async function lockRetirementReferenceTables(
   transaction: QueryExecutor,
   referenceTables: readonly string[],
 ): Promise<void> {
-  const key = referenceTables
-    .map(referenceTable => assertSafeSqlIdentifier(referenceTable))
-    .join(', ')
+  const key = referenceTables.map(assertSafeSqlIdentifier).join(', ')
   switch (key) {
     case 'moderation_training_feedbacks, posts, retained_user_identities':
       await transaction(
@@ -149,6 +148,9 @@ async function lockOperationalMonthlyParent(
   useNowait: boolean,
 ): Promise<boolean> {
   switch (table) {
+    case 'membership_changes':
+      await lockMembershipChangesParent(transaction, useNowait)
+      return true
     case 'mcp_call_audit_events':
       await transaction(
         useNowait

@@ -23,6 +23,7 @@ const HISTORICAL_USER_REFERENCE_PARENTS = [
   'copyright_repeat_infringer_reviews',
   'post_clearance_changes',
   'community_post_review_changes',
+  'membership_changes',
   'review_dispute_lifecycle_changes',
   'mcp_call_audit_events',
 ] as const

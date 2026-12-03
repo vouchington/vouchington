@@ -91,15 +91,27 @@ describe('changes', () => {
     })
 
     it('rejects mutually exclusive lifecycle snapshots', async () => {
+      const stripeEventId = `evt_lifecycle_${crypto.randomUUID()}`
       await expect(
         recordMembershipChange({
           membershipId,
           userId: user.id,
           changeType: 'expiration',
+          stripeEventId,
           cancelledAt: new Date(),
           expiredAt: new Date(),
         }),
       ).rejects.toMatchObject({ code: '23514' })
+      await expect(
+        recordMembershipChange({
+          membershipId,
+          userId: user.id,
+          changeType: 'expiration',
+          stripeEventId,
+          expiredAt: new Date(),
+          ignoreDuplicateStripeEvent: true,
+        }),
+      ).resolves.toBe(true)
     })
   })
 })

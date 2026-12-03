@@ -58,13 +58,13 @@ async function captureRefundTargetCase(
       { kind: 'maxProcessedRows', relation: 'memberships', max: MEMBERSHIP_BOUND_READ_COUNT },
       {
         kind: 'maxProcessedRows',
-        relation: 'membership_changes',
+        relation: 'membership_refund_attributions',
         max: MEMBERSHIP_BOUND_READ_COUNT,
       },
     ],
     seededRows: {
       memberships: 2 * MEMBERSHIP_BOUND_READ_COUNT,
-      membership_changes: 2 * MEMBERSHIP_BOUND_READ_COUNT,
+      membership_refund_attributions: 2 * MEMBERSHIP_BOUND_READ_COUNT,
     },
   })
   await runAndCapture(

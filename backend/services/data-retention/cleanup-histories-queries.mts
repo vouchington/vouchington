@@ -94,6 +94,48 @@ export async function mutatePage(
       )
       return result.rowCount ?? 0
     }
+    case 'membership_change_replay_keys': {
+      const result = await query(
+        `/* deleteExpiredMembershipChangeReplayKeys */
+         DELETE FROM membership_change_replay_keys AS replay
+         WHERE replay.id = ANY($1::uuid[])
+           AND NOT EXISTS (SELECT 1 FROM membership_changes change WHERE change.id = replay.id)
+           AND NOT EXISTS (
+             SELECT 1 FROM stripe_events event
+             JOIN stripe_event_processing_work_items work ON work.stripe_event_id = event.id
+             WHERE event.stripe_event_id = replay.stripe_event_id
+           )`,
+        [ids],
+      )
+      return result.rowCount ?? 0
+    }
+    case 'membership_refund_attributions': {
+      const result = await query(
+        `/* deleteExpiredMembershipRefundAttributions */
+         DELETE FROM membership_refund_attributions AS attribution
+         USING membership_lineage_bindings AS binding
+         WHERE attribution.latest_change_id = ANY($1::uuid[])
+           AND binding.id = attribution.membership_lineage_binding_id
+           AND binding.released_at IS NOT NULL
+           AND binding.released_at < $2::timestamptz
+           AND NOT EXISTS (
+             SELECT 1 FROM membership_changes change
+             WHERE change.id = attribution.latest_change_id
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM membership_operations operation
+             WHERE operation.membership_lineage_binding_id = attribution.membership_lineage_binding_id
+               AND operation.completed_at IS NULL
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM user_legal_preservation_holds preservation_hold
+             WHERE preservation_hold.account_user_id = attribution.user_id
+               AND preservation_hold.released_at IS NULL
+           )`,
+        [ids, cutoff],
+      )
+      return result.rowCount ?? 0
+    }
     case 'copyright_trusted_flagger_changes': {
       const result = await query(
         `/* deleteOldTrustedFlaggerHistoryPage */

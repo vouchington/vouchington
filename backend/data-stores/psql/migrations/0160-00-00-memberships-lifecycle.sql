@@ -396,18 +396,62 @@ CREATE INDEX IF NOT EXISTS idx_memberships__vote_weight_expiry
   WHERE projection_ended_at IS NULL AND cancelled_at IS NULL AND expired_at IS NULL
     AND past_due_at IS NULL AND paused_at IS NULL AND expires_at IS NOT NULL;
 
+CREATE TABLE membership_change_replay_keys (
+  id UUID CONSTRAINT pk_membership_change_replay_keys PRIMARY KEY,
+  stripe_event_id TEXT,
+  membership_provider_evidence_record_id UUID REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT,
+  CONSTRAINT chk_membership_change_replay_keys__key
+    CHECK (num_nonnulls(stripe_event_id, membership_provider_evidence_record_id) >= 1)
+);
+CREATE UNIQUE INDEX uq_membership_change_replay_keys__stripe_event_id
+  ON membership_change_replay_keys (stripe_event_id) WHERE stripe_event_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_membership_change_replay_keys__evidence_id
+  ON membership_change_replay_keys (membership_provider_evidence_record_id) WHERE membership_provider_evidence_record_id IS NOT NULL;
+CREATE TRIGGER trigger_membership_change_replay_keys_immutable
+  BEFORE UPDATE ON membership_change_replay_keys FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
+COMMENT ON TABLE membership_change_replay_keys IS 'Global replay keys for provider-backed membership changes across monthly audit partitions.
+Retention window: A bounded sweep removes keys after the seven-year fiscal audit window once the audit row has expired and no Stripe processing work remains. Keys survive while their audit row remains attached.
+Retention owner: runDataRetentionCleanup (Payments).';
+COMMENT ON COLUMN membership_change_replay_keys.id IS 'UUIDv7 shared with the audit row for a keyed change.';
+COMMENT ON COLUMN membership_change_replay_keys.stripe_event_id IS 'Stripe protocol event whose replay must not append a second change.';
+COMMENT ON COLUMN membership_change_replay_keys.membership_provider_evidence_record_id IS 'Verified provider evidence allowed to produce one membership change.';
+
+CREATE TABLE membership_refund_attributions (
+  membership_lineage_binding_id UUID NOT NULL REFERENCES membership_lineage_bindings(id) ON DELETE CASCADE,
+  membership_id UUID NOT NULL REFERENCES retained_membership_identities(id) ON DELETE RESTRICT,
+  user_id UUID NOT NULL REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
+  latest_change_id UUID NOT NULL,
+  CONSTRAINT pk_membership_refund_attributions PRIMARY KEY (membership_lineage_binding_id, membership_id)
+);
+CREATE INDEX idx_membership_refund_attributions__binding_recency
+  ON membership_refund_attributions (membership_lineage_binding_id, latest_change_id);
+CREATE INDEX idx_membership_refund_attributions__membership_id
+  ON membership_refund_attributions (membership_id);
+CREATE INDEX idx_membership_refund_attributions__user_id
+  ON membership_refund_attributions (user_id);
+CREATE UNIQUE INDEX uq_membership_refund_attributions__latest_change_id
+  ON membership_refund_attributions (latest_change_id);
+COMMENT ON TABLE membership_refund_attributions IS 'Minimal attribution for Stripe refunds to an account that held a subscription before it was rebound. Refund intake reads one row per billing binding and membership.
+Retention window: Retained while the billing lineage binding is open; after the binding is released, a bounded sweep deletes the attribution once the seven-year fiscal audit window has elapsed since release, the latest audit row has expired, no incomplete membership operation references the binding, and no account legal preservation hold is open. Attribution also cascades if the binding is removed.
+Retention owner: runDataRetentionCleanup (Payments).';
+COMMENT ON COLUMN membership_refund_attributions.membership_lineage_binding_id IS 'Ownership interval selected using the Stripe charge creation time.';
+COMMENT ON COLUMN membership_refund_attributions.membership_id IS 'Membership projection identity originally associated with the charge owner.';
+COMMENT ON COLUMN membership_refund_attributions.user_id IS 'Original refund recipient identity, including after account purge.';
+COMMENT ON COLUMN membership_refund_attributions.latest_change_id IS 'Opaque recency key from the latest attribution-qualifying change. The audit log can expire without changing refund routing.';
+
 CREATE TABLE IF NOT EXISTS membership_changes (
   id UUID PRIMARY KEY DEFAULT uuidv7(), membership_id UUID NOT NULL REFERENCES retained_membership_identities (id) ON DELETE RESTRICT, user_id UUID NOT NULL REFERENCES retained_user_identities (id) ON DELETE RESTRICT,
   membership_source_id UUID REFERENCES membership_sources(id) ON DELETE RESTRICT,
   membership_grant_id UUID REFERENCES membership_grants(id) ON DELETE RESTRICT,
   change_type membership_change_types NOT NULL, from_membership_product_id UUID REFERENCES membership_products(id) ON DELETE RESTRICT, to_membership_product_id UUID REFERENCES membership_products(id) ON DELETE RESTRICT, changed_by_id UUID REFERENCES retained_user_identities (id) ON DELETE RESTRICT, note TEXT,
-  membership_provider_evidence_record_id UUID REFERENCES membership_provider_evidence_records(id) ON DELETE RESTRICT,
-  -- Temporary Stripe adapter replay identity; removed with the adapter migration layer.
-  stripe_event_id TEXT,
+  membership_change_replay_key_id UUID REFERENCES membership_change_replay_keys(id) ON DELETE RESTRICT,
   cancelled_at TIMESTAMPTZ, expired_at TIMESTAMPTZ, past_due_at TIMESTAMPTZ, paused_at TIMESTAMPTZ,
   should_cancel_at_period_end BOOLEAN NOT NULL DEFAULT false,
-  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL, CHECK (note IS NULL OR char_length(note) <= 1000)
-);
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL, CHECK (note IS NULL OR char_length(note) <= 1000),
+  CONSTRAINT chk_membership_changes__own_replay_key
+    CHECK (membership_change_replay_key_id = id)
+) PARTITION BY RANGE (id);
+CREATE TABLE membership_changes_default PARTITION OF membership_changes DEFAULT;
 CREATE INDEX IF NOT EXISTS idx_membership_changes__membership_id ON membership_changes (membership_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_changes__user_id ON membership_changes (user_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_changes__changed_by_id ON membership_changes (changed_by_id) WHERE changed_by_id IS NOT NULL;
@@ -415,8 +459,33 @@ CREATE INDEX IF NOT EXISTS idx_membership_changes__source_id ON membership_chang
 CREATE INDEX IF NOT EXISTS idx_membership_changes__grant_id ON membership_changes (membership_grant_id, id DESC) WHERE membership_grant_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_membership_changes__from_product_id ON membership_changes (from_membership_product_id) WHERE from_membership_product_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_membership_changes__to_product_id ON membership_changes (to_membership_product_id) WHERE to_membership_product_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_changes__evidence_id ON membership_changes (membership_provider_evidence_record_id) WHERE membership_provider_evidence_record_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_changes__stripe_event ON membership_changes (stripe_event_id) WHERE stripe_event_id IS NOT NULL;
+CREATE INDEX idx_membership_changes__replay_key_id ON membership_changes (membership_change_replay_key_id)
+  WHERE membership_change_replay_key_id IS NOT NULL;
+
+CREATE FUNCTION fn_record_membership_refund_attributions(change_ids UUID[])
+RETURNS VOID LANGUAGE SQL AS $$
+  INSERT INTO membership_refund_attributions (
+    membership_lineage_binding_id, membership_id, user_id, latest_change_id
+  )
+  SELECT DISTINCT ON (binding.id, change.membership_id)
+    binding.id, change.membership_id, change.user_id, change.id
+  FROM membership_changes change
+  JOIN membership_sources source ON source.id = change.membership_source_id
+  JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id
+  JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id
+  JOIN membership_lineage_bindings binding
+    ON binding.membership_provider_lineage_id = lineage.id AND binding.source_kind = 'direct'
+  WHERE change.id = ANY(change_ids) AND source.source_kind = 'direct' AND context.provider = 'stripe'
+    AND uuid_extract_timestamp(change.id) >= binding.bound_at
+    AND (binding.released_at IS NULL OR uuid_extract_timestamp(change.id) < binding.released_at)
+    AND binding.user_id = change.user_id
+  ORDER BY binding.id, change.membership_id, change.id DESC
+  ON CONFLICT (membership_lineage_binding_id, membership_id) DO UPDATE
+    SET latest_change_id = EXCLUDED.latest_change_id
+    WHERE membership_refund_attributions.latest_change_id < EXCLUDED.latest_change_id
+$$;
+COMMENT ON FUNCTION fn_record_membership_refund_attributions(UUID[]) IS
+  'Preserves the most recent refund target per Stripe binding and membership for a batch of newly inserted audit IDs.';
 
 -- Compare immutable renewal facts through their observation IDs; work rows do not copy them.
 CREATE FUNCTION fn_membership_renewal_snapshot_changed(old_observation_id UUID, new_observation_id UUID)
@@ -1202,7 +1271,9 @@ COMMENT ON COLUMN memberships.paused_at IS 'When the projection entered a paused
 COMMENT ON COLUMN memberships.should_cancel_at_period_end IS 'Whether cancellation takes effect after the current period.';
 COMMENT ON COLUMN memberships.projection_ended_at IS 'When this projection stopped being the user''s live membership projection; its historical ID remains retained.';
 
-COMMENT ON TABLE membership_changes IS 'Append-only audit log for membership projection changes.';
+COMMENT ON TABLE membership_changes IS 'Append-only audit log for member account history and billing review.
+Retention window: Whole monthly partitions expire seven full calendar years after the end of the UTC calendar year of their events. Active preservation holds on the member defer retirement.
+Retention owner: cleanupPartitions (Payments).';
 COMMENT ON TABLE membership_entitlement_effects IS 'Durable at-least-once delivery intents for derived membership entitlement consumers.';
 COMMENT ON COLUMN membership_entitlement_effects.membership_change_id IS 'Immutable membership change that created this delivery intent.';
 COMMENT ON COLUMN membership_entitlement_effects.user_id IS 'User whose derived entitlement consumers must be refreshed.';
@@ -1218,8 +1289,7 @@ COMMENT ON COLUMN membership_changes.from_membership_product_id IS 'Canonical pr
 COMMENT ON COLUMN membership_changes.to_membership_product_id IS 'Canonical product after the change.';
 COMMENT ON COLUMN membership_changes.changed_by_id IS 'Retained user identity of the actor; outlives the live account and never authorizes.';
 COMMENT ON COLUMN membership_changes.note IS 'Optional bounded note explaining the change.';
-COMMENT ON COLUMN membership_changes.membership_provider_evidence_record_id IS 'Verified provider evidence responsible for this change, when applicable.';
-COMMENT ON COLUMN membership_changes.stripe_event_id IS 'Temporary Stripe adapter event identity used for replay protection.';
+COMMENT ON COLUMN membership_changes.membership_change_replay_key_id IS 'Globally unique provider replay keys for this change, when applicable.';
 COMMENT ON COLUMN membership_changes.cancelled_at IS 'Cancellation timestamp snapshot after the change.';
 COMMENT ON COLUMN membership_changes.expired_at IS 'Expiration timestamp snapshot after the change.';
 COMMENT ON COLUMN membership_changes.past_due_at IS 'Past-due timestamp snapshot after the change.';

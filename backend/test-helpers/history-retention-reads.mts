@@ -67,34 +67,36 @@ export async function restoreHistoryCursorForTest(
 }
 
 export async function readRemainingHistoryIds(kind: HistoryKind, ids: string[]): Promise<string[]> {
-  let result
-  switch (kind) {
-    case 'dynamic_configuration_revisions':
-      result = await write<{ id: string }>(sql`/* readRemainingConfigHistoryIds */
-        SELECT id FROM dynamic_configuration_revisions WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
-      break
-    case 'rss_feed_setting_changes':
-      result = await write<{ id: string }>(sql`/* readRemainingRssSettingHistoryIds */
-        SELECT id FROM rss_feed_setting_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
-      break
-    case 'fediverse_instance_integration_changes':
-      result = await write<{ id: string }>(sql`/* readRemainingFediverseHistoryIds */
-        SELECT id FROM fediverse_instance_integration_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
-      break
-    case 'community_agent_prompt_revisions':
-      result = await write<{ id: string }>(sql`/* readRemainingPromptHistoryIds */
-        SELECT id FROM community_agent_prompt_revisions WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
-      break
-    case 'followed_user_import_requests':
-    case 'pending_user_import_requests':
-      result = await write<{ id: string }>(sql`/* readRemainingImportHistoryIds */
-        SELECT id FROM user_import_requests WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
-      break
-    case 'copyright_trusted_flagger_changes':
-      result = await write<{ id: string }>(sql`/* readRemainingTrustedFlaggerHistoryIds */
-        SELECT id FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`)
-      break
+  const queryMap: Record<HistoryKind, () => Promise<{ rows: { id: string }[] }>> = {
+    dynamic_configuration_revisions: () =>
+      write(sql`/* readRemainingConfigHistoryIds */
+        SELECT id FROM dynamic_configuration_revisions WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    rss_feed_setting_changes: () =>
+      write(sql`/* readRemainingRssSettingHistoryIds */
+        SELECT id FROM rss_feed_setting_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    fediverse_instance_integration_changes: () =>
+      write(sql`/* readRemainingFediverseHistoryIds */
+        SELECT id FROM fediverse_instance_integration_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    community_agent_prompt_revisions: () =>
+      write(sql`/* readRemainingPromptHistoryIds */
+        SELECT id FROM community_agent_prompt_revisions WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    followed_user_import_requests: () =>
+      write(sql`/* readRemainingImportHistoryIds */
+        SELECT id FROM user_import_requests WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    pending_user_import_requests: () =>
+      write(sql`/* readRemainingImportHistoryIds */
+        SELECT id FROM user_import_requests WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    copyright_trusted_flagger_changes: () =>
+      write(sql`/* readRemainingTrustedFlaggerHistoryIds */
+        SELECT id FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    membership_change_replay_keys: () =>
+      write(sql`/* readRemainingMembershipChangeReplayKeys */
+        SELECT id FROM membership_change_replay_keys WHERE id = ANY(${ids}::uuid[]) ORDER BY id`),
+    membership_refund_attributions: () =>
+      write(sql`/* readRemainingMembershipRefundAttributions */
+        SELECT latest_change_id AS id FROM membership_refund_attributions WHERE latest_change_id = ANY(${ids}::uuid[]) ORDER BY latest_change_id`),
   }
+  const result = await queryMap[kind]()
   return result.rows.map(row => row.id)
 }
 
@@ -178,6 +180,16 @@ export async function cleanupHistoryFixtureIds(kind: HistoryKind, ids: string[])
     case 'copyright_trusted_flagger_changes':
       await query(
         sql`/* cleanTestTrustedFlaggerHistory */ DELETE FROM copyright_trusted_flagger_changes WHERE id = ANY(${ids}::uuid[])`,
+      )
+      break
+    case 'membership_change_replay_keys':
+      await query(
+        sql`/* cleanTestMembershipChangeReplayKeys */ DELETE FROM membership_change_replay_keys WHERE id = ANY(${ids}::uuid[])`,
+      )
+      break
+    case 'membership_refund_attributions':
+      await query(
+        sql`/* cleanTestMembershipRefundAttributions */ DELETE FROM membership_refund_attributions WHERE latest_change_id = ANY(${ids}::uuid[])`,
       )
       break
   }

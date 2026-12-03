@@ -1,4 +1,5 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import { createMonthlyPartitions } from '@vouchington/postgres/partitions'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import type { StripeMembershipApplicationContext } from '../../services/memberships/create-types.mts'
@@ -53,17 +54,43 @@ export async function insertTestRefundSourceBoundaryChange(options: {
   sourceId: string
   userId: string
   at: Date
+  stripeEventId?: string
 }): Promise<{ targetId: string; membershipId: string }> {
-  const { rows } = await write<{ targetId: string; membershipId: string }>(sql`
+  await using transaction = await beginTransaction()
+  const id = uuidv7({ msecs: options.at.getTime() })
+  if (options.stripeEventId) {
+    await transaction(sql`/* insertTestRefundSourceReplayKey */
+      INSERT INTO membership_change_replay_keys (id, stripe_event_id)
+      VALUES (${id}, ${options.stripeEventId})`)
+  }
+  const { rows } = await transaction<{ targetId: string; membershipId: string }>(sql`
     /* insertTestRefundSourceBoundaryChange */
     WITH identity AS (
       INSERT INTO retained_membership_identities (id) VALUES (uuidv7()) RETURNING id
     )
-    INSERT INTO membership_changes (id, membership_id, user_id, membership_source_id, change_type)
-    SELECT ${uuidv7({ msecs: options.at.getTime() })}, identity.id, ${options.userId},
-      ${options.sourceId}, 'source_observed' FROM identity
+    INSERT INTO membership_changes (id, membership_id, user_id, membership_source_id, change_type, membership_change_replay_key_id)
+    SELECT ${id}, identity.id, ${options.userId}, ${options.sourceId}, 'source_observed',
+      ${options.stripeEventId ? id : null}::uuid FROM identity
     RETURNING id AS "targetId", membership_id AS "membershipId"`)
+  await transaction(sql`/* recordTestRefundSourceBoundaryAttribution */
+    SELECT fn_record_membership_refund_attributions(ARRAY[${rows[0]!.targetId}]::uuid[])`)
+  await transaction.commit()
   return rows[0]!
+}
+
+export async function createTestMembershipHistoryMonth(month: Date): Promise<void> {
+  await createMonthlyPartitions(write, {
+    tables: [{ table: 'membership_changes', pastMonths: 0, futureMonths: 0 }],
+    baseDate: month,
+  })
+}
+
+export async function insertMembershipSourceDuringRetirementForTest(
+  query: TransactionQuery,
+  userId: string,
+): Promise<void> {
+  await query(sql`/* insertMembershipSourceDuringRetirementForTest */
+    INSERT INTO membership_sources (user_id, source_kind) VALUES (${userId}, 'admin_grant')`)
 }
 
 /** Runs the refund target lookup under a transaction-local session timezone, then rolls it back. */

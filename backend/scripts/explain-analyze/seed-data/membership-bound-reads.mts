@@ -93,7 +93,7 @@ export async function seedMembershipBoundReads(): Promise<Date> {
   await write(`/* seedMembershipBoundReads:analyze */ ANALYZE
     membership_sources, membership_grants, membership_products, membership_source_states,
     membership_grant_activation_periods, membership_provider_lineages,
-    membership_provider_contexts, membership_lineage_bindings, memberships, membership_changes`)
+    membership_provider_contexts, membership_lineage_bindings, memberships, membership_refund_attributions`)
   return at
 }
 
@@ -139,4 +139,6 @@ async function seedRefundTargetCase(
     SELECT input.change_id, input.membership_id, ${userId}, ${sourceId}, 'source_observed'
     FROM unnest(${changeIds}::uuid[], ${membershipIds}::uuid[]) input(change_id, membership_id)
     ON CONFLICT DO NOTHING`)
+  await query(sql`/* seedMembershipBoundReads:attributions */
+    SELECT fn_record_membership_refund_attributions(${changeIds}::uuid[])`)
 }
