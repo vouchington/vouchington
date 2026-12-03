@@ -109,7 +109,10 @@ test.describe('My Membership', () => {
     // ast-grep-ignore: playwright-no-query-string-navigation -- the Stripe checkout return URL is the deep link under test
     await navigateTo(page, '/my/membership?checkout=success')
 
-    await expect(page.getByRole('heading', { name: /activating/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Payment received' })).toBeVisible()
+    await expect(
+      page.getByText('Activating your membership. This page updates automatically.'),
+    ).toBeVisible()
     await expect(page.getByTestId('membership-plan-name')).toHaveCount(0)
 
     // Stands in for the invoice.paid worker run that activates the membership.
