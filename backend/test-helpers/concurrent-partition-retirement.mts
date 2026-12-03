@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto'
 import { onTestFinished } from 'vitest'
-import { beginTransaction, write, writePool, type QueryExecutor } from '@data-stores/psql'
+import { advisoryLockPool, beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
+import { checkoutPoolClient } from '@data-stores/psql/checkout-pool-client'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import {
   buildMonthlyPartitionName,
@@ -127,7 +128,9 @@ export async function createConcurrentRetirementFixture(cleanup: CleanupFixture)
         SELECT id FROM reporting_source_day_events WHERE id = $1`,
         [retiredId],
       )
-      const client = await writePool.connect()
+      // Keep the standalone DDL off the writer pool so the reader and sibling can use it
+      // even at PG_TEST_POOL_MAX=2. The separate primary pool runs no advisory SQL here.
+      const client = await checkoutPoolClient(advisoryLockPool)
       try {
         await client.query("/* testConcurrentMonthlyRetirement:deadline */ SET lock_timeout = '1s'")
         const query: QueryExecutor = async (input, values) => {
