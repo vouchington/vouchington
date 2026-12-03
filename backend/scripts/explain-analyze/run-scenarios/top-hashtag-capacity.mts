@@ -99,10 +99,10 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
       seededRows: { mv_top_hashtags: aliasIds.length + 1 },
       expectations: [
         // The tied continuation visits 501 ranked rows before reaching its one remaining match.
-        { kind: 'maxProcessedRows', relation: 'mv_top_hashtags', max: 501 },
+        { kind: 'maxInputRows', nodeType: 'WindowAgg', max: 501 },
+        { kind: 'queryBinds', token: 'LIMIT LEAST' },
         { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 501 },
         { kind: 'noSeqScan', relation: 'topic_aliases' },
-        { kind: 'noSeqScan', relation: 'mv_top_hashtags' },
         {
           kind: 'usesIndexes',
           indexes: ['idx_mv_top_hashtags__ranking'],

@@ -16,7 +16,6 @@ export const OVERSIZED_GATED_TABLES: Readonly<Record<string, number>> = {
   moderation_appeal_resolution_runs: 104000,
   moderation_report_judgement_runs: 104000,
   moderation_reports: 47000,
-  mv_top_hashtags: 101000,
   oauth_access_tokens: 31000,
   post_review_topic_ratings: 37000,
   post_topic_alias_sources: 63000,

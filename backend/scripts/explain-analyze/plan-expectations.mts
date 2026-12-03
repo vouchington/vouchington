@@ -24,7 +24,7 @@ export type PlanExpectation =
           /** Count only Sorts on the walk, not those inside a SubPlan or InitPlan child. */
           ignoreSubplanSorts?: boolean
         }
-      | { nodeType: 'Function Scan' }
+      | { nodeType: 'Function Scan' | 'WindowAgg' }
     ))
   | {
       kind: 'usesIndexes'
