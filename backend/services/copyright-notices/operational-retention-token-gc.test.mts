@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { readCopyrightOrphanTokenCursor } from '@voucha/test-helpers/copyright-orphan-token-cursor'
@@ -5,8 +6,13 @@ import {
   positionCopyrightOperationalCursor,
   readCopyrightOperationalRow,
 } from '@voucha/test-helpers/copyright-operational-retention'
-import { seedCopyrightThreadTokenAtForTest } from '@voucha/test-helpers/copyright-thread-retention'
+import {
+  readCopyrightThreadTokenForIntake,
+  seedCopyrightThreadTokenAtForTest,
+} from '@voucha/test-helpers/copyright-thread-retention'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
+import { createRetentionThreadSeedEmail } from '@voucha/test-helpers/services/copyright-notices/retention-parsed-email'
+import { buildCopyrightEmailThreadReferenceRows } from './email-thread-references.mts'
 import { sweepCopyrightOperationalRetention } from './operational-retention.mts'
 
 describe('copyright orphan thread token retention', () => {
@@ -32,6 +38,76 @@ describe('copyright orphan thread token retention', () => {
     ).resolves.toMatchObject({ scanned: 2, deleted: 1 })
     expect(await readCopyrightOperationalRow('email_thread_tokens', oldId)).toBe(false)
     expect(await readCopyrightOperationalRow('email_thread_tokens', youngId)).toBe(true)
+  })
+
+  it('preserves cursor progress when a second run commits after the first scans', async () => {
+    const now = new Date()
+    const firstId = await seedCopyrightThreadTokenAtForTest({
+      createdAt: new Date(now.getTime() - 3 * 60 * 60 * 1000),
+    })
+    const secondId = await seedCopyrightThreadTokenAtForTest({
+      createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+    })
+    await positionCopyrightOperationalCursor('orphan_email_thread_tokens', firstId, secondId)
+    const options = { now, retentionDays: 0, batchSize: 1, recordIds: [firstId, secondId] }
+    const restore = runBeforePostgresStatementForTest(
+      '/* advanceCopyrightOperationalRetentionCursor */',
+      async () => {
+        await expect(
+          sweepCopyrightOperationalRetention('orphan_email_thread_tokens', {
+            ...options,
+            maxBatches: 2,
+          }),
+        ).resolves.toEqual({ scanned: 2, deleted: 2, hasMore: true })
+      },
+    )
+    onTestFinished(restore)
+
+    await expect(
+      sweepCopyrightOperationalRetention('orphan_email_thread_tokens', {
+        ...options,
+        maxBatches: 1,
+      }),
+    ).resolves.toEqual({ scanned: 0, deleted: 0, hasMore: false })
+    expect((await readCopyrightOrphanTokenCursor()).cursor_record_id).toBe(secondId)
+    expect(await readCopyrightOperationalRow('email_thread_tokens', firstId)).toBe(false)
+    expect(await readCopyrightOperationalRow('email_thread_tokens', secondId)).toBe(false)
+  })
+
+  it('retains a token referenced by ingestion after the candidate scan', async () => {
+    const now = new Date()
+    const messageId = `token-${randomUUID()}@example.test`
+    const [reference] = buildCopyrightEmailThreadReferenceRows({
+      messageId,
+      inReplyTo: [],
+      references: [],
+    })
+    const tokenId = await seedCopyrightThreadTokenAtForTest({
+      createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+      lookupDigest: reference!.lookup_digest,
+    })
+    await positionCopyrightOperationalCursor('orphan_email_thread_tokens', tokenId)
+    const restore = runBeforePostgresStatementForTest(
+      '/* deleteOrphanCopyrightEmailThreadTokens */',
+      async () => {
+        const intake = await createRetentionThreadSeedEmail('token-after-scan', { messageId })
+        expect(await readCopyrightThreadTokenForIntake(intake.id, 'message_id')).toMatchObject({
+          id: tokenId,
+        })
+      },
+    )
+    onTestFinished(restore)
+
+    await expect(
+      sweepCopyrightOperationalRetention('orphan_email_thread_tokens', {
+        now,
+        retentionDays: 0,
+        batchSize: 1,
+        maxBatches: 1,
+        recordIds: [tokenId],
+      }),
+    ).resolves.toEqual({ scanned: 1, deleted: 0, hasMore: true })
+    expect(await readCopyrightOperationalRow('email_thread_tokens', tokenId)).toBe(true)
   })
 
   it.each(['23001', '40P01'])(
