@@ -8,6 +8,7 @@ import {
 } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
+import { applyRetirementLockBudget } from './apply-retirement-lock-budget.mts'
 import {
   createPostClearancePartitions,
   POST_CLEARANCE_CHANGES,
@@ -170,13 +171,7 @@ export async function retireMonthlyPartitionCandidate(
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
     await using transaction = await begin()
-    if (policy?.retirementLockTimeoutMs !== undefined) {
-      // A membership writer can hold a referenced relation before appending its change.
-      await transaction(
-        `/* retireMonthlyPartition:lockBudget */ SELECT set_config('lock_timeout', $1, true)`,
-        [`${policy.retirementLockTimeoutMs}ms`],
-      )
-    }
+    await applyRetirementLockBudget(transaction, policy?.retirementLockTimeoutMs)
     const reason = await guardAndRetireMonthlyPartition(
       transaction,
       candidate,
