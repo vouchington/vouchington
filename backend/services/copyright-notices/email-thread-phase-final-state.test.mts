@@ -7,9 +7,8 @@ import {
   linkTestCopyrightEmailIntake,
   readCopyrightThreadReferenceState,
 } from '@voucha/test-helpers/copyright-operational-email-retention'
-import { sweepCopyrightUnlinkedEmailUntilCommitted } from '@voucha/test-helpers/copyright-unlinked-email-retention-ticks'
+import { sweepCopyrightUnlinkedEmailFirstCommittedPage } from '@voucha/test-helpers/copyright-unlinked-email-retention-ticks'
 import { readCopyrightEmailIntakeNoticeLinks } from '@voucha/test-helpers/data-stores/psql/copyright-email-intakes'
-import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { createCommittedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-committed-intake'
 import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
@@ -24,7 +23,6 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 describe('copyright email committed reference final state', () => {
   useCopyrightOperationalCursorReservation()
-  useCopyrightEvidenceBucket()
   it('leaves an erased unlinked intake without a derived case link', async () => {
     const sesMessageId = `ses-phase-erasure-${randomUUID()}`
     const { intake } = await createCopyrightEmailIntake({
@@ -56,7 +54,7 @@ describe('copyright email committed reference final state', () => {
     const before = await readCopyrightThreadReferenceState(intake.id)
     await positionCopyrightOperationalCursor('unlinked_email_intakes', intake.id)
     await expect(
-      sweepCopyrightUnlinkedEmailUntilCommitted(intake.id, {
+      sweepCopyrightUnlinkedEmailFirstCommittedPage(intake.id, {
         now: new Date(Date.now() + 91 * DAY_MS),
         retentionDays: 90,
         childLimit: 20,
