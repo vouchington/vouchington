@@ -1465,2941 +1465,6019 @@
   "unanalyzed": [
     {
       "file": "backend/services/account-data-requests/recovery.mts",
+      "line": 19,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/account-data-requests/stream-relation-votes.mts",
+      "line": 95,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/account-data-requests/update.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/account-data-requests/update.mts",
+      "line": 50,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/ap-inbox-activities/dispatch-targets.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/ap-inbox-activities/follow-cycles.mts",
+      "line": 122,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/ap-inbox-activities/follow-cycles.mts",
+      "line": 137,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/ap-inbox-activities/follow-cycles.mts",
+      "line": 148,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/ap-inbox-activities/record-and-dispatch.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/ap-post-likes/record-like.mts",
+      "line": 23,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/api-keys/create.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/api-keys/create.mts",
+      "line": 31,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/api-keys/rotate.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/autotagger/agent/applied-topics.mts",
+      "line": 44,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/autotagger/agent/candidates.mts",
+      "line": 85,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/bluesky-accounts/connect.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/bluesky-accounts/native-callback-failure.mts",
+      "line": 61,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/bluesky-accounts/native-completion-persistence.mts",
+      "line": 63,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/bluesky-accounts/native-completion.mts",
+      "line": 40,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/bluesky-accounts/session-generation.mts",
+      "line": 23,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/bluesky-accounts/session-store.mts",
+      "line": 61,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/bluesky-accounts/session-store.mts",
+      "line": 68,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/bluesky-accounts/session-store.mts",
+      "line": 83,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/bookmarks/bloom-filter-backfill.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/bookmarks/counts.mts",
+      "line": 75,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/bookmarks/query.mts",
+      "line": 107,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifier-runs/health-unrequested.mts",
+      "line": 40,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifier-runs/run-attempt.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
-      "count": 7
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-attempt.mts",
+      "line": 63,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-attempt.mts",
+      "line": 69,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-attempt.mts",
+      "line": 99,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-attempt.mts",
+      "line": 106,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-attempt.mts",
+      "line": 127,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-attempt.mts",
+      "line": 132,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/classifier-runs/run-claim.mts",
+      "line": 40,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-claim.mts",
+      "line": 71,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifier-runs/run-claim.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/classifier-runs/run-completion.mts",
+      "line": 22,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifier-runs/run-discovery.mts",
+      "line": 130,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifier-runs/run-outcomes.mts",
+      "line": 40,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifier-runs/run-requests.mts",
+      "line": 122,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifier-runs/run-reservation.mts",
+      "line": 56,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifier-runs/run-subjects.mts",
+      "line": 60,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifiers/change-classifier-candidate-threshold.mts",
+      "line": 44,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifiers/get-classifier-human-vote-comparison.mts",
+      "line": 48,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifiers/persist-classifier-decision.mts",
+      "line": 50,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/classifiers/topic-relation-facts.mts",
+      "line": 53,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/classifiers/topic-relation-facts.mts",
+      "line": 80,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/comments/ancestors.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/comments/descendant-ids.mts",
+      "line": 46,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/comments/descendant-ids.mts",
+      "line": 54,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/comments/descendant-probe.mts",
+      "line": 33,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/comments/descendant-probe.mts",
+      "line": 145,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/comments/placeholder-state.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/applications/create.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/applications/create.mts",
+      "line": 68,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/applications/get.mts",
+      "line": 16,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/applications/get.mts",
+      "line": 88,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/applications/pending.mts",
+      "line": 13,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/archive.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/archive.mts",
+      "line": 55,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/archive.mts",
+      "line": 70,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/archive.mts",
+      "line": 85,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/automod-settings.mts",
+      "line": 50,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/create.mts",
+      "line": 36,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/delete.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/get-by-any-batch.mts",
+      "line": 45,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/get.mts",
+      "line": 97,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/invites/redeem.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/list-items/add.mts",
+      "line": 20,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/list-items/add.mts",
+      "line": 48,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/list-items/get.mts",
+      "line": 69,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/list-items/get.mts",
+      "line": 119,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/list-items/remove.mts",
+      "line": 19,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/load-with-viewer.mts",
+      "line": 78,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/load-with-viewer.mts",
+      "line": 84,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/load-with-viewer.mts",
+      "line": 106,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/load-with-viewer.mts",
+      "line": 119,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/members/get.mts",
+      "line": 78,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/members/invalidate-user-metrics.mts",
+      "line": 85,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/members/member-communities.mts",
+      "line": 48,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/members/member-communities.mts",
+      "line": 82,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/members/write-membership.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/post-type-settings.mts",
+      "line": 81,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/publications/agent-moderate.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/publications/agent-moderate.mts",
+      "line": 66,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/publications/list-user-removed.mts",
+      "line": 76,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/publications/moderate.mts",
+      "line": 68,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/publications/moderation-queue.mts",
+      "line": 117,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/publications/moderation-run.mts",
+      "line": 109,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/publications/muted-topics.mts",
+      "line": 63,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/publications/pinned.mts",
+      "line": 47,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/publications/pinned.mts",
+      "line": 93,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/restrictions/activate.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/communities/restrictions/activate.mts",
+      "line": 45,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/communities/restrictions/lift.mts",
+      "line": 20,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/restrictions/search.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/search.mts",
+      "line": 179,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/update.mts",
+      "line": 57,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/community-agent-prompts/allocate.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/community-agent-prompts/create.mts",
+      "line": 45,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/contribution-gating/admission-reservations.mts",
+      "line": 80,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/contribution-gating/admission-reservations.mts",
+      "line": 95,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/contribution-gating/admission-reservations.mts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/contribution-gating/admission.mts",
+      "line": 71,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/contribution-gating/publish-finalized-response.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/conversations-messages/client-generated-chat.mts",
+      "line": 57,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/conversations-messages/client-generated-chat.mts",
+      "line": 74,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/conversations-messages/client-generated-chat.mts",
+      "line": 95,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/action-delivery-claims.mts",
+      "line": 33,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/action-delivery-compensation.mts",
+      "line": 31,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-compensation.mts",
+      "line": 32,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/action-delivery-completion.mts",
+      "line": 33,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/action-delivery-denial.mts",
+      "line": 31,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-denial.mts",
+      "line": 40,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/action-delivery-finalization.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/action-delivery-preparation-admission.mts",
+      "line": 53,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/action-delivery-state.mts",
+      "line": 44,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/action-delivery-state.mts",
+      "line": 83,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/ai-run-retention.mts",
+      "line": 37,
       "reason": "executor SQL alternatives are incomplete",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/appeal-recommendations.mts",
+      "line": 126,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/case-collection-pages.mts",
+      "line": 28,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/case-collection-pages.mts",
+      "line": 37,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/case-collection-pages.mts",
+      "line": 87,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/case-collection-pages.mts",
+      "line": 108,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/case-collection-recipient-pages.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/case-collection-recipient-pages.mts",
+      "line": 37,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/case-collection-recipient-pages.mts",
+      "line": 61,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/case-collection-recipient-pages.mts",
+      "line": 72,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/claimant-suspension-lifts.mts",
+      "line": 49,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/claimant-suspension-lifts.mts",
+      "line": 91,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/compliance.mts",
+      "line": 13,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/correspondence.mts",
+      "line": 150,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
-      "count": 7
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "line": 81,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "line": 84,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "line": 128,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "line": 158,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "line": 172,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
+      "line": 185,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/court-filing-restrictions.mts",
+      "line": 67,
       "reason": "SQL could not be parsed completely",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/delivery-inputs.mts",
+      "line": 47,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/delivery-intent-batch.mts",
+      "line": 157,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/delivery-intent-recovery.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/delivery-intent-recovery.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/delivery-intents.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/delivery-intents.mts",
+      "line": 42,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/dsa-statement-payload.mts",
+      "line": 65,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/dsa-statement-submission-build-failure.mts",
+      "line": 31,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/dsa-statement-submission-claims.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/dsa-statement-submission-ledger.mts",
+      "line": 99,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-submission-ledger.mts",
+      "line": 116,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/dsa-statement-submission-replay.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/dsa-statement-submission-sweep.mts",
+      "line": 59,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-submission-sweep.mts",
+      "line": 95,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-submission-sweep.mts",
+      "line": 147,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "line": 96,
       "reason": "executor SQL could not be resolved",
-      "count": 8
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "line": 125,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "line": 126,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "line": 154,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "line": 156,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "line": 167,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "line": 181,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
+      "line": 185,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
+      "line": 49,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
+      "line": 67,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
+      "line": 68,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
+      "line": 95,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-intake-parses.mts",
+      "line": 87,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-intake-parses.mts",
+      "line": 97,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-intake-parses.mts",
+      "line": 115,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-intakes.mts",
+      "line": 112,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-legal-process.mts",
+      "line": 50,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-manual-association.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-promotion-admission.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-promotion-admission.mts",
+      "line": 45,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-promotion-admission.mts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-recommendations.mts",
+      "line": 98,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-recommendations.mts",
+      "line": 124,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-rejection.mts",
+      "line": 87,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-thread-derive.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-thread-derive.mts",
+      "line": 47,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-thread-link-pending.mts",
+      "line": 126,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-thread-match.mts",
+      "line": 47,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/email-thread-match.mts",
+      "line": 131,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/email-threading-outbound.mts",
+      "line": 16,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/enforce-assessment.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/enforcement-pending.mts",
+      "line": 28,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/enforcement-recovery.mts",
+      "line": 165,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/eu-dispute-settlement.mts",
+      "line": 44,
       "reason": "executor SQL could not be resolved",
-      "count": 6
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-dispute-settlement.mts",
+      "line": 90,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-dispute-settlement.mts",
+      "line": 112,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-dispute-settlement.mts",
+      "line": 132,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-dispute-settlement.mts",
+      "line": 147,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-dispute-settlement.mts",
+      "line": 178,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/eu-report-coverage.mts",
+      "line": 89,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/eu-reporting-complaints.mts",
+      "line": 93,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/eu-reporting-counts.mts",
+      "line": 101,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/eu-reporting-notices.mts",
+      "line": 103,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/eu-reporting.mts",
+      "line": 98,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/eu-supervised-complaint.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/eu-supervised-complaint.mts",
+      "line": 104,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/form-intakes.mts",
+      "line": 72,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-intakes.mts",
+      "line": 80,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-intakes.mts",
+      "line": 84,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-intakes.mts",
+      "line": 145,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
+      "line": 56,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
+      "line": 99,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
+      "line": 107,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
+      "line": 113,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/form-reviews-reversal.mts",
+      "line": 17,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/form-reviews.mts",
+      "line": 53,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-reviews.mts",
+      "line": 89,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/form-screening-executions.mts",
+      "line": 58,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-screening-executions.mts",
+      "line": 111,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-screening-executions.mts",
+      "line": 182,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/form-screenings.mts",
+      "line": 62,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
     },
     {
-      "file": "backend/services/copyright-notices/guest-filings.mts",
-      "reason": "SQL could not be parsed completely",
+      "file": "backend/services/copyright-notices/form-screenings.mts",
+      "line": 94,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/form-screenings.mts",
+      "line": 106,
+      "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/guest-filings.mts",
+      "line": 72,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/guest-filings.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/guest-filings.mts",
+      "line": 86,
+      "reason": "SQL could not be parsed completely",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/hold-resolution.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/hold-restoration-recovery.mts",
+      "line": 39,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/hold-restoration-recovery.mts",
+      "line": 60,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/holds.mts",
+      "line": 49,
       "reason": "executor SQL could not be resolved",
-      "count": 6
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/holds.mts",
+      "line": 69,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/holds.mts",
+      "line": 115,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/holds.mts",
+      "line": 129,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/holds.mts",
+      "line": 130,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/holds.mts",
+      "line": 136,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/human-review.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
-      "count": 5
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/human-review.mts",
+      "line": 59,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/human-review.mts",
+      "line": 62,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/human-review.mts",
+      "line": 69,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/human-review.mts",
+      "line": 84,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/information-requests.mts",
+      "line": 41,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/information-requests.mts",
+      "line": 44,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/information-requests.mts",
+      "line": 59,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/jurisdiction-policy.mts",
+      "line": 108,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/operational-retention-attempt-batch.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-attempt-batch.mts",
+      "line": 48,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/operational-retention-email-intake-operations.mts",
+      "line": 39,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/operational-retention-email-intakes.mts",
+      "line": 53,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "line": 59,
       "reason": "executor SQL could not be resolved",
-      "count": 8
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "line": 83,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "line": 103,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "line": 118,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "line": 124,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "line": 125,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "line": 131,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention-threading.mts",
+      "line": 144,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/operational-retention.mts",
+      "line": 106,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/operational-retention.mts",
+      "line": 120,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/placement-adapters/surface.mts",
+      "line": 113,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/read-models-participant.mts",
+      "line": 40,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/read-models-staff-email-intakes.mts",
+      "line": 77,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/read-models-staff.mts",
+      "line": 54,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/read-models-staff.mts",
+      "line": 97,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/read-models-territorial.mts",
+      "line": 56,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/read-models-territorial.mts",
+      "line": 65,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/read-models-territorial.mts",
+      "line": 127,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/read-models-territorial.mts",
+      "line": 134,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/reconcile-agent-dispatches.mts",
+      "line": 73,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/reconcile-agent-dispatches.mts",
+      "line": 97,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/repeat-infringer-incidents.mts",
+      "line": 154,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/repeat-infringer-incidents.mts",
+      "line": 193,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/repeat-infringer-outcomes.mts",
+      "line": 58,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/repeat-infringer-outcomes.mts",
+      "line": 143,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/restoration.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restoration.mts",
+      "line": 80,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/restriction-lifts.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restriction-lifts.mts",
+      "line": 78,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restriction-lifts.mts",
+      "line": 82,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restriction-lifts.mts",
+      "line": 86,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/restrictions.mts",
+      "line": 40,
       "reason": "executor SQL could not be resolved",
-      "count": 6
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restrictions.mts",
+      "line": 41,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restrictions.mts",
+      "line": 99,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restrictions.mts",
+      "line": 141,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restrictions.mts",
+      "line": 147,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/restrictions.mts",
+      "line": 158,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/retention-account-clock-sync.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/retention-case-purge-children.mts",
+      "line": 63,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-case-purge-children.mts",
+      "line": 126,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/retention-case-purge-page.mts",
+      "line": 85,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-case-purge-page.mts",
+      "line": 111,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/retention-receipt-reviews.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/retention-review-closures.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-review-closures.mts",
+      "line": 56,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-review-closures.mts",
+      "line": 91,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/retention-review-closures.mts",
+      "line": 108,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/review-target-breaches.mts",
+      "line": 89,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/statement-of-reasons-facts.mts",
+      "line": 44,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/statutory-restoration-schedule.mts",
+      "line": 69,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/submission-guidance.mts",
+      "line": 181,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/submission-reviews.mts",
+      "line": 51,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/submissions.mts",
+      "line": 92,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/submissions.mts",
+      "line": 172,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/submissions.mts",
+      "line": 173,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/territorial-acknowledgment.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-acknowledgment.mts",
+      "line": 74,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/territorial-decision.mts",
+      "line": 69,
       "reason": "executor SQL could not be resolved",
-      "count": 5
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-decision.mts",
+      "line": 106,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-decision.mts",
+      "line": 112,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-decision.mts",
+      "line": 125,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-decision.mts",
+      "line": 174,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/territorial-notice-receipt.mts",
+      "line": 51,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-notice-receipt.mts",
+      "line": 113,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/territorial-redress-submission.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-redress-submission.mts",
+      "line": 82,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-redress-submission.mts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/territorial-redress-submission.mts",
+      "line": 115,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/copyright-notices/territorial-redress.mts",
+      "line": 63,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/copyright-notices/trusted-flaggers.mts",
+      "line": 54,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/copyright-notices/trusted-flaggers.mts",
+      "line": 171,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/crawl-chunks/create.mts",
+      "line": 114,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/crawlers/refresh-candidates.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawlers/refresh-candidates.mts",
+      "line": 76,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/crawlers/update-crawler.mts",
+      "line": 96,
       "reason": "executor SQL alternatives are incomplete",
       "count": 1
     },
     {
       "file": "backend/services/crawls/create.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/crawls/dispatch-per-hostname.mts",
+      "line": 104,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawls/dispatch-per-hostname.mts",
+      "line": 147,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/crawls/dispatch-tier-sql.mts",
+      "line": 39,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawls/dispatch-tier-sql.mts",
+      "line": 69,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/crawls/get-latest-html-snapshot-before.mts",
+      "line": 18,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/crawls/get.mts",
+      "line": 18,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawls/get.mts",
+      "line": 42,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/crawls/get.mts",
+      "line": 68,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/crawls/hostname-dispatch-candidates.mts",
+      "line": 90,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/crawls/update.mts",
+      "line": 65,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-points/insights.mts",
+      "line": 143,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
+      "line": 56,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-agent-moderation-page.mts",
+      "line": 93,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-agent-moderation-page.mts",
+      "line": 146,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
+      "line": 54,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
+      "line": 87,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-auth-sessions.mts",
+      "line": 81,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-batches.mts",
+      "line": 179,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-classifier-children.mts",
+      "line": 41,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-classifier-default-children.mts",
+      "line": 60,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-classifier-identity-versions.mts",
+      "line": 54,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-classifier-pages.mts",
+      "line": 99,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-classifier-pages.mts",
+      "line": 103,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-deferred-post-votes.mts",
+      "line": 50,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-deleted-conversation-cursor.mts",
+      "line": 48,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-federation.mts",
+      "line": 52,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-hacker-news.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-histories.mts",
+      "line": 155,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-histories.mts",
+      "line": 160,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-histories.mts",
+      "line": 180,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "line": 98,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "line": 161,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "line": 174,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "line": 177,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-legal-records.mts",
+      "line": 107,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-legal-records.mts",
+      "line": 122,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-legal-records.mts",
+      "line": 130,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-moderation-operations.mts",
+      "line": 89,
       "reason": "executor SQL could not be resolved",
-      "count": 6
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-operations.mts",
+      "line": 93,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-operations.mts",
+      "line": 104,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-operations.mts",
+      "line": 116,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-operations.mts",
+      "line": 124,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-operations.mts",
+      "line": 154,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-moderation-records.mts",
+      "line": 86,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-records.mts",
+      "line": 102,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-moderation-records.mts",
+      "line": 103,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-notification-email-candidates.mts",
+      "line": 55,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-notification-email.mts",
+      "line": 90,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 76,
       "reason": "executor SQL could not be resolved",
-      "count": 9
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 90,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 101,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 110,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 119,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 134,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 146,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 148,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
+      "line": 174,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-payment-operations.mts",
+      "line": 84,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-payment-operations.mts",
+      "line": 123,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-payment-stripe-events.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-payment-stripe-events.mts",
+      "line": 55,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-post-moderation-ledger-page.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-post-moderation-ledger-page.mts",
+      "line": 50,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-post-moderation-ledger-page.mts",
+      "line": 144,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
+      "line": 77,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-retained-relation-identities.mts",
+      "line": 108,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-security-records.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-soft-deleted-user.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/cleanup-vote-ballot-candidates.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/reconcile-agent-moderation-retention-page.mts",
+      "line": 10,
       "reason": "SQL could not be parsed completely",
       "count": 1
     },
     {
       "file": "backend/services/data-retention/security-record-page.mts",
+      "line": 51,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/data-retention/security-record-page.mts",
+      "line": 103,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/elections-votes/entity-relation/get-election-batch.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/elections-votes/entity-relation/refresh-stats.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/elections-votes/entity-relation/resolve-election-target.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/elections-votes/entity-relation/vote-stats-batch.mts",
+      "line": 87,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/entity-relation/vote-stats-batch.mts",
+      "line": 184,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/elections-votes/entity-relation/vote-stats.mts",
+      "line": 82,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/entity-relation/vote-stats.mts",
+      "line": 91,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/elections-votes/entity-relation/votes-upsert.mts",
+      "line": 144,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/elections-votes/shared/cached-groups.mts",
+      "line": 115,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/elections-votes/shared/entity-service.mts",
+      "line": 168,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/elections-votes/shared/post-moderation-votes.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/elections-votes/shared/vote-aggregation.mts",
+      "line": 28,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/shared/vote-aggregation.mts",
+      "line": 36,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/elections-votes/shared/vote-queries.mts",
+      "line": 22,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/shared/vote-queries.mts",
+      "line": 110,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/elections-votes/shared/vote-stats-update.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/elections-votes/shared/vote-stats-update.mts",
+      "line": 47,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/elections-votes/shared/vote-upsert-rows.mts",
+      "line": 157,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/elections-votes/shared/vote-upsert.mts",
+      "line": 72,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/embeddings-batch/entities/crawl-chunks.mts",
+      "line": 91,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/entities/crawl-chunks.mts",
+      "line": 109,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/entities/crawl-chunks.mts",
+      "line": 120,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/embeddings-batch/orchestrator/membership-rows.mts",
+      "line": 15,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/membership-rows.mts",
+      "line": 30,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/membership-rows.mts",
+      "line": 47,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/embeddings-batch/orchestrator/persist-batch.mts",
+      "line": 69,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing.mts",
+      "line": 51,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing.mts",
+      "line": 73,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing.mts",
+      "line": 79,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/embeddings-batch/orchestrator/save-images.mts",
+      "line": 16,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/save-images.mts",
+      "line": 42,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/embeddings-batch/orchestrator/save.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/save.mts",
+      "line": 50,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/save.mts",
+      "line": 60,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings-batch/orchestrator/save.mts",
+      "line": 71,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/embeddings/centralized-table.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/embeddings/centralized-table.mts",
+      "line": 36,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/engagement-emails/engagement-email-recipients.mts",
+      "line": 75,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-cache/estimate-partitioned-row-count.mts",
+      "line": 12,
       "reason": "SQL could not be parsed completely",
       "count": 1
     },
     {
       "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
+      "line": 149,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
+      "line": 153,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/entity-cache/keys.mts",
+      "line": 20,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-cache/keys.mts",
+      "line": 42,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-cache/keys.mts",
+      "line": 71,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-cache/keys.mts",
+      "line": 126,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/entity-cache/owned-community-keys.mts",
+      "line": 12,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-cache/repair-entity-keys.mts",
+      "line": 11,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-cache/url-keys.mts",
+      "line": 52,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-fetch/metrics-private-counts.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-relations/check-block-mute.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/check-block-mute.mts",
+      "line": 59,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/check-block-mute.mts",
+      "line": 81,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/check-block-mute.mts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/entity-relations/mentioned.mts",
+      "line": 23,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-relations/post-access-visibility.mts",
+      "line": 58,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-relations/publication-mutation.mts",
+      "line": 63,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-relations/query.mts",
+      "line": 96,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/query.mts",
+      "line": 149,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/entity-relations/relation-limit-states.mts",
+      "line": 52,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-relations/run-relation-transaction.mts",
+      "line": 10,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-relations/soft-delete-user-follows.mts",
+      "line": 18,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/entity-relations/soft-delete-user-follows.mts",
+      "line": 26,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/entity-relations/upsert.mts",
+      "line": 144,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/entity-relations/write-relations.mts",
+      "line": 95,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/fediverse-instances/integration-status.mts",
+      "line": 76,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/feeds/posts/get-ids.mts",
+      "line": 79,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/feeds/rss-feed-items/get-ids.mts",
+      "line": 66,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/feeds/rss-feed-items/story-member-pages.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/follower-distributions/create-guards.mts",
+      "line": 88,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/follower-distributions/create.mts",
+      "line": 73,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/create.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/follower-distributions/process.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
-      "count": 6
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/process.mts",
+      "line": 26,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/process.mts",
+      "line": 28,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/process.mts",
+      "line": 34,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/process.mts",
+      "line": 44,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/follower-distributions/process.mts",
+      "line": 47,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/block-hostname.mts",
+      "line": 39,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "line": 49,
       "reason": "executor SQL could not be resolved",
-      "count": 7
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "line": 88,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "line": 102,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "line": 121,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "line": 129,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
+      "line": 139,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/cleanup-penalties.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/cleanup-subdomains.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/delete-url-relation-page.mts",
+      "line": 53,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/delete-url-relation-page.mts",
+      "line": 69,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/soft-delete-relation-page.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/soft-delete-relation-page.mts",
+      "line": 43,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/unblock-hostname.mts",
+      "line": 119,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/hostname-blocking/upsert-and-block-hostname.mts",
+      "line": 16,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/hostname-blocking/upsert-and-block-hostname.mts",
+      "line": 19,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/identity-verification/attempts.mts",
+      "line": 127,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/identity-verification/event-completion-txn.mts",
+      "line": 145,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/images/cleanup-abandoned-uploads.mts",
+      "line": 88,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/images/cleanup-upload-queries.mts",
+      "line": 68,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/images/cleanup-upload-sweep.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/images/create-upload-url.mts",
+      "line": 28,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/images/get.mts",
+      "line": 55,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/get.mts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/get.mts",
+      "line": 126,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/get.mts",
+      "line": 154,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/images/placement-copyright-resolution.mts",
+      "line": 11,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/images/placements.mts",
+      "line": 65,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/images/placements.mts",
+      "line": 116,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/individuals-households/household-invitations/decision.mts",
+      "line": 88,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/individuals-households/household-invitations/invitations.mts",
+      "line": 96,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/household-invitations/invitations.mts",
+      "line": 104,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/household-invitations/invitations.mts",
+      "line": 134,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/household-invitations/invitations.mts",
+      "line": 152,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/individuals-households/households/household-lists.mts",
+      "line": 31,
       "reason": "SQL could not be parsed completely",
       "count": 1
     },
     {
       "file": "backend/services/individuals-households/households/household-lists.mts",
+      "line": 149,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/individuals-households/households/households.mts",
+      "line": 119,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/individuals-households/households/spending-categories-get.mts",
+      "line": 159,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/individuals-households/households/spending-categories.mts",
+      "line": 82,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/households/spending-categories.mts",
+      "line": 165,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/individuals-households/individuals/cards.mts",
+      "line": 142,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/individuals-households/individuals/individuals.mts",
+      "line": 64,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/individuals-households/individuals/rewards-program-point-valuations.mts",
+      "line": 108,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/individuals-households/individuals/rewards-program-point-valuations.mts",
+      "line": 165,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/individuals-households/individuals/rewards-program-statuses.mts",
+      "line": 116,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/jwt-session/dbsc-state.mts",
+      "line": 74,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/jwt-session/dbsc-state.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/jwt-session/dbsc-state.mts",
+      "line": 84,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/jwt-session/device-authority-rotation.mts",
+      "line": 60,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/jwt-session/device-authority-rotation.mts",
+      "line": 92,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/jwt-session/device-authority-rotation.mts",
+      "line": 130,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/jwt-session/user-session-revocation.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/jwt-session/user-session-revocation.mts",
+      "line": 98,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/jwt-session/user-sessions.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/jwt-session/user-sessions.mts",
+      "line": 134,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/lists/add-item.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/lists/add-item.mts",
+      "line": 62,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/lists/import.mts",
+      "line": 122,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/lists/items.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/lists/items.mts",
+      "line": 88,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/lists/listable.mts",
+      "line": 59,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/lists/lists.mts",
+      "line": 164,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/lists/lookup.mts",
+      "line": 15,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/media-delivery-safety/delivery-registry-denial-reconciliation.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-registry-denial-reconciliation.mts",
+      "line": 41,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-registry-denial-reconciliation.mts",
+      "line": 43,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/media-delivery-safety/delivery-registry-process.mts",
+      "line": 51,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/media-delivery-safety/delivery-registry-publish.mts",
+      "line": 85,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/media-delivery-safety/delivery-registry-staging-current.mts",
+      "line": 15,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-registry-staging-current.mts",
+      "line": 18,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/media-delivery-safety/delivery-repair-markers.mts",
+      "line": 85,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/delivery-repair-markers.mts",
+      "line": 88,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/media-delivery-safety/surface-placement-sync.mts",
+      "line": 44,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/surface-placement-sync.mts",
+      "line": 87,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/media-delivery-safety/surface-placement-sync.mts",
+      "line": 101,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/apple/notification-ingress.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 50,
       "reason": "executor SQL could not be resolved",
-      "count": 12
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 52,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 68,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 71,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 73,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 87,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 92,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 99,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 103,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 106,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 115,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/process-verification.mts",
+      "line": 120,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/apple/reconcile-notification.mts",
+      "line": 118,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/reconcile-notification.mts",
+      "line": 121,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/reconcile-notification.mts",
+      "line": 124,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/apple/reconcile-notification.mts",
+      "line": 140,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/create-membership.mts",
+      "line": 64,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/create-membership.mts",
+      "line": 65,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/entitlement-effects.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/google/notification-ingress.mts",
+      "line": 55,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/google/permanent-lookup-loss.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/permanent-lookup-loss.mts",
+      "line": 34,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 45,
       "reason": "executor SQL could not be resolved",
-      "count": 12
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 48,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 50,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 62,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 80,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 82,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 83,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 96,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 102,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 144,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/google/process-verification.mts",
+      "line": 145,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/google/reconcile-notification.mts",
+      "line": 76,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/google/verification-persistence.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/grants/expire-elapsed-batch.mts",
+      "line": 143,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/grants/repair-orphaned-queued.mts",
+      "line": 47,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/grants/repair-orphaned-queued.mts",
+      "line": 135,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/grants/repair-orphaned-queued.mts",
+      "line": 161,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/grants/revoke.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal-execution.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/claim-ledger.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/claim-ledger.mts",
+      "line": 42,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/collision-resolution.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/collision-review-disposition.mts",
+      "line": 45,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/process-collision-work.mts",
+      "line": 33,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/process-collision-work.mts",
+      "line": 44,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/process-collision-work.mts",
+      "line": 49,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-cycle-ledger.mts",
+      "line": 124,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-ledger.mts",
+      "line": 66,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-ledger.mts",
+      "line": 78,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-ledger.mts",
+      "line": 109,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/won-dispute-recovery-ledger.mts",
+      "line": 57,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 18,
       "reason": "executor SQL could not be resolved",
-      "count": 11
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 21,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 24,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 25,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 26,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 52,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 53,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 67,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 69,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 81,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/microsoft/process-verification.mts",
+      "line": 82,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/microsoft/source-recovery.mts",
+      "line": 62,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/microsoft/verification-outcomes.mts",
+      "line": 48,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/provider-observation-projection.mts",
+      "line": 36,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/provider-unavailable.mts",
+      "line": 11,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/purchase-intents.mts",
+      "line": 101,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/refund-issuance.mts",
+      "line": 18,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/refund-reconciliation/administrator-policy.mts",
+      "line": 58,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/refund-reconciliation/administrator-request.mts",
+      "line": 17,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/refund-reconciliation/ledger.mts",
+      "line": 28,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/refunds/refund-event-receipt.mts",
+      "line": 25,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/memberships/stripe-catalog.mts",
+      "line": 97,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/stripe-catalog.mts",
+      "line": 164,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/update.mts",
+      "line": 112,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/memberships/update.mts",
+      "line": 164,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/memberships/verifications.mts",
+      "line": 36,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/messaging/create-message-with-admission.mts",
+      "line": 17,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/messaging/create-mod-internal-message.mts",
+      "line": 45,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/messaging/create.mts",
+      "line": 67,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/messaging/create.mts",
+      "line": 118,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/messaging/message-eligibility.mts",
+      "line": 69,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/messaging/participants.mts",
+      "line": 60,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/mfa/complete-login.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-appeals/create-insert.mts",
+      "line": 47,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-appeals/create.mts",
+      "line": 36,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-appeals/get.mts",
+      "line": 58,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-appeals/get.mts",
+      "line": 120,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/moderation-appeals/lift-sanctions.mts",
+      "line": 67,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-appeals/resolve.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-cases/get.mts",
+      "line": 13,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-cases/open.mts",
+      "line": 22,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-cases/open.mts",
+      "line": 29,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-cases/open.mts",
+      "line": 42,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/moderation-claims/community-pending-reports.mts",
+      "line": 189,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-claims/release.mts",
+      "line": 36,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-exposure/record.mts",
+      "line": 49,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/clustered-duplicates.mts",
+      "line": 65,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/clustered-indicators.mts",
+      "line": 80,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/clustered-query.mts",
+      "line": 111,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/clustered-query.mts",
+      "line": 181,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/moderation-reports/community-get-helpers.mts",
+      "line": 95,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/create-insert.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/create.mts",
+      "line": 59,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/cursor-sort-keys.mts",
+      "line": 82,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/detail.mts",
+      "line": 89,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/get.mts",
+      "line": 60,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/judgement-backfill-page.mts",
+      "line": 86,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/judgement-context.mts",
+      "line": 136,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/judgements.mts",
+      "line": 95,
       "reason": "executor SQL could not be resolved",
-      "count": 5
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/judgements.mts",
+      "line": 102,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/judgements.mts",
+      "line": 112,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/judgements.mts",
+      "line": 136,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/judgements.mts",
+      "line": 188,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/moderation-reports/post-moderation-context.mts",
+      "line": 105,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/post-moderation-context.mts",
+      "line": 106,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/post-moderation-context.mts",
+      "line": 107,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/moderation-reports/resolution-context.mts",
+      "line": 40,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/resolve-transactions.mts",
+      "line": 9,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderation-reports/resolve.mts",
+      "line": 152,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/moderation-reports/resolve.mts",
+      "line": 172,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/moderation-threads/create.mts",
+      "line": 66,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderator-actions/aggregate.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderator-actions/search-counts.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/moderator-actions/search.mts",
+      "line": 118,
       "reason": "executor SQL alternatives are incomplete",
       "count": 1
     },
     {
       "file": "backend/services/my/identity.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/my/landing-pages/set-default.mts",
+      "line": 13,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/my/oauth-account.mts",
+      "line": 47,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/my/profile-links.mts",
+      "line": 122,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/notifications/membership-visibility-writes.mts",
+      "line": 36,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/notifications/reconcile-post-writes.mts",
+      "line": 97,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/notifications/reconcile-rss-feed-item-writes.mts",
+      "line": 77,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-accounts/authorization-exchange-completion.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-accounts/connect.mts",
+      "line": 157,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-accounts/login-admission.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-accounts/reauthentication-exchange.mts",
+      "line": 25,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-accounts/reauthentication-exchange.mts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth-accounts/sign-in-methods.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-accounts/upsert-transaction.mts",
+      "line": 17,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/access-tokens.mts",
+      "line": 20,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/access-tokens.mts",
+      "line": 21,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/app-management.mts",
+      "line": 197,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/authorization-code-tokens.mts",
+      "line": 47,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/authorization-code-tokens.mts",
+      "line": 48,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/authorization.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/authorization.mts",
+      "line": 42,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/authorization.mts",
+      "line": 55,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/client-verification.mts",
+      "line": 97,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/client-verification.mts",
+      "line": 101,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/consent.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/native-session-tokens.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/refresh-token-tokens.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/refresh-token-tokens.mts",
+      "line": 44,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/retention.mts",
+      "line": 65,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth-authorization-server/token-revocation.mts",
+      "line": 16,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth-authorization-server/token-revocation.mts",
+      "line": 17,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth/authorization-account-lookup.mts",
+      "line": 15,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth/authorization-broker.mts",
+      "line": 57,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/authorization-broker.mts",
+      "line": 58,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/authorization-broker.mts",
+      "line": 81,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth/authorization-completion-transaction.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth/authorization-exchange-recovery.mts",
+      "line": 39,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/authorization-exchange-recovery.mts",
+      "line": 48,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth/authorization-exchange-state.mts",
+      "line": 149,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth/provider-reauth-broker.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/provider-reauth-broker.mts",
+      "line": 31,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/provider-reauth-broker.mts",
+      "line": 53,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/oauth/provider-reauth-challenge.mts",
+      "line": 81,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/oauth/provider-reauth-sdk.mts",
+      "line": 84,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/provider-reauth-sdk.mts",
+      "line": 89,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/oauth/provider-reauth-sdk.mts",
+      "line": 98,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/official-referral-program-links/create.mts",
+      "line": 56,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/official-referral-program-links/get.mts",
+      "line": 9,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/official-referral-program-links/get.mts",
+      "line": 30,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/passkeys/delete.mts",
+      "line": 31,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/passkeys/delete.mts",
+      "line": 32,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/passkeys/discoverable-flows.mts",
+      "line": 54,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/passkeys/get.mts",
+      "line": 56,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/post-clearance/check-clearance.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/post-clearance/moderation-ledger-attempts.mts",
+      "line": 99,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/post-clearance/moderation-ledger-versions.mts",
+      "line": 49,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/post-clearance/moderation-ledger-versions.mts",
+      "line": 50,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/post-clearance/reset-clearance.mts",
+      "line": 69,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/post-clearance/status-transaction.mts",
+      "line": 10,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/post-clearance/update-status.mts",
+      "line": 60,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/post-publication/live-post-topic-pages.mts",
+      "line": 75,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/archive.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/archive.mts",
+      "line": 65,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/posts/ban-evasion-embeddings.mts",
+      "line": 28,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/category-relation-insert.mts",
+      "line": 104,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/category-vote-cast.mts",
+      "line": 63,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/category-vote-cast.mts",
+      "line": 108,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/posts/check-delegated-access-batch.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/check-privacy-access-batch.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/check-privacy-access-batch.mts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/posts/get-visible-collection-rows.mts",
+      "line": 77,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/hacker-news-flags.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/hacker-news-flags.mts",
+      "line": 43,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/posts/hashtag-votes.mts",
+      "line": 107,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/hashtags.mts",
+      "line": 147,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/lock.mts",
+      "line": 87,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/metrics-batch.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/prepare-post-with-community-reviews.mts",
+      "line": 155,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/review-successions/candidates.mts",
+      "line": 71,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/review-successions/candidates.mts",
+      "line": 92,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/posts/review-successions/manual.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/review-successions/reconcile.mts",
+      "line": 55,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/search/execute-query.mts",
+      "line": 15,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/search/get-facets.mts",
+      "line": 84,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/search/get-facets.mts",
+      "line": 99,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/posts/search/get-facets.mts",
+      "line": 114,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/posts/search/get-posts-by-url-ids.mts",
+      "line": 114,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/posts/update/post-update-query.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/prioritized-referral-links/in-network.mts",
+      "line": 109,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/prioritized-referral-links/out-of-network.mts",
+      "line": 88,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/recommended-rss-feeds/get-recommendations.mts",
+      "line": 63,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/recommended-topics/get-recommendations.mts",
+      "line": 64,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/referral-link-unfurl/unfurl.mts",
+      "line": 93,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/referral-program-link-validations/create-and-link.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/referral-program-link-validations/validations.mts",
+      "line": 140,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/remote-actors/list-followers-of-user.mts",
+      "line": 54,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/report-integrity/apply-penalty.mts",
+      "line": 92,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/report-integrity/create-flag.mts",
+      "line": 78,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/report-integrity/detect.mts",
+      "line": 85,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/report-integrity/get-flags.mts",
+      "line": 44,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/report-integrity/get-flags.mts",
+      "line": 84,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/report-integrity/get-penalties.mts",
+      "line": 109,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/report-integrity/resolve-flag.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/reporting-daily-rollups/read-growth.mts",
+      "line": 28,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/reporting-daily-rollups/read-growth.mts",
+      "line": 107,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/reporting-daily-rollups/read-growth.mts",
+      "line": 156,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/reporting-daily-rollups/read-growth.mts",
+      "line": 180,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/review-disputes/create.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/review-disputes/dismiss-dispute.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/review-disputes/get.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/review-disputes/get.mts",
+      "line": 48,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/review-disputes/get.mts",
+      "line": 107,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/review-disputes/get.mts",
+      "line": 127,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/review-disputes/resolve.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/review-disputes/resolve.mts",
+      "line": 86,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/backfill-source-publications.mts",
+      "line": 47,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/backfill-source-publications.mts",
+      "line": 66,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/categories.mts",
+      "line": 129,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/categories.mts",
+      "line": 137,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/category-projection-result.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/category-projection-result.mts",
+      "line": 64,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/category-projection-result.mts",
+      "line": 101,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/category-transaction.mts",
+      "line": 10,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/clear-unlinked-topic-alias-category-batch.mts",
+      "line": 97,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/hacker-news-flags.mts",
+      "line": 33,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/reconcile-categories-delete.mts",
+      "line": 75,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/reconcile-categories.mts",
+      "line": 25,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/search-semantic-query.mts",
+      "line": 133,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/search.mts",
+      "line": 89,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/unmapped-categories.mts",
+      "line": 78,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/upsert-queries.mts",
+      "line": 160,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/upsert-queries.mts",
+      "line": 185,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feed-items/upsert.mts",
+      "line": 83,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/upsert.mts",
+      "line": 120,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feeds/create.mts",
+      "line": 79,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feeds/delete.mts",
+      "line": 83,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feeds/get-by-id-to-fetch.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feeds/get-to-fetch-lane.mts",
+      "line": 120,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feeds/hard-delete-child-page.mts",
+      "line": 113,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/hard-delete-child-page.mts",
+      "line": 120,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts",
+      "line": 85,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts",
+      "line": 128,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feeds/search.mts",
+      "line": 183,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feeds/state-transaction.mts",
+      "line": 10,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/rss-feeds/topic-text-category-backfill.mts",
+      "line": 22,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/topic-text-category-backfill.mts",
+      "line": 53,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/rss-feeds/update.mts",
+      "line": 86,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feeds/update.mts",
+      "line": 113,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/sitemaps/daily-queries.mts",
+      "line": 12,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stories/cluster-retry.mts",
+      "line": 17,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stories/get-post-stories.mts",
+      "line": 69,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stories/story-post-create.mts",
+      "line": 60,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stories/story-post-related-url-projection-relations.mts",
+      "line": 50,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/stories/story-post-related-url-projection-relations.mts",
+      "line": 51,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/stories/story-post-related-url-projection-source.mts",
+      "line": 124,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stripe/insert-event.mts",
+      "line": 18,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stripe/membership-provider-facts.mts",
+      "line": 37,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stripe/membership-sync.mts",
+      "line": 113,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stripe/membership-sync/captured-collision-source.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/stripe/membership-sync/detect-ineligible-purchase.mts",
+      "line": 80,
       "reason": "executor SQL could not be resolved",
-      "count": 5
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/membership-sync/detect-ineligible-purchase.mts",
+      "line": 92,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/membership-sync/detect-ineligible-purchase.mts",
+      "line": 103,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/membership-sync/detect-ineligible-purchase.mts",
+      "line": 117,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/stripe/membership-sync/detect-ineligible-purchase.mts",
+      "line": 136,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/tag-limits/count.mts",
+      "line": 23,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topic-claims/get.mts",
+      "line": 34,
       "reason": "executor SQL could not be resolved",
-      "count": 5
+      "count": 1
+    },
+    {
+      "file": "backend/services/topic-claims/get.mts",
+      "line": 50,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topic-claims/get.mts",
+      "line": 93,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topic-claims/get.mts",
+      "line": 123,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topic-claims/get.mts",
+      "line": 140,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topic-claims/require-on-topic.mts",
+      "line": 23,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topic-recommendations/find-topic-recommendation-duplicates.mts",
+      "line": 126,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/alias-transaction.mts",
+      "line": 10,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/children-page.mts",
+      "line": 49,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/claim-topic-alias.mts",
+      "line": 45,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/delete-topic-aliases.mts",
+      "line": 190,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/get-batch.mts",
+      "line": 164,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/get-topic-aliases.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/get.mts",
+      "line": 56,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/hierarchy.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/hierarchy.mts",
+      "line": 36,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/hostname-link.mts",
+      "line": 156,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-classifier-pages.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-cleanup-page.mts",
+      "line": 22,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-derived.mts",
+      "line": 31,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-domain-finalize.mts",
+      "line": 64,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-domain-finalize.mts",
+      "line": 83,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/merge-effects-bookmarks.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-operation-page.mts",
+      "line": 38,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-operations.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-preflight-pages.mts",
+      "line": 90,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-preflight-pages.mts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/merge-priority-preflight.mts",
+      "line": 70,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-priority-preflight.mts",
+      "line": 79,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-priority-preflight.mts",
+      "line": 88,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/merge-reference-conflict-pages.mts",
+      "line": 55,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-reference-conflict-pages.mts",
+      "line": 77,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-reference-conflict-pages.mts",
+      "line": 85,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-reference-conflict-pages.mts",
+      "line": 91,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/merge-reference-page-subtypes.mts",
+      "line": 70,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-reference-page-subtypes.mts",
+      "line": 88,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/merge-reference-pages.mts",
+      "line": 59,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-relation-children.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-children.mts",
+      "line": 56,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-children.mts",
+      "line": 97,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-children.mts",
+      "line": 134,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/merge-relation-flags.mts",
+      "line": 23,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-relation-group.mts",
+      "line": 69,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/merge-relation-page-finalize.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
-      "count": 6
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page-finalize.mts",
+      "line": 37,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page-finalize.mts",
+      "line": 78,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page-finalize.mts",
+      "line": 87,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page-finalize.mts",
+      "line": 113,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page-finalize.mts",
+      "line": 127,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/merge-relation-page-support.mts",
+      "line": 74,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page-support.mts",
+      "line": 91,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/merge-relation-page.mts",
+      "line": 81,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/merge-relation-page.mts",
+      "line": 104,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/metrics-batch.mts",
+      "line": 57,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/metrics.mts",
+      "line": 96,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/ratings.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/ratings.mts",
+      "line": 26,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/topics/search-topic-aliases.mts",
+      "line": 76,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/top-hashtags.mts",
+      "line": 66,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/unlink-topic-alias-page.mts",
+      "line": 68,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/update.mts",
+      "line": 99,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/topics/upsert-attributes.mts",
+      "line": 145,
       "reason": "executor SQL could not be resolved",
-      "count": 7
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/upsert-attributes.mts",
+      "line": 158,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/upsert-attributes.mts",
+      "line": 164,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/upsert-attributes.mts",
+      "line": 170,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/upsert-attributes.mts",
+      "line": 176,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/upsert-attributes.mts",
+      "line": 182,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/topics/upsert-attributes.mts",
+      "line": 188,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/totp/delete.mts",
+      "line": 27,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls-domains-blacklist-sync/membership-diff-stage.mts",
+      "line": 32,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-domains-blacklist-sync/membership-diff-stage.mts",
+      "line": 35,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-domains-blacklist-sync/membership-diff-stage.mts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/urls-domains-blacklist-sync/reader-membership-copy.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-domains-blacklist-sync/reader-membership-copy.mts",
+      "line": 75,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/urls-domains-blacklist-sync/sync-db.mts",
+      "line": 84,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-domains-blacklist-sync/sync-db.mts",
+      "line": 132,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/urls-domains-blacklist/bloom-rebuild.mts",
+      "line": 111,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls-hostnames/candidate-page.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls-hostnames/get-batch.mts",
+      "line": 79,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls-hostnames/search.mts",
+      "line": 18,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls-hostnames/social.mts",
+      "line": 48,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls-hostnames/update.mts",
+      "line": 45,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/urls-hostnames/update.mts",
+      "line": 55,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/urls/get.mts",
+      "line": 49,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls/hacker-news-lookup-readmission.mts",
+      "line": 41,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls/hacker-news-post-urls.mts",
+      "line": 20,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls/hacker-news-references-write.mts",
+      "line": 72,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls/search.mts",
+      "line": 88,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/urls/set-canonical.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/user-consents/create.mts",
+      "line": 17,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-consents/create.mts",
+      "line": 101,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/user-deletions/advance-attempt.mts",
+      "line": 26,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-deletions/advance-attempt.mts",
+      "line": 43,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/user-deletions/create.mts",
+      "line": 21,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/user-deletions/deleted-user-ballot-page.mts",
+      "line": 53,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-deletions/deleted-user-ballot-page.mts",
+      "line": 93,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-deletions/deleted-user-ballot-page.mts",
+      "line": 115,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-deletions/deleted-user-ballot-page.mts",
+      "line": 135,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/user-financial-profiles/upsert.mts",
+      "line": 128,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/user-import-export/auto-follow-on-approval.mts",
+      "line": 41,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/user-import-export/topic-import-attempts.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-import-export/topic-import-attempts.mts",
+      "line": 118,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/user-mod-notes/create.mts",
+      "line": 29,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/user-mod-notes/get.mts",
+      "line": 60,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/user-referral-program-links/activate.mts",
+      "line": 28,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-referral-program-links/activate.mts",
+      "line": 57,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/user-referral-program-links/create-child-write.mts",
+      "line": 39,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-referral-program-links/create-child-write.mts",
+      "line": 68,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/user-referral-program-links/create.mts",
+      "line": 68,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/user-referral-program-links/get.mts",
+      "line": 95,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/user-referral-program-links/get.mts",
+      "line": 122,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/user-referral-program-links/unfurl-state.mts",
+      "line": 23,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/user-referral-program-links/update.mts",
+      "line": 42,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/authentication-flows.mts",
+      "line": 93,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/delete-entity-relation-votes-batches.mts",
+      "line": 80,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/delete-entity-relation-votes.mts",
+      "line": 133,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/delete-phase-transaction.mts",
+      "line": 9,
       "reason": "executor SQL could not be resolved",
-      "count": 5
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/delete-phase-transaction.mts",
+      "line": 43,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/delete-phase-transaction.mts",
+      "line": 62,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/delete-phase-transaction.mts",
+      "line": 78,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/delete-phase-transaction.mts",
+      "line": 92,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/users/delete.mts",
+      "line": 124,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/follow-context-queries.mts",
+      "line": 122,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/get-private-batch.mts",
+      "line": 48,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/get-public-batch.mts",
+      "line": 76,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/get-relation-vote-candidates.mts",
+      "line": 30,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/get.mts",
+      "line": 55,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/get.mts",
+      "line": 81,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/users/preservation-holds.mts",
+      "line": 98,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/preservation-holds.mts",
+      "line": 136,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/preservation-holds.mts",
+      "line": 188,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/users/profile-collection-ids.mts",
+      "line": 66,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/profile-collection-relation-rows.mts",
+      "line": 35,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/profile-collection-relation-rows.mts",
+      "line": 80,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/users/record-deleted-relation-impacts.mts",
+      "line": 115,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/record-deleted-relation-impacts.mts",
+      "line": 122,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/record-deleted-relation-impacts.mts",
+      "line": 130,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/users/search.mts",
+      "line": 56,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/search.mts",
+      "line": 112,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/users/suspension.mts",
+      "line": 31,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/suspension.mts",
+      "line": 131,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/suspension.mts",
+      "line": 136,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/users/sweep-deleted-user-ballots.mts",
+      "line": 41,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/users/update-username-publication.mts",
+      "line": 15,
       "reason": "executor SQL could not be resolved",
-      "count": 4
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/update-username-publication.mts",
+      "line": 20,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/update-username-publication.mts",
+      "line": 26,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/users/update-username-publication.mts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/vote-integrity/apply-ring-penalty.mts",
+      "line": 54,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/apply-ring-penalty.mts",
+      "line": 106,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/apply-ring-penalty.mts",
+      "line": 119,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/vote-integrity/create-flag.mts",
+      "line": 58,
       "reason": "executor SQL could not be resolved",
-      "count": 3
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/create-flag.mts",
+      "line": 80,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/create-flag.mts",
+      "line": 128,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/vote-integrity/detect-ip-correlation.mts",
+      "line": 75,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/vote-integrity/detect-velocity-spike.mts",
+      "line": 72,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/vote-integrity/get-flags.mts",
+      "line": 24,
       "reason": "executor SQL could not be resolved",
-      "count": 2
+      "count": 1
+    },
+    {
+      "file": "backend/services/vote-integrity/get-flags.mts",
+      "line": 83,
+      "reason": "executor SQL could not be resolved",
+      "count": 1
     },
     {
       "file": "backend/services/vote-integrity/get-penalties.mts",
+      "line": 110,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/vote-integrity/insert-vote-weight-penalty.mts",
+      "line": 43,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/vote-integrity/resolve-flag.mts",
+      "line": 33,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/vote-weight/dispatch-family-source-changes.mts",
+      "line": 88,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/vote-weight/enqueue-election-updates.mts",
+      "line": 110,
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/web-search/search.mts",
+      "line": 41,
       "reason": "executor SQL could not be resolved",
       "count": 1
     }
