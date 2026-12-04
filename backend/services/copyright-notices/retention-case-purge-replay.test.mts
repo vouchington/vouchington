@@ -22,7 +22,10 @@ import {
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-replay-fixture'
 import { createCopyrightFormIntake } from './form-intakes.mts'
 import { createCopyrightEmailIntake, ErasedCopyrightEmailIntakeReplay } from './email-intakes.mts'
-import { runIsolatedCopyrightCasePurgePage } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
+import {
+  runCopyrightCasePurgePageWithSchedulerPasses,
+  runIsolatedCopyrightCasePurgePage,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
 import {
   insertTestCopyrightDecisionRationaleForCase,
   insertTestCopyrightDecisionRationaleForIntake,
@@ -44,7 +47,7 @@ function firstPage(noticeId: string): CopyrightCasePurgeJobData {
 async function runToPointerCut(noticeId: string): Promise<CopyrightCasePurgeJobData> {
   let data = firstPage(noticeId)
   for (let page = 0; page < 1_000; page += 1) {
-    const result = await runIsolatedCopyrightCasePurgePage(data, PURGE_NOW)
+    const result = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
     if (!result.hasMore)
       throw new Error(`Copyright purge stopped before pointer cuts at ${data.phase}`)
     data = result.data
@@ -56,7 +59,7 @@ async function runToPointerCut(noticeId: string): Promise<CopyrightCasePurgeJobD
 async function finishCase(data: CopyrightCasePurgeJobData): Promise<void> {
   let current = data
   for (let page = 0; page < 1_000; page += 1) {
-    const result = await runIsolatedCopyrightCasePurgePage(current, PURGE_NOW)
+    const result = await runCopyrightCasePurgePageWithSchedulerPasses(current, PURGE_NOW)
     if (!result.hasMore) {
       const state = await readCopyrightCasePurgeFixture(current.noticeId)
       if (state.live || state.retained)

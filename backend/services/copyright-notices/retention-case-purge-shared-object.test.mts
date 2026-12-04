@@ -17,7 +17,7 @@ import {
   settleCopyrightCasePurgeFixtureActions,
   useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
-import { runIsolatedCopyrightCasePurgePage } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
+import { runCopyrightCasePurgePageWithSchedulerPasses } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
 
 const PURGE_NOW = new Date('2100-01-01T12:00:00.000Z')
 
@@ -35,7 +35,7 @@ function firstPage(noticeId: string): CopyrightCasePurgeJobData {
 async function finishCase(data: CopyrightCasePurgeJobData): Promise<void> {
   let current = data
   for (let page = 0; page < 1_000; page += 1) {
-    const result = await runIsolatedCopyrightCasePurgePage(current, PURGE_NOW)
+    const result = await runCopyrightCasePurgePageWithSchedulerPasses(current, PURGE_NOW)
     if (!result.hasMore) {
       const state = await readCopyrightCasePurgeFixture(current.noticeId)
       if (state.live || state.retained)
@@ -102,7 +102,7 @@ describe('copyright case purge shared evidence ownership', () => {
 
     let data = firstPage(second.noticeId)
     for (let page = 0; page < 1_000; page += 1) {
-      const result = await runIsolatedCopyrightCasePurgePage(data, PURGE_NOW)
+      const result = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
       if (!result.hasMore) throw new Error('Second case stopped before claiming shared object')
       data = result.data
       if (

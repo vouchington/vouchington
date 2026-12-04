@@ -21,7 +21,10 @@ import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entiti
 import { placeUserPreservationHold } from '../users/preservation-holds.mts'
 import { runCopyrightAccountClockSyncPage } from './retention-account-clock-sync.mts'
 import { placeCopyrightCasePreservationHold } from './retention-review-closures.mts'
-import { runIsolatedCopyrightCasePurgePage } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
+import {
+  runCopyrightCasePurgePageWithSchedulerPasses,
+  runIsolatedCopyrightCasePurgePage,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
 
 // PostgreSQL fixtures use clock_timestamp(), so only the service's injected clock moves forward.
 const PURGE_NOW = new Date('2100-01-01T12:00:00.000Z')
@@ -69,10 +72,10 @@ describe('copyright case purge holds placed mid-purge', () => {
       sync = await runCopyrightAccountClockSyncPage(sync.data)
     expect(sync.hasMore).toBe(false)
     let data = deferred.data
-    let page = await runIsolatedCopyrightCasePurgePage(data, PURGE_NOW)
+    let page = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
     for (let step = 0; step < 200 && page.hasMore; step += 1) {
       data = page.data
-      page = await runIsolatedCopyrightCasePurgePage(data, PURGE_NOW)
+      page = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
     }
     expect(page.hasMore).toBe(false)
     expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({ live: true })
@@ -87,7 +90,7 @@ describe('copyright case purge holds placed mid-purge', () => {
     for (const key of entry.evidenceKeys) await bucket.put(key, { versions: 3, deleteMarker: true })
     let data = firstPage(entry.noticeId)
     for (let step = 0; step < 1_000 && data.phase !== 'evidence'; step += 1) {
-      const page = await runIsolatedCopyrightCasePurgePage(data, PURGE_NOW)
+      const page = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
       expect(page.hasMore).toBe(true)
       data = page.data
     }
@@ -121,7 +124,7 @@ describe('copyright case purge holds placed mid-purge', () => {
       step < 1_000 && !(data.phase === 'pointers' && data.phaseIndex === 1);
       step += 1
     ) {
-      const page = await runIsolatedCopyrightCasePurgePage(data, PURGE_NOW)
+      const page = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
       expect(page.hasMore).toBe(true)
       data = page.data
     }
