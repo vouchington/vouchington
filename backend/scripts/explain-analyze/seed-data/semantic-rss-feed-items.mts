@@ -1,7 +1,8 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { EMBEDDING_DISTANCE_THRESHOLD } from '@modules/search-utils'
 import assert from 'node:assert/strict'
 import pgvector from 'pgvector/pg'
-import { RSS_FEED_ITEM_SEED_COUNT, seedUuid } from './common.mts'
+import { RSS_FEED_ITEM_SEED_COUNT, SEMANTIC_RSS_SEARCH_EMBEDDING, seedUuid } from './common.mts'
 import { SEMANTIC_HNSW_INDEXES } from './semantic-indexes.mts'
 
 const SEMANTIC_STORY_START_INDEX = 192
@@ -95,7 +96,7 @@ async function attachSemanticVectorsAndStories(query: TransactionQuery): Promise
        FROM updated
      )
      SELECT count(distance)::int AS embedded_count,
-            count(*) FILTER (WHERE distance < 0.75)::int AS match_count,
+            count(*) FILTER (WHERE distance < $8)::int AS match_count,
             max(step) AS max_distance_step
      FROM distance_steps`,
     [
@@ -105,7 +106,8 @@ async function attachSemanticVectorsAndStories(query: TransactionQuery): Promise
       SEMANTIC_COHORT_COUNT,
       SEMANTIC_STORY_START_INDEX,
       SEMANTIC_NEAR_ITEM_COUNT,
-      pgvector.toSql([1, 0, ...Array<number>(1534).fill(0)]),
+      pgvector.toSql(SEMANTIC_RSS_SEARCH_EMBEDDING),
+      EMBEDDING_DISTANCE_THRESHOLD,
     ],
   )
   const [shape] = rows
