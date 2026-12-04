@@ -7,19 +7,13 @@ export const transformWorkspaceMts = {
   enforce: 'pre',
   async transform(code, id) {
     if (!id.includes('/ts-shared/') || !id.endsWith('.mts')) return null
-
-    const result = await transformWithOxc(code, id, {
+    const { code: transformed, map } = await transformWithOxc(code, id, {
       lang: 'ts',
       target: 'es2022',
     })
-    const { code: transformed, map } = result
-    if (map == null) return { code: transformed, map: null }
-
-    // The hook's source map input takes sources as (string | null)[]; the Oxc map's type allows undefined.
-    return {
-      code: transformed,
-      map: { ...map, sources: map.sources.map((source) => source ?? null) },
-    }
+    // The hook's map input types sources as (string | null)[]; the Oxc map's type allows undefined.
+    const sources = map?.sources.map(source => source ?? null)
+    return { code: transformed, map: map && { ...map, sources } }
   },
 } satisfies Plugin
 
