@@ -11,7 +11,8 @@
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     extraExecutorNames: [readPool, writePool]
     sqlInclude: ['backend/services/**/*.sql']
-    # Unresolved inputs are tracked by file and reason. Their counts can only decrease.
+    # Unresolved inputs are capped per file (reason is informational). Lower a file's count by hand
+    # after resolving its SQL; the check reports growth only.
     baselineUnanalyzed: true
 
 - name: PostgreSQL schema machinery stays within the reviewed catalog baseline

@@ -107,11 +107,15 @@ Schema test allowlists are checked against the current snapshot from their evalu
 
 `postgres-conflict-ordering` and `postgres-lock-ordering` (catalog-backed `no-mistakes` rules over the generated [catalog](../../dependency-updates.md#no-mistakes-releases)) require a multi-row UPSERT's conflict target and source `ORDER BY` to begin with the same unique-index key sequence, and multi-row row locks to follow the same prefix, so concurrent writers acquire locks in one order and cannot deadlock. Dynamic SQL that reaches the parser fails closed. Tests, fixtures, migrations, views, and manual scripts are outside the production paths.
 
-`postgres-lock-inventory` tracks detected locks across backend services. It also tracks unresolved
-executor SQL by file and reason, so adding a lock or increasing an unresolved count fails CI.
-After removing a lock or resolving previously opaque SQL, run
-`pnpm exec no-mistakes postgres lock-inventory --write-baseline` and review the baseline diff.
-Any newly detected lock requires review before its fingerprint enters the inventory.
+`postgres-lock-inventory` tracks detected locks across backend services. It also caps unresolved
+executor SQL with one count per file, so adding a lock or raising a file's unresolved count fails CI.
+The baseline keeps per-file counts, not per-line entries, so edits that only move lines still pass.
+The cap is shared within a file: the reason is informational, and a decrease is not reported. After
+removing a lock, run `pnpm exec no-mistakes postgres lock-inventory --write-baseline` and review the
+diff. It rewrites unresolved entries per source line, so restore the per-file `unanalyzed` counts
+before committing. After resolving previously opaque SQL, lower that file's count by hand, so the
+leftover allowance cannot cover a new gap. Any newly detected lock requires review before its
+fingerprint enters the inventory.
 
 ## PostgreSQL machinery baselines
 
