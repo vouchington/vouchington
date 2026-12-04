@@ -2,8 +2,7 @@ import { HNSW_SEARCH_DEFAULT_SETTINGS } from '@data-stores/psql'
 import { runAndCapture } from '../run-support.mts'
 import { searchRssFeedItems } from '../run-services.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
-
-const SEMANTIC_RSS_SEARCH_EMBEDDING = [1, 0, ...Array<number>(1534).fill(0)]
+import { SEMANTIC_RSS_SEARCH_EMBEDDING } from '../seed-data/common.mts'
 
 export async function runSemanticRssSearchScenario(): Promise<void> {
   registerScenarioContract('rss-feed-items-search-semantic-cursor', {
