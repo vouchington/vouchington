@@ -11,10 +11,12 @@
 - `config-driven/` holds seeds and generators (entity relations, vote tables, partitions) that
   replay on every bootstrap, so everything in it must be idempotent and convergent. A seed
   `ON CONFLICT DO UPDATE` must not accumulate (`col = col + 1`) or assign a bare volatile value.
-- `views/` holds managed views, replayed on every bootstrap. A forced rebuild drops only managed
-  views with `RESTRICT`, never `CASCADE`, so an unmanaged dependent blocks the rebuild instead of
-  being silently removed. Removing a view file leaves the view on existing databases, because the
-  runner only knows views that still have a file, so a removal needs a reset or a manual drop.
+- `views/` holds managed views, replayed on every bootstrap. Register TypeScript view builders in
+  [`migrate.mts`](../../../backend/data-stores/psql/migrate.mts) so their SQL runs alongside the
+  remaining SQL files in filename order. Builders compose parameter-free SQL fragments from the
+  same helpers as service queries. A forced rebuild drops only managed views with `RESTRICT`, so
+  an unmanaged dependent blocks the rebuild. Removing a definition leaves the view on existing
+  databases, so a removal needs a reset or a manual drop.
 
 The migration runner owns each fixed migration's transaction. The `postgres-sql-statement-policy`
 check rejects explicit transaction control in fixed migrations, including `BEGIN`, `COMMIT`,
