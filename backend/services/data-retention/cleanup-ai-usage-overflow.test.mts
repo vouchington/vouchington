@@ -26,10 +26,24 @@ import {
   retireMonthlyDropCandidates,
   retireMonthlyPartitionCandidate,
 } from '@data-stores/psql/migration-runner/monthly-partitions'
+import type { PartitionDropOutcome } from '@data-stores/psql/migration-runner/monthly-partition-candidates'
+import type { PartitionDropCandidate } from '@data-stores/psql/migration-runner/partition-drop-guard'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const MAX_SCHEDULER_PASSES = 5
+
+/**
+ * Production refuses a partition that loses a lock to another session (lock_timeout, or NOWAIT on
+ * a shared referenced table) and leaves it for the next scheduled monthly pass. The test database
+ * is shared by every parallel test, and any AI usage writer takes a lock on the parent that the
+ * drop needs, so only a partition refused for lock contention gets another pass, up to a bound.
+ * Any other outcome is final and is asserted by the test.
+ */
+function isLockContention(outcome: PartitionDropOutcome): boolean {
+  return outcome.outcome === 'refused' && outcome.reason === 'lock-contention'
+}
 
 describe('AI usage monthly fold overflow', () => {
   let releaseSweep: (() => Promise<void>) | undefined
@@ -175,15 +189,21 @@ describe('AI usage monthly fold overflow', () => {
         },
       })
     }
-    await expect(
-      retireMonthlyDropCandidates(candidates, now, 1, candidate =>
-        retireMonthlyPartitionCandidate(
+    // A contended candidate rolled back with no effect, so it is retried before the next candidate
+    // starts. The next candidate therefore still runs only after the first one's rollback.
+    const retireWithPasses = async (candidate: PartitionDropCandidate) => {
+      for (let pass = 1; ; pass += 1) {
+        const outcome = await retireMonthlyPartitionCandidate(
           candidate,
           now,
           1,
           candidate === candidates[0] ? beginExpiring : beginTransaction,
-        ),
-      ),
+        )
+        if (!isLockContention(outcome) || pass >= MAX_SCHEDULER_PASSES) return outcome
+      }
+    }
+    await expect(
+      retireMonthlyDropCandidates(candidates, now, 1, retireWithPasses),
     ).resolves.toEqual([
       expect.objectContaining({ outcome: 'refused', reason: 'retirement-error' }),
       expect.objectContaining({ outcome: 'dropped' }),
