@@ -26,10 +26,23 @@ import {
   retireMonthlyDropCandidates,
   retireMonthlyPartitionCandidate,
 } from '@data-stores/psql/migration-runner/monthly-partitions'
+import type { PartitionDropOutcome } from '@data-stores/psql/migration-runner/monthly-partition-candidates'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const MAX_SCHEDULER_PASSES = 5
+
+/**
+ * Production refuses a partition that loses a lock to another session (lock_timeout, or NOWAIT on
+ * a shared referenced table) and leaves it for the next scheduled monthly pass. The test database
+ * is shared by every parallel test, and any AI usage writer takes a lock on the parent that the
+ * drop needs, so only a partition refused for lock contention gets another pass, up to a bound.
+ * Any other outcome is final and is asserted.
+ */
+function isLockContention(outcome: PartitionDropOutcome): boolean {
+  return outcome.outcome === 'refused' && outcome.reason === 'lock-contention'
+}
 
 describe('AI usage monthly fold overflow', () => {
   let releaseSweep: (() => Promise<void>) | undefined
@@ -175,16 +188,24 @@ describe('AI usage monthly fold overflow', () => {
         },
       })
     }
-    await expect(
-      retireMonthlyDropCandidates(candidates, now, 1, candidate =>
+    const settled = new Map<string, PartitionDropOutcome>()
+    let pending = candidates
+    for (let pass = 1; pass <= MAX_SCHEDULER_PASSES && pending.length > 0; pass += 1) {
+      const outcomes = await retireMonthlyDropCandidates(pending, now, 1, candidate =>
         retireMonthlyPartitionCandidate(
           candidate,
           now,
           1,
           candidate === candidates[0] ? beginExpiring : beginTransaction,
         ),
-      ),
-    ).resolves.toEqual([
+      )
+      pending = pending.filter((candidate, index) => {
+        settled.set(candidate.partition, outcomes[index]!)
+        return isLockContention(outcomes[index]!)
+      })
+    }
+    expect(pending).toEqual([])
+    expect(candidates.map(({ partition }) => settled.get(partition))).toEqual([
       expect.objectContaining({ outcome: 'refused', reason: 'retirement-error' }),
       expect.objectContaining({ outcome: 'dropped' }),
     ])
