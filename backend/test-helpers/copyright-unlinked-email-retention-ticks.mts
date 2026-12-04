@@ -3,13 +3,18 @@ import { sweepUnlinkedCopyrightEmailIntakes } from '../services/copyright-notice
 import { readCopyrightIntakeRetentionState } from './copyright-email-retention-state.mts'
 import { readCopyrightUnlinkedEmailOperationalCursor } from './copyright-unlinked-email-cursor.mts'
 
-/** Drive bounded scheduled ticks until the owned intake's page commits. */
+/**
+ * Drive bounded scheduled ticks until the owned intake's page commits, and return that page's
+ * result. The sweep swallows a 40001/40P01 abort and returns zeros, exactly like an empty scan, so
+ * a tick counts as a serialization conflict only when nothing was scanned while the positioned
+ * intake still exists and the cursor did not move. Any other outcome must be a committed page.
+ */
 export async function sweepCopyrightUnlinkedEmailUntilCommitted(
   intakeId: string,
   options: Omit<Parameters<typeof sweepUnlinkedCopyrightEmailIntakes>[0], 'maxBatches'> & {
     maxTicks: number
   },
-): Promise<void> {
+): Promise<Awaited<ReturnType<typeof sweepUnlinkedCopyrightEmailIntakes>>> {
   // Each attempted tick is one real bounded page; aborted ticks consume this finite budget.
   for (let tick = 0; tick < options.maxTicks; tick += 1) {
     const before = await readCopyrightUnlinkedEmailOperationalCursor()
@@ -34,7 +39,7 @@ export async function sweepCopyrightUnlinkedEmailUntilCommitted(
       { scanned: 1, erased: 0, hasMore: true },
       { scanned: 1, erased: 1, hasMore: true },
     ]).toContainEqual(result)
-    if (after.cursor_record_id === intakeId) return
+    if (after.cursor_record_id === intakeId) return result
   }
   throw new Error(
     `Unlinked copyright email intake ${intakeId} did not complete in ${options.maxTicks} ticks`,
