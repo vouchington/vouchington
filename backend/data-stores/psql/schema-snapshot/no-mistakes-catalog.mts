@@ -26,8 +26,6 @@ export const noMistakesCatalogOptions = {
   currentDatabase: NO_MISTAKES_CATALOG_DATABASE,
 } as const satisfies PostgresCatalogOptions
 
-export type CatalogFormatter = (path: string, raw: string) => Promise<string>
-
 export function readNoMistakesCatalog(
   generate: (options: PostgresCatalogOptions) => Promise<PostgresCatalog>,
 ): Promise<PostgresCatalog> {
@@ -69,19 +67,22 @@ async function replaceFile(path: string, content: string): Promise<void> {
 export async function writeNoMistakesCatalog({
   catalog,
   root,
-  format,
   check = false,
 }: {
   catalog: PostgresCatalog
   root: string
-  format: CatalogFormatter
   check?: boolean
 }): Promise<void> {
   const path = join(root, NO_MISTAKES_CATALOG_FILE)
-  const content = await format(path, stableStringify(catalog))
+  const result = await formatWithOxfmt(path, stableStringify(catalog))
+  if (result.errors.length > 0) {
+    throw new Error(
+      `oxfmt failed to format ${path}:\n${result.errors.map(error => error.message).join('\n')}`,
+    )
+  }
   const existing = await readExisting(root, path)
-  if (existing === content) return
-  if (!check) return replaceFile(path, content)
+  if (existing === result.code) return
+  if (!check) return replaceFile(path, result.code)
   throw new Error(
     'The no-mistakes PostgreSQL catalog is stale. Regenerate it against a PostgreSQL 18 database ' +
       "(matching CI's digest-pinned pgvector/pgvector:pg18 image) by running " +
@@ -96,15 +97,6 @@ if (import.meta.main) {
     catalog: await readNoMistakesCatalog(generatePostgresCatalog),
     root: import.meta.dirname,
     check: process.argv.includes('--check'),
-    format: async (path, raw) => {
-      const result = await formatWithOxfmt(path, raw)
-      if (result.errors.length > 0) {
-        throw new Error(
-          `oxfmt failed to format ${path}:\n${result.errors.map(error => error.message).join('\n')}`,
-        )
-      }
-      return result.code
-    },
   })
 }
 /* v8 ignore stop */

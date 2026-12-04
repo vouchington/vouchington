@@ -1,9 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { format } from 'oxfmt'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { stableStringify } from '@modules/utils/stable-stringify'
 import { readNoMistakesCatalog, writeNoMistakesCatalog } from './no-mistakes-catalog.mts'
 import type { PostgresCatalog, PostgresCatalogOptions } from 'no-mistakes'
 
@@ -19,13 +17,6 @@ const catalog: PostgresCatalog = {
   functions: {},
   enums: { statuses: { values: ['open', 'closed'] } },
   views: {},
-}
-
-async function formatForTest(path: string, raw: string): Promise<string> {
-  const result = await format(path, raw)
-  if (result.errors.length > 0)
-    throw new Error(result.errors.map(error => error.message).join('\n'))
-  return result.code
 }
 
 describe('no-mistakes catalog', () => {
@@ -58,31 +49,30 @@ describe('no-mistakes catalog', () => {
 
   it('writes the catalog in formatted, key-sorted form', async () => {
     const root = await tempRoot()
-    await writeNoMistakesCatalog({ catalog, root, format: formatForTest })
+    await writeNoMistakesCatalog({ catalog, root })
 
     const written = await readFile(join(root, NO_MISTAKES_CATALOG_FILE), 'utf8')
-    expect(written).toBe(await formatForTest('catalog.json', stableStringify(catalog)))
-    expect(JSON.parse(written)).toEqual(catalog)
+    expect(written).toMatch(/^\{\n {2}"coverage": "complete",\n/)
+    const parsed: PostgresCatalog = JSON.parse(written)
+    expect(Object.keys(parsed)).toEqual(Object.keys(catalog).toSorted())
+    expect(parsed).toEqual(catalog)
     expect(await readdir(root)).toEqual([NO_MISTAKES_CATALOG_FILE])
   })
 
   it('accepts a matching catalog in check mode and leaves it untouched', async () => {
     const root = await tempRoot()
-    await writeNoMistakesCatalog({ catalog, root, format: formatForTest })
+    await writeNoMistakesCatalog({ catalog, root })
     const path = join(root, NO_MISTAKES_CATALOG_FILE)
     const before = await readFile(path, 'utf8')
 
-    await expect(
-      writeNoMistakesCatalog({ catalog, root, format: formatForTest, check: true }),
-    ).resolves.toBeUndefined()
+    await expect(writeNoMistakesCatalog({ catalog, root, check: true })).resolves.toBeUndefined()
     expect(await readFile(path, 'utf8')).toBe(before)
   })
 
   it('reports a missing or changed catalog in check mode, naming the file to regenerate', async () => {
     const root = await tempRoot()
     const path = join(root, NO_MISTAKES_CATALOG_FILE)
-    const check = () =>
-      writeNoMistakesCatalog({ catalog, root, format: formatForTest, check: true })
+    const check = () => writeNoMistakesCatalog({ catalog, root, check: true })
 
     await expect(check()).rejects.toThrow(/db:no-mistakes-catalog/)
     await expect(check()).rejects.toThrow(path)
@@ -96,11 +86,9 @@ describe('no-mistakes catalog', () => {
     const root = await tempRoot()
     await writeFile(join(root, NO_MISTAKES_CATALOG_FILE), '{}\n')
 
-    await writeNoMistakesCatalog({ catalog, root, format: formatForTest })
+    await writeNoMistakesCatalog({ catalog, root })
 
-    await expect(
-      writeNoMistakesCatalog({ catalog, root, format: formatForTest, check: true }),
-    ).resolves.toBeUndefined()
+    await expect(writeNoMistakesCatalog({ catalog, root, check: true })).resolves.toBeUndefined()
   })
 
   it('does not follow a symlinked catalog when writing or checking', async () => {
@@ -112,9 +100,9 @@ describe('no-mistakes catalog', () => {
     await symlink(sentinelPath, join(root, NO_MISTAKES_CATALOG_FILE))
 
     for (const check of [false, true]) {
-      await expect(
-        writeNoMistakesCatalog({ catalog, root, format: formatForTest, check }),
-      ).rejects.toThrow('Unsafe generated no-mistakes catalog path')
+      await expect(writeNoMistakesCatalog({ catalog, root, check })).rejects.toThrow(
+        'Unsafe generated no-mistakes catalog path',
+      )
     }
     await expect(readFile(sentinelPath, 'utf8')).resolves.toBe(sentinel)
   })
@@ -124,12 +112,12 @@ describe('no-mistakes catalog', () => {
     const target = await tempRoot()
     await symlink(target, join(parent, 'linked'))
 
-    await expect(
-      writeNoMistakesCatalog({ catalog, root: join(parent, 'linked'), format: formatForTest }),
-    ).rejects.toThrow('Unsafe generated no-mistakes catalog path')
-    await expect(
-      writeNoMistakesCatalog({ catalog, root: join(parent, 'absent'), format: formatForTest }),
-    ).rejects.toThrow(/ENOENT/)
+    await expect(writeNoMistakesCatalog({ catalog, root: join(parent, 'linked') })).rejects.toThrow(
+      'Unsafe generated no-mistakes catalog path',
+    )
+    await expect(writeNoMistakesCatalog({ catalog, root: join(parent, 'absent') })).rejects.toThrow(
+      /ENOENT/,
+    )
     expect(await readdir(target)).toEqual([])
   })
 
@@ -137,8 +125,8 @@ describe('no-mistakes catalog', () => {
     const root = await tempRoot()
     await mkdir(join(root, NO_MISTAKES_CATALOG_FILE))
 
-    await expect(
-      writeNoMistakesCatalog({ catalog, root, format: formatForTest, check: true }),
-    ).rejects.toThrow('Unsafe generated no-mistakes catalog path')
+    await expect(writeNoMistakesCatalog({ catalog, root, check: true })).rejects.toThrow(
+      'Unsafe generated no-mistakes catalog path',
+    )
   })
 })
