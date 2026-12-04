@@ -105,7 +105,7 @@ Schema test allowlists are checked against the current snapshot from their evalu
 
 ## PostgreSQL Conflict Ordering
 
-`postgres-conflict-ordering` and `postgres-lock-ordering` (catalog-backed `no-mistakes` rules over the generated [catalog](../../postgresql/schema-snapshot/README.md#no-mistakes-catalog)) require a multi-row UPSERT's conflict target and source `ORDER BY` to begin with the same unique-index key sequence, and multi-row row locks to follow the same prefix, so concurrent writers acquire locks in one order and cannot deadlock. Dynamic SQL that reaches the parser fails closed. Tests, fixtures, migrations, views, and manual scripts are outside the production paths.
+`postgres-conflict-ordering` and `postgres-lock-ordering` (catalog-backed `no-mistakes` rules over the generated [catalog](../../dependency-updates.md#no-mistakes-releases)) require a multi-row UPSERT's conflict target and source `ORDER BY` to begin with the same unique-index key sequence, and multi-row row locks to follow the same prefix, so concurrent writers acquire locks in one order and cannot deadlock. Dynamic SQL that reaches the parser fails closed. Tests, fixtures, migrations, views, and manual scripts are outside the production paths.
 
 `postgres-lock-inventory` tracks detected locks across backend services. It also tracks unresolved
 executor SQL by file and reason, so adding a lock or increasing an unresolved count fails CI.

@@ -139,6 +139,9 @@
         "migrations/0000-00-00-0-finite-values.mts": ["exports"],
         // Dev-only consumers: the query-capture helpers in backend/test-helpers and the EXPLAIN scripts.
         "query-capture.mts": ["exports"],
+        // CI preparation and schema tests inspect the migrated database through these exports.
+        "schema-snapshot/build-snapshot.mts": ["exports"],
+        "schema-snapshot/catalog-queries.mts": ["exports"],
       },
     },
     "ci": {

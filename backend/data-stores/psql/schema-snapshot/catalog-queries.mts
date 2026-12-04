@@ -1,11 +1,10 @@
-/* v8 ignore start -- catalog readers require a live database; db:snapshot:check covers them */
+/* v8 ignore start -- the live reader runs in schema tests and CI preparation */
 import { readSchemaCatalog as readSchemaCatalogFromPostgres } from '@vouchington/postgres/pg-schema-snapshot'
 import { beginTransaction } from '../transactions.mts'
 
 /**
  * `pg_get_indexdef` and `pg_get_expr` print timestamptz constants in the session TimeZone, so the
- * catalog is read in one transaction pinned to UTC. Snapshot generation and live verification then
- * render identical text on any host.
+ * catalog is read in one transaction pinned to UTC. Schema checks therefore see identical catalog text on any host.
  */
 export async function readSchemaCatalog() {
   await using transaction = await beginTransaction()

@@ -1,9 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ORDINARY_SHARD_DOMAINS } from './explain-shards.mts'
-import { assertPlanRegistry } from './plan-expectations.mts'
-import { EXPLAIN_DOMAINS, parseExplainDomain } from './run-ordered-scenarios.mts'
+
+// The shared worker can have registrations from plan-gate tests. Read the registry and
+// import the domains from the same fresh module graph to test import-time registration.
+vi.resetModules()
+const { assertPlanRegistry } = await import('./plan-expectations.mts')
+const { EXPLAIN_DOMAINS, parseExplainDomain } = await import('./run-ordered-scenarios.mts')
 
 const EXPLAIN_DIR = import.meta.dirname
 const DOMAIN_FILE_PREFIX = 'run-ordered-scenarios-'

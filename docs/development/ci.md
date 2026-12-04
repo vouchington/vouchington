@@ -217,8 +217,8 @@ succeed, so the stall stays visible in the first step's log and the two attempts
 
 The Backend area prepares one migrated PostgreSQL baseline per workflow run for every backend database
 consumer: unit shards, trusted provider tests, schema contracts, smoke tests, and EXPLAIN scenarios.
-The producer checks SQL safety, staging RSS and retained-relation bootstrap, and the canonical schema
-snapshot, then uploads a
+The producer checks SQL safety, staging RSS and retained-relation bootstrap, and the schema contracts
+against the migrated database. It also verifies the committed no-mistakes catalog before uploading a
 short-lived custom-format dump. Each consumer restores that artifact into its isolated PostgreSQL
 service before running its checks. Standalone suite dispatches prepare the same baseline themselves.
 Unit shards analyze the restored baseline and use an eager autoanalyze cadence because tests rapidly
@@ -226,8 +226,8 @@ grow tables that started empty. Autoanalyze refreshes ordinary tables and partit
 partition-parent inheritance statistics; the initial whole-database analysis remains necessary.
 Refresh is asynchronous and does not promise freshness before every query. Other consumers retain
 their own database settings. Dedicated native migration-control scenarios still execute migrations as the behavior under test.
-Snapshot validation runs on fresh migration output because PostgreSQL can re-parenthesize equivalent
-conditions during dump/restore.
+The live schema checks run before the dump so they see the migration output. PostgreSQL can
+re-parenthesize equivalent expressions during restoration.
 
 Pull requests and merge groups run EXPLAIN when the Backend area is selected and the shared path
 filter finds an EXPLAIN input change. Inputs include backend code, shared packages, lockfiles,

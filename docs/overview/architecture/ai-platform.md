@@ -166,8 +166,8 @@ records provider call count and elapsed time. It is a regression check, not a ca
 
 ## Schema and client handoff
 
-The [generated schema snapshot](../../development/postgresql/schema-snapshot/README.md) records the
-current receipt, batch, candidate and result relations. Shared API contracts are generated into
+The [canonical migrations](../../../backend/data-stores/psql/migrations) define the receipt, batch,
+candidate and result relations. Shared API contracts are generated into
 [`api-fixtures/v1`](../../development/testing/backend/api-fixtures.md). The
 [client parity matrix](../../requirements/CLIENT-PARITY-MATRIX.md) owns producer-first staging and
 linked Swift/.NET consumption, including community automod actions and classifier threshold

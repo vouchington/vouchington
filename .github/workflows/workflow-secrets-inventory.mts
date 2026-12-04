@@ -53,7 +53,7 @@ export const SECRET_INVENTORY = {
   CI_PUSH_TOKEN: {
     provisioned: true,
     notes:
-      'Fine-grained PAT that pushes the weekly pnpm dedupe branch and generated PostgreSQL snapshots to PR branches, so the pushed commits start CI (org secret).',
+      'Fine-grained PAT that pushes the weekly pnpm dedupe branch so the pushed commits start CI (org secret).',
   },
   LIGHTPANDA_TOKEN: {
     provisioned: true,

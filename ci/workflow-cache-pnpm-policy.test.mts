@@ -167,7 +167,7 @@ describe('workflow cache and pnpm policies', () => {
   it('rejects a direct pnpm install in an unapproved workflow', () => {
     const source = `${base.get(`${workflow}test.yml`)}\n      - run: pnpm install\n`
     expect(workflowCachePnpmViolations(changed(`${workflow}test.yml`, source))).toContain(
-      'pnpm install must be owned by setup-node-pnpm; direct sites: .github/workflows/postgresql-snapshot-update.yml#generate, .github/workflows/test.yml#browser',
+      'pnpm install must be owned by setup-node-pnpm; direct sites: .github/workflows/test.yml#browser',
     )
   })
 

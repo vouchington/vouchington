@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-import picomatch from 'picomatch'
 import { parse as parseYaml } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
@@ -55,7 +54,6 @@ const fixtureDocumentationPaths = [
   'backend/agents/AGENTS.md',
   'docs/overview/architecture/ai-agents/README.md',
   'docs/development/postgresql/reference-migrations-views-and-config-driven.md',
-  'docs/development/postgresql/schema-snapshot/README.md',
   'docs/overview/architecture/mcp/catalog.md',
   'docs/overview/architecture/mcp/README.md',
   'docs/overview/infrastructure/reference-deployment-ci-cd-flow.md',
@@ -87,21 +85,6 @@ describe('CI fixture documentation classifier', () => {
     expect(docsOnly(['docs/development/tests.md', 'package.json'])).toBe(false)
     // Now covered by the whole-tree docs/prompts/.+\.mdx? pattern -- see FIXTURE_DOC_TREES.
     expect(docsOnly(['docs/prompts/README.md'])).toBe(false)
-  })
-
-  it.each(['README.md', 'views.md', 'tables/widgets.md', 'nested/schema.md'])(
-    'keeps generated Markdown fixture %s out of docs-only skipping and selects the tooling area',
-    file => {
-      const path = `docs/generated/postgresql/schema-snapshot/${file}`
-      expect(docsOnly([path])).toBe(false)
-      expect(docsOnly([path, 'docs/development/tests.md'])).toBe(false)
-      expect(toolingFilter().some(glob => picomatch.isMatch(path, glob))).toBe(true)
-    },
-  )
-
-  it('keeps unrelated schema documentation eligible for docs-only skipping', () => {
-    expect(docsOnly(['docs/development/postgresql/schema-snapshot/notes.md'])).toBe(true)
-    expect(docsOnly(['docs/generated/postgresql/schema-snapshot-other/README.md'])).toBe(true)
   })
 
   it('does not put living pin-policy pages on TEST_FIXTURE_DOCS just to run the pin guard', () => {

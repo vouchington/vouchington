@@ -48,9 +48,9 @@ source-run artifact by immutable artifact ID and publishes the validated static 
 checking out or rebuilding product source. PR and dependency-bot Storybook runs stay test-only.
 
 For documentation, the successful trusted-main workflow uploads one protected
-`docs-<run-id>-<run-attempt>` artifact with 7-day retention. It contains the rendered MCP catalog and PostgreSQL schema references under its sole `docs/` root; the
-receiver selects that exact source-run artifact by immutable artifact ID. Vouchington does not create
-the documentation landing page or hold provider credentials.
+`docs-<run-id>-<run-attempt>` artifact with 7-day retention. The artifact contains
+`docs/mcp/index.html` and `docs/mcp/mcp.json`. The receiver selects the exact source-run artifact
+by immutable artifact ID, supplies the documentation landing page, and holds the provider credentials.
 
 For articles, the successful trusted-main workflow uploads one protected
 `articles-<run-id>-<run-attempt>` artifact with 7-day retention. It contains only regular article

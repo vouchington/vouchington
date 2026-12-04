@@ -17,10 +17,6 @@ export const base = new Map<string, string>([
       new Map<string, string>(),
     ),
   [
-    `${workflow}postgresql-snapshot-update.yml`,
-    'jobs:\n  generate:\n    steps:\n      - run: pnpm install --frozen-lockfile\n',
-  ],
-  [
     `${workflow}explain-analyze.yml`,
     'jobs:\n  analyze:\n    steps:\n      - name: Upload EXPLAIN ANALYZE results\n        if: always()\n        run: echo results\n',
   ],

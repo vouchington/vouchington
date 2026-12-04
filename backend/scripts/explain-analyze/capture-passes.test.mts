@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { captureScenarioTwice } from './capture-passes.mts'
 import { registerScenarioContract } from './plan-expectations.mts'
 
@@ -19,6 +19,10 @@ function captureInput(scenarioId: string) {
 }
 
 describe('EXPLAIN function-call capture', () => {
+  afterAll(() => {
+    vi.resetModules()
+  })
+
   it('counts a capped scenario in a serial replay while retaining the original plan', async () => {
     const scenarioId = 'post-search-new'
     registerScenarioContract(scenarioId, {

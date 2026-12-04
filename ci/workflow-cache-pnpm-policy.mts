@@ -43,7 +43,7 @@ export function workflowCachePnpmViolations(sources: YamlSources): string[] {
   if (dockerBuildSteps < 3) violations.push('Expected at least three Docker build actions')
   if (!setupSteps.some(({ owner }) => owner.startsWith(ACTION)))
     violations.push('Expected setup-node-pnpm in a composite action')
-  if (directInstalls.join('|') !== `${WORKFLOW}postgresql-snapshot-update.yml#generate`)
+  if (directInstalls.length > 0)
     violations.push(
       `pnpm install must be owned by setup-node-pnpm; direct sites: ${directInstalls.join(', ')}`,
     )
