@@ -1,7 +1,11 @@
 import type { ExplainResult } from '@vouchington/explain-plan'
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 
 describe('indexed setup fixtures', () => {
+  afterAll(() => {
+    vi.resetModules()
+  })
+
   it.each([
     ['agent_moderations', 'agent_moderations__default'],
     ['copyright_notice_evidence_artifacts', 'copyright_notice_evidence_artifacts'],
