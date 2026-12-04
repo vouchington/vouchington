@@ -32,3 +32,28 @@ export function runIsolatedCopyrightCasePurgePage(
 ): ReturnType<typeof runCopyrightCasePurgePage> {
   return withCopyrightCasePurgeIsolation(() => runCopyrightCasePurgePage(...args))
 }
+
+const MAX_SCHEDULER_PASSES = 5
+
+/**
+ * Drives one purge page the way the scheduler does. A page that loses to a concurrent SERIALIZABLE
+ * writer outside the purge mutex fails with the retryable 409 from `conflictOnSerializationFailure`
+ * (cause 40001) and rolls back, so the next pass resumes from the same cursor. Only that outcome
+ * starts another pass, up to a small bound; any other error is thrown.
+ */
+export async function runCopyrightCasePurgePageWithSchedulerPasses(
+  ...args: Parameters<typeof runCopyrightCasePurgePage>
+): ReturnType<typeof runCopyrightCasePurgePage> {
+  for (let pass = 1; ; pass += 1) {
+    try {
+      return await runIsolatedCopyrightCasePurgePage(...args)
+    } catch (err) {
+      if (!isRetryableSerializationConflict(err) || pass >= MAX_SCHEDULER_PASSES) throw err
+    }
+  }
+}
+
+function isRetryableSerializationConflict(err: unknown): boolean {
+  const { status, cause } = (err ?? {}) as { status?: unknown; cause?: { code?: unknown } | null }
+  return status === 409 && cause?.code === '40001'
+}
