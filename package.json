@@ -157,7 +157,7 @@
     "jscpd": "^5.4.3",
     "jsdom": "^31.0.1",
     "knip": "^6",
-    "no-mistakes": "^0.109.129",
+    "no-mistakes": "^0.109.130",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-plugin-react-doctor": "^0.9.23",
