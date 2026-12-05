@@ -39,7 +39,6 @@
     "@vouchington/ai": "^0.4.1"
   },
   "devDependencies": {
-    "@ts-shared/utils": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
     "@vouchington/uuid-v7": "^0.0.0",
     "undici": "^8.13.1"

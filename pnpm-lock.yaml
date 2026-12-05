@@ -303,9 +303,6 @@ importers:
         specifier: ^0.4.1
         version: 0.4.1(@anthropic-ai/sdk@1.14.0(zod@3.25.76))(openai@7.65.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.13.1)(ws@8.23.0)(zod@3.25.76))
     devDependencies:
-      '@ts-shared/utils':
-        specifier: workspace:^
-        version: link:../../../ts-shared/utils
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -583,9 +580,6 @@ importers:
       '@services/posts':
         specifier: workspace:^
         version: link:../../services/posts
-      '@ts-shared/utils':
-        specifier: workspace:^
-        version: link:../../../ts-shared/utils
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
