@@ -120,7 +120,7 @@ if [ "$status" = 000 ]; then exit 7; fi
     expect(calls).toBe(2)
     expect(result.stdout).toContain('DOWNLOAD CHECKSUM MISMATCH')
     expect(result.stderr).toContain(
-      `checksum mismatch on every attempt: expected ${wrongSha256}, got ${partialSha256} ${partialSha256}`,
+      `checksum mismatch on 2 attempts: expected ${wrongSha256}, got ${partialSha256} ${partialSha256}`,
     )
     await expect(stat(destination)).rejects.toMatchObject({ code: 'ENOENT' })
   })

@@ -64,7 +64,7 @@ ci_download_to() {
       rm -f "$destination"
       echo "DOWNLOAD CHECKSUM MISMATCH: ${url} → sha256 ${actual} (attempt ${attempt}/${attempts})"
       if [ "$attempt" -ge "$attempts" ] || [ "$mismatches" -ge 2 ]; then
-        echo "::error::${url} checksum mismatch on every attempt: expected ${CI_DOWNLOAD_EXPECTED_SHA256}, got ${actuals[*]}" >&2
+        echo "::error::${url} checksum mismatch on ${mismatches} attempts: expected ${CI_DOWNLOAD_EXPECTED_SHA256}, got ${actuals[*]}" >&2
         return 1
       fi
       sleep $((backoff * attempt))

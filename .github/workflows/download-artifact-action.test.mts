@@ -120,7 +120,7 @@ describe('download-artifact composite action', () => {
     const bad = run(mismatch.root, mismatch.bin, { ARTIFACT_NAME: 'db' })
     expect(bad.status).toBe(1)
     expect(bad.stderr).toMatch(
-      /checksum mismatch on every attempt: expected 0{64}, got [0-9a-f]+ [0-9a-f]+/,
+      /checksum mismatch on 2 attempts: expected 0{64}, got [0-9a-f]+ [0-9a-f]+/,
     )
     expect(readFileSync(join(mismatch.root, 'zip.count'), 'utf8').trim()).toBe('2')
     expect(existsSync(join(mismatch.root, 'out'))).toBe(false)
@@ -191,7 +191,7 @@ describe('download-artifact composite action', () => {
     const result = run(root, bin, { ARTIFACT_NAME: 'db' })
     expect(result.status).toBe(1)
     expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
-    expect(result.stderr).toMatch(/checksum mismatch on every attempt: expected [0-9a-f]{64}, got /)
+    expect(result.stderr).toMatch(/checksum mismatch on 2 attempts: expected [0-9a-f]{64}, got /)
   })
 
   it('warns instead of failing when a pattern matches nothing, and rejects both selectors', () => {
