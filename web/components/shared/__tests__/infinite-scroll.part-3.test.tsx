@@ -7,8 +7,54 @@ import { InfiniteScroll } from '../infinite-scroll'
 import { setupInfiniteScrollObserverHarness } from '@/test-helpers/infinite-scroll-observer-harness'
 
 describe('InfiniteScroll', () => {
-  const { mockObserve, mockDisconnect, flushRaf, triggerIntersection, triggerScroll } =
-    setupInfiniteScrollObserverHarness()
+  const {
+    mockObserve,
+    mockDisconnect,
+    flushRaf,
+    triggerIntersection,
+    triggerIntersectionBatch,
+    triggerScroll,
+  } = setupInfiniteScrollObserverHarness()
+
+  it('loads when one callback delivers a stale non-intersecting entry before the newest intersecting one', () => {
+    const onLoadMore = vi.fn<VitestLooseMock>().mockResolvedValue(undefined)
+    render(
+      <InfiniteScroll
+        itemCount={1}
+        hasNextPage
+        endCursor='cursor1'
+        onLoadMore={onLoadMore}
+      >
+        <div>content</div>
+      </InfiniteScroll>,
+    )
+    flushRaf()
+    triggerScroll()
+
+    triggerIntersectionBatch(false, true)
+
+    expect(onLoadMore).toHaveBeenCalledOnce()
+  })
+
+  it('does not load when the newest entry in a batch is not intersecting', () => {
+    const onLoadMore = vi.fn<VitestLooseMock>().mockResolvedValue(undefined)
+    render(
+      <InfiniteScroll
+        itemCount={1}
+        hasNextPage
+        endCursor='cursor1'
+        onLoadMore={onLoadMore}
+      >
+        <div>content</div>
+      </InfiniteScroll>,
+    )
+    flushRaf()
+    triggerScroll()
+
+    triggerIntersectionBatch(true, false)
+
+    expect(onLoadMore).not.toHaveBeenCalled()
+  })
 
   it('uses the same guarded action for the Load more button and intersection', () => {
     let resolveLoad!: () => void

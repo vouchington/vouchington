@@ -79,10 +79,26 @@ export function setupInfiniteScrollObserverHarness() {
     )
   }
 
+  /** Deliver several queued measurements in one callback, oldest first, as a busy page does. */
+  function triggerIntersectionBatch(...states: boolean[]) {
+    intersectionCallback(
+      states.map(isIntersecting => ({ isIntersecting }) as IntersectionObserverEntry),
+      {} as IntersectionObserver,
+    )
+  }
+
   /** Open the scroll gate (simulates first user scroll). */
   function triggerScroll() {
     window.dispatchEvent(new Event('scroll'))
   }
 
-  return { mockObserve, mockDisconnect, rafCallbacks, flushRaf, triggerIntersection, triggerScroll }
+  return {
+    mockObserve,
+    mockDisconnect,
+    rafCallbacks,
+    flushRaf,
+    triggerIntersection,
+    triggerIntersectionBatch,
+    triggerScroll,
+  }
 }
