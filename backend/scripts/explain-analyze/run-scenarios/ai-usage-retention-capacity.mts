@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write } from '@data-stores/psql'
-import { cleanupPartitions } from '@data-stores/psql/migration-runner/monthly-partitions'
 import {
   buildMonthlyPartitionName,
   createMonthlyPartitions,
 } from '@vouchington/postgres/partitions'
 import sql from 'sql-template-strings'
+import { clearCapturedQueries } from '@voucha/test-helpers/explain-analyze'
+import { cleanupPartitionsWithSchedulerPasses } from '@voucha/test-helpers/partition-retirement-passes'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { AI_USAGE_TOTAL_RAW_ROWS } from '../seed-data/ai-usage-totals.mts'
@@ -103,12 +104,18 @@ export async function runAiUsageRetentionCapacityScenario() {
     await runAndCapture(
       scenario,
       async () => {
-        const result = await cleanupPartitions(now, {
-          feedbackBatchSize: 1,
-          maxHeldRows: 1,
-          scheduledAiUsageRebuild: true,
-          target: { table: records, monthStart: july },
-        })
+        // A refused attempt rolled back; its captured statements are dropped so only the pass
+        // that compacted the partition is explained.
+        const result = await cleanupPartitionsWithSchedulerPasses(
+          now,
+          {
+            feedbackBatchSize: 1,
+            maxHeldRows: 1,
+            scheduledAiUsageRebuild: true,
+            target: { table: records, monthStart: july },
+          },
+          clearCapturedQueries,
+        )
         assert.deepEqual(result, {
           outcomes: [{ table: records, partition: months[1], outcome: 'compacted' }],
           hasMore: false,

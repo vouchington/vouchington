@@ -26,9 +26,9 @@ import {
   insertPreservationHoldForTest,
   releasePreservationHoldForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
+import { cleanupPartitionsWithSchedulerPasses } from '@voucha/test-helpers/partition-retirement-passes'
 import { reviewDisputeHistoryDropPolicy } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
-import { cleanupPartitions } from './monthly-partitions.mts'
 import { getMonthlyPartitionUpperBound } from './partition-drop-guard.mts'
 
 describe('held partition rebuild: review dispute history', () => {
@@ -74,10 +74,10 @@ describe('held partition rebuild: review dispute history', () => {
       eventDate.getUTCMonth() + 1,
     )
     const run = (maxHeldRows?: number) =>
-      cleanupPartitions(eligibleAt, {
+      cleanupPartitionsWithSchedulerPasses(eligibleAt, {
         feedbackBatchSize: 1,
         reviewDisputeRetentionMonths: 36,
-        ...(maxHeldRows === undefined ? {} : { maxHeldRows }),
+        maxHeldRows,
         target: { table, monthStart: eventDate },
       })
     const kept = await readTestReviewDisputeHistory(target.disputeId)
@@ -280,7 +280,7 @@ describe('held partition rebuild: mcp call audit', () => {
     const holdId = await insertPreservationHoldForTest(held.user.id, placer.id)
     const referenceDate = new Date(janStart.getTime() + (31 + 333 + 1) * 86_400_000)
     const run = (maxHeldRows: number) =>
-      cleanupPartitions(referenceDate, {
+      cleanupPartitionsWithSchedulerPasses(referenceDate, {
         feedbackBatchSize: 1,
         mcpCallAuditRetentionDays: 333,
         maxHeldRows,
