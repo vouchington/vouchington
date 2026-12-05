@@ -117,34 +117,35 @@ test.describe('Bookmarks family switching and RSS type tabs', () => {
     await expect(page.getByTestId('my-users-subscribed-posts-page')).toBeVisible()
   })
 
-  test('muted family dropdown switches across all muted entity pages', async ({ page }) => {
-    await navigateTo(page, '/my/topics/muted')
-    await expect(page.getByTestId('my-topics-muted-page')).toBeVisible()
+  // One test per target: the family dropdown lists every muted page, so each switch starts from the
+  // same page. A single chain of six server-rendered navigations spends the whole 30s test budget
+  // under CI load, and the timeout then reports whichever hop was still pending.
+  const mutedTargets = [
+    {
+      label: 'My Proxy-Muted Communities',
+      url: '/my/communities/proxy-muted',
+      testId: 'my-communities-proxy-muted-page',
+    },
+    { label: 'My Muted Domains', url: '/my/domains/muted', testId: 'my-domains-muted-page' },
+    {
+      label: 'My Muted News Sources',
+      url: '/my/news-sources/muted',
+      testId: 'my-news-sources-muted-page',
+    },
+    { label: 'My Muted Podcasts', url: '/my/podcasts/muted', testId: 'my-podcasts-muted-page' },
+    { label: 'My Muted Channels', url: '/my/channels/muted', testId: 'my-channels-muted-page' },
+    { label: 'My Muted Users', url: '/my/users/muted', testId: 'my-users-muted-page' },
+  ] as const
+  for (const target of mutedTargets) {
+    test(`muted family dropdown switches to ${target.label}`, async ({ page }) => {
+      await navigateTo(page, '/my/topics/muted')
+      await expect(page.getByTestId('my-topics-muted-page')).toBeVisible()
 
-    await selectBookmarkFamilyOption(page, 'My Proxy-Muted Communities')
-    await expect(page).toHaveURL('/my/communities/proxy-muted')
-    await expect(page.getByTestId('my-communities-proxy-muted-page')).toBeVisible()
-
-    await selectBookmarkFamilyOption(page, 'My Muted Domains')
-    await expect(page).toHaveURL('/my/domains/muted')
-    await expect(page.getByTestId('my-domains-muted-page')).toBeVisible()
-
-    await selectBookmarkFamilyOption(page, 'My Muted News Sources')
-    await expect(page).toHaveURL('/my/news-sources/muted')
-    await expect(page.getByTestId('my-news-sources-muted-page')).toBeVisible()
-
-    await selectBookmarkFamilyOption(page, 'My Muted Podcasts')
-    await expect(page).toHaveURL('/my/podcasts/muted')
-    await expect(page.getByTestId('my-podcasts-muted-page')).toBeVisible()
-
-    await selectBookmarkFamilyOption(page, 'My Muted Channels')
-    await expect(page).toHaveURL('/my/channels/muted')
-    await expect(page.getByTestId('my-channels-muted-page')).toBeVisible()
-
-    await selectBookmarkFamilyOption(page, 'My Muted Users')
-    await expect(page).toHaveURL('/my/users/muted')
-    await expect(page.getByTestId('my-users-muted-page')).toBeVisible()
-  })
+      await selectBookmarkFamilyOption(page, target.label)
+      await expect(page).toHaveURL(target.url)
+      await expect(page.getByTestId(target.testId)).toBeVisible()
+    })
+  }
 
   test('blocked family dropdown switches across blocked entity pages', async ({ page }) => {
     await navigateTo(page, '/my/topics/blocked')
