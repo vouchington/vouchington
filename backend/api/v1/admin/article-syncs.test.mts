@@ -1,7 +1,8 @@
 import { expectStaffOperationHistory } from '@voucha/test-helpers/staff-operation-history'
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
+import { forgetDedupEntries } from '@voucha/test-helpers/shared-queue-cleanup'
 import { ACCOUNT_LIFECYCLE_CLEANUP_EXPORTS_JOB } from '@queues/background/enqueues/account-lifecycle-jobs'
 import { background } from '@queues/background/queues'
 import { ARTICLE_SYNC_PROCESS_JOB } from '@queues/background/enqueues/article-sync-jobs'
@@ -19,6 +20,13 @@ describe('article-syncs', () => {
   })
 
   describe('POST /api/v1/article-syncs', () => {
+    // One throttle key serves every user and this fork's in-memory queue outlives the file, so a
+    // window a sibling file recorded would turn the 202 into a 409.
+    const forgetThrottleWindow = () =>
+      forgetDedupEntries(background.name, ['article-sync-singleton'])
+    beforeEach(forgetThrottleWindow)
+    afterEach(forgetThrottleWindow)
+
     it('returns 403 for non-admin users', async () => {
       const request = createRequest()
       await request.authenticateAs(regularUser)
