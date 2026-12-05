@@ -45,6 +45,19 @@ function interceptThreadTransaction(wrap: <Tx extends QueryExecutor>(transaction
   return () => spy.mockRestore()
 }
 
+async function writeThreadRaceCorrespondence(
+  input: Parameters<typeof createOutboundCopyrightCorrespondence>[0],
+) {
+  await using transaction = await psql.beginTransaction()
+  // The observer sets a 100 ms wait-notice threshold at checkout. Shorten it for this
+  // writer so the SERIALIZABLE sweep resumes promptly after the native wait is verified.
+  await transaction(sql`/* configureThreadRaceWaitNotice */
+    SELECT set_config('deadlock_timeout', '5ms', true)`)
+  const message = await createOutboundCopyrightCorrespondence(input, transaction)
+  await transaction.commit()
+  return message
+}
+
 /** A real correspondence writer contends with a purge page holding its checked case. */
 async function raceCopyrightRetentionWithCorrespondence<Page>(
   noticeId: string,
@@ -81,27 +94,32 @@ async function raceCopyrightRetentionWithCorrespondence<Page>(
     .catch(ready.reject)
   try {
     const holderProcessId = await ready.promise
+    const input = {
+      noticeId,
+      submissionId: null,
+      correspondenceKind: 'status_update',
+      compositionKind: 'staff',
+      bodyCiphertext: `purge-race-${crypto.randomUUID()}`,
+      draftedById: null,
+    } satisfies Parameters<typeof createOutboundCopyrightCorrespondence>[0]
     return await withTestOwnedPostgresWait(
       {
         holderProcessId,
         pool: 'write',
         lock: { kind: 'transaction' },
         // Observe the owned transaction wait, whether it is on GEN or the notice clock.
-        queryMarker: 'Copyright',
+        queryMarker:
+          kind === 'thread' ? '/* lockCopyrightActionGenerationsForWrite */' : 'Copyright',
         releaseHolder: async () => {
           release.resolve()
           await pageSettled
         },
       },
       async waitForWrite => {
-        const writer = createOutboundCopyrightCorrespondence({
-          noticeId,
-          submissionId: null,
-          correspondenceKind: 'status_update',
-          compositionKind: 'staff',
-          bodyCiphertext: `purge-race-${crypto.randomUUID()}`,
-          draftedById: null,
-        })
+        const writer =
+          kind === 'thread'
+            ? writeThreadRaceCorrespondence(input)
+            : createOutboundCopyrightCorrespondence(input)
         const writerSettled = Promise.allSettled([writer])
         await waitForWrite(writer)
         release.resolve()
