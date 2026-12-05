@@ -33,21 +33,17 @@ export const COPYRIGHT_APPEAL_PROMPT_VERSION = 'copyright-appeal-v1'
 export const callCopyrightAppealRecommendationModel: CopyrightAppealRecommendationModelCaller = (
   input,
   safetyIdentifier,
-  { selection, openaiTransport },
+  { selection },
 ) =>
-  generateJson(
-    selection,
-    {
-      instructions: SYSTEM_PROMPT,
-      input,
-      schemaName: 'copyright_appeal_recommendation',
-      schema: OUTPUT_SCHEMA,
-      parse: parseCopyrightAppealRecommendationOutput,
-      maxOutputTokens: 2_000,
-      safetyIdentifier,
-      promptCacheKey: COPYRIGHT_APPEAL_PROMPT_VERSION,
-      flex: true,
-      maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
-    },
-    { openaiTransport },
-  )
+  generateJson(selection, {
+    instructions: SYSTEM_PROMPT,
+    input,
+    schemaName: 'copyright_appeal_recommendation',
+    schema: OUTPUT_SCHEMA,
+    parse: parseCopyrightAppealRecommendationOutput,
+    maxOutputTokens: 2_000,
+    safetyIdentifier,
+    promptCacheKey: COPYRIGHT_APPEAL_PROMPT_VERSION,
+    flex: true,
+    maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
+  })

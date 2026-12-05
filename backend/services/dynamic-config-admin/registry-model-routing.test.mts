@@ -14,9 +14,8 @@ function defaults(): DynamicConfigFields {
 }
 
 describe('ai-model-routing registry entry', () => {
-  it('defaults every service to Haiku 5.5 and the direct transport', () => {
+  it('defaults every service to Haiku 5.5', () => {
     const fields = defaults()
-    expect(fields.openai_transport).toBe('direct')
     expect(fields[providerFieldName('report-judgement')]).toBe('anthropic')
     expect(fields[modelFieldName('report-judgement')]).toBe('claude-haiku-5-5')
     expect(() => entry().validate?.(fields)).not.toThrow()
@@ -30,10 +29,9 @@ describe('ai-model-routing registry entry', () => {
     }
   })
 
-  it('accepts switching a service to a priced OpenAI model and the direct transport', () => {
+  it('accepts switching a service to a priced OpenAI model', () => {
     const fields = {
       ...defaults(),
-      openai_transport: 'direct',
       [providerFieldName('story-post')]: 'openai',
       [modelFieldName('story-post')]: 'gpt-6-luna',
     }
@@ -60,11 +58,5 @@ describe('ai-model-routing registry entry', () => {
     }
     expect(() => entry().validate?.(fields)).toThrow(message)
     expect(() => entry().validate?.(fields)).toThrow(/^dispute-resolution: /)
-  })
-
-  it('rejects an invalid OpenAI transport', () => {
-    expect(() => entry().validate?.({ ...defaults(), openai_transport: 'proxy' })).toThrow(
-      /openai_transport must be one of/,
-    )
   })
 })

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_MODEL_SELECTION,
   describeInvalidModelSelection,
-  describeInvalidOpenAITransport,
   MODEL_SERVICE_SLUGS,
   modelFieldName,
   providerFieldName,
@@ -29,13 +28,6 @@ describe('describeInvalidModelSelection', () => {
     )
     expect(describeInvalidModelSelection('openai', 'gpt-9')).toMatch(/priced openai model/)
     expect(describeInvalidModelSelection('openai', undefined)).toMatch(/priced openai model/)
-  })
-})
-
-describe('describeInvalidOpenAITransport', () => {
-  it('accepts direct only', () => {
-    expect(describeInvalidOpenAITransport('direct')).toBeNull()
-    expect(describeInvalidOpenAITransport('typesafe')).toMatch(/must be one of/)
   })
 })
 

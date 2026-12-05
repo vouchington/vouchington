@@ -101,24 +101,20 @@ export const callCopyrightSubmissionGuidanceModel: CopyrightSubmissionGuidanceMo
   kind,
   input,
   safetyIdentifier,
-  { selection, openaiTransport },
+  { selection },
 ) =>
-  generateJson(
-    selection,
-    {
-      instructions: kind === 'counter_notice' ? COUNTER_PROMPT : HOLD_PROMPT,
-      input,
-      schemaName:
-        kind === 'counter_notice'
-          ? 'copyright_counter_notice_guidance'
-          : 'copyright_legal_hold_guidance',
-      schema: kind === 'counter_notice' ? COUNTER_SCHEMA : HOLD_SCHEMA,
-      parse: value => parseCopyrightSubmissionGuidanceOutput(value, kind),
-      maxOutputTokens: 2_000,
-      safetyIdentifier,
-      promptCacheKey: COPYRIGHT_SUBMISSION_GUIDANCE_PROMPT_VERSION,
-      flex: true,
-      maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
-    },
-    { openaiTransport },
-  )
+  generateJson(selection, {
+    instructions: kind === 'counter_notice' ? COUNTER_PROMPT : HOLD_PROMPT,
+    input,
+    schemaName:
+      kind === 'counter_notice'
+        ? 'copyright_counter_notice_guidance'
+        : 'copyright_legal_hold_guidance',
+    schema: kind === 'counter_notice' ? COUNTER_SCHEMA : HOLD_SCHEMA,
+    parse: value => parseCopyrightSubmissionGuidanceOutput(value, kind),
+    maxOutputTokens: 2_000,
+    safetyIdentifier,
+    promptCacheKey: COPYRIGHT_SUBMISSION_GUIDANCE_PROMPT_VERSION,
+    flex: true,
+    maxRetries: QUEUED_BACKGROUND_RETRY_POLICY.maxRetries,
+  })

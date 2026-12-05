@@ -70,7 +70,6 @@ export function makeDirectOpenAIResult(
 /** The call an agent's model caller receives when it runs on Anthropic Haiku 5.5. */
 export const ANTHROPIC_HAIKU_CALL = {
   selection: TEST_MODEL_SELECTION,
-  openaiTransport: 'direct',
 } as const
 
 /** One billed tool-using turn: the tool calls the model made, priced like `makeModelCallResult`. */

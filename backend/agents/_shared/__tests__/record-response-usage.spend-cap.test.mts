@@ -11,7 +11,6 @@ function callParams(agentSlug: string) {
   return {
     agentSlug,
     selection: { provider: 'openai', model: 'gpt-6-luna' } as const,
-    openaiTransport: 'direct' as const,
   }
 }
 

@@ -28,10 +28,10 @@ examples:
   - code: "client.responses.create({ model: 'gpt-6-luna' })"
     isValid: true
     file: 'backend/modules/openai-utils/create-response.mts'
-  - code: 'generateJson(selection, request, { openaiTransport })'
+  - code: 'generateJson(selection, request)'
     isValid: false
     file: 'backend/services/other/handler.mts'
-  - code: 'generateJson(selection, request, { openaiTransport })'
+  - code: 'generateJson(selection, request)'
     isValid: true
     file: 'backend/agents/my-agent/model.mts'
   - code: 'callSomeOtherFunction()'

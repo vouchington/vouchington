@@ -1,6 +1,5 @@
 import { generateToolTurn } from '@modules/model-providers/tool-turn'
 import type { ToolTurnRequest, ToolTurnResult } from '@vouchington/ai/providers'
-import { getOpenAITransport } from '@services/ai-usage'
 import type { AgentModelCall } from './call-agent-model.mts'
 import {
   callRecordingModelUsage,
@@ -13,12 +12,9 @@ export type AgentToolTurnCaller = (
   call: AgentModelCall,
 ) => Promise<ToolTurnResult>
 
-/** The real provider turn: whichever provider the caller selected, on the global transport. */
+/** The real provider turn: whichever provider the caller selected. */
 const callProviderToolTurn: AgentToolTurnCaller = (request, call) =>
-  generateToolTurn(call.selection, request, {
-    openaiTransport: call.openaiTransport,
-    signal: call.signal,
-  })
+  generateToolTurn(call.selection, request, { signal: call.signal })
 
 /**
  * Runs one turn of a tool-using agent and settles its ledger row like any other agent call: the
@@ -27,16 +23,14 @@ const callProviderToolTurn: AgentToolTurnCaller = (request, call) =>
  * or malformed tool call) is recorded too.
  */
 export function callAgentToolTurn(
-  params: Omit<CallRecordingModelUsageParams, 'openaiTransport'> & {
+  params: CallRecordingModelUsageParams & {
     request: ToolTurnRequest
     callTurn?: AgentToolTurnCaller
   },
 ): Promise<ToolTurnResult> {
   const { request, callTurn = callProviderToolTurn, ...recording } = params
-  const openaiTransport = getOpenAITransport()
   return callRecordingModelUsage(
-    () =>
-      callTurn(request, { selection: params.selection, openaiTransport, signal: params.signal }),
-    { ...recording, openaiTransport },
+    () => callTurn(request, { selection: params.selection, signal: params.signal }),
+    recording,
   )
 }

@@ -22,7 +22,6 @@ async function callWithCreatedResponse(agentSlug: string, responseId: string): P
     {
       agentSlug,
       selection: { provider: 'openai', model: 'gpt-6-luna' },
-      openaiTransport: 'direct',
     },
     { assertDailySpendCapNotBreached: async () => null },
   )

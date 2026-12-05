@@ -38,7 +38,6 @@ describe('registered AI worker spend-cap admission after dispatch', () => {
       overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
         report_judgement_provider: 'openai',
         report_judgement_model: 'gpt-6-luna',
-        openai_transport: 'direct',
       }),
     )
     const priorKey = process.env.OPENAI_API_KEY

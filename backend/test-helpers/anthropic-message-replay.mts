@@ -46,6 +46,6 @@ export function replayGenerateJson(
   return (selection, request, options) =>
     actual(selection, request, {
       ...options,
-      deps: { ...options.deps, createMessage: replay.createMessage },
+      deps: { ...options?.deps, createMessage: replay.createMessage },
     })
 }

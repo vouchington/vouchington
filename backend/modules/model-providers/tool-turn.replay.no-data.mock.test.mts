@@ -56,7 +56,6 @@ describe('generateToolTurn against a recorded Anthropic tool_use response', () =
         ],
         maxOutputTokens: 300,
       },
-      { openaiTransport: 'direct' },
     )
 
     expect(replay.requests).toHaveLength(1)

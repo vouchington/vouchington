@@ -12,14 +12,12 @@ import {
   type OpenAIDeps,
 } from './clients.mts'
 import { MODEL_PRICES } from './pricing-table.mts'
-import type { ModelSelection, OpenAITransport } from './types.mts'
+import type { ModelSelection } from './types.mts'
 
 /** Models whose API rejects explicit sampling parameters, including their default values. */
 const REJECTS_SAMPLING_PARAMETERS = new Set(['anthropic:claude-haiku-5-5'])
 
 export type GenerateJsonOptions = {
-  /** The global OpenAI transport setting; read by the agent layer, never chosen per agent. */
-  openaiTransport: OpenAITransport
   signal?: AbortSignal
   deps?: AnthropicDeps & OpenAIDeps
 }
@@ -45,7 +43,7 @@ export function assertSupportedRequest(
 export async function generateJson<T>(
   selection: ModelSelection,
   request: GenerateJsonRequest<T>,
-  options: GenerateJsonOptions,
+  options: GenerateJsonOptions = {},
 ): Promise<ModelCallResult<T>> {
   assertSupportedRequest(selection, request)
   if (selection.provider === 'anthropic') {
@@ -53,5 +51,5 @@ export async function generateJson<T>(
     return callAnthropicJson(createMessage, selection.model, request, options.signal)
   }
   const create = openAIResponseCreator(options.deps)
-  return callOpenAIJson(create, selection.model, options.openaiTransport, request)
+  return callOpenAIJson(create, selection.model, 'direct', request)
 }

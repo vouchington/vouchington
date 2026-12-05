@@ -15,7 +15,6 @@ function params(agentSlug: string, provider: 'openai' | 'anthropic' = 'openai') 
   return {
     agentSlug,
     selection: { provider, model: provider === 'openai' ? 'gpt-6-luna' : 'claude-haiku-5-5' },
-    openaiTransport: 'direct' as const,
   }
 }
 

@@ -10,14 +10,12 @@ const missingKeyRequest = {
   maxOutputTokens: 1,
 }
 
-describe('default OpenAI JSON transport', () => {
+describe('default OpenAI JSON client', () => {
   it('converts a missing OpenAI client key before SDK construction', async () => {
     vi.stubEnv('OPENAI_API_KEY', '')
     try {
       await expect(
-        generateJson({ provider: 'openai', model: 'gpt-6-luna' }, missingKeyRequest, {
-          openaiTransport: 'direct',
-        }),
+        generateJson({ provider: 'openai', model: 'gpt-6-luna' }, missingKeyRequest),
       ).rejects.toMatchObject({
         name: 'ModelProviderError',
         code: 'client-unavailable',

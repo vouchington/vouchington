@@ -70,7 +70,6 @@ describe('generateJson', () => {
     const createOpenAIResponse = vi.fn<CreateOpenAI>().mockResolvedValue(openAIResponse() as never)
 
     const result = await generateJson({ provider: 'openai', model: 'gpt-6-luna' }, request, {
-      openaiTransport: 'direct',
       deps: { createOpenAIResponse },
     })
 
@@ -87,7 +86,6 @@ describe('generateJson', () => {
       .mockResolvedValue({ ...openAIResponse(), output_text: '{"other":1}' } as never)
 
     const failure = await generateJson({ provider: 'openai', model: 'gpt-6-luna' }, request, {
-      openaiTransport: 'direct',
       deps: { createOpenAIResponse },
     }).catch((err: unknown) => err)
 
@@ -97,7 +95,7 @@ describe('generateJson', () => {
     })
   })
 
-  it('sends Anthropic calls to the Messages API and ignores the OpenAI transport', async () => {
+  it('sends Anthropic calls to the Messages API', async () => {
     const createMessage = vi.fn<CreateMessage>().mockResolvedValue({
       id: 'msg_9',
       model: 'claude-haiku-5-5',
@@ -109,7 +107,7 @@ describe('generateJson', () => {
     const result = await generateJson(
       { provider: 'anthropic', model: 'claude-haiku-5-5' },
       request,
-      { openaiTransport: 'direct', deps: { createMessage } },
+      { deps: { createMessage } },
     )
 
     expect(result).toMatchObject({

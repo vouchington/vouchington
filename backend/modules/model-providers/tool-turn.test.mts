@@ -75,10 +75,9 @@ describe('generateToolTurn', () => {
     const anthropic = await generateToolTurn(
       { provider: 'anthropic', model: 'claude-haiku-5-5' },
       request,
-      { openaiTransport: 'direct', deps },
+      { deps },
     )
     const openai = await generateToolTurn({ provider: 'openai', model: 'gpt-6-luna' }, request, {
-      openaiTransport: 'direct',
       deps,
     })
 
@@ -102,12 +101,10 @@ describe('generateToolTurn', () => {
     const deps = { createMessage, createOpenAIResponse }
 
     await generateToolTurn({ provider: 'anthropic', model: 'claude-haiku-5-5' }, request, {
-      openaiTransport: 'direct',
       signal,
       deps,
     })
     await generateToolTurn({ provider: 'openai', model: 'gpt-6-luna' }, request, {
-      openaiTransport: 'direct',
       signal,
       deps,
     })
@@ -121,7 +118,6 @@ describe('generateToolTurn', () => {
 
     await expect(
       generateToolTurn({ provider: 'anthropic', model: 'claude-unpriced' }, request, {
-        openaiTransport: 'direct',
         deps: { createMessage },
       }),
     ).rejects.toMatchObject({ code: 'unsupported-parameter' })

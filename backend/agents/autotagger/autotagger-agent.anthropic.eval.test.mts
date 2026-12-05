@@ -32,7 +32,7 @@ async function runFixture(fixture: ClassifierGoldenFixture): Promise<FixtureOutc
   const billedTurn = async (request: ToolTurnRequest) => {
     // No retry: a manual eval surfaces a stalled turn by naming its fixture.
     const turn = await callWithDeadline(fixture.id, TURN_DEADLINE_MS, signal =>
-      generateToolTurn(TEST_MODEL_SELECTION, request, { openaiTransport: 'direct', signal }),
+      generateToolTurn(TEST_MODEL_SELECTION, request, { signal }),
     )
     costMicrounits += calcCostMicrounits('anthropic', turn.model, turn.serviceTier, turn.usage) ?? 0
     return turn

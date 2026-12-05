@@ -31,7 +31,6 @@ describe('callAgentToolTurn (real PG)', () => {
 
     expect(callTurn).toHaveBeenCalledWith(request, {
       selection: TEST_MODEL_SELECTION,
-      openaiTransport: expect.any(String),
     })
     expect(await listAiUsageRecordsForClassifierRun(classifierRunId)).toMatchObject([
       { agent_slug: 'autotagger-agent', classifier_run_identity_id: classifierRunId },
