@@ -15,9 +15,10 @@ All user preferences are stored in `localStorage` -- no cookies, no server-side 
 Architecture: `web/lib/preferences/` -- shared types/defaults, localStorage read/write, React context providers, and a blocking theme script to prevent flash of wrong theme.
 
 HTTP API responses are a separate concern from preference storage. Anonymous optional-auth JSON is
-shared at the edge, and cookie-free client responses remain publicly cacheable with `Cookie` and
-`Authorization` in their outer `Vary`. When the gateway delivers newly minted session cookies, only
-that final client response becomes no-store; the cookie-free shared entry remains reusable. After
+shared at the edge, and cookie-free client responses remain publicly cacheable with `Cookie`,
+`Authorization`, and `Accept-Language` in their outer `Vary`. When the gateway delivers newly
+minted session cookies, only that final client response becomes no-store; the cookie-free shared
+entry remains reusable. After
 login, the same browser URL is fetched as an authenticated variant and the Worker bypasses its
 shared cache.
 
