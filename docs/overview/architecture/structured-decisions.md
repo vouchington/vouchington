@@ -1,8 +1,9 @@
 # Structured decisions
 
 `@modules/structured-decisions` is the provider-neutral boundary for native Noul, Choice, and Score
-decisions. OpenAI Decisions (`gpt-6-luna`) is the default provider; TypeSafe's Jev, reached
-through OpenRouter, stays a selectable fallback. Later classifier work owns candidate selection, persistence, thresholding, and
+decisions. OpenAI Decisions (`gpt-6-luna`) is the provider seeded classifiers use. Direct TypeSafe
+System One remains a transport, and it has no deployed API key, so a classifier reconfigured to it
+fails before a request. Later classifier work owns candidate selection, persistence, thresholding, and
 side effects; this module owns only a strict remote call and normalized result.
 
 ```mermaid
@@ -10,18 +11,16 @@ flowchart LR
   Caller[Classifier call layer] --> Client[Structured-decision client]
   Client --> OpenAI[OpenAI Decisions]
   Client --> TypeSafe[TypeSafe System One]
-  Client --> OpenRouter[OpenRouter Decisions]
   OpenAI --> Decode[Strict decoder]
   TypeSafe --> Decode
-  OpenRouter --> Decode
   Decode --> Result[Typed results, native answers, and raw envelope]
 ```
 
 Callers explicitly select one transport, and each classifier entry point takes the same
-`{ provider, model }` shape as the model-backed agents: `provider` is the transport (`openai`,
-`openrouter` or `typesafe`) and `model` is the decision model, both read from the classifier row,
+`{ provider, model }` shape as the model-backed agents: `provider` is the transport (`openai`
+or `typesafe`) and `model` is the decision model, both read from the classifier row,
 which stays their single source because its thresholds are calibrated per model
-(`StructuredDecisionModelSelection`). The fallback is therefore a configuration change, never a
+(`StructuredDecisionModelSelection`). Switching providers is a configuration change, never a
 runtime failover: answering with Jev after an OpenAI failure would apply thresholds calibrated for
 another model. The seeded thresholds were calibrated against Jev and carry over until they are
 recalibrated for `gpt-6-luna`. OpenAI offers no flex tier for Decisions, so requests run at
@@ -39,10 +38,8 @@ Each normalized answer also retains its validated native provider fragment so th
 can persist one auditable response per candidate without copying the entire response envelope.
 
 The deterministic test suite owns request validation, provider decoding, and ambiguous-billed-attempt
-classification, including one recorded OpenRouter Decisions response that exercises all three
-primitives. One
-credentialed OpenRouter test is a non-gating smoke check of the same native contract against the live API. The opt-in
-benchmark uses a bounded candidate-count sweep and repeated fixed anchor to record success or
+classification for the OpenAI and TypeSafe response shapes. The opt-in
+benchmark calls OpenAI Decisions and compares that measured cost with a modeled Jev cost from configured rates. It uses a bounded candidate-count sweep and repeated fixed anchor to record success or
 failure, probability drift, latency, usage, and deterministic cost comparisons in a private local
 artifact. A completed operator cap is not a claimed provider ceiling. This public repository keeps
 only the method and contract, not operational latency, usage, cost, or capacity values.

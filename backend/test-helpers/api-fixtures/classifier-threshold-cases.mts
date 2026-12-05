@@ -61,7 +61,7 @@ export const classifierThresholdApiFixtureCases: ApiFixtureCase[] = [
           active_prompt_version: {
             id: promptVersionId,
             model_name: 'fixture-model',
-            model_provider: 'openrouter',
+            model_provider: 'openai',
             default_lower_threshold: 0.3,
             default_upper_threshold: 0.8,
             activated_at: timestamp,

@@ -5,7 +5,6 @@ import type { AnthropicDeps, OpenAIDeps } from './clients.mts'
 
 type Answer = { verdict: string }
 type CreateOpenAI = NonNullable<OpenAIDeps['createOpenAIResponse']>
-type CreateOpenRouter = NonNullable<OpenAIDeps['createOpenRouterResponse']>
 type CreateMessage = NonNullable<AnthropicDeps['createMessage']>
 
 const request: GenerateJsonRequest<Answer> = {
@@ -67,50 +66,14 @@ describe('assertSupportedRequest', () => {
 })
 
 describe('generateJson', () => {
-  it('routes OpenAI through OpenRouter with the OpenRouter model name', async () => {
-    const createOpenRouterResponse = vi
-      .fn<CreateOpenRouter>()
-      .mockResolvedValue(openAIResponse() as never)
-    const createOpenAIResponse = vi.fn<CreateOpenAI>()
-
-    const result = await generateJson({ provider: 'openai', model: 'gpt-6-luna' }, request, {
-      openaiTransport: 'openrouter',
-      deps: { createOpenRouterResponse, createOpenAIResponse },
-    })
-
-    expect(createOpenAIResponse).not.toHaveBeenCalled()
-    expect(createOpenRouterResponse).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'openai/gpt-6-luna',
-        max_output_tokens: 100,
-        safety_identifier: 'user-hash',
-        prompt_cache_key: 'cache-v1',
-        service_tier: 'flex',
-        text: { format: expect.objectContaining({ type: 'json_schema', name: 'answer' }) },
-      }),
-      { maxRetries: 2 },
-    )
-    expect(result).toMatchObject({
-      output: { verdict: 'yes' },
-      provider: 'openai',
-      transport: 'openrouter',
-      model: 'gpt-6-luna-2026-10-01',
-      responseId: 'resp_1',
-      serviceTier: 'flex',
-      usage: { inputTokens: 100, cacheReadTokens: 40, reasoningOutputTokens: 4 },
-    })
-  })
-
-  it('routes OpenAI directly with the bare model name when the transport is direct', async () => {
+  it('routes OpenAI with the bare model name', async () => {
     const createOpenAIResponse = vi.fn<CreateOpenAI>().mockResolvedValue(openAIResponse() as never)
-    const createOpenRouterResponse = vi.fn<CreateOpenRouter>()
 
     const result = await generateJson({ provider: 'openai', model: 'gpt-6-luna' }, request, {
       openaiTransport: 'direct',
-      deps: { createOpenRouterResponse, createOpenAIResponse },
+      deps: { createOpenAIResponse },
     })
 
-    expect(createOpenRouterResponse).not.toHaveBeenCalled()
     expect(createOpenAIResponse).toHaveBeenCalledWith(
       expect.objectContaining({ model: 'gpt-6-luna' }),
       { maxRetries: 2 },

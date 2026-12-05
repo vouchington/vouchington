@@ -13,7 +13,7 @@ import { POST_CLASSIFIER_SYSTEM_USERNAME } from '@voucha/types/entities/post-cla
 import { Response } from 'undici'
 import { createPostClassifierClient } from './classifier-client.mts'
 import { executePostClassifierRun } from './classifier-execute.mts'
-import { JEV_OPENROUTER_SELECTION } from '@voucha/test-helpers/agents/classifiers/fixtures'
+import { OPENAI_DECISION_SELECTION } from '@voucha/test-helpers/agents/classifiers/fixtures'
 
 type Fixture = Awaited<ReturnType<typeof createPostClassifierExecutionFixture>>
 
@@ -36,7 +36,7 @@ function dependencies(input: Fixture, fetch: StructuredDecisionFetch, apiKey = '
         {
           postId: input.post.id,
           communityId: input.community.id,
-          selection: JEV_OPENROUTER_SELECTION,
+          selection: OPENAI_DECISION_SELECTION,
           classifierRunId: hooks.classifierRunId,
           beforeAttempt: hooks.beforeAttempt,
         },

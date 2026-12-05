@@ -5,10 +5,13 @@ import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { spendCapConfig } from '@services/ai-usage'
 import { reserveSyntheticRunId } from '@voucha/test-helpers/data-stores/psql/classifier-runs/synthetic-run'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
+import {
+  decisionResponseBody,
+  readAskedQuestions,
+} from '@voucha/test-helpers/structured-decision-dialect'
 import { createStoryClusteringClient } from './client.mts'
 import {
-  JEV_OPENROUTER_SELECTION,
+  OPENAI_DECISION_SELECTION,
   JEV_TYPESAFE_SELECTION,
 } from '@voucha/test-helpers/agents/classifiers/fixtures'
 
@@ -25,20 +28,19 @@ const request = {
 function provider(calls: string[]) {
   return vi.fn<StructuredDecisionFetch>(async (_url, init) => {
     calls.push('fetch')
-    const body = JSON.parse(stringFromUnknown(init?.body)) as { questions: Record<string, unknown> }
-    return Response.json({
-      id: `decision-${randomUUID()}`,
-      model: 'typesafe/jev-1.13',
-      provider: 'TypeSafe',
-      usage: { input_tokens: 5, output_tokens: 1, cost: 0 },
-      answers: Object.keys(body.questions).map(id => ({
-        id,
-        type: 'choice',
-        choice: 'none',
-        confidence: 0.8,
-        probabilities: { 'story:a': 0.1, 'rss_feed_item:b': 0.1, none: 0.8 },
-      })),
-    })
+    return Response.json(
+      decisionResponseBody(init, {
+        id: `decision-${randomUUID()}`,
+        usage: { input_tokens: 5, output_tokens: 1 },
+        answers: Object.keys(readAskedQuestions(init)).map(id => ({
+          id,
+          type: 'choice',
+          choice: 'none',
+          confidence: 0.8,
+          probabilities: { 'story:a': 0.1, 'rss_feed_item:b': 0.1, none: 0.8 },
+        })),
+      }),
+    )
   })
 }
 
@@ -59,7 +61,7 @@ describe('createStoryClusteringClient', () => {
       calls.push('reserve')
     })
     const client = createStoryClusteringClient(
-      { classifierRunId, selection: JEV_OPENROUTER_SELECTION, beforeAttempt },
+      { classifierRunId, selection: OPENAI_DECISION_SELECTION, beforeAttempt },
       { fetch, apiKey: 'test-provider-key' },
     )
 
@@ -77,7 +79,7 @@ describe('createStoryClusteringClient', () => {
       throw new Error('attempt cap reached')
     })
     const client = createStoryClusteringClient(
-      { classifierRunId, selection: JEV_OPENROUTER_SELECTION, beforeAttempt },
+      { classifierRunId, selection: OPENAI_DECISION_SELECTION, beforeAttempt },
       { fetch, apiKey: 'test-provider-key' },
     )
 
@@ -88,25 +90,22 @@ describe('createStoryClusteringClient', () => {
 
   it('rejects a choice outside the criteria it asked about, so a bad answer never persists', async () => {
     const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
-      const body = JSON.parse(stringFromUnknown(init?.body)) as {
-        questions: Record<string, unknown>
-      }
-      return Response.json({
-        id: `decision-${randomUUID()}`,
-        model: 'typesafe/jev-1.13',
-        provider: 'TypeSafe',
-        usage: { input_tokens: 5, output_tokens: 1, cost: 0 },
-        answers: Object.keys(body.questions).map(id => ({
-          id,
-          type: 'choice',
-          choice: 'story:somewhere-else',
-          confidence: 0.9,
-          probabilities: { 'story:a': 0.05, 'rss_feed_item:b': 0.05, none: 0.9 },
-        })),
-      })
+      return Response.json(
+        decisionResponseBody(init, {
+          id: `decision-${randomUUID()}`,
+          usage: { input_tokens: 5, output_tokens: 1 },
+          answers: Object.keys(readAskedQuestions(init)).map(id => ({
+            id,
+            type: 'choice',
+            choice: 'story:somewhere-else',
+            confidence: 0.9,
+            probabilities: { 'story:a': 0.05, 'rss_feed_item:b': 0.05, none: 0.9 },
+          })),
+        }),
+      )
     })
     const client = createStoryClusteringClient(
-      { classifierRunId, selection: JEV_OPENROUTER_SELECTION, beforeAttempt: async () => {} },
+      { classifierRunId, selection: OPENAI_DECISION_SELECTION, beforeAttempt: async () => {} },
       { fetch, apiKey: 'test-provider-key' },
     )
 
@@ -123,12 +122,12 @@ describe('createStoryClusteringClient', () => {
   })
 
   it('cannot be built without an API key', () => {
-    vi.stubEnv('OPENROUTER_API_KEY', '')
+    vi.stubEnv('OPENAI_API_KEY', '')
 
     expect(() =>
       createStoryClusteringClient({
         classifierRunId,
-        selection: JEV_OPENROUTER_SELECTION,
+        selection: OPENAI_DECISION_SELECTION,
         beforeAttempt: async () => {},
       }),
     ).toThrow('API key is required')

@@ -4,7 +4,7 @@ import type {
   StructuredDecisionResult,
   StructuredDecisionUsage,
 } from '@vouchington/ai/structured-decisions'
-export type StructuredDecisionTransport = 'openai' | 'openrouter' | 'typesafe'
+export type StructuredDecisionTransport = 'openai' | 'typesafe'
 export type StructuredDecisionFetch = (
   url: string,
   init: Parameters<typeof undiciFetch>[1],

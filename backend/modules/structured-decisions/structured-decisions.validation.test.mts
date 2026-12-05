@@ -84,7 +84,7 @@ describe('structured-decision response validation edges', () => {
     )
     await expect(
       createStructuredDecisionClient({
-        transport: 'openrouter',
+        transport: 'typesafe',
         apiKey: 'test-key',
         fetch,
       }).decide(request),

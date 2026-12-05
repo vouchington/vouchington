@@ -28,7 +28,7 @@ const SCHEMA = {
 }
 
 const SELECTION = { provider: 'anthropic', model: 'claude-haiku-5-5' } as const
-const OPTIONS = { openaiTransport: 'openrouter' } as const
+const OPTIONS = { openaiTransport: 'direct' } as const
 
 function ask() {
   return generateJson(

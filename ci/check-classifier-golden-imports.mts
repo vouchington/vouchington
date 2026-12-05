@@ -20,8 +20,8 @@ const configurationWrite = new RegExp(
 const firstPartyWorkspaceImport = /^@(?:agents|services)\//u
 
 export const classifierGoldenEntrypoints = [
-  'backend/agents/post-classifier/post-classifier.openrouter.eval.test.mts',
-  'backend/agents/autotagger/autotagger.openrouter.eval.test.mts',
+  'backend/test-helpers/post-classifier-golden-cases.mts',
+  'backend/test-helpers/autotagger-golden-cases.mts',
 ]
 
 /** Files whose absence would mean the traversal no longer reaches the classifier call path. */

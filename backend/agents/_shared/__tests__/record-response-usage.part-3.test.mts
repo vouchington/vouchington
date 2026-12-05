@@ -20,18 +20,10 @@ function params(agentSlug: string, provider: 'openai' | 'anthropic' = 'openai') 
 }
 
 describe('callRecordingModelUsage attempt hooks', () => {
-  it('does not install the direct OpenAI background registry for OpenRouter or Anthropic', async () => {
+  it('does not install the direct OpenAI background registry for Anthropic', async () => {
     const recorder = vi.fn<typeof recordModelUsage>().mockResolvedValue(undefined)
     const deps = { assertDailySpendCapNotBreached: async () => null, recordModelUsage: recorder }
 
-    await callRecordingModelUsage(
-      async () => {
-        expect(getBackgroundResponseHooks()).toBeUndefined()
-        return result()
-      },
-      { ...params('openrouter-foreground-test'), openaiTransport: 'openrouter' },
-      deps,
-    )
     await callRecordingModelUsage(
       async () => {
         expect(getBackgroundResponseHooks()).toBeUndefined()
@@ -41,7 +33,7 @@ describe('callRecordingModelUsage attempt hooks', () => {
       deps,
     )
 
-    expect(recorder).toHaveBeenCalledTimes(2)
+    expect(recorder).toHaveBeenCalledTimes(1)
   })
 
   it('installs hooks while keeping attempt one on the initial spend-cap guard only', async () => {

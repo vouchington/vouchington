@@ -9,8 +9,7 @@
         "anthropic",
         "windows_foundry",
         "openai_compatible",
-        "android_aicore",
-        "openrouter"
+        "android_aicore"
       ]
     },
     "agent_models": {
@@ -34,7 +33,7 @@
       "values": ["anthropic", "openai", "typesafe"]
     },
     "ai_provider_transports": {
-      "values": ["direct", "openrouter", "typesafe"]
+      "values": ["direct", "typesafe"]
     },
     "ai_usage_record_pricing_statuses": {
       "values": ["priced", "unpriced"]
@@ -160,7 +159,7 @@
       "values": ["topic", "story", "community_prompt"]
     },
     "classifier_model_providers": {
-      "values": ["typesafe", "openrouter", "openai"]
+      "values": ["typesafe", "openai"]
     },
     "classifier_primitives": {
       "values": ["noul", "choice", "score", "agent"]
@@ -7849,7 +7848,7 @@
         },
         "provider_transport": {
           "collation": null,
-          "comment": "How the call reached the provider: direct API, OpenRouter, or the typesafe jev transport.",
+          "comment": "How the call reached the provider: direct API, or the typesafe jev transport.",
           "dataType": "ai_provider_transports",
           "defaultExpression": null,
           "generated": null,

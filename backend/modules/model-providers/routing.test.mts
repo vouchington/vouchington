@@ -33,8 +33,7 @@ describe('describeInvalidModelSelection', () => {
 })
 
 describe('describeInvalidOpenAITransport', () => {
-  it('accepts openrouter and direct only', () => {
-    expect(describeInvalidOpenAITransport('openrouter')).toBeNull()
+  it('accepts direct only', () => {
     expect(describeInvalidOpenAITransport('direct')).toBeNull()
     expect(describeInvalidOpenAITransport('typesafe')).toMatch(/must be one of/)
   })

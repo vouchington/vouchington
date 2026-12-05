@@ -9,7 +9,7 @@ import type {
 } from '@vouchington/ai/structured-decisions'
 
 const config = loadBenchmarkConfig({
-  OPENROUTER_API_KEY: 'test-key',
+  OPENAI_API_KEY: 'test-key',
   STRUCTURED_DECISIONS_BENCHMARK_OUTPUT: '/private/tmp/report.json',
   STRUCTURED_DECISIONS_BENCHMARK_TRIALS: '2',
   STRUCTURED_DECISIONS_BENCHMARK_DYNAMIC_COUNTS: '2,3',

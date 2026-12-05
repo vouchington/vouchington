@@ -18,7 +18,7 @@ function decide(
   hooks?: StructuredDecisionAttemptHooks,
 ): Promise<unknown> {
   return createStructuredDecisionClient({
-    transport: 'openrouter',
+    transport: 'openai',
     apiKey: 'test-key',
     fetch,
     hooks,
@@ -69,7 +69,7 @@ describe('structured-decision provider failure', () => {
     expect(error.cause).toBeUndefined()
   })
 
-  it('classifies an outage 403 as transient and a moderation 403 as permanent', async () => {
+  it('classifies a bare 403 and a moderation 403 as permanent', async () => {
     const outage = await failureOf(403, {
       error: {
         code: 403,
@@ -77,7 +77,7 @@ describe('structured-decision provider failure', () => {
         metadata: { provider_name: 'Azure' },
       },
     })
-    expect(outage).toMatchObject({ retryClass: 'transient', detail: { moderation: false } })
+    expect(outage).toMatchObject({ retryClass: 'permanent', detail: { moderation: false } })
 
     const moderation = await failureOf(403, {
       error: { code: 403, message: 'flagged', metadata: { reasons: ['violence'] } },
@@ -99,19 +99,20 @@ describe('structured-decision provider failure', () => {
     expect(error.detail).toBeUndefined()
   })
 
-  it('treats the in-flight budget 402 as transient and honours its Retry-After', async () => {
+  it('treats a 402 as permanent and ignores Retry-After', async () => {
     const error = await failureOf(
       402,
       {
         error: {
           code: 402,
           message: 'Budget',
-          metadata: { limit_source: 'openrouter_in_flight_budget' },
+          metadata: { limit_source: 'credits' },
         },
       },
       { 'retry-after': '45' },
     )
-    expect(error).toMatchObject({ retryClass: 'transient', retryAfterMs: 45_000 })
+    expect(error).toMatchObject({ retryClass: 'permanent' })
+    expect(error.retryAfterMs).toBeUndefined()
   })
 
   it('carries Retry-After on a transient 429 or 503 and none on a permanent failure', async () => {

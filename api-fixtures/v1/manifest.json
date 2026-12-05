@@ -1177,7 +1177,7 @@
             "variants": [
               {
                 "type": "literal",
-                "value": "openrouter"
+                "value": "openai"
               },
               {
                 "type": "literal",

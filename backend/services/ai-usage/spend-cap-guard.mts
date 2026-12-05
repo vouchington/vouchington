@@ -36,7 +36,7 @@ type SpendCapGuardDeps = {
 /**
  * The single decision point behind the daily AI spend cap: `null` means dispatch/proceed,
  * a populated result means the caller must not make the provider call. Every call site that can
- * incur billed provider spend (OpenAI or OpenRouter) -- queued or synchronous -- must evaluate
+ * incur billed provider spend (OpenAI or Anthropic) -- queued or synchronous -- must evaluate
  * this (directly, or via `assertDailySpendCapNotBreached` below) immediately before making the
  * call, so a cap change takes effect everywhere spend can happen. A hardcoded list of call sites
  * here has gone stale twice already; do not restore one -- grep call sites that produce billed

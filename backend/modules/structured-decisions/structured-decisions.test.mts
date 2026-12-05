@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   bakeryStructuredDecisionRequest as request,
-  makeOpenRouterStructuredDecisionBody as makeOpenRouterBody,
+  makeTypeSafeStructuredDecisionBody as makeTypeSafeBody,
   makeStructuredDecisionResponse as makeResponse,
 } from '@voucha/test-helpers/structured-decisions-fixtures'
 import {
@@ -12,17 +12,17 @@ import { StructuredDecisionError } from '@vouchington/ai/structured-decisions'
 
 describe('createStructuredDecisionClient', () => {
   it('requires a non-empty API key', () => {
-    expect(() =>
-      createStructuredDecisionClient({ transport: 'openrouter', apiKey: '   ' }),
-    ).toThrow('API key')
+    expect(() => createStructuredDecisionClient({ transport: 'typesafe', apiKey: '   ' })).toThrow(
+      'API key',
+    )
   })
 
-  it('normalizes OpenRouter native answers to request order and retains the raw body', async () => {
+  it('normalizes TypeSafe native answers to request order and retains the raw body', async () => {
     const fetch = vi
       .fn<StructuredDecisionFetch>()
-      .mockResolvedValue(makeResponse(makeOpenRouterBody()))
+      .mockResolvedValue(makeResponse(makeTypeSafeBody()))
     const client = createStructuredDecisionClient({
-      transport: 'openrouter',
+      transport: 'typesafe',
       apiKey: 'test-key',
       fetch,
     })
@@ -62,7 +62,7 @@ describe('createStructuredDecisionClient', () => {
         },
       },
     ])
-    expect(result.raw).toEqual(makeOpenRouterBody())
+    expect(result.raw).toEqual(makeTypeSafeBody())
     expect(fetch).toHaveBeenCalledOnce()
   })
 
@@ -118,11 +118,11 @@ describe('createStructuredDecisionClient', () => {
     ],
   ])('fails closed for %s answer coverage', async (_name, overrides) => {
     const client = createStructuredDecisionClient({
-      transport: 'openrouter',
+      transport: 'typesafe',
       apiKey: 'test-key',
       fetch: vi
         .fn<StructuredDecisionFetch>()
-        .mockResolvedValue(makeResponse(makeOpenRouterBody(overrides))),
+        .mockResolvedValue(makeResponse(makeTypeSafeBody(overrides))),
     })
     await expect(client.decide(request)).rejects.toMatchObject<Partial<StructuredDecisionError>>({
       code: 'invalid-response',
@@ -178,11 +178,11 @@ describe('createStructuredDecisionClient', () => {
     ],
   ])('fails closed for %s', async (_name, overrides) => {
     const client = createStructuredDecisionClient({
-      transport: 'openrouter',
+      transport: 'typesafe',
       apiKey: 'test-key',
       fetch: vi
         .fn<StructuredDecisionFetch>()
-        .mockResolvedValue(makeResponse(makeOpenRouterBody(overrides))),
+        .mockResolvedValue(makeResponse(makeTypeSafeBody(overrides))),
     })
     await expect(client.decide(request)).rejects.toMatchObject<Partial<StructuredDecisionError>>({
       code: 'invalid-response',
@@ -192,7 +192,7 @@ describe('createStructuredDecisionClient', () => {
   it('makes exactly one attempt for invalid successful responses and ordinary 4xx responses', async () => {
     const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(makeResponse({ answers: [] }))
     const client = createStructuredDecisionClient({
-      transport: 'openrouter',
+      transport: 'typesafe',
       apiKey: 'test-key',
       fetch,
     })
@@ -203,7 +203,7 @@ describe('createStructuredDecisionClient', () => {
   it('rejects invalid outgoing question definitions before dispatch', async () => {
     const fetch = vi.fn<StructuredDecisionFetch>()
     const client = createStructuredDecisionClient({
-      transport: 'openrouter',
+      transport: 'typesafe',
       apiKey: 'test-key',
       fetch,
     })

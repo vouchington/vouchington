@@ -31,7 +31,7 @@ function unavailableClient(createClient: Dependencies['createClient']): Dependen
 
 const blankKeyClient: Dependencies['createClient'] = hooks =>
   createStructuredDecisionClient({
-    transport: 'openrouter',
+    transport: 'openai',
     apiKey: '',
     hooks,
     fetch: async () => new Response('unexpected provider call', { status: 500 }),

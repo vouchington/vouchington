@@ -33,8 +33,8 @@ vi.mock<typeof import('@sentry/node')>(import('@sentry/node'), () => ({
 const { captureMessage, addBreadcrumb } = sentryMocks
 
 const streamContext = {
-  provider: 'openrouter' as const,
-  model: 'openai/gpt-6-luna',
+  provider: 'openai' as const,
+  model: 'gpt-6-luna',
   trigger: 'stream_failed' as const,
 }
 
@@ -67,10 +67,10 @@ describe('recordOpenAiFlexFallback', () => {
         level: 'warning',
         tags: {
           reason: 'openai_flex_fallback',
-          provider: 'openrouter',
+          provider: 'openai',
           trigger: 'stream_failed',
         },
-        extra: { model: 'openai/gpt-6-luna' },
+        extra: { model: 'gpt-6-luna' },
       })
     } finally {
       consoleWarn.mockRestore()
@@ -123,11 +123,13 @@ describe('recordOpenAiFlexFallback', () => {
     expect(addBreadcrumb).toHaveBeenCalledTimes(2)
 
     recordOpenAiFlexFallback({ ...streamContext, trigger: 'http_429' })
-    recordOpenAiFlexFallback({ ...streamContext, provider: 'openai' })
-    expect(captureMessage).toHaveBeenCalledTimes(3)
+    recordOpenAiFlexFallback(streamContext)
+    expect(captureMessage).toHaveBeenCalledTimes(2)
+    expect(addBreadcrumb).toHaveBeenCalledTimes(4)
 
     vi.advanceTimersByTime(60_000)
     recordOpenAiFlexFallback(streamContext)
-    expect(captureMessage).toHaveBeenCalledTimes(4)
+    expect(captureMessage).toHaveBeenCalledTimes(3)
+    expect(addBreadcrumb).toHaveBeenCalledTimes(5)
   })
 })

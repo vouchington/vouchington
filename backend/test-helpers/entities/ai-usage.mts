@@ -11,7 +11,7 @@ type InsertTestAiUsageRecordOptions = {
   latencyMs?: number | null
   agentSlug?: string
   provider?: 'anthropic' | 'openai' | 'typesafe'
-  transport?: 'direct' | 'openrouter' | 'typesafe'
+  transport?: 'direct' | 'typesafe'
   model?: string
   serviceTier?: string
   inputTokens?: number

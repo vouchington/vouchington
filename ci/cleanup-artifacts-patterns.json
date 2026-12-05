@@ -14,7 +14,6 @@
     "backend-modules-junit",
     "backend-credentialed-junit",
     "backend-live-junit-*",
-    "backend-evals-openrouter-junit",
     "backend-evals-anthropic-junit",
     "lambdas-junit",
     "postgres-schema-junit",

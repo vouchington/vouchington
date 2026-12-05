@@ -9,7 +9,6 @@ export type AgentModel =
 
 export type AgentModelProvider =
   | 'openai'
-  | 'openrouter'
   | 'apple_foundation'
   | 'anthropic'
   | 'windows_foundry'

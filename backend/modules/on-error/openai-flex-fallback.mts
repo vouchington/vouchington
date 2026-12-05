@@ -6,7 +6,7 @@ const sentryThrottleMs = 60_000
 const lastSentryReportByKey = new Map<string, number>()
 
 export type OpenAiFlexFallbackContext = {
-  provider: 'openai' | 'openrouter'
+  provider: 'openai'
   model: string
   // 'http_429': the flex `resource_unavailable` 429 outlasted the free retry budget.
   // 'stream_failed': a streamed `response.failed` reported flex processing as unavailable.

@@ -109,7 +109,6 @@ vitest:
           - backend-mocks
           - backend-aws
           - backend-openai
-          - backend-openrouter
           - web-api
           - web-integration
       - name: mcp-catalog

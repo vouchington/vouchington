@@ -7,7 +7,6 @@ import {
   DAILY_CAP_MICROUNITS,
   failing,
   incompleteRunIds,
-  OUTAGE,
   TRANSIENT,
 } from './classifier-provider-failure-scenarios.mts'
 import { describeClassifierUsageLedger } from './classifier-usage-ledger-tests.mts'
@@ -18,7 +17,7 @@ import { withCurrentClassifierUsage } from './classifier-current-usage.mts'
 
 /**
  * Drives one classifier's run lifecycle through the real structured-decision client over a fake
- * `fetch`, so each OpenRouter failure is classified by the production status-and-body rules. Every
+ * `fetch`, so each OpenAI failure is classified by the production status-and-body rules. Every
  * fixed classifier shares these outcomes, so each one's suite only supplies how to run its own run.
  */
 export function describeClassifierProviderFailures(driver: ClassifierFailureDriver): void {
@@ -60,7 +59,7 @@ export function describeClassifierProviderFailures(driver: ClassifierFailureDriv
         const run = await driver.prepare()
         trackRunId(run.runId)
         const responseId = `decision-${randomUUID()}`
-        const outage = failing(403, OUTAGE)
+        const outage = failing(503, { code: 503, message: 'No provider available' })
         const success = billed(responseId)
 
         await expect(run.execute(outage)).rejects.toMatchObject({ retryClass: 'transient' })
@@ -102,7 +101,7 @@ export function describeClassifierProviderFailures(driver: ClassifierFailureDriv
     it('ends the run as provider-error when transient failures use up the attempt cap', async () => {
       await withReservedAiUsageDay(DAILY_CAP_MICROUNITS, async () => {
         const run = await driver.prepare()
-        const fetch = failing(403, OUTAGE)
+        const fetch = failing(503, { code: 503, message: 'No provider available' })
         const options = { maxAttempts: 2 }
 
         await expect(run.execute(fetch, options)).rejects.toMatchObject({ retryClass: 'transient' })

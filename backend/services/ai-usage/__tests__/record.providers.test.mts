@@ -83,17 +83,17 @@ describe('recordAiUsage across providers and transports', () => {
     expect(row?.cost_microunits).toBe(String(100_000 + 25_000))
   })
 
-  it('records the tokens of an OpenRouter call but takes its reported cost', async () => {
-    const row = await record('test-openrouter-reported-cost', {
+  it('records the tokens of a direct call but takes its reported cost', async () => {
+    const row = await record('test-direct-reported-cost', {
       provider: 'openai',
-      transport: 'openrouter',
+      transport: 'direct',
       model: 'gpt-6-luna-2026-10-01',
       serviceTier: 'flex',
       usage: usage({ inputTokens: 1_000, outputTokens: 100, reportedCostUsd: 0.000_321 }),
     })
 
     expect(row).toMatchObject({
-      provider_transport: 'openrouter',
+      provider_transport: 'direct',
       input_tokens: 1_000,
       output_tokens: 100,
       cost_microunits: '321',

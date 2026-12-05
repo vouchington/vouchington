@@ -46,7 +46,6 @@ jobs:
       prepared_database: true
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       LIGHTPANDA_TOKEN: ${{ secrets.LIGHTPANDA_TOKEN }}
     permissions:
       actions: read

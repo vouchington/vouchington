@@ -27,7 +27,7 @@ describe('generateJson on Anthropic Haiku 5.5', () => {
         parse: value => value as Verdict,
         maxOutputTokens: 200,
       },
-      { openaiTransport: 'openrouter' },
+      { openaiTransport: 'direct' },
     )
 
     expect(result.output.capital).toMatch(/paris/i)

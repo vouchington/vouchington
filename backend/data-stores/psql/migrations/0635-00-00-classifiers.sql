@@ -12,7 +12,7 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE classifier_model_providers AS ENUM ('typesafe', 'openrouter', 'openai');
+  CREATE TYPE classifier_model_providers AS ENUM ('typesafe', 'openai');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 

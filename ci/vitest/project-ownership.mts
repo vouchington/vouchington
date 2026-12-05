@@ -108,7 +108,6 @@ export const VITEST_OWNERSHIP: readonly VitestJobOwnership[] = [
     invocation: 'literal',
     projects: [
       { project: 'backend-openai', credential: 'OPENAI_API_KEY' },
-      { project: 'backend-openrouter', credential: 'OPENROUTER_API_KEY' },
       { project: 'backend-lightpanda', credential: 'LIGHTPANDA_TOKEN' },
       { project: 'backend-anthropic', credential: 'ANTHROPIC_AUTH_TOKEN (federated)' },
     ],
@@ -120,7 +119,6 @@ export const VITEST_OWNERSHIP: readonly VitestJobOwnership[] = [
     jobLabel: 'backend-evals',
     invocation: 'literal',
     projects: [
-      { project: 'backend-evals-openrouter', credential: 'OPENROUTER_API_KEY' },
       { project: 'backend-evals-anthropic', credential: 'ANTHROPIC_AUTH_TOKEN (federated)' },
     ],
   },

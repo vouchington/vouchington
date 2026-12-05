@@ -14,10 +14,10 @@ type OpenAIFlexFallbackAttempt<P, T> = (
 ) => T
 
 /**
- * Resends a `service_tier: 'flex'` request exactly once on the default tier when the provider
- * reports flex capacity unavailable. OpenRouter never falls back itself because default-tier
- * endpoints cost more than the tier requested, so the application owns that decision and the
- * metric. Non-flex requests, other errors, and a failed resend are unchanged.
+ * Resends a `service_tier: 'flex'` request exactly once on the default tier when OpenAI
+ * reports flex capacity unavailable. The application owns that decision and the metric because
+ * the default tier costs more than flex. Non-flex requests, other errors, and a failed resend
+ * are unchanged.
  */
 export async function withOpenAIFlexFallback<P extends FlexFallbackParams, T>(
   params: P,

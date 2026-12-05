@@ -13456,7 +13456,7 @@
       "type": "object"
     },
     "ClassifierModelProvider": {
-      "enum": ["openrouter", "typesafe"],
+      "enum": ["openai", "typesafe"],
       "type": "string"
     },
     "ClassifierPrimitive": {

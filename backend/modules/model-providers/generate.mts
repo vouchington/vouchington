@@ -52,6 +52,6 @@ export async function generateJson<T>(
     const createMessage = options.deps?.createMessage ?? createAnthropicMessage
     return callAnthropicJson(createMessage, selection.model, request, options.signal)
   }
-  const create = openAIResponseCreator(options.openaiTransport, options.deps)
+  const create = openAIResponseCreator(options.deps)
   return callOpenAIJson(create, selection.model, options.openaiTransport, request)
 }

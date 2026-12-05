@@ -37,7 +37,7 @@ export async function generateToolTurn(
     const createMessage = options.deps?.createMessage ?? createAnthropicMessage
     return callAnthropicToolTurn(createMessage, selection.model, request, options.signal)
   }
-  const create = openAIResponseCreator(options.openaiTransport, options.deps)
+  const create = openAIResponseCreator(options.deps)
   return callOpenAIToolTurn(
     create,
     selection.model,

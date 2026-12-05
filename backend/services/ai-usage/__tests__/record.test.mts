@@ -116,21 +116,21 @@ describe('recordAiUsage', () => {
     expect(row?.input_tokens).toBe(100)
   })
 
-  it('uses the provider-reported OpenRouter cost instead of local model pricing', async () => {
+  it('uses a provider-reported cost instead of local model pricing', async () => {
     const post = await createTestPost({ user })
 
     await recordAiUsage({
       communityId: null,
       postId: post.id,
-      agentSlug: 'test-openrouter-billed-cost',
+      agentSlug: 'test-reported-billed-cost',
       provider: 'openai' as const,
       transport: 'direct' as const,
-      model: 'openai/gpt-6-luna',
+      model: 'gpt-6-luna',
       serviceTier: 'flex',
       usage: usage(100, 50, { reportedCostUsd: 0.001_234_5 }),
     })
 
-    const row = await findAiUsageRecordForPost(post.id, 'test-openrouter-billed-cost')
+    const row = await findAiUsageRecordForPost(post.id, 'test-reported-billed-cost')
     expect(row?.pricing_status).toBe('priced')
     expect(row?.cost_microunits).toBe('1235')
   })

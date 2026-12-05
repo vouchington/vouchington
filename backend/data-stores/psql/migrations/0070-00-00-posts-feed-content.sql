@@ -599,8 +599,7 @@ DO $$ BEGIN
   'anthropic',
   'windows_foundry',
   'openai_compatible',
-  'android_aicore',
-  'openrouter'
+  'android_aicore'
 );
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;

@@ -144,7 +144,3 @@ vitest:
       integration_suites:
         openai:
           - openai
-    backend-openrouter:
-      integration_suites:
-        openrouter:
-          - openrouter

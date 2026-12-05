@@ -89,34 +89,10 @@ jobs:
             ghcr.io/vouchington/dependency-pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782 \
             pg_restore --dbname="$DATABASE_URL" --exit-on-error --no-owner --no-privileges \
             < "$RUNNER_TEMP/backend-postgres.dump"
-      - name: Run OpenRouter evals
-        id: openrouter-evals
-        env:
-          GIT_COMMIT: ${{ github.sha }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          CI_PROJECT: backend-evals
-          VITEST_CI_REPORTERS: run
-          VITEST_JUNIT_OUTPUT_FILE: backend-evals-openrouter-report.junit.xml
-          VITEST_COVERAGE_ENABLED: 'false'
-        run: |
-          pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-evals-openrouter
-        timeout-minutes: 4
-      - name: Upload OpenRouter evals JUnit report
-        if: ${{ !cancelled() && steps.openrouter-evals.outcome != 'skipped' }}
-        timeout-minutes: 1
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          overwrite: true
-          name: backend-evals-openrouter-junit
-          path: backend-evals-openrouter-report.junit.xml
-          retention-days: 7
-          if-no-files-found: warn
       - name: Mint Anthropic federation token
         id: anthropic-token
         # One exchange per job, never per Vitest worker: GitHub's OIDC token is single-use and the
-        # minted token outlasts the Anthropic eval step. It runs whatever the OpenRouter evals did,
-        # so a failing provider cannot hide the other one's results.
+        # minted token outlasts the Anthropic eval step. The eval runs only after the database restore.
         if: ${{ !cancelled() && steps.restore-database.outcome == 'success' }}
         timeout-minutes: 1
         env:

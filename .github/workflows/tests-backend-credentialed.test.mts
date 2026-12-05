@@ -12,7 +12,7 @@ describe('backend credentialed test workflow', () => {
     expect(projectFlags.length).toBeGreaterThan(0)
     for (const name of projectFlags) expect(backendCredentialedProjectNames).toContain(name)
     // Paid providers live in tests-backend-live-providers.yml.
-    expect(workflow).not.toMatch(/OPENAI_API_KEY|OPENROUTER_API_KEY|LIGHTPANDA_TOKEN|ANTHROPIC/)
+    expect(workflow).not.toMatch(/OPENAI_API_KEY|LIGHTPANDA_TOKEN|ANTHROPIC/)
   })
 
   it('reports a failure without hiding the failed job', () => {

@@ -25,8 +25,8 @@ let cached: { credential: string; client: Anthropic } | undefined
 
 /**
  * The shared client. A request without its own `maxRetries` makes one attempt; a request that
- * carries a budget (forwarded by the package) overrides this per call. It uses the same long-running fetch as the
- * OpenAI and OpenRouter clients; Node's default happy-eyeballs stays on because the API tasks reach
+ * carries a budget (forwarded by the package) overrides this per call. It uses the same long-running fetch as
+ * the OpenAI client; Node's default happy-eyeballs stays on because the API tasks reach
  * `api.anthropic.com` over IPv6 only.
  */
 export function getAnthropicClient(): Anthropic {

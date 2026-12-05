@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { loadBenchmarkConfig } from './benchmark-config.mts'
 
 const validEnv = {
-  OPENROUTER_API_KEY: 'test-key',
+  OPENAI_API_KEY: 'test-key',
   STRUCTURED_DECISIONS_BENCHMARK_OUTPUT: '/private/tmp/report.json',
   STRUCTURED_DECISIONS_JEV_INPUT_PER_MILLION_USD: '1',
   STRUCTURED_DECISIONS_JEV_OUTPUT_PER_MILLION_USD: '0',
@@ -29,7 +29,7 @@ describe('loadBenchmarkConfig', () => {
   })
 
   it.each([
-    ['missing required value', { OPENROUTER_API_KEY: '' }, 'OPENROUTER_API_KEY is required'],
+    ['missing required value', { OPENAI_API_KEY: '' }, 'OPENAI_API_KEY is required'],
     [
       'negative rate',
       { STRUCTURED_DECISIONS_JEV_INPUT_PER_MILLION_USD: '-1' },

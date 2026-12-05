@@ -39,8 +39,8 @@ describe('getActiveCommunityModerationClassifier (real PG)', () => {
       candidate_kind: 'topic',
       prompt_version_id: 'version',
       prompt: 'Is {{candidate}} a fit?',
-      model_name: 'typesafe/jev-1.13',
-      model_provider: 'openrouter',
+      model_name: 'gpt-6-luna',
+      model_provider: 'openai',
       default_lower_threshold: 0.2,
       default_upper_threshold: 0.8,
     }

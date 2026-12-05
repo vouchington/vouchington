@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   bakeryStructuredDecisionRequest as request,
-  makeOpenRouterStructuredDecisionBody as makeOpenRouterBody,
+  makeTypeSafeStructuredDecisionBody as makeTypeSafeBody,
   makeStructuredDecisionResponse as makeResponse,
 } from '@voucha/test-helpers/structured-decisions-fixtures'
 import {
@@ -18,10 +18,10 @@ describe('billing hooks', () => {
   it('fires onBilledResponse with the raw id, model, and usage for a successful decision', async () => {
     const fetch = vi
       .fn<StructuredDecisionFetch>()
-      .mockResolvedValue(makeResponse(makeOpenRouterBody()))
+      .mockResolvedValue(makeResponse(makeTypeSafeBody()))
     const onBilledResponse = onBilledResponseMock().mockResolvedValue(undefined)
     const client = createStructuredDecisionClient({
-      transport: 'openrouter',
+      transport: 'typesafe',
       apiKey: 'test-key',
       fetch,
       hooks: { onBilledResponse },
@@ -42,10 +42,10 @@ describe('billing hooks', () => {
   it('fires onBilledResponse before a decode failure, so a 2xx that fails strict decoding still reports its usage', async () => {
     const fetch = vi
       .fn<StructuredDecisionFetch>()
-      .mockResolvedValue(makeResponse(makeOpenRouterBody({ answers: [] })))
+      .mockResolvedValue(makeResponse(makeTypeSafeBody({ answers: [] })))
     const onBilledResponse = onBilledResponseMock().mockResolvedValue(undefined)
     const client = createStructuredDecisionClient({
-      transport: 'openrouter',
+      transport: 'typesafe',
       apiKey: 'test-key',
       fetch,
       hooks: { onBilledResponse },
@@ -69,10 +69,10 @@ describe('billing hooks', () => {
   ])('does not record usage when provider usage is %s', async (_label, usage) => {
     const fetch = vi
       .fn<StructuredDecisionFetch>()
-      .mockResolvedValue(makeResponse(makeOpenRouterBody({ usage })))
+      .mockResolvedValue(makeResponse(makeTypeSafeBody({ usage })))
     const onBilledResponse = onBilledResponseMock().mockResolvedValue(undefined)
     const client = createStructuredDecisionClient({
-      transport: 'openrouter',
+      transport: 'typesafe',
       apiKey: 'test-key',
       fetch,
       hooks: { onBilledResponse },
