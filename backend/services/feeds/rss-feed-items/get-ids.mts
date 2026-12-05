@@ -3,6 +3,7 @@ import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '../types.mts'
 import { read } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
+import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import createHttpError from 'http-errors'
 import {
   buildRssFeedItemFeedPageInfo,
@@ -10,7 +11,7 @@ import {
   parseRssFeedItemFeedCursor,
 } from './cursor.mts'
 import { getCutoffDateForTimeRange } from './query-utils.mts'
-import { buildRssFeedItemPageQuery } from './get-ids/build-page-query.mts'
+import { buildRssFeedItemPageQuery, type RssFeedItemPageRow } from './get-ids/build-page-query.mts'
 
 export async function getRssFeedItemFeedIds(
   currentUser: PrivateUser | null,
@@ -62,28 +63,40 @@ export async function getRssFeedItemFeedIds(
     minScoreFollowTopics,
     includeDirectItems,
     includeSharedItems,
+    inspectedRowCap: getRssFeedItemsWorkLimit('feed_inspected_row_cap'),
   })
-  const { rows } = await read(`/* getRssFeedItemFeedIds */ WITH ${query.text}`, query.values)
-  const hasNextPage = rows.length > safeLimit
-  const pageRows = rows.slice(0, safeLimit)
+  const { rows } = await read<RssFeedItemPageRow>(
+    `/* getRssFeedItemFeedIds */ WITH ${query.text}`,
+    query.values,
+  )
+  const matches = rows.filter(row => row.matches_filters)
+  const pageRows = matches.slice(0, safeLimit)
+  const tail = rows.at(-1)
+  // A matching lookahead must stay reachable. Otherwise continue past the last inspected key.
+  const continuation =
+    matches.length > safeLimit ? pageRows.at(-1) : tail?.reached_scan_cap ? tail : undefined
   return {
     results: pageRows.map(row => ({
       __entity_type: 'rss_feed_item' as const,
-      id: row.result_id as string,
-      entity_id: row.entity_id as string,
-      published_at: row.published_at as Date,
-      story_id: (row.story_id as string | null) ?? null,
-      delivery_type: row.delivery_type as 'direct' | 'share',
-      ...(row.shared_by_id ? { shared_by_id: row.shared_by_id as string } : {}),
-      ...(row.shared_at ? { shared_at: row.shared_at as Date } : {}),
+      id: row.result_id,
+      entity_id: row.entity_id,
+      published_at: row.published_at,
+      story_id: row.story_id,
+      delivery_type: row.delivery_type,
+      ...(row.shared_by_id ? { shared_by_id: row.shared_by_id } : {}),
+      ...(row.shared_at ? { shared_at: row.shared_at } : {}),
     })),
     page_info: buildRssFeedItemFeedPageInfo(
       pageRows.map(row => ({
-        cursor_sort_at: row.cursor_sort_at as string,
-        cursor_id: row.result_id as string,
+        cursor_sort_at: row.cursor_sort_at,
+        cursor_id: row.result_id,
       })),
-      hasNextPage,
+      continuation !== undefined,
       cursorScope,
+      continuation && {
+        cursor_sort_at: continuation.cursor_sort_at,
+        cursor_id: continuation.result_id,
+      },
     ),
   }
 }

@@ -1,3 +1,4 @@
+import { write } from '@data-stores/psql'
 import { SEED_PREFIX, runAndCapture, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { seedUuid } from '../seed-data/common.mts'
@@ -8,6 +9,14 @@ import {
 import { getPostIds, getRssFeedItemFeedIds, searchRssFeedItems } from '../run-services.mts'
 
 export async function runFeedRssScenarios(): Promise<void> {
+  // Settle heap visibility and index page density after the top-URL write fixture.
+  await write('/* prepareRssFeedPageUrlLookups */ REINDEX INDEX urls_pkey')
+  await write(
+    '/* vacuumRssFeedPageWorkload */ VACUUM (FREEZE, TRUNCATE OFF) rss_feed_items_default',
+  )
+  await write(
+    '/* prepareRssFeedPageWorkload */ REINDEX INDEX rss_feed_items_default_published_at_id_idx',
+  )
   await runRssFeedFirstAndContinuationScenarios('rss-feed-item-feed', seedUser, {
     limit: 25,
     time_range: '1w',

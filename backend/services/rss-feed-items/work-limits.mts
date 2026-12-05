@@ -5,6 +5,7 @@ export const SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT = 200
 const SEMANTIC_RSS_ITEM_CANDIDATE_MAX = 1000
 
 const defaultFields = {
+  feed_inspected_row_cap: 10000,
   semantic_rss_item_candidate_limit: SEMANTIC_RSS_ITEM_CANDIDATE_LIMIT,
   source_publication_backfill_max_batch_size: 1000,
   category_backfill_batch_size: 500,
@@ -21,6 +22,7 @@ const defaultFields = {
 
 /** Hard ceilings for the current runtime configuration contract. */
 export const rssFeedItemsWorkMaxValues = {
+  feed_inspected_row_cap: 10000,
   semantic_rss_item_candidate_limit: SEMANTIC_RSS_ITEM_CANDIDATE_MAX,
   source_publication_backfill_max_batch_size: 10000,
   category_backfill_batch_size: 5000,
@@ -38,6 +40,7 @@ export const rssFeedItemsWorkMaxValues = {
 export const rssFeedItemsWorkConfig = new DynamicConfig({
   key: 'rss-feed-items-work-config',
   fieldTypes: {
+    feed_inspected_row_cap: 'number',
     semantic_rss_item_candidate_limit: 'number',
     source_publication_backfill_max_batch_size: 'number',
     category_backfill_batch_size: 'number',

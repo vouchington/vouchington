@@ -5,16 +5,15 @@ import type {
   StoryMemberRequest,
 } from '@services/feeds/rss-feed-items/story-member-pages'
 import { STORY_POST_RELATED_URL_PROJECTION_SEED } from '../seed-data/story-post-related-url-projection.mts'
-import { withSeedAnchorClock } from '../seed-clock.mts'
 import { heavyFollowUser, runAndCapture } from '../run-support.mts'
 import {
   getPrivateUserByAny,
-  getRssFeedItemFeedIds,
   getStoryMemberPagesBatch,
   getStoryPreviews,
   hydrateStoryMemberPage,
 } from '../run-services.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { readSparseRssFeed } from './rss-feed-pages.mts'
 
 const HYDRATION_QUERY_NAMES = [
   'getRssFeedItemsByIdBatch',
@@ -29,18 +28,9 @@ export async function runStoryMemberPageScenarios(): Promise<void> {
   // The seed dates these items six days before its anchor day. Under the wall clock, the feed's
   // 7-day cutoff passes them for 15 minutes after noon UTC each day, so the lookup must use the
   // same pinned clock as the captured scenarios.
-  const feedPage = await withSeedAnchorClock(() =>
-    getRssFeedItemFeedIds(viewer, {
-      limit: 25,
-      text_search_query: feedSearchToken,
-    }),
-  )
-  const primary = feedPage.results[0]
-  if (
-    feedPage.results.length !== 1 ||
-    primary?.delivery_type !== 'direct' ||
-    primary.story_id !== storyId
-  )
+  const matches = await readSparseRssFeed(viewer, { limit: 25, text_search_query: feedSearchToken })
+  const primary = matches[0]
+  if (matches.length !== 1 || primary?.delivery_type !== 'direct' || primary.story_id !== storyId)
     throw new Error('Story EXPLAIN fixture must have one real direct primary')
   const primaryId = primary.entity_id
 
