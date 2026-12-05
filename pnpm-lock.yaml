@@ -2754,8 +2754,8 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5
       '@types/validator':
-        specifier: ^13.15.10
-        version: 13.15.10
+        specifier: ^13.15.11
+        version: 13.15.11
 
   backend/modules/worker-queue-inventory:
     dependencies:
@@ -6715,8 +6715,8 @@ importers:
         version: 13.15.35
     devDependencies:
       '@types/validator':
-        specifier: ^13.15.10
-        version: 13.15.10
+        specifier: ^13.15.11
+        version: 13.15.11
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
@@ -20595,8 +20595,8 @@ packages:
   '@types/use-sync-external-store@0.0.6':
     resolution: {integrity: sha512-zFDAD+tlpf2r4asuHEj0XH6pY6i0g5NeAHPn+15wk3BV6JA69eERFXC1gyGThDkVa1zCyKr5jox1+2LbV/AMLg==}
 
-  '@types/validator@13.15.10':
-    resolution: {integrity: sha512-T8L6i7wCuyoK8A/ZeLYt1+q0ty3Zb9+qbSSvrIVitzT3YjZqkTZ40IbRsPanlB4h1QB3JVL1SYCdR6ngtFYcuA==}
+  '@types/validator@13.15.11':
+    resolution: {integrity: sha512-Hpk1k5wmmbVyQSJMDrr6p0BAoXEXQGwrruN6XIINxbN2EAK5RKhajZSWs3xqSSfU4+i/NhtF3EzlHE+KQt6n0Q==}
 
   '@types/web-push@3.6.4':
     resolution: {integrity: sha512-GnJmSr40H3RAnj0s34FNTcJi1hmWFV5KXugE0mYWnYhgTAHLJ/dJKAwDmvPJYMke0RplY2XE9LnM4hqSqKIjhQ==}
@@ -29366,7 +29366,7 @@ snapshots:
 
   '@types/use-sync-external-store@0.0.6': {}
 
-  '@types/validator@13.15.10': {}
+  '@types/validator@13.15.11': {}
 
   '@types/web-push@3.6.4':
     dependencies:
