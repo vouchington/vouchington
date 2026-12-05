@@ -150,7 +150,7 @@ describe('worker fetch handler — cache key separation', () => {
     const anonRequest = new Request('https://voucha.ai/api/v1/posts')
     const anonResponse = await worker.fetch(anonRequest, env, createContext(env))
     expect(anonResponse.headers.get('x-voucha-cache')).toBe('DISPATCHED')
-    expect(anonResponse.headers.get('vary')).toBe('Cookie, Authorization')
+    expect(anonResponse.headers.get('vary')).toBe('Cookie, Authorization, Accept-Language')
 
     // Authenticated request must bypass for the same URL.
     const did = mintUUIDv7()

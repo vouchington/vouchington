@@ -51,10 +51,12 @@ describe('dispatchToCachedOrigin Vary restoration', () => {
     expect(response.headers.get('x-voucha-cache-vary')).toBeNull()
   })
 
-  it('adds Cookie and Authorization without an origin marker', async () => {
+  it('adds Cookie, Authorization, and Accept-Language without an origin marker', async () => {
     const response = await dispatchToCachedOrigin(baseInput())
 
-    expect(response.headers.get('vary')).toBe('Cookie, Authorization')
+    // Default-locale entries omit ctx.props.lang. A shared cache only sees this
+    // header, so Accept-Language has to be present or it reuses that entry.
+    expect(response.headers.get('vary')).toBe('Cookie, Authorization, Accept-Language')
   })
 
   it.each([
@@ -91,7 +93,7 @@ describe('dispatchToCachedOrigin Vary restoration', () => {
 
     const response = await dispatchToCachedOrigin(baseInput({ context }))
 
-    expect(response.headers.get('vary')).toBe('Cookie, Authorization')
+    expect(response.headers.get('vary')).toBe('Cookie, Authorization, Accept-Language')
     expect(response.headers.get('x-voucha-cache-vary')).toBeNull()
   })
 
@@ -120,7 +122,7 @@ describe('dispatchToCachedOrigin Vary restoration', () => {
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0, must-revalidate')
     expect(response.headers.get('cdn-cache-control')).toBe('no-store')
     expect(response.headers.get('cloudflare-cdn-cache-control')).toBe('no-store')
-    expect(response.headers.get('vary')).toBe('Cookie, Authorization')
+    expect(response.headers.get('vary')).toBe('Cookie, Authorization, Accept-Language')
     expect(response.headers.get('set-cookie')).toContain('st=session-token')
     expect(await response.json()).toEqual({ posts: [] })
     expect(sharedResponse.headers.get('cache-control')).toBe('public, max-age=30')

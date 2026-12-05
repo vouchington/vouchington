@@ -38,6 +38,12 @@ import type { StagingCanaryFault } from './staging-canary.mts'
 export const DISPATCH_BOT_TIER_HEADER = 'x-voucha-dispatch-bot-tier'
 export const DISPATCH_IP_HEADER = 'x-voucha-dispatch-ip'
 
+// Anonymous backend JSON stays publicly cacheable. The platform key partitions
+// locale with ctx.props.lang and omits that property at the default locale, which
+// a browser or other shared cache never sees. Accept-Language has to be on the
+// outer Vary for that default entry too, or the cache reuses it for another locale.
+const ANONYMOUS_BACKEND_CLIENT_VARY = ['Cookie', 'Authorization', 'Accept-Language'] as const
+
 function restoreClientVary(response: Response, additions: readonly string[]): Response {
   const headers = new Headers(response.headers)
   const tunneledTokens =
@@ -147,7 +153,7 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   })
   const responseWithClientVary = restoreClientVary(
     cachedResponse,
-    input.audience === 'anon' && input.target === 'backend' ? ['Cookie', 'Authorization'] : [],
+    input.audience === 'anon' && input.target === 'backend' ? ANONYMOUS_BACKEND_CLIENT_VARY : [],
   )
   // On a real platform HIT, CachedOrigin.fetch never runs (see cached-origin.mts) — this
   // measures RPC/dispatch overhead rather than a true origin fetch duration in that case.
@@ -180,9 +186,9 @@ export async function dispatchToCachedOrigin(input: CacheDispatchInput): Promise
   // browser: it's one shared entry per anon/bot audience, rewritten per-request (nonce,
   // Set-Cookie) on the way out here — the client must never cache that per-request-rewritten
   // body. Cookie-free optional-auth JSON keeps the Worker-selected Cache-Control, while the
-  // outer gateway adds Cookie/Authorization to Vary so a browser cannot reuse anonymous bytes
-  // after authentication state changes. Newly minted cookies make only the final response
-  // no-store in withEdgeSessionCookies below.
+  // outer gateway adds Cookie, Authorization, and Accept-Language to Vary so a browser cannot
+  // reuse anonymous bytes after authentication state or locale changes. Newly minted cookies
+  // make only the final response no-store in withEdgeSessionCookies below.
   const responseForClient = withHeaders(withFailureNoStoreHeaders(rewritten), {
     'server-timing': `origin;dur=${dispatchDuration}`,
     'x-voucha-cache': 'DISPATCHED',
