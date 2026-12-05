@@ -85,10 +85,11 @@ while IFS= read -r artifact; do
     exit 1
   fi
   archive="$scratch/${id}.zip"
-  # Two attempts in total (#6992): ci_download_to retries a transport failure, a 5xx, 408 or 429 and
-  # a digest mismatch, fails at once on any other 4xx, and names the expected digest and every
-  # actual if the last attempt still mismatches. The listing calls above keep curl's own retry.
-  CI_DOWNLOAD_EXPECTED_SHA256="${expected#sha256:}" ci_download_to \
+  # Five attempts in total (#7377), waiting 5, 10, 15 and 20 s between them, because a GitHub 503
+  # failed two attempts in a row. ci_download_to retries a transport failure, a 5xx, 408 or 429,
+  # fails at once on any other 4xx, refetches a digest mismatch once (#6992) and names the expected
+  # digest and both actuals if it mismatches again. The listing calls above keep curl's own retry.
+  CI_DOWNLOAD_ATTEMPTS="${CI_DOWNLOAD_ATTEMPTS:-5}" CI_DOWNLOAD_EXPECTED_SHA256="${expected#sha256:}" ci_download_to \
     "${api}/actions/artifacts/${id}/zip" "$archive" --max-time 120 \
     --header "Authorization: Bearer ${GH_TOKEN}" \
     --header 'Accept: application/vnd.github+json' \

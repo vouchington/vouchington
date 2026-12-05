@@ -59,7 +59,8 @@ changed files.
   mise tools) fail whole jobs when Releases is slow, and a merge-group failure ejects an unrelated
   entry. A job that runs only dependency-free scripts on `ubuntu-slim` uses the image's built-in Node
   (above `engines`) and has no `setup-node` step; keep it that way.
-- A CI download is attempted at most twice, with a short timeout on each attempt. A timeout or
+- A CI download is attempted at most twice, with a short timeout on each attempt (the run artifact
+  action makes up to five, waiting 5, 10, 15 and 20 s, because a GitHub 5xx failed it twice, #7377). A timeout or
   connection failure is retried; an HTTP 4xx other than 408 or 429 is not. A checksum or digest
   mismatch deletes the downloaded (or tool-cached) bytes and fetches once more; a second mismatch
   fails the step naming the expected digest and both actuals (#6992). `ci/curl-to.sh` implements

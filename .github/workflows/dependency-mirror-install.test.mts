@@ -16,7 +16,7 @@ describe('dependency mirror installer', () => {
       exit: 0,
       calls: 2,
       stderrPattern:
-        'checksum mismatch on every attempt: expected 3737fbbd\\w+, got [0-9a-f]{64} [0-9a-f]{64}',
+        'checksum mismatch on 2 attempts: expected 3737fbbd\\w+, got [0-9a-f]{64} [0-9a-f]{64}',
     },
     { name: 'a transport failure', statuses: '000', exit: 42, calls: 2, stderrPattern: '' },
     { name: 'a 503', statuses: '503', exit: 0, calls: 2, stderrPattern: '' },

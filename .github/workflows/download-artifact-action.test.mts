@@ -120,7 +120,7 @@ describe('download-artifact composite action', () => {
     const bad = run(mismatch.root, mismatch.bin, { ARTIFACT_NAME: 'db' })
     expect(bad.status).toBe(1)
     expect(bad.stderr).toMatch(
-      /checksum mismatch on every attempt: expected 0{64}, got [0-9a-f]+ [0-9a-f]+/,
+      /checksum mismatch on 2 attempts: expected 0{64}, got [0-9a-f]+ [0-9a-f]+/,
     )
     expect(readFileSync(join(mismatch.root, 'zip.count'), 'utf8').trim()).toBe('2')
     expect(existsSync(join(mismatch.root, 'out'))).toBe(false)
@@ -159,7 +159,7 @@ describe('download-artifact composite action', () => {
     expect(existsSync(join(root, 'out'))).toBe(false)
   })
 
-  it('retries an archive download once after a 503', () => {
+  it('retries an archive download after a 503', () => {
     const { root, bin } = setup([{ id: 72, name: 'db', content: 'ok' }])
     writeFileSync(join(root, 'zip.statuses'), '503\n200\n')
     const result = run(root, bin, { ARTIFACT_NAME: 'db' })
@@ -168,12 +168,21 @@ describe('download-artifact composite action', () => {
     expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('ok')
   })
 
-  it('stops after two archive attempts when the server keeps failing', () => {
+  it('rides out four 503s in a row (#7377)', () => {
+    const { root, bin } = setup([{ id: 75, name: 'db', content: 'ok' }])
+    writeFileSync(join(root, 'zip.statuses'), '503\n503\n503\n503\n200\n')
+    const result = run(root, bin, { ARTIFACT_NAME: 'db' })
+    expect(result.status).toBe(0)
+    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('5')
+  })
+
+  it('stops after five archive attempts when the server keeps failing', () => {
     const { root, bin } = setup([{ id: 73, name: 'db', content: 'x' }])
     writeFileSync(join(root, 'zip.statuses'), '503\n')
     const result = run(root, bin, { ARTIFACT_NAME: 'db' })
     expect(result.status).toBe(1)
-    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
+    expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('5')
+    expect(result.stdout).toContain('HTTP 503 (curl exit 0, attempt 5/5)')
   })
 
   it('fails after two corrupt archive downloads naming the digests', () => {
@@ -182,7 +191,7 @@ describe('download-artifact composite action', () => {
     const result = run(root, bin, { ARTIFACT_NAME: 'db' })
     expect(result.status).toBe(1)
     expect(readFileSync(join(root, 'zip.count'), 'utf8').trim()).toBe('2')
-    expect(result.stderr).toMatch(/checksum mismatch on every attempt: expected [0-9a-f]{64}, got /)
+    expect(result.stderr).toMatch(/checksum mismatch on 2 attempts: expected [0-9a-f]{64}, got /)
   })
 
   it('warns instead of failing when a pattern matches nothing, and rejects both selectors', () => {

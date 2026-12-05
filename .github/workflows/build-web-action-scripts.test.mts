@@ -110,7 +110,7 @@ printf 200`,
     expect(result.status).toBe(1)
     expect(readFileSync(join(root, 'curl.log'), 'utf8').split('\n').filter(Boolean)).toHaveLength(3)
     expect(result.stderr).toMatch(
-      /checksum mismatch on every attempt: expected d{64}, got [0-9a-f]{64} [0-9a-f]{64}/,
+      /checksum mismatch on 2 attempts: expected d{64}, got [0-9a-f]{64} [0-9a-f]{64}/,
     )
   })
 

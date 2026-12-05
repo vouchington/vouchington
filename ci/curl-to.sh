@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Pre-node bootstrap download. After install, use ci/download-with-diagnostics.sh.
-# Makes at most CI_DOWNLOAD_ATTEMPTS (default 2) attempts in total and logs every failed attempt. It
+# Makes at most CI_DOWNLOAD_ATTEMPTS (default 2) attempts in total and logs every failed attempt; the
+# wait after attempt N is CI_DOWNLOAD_BACKOFF_SECONDS x N (default 5 s, so 5, 10, 15, ...). It
 # retries only a curl transport failure or a transient bad status (5xx, 408, 429, or a non-HTTP code such
 # as 618); any other 4xx repeats on every attempt, so it fails at once. Each attempt is capped at
 # --max-time 30: the 50 MB trivy archive downloads in about 1 s on a healthy link (measured) and the
 # checksum file in well under 1 s, so 30 s is a generous multiple. Worst case per download is about
-# 2 x 30 s + 5 s backoff = 65 s. A caller can pass its own --max-time after the destination.
+# 2 x 30 s + 5 s backoff = 65 s. A caller can pass its own --max-time after the destination and raise
+# CI_DOWNLOAD_ATTEMPTS (the artifact action uses 5 for a GitHub 5xx, #7377).
 # With CI_DOWNLOAD_EXPECTED_SHA256 set, a 2xx download must also hash to that value. A mismatch
-# deletes the file and counts as one of the same attempts (#6992); if the last attempt also
-# mismatches, the error names the expected digest and every attempt's actual.
+# deletes the file and counts as one of the same attempts (#6992). A bad digest is refetched once at
+# most, however many attempts remain: a second mismatch fails at once, naming the expected digest
+# and both actuals.
 ci_download_to() {
   if [ "$#" -lt 2 ]; then
     echo "Error: ci_download_to requires both url and destination arguments" >&2
@@ -25,7 +28,7 @@ ci_download_to() {
   fi
   local attempts="${CI_DOWNLOAD_ATTEMPTS:-2}"
   local backoff="${CI_DOWNLOAD_BACKOFF_SECONDS:-5}"
-  local attempt=1 http_status curl_status actual
+  local attempt=1 http_status curl_status actual mismatches=0
   local -a actuals=()
   while true; do
     if http_status=$(
@@ -57,13 +60,14 @@ ci_download_to() {
         return 0
       fi
       actuals+=("$actual")
+      mismatches=$((mismatches + 1))
       rm -f "$destination"
       echo "DOWNLOAD CHECKSUM MISMATCH: ${url} → sha256 ${actual} (attempt ${attempt}/${attempts})"
-      if [ "$attempt" -ge "$attempts" ]; then
-        echo "::error::${url} checksum mismatch on every attempt: expected ${CI_DOWNLOAD_EXPECTED_SHA256}, got ${actuals[*]}" >&2
+      if [ "$attempt" -ge "$attempts" ] || [ "$mismatches" -ge 2 ]; then
+        echo "::error::${url} checksum mismatch on ${mismatches} attempts: expected ${CI_DOWNLOAD_EXPECTED_SHA256}, got ${actuals[*]}" >&2
         return 1
       fi
-      sleep "$backoff"
+      sleep $((backoff * attempt))
       attempt=$((attempt + 1))
       continue
     fi
@@ -77,7 +81,7 @@ ci_download_to() {
     if [ "$attempt" -ge "$attempts" ]; then
       return 1
     fi
-    sleep "$backoff"
+    sleep $((backoff * attempt))
     attempt=$((attempt + 1))
   done
 }
