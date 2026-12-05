@@ -92,9 +92,11 @@ describe('copyright email committed reference final state', () => {
       noticeId: notice.noticeId,
     })
     await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
-    // The sweep scans every older notice in a SERIALIZABLE page, so a concurrent writer on the
-    // shared database can abort it with 40001. Production returns and resumes the unadvanced
-    // cursor on the next scheduled run; run the same passes until this notice is retired.
+    // positionCopyrightOperationalCursor already limits the notice scan to this notice, and the
+    // service takes no narrower input. Its SERIALIZABLE page still reads shared rows (index
+    // pages, the global retention generation), so a concurrent writer can abort it with 40001.
+    // Production returns and resumes the unadvanced cursor on the next scheduled run; run the
+    // same passes until this notice is retired.
     for (let pass = 0; pass < SWEEP_PASSES; pass += 1) {
       await sweepCopyrightCaseThreads({
         now: new Date(Date.now() + 181 * DAY_MS),
