@@ -20,6 +20,7 @@ import { recordCopyrightEmailThreadReferences } from './email-threading.mts'
 import { sweepCopyrightCaseThreads } from './operational-retention-threading.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const SWEEP_PASSES = 5
 
 describe('copyright email committed reference final state', () => {
   useCopyrightOperationalCursorReservation()
@@ -91,12 +92,18 @@ describe('copyright email committed reference final state', () => {
       noticeId: notice.noticeId,
     })
     await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
-    await sweepCopyrightCaseThreads({
-      now: new Date(Date.now() + 181 * DAY_MS),
-      replyDays: 180,
-      batchSize: 10,
-      maxBatches: 100,
-    })
+    // The sweep scans every older notice in a SERIALIZABLE page, so a concurrent writer on the
+    // shared database can abort it with 40001. Production returns and resumes the unadvanced
+    // cursor on the next scheduled run; run the same passes until this notice is retired.
+    for (let pass = 0; pass < SWEEP_PASSES; pass += 1) {
+      await sweepCopyrightCaseThreads({
+        now: new Date(Date.now() + 181 * DAY_MS),
+        replyDays: 180,
+        batchSize: 10,
+        maxBatches: 100,
+      })
+      if ((await readCopyrightThreadRetirementBound(notice.noticeId)) !== null) break
+    }
     expect(await readCopyrightThreadRetirementBound(notice.noticeId)).not.toBeNull()
     const after = await readCopyrightThreadReferenceState(intake.id)
     await expect(deriveCopyrightEmailThread(input, rows)).resolves.toBeNull()
