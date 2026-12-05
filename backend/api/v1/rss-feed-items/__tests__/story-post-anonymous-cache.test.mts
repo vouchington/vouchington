@@ -45,6 +45,9 @@ describe('anonymous story post mapping routes', () => {
       addedById: author.id,
     })
     const request = createRequest()
+    // Parallel files advance the shared anonymous cache generation, which abandons every warm
+    // entry. Read it before warming so a bump anywhere in warmup or replay is observed.
+    const generation = await getAnonymousCacheGeneration()
     const feedPath = `/api/v1/rss-feed-items?rss_feeds=${feedId}`
     const newsPath = `/api/v1/communities/${community.slug}/news`
     const firstFeed = await request.get(feedPath).expect(200)
@@ -53,7 +56,6 @@ describe('anonymous story post mapping routes', () => {
     expect(firstNews.body.story_post_ids[story.id]).toBe(postId)
     expect(firstNews.body.posts[postId]?.privacy).toBe('public')
 
-    const generation = await getAnonymousCacheGeneration()
     enableQueryCapture()
     let queries: ReturnType<typeof stopTestQueryCapture>
     try {
