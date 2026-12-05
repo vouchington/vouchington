@@ -78,15 +78,15 @@ describe('background-cpu production routing through real GlideMQ', () => {
       connection: workerQueueConnection,
       prefix,
       lastEventId: '0',
-      blockTimeout: 1_000,
+      blockTimeout: 100,
     })
     ownedWorker = createBackgroundCpuWorker({
       handlers: BACKGROUND_CPU_HANDLERS,
       domains,
       prefix,
       concurrency: 1,
-      blockTimeout: 1_000,
-      promotionInterval: 2_500,
+      blockTimeout: 100,
+      promotionInterval: 100,
     })
     ownedWorker.on('error', () => undefined)
     await Promise.all([ownedWorker.waitUntilReady(), ownedEvents.waitUntilReady()])
