@@ -111,7 +111,11 @@ export function InfiniteScroll({
     let active = true
     const observer = new IntersectionObserver(
       entries => {
-        if (!active || !entries[0]?.isIntersecting || !hasScrolledRef.current) return
+        // A starved main thread delivers several measurements in one callback, oldest first
+        // (for example "not intersecting" from a re-observe, then "intersecting" after the
+        // scroll). Only the newest says where the sentinel is now: reading the oldest drops the
+        // transition, and the sentinel never reports again while it stays in view.
+        if (!active || !entries.at(-1)?.isIntersecting || !hasScrolledRef.current) return
         const pending = pendingRequest.current
         if (
           pending &&
