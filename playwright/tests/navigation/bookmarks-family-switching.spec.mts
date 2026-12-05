@@ -117,7 +117,11 @@ test.describe('Bookmarks family switching and RSS type tabs', () => {
     await expect(page.getByTestId('my-users-subscribed-posts-page')).toBeVisible()
   })
 
-  test('muted family dropdown switches across all muted entity pages', async ({ page }) => {
+  // The muted family has six pages. Chaining all six server-rendered navigations in one test spends
+  // the whole 30s test budget under CI load, so two tests of three hops each cover them.
+  test('muted family dropdown switches across muted community, domain and news source pages', async ({
+    page,
+  }) => {
     await navigateTo(page, '/my/topics/muted')
     await expect(page.getByTestId('my-topics-muted-page')).toBeVisible()
 
@@ -132,6 +136,13 @@ test.describe('Bookmarks family switching and RSS type tabs', () => {
     await selectBookmarkFamilyOption(page, 'My Muted News Sources')
     await expect(page).toHaveURL('/my/news-sources/muted')
     await expect(page.getByTestId('my-news-sources-muted-page')).toBeVisible()
+  })
+
+  test('muted family dropdown switches across muted podcast, channel and user pages', async ({
+    page,
+  }) => {
+    await navigateTo(page, '/my/topics/muted')
+    await expect(page.getByTestId('my-topics-muted-page')).toBeVisible()
 
     await selectBookmarkFamilyOption(page, 'My Muted Podcasts')
     await expect(page).toHaveURL('/my/podcasts/muted')
