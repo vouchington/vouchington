@@ -1,14 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
+  copyrightReceiptReviewFixturePriority,
   readCopyrightReceiptHolds,
   readCopyrightReceiptReview,
   seedCopyrightReceiptReview,
 } from '@voucha/test-helpers/copyright-receipt-review-retirement'
 import { sweepCopyrightReceiptReviews } from '@services/copyright-notices/retention-receipt-reviews'
 
-const oldReview = new Date('2001-01-01T00:00:00.000Z')
+let oldReview: Date
 const holdPath = (id: string) => `/api/v1/copyright-email-intakes/${id}/preservation-holds`
 const releasePath = (id: string) => `${holdPath(id)}/releases`
 
@@ -20,6 +21,10 @@ async function createStaffRequest() {
 }
 
 describe('standalone copyright receipt preservation routes', () => {
+  beforeEach(async () => {
+    oldReview = await copyrightReceiptReviewFixturePriority()
+  })
+
   it('places a hold after private intake erasure and requires the exact hold id to release it', async () => {
     const { staff, request } = await createStaffRequest()
     const receipt = await seedCopyrightReceiptReview({
@@ -74,7 +79,8 @@ describe('standalone copyright receipt preservation routes', () => {
       reviewerId: staff.id,
       reviewedAt: oldReview,
     })
-    await sweepCopyrightReceiptReviews({ batchSize: 10, maxBatches: 1 })
+    // One row at the head of the queue: a wider page would also retire receipts other files own.
+    await sweepCopyrightReceiptReviews({ batchSize: 1, maxBatches: 1 })
     await request.post(holdPath(receipt.id)).send({ kind: 'court_request' }).expect(409)
     expect((await readCopyrightReceiptReview(receipt.id))?.review_decision).toBeNull()
   })
