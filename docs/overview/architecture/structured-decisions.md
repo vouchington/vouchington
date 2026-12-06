@@ -50,7 +50,8 @@ call; an empty reservation is not a readable decision. A supplied shared system 
 automation distinct from human votes, and the
 score becomes that actor's vote on the subject's topic relation, never on a topic election. Exact
 retries are no-ops because an equal relation vote is a no-op, and the caller's run lifecycle fences
-a stale application. Story decisions have no vote domain at this boundary and reject.
+a stale application. A story decision persists like any other, but stories have no vote domain,
+so applying one as a vote rejects.
 
 ## Single-call preparation
 

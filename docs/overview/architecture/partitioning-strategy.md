@@ -28,7 +28,9 @@ unbounded-table policies, with their rationale and reconsideration triggers, liv
   did not. Tables with preservation or erasure requirements, and tables whose outgoing foreign
   keys can block other writers during teardown, retain transactional retirement.
 - A hold keeps a past-retention child whole, except that tables whose INSERT triggers leave a
-  historical row unchanged are rebuilt around the rows a hold protects. Post clearance and
+  historical row unchanged are rebuilt around the rows a hold protects. A child stays whole when
+  its hold protects more rows than the configured cap, or while the rebuild switch is off
+  (`partition-cleanup-config.mts`), so unprotected rows in it are not retired. Post clearance and
   community post review history stay whole under a hold: their INSERT triggers reproject the post
   author and transparency community from the current post, which would rewrite a held row.
 - AI usage retention uses the same monthly job and rebuild path. It folds only the rows leaving

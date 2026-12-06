@@ -20,8 +20,9 @@ requested limit. See [client coordination](../../requirements/CLIENT-PARITY-MATR
 - List responses use `{ results, page_info, ...pageLocalSidecars }`. `page_info` includes accurate
   `has_next_page`, `start_cursor`, and `end_cursor`; bidirectional responses also expose
   `has_previous_page` through their dedicated page-info type.
-- `EMPTY_PAGE_INFO` is legitimate only where the result set is provably empty, and an ast-grep
-  allowlist names each site. Known gap: a hand-rolled literal
+- `EMPTY_PAGE_INFO` is legitimate only where the result set is provably empty. An ast-grep rule
+  enforces that for `backend/api/v1` routes only, and its `ignores` name the exempt files. Known
+  gap: a hand-rolled literal
   `{ has_next_page: false, end_cursor: null, start_cursor: null }` bypasses that rule, so use the
   named export at every provably-empty site.
 - Comment permalink ancestors are a reverse path traversal rather than a sortable collection:
