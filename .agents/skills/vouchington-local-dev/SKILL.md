@@ -91,6 +91,9 @@ service cleanup, run:
 It closes exactly the tabs `./dev/servers` recorded (the whole workspace if the launcher created
 it) and stops the Valkey container; it never closes a workspace or tab it did not record.
 
+After editing `localization/catalog/`, run `./dev/stop-services` and `./dev/servers` again so the
+local catalog database is rebuilt.
+
 When Wrangler logs `EMFILE` or browser checks fail under descriptor pressure, inspect
 `cloudflare-worker/.wrangler/runtime/` logs, stop extra service copies, and confirm cleanup:
 

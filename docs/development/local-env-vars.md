@@ -72,6 +72,15 @@ agree on, so init stops and names the key (never the value).
 `NODE_OPTIONS` guard at the top of `.env` and never overrides variables already in your environment.
 Use `source .env` for `~/voucha.env` values.
 
+## Turnstile
+
+Normal local dev does not need Turnstile env vars. The web and backend default to Cloudflare's
+public always-pass Turnstile test keys. Set `NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY` and
+`CLOUDFLARE_TURNSTILE_SECRET_KEY` only for deployed staging/production or explicit local testing
+with real Turnstile credentials. Native clients read the same
+`NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY` site key unless `VOUCHA_TURNSTILE_SITE_KEY` is set. The
+site key is browser-visible runtime public config; do not add new Docker build-time plumbing for it.
+
 ## Dynamic Config
 
 Move only non-secret runtime behavior knobs to Dynamic Config. Credentials, ports, deployment
