@@ -11,6 +11,8 @@
   `assertNotSuspended` and enforce domain caps, target-user existence, block/mute, and other
   applicable guards. Messaging follows `services/messaging/authorization.mts`, with
   rejection-path integration coverage for every guard.
+- Read the Turnstile token at the route with `extractTurnstileToken()`; never pass it into
+  service-layer inputs.
 - Body-bearing mutations are JSON-only except the signed unsubscribe routes' declared
   form-urlencoded metadata.
 - Preserve wrapped response contracts; election summaries are top-level sidecars, never nested

@@ -35,24 +35,9 @@ the API; a check needing a network round-trip moves to the worker fleet, which h
 ## Reference implementation
 
 [`backend/api/activitypub/inbox.mts`](../../../backend/api/activitypub/inbox.mts) is the worked
-example for an external sender whose trust decision would need a network round-trip (fetching the
-remote actor's public key). On the worker-enabled path:
-
-- `verifyDigest` and the instance-allowlist check (`isFediverseInstanceApprovedByHostname`) are
-  self-contained.
-- `getRemoteActorByKeyId` reads an already-cached signer. A fresh row runs `verifySignature` and
-  rejects invalid signatures before `accept()`.
-- Unknown or stale `keyId`s enqueue the signed request envelope and return `202`; the fetch
-  (`getOrFetchRemoteActorByKeyId`) and received-time verification run in the worker.
-- After the bounded body is validated, atomic inbound capacity reservation protects shared queue
-  storage before enqueue. Saturation returns a retryable response without accepting. Each job
-  retains its reservation through retries and sender delays and releases it at its terminal
-  outcome.
-
-Google Play RTDN uses `/api/v1/memberships/google-play/notifications`: the API verifies Pub/Sub
-OIDC against a Valkey snapshot of Google signing keys, stores encrypted evidence, and enqueues a
-worker job. Only the worker refreshes those keys or calls Play. A missing or stale snapshot
-returns a retryable response without accepting the notification.
+example for an external sender whose trust decision would need a network round-trip: self-contained
+checks run in the API, and an unknown or stale key enqueues the signed envelope for the worker to
+fetch and verify.
 
 Cron reconcilers such as `poll_dispatcher`
 (`backend/queues/gemini-embeddings-batch/enqueues/schedules.mts`) are safety nets that a push

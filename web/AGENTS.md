@@ -4,6 +4,8 @@
 - Product contracts: [requirements index](../docs/requirements/README.md). Never commit screenshots.
 - Browser config uses the runtime public bootstrap (`IMAGE_ORIGIN` pattern).
 - The Cloudflare Worker alone owns HTTP caching; Next.js never emits `Cache-Control`.
+- Push custom analytics events only after the shared cookie-consent gate passes; `pushEvent` does
+  not check consent.
 - Never display raw `topic.name` for RSS-feed topics: stored names contain identity URLs. UI uses
   `getTopicDisplayName(topic, { feedType? })`/`getTopicDisplayTitle(topic)`; SEO title/JSON-LD use
   the URL-stripped, kind-free `getTopicDisplayTitle`. Identity/input surfaces (autocomplete keys,

@@ -61,11 +61,6 @@ flowchart TD
   a staff role. Removing a role can exclude a recipient from a later page; granting one can include
   them if their user ID is still ahead of the cursor. A grant behind that cursor is not picked up by
   that run. The cursor represents progress through user IDs, not a frozen staff cohort.
-- **Critical alert replay is idempotent.** A replayed page cannot create another live alert for the
-  same report and recipient, and push work follows only newly inserted alerts. Queued pages can be
-  retried, and a page for a removed report ends without creating alerts. The queue resumes work it
-  has admitted; it does not independently discover staff who became eligible behind a completed
-  cursor or reconstruct a continuation that was never admitted.
 - **Digest catch-up preserves complete weeks.** A sent-through cursor records completed windows,
   while GlideMQ owns attempts and recipient-page progress. Scheduled recovery re-admits unfinished
   windows with stable identities. The cursor advances only across a contiguous completed window,
@@ -73,21 +68,6 @@ flowchart TD
   and delivery receipts instead of sending another digest.
 - **No raw external URLs.** RSS item notifications carry only an internal redirect id; the server
   resolves the destination.
-- **Tombstone retention follows reconciliation.** Daily bounded sweeps remove old dismissed
-  notifications with no event key or push intent when no post or RSS source survives, including
-  rows whose content source IDs are all null. Copyright and other event-key notifications retain
-  durable replay suppression; a surviving content source can still be restored or must continue
-  to suppress re-notification, so its tombstone remains regardless of age. Moderator-summary send keys expire after their deduplication
-  window; the worker rejects queued windows older than that same horizon so a delayed retry cannot
-  send again after its claim expires. Dispatcher clock skew preserves the queued period identity
-  and vacation eligibility while activity reads stop at the worker clock. SES delivery callbacks are acknowledged without storing their
-  payloads. Permanent bounces and complaints fold into one durable suppression row per address;
-  old raw SES events are deleted after that suppression state is recorded.
 
 Post-publication owns subscription reconciliation and notification dispatch; the notifications
 domain owns push delivery and recovery.
-
-## Related
-
-- [Services map](services/README.md) and [queues map](queues/README.md)
-- [Web rules](../../../web/AGENTS.md) and [Backend rules](../../../backend/AGENTS.md)

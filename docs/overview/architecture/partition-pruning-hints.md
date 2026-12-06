@@ -22,16 +22,6 @@ policy lives in `schema-growth-registry.mts`. This page only defines query-writi
   their configured target column.
 - Voter-only deletion/export has no target key and intentionally scans each range. Preserve the
   per-child `user_id` indexes and keep explicit partition counts modest.
-- `session_referral_attributions` create, delete, converted-row, and signup-update queries filter
-  `referrer_user_id` and bound `id >= getMinUUIDv7ForParentHistory(referrerId)`: the referrer user
-  exists before attribution insert, and `referrer_user_id` is never reassigned (deletion only sets it
-  to null). Session-only and converted-user lookups lack that parent bound and intentionally probe
-  every child once explicit ranges are attached. The default-only launch layout has one child.
-  `getNetworkEffects` bounds attribution candidates by `id > $periodStartUuid`; its earliest-pair
-  check can probe earlier partitions by session and referrer, since a prior click may predate the
-  reporting period.
-  `deleteOldReferralAttributionBatch()` binds `id < cutoffId` and will also prune correctly once
-  explicit ranges exist; the batch-delete path benefits most because it is the highest-volume reader.
 
 ## Plan Verification
 
@@ -39,20 +29,7 @@ Use at least two explicit ranges plus the default so a plan can demonstrate actu
 both forced custom and generic prepared plans; a literal-only plan does not prove parameterized
 production behavior.
 
-```sql
-SET plan_cache_mode = force_custom_plan;
-EXPLAIN (ANALYZE, BUFFERS) SELECT ...;
-
-SET plan_cache_mode = force_generic_plan;
-PREPARE pruning_check(uuid) AS SELECT ... WHERE partition_key = $1;
-EXPLAIN (ANALYZE, BUFFERS) EXECUTE pruning_check($1);
-```
-
-Inspect `Subplans Removed`, scanned child names, row estimates, and execution time. The repository
-workflow is `pnpm run explain:seed`, `pnpm run explain:run`, and `pnpm run explain:analyze`.
-
 ## Related
 
 - [Partitioning Strategy](partitioning-strategy.md)
 - [Database Rules](../../../backend/data-stores/psql/AGENTS.md)
-- PostgreSQL queue

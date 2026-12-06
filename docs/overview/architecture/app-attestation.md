@@ -27,7 +27,3 @@ hard requirement. See [native-clients.md](native-clients.md) for the client-side
 - <a id="session-duration-the-dc-claim"></a>[Session Duration (the `dc` claim)](reference-app-attestation-session-duration-the-dc-claim.md)
 - <a id="native-device-identity"></a>[Native Device Identity](reference-app-attestation-session-duration-the-dc-claim.md#native-device-identity)
 - <a id="replay-defenses"></a>[Replay Defenses](reference-app-attestation-session-duration-the-dc-claim.md#replay-defenses)
-- <a id="configuration"></a>Configuration
-- <a id="supported-devices"></a>Supported Devices
-- <a id="not-yet-implemented"></a>Not Yet Implemented
-- <a id="related"></a>Related
