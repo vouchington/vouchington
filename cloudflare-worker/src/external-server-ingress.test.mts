@@ -58,4 +58,20 @@ describe('external server-to-server ingress routing', () => {
       false,
     )
   })
+
+  it('classifies only POST MCP Streamable HTTP endpoints as external ingress', () => {
+    for (const path of [
+      '/api/v1/mcp',
+      '/api/v1/admin/mcp',
+      '/api/v1/community-moderation/mcp',
+      '/api/v1/brand/mcp',
+      '/api/v1/legal/mcp',
+    ]) {
+      expect(isExternalServerToServerIngress('POST', path)).toBe(true)
+      expect(isExternalServerToServerIngress('POST', `${path}/`)).toBe(true)
+      expect(isExternalServerToServerIngress('GET', path)).toBe(false)
+      expect(isExternalServerToServerIngress('DELETE', path)).toBe(false)
+      expect(isExternalServerToServerIngress('POST', `${path}/extra`)).toBe(false)
+    }
+  })
 })
