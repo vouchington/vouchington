@@ -1,7 +1,6 @@
 'use client'
 
-import { useReducer, useTransition, useEffect, type SubmitEvent } from 'react'
-import { useRouter } from 'next/navigation'
+import { useReducer, useEffect, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { TimeAgo } from '@/components/shared/time-ago'
@@ -23,8 +22,6 @@ interface UserModNotesPanelProps {
 
 export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPanelProps) {
   const t = useTranslations()
-  const router = useRouter()
-  const [isRefreshing, startRefresh] = useTransition()
   const [ps, dispatch] = useReducer(panelReducer, { status: 'loading' })
   const [body, setBody] = useReducer((_: string, v: string) => v, '')
   const [deletingId, setDeletingId] = useReducer((_: string | null, v: string | null) => v, null)
@@ -50,7 +47,6 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
     try {
       await deleteUserModNote(targetUserId, noteId)
       dispatch({ type: 'remove', noteId })
-      startRefresh(() => router.refresh())
     } catch (err) {
       onError(err, {
         fallback: t('extracted.moderation.userModNotesPanel.failedToDeleteNote_6dbf20cd'),
@@ -74,7 +70,6 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
       dispatch({ type: 'add', note: res.note })
       setBody('')
       onSuccess(t('extracted.moderation.userModNotesPanel.noteAdded_a7886ebc'))
-      startRefresh(() => router.refresh())
     } catch (err) {
       onError(err, {
         fallback: t('extracted.moderation.userModNotesPanel.failedToAddNote_dfde4403'),
@@ -141,7 +136,7 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
                         variant='ghost'
                         data-pw='mod-note-delete'
                         aria-label={t('extracted.moderation.userModNotesPanel.deleteNote_b80e4f44')}
-                        disabled={deletingId !== null || isRefreshing}
+                        disabled={deletingId !== null}
                         onClick={() => handleDelete(note.id)}
                       >
                         {t('extracted.moderation.userModNotesPanel.text_8db71ed2')}
@@ -168,7 +163,7 @@ export function UserModNotesPanel({ targetUserId, communityId }: UserModNotesPan
               type='submit'
               size='sm'
               data-pw='mod-note-submit'
-              disabled={submitting || !body.trim() || isRefreshing}
+              disabled={submitting || !body.trim()}
               loading={submitting}
             >
               {t('extracted.moderation.userModNotesPanel.addNote_63565c04')}

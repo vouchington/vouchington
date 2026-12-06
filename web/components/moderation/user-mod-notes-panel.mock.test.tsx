@@ -7,14 +7,12 @@ const {
   mockDeleteUserModNote,
   mockOnError,
   mockOnSuccess,
-  mockRefresh,
 } = vi.hoisted(() => ({
   mockGetUserModerationContext: vi.fn<VitestLooseMock>(),
   mockCreateUserModNote: vi.fn<VitestLooseMock>(),
   mockDeleteUserModNote: vi.fn<VitestLooseMock>(),
   mockOnError: vi.fn<VitestLooseMock>(),
   mockOnSuccess: vi.fn<VitestLooseMock>(),
-  mockRefresh: vi.fn<() => void>(),
 }))
 
 vi.mock(import('@/lib/api/client/users'), () => ({
@@ -24,14 +22,6 @@ vi.mock(import('@/lib/api/client/users'), () => ({
 }))
 
 vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
-
-vi.mock(
-  import('next/navigation'),
-  () =>
-    ({
-      useRouter: () => ({ refresh: mockRefresh }),
-    }) as unknown as typeof import('next/navigation'),
-)
 
 import { UserModNotesPanel } from './user-mod-notes-panel'
 import { fmtAge, panelReducer } from './user-mod-notes-helpers'
@@ -167,6 +157,20 @@ describe('UserModNotesPanel', () => {
         community_id: null,
       }),
     )
+  })
+
+  it('lets the author delete a note right after adding it', async () => {
+    mockGetUserModerationContext.mockResolvedValueOnce(makeContextResponse([]))
+    mockCreateUserModNote.mockResolvedValueOnce({
+      note: makeNote({ id: 'note-new', body: 'Submitted note' }),
+    })
+    render(<UserModNotesPanel targetUserId='user-abc' />)
+    await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument())
+    fireEvent.change(screen.getByPlaceholderText('Add a moderator note…'), {
+      target: { value: 'Submitted note' },
+    })
+    fireEvent.submit(screen.getByRole('button', { name: /add note/i }).closest('form')!)
+    expect(await screen.findByRole('button', { name: /delete note/i })).toBeEnabled()
   })
 
   it('calls onError when createUserModNote fails', async () => {
