@@ -6,7 +6,9 @@
  * (30-day retention). Using a recent UTC day's start as the timestamp keeps
  * the UUID in an active partition and inside web search's 30-day window. The
  * rollover guard keeps seed setup before UTC midnight and tests after UTC
- * midnight on the same IDs.
+ * midnight on the same IDs: the timestamp is the UTC day start of `now - 12h`.
+ * Keep that prior-day overlap during the first 12 UTC hours, including the
+ * prior-month partition at a month boundary.
  *
  * Seeds and tests share these IDs without importing DB modules into test workers.
  * Playwright setup pins `PLAYWRIGHT_SEED_CRAWL_ANCHOR` before workers call

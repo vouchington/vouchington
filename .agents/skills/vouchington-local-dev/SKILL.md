@@ -6,9 +6,6 @@ user-invocable: true
 
 # Local Dev
 
-Use this skill for full-site local validation. It complements the command reference in
-[local-development index](../../../docs/development/local-development/README.md).
-
 ## Setup
 
 Start from the current worktree root.
@@ -54,21 +51,9 @@ Then start the servers:
 ./dev/servers
 ```
 
-This adds one tab per server (`nextjs`, `backend`, `worker`, `cloudflare`, `lambdas`) to this
-worktree's herdr workspace and creates no other tabs. It does not move focus; pass `--focus` to
-focus the first tab and `-v` for info-level server logs. Rerun it to recover: it keeps live
-servers, recreates missing tabs, and reruns only servers whose pane is back at its shell.
-
 herdr talks to its socket, which the agent sandbox blocks ("Operation not permitted"): run
 `./dev/servers` and every `herdr` command outside the sandbox. The launcher records its tabs in
 `.local/dev-servers/herdr.json`.
-
-Read a server's output with `herdr pane read`. Find pane ids with
-`herdr tab list --workspace "$HERDR_WORKSPACE_ID"` or the `panes` map in the state file:
-
-```bash
-herdr pane read <pane> --source recent-unwrapped --lines 200
-```
 
 Source `.env`, then open the Cloudflare Worker URL printed by `./dev/servers`. For browser-grade
 validation, that URL must be `https://localhost:$WORKER_PORT`. If it prints
@@ -83,12 +68,6 @@ The Cloudflare Worker is the only supported browser entry point. Use HTTPS for f
 ```bash
 https://localhost:$WORKER_PORT
 ```
-
-Do not test the site through direct Next.js URLs. Direct `http://localhost:$NEXT_PORT` bypasses
-edge auth, CSP, cache behavior, and `/api/*` routing. Prefer HTTPS for local Worker access because
-browser APIs and production parity depend on secure-context behavior. If the launcher falls back to
-`http://localhost:$WORKER_PORT`, fix local cert setup before treating browser test failures as
-application failures.
 
 Use the available browser tool or a normal browser to open that URL. Do not use `open`/`xdg-open`
 from an agent shell unless the user approved GUI commands.
@@ -133,16 +112,7 @@ PLAYWRIGHT_MAX_WORKERS=1 pnpm run test:playwright
 
 ## Test Locally
 
-Use web init for every full-stack or browser test:
-
-```bash
-source .env
-pnpm run test:web-api
-pnpm run test:integration:web
-pnpm run test:playwright
-pnpm run test:cloudflare-worker
-pnpm run test:smoke:cloudflare-worker
-```
+Use web init and `source .env` for every full-stack or browser test.
 
 Playwright and web-integration automation build production-style targets and start their own
 servers. Stop dev-loop services first when a test command needs exclusive ports:

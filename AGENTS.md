@@ -15,7 +15,6 @@
   `git reset --hard`.
 - No local AST parsers; ask a human first. Voucha-specific parsing and Oxlint plugins go in
   `vouchington-tooling`, generic rules in `no-mistakes`; ast-grep and Oxlint rules may live here.
-- Delete tests of dependencies, even our own packages.
 - Local skills live in `.agents/skills/<name>/SKILL.md` (new ones named `vouchington-*`) and are
   linked with `pnpm exec vouchington link-skill <name> --source-root .agents/skills --target-root .claude/skills`;
   never vendor or adapt upstream skills.

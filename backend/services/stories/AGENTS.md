@@ -4,11 +4,6 @@
   `assertRssFeedItemIsDiscoverable()`/`assertStoryIsDiscoverable()` at the route boundary after
   `requireAuthAndRateLimit`, before service primitives, never inside `prepareStoryPost`. Link posts
   accept any non-blocked URL without this gate.
-- `prepareStoryPost` selects `stories.title` with item-title fallback for multiple items and
-  `story.title ?? 'Story'` without items; never call an LLM inline. Fewer than two items throws
-  422; single-item discussion uses `prepareLinkPost`.
-- Insert the post and `approve` clearance, then fire-and-forget `enqueueStoryPostAgent(post.id)`.
-  The worker skips non-empty `ai_summary_markdown` unless `force: true`.
+- `prepareStoryPost` never calls an LLM inline; single-item discussion uses `prepareLinkPost`.
 - Admin assignment/removal awaits `refreshStoryPostForStory(storyId)` before cache invalidation;
   best-effort clustering may fire-and-forget. Refresh is a no-op without an existing story post.
-- Initial approval makes the post visible immediately; async moderation may demote to `rejected`.

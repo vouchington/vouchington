@@ -20,8 +20,6 @@ Voucha is a multi-vertical consumer intelligence platform built on human trust s
 - **Trust-filtered AI chat** — AI answers from YOUR trusted sources
 - **Multi-vertical** — Same trust infrastructure across all product domains
 
-Voucha is a monorepo of several workspaces.
-
 ## Documentation
 
 - [All docs](docs/README.md) — Full documentation index
@@ -47,8 +45,3 @@ non-commercial education, and non-commercial research are explicitly permitted.
 
 Each version additionally becomes available under the MIT license two years
 after it is published. See [LICENSE](LICENSE) for the controlling terms.
-
-Workspace `package.json` files carry `"license": "UNLICENSED"` because they
-are private and never published to a registry — that's npm-registry metadata,
-not a separate rights statement. See
-[CONTRIBUTING.md](CONTRIBUTING.md#why-workspace-packagejson-files-say-license-unlicensed).

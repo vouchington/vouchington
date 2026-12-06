@@ -12,17 +12,6 @@ because the source is public, not as an invitation.
 
 Bug reports and questions are welcome as issues.
 
-## Setup
-
-Start with the [README](README.md) for project layout and local setup, and
-[docs/development/MONOREPO.md](docs/development/MONOREPO.md) for how the
-workspaces fit together.
-
-## Workflow
-
-Root project principles and directory-scoped rules are in
-[AGENTS.md](AGENTS.md).
-
 ## Pull requests
 
 Within the project, new PRs are opened as **drafts** and only marked ready for

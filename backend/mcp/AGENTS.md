@@ -15,6 +15,9 @@
   (`@services/topics/children-page`); `read_my_lists(items)` resolves a page's posts with
   `resolveReadableThreads`, not per item.
 - CRUD manage-my tools use `createManageEntityTool(config)`.
+- When MCP tools or their REST twins change inputs/outputs, update checked-in contracts, tool
+  schemas, fixtures, and the MCP catalog together, and test handler results and rejections against
+  the declared schemas.
 - Tools reading private fields or writing hydrate `BasicUser` through `requirePrivateToolUser()` and
   explicitly authorize before mutating services.
 - Wrap member-authored or third-party text in a tool result with `wrapExternalContent()` before it
