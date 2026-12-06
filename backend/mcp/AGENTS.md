@@ -17,3 +17,5 @@
 - CRUD manage-my tools use `createManageEntityTool(config)`.
 - Tools reading private fields or writing hydrate `BasicUser` through `requirePrivateToolUser()` and
   explicitly authorize before mutating services.
+- Wrap member-authored or third-party text in a tool result with `wrapExternalContent()` before it
+  reaches a model.

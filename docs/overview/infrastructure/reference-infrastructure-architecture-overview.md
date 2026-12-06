@@ -46,21 +46,13 @@ flowchart TD
     ImageLambda --> S3
 ```
 
-Traffic flows: Cloudflare to ALB to ECS Fargate services. Each environment has its own backend, web, and worker services. See [deployment.md](deployment.md) for routing rules.
-
 ## ECS Services
 
 The private `vouchington-infra` repository builds and publishes the `api`, `web`, `worker-cpu`, and optional `worker-io` artifacts and is the source of truth for service counts, sizing, autoscaling, and worker queue placement. The Vouchington worker queue policy classifies queue capabilities without selecting a deployed topology. See [Worker Performance](../../development/worker-performance.md).
 
 Staging runs on Fargate Spot for cost control. Production keeps an on-demand baseline for web and api; worker services run Spot-only everywhere because queues self-heal from durable state, so a Spot reclaim is safe.
 
-Tasks run in public subnets with a public IPv4 each, and security groups limit ingress to the ALB. Per-task public IPs were chosen over a managed NAT gateway because the fixed cost is not justified at current scale; revisit if egress allow-listing or task count changes the math.
-
 ## PostgreSQL
-
-- Production is Aurora Serverless v2. Staging is a single always-on RDS PostgreSQL instance, so staging runs the same scheduled-job cadences as production.
-- Both are versioned to satisfy the backend schema's UUIDv7 helpers and virtual generated columns.
-- Private subnets only; pgvector is installed by migrations.
 
 ### Deferred: IAM database authentication
 
@@ -76,8 +68,6 @@ Trade-offs: only one eviction policy per instance, so `noeviction` (required by 
 
 Split the cache, session and rate-limiter groups onto Serverless when cache memory pressure competes with the queue, when they need auto-scaling, or when they need different eviction policies. No data migration is needed: caches rebuild from the database, sessions expire, rate-limiter state is ephemeral and dynamic config reinitializes at startup.
 
-## CloudFront + Lambda (Image Resize)
+## Inbound mail
 
-- A Lambda Function URL sits behind CloudFront using origin access control with IAM authentication.
-- The dedicated images origin serves image and sideload paths directly; browser image requests do not traverse the apex Worker.
-- Sideload requires signing keys; the image Lambda fetches them from SSM at runtime and fails closed when missing.
+Inbound mail is stored raw in a private bucket and processed by the application only after both independently deployed consumers are ready; the apex MX stays with the corporate mail provider.

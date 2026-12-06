@@ -17,8 +17,6 @@ preview would run contributor-controlled JavaScript after a reviewer enters the 
 - **Precision over playfulness.** Clean edges, tight radii, restrained animation. Credibility is conveyed through calm.
 - **Connectedness.** Subtle borders and dividers link content nodes — vouches that connect people to knowledge.
 
-Tokens (color, typography, spacing, radius) and component specs live in the Tailwind and CSS theme code and in Storybook.
-
 ## What NOT to Do
 
 - No gradients in the app shell
