@@ -1,5 +1,5 @@
 import ts from 'typescript'
 
-const scriptTarget = ts.ScriptTarget.ESNext
+const versionMajorMinor = ts.versionMajorMinor
 
-void scriptTarget
+void versionMajorMinor

@@ -40,7 +40,6 @@
   },
   "devDependencies": {
     "no-mistakes": "^0.109.130",
-    "oxfmt": "^0.80.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "oxfmt": "^0.80.0"
   }
 }

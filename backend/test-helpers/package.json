@@ -97,9 +97,9 @@
     "@ts-shared/utils": "workspace:^",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "@typescript/typescript6": "^6.0.2",
     "@vouchington/explain-plan": "^0.0.1",
     "stripe": "^23.2.0",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.1.2"
   }
 }

@@ -1,9 +1,9 @@
-import type { Program } from 'typescript'
+import type ts from 'typescript'
 
-type CompilerProgram = Program
+type CompilerVersion = typeof ts.version
 
-function describeCompilerProgram(program: CompilerProgram): CompilerProgram {
-  return program
+function describeCompilerVersion(version: CompilerVersion): CompilerVersion {
+  return version
 }
 
-void describeCompilerProgram
+void describeCompilerVersion

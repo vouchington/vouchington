@@ -1,5 +1,5 @@
 import ts from 'typescript'
 
-const syntaxKindIdentifier = ts.SyntaxKind.Identifier
+const typescriptVersion = ts.version
 
-void syntaxKindIdentifier
+void typescriptVersion
