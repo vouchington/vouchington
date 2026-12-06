@@ -1,24 +1,6 @@
 # CI Job Conditions
 
-[Back to CI Reference](ci.md#ci-job-conditions)
-
-There is no pre-merge CI orchestrator. Pull requests and merge groups start the seven required
-checks independently: `static`, `backend`, `web`, `cloudflare-worker`, `lambdas`, `tooling`, and
-`gitleaks`. Each area workflow calls
-[`ci-detect-changes.yml`](../../.github/workflows/ci-detect-changes.yml) and uses its own path
-filter to decide whether its area is selected. A pull request is classified from its own layer, and
-a merge group applies the same filters to the whole queued range, so a group that touches backend
-and web selects both and skip-passes the other areas
-([diff scope](#change-detection-diff-scope)). Workflow or local-action edits select every eligible area, and the nightly schedule and
-manual dispatch select every area without a diff. A selected area runs its full suite. An
-unselected area ends in a passing required gate, making the skipped state explicit to branch
-protection.
-
-Area static checks are the only prerequisite for their own suites. They do not serialize unrelated
-areas. After selected suites pass, a pull request's area coverage job checks the full LCOV evidence
-against rules owned by that area, then its required gate reports the result. A merge group skips the
-coverage job because each entry's own lines were already gated at its pull request, and the gate
-passes the skipped job.
+[Back to CI Reference](ci.md)
 
 ## Change-detection diff scope
 
@@ -48,8 +30,3 @@ against the base ref; that range would charge an upper layer with every lower la
 Trusted Docker validation builds pass `secrets.AWS_TEST_ROLE_ARN` to the `setup-aws` action for
 OIDC test and smoke credentials. The PR-assumable test role has no ECR authentication or image-push
 permissions, so validation builds load their images locally and never publish runtime artifacts.
-
-Main reuses each published image whose attestation verifies and builds only missing targets. A main
-run that touches no runtime-image input stops after detection: the area workflows already validated
-that revision in the merge queue, and Nightly reruns every area at the main tip. Main workflows
-publish only and do not rerun pull-request or merge-group test suites.

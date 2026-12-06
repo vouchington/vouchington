@@ -1,12 +1,5 @@
 # Merge Queue Run Cancellation
 
-GitHub's merge queue never cancels the workflow runs of an entry it stops waiting for. Two
-workflows do that here: [Cancel Replaced Merge Group Runs](../../../../.github/workflows/cancel-replaced-merge-group-runs.yml)
-for entries that are rebuilt, and
-[Cancel Dequeued Merge Group Runs](../../../../.github/workflows/cancel-dequeued-merge-group-runs.yml)
-for pull requests that leave the queue. Neither is a required check, so a failure in either cannot
-eject an entry.
-
 ## What happens in the queue
 
 The queue builds each entry on a speculative branch named `gh-readonly-queue/main/pr-<N>-<sha>`.
@@ -33,12 +26,6 @@ Each leftover run holds a hosted runner until it finishes or times out.
   number, the branch name embeds a SHA that changes on every rebuild, and expressions have no
   substring or regular-expression function to extract `pr-<N>` from the name. A constant group
   would cancel the parallel builds of other entries that should keep running.
-- Others hit the same gap: [community discussion #63136](https://github.com/orgs/community/discussions/63136),
-  [#5435](https://github.com/orgs/community/discussions/5435), and the
-  [Chapel report](https://chapel.discourse.group/t/chapel-merge-cancel-superseded-or-destroyed-merge-group-workflow-runs/51428).
-  Chapel's [workflow](https://github.com/chapel-lang/chapel/blob/main/.github/workflows/trigger-pr-checks.yml)
-  subscribes to the undocumented `merge_group` activity type `destroyed` and keys `concurrency` on
-  `github.event.merge_group.head_ref`.
 
 Neither workflow here uses `merge_group: destroyed`, which Actions does not document and actionlint
 rejects. The documented `pull_request` `dequeued` event covers the removal case, and

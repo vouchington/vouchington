@@ -2,23 +2,11 @@
 
 [Back to Tests and Checks](tests.md#vitest-projects)
 
-Project definitions live in `test-helpers/vitest-config/*`; the root `vitest.config.mts` composes them. This page records the constraints behind them.
-
-## Concurrency
-
-Keep Vitest files parallel and derive worker counts from the repository-owned environment policy; the declared source policy in `.no-mistakes/rules/policies.yml` enforces this across the root config and its helpers. Vitest applies `VITEST_MAX_WORKERS` after merging project config, so a project-level worker literal is misleading and can defeat parallel execution without supplying a reliable CI cap. For shared-database tests, scope assertions to owned rows (randomized ids, prefix matching) instead of relying on serial order or a global snapshot. A `sequence.groupOrder` barrier remains available for the rare case that genuinely cannot be made parallel-safe.
-
 ## Timeouts
-
-Every project declares an explicit `testTimeout` and `hookTimeout`, within the [suite hard cap](tests.md#test-suite-rules). An override belongs on the measured slow case, not on the whole project.
 
 A test that spawns a child process with its own timeout keeps that timeout strictly below its project's `testTimeout`, and reports the child's signal and timeout state instead of coercing a kill into a generic failure; use `runProcess` from `dev/test-helpers/run-process.mts`.
 
 A first exec of a freshly written executable is expensive on macOS, especially under full-suite load, while re-execing it is cheap. A harness that writes fresh fake executables per test can burn a child's timeout budget under load. Build and warm one set of fakes per file in `beforeAll` and hand each test a symlink.
-
-## Project grouping
-
-Root scripts call `ci/run-vitest-project-group.mts`, whose typed catalog local coverage also uses. Keep durable scripts project-based. A helper test that inspects live database pools belongs to `backend-data-stores`, not `backend-test-helpers`, so that importing a helper never initializes PostgreSQL by accident.
 
 ## Queue shim and the real transport
 
@@ -33,5 +21,4 @@ Tooling setup files apply their environment to `process.env` in place (`replaceE
 ### Contents
 
 - <a id="explain-test-selection-and-vitest-ownership"></a>[Explain Test Selection and Vitest Ownership](reference-explain-test-selection-and-vitest-ownership.md)
-- <a id="dynamicconfig-cleanup"></a>[DynamicConfig Cleanup](reference-dynamicconfig-cleanup.md)
 - <a id="project-name-reference"></a>[Project Name Reference](reference-project-name-reference.md)

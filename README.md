@@ -26,7 +26,6 @@ Voucha is a multi-vertical consumer intelligence platform built on human trust s
 - [System Dependencies](docs/development/system-dependencies.md) — Voucha's host capability contract and canonical host-setup owner
 - [Getting Started](docs/development/README.md) — Local development environment setup
 - [Local Dev Skill](.agents/skills/vouchington-local-dev/SKILL.md) — Agent guide for full-site startup and HTTPS browser validation
-- [Monorepo Guide](docs/development/MONOREPO.md) — Monorepo structure and conventions
 
 ## Contributing
 

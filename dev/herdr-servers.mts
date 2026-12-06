@@ -15,7 +15,6 @@ import {
 } from './herdr-client.mts'
 
 // Runs the local dev servers as one herdr tab each, inside the herdr workspace of this worktree.
-// Design: docs/development/local-development/reference-starting-services.md
 
 export const servers = ['nextjs', 'backend', 'worker', 'cloudflare', 'lambdas'] as const
 

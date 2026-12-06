@@ -1,13 +1,5 @@
 # EXPLAIN ANALYZE Framework
 
-A development and CI tool that profiles SQL query plans for key service queries.
-[Suite rule R4](../../tests.md#test-suite-rules) puts realistic data sizes, query plans, wall time,
-heap, and pool checks here; unit tests cross the same boundary with the smallest fixture. Commands
-are `pnpm run explain:seed`, `explain:run`, `explain:analyze`, `explain:coverage`, and
-`explain:dump` (run `--help` or read the scripts for options). They use only the caller's
-environment: initialize the backend first and pass its isolated `DATABASE_URL` and `VALKEY_URL`
-inline, after running the dev seed (the copyright scenarios need its notice and target).
-
 On Linux, run `pnpm run explain:seed` and `pnpm run explain:run` directly. They share the
 exclusive `/run/user/$UID/voucha-explain.lock` across worktrees and print a message when queued.
 Drop any manual `flock` wrapper on that path. The outer wrapper would hold the file lock while the
@@ -27,11 +19,6 @@ the timeout as a query-plan failure or rerunning the job.
 
 ## How it works
 
-- **Capture.** Service functions run under query capture, which records annotated SQL with bound
-  parameters. Queries are named from the leading `/* name */` annotation.
-- **Replay.** Each captured statement is replayed with `EXPLAIN (ANALYZE, BUFFERS, WAL, FORMAT
-  JSON)` on the read pool inside a transaction that is always rolled back, so captured writes are
-  safe to profile.
 - **Application-like settings.** JIT is off (it is off in application OLTP sessions, and compilation
   time otherwise dwarfs execution on heavy feed queries; `EXPLAIN_JIT_MODE=on` is the diagnostic
   comparison). `work_mem` is pinned so a local run reaches the same disk-spill verdict as CI.
@@ -40,12 +27,6 @@ the timeout as a query-plan failure or rerunning the job.
   The [slowdown gate](../../../../backend/scripts/explain-analyze/generic-plan-regressions.mts)
   requires a material increase in execution time on both capture passes so a single noisy timing
   sample or a large ratio on a tiny query does not block CI.
-- **Function calls.** `track_functions` is read before and after the replay to count non-inlined
-  user-function calls. Parallel workers keep separate counters, so scenarios with a
-  `maxFunctionCalls` cap get a second serial replay for deterministic counts. An optional
-  `captureIndex` limits the cap to one statement. A cap of `max: 0` requires recorded call counts
-  for a matching capture and fails if the function was called. Set positive caps tight enough to
-  expose per-row call growth while allowing small plan changes.
 
 ## Determinism
 
@@ -76,16 +57,6 @@ the timeout as a query-plan failure or rerunning the job.
   column statistics empty, so each view is analyzed again before capture. Without `window_name`
   statistics, equality uses default selectivity and the trending ranking index is planned as a
   small bitmap that reads the whole window.
-- Seeding is idempotent (`ON CONFLICT DO NOTHING`); CI uses a fresh database per job.
-- The partitioned comment-page fixture uses future ranges outside the ordinary seed and runs after
-  ordinary captures so its large corpus cannot change their plans. Its owned partitions stay until
-  the isolated database is discarded; deleting the corpus row by row would spend the profiling
-  budget on foreign-key cleanup. Seed and run
-  preflights reject a database that already contains these partitions. Recreate that disposable
-  database through the [dev workflow](../../../../dev/AGENTS.md) before another full run.
-- A fixture restored after a captured write needs fresh statistics for its participating relations
-  before replay: bulk-seed statistics may no longer describe those rows. The hostname invalidation
-  fixture owns this refresh so initial seeding and restoration use the same preparation.
 - A latest-per-entity lookup (`WHERE fk = $1 ORDER BY id DESC LIMIT 1`) needs target entities that
   are a minority of their column, with many one-row entities beside them. With only a few
   entities the planner expects each filter hit within a few primary-key rows and its cost is close
@@ -101,178 +72,19 @@ the timeout as a query-plan failure or rerunning the job.
   scan can preserve ID order while reading unrelated recommendations, so ordering alone does not
   establish bounded work.
 
-## Loader decisions
-
-### Hacker News filter scale measurements
-
-The final HN scale phase owns explicit monthly post partitions, after the ordinary and comment
-fixtures. Its recorded query-decision clock makes one-year cutoffs prune real leaves without moving
-the ordinary DEFAULT corpus. Future post identifiers still take the production hot-score future-date
-guard because PostgreSQL's wall clock is unchanged; timing is diagnostic, while page membership,
-candidate work and partition access are checked. A leftover-scale preflight requires recreating the
-disposable database before another full run.
-
-Sparse positives, zero matches and the unvoted-related-URL witness are separate fact states.
-Current stored-flag queries retain the existing row-work budgets and run in both plan-cache modes,
-including first and continuation pages. Historical canonical-URL join predicates are composed only
-inside the measurement code, under current pagination and hot-window rules. Their plans are a
-separate diagnostic artifact; they cannot add an exception or weaken a production plan gate.
-
-The cold/warm labels concern PostgreSQL shared buffers. Before each cold replay, the administrator
-evicts only non-shared current-database heaps and indexes named by that statement's plan and records
-evicted, flushed and skipped buffers. Skipped buffers fail preparation. The owned post leaves disable autovacuum, because a running
-autovacuum worker pins leaf buffers and makes eviction skip them; the explicit ANALYZE calls
-supply their statistics. The historical URL join reads relations outside those leaves, so this
-disposable database disables autovacuum there too and cancels a worker already vacuuming them.
-A transient skip is retried; a buffer that stays pinned still fails preparation. A warm measurement follows
-the same statement and plan mode immediately. OS and storage caches remain uncontrolled; neither
-the ordinary repeat pass nor a WAL checkpoint establishes a cold read cache. This instrumentation
-requires the disposable database's PostgreSQL administrator and the `pg_buffercache` extension;
-it never restarts the server or clears global caches. Results, density witnesses, per-page row and
-buffer work, and full historical plans live in the uploaded `hacker-news-scale.json` artifact.
-
-COPY is adopted for a fixture only when it wins a complete load at real cardinality, compared on
-fresh equivalent databases with alternating order and matching logical fingerprints. Repeated
-comparisons for the remote-follower, user, and post loaders found no stable win, so none was
-converted. Any loader change must retain the full corpus and both plan-cache gates.
-
 ## Gates
 
-A scenario declares its plan contract next to its service call in `run-scenarios/`. The registry
-validates scenario identities and expectation kinds, and fails if a registered scenario produced no
-capture. The manifest ratchets the set of scenario identities so one cannot be dropped, duplicated,
-or swapped; it proves label completeness, not function coverage.
-
-A failing scenario or scenario group is recorded and the run continues, so one run lists every
-failed scenario and run check before it exits non-zero. After a failure, the manifest check also
-reports as missing each scenario that failed and each scenario that never ran because its group
-stopped at a setup step.
-
-- **Declarative contracts** cap processed rows (returned rows, filter removals, and index rechecks,
-  times loops), require indexes, bind queries to the selected page, forbid correlated aggregates,
-  and require single-leaf partition access. Budgets derive from measured work across both plan
-  modes plus headroom. Timing and buffers stay diagnostic.
-- **Topic viewer counts.** A dense topic fixture combines many zero-vote attachments for the
-  requested topic with positive attachments elsewhere. It catches plans that scan global positive
-  votes or hash the posts table to count a small candidate set. The positive topic expression
-  indexes narrow physical relation reads and give the planner statistics for positive candidate
-  lookup keys. Keep the query predicates aligned with those index expressions.
-- **Universal checks.** An executing read of an unbounded partitioned parent must touch one leaf
-  unless the scenario declares a cross-partition reason. An executing sequential scan on an unbounded
-  relation above the seeded-row threshold fails, and a nonempty scan with no declared fixture count
-  also fails, so new relations cannot bypass the check. Keep fixture counts current when changing
-  seeds.
-- **Sequential-scan baseline.** Fingerprints key each query and plan mode to its scanned large
-  relations; partition children use the parent name so rollover is not a new fingerprint. Each
-  scenario is captured twice, and a fingerprint missing from the baseline fails only if both
-  captures show it. Between the captures, `ANALYZE` re-samples only the large relations the first
-  capture scanned and the baselined relations it skipped, because only those can change the gate;
-  re-analyzing every large relation a plan touched took most of the run. The captures share one database, so they cannot reveal a scan
-  that is a coin flip across databases: each large scan is also planned with `enable_seqscan = off`,
-  and when avoiding it costs at most a quarter more (`SEQ_SCAN_TIE_RATIO`) it is a near-tie and
-  advisory. A baselined scan the planner drops is the same coin flip when the replacement's
-  per-execution cost times its loops stays within that margin: Postgres prices a node for one
-  loop, so a nested-loop index probe is not a fix merely because one execution is cheap. A missing
-  index keeps the scan in the probe plan and a real regression costs far more, so both still fail.
-- **Resource-pressure baseline** (temp I/O, spills, multi-batch hashes, excess WAL) is keyed by exact
-  query/node/relation fingerprint, so a new fingerprint fails even if the warning total is
-  unchanged. Excess WAL fails only when both captures show it: a checkpoint can add full page
-  images to one capture without a plan change. A per-node WAL fingerprint and the query-wide
-  aggregate are that same threshold, so pressure that moves between those two reports still fails.
-  Temp spills and hash batches still fail from the first capture. Add an entry only after inspecting
-  the plan and deciding the pressure is intentional.
 - **CI identity gotcha.** CI always runs compare mode, so identities carry the plan mode suffix and
   a baseline key ending in `auto` is silently inert in CI. A real entry needs both the custom and
   generic keys; copy the identity from a CI artifact rather than local output.
 - Materialized views cannot be explained through `REFRESH`, so their scenarios explain the defining
   query from `pg_get_viewdef`.
 
-## Explicit-range pruning
-
-The normal seed keeps the production default-only partition layout. A separate runner
-(`pruning/run.mts`) builds an owned sibling database with explicit UUIDv7 ranges beside each
-default partition and verifies, per plan mode, that point reads execute only their target leaf.
-Real server controls (cleanup, rollback of a blocked retirement, and the migration runner) run in
-that database; pure unit tests cover only emitted SQL and ordering, not server behavior. A
-migration control must distinguish leaked sessions from unrelated server maintenance so that CI
-detects real cleanup failures without rejecting healthy runs. Forced cleanup would hide the leak
-the control is meant to detect.
-
-The migration concurrency control uses a small owned migration fixture so its bounded process
-does not repeat the full application bootstrap. The pruning runner separately applies the canonical
-schema and verifies it before exercising explicit-range pruning.
-
-## Coverage
-
-`explain:coverage` compares annotated runtime SQL against captured query names and exact query text
-using the `no-mistakes` executed-SQL extraction, and reports confirmed uncovered reads, ambiguous
-same-name reads, and unclassified executions. Matching is exact: it never normalizes literals or
-guesses placeholders. A raw client read of a session-local temporary table cannot be captured or
-replayed because replay uses a different connection. The scheduled
-[coverage prompt](../../../prompts/scheduled/postgresql-explain-coverage.md) uses the largest
-user-facing gaps to choose one new scenario per run.
-
-## Adding queries
-
-Add service calls through `runAndCapture()` and register the new stable scenario identity in
-`scenario-manifest.mts`; the framework captures and explains all SQL those calls issue.
-
 ## CI
-
-The `EXPLAIN ANALYZE` workflow is called by `test-explain-analyze` in `backend.yml`, gated by the
-`explain-analyze:` path filter. On a cache miss, `seed-explain` builds the corpus and runs the
-seed's targeted `VACUUM (ANALYZE)` and `CHECKPOINT`, then archives the PostgreSQL data directory
-after a clean shutdown. An exact hit restores the physical archive and skips both seed steps.
-Each shard checks the shutdown state before starting PostgreSQL on its own copy. The archive
-preserves index layout, page counts, the visibility map, and planner statistics. The seed job
-reports the cache result and archive SHA-256.
-
-The cache key includes the PostgreSQL image digest, runner OS and architecture, and seed anchor
-day. Its input digest uses dependency-cruiser to follow the preparation and seed entry points to
-their transitive workspace imports. It also hashes tracked inputs such as migrations, topic CSVs,
-workflow configuration, and the lockfile. [Seed input fingerprint](../../../../.github/workflows/explain-analyze-seed-inputs.mts)
-
-Each ordinary job restores the seed once and runs a group of domains in the order set by
-`ORDINARY_SHARD_DOMAINS` in `explain-shards.mts`. The run logs identify each domain, and the
-registry publishes the workflow matrix and expected result artifacts. Each domain seeds
-the extra rows it needs through idempotent helpers in `seed-data/` so it runs alone on a fresh
-seeded database (`EXPLAIN_DOMAIN=<domain>`). To add a scenario, update its scenario file,
-`scenario-manifest.mts` and its domain's `run-ordered-scenarios-<domain>.mts`. To add a domain,
-assign it to a group in `ORDINARY_SHARD_DOMAINS` and register its runners in `EXPLAIN_DOMAINS`. If isolation exposes
-a fixture dependency, seed the required rows in that domain. Both `partition` (partitioned comment
-fixtures and the pruning proof) and `hn-scale` (million-post Hacker News) own fixed, additive
-scenario sets and run independently. Both load
-their posts on parallel connections, one monthly leaf per task, with a
-single instant captured once for every timestamp, so row ids and values match a serial load and each
-leaf's rows go in the serial order; `EXPLAIN_FIXTURE_LOAD_WORKERS` overrides the worker count (1 is serial). Triggers, indexes
-and foreign keys stay enabled. Each phase commits, so a failed load leaves its leaves behind and the
-disposable database must be recreated. Use measured wall times to keep each group within the
-runtime budget in [CI](../../ci.md). A scenario missing from all jobs or duplicated
-across shards fails the merge manifest checks. The
-`explain-analyze-gates` job merges the capture artifacts, requires every manifest scenario once, and
-enforces the plan gates and baselines over the merged results. Selected runs publish plan evidence
-as `explain-analyze-results`. Pull-request runs also collect native V8 records and convert them to
-LCOV for Backend Patch Coverage. A failed capture leaves only its own
-`explain-analyze-results-<shard>` artifact. The same runner reports the combined verdict to the
-required `backend` check. The gate
-fails when the seed or any capture job did not succeed and reports success for an intentional skip.
-
-The seed job restores the prepared bootstrap database for the crawl-tier check alongside Node setup.
-Each shard unpacks the seeded snapshot and starts PostgreSQL alongside Node setup too. A later step
-waits for the background command (`explain-analyze-background.sh`). The path through a run is the seed job,
-then the slowest shard, then the gates job; on 2026-11 runs the two fixture loads (`hn-scale`,
-`partition`) set the slowest shard, and each segment repeats about 60s of runner setup, so more
-segments shorten a run only if their fixture loads shrink first.
 
 The [EXPLAIN ANALYZE workflow](../../../../.github/workflows/explain-analyze.yml) owns the seed-step
 timeout. Shrink fixtures or batch seed work to fit it; never raise that timeout to accommodate a
 larger fixture.
-
-Unsharded `explain:run` runs everything in the original order. The seed records per-batch timing and
-resource samples to the `explain-seed-diagnostics` artifact so a seed that hits the CI step limit
-shows which operation was interrupted. The capture step leaves bounded headroom for fixture setup
-and both plan modes; the enclosing job budget also reserves time for plan gates, pruning and
-artifact publication. Diagnose scenario timings before changing a deadline.
 
 The `backend-data-stores` Vitest owner verifies prepared-target custom and generic plans,
 transaction-local settings, and rollback of an explained write against an owned user fixture.

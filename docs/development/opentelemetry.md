@@ -1,8 +1,7 @@
 # OpenTelemetry — Local Tracing
 
 Distributed tracing for local development, designed to mirror the AWS deploy path with no app-code
-changes at deploy time. For the agent-observability roadmap that uses local Playwright plus opt-in
-CI diagnostic output, see [Harness Engineering](harness-engineering.md).
+changes at deploy time.
 
 ## Architecture
 
@@ -35,5 +34,4 @@ registers no provider and adds no OTLP span processor.
   send traces to the collector only, never Sentry errors.
 - The web server sets `enableOpenTelemetrySetup: false` so `@sentry/nextjs` does not compete with
   the hook for the global provider.
-- `OTEL_ENABLED` is never set in deployed environments, so deployed Sentry is unaffected.
 - Spans created with `Sentry.startSpan*` are not exported over OTLP.

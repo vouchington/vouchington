@@ -2,12 +2,6 @@
 
 [Back to Tests and Checks](tests.md#e2e-and-visual)
 
-`pnpm run test:playwright` runs E2E, a11y page scans, and visual snapshots against production builds. CI runs the full suite whenever the Playwright path filter matches; docs-only changes skip all test jobs ([area test suites](ci.md#area-test-suites)).
-
-## Credentialed suite
-
-`playwright/credentialed/` (with `playwright.credentialed.config.mts`) covers features that need real cloud credentials: real S3 presigned uploads and sideloaded images through the image lambda. A spec fails when its credentials are absent ([R6](tests.md#test-suite-rules)). CI runs it only in a trusted secret context; the job is informational and does not gate `web` ([live-provider smoke checks](tests.md#live-provider-smoke-checks)).
-
 ## Production builds only
 
 Playwright and web-integration tests run against production builds, never dev servers: the Next.js standalone server and the pre-built Cloudflare Worker bundle are the only accepted modes for automation. `next dev` and on-the-fly `wrangler dev` are dev-loop only. Local automation builds default to `NEXT_TEST_BUILD=1` (React Compiler stays on; minification and gzip are skipped); CI sets `NEXT_TEST_BUILD=0`. Set it to 0 locally when reproducing CI's fully optimized build. A compiler-enabled build test can use the local build, but Vitest and Storybook intentionally keep their normal transforms.

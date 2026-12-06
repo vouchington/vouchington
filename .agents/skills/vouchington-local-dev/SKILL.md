@@ -23,8 +23,7 @@ Pick the init mode by what the work needs:
 
 `web` assigns worktree ports, creates `.env`, starts the worktree Valkey container, prepares
 PostgreSQL, runs migrations, and clears stale Next.js/Wrangler runtime output. When the worktree
-database or Valkey is stale, follow
-[Initialization modes](../../../docs/development/local-development/reference-initialization-modes.md).
+database or Valkey is stale, re-run `./dev/initialize web`.
 
 If setup fails because Docker, PostgreSQL, host auth, browser permissions, or local sockets are
 outside the agent sandbox, retry the exact command outside the sandbox before calling it blocked.

@@ -68,5 +68,4 @@ chain supplies the AWS identity; Google STS exchanges its signed identity assert
 a short-lived service-account access token. The application does not use Google application
 default credentials or a Google service-account key.
 
-See the [local setup reference](../../development/local-development/reference-gemini-embeddings-local.md)
-and the private infrastructure runbook for environment-specific identity setup.
+See the private infrastructure runbook for environment-specific identity setup.
