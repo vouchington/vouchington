@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildRssXml, type RssChannel, type RssItem } from './xml-builder.mts'
 
 // Pins the full buildRssXml() output byte-for-byte. This is deliberately not a `toContain`
-// fragment test: the feed -> feedsmith migration (see docs/checklists/parser-library-swap.md)
+// fragment test: the feed -> feedsmith migration
 // changes element ordering, CDATA formatting, and dropped metadata tags, and nothing else in
 // this package's test suite would catch a structural regression in the generated document.
 //

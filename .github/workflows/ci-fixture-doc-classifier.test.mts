@@ -45,7 +45,6 @@ const fixtureDocumentationPaths = [
   'AGENTS.md',
   'docs/development/ci.md',
   'docs/development/reference-ci-ci-job-conditions.md',
-  'docs/checklists/github-actions.md',
   'docs/development/dependency-updates.md',
   'docs/development/reference-dependency-updates-supply-chain-policy.md',
   'docs/development/local-development/reference-gemini-embeddings-local.md',

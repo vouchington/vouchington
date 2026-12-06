@@ -39,7 +39,3 @@ Pin mismatches on configured production or staging API hosts fail the request af
 trust evaluation. Local development origins, localhost, and custom `VOUCHA_API_BASE_URL` values are
 not pinned. If a mismatch happens in production, treat it as either an active interception signal or
 an unsafe certificate rotation; do not ask users to bypass it.
-
-This runbook is only the public API SPKI pin. It is not the local-LLM cleartext peer check:
-`OpenAICompatibleResponsesClient` re-validates the resolved IP before a local-model `http` request
-(see [Swift client](https://github.com/vouchington/vouchington-clients/blob/main/swift-clients/core/Sources/VouchaCore/OpenAICompatibleResponsesClient.swift) and [.NET client](https://github.com/vouchington/vouchington-clients/blob/main/dotnet-clients/src/Voucha.Client.Core/Chat/OpenAICompatibleResponsesClient.cs)).

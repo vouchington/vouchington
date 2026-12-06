@@ -60,25 +60,12 @@ export function vitestProjectCommandPolicyViolations(
     return source
   }
 
-  const checklist = requireSource('docs/checklists/github-actions.md')
-  if (
-    checklist !== undefined &&
-    !checklist.includes('`pnpm exec vitest run --project github-actions`')
-  ) {
-    violations.push('GitHub Actions checklist must document the github-actions Vitest command')
-  }
   const workflowInstructions = requireSource('.github/workflows/AGENTS.md')
   if (
     workflowInstructions !== undefined &&
-    !workflowInstructions.includes('../../docs/checklists/github-actions.md#checklist')
+    !workflowInstructions.includes('`pnpm exec vitest run --project github-actions`')
   ) {
-    violations.push('workflow instructions must reference the canonical GitHub Actions checklist')
-  }
-  if (
-    workflowInstructions !== undefined &&
-    workflowInstructions.includes('pnpm exec vitest run --project github-actions')
-  ) {
-    violations.push('workflow instructions must defer the github-actions command to the checklist')
+    violations.push('workflow instructions must document the github-actions Vitest command')
   }
 
   const workflowEntries = workflowSources(sources)

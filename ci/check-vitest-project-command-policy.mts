@@ -12,7 +12,6 @@ const requiredPaths = [
   '.github/workflows/storybook.yml',
   '.github/workflows/tests-portability.yml',
   'ci/run-vitest-project-group.mts',
-  'docs/checklists/github-actions.md',
 ] as const
 
 /** Read tracked sources and combine them with the caller's runtime project registry. */

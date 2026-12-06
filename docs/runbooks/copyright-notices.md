@@ -49,10 +49,8 @@ API contract and
 
 ## DSA transparency report
 
-`copyright.dsaTransparencyReports` gates the staff export (disabled: `404`). Export through the
-copyright EU reports route as JSON, `csv_notices` (Commission CSV Part 4), or `csv_complaints`
-(Part 7); CSV needs UTC-midnight bounds. GET is read-only; POST records the six EU counts for the period.
-The exports contain aggregate copyright figures only.
+`copyright.dsaTransparencyReports` gates the staff export (disabled: `404`). The exports contain
+aggregate copyright figures only.
 
 Record a durable report only after its period has been closed for at least one day; an earlier
 request returns 422. Facts count by when Voucha recorded them (the row's UUIDv7 id), not by the
@@ -162,8 +160,7 @@ environment:
   describe the activated process. The footer must link the Copyright policy, designated-agent status,
   and repeat-infringer policy.
 
-Never approve `eu_dsa` or `uk` before the staff territorial screen (#1906) has shipped, and never
-approve `uk` without the owner's written sign-off. Do not advertise EU or UK statutory intake until
+Never approve `uk` without the owner's written sign-off. Do not advertise EU or UK statutory intake until
 the owner completes representative appointment and the applicability review. Approval and withdrawal
 are administrator-only (copyright jurisdiction policies) and independent of
 `COPYRIGHT_INTAKE_ENABLED`; neither authorizes the other.
@@ -211,10 +208,7 @@ email contents reach a model and no automatic receipt is sent. A sender hears fr
 staff act. When the switch is turned on, the reconciler sends every ingested email with no
 recommendation and no staff decision to the recommendation job.
 
-The copyright agent dispatch sweeps keep running while off. Each pending-dispatch kind is its own job
-(`reconcile-copyright-{email,form-screening,form-effect,appeal,submission-guidance}-dispatches`) with
-its own cursor, page caps (`agent_email_*`, `agent_form_screening_*`, `agent_form_effect_*`, `agent_appeal_*`, `agent_submission_guidance_*`, each a `_batch_size` and `_max_batches_per_run` pair) and retry,
-and one ordering lane bounds their combined load. While off, the email and form-screening jobs hold
+The copyright agent dispatch sweeps keep running while off. While off, the email and form-screening jobs hold
 back the dispatches that start work for new intake (their agent jobs also check the switch
 themselves); the appeal, submission-guidance and saved form-effect jobs keep serving cases already
 open. A held-back dispatch stays pending and the first sweep after
@@ -223,11 +217,8 @@ enablement sends it. To stop automated withholding during an incident, turn
 
 ### AI run ledger
 
-Appeal recommendations, submission guidance and email-intake recommendations each keep a per-attempt
-`*_runs` row beside the immutable success-only result. A run row is operational state, never
-evidence: staff reads show its status, and retention (`copyright_ai_run_days`, counted from
-admission) and case purge delete it, including a run abandoned because its subject was rejected or
-erased. The run tables stay unpartitioned because the one-active-run-per-subject partial unique
+A per-attempt `*_runs` row is operational state, never evidence; retention and case purge delete
+it. The run tables stay unpartitioned because the one-active-run-per-subject partial unique
 index cannot carry a UUIDv7 partition key, and admission must stay free of locks and counters.
 
 ### Recording an emailed filing while intake is off
@@ -388,7 +379,7 @@ would let an unlocked notice slip past the proof.
 
 ## Review-target page
 
-The `copyright-review-target-page` job runs every five minutes and sends one Sentry warning,
+The `copyright-review-target-page` job sends one Sentry warning,
 `copyright_review_target_breach`, when any of these counts is above zero:
 
 - `waiting_past_target`: notices with a staff-queue item (unreviewed form, appeal, counter-notice,
@@ -402,8 +393,8 @@ The `copyright-review-target-page` job runs every five minutes and sends one Sen
   as missed escalations).
 
 `reviewTargetMinutes` defaults to `0` (unset), which keeps both waiting counts off; set it to the
-approved target. Missed deadlines page even while it is unset. The event carries counts and up to 20
-notice or intake ids per count, oldest first, and no claimant, poster, work, or message content. Open
+approved target. Missed deadlines page even while it is unset. The event carries counts and a capped
+list of notice or intake ids per count, oldest first, and no claimant, poster, work, or message content. Open
 each case or email by id and triage it as in [Queue triage](#queue-triage).
 
 A `failed` or `unparsed` email has no parsed fields, sender, or recommendation: review the original
@@ -428,21 +419,14 @@ through its six-calendar-year legal clock and any hold that blocks purge. The le
 purge page erases the ciphertext when that record becomes eligible. Opaque SES receipt identifiers
 and digests remain reserved for replay deduplication.
 
-[vouchington/vouchington#5617](https://github.com/vouchington/vouchington/issues/5617)
-
 ## Copyright case purge
 
-The approved legal clock retains each copyright case for six calendar years after its latest legal
-activity, including the final decision's complaint window. Open legal process, unresolved review,
-restriction, dispute, and account suspension can keep a case longer. The daily admission job resumes
-eligible cases in bounded pages. It removes all versions of exclusive evidence objects before deleting
-case rows, then removes the remaining party associations in the same job. A held case is rechecked
-before every physical deletion page.
-A hold that lands after a purge has started stops further deletion pages, but it does not restore
+The [retention policy](../requirements/moderation/COPYRIGHT-NOTICES.md) owns the case clock and what
+blocks a purge. A hold that lands after a purge has started stops further deletion pages, but it does not restore
 pointer cuts already made. Most cut fields keep their facts in append-only history rows, so the legal
 record survives. Two cuts lose information: a decision no longer records which decision it
 superseded (the decisions still order by id and decision time), and a submission no longer records
-which guest capability filed it. The owner accepted this limit in #4797.
+which guest capability filed it. This limit is accepted.
 
 The worker needs `s3:ListBucketVersions`, `s3:DeleteObjectVersion`, and `s3:DeleteObject` on the
 copyright evidence bucket. Check these permissions and resolve failed worker pages before expecting
@@ -454,14 +438,9 @@ retention review.
 
 ### Intake delivery after source erasure
 
-Intake-owned deliveries require an unerased receipt and live raw pointer to be recovered, claimed,
-or replayed. Erasure retires unsent intake deliveries in the same transaction as the receipt
-marker or case evidence pointer clear. The delivery becomes terminal and its recorded attempts
-remain available for audit. Case-owned deliveries are unaffected.
-
-Immediately before SES dispatch, the worker checks the intake source and claim lease on the
-primary. If either is unavailable, it skips SES and leaves the attempt as recorded. Erasure that
-commits across dispatch can still leave an in-flight message deliverable by SES.
+Erasure retires unsent intake-owned deliveries; they cannot be recovered or replayed afterwards, and
+their recorded attempts stay for audit. Erasure that commits across dispatch can still leave an
+in-flight message deliverable by SES.
 
 ## Data requests from email-only claimants
 

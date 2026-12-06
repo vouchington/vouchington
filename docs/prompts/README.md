@@ -8,7 +8,6 @@ Automation prompt text lives here. These prompts run locally from operator or ag
 | ----------------- | ------------------------------------------------------------------ | ----------------------------------------- |
 | Scheduled prompts | [scheduled/](scheduled/) (indexed in [SCHEDULED.md](SCHEDULED.md)) | Local sessions that an operator schedules |
 
-See the complete [Scheduled Prompt Catalog](SCHEDULED.md) for all scheduled prompt files and
-their scope boundaries; do not maintain a second partial prompt list here.
+[SCHEDULED.md](SCHEDULED.md) lists every scheduled prompt; do not maintain a second list here.
 
 Prompt files are Vitest fixtures, not docs-only markdown, so changes under this tree run the tooling test suites ([area test suites](../development/ci.md#area-test-suites)).

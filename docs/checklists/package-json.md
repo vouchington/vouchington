@@ -1,23 +1,6 @@
-# package.json Checklist
+# package.json gotchas
 
-Vouchington-specific `package.json` facts; generic dependency and lockfile rules are in the `package-json-checklist` skill. Use this page when adding a dependency, editing a workspace `package.json`, or creating a new backend service.
+Generic dependency and lockfile rules are in the `package-json-checklist` skill; `pnpm run syncpack:lint` and `pnpm run no-mistakes` enforce the manifest policy. Two failures no check explains:
 
-## Checklist
-
-- **Lockfile** — version-only root bumps leave `pnpm-lock.yaml` untouched; see [CI job conditions](../development/reference-ci-ci-job-conditions.md).
-- **Do not patch dependencies** — `.patch` and `.diff` files plus pnpm `patchedDependencies` and `allowUnusedPatches` are forbidden. Fix the underlying problem upstream, or file and link a Vouchington issue labeled `dependencies`.
-- **Run package policy** — after any `package.json` change, run `pnpm run syncpack:lint && pnpm run no-mistakes`; auto-fix Syncpack with `pnpm run syncpack:fix`. `no-mistakes` owns manifest field shape, validation dependencies, exact nested workspace coverage (`package-json-nested-workspace-coverage`), workspace-package cycles, registry-only dependencies, workspace membership, and the pnpm overrides ban.
-- **`backend/package.json`'s local `workspaces` array** — kept in sync with the `backend/*` subset of root `pnpm-workspace.yaml` by the `backend/package.json workspaces match pnpm-workspace.yaml` `finite-set-consistency` rule in [`.no-mistakes/rules/policies.yml`](../../.no-mistakes/rules/policies.yml). That local array is read separately by `backend/Dockerfile`'s deploy stages; a missed entry passes install/lint/typecheck/test and only fails at image boot.
-- **Stale `node_modules`** — if you see `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN` or module-not-found errors after a rebase or branch switch, run bare `pnpm install` (no flags). Never use `--frozen-lockfile` as a workaround — it leaves `node_modules` behind the lockfile (issue #5269). `.husky/post-rewrite` automates this for rebase, `.husky/post-merge` for merge, and `.husky/post-checkout` for branch switches (issue #10009).
-- **New top-level package** — add the new `package.json` to **all three** hand-maintained registries: `.syncpackrc.json` `source`, a matching group in [`.github/ci-path-filters.yml`](../../.github/ci-path-filters.yml), and (for a fixed-name path) `pnpm-workspace.yaml` `packages`. A new package under an existing wildcard glob (e.g. `backend/*`, `lambdas/*`) needs none of those edits, but every wildcard glob must still be reachable from the `tooling:` CI group or a new package there ships unpoliced. The live repository policies check in CI verifies these registries against tracked manifests.
-- **New backend service** — add to **both** `backend/api/package.json` **and** `backend/entrypoints/api/package.json` (and any other entrypoints that need to reach the service). The `servicePackageChecker` in [dev/hooks/post-edit-checkers.mts](../../dev/hooks/post-edit-checkers.mts) warns on new `backend/services/*/package.json` files not yet tracked by `HEAD`. The entrypoint audit test enforces this in CI.
-- **First-party packages** — `pnpm-release-age-policy.permanentPackages` in [`.no-mistakes/rules/policies.yml`](../../.no-mistakes/rules/policies.yml) is the registry; update it whenever first-party package boundaries change.
-- **Dependency automation** — Dependabot and Renovate keep npm, Docker, and GitHub Actions deps fresh automatically. See [docs/development/dependency-updates.md](../development/dependency-updates.md) for how to add a new pinned binary and the [docs pinning policy](../development/dependency-updates.md#docs-pinning-policy): living docs name majors or minimums, not copied `x.y.z` pins.
-- **`"license": "UNLICENSED"`** — every workspace `package.json` is `private: true` and never published, so it carries `"license": "UNLICENSED"` per npm's own convention for unpublished packages; this is registry metadata, not a rights statement — see [why, in CONTRIBUTING.md](../../CONTRIBUTING.md#why-workspace-packagejson-files-say-license-unlicensed). The `package-json-required-fields` rule in [`.no-mistakes/rules/policies.yml`](../../.no-mistakes/rules/policies.yml) enforces the field for scoped manifests.
-- **Dependency license gate** — a new or changed dependency's license is checked against an allow/deny policy by `dependency-license-policy`; see [the policy note](../development/quality/static-code-analysis/README.md#dependency-license-policy) before adding a dependency under a copyleft license.
-
-## See Also
-
-- [backend/AGENTS.md](../../backend/AGENTS.md) — new service registration rules
-- [docs/development/dependency-updates.md](../development/dependency-updates.md) — Dependabot/Renovate policy and docs pinning policy
-- [AGENTS.md](../../AGENTS.md) — root instructions
+- **`backend/package.json` `workspaces`** — `backend/Dockerfile`'s deploy stages read this array separately from `pnpm-workspace.yaml`, so a missed entry passes install, lint, typecheck and test and only fails at image boot.
+- **Stale `node_modules`** — on `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN` or module-not-found errors after a rebase or branch switch, run bare `pnpm install`. Never work around it with `--frozen-lockfile`: that leaves `node_modules` behind the lockfile. The `.husky` post-rewrite, post-merge and post-checkout hooks run the install for you.

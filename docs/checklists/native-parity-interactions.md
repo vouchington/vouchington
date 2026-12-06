@@ -43,8 +43,6 @@ chat flows, analytics panels, security-sensitive transport, or role-gated naviga
   request does not remove unrelated visible content.
 - For transport/security behavior, keep native TLS pinning and custom/local-origin bypass rules in
   sync with [Native TLS Pinning](../runbooks/native-tls-pinning.md).
-- Keep parity native. Do not add WebView, embedded web, or open-web fallback for user-facing parity
-  unless the accepted plan documents the blocker and a follow-up issue.
 
 ## Related
 

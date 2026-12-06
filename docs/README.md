@@ -1,8 +1,6 @@
 # Documentation
 
-`docs/**` is the durable codebase map. Start with the index owned by the domain, then follow its
-links to the relevant leaf page. Keep each complete leaf list in one owner index; do not copy it
-into this page and `docs/catalog/README.md`.
+Start with the index owned by the domain, then follow its links to the relevant leaf page.
 
 ## Domain indexes
 
@@ -11,23 +9,8 @@ into this page and `docs/catalog/README.md`.
 - [Product and API requirements](requirements/README.md) — user flows, API contracts, product policy, and client parity.
 - [Operations](operations/README.md) — production and staging operations, investigations, and recovery.
 - [Runbooks](runbooks/README.md) — operational procedures.
-- [Checklists](checklists/README.md) — commit, package, CI, infrastructure, and backend queue checklists.
+- [Checklists](checklists/README.md) — package, native parity, enum ripple, and payment-operation checklists.
 - [Agent and automation prompts](prompts/README.md) — automation templates and scheduled prompts; the complete scheduled list is [SCHEDULED.md](prompts/SCHEDULED.md).
-- [Focused agent-facing references](catalog/README.md) — cross-cutting pages.
-
-## Documentation rules
-
-- Docs explain why, business impact, and architecture guidance, plus human runbooks and unenforced invariants; delete anything readable from code, config values, drifting numbers, history, and plans.
-- Cross-link related docs and code owners. Update links, fragments, code consumers, and generators
-  when moving a page. Link each new page from its area index (see [docs rules](AGENTS.md)).
-- Keep public documentation free of real operational thresholds, infrastructure identities, spend,
-  unit costs, and business projections. Those belong in private `vouchington/vouchington-docs`.
-- Link canonical decisions and values instead of duplicating them. Add a compact Mermaid diagram to
-  docs explaining a system with multiple components, asynchronous handoffs, or state transitions.
-- Follow the [docs pinning policy](development/dependency-updates.md#docs-pinning-policy) and avoid
-  restating changing versions or configuration values in prose.
-- Keep navigation within the configured three-link reachability budget. Configured indexes (`README.md`
-  and `SCHEDULED.md`) are the supported intermediate pages; do not add instruction files solely to make a page reachable.
 
 ## Reference index
 

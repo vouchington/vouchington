@@ -12,19 +12,10 @@ in private `vouchington-infra` operator runbooks.
   request therefore returns `429` before an authentication response. Geo-blocked requests are
   rejected with `403` before this gate, so they do not consume the limiter or receive a Basic
   challenge.
-- Ordinary clients send HTTP Basic credentials in `Authorization`. A backend Bearer request may put
-  its Basic credential in `X-Voucha-Staging-Authorization`; ambiguous, duplicated, or malformed
-  header combinations fail closed.
 - Every staging control header is stripped before origin, cache, or service-binding forwarding, so
   credentials and fault controls cannot reach application logs or affect cache keys.
-- The source of truth for method-scoped exemptions is `BASIC_AUTH_EXEMPT_METHODS_BY_PATH` in
-  [`basic-auth.mts`](../../cloudflare-worker/src/basic-auth.mts). It covers machine ingress that has
-  its own signature or bearer authentication, public federation discovery, health/cache-control
-  endpoints, OAuth broker callbacks, and the credential-omitting Web App Manifest fetch. A
-  wrong-method request is not exempt.
-- The edge-cache canary remains protected by staging authentication. Its fault controls require the
-  dedicated canary secret and accept only the source-defined fault kinds; the gateway converts them
-  to an internal enum and strips all external and internal control headers before forwarding.
+- Method-scoped exemptions are `BASIC_AUTH_EXEMPT_METHODS_BY_PATH` in
+  [`basic-auth.mts`](../../cloudflare-worker/src/basic-auth.mts); a wrong-method request is not exempt.
 
 ## Operator contract
 

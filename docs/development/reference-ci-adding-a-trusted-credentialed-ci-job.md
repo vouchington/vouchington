@@ -11,7 +11,7 @@ Vouchington app code, dev scripts, `.env.example`, and CI/deploy workflows. Sear
 
 ### 1. Concurrency belongs to the caller
 
-A reusable test workflow declares no top-level `concurrency`: its area-workflow caller owns the group. A reusable's own group would be shared by every caller running it for the same revision, so one call would cancel or queue behind another. An area workflow's group starts with a literal area prefix, because under `workflow_call` `github.workflow` names the caller (`nightly.yml`) and would collide the area calls. See the [GitHub Actions checklist](../checklists/github-actions.md).
+A reusable test workflow declares no top-level `concurrency`: its area-workflow caller owns the group. A reusable's own group would be shared by every caller running it for the same revision, so one call would cancel or queue behind another. An area workflow's group starts with a literal area prefix, because under `workflow_call` `github.workflow` names the caller (`nightly.yml`) and would collide the area calls.
 
 ### 2. Path filters in both places
 
