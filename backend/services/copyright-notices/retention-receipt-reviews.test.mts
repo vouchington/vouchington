@@ -89,24 +89,17 @@ describe('standalone copyright receipt review expiry', () => {
       reviewerId: reviewer.id,
       reviewedAt: oldReview,
     })
-    let winningHoldId: string | undefined
-    let winnerConflict: unknown
+    let winner: Promise<string> | undefined
     const restore = afterPostgresTransactionQueryForTest(
       '/* findOpenCopyrightEmailReceiptPreservationHold */',
       values => values.includes(receipt.id),
       async () => {
-        try {
-          winningHoldId = (
-            await placeCopyrightEmailReceiptPreservationHold(
-              reviewer,
-              receipt.id,
-              'regulator_request',
-            )
-          ).id
-        } catch (err) {
-          winnerConflict = err
-          throw err
-        }
+        winner = placeCopyrightEmailReceiptPreservationHold(
+          reviewer,
+          receipt.id,
+          'regulator_request',
+        ).then(hold => hold.id)
+        await winner
       },
     )
     try {
@@ -116,21 +109,14 @@ describe('standalone copyright receipt review expiry', () => {
     } finally {
       restore()
     }
-    // Both snapshots are SERIALIZABLE on a database other test files write to concurrently, so
-    // SSI may abort the winner too, through a dependency on a shared index page. That is the
-    // contract's clean 409 (cause 40001), not an admission: accept it and no other failure.
-    if (winnerConflict) {
-      expect(winnerConflict).toMatchObject({
-        status: 409,
-        cause: expect.objectContaining({ code: '40001' }),
-      })
-      expect(await readCopyrightReceiptHolds(receipt.id)).toEqual([])
-      return
-    }
-    expect(winningHoldId).toEqual(expect.any(String))
-    expect(await readCopyrightReceiptHolds(receipt.id)).toEqual([
-      { id: winningHoldId, released_at: null },
-    ])
+    // Other test files write these tables concurrently, so SSI may abort the winner too: the
+    // contract's clean 409 (cause 40001), with no hold. Accept that and no other failure.
+    const outcome = await winner?.catch((err: unknown) => err)
+    const conflict = { status: 409, cause: { code: '40001' } }
+    expect(typeof outcome === 'string' ? conflict : outcome).toMatchObject(conflict)
+    expect(await readCopyrightReceiptHolds(receipt.id)).toEqual(
+      typeof outcome === 'string' ? [{ id: outcome, released_at: null }] : [],
+    )
   })
 
   it('rejects preservation admission after its final-review snapshot loses to owned retirement', async () => {
