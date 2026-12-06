@@ -64,10 +64,10 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
 - **Non-2xx responses**: Only successful responses are cached; 4xx/5xx responses are also marked
   no-store before returning to the client
 - **Write operations**: POST, PATCH, PUT, DELETE requests
-- **Private/personalized endpoints**: `/api/v1/my/*`, `/api/v1/feeds/*`, `/api/v1/bookmarks/*`,
-  `/api/v1/me/*`, `/api/v1/auth/*`, `/api/v1/session`, `/api/v1/recommended-topics`,
-  and any endpoint requiring authentication. The Worker policy
-  bypasses `CachedOrigin` for those documented backend route families and forces no-store
+- **Private/personalized endpoints**: the route families in
+  `cloudflare-worker/src/cache-route-policy.mts`, and any endpoint requiring authentication. A new
+  personalized endpoint is added there. The Worker policy
+  bypasses `CachedOrigin` for those backend route families and forces no-store
   headers on the client response as a defense in depth if an origin route accidentally emits a
   public header. When a bot-classified request hits one of these private bypasses, the Worker
   keeps the bot session invariant and strips `st`/`dt` before forwarding to the backend.
