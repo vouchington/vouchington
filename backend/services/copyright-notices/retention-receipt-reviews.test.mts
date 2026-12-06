@@ -90,17 +90,23 @@ describe('standalone copyright receipt review expiry', () => {
       reviewedAt: oldReview,
     })
     let winningHoldId: string | undefined
+    let winnerConflict: unknown
     const restore = afterPostgresTransactionQueryForTest(
       '/* findOpenCopyrightEmailReceiptPreservationHold */',
       values => values.includes(receipt.id),
       async () => {
-        winningHoldId = (
-          await placeCopyrightEmailReceiptPreservationHold(
-            reviewer,
-            receipt.id,
-            'regulator_request',
-          )
-        ).id
+        try {
+          winningHoldId = (
+            await placeCopyrightEmailReceiptPreservationHold(
+              reviewer,
+              receipt.id,
+              'regulator_request',
+            )
+          ).id
+        } catch (err) {
+          winnerConflict = err
+          throw err
+        }
       },
     )
     try {
@@ -109,6 +115,17 @@ describe('standalone copyright receipt review expiry', () => {
       ).rejects.toMatchObject({ status: 409 })
     } finally {
       restore()
+    }
+    // Both snapshots are SERIALIZABLE on a database other test files write to concurrently, so
+    // SSI may abort the winner too, through a dependency on a shared index page. That is the
+    // contract's clean 409 (cause 40001), not an admission: accept it and no other failure.
+    if (winnerConflict) {
+      expect(winnerConflict).toMatchObject({
+        status: 409,
+        cause: expect.objectContaining({ code: '40001' }),
+      })
+      expect(await readCopyrightReceiptHolds(receipt.id)).toEqual([])
+      return
     }
     expect(winningHoldId).toEqual(expect.any(String))
     expect(await readCopyrightReceiptHolds(receipt.id)).toEqual([
