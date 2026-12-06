@@ -2,8 +2,6 @@
 
 - Load skills: `http-api-design`, `security-rules`.
 - Worker docs: [Cloudflare Worker index](../docs/overview/infrastructure/cloudflare-worker/README.md).
-- `NOINDEX=true` adds staging robots headers, disallows `/robots.txt` crawling, and removes sitemap
-  discovery from every public surface.
 - Rate-limit staging Basic Auth before validating credentials. Exempt path/method pairs belong in
   `src/basic-auth.mts`; strip both Basic headers before origin/cache RPCs.
 - `/infra/edge-cache-canary` and fault-control headers are undiscoverable, stripped before origins,

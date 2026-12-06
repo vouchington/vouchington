@@ -11,11 +11,5 @@
   module must be staged there. Generic utilities belong in `backend/modules/` (`@modules/foo`),
   never `backend/lib/`. Functions receiving a user take `currentUser`/`currentUserId` first.
 - Tag each direct external API call function `/* no-mistakes: integration=<provider> */`.
-- The web resolves entity references to URLs with `web/lib/links/entity-href.ts`.
-- When MCP tools or their REST twins change inputs/outputs, update checked-in contracts, tool
-  schemas, fixtures, and the MCP catalog together, and test handler results and rejections against
-  the declared schemas.
 - Decode HTML bytes with `@jongleberry/vurst-html` `decodeHtml` and extract inbound MIME bodies with
   `postal-mime`; no local charset sniffing.
-- Third-party browser SDK/API origins are registered in `REGISTERED_WEB_CSP_ORIGINS` and
-  `buildWebCsp()` (`cloudflare-worker/src/csp.mts`).

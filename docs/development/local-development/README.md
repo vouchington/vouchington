@@ -21,6 +21,6 @@ auth, CSP, caching, and `/api/*` routing, so it is never valid for browsing or b
 - <a id="oauth-provider-testing"></a>[OAuth Provider Testing](reference-oauth-provider-testing.md)
 - <a id="stripe-local"></a>[Stripe locally](reference-stripe-local.md)
 
-## Reference index
-
-- [Seed Data](../../../seed/README.md)
+`pnpm run db:seed` loads the `seed/*.csv` topics for local development only. Invariant data (system
+users, administrator, URL blacklist sources, communities, publisher-type topics) is seeded by
+config-driven generators on every `db:migrate`, including in production.

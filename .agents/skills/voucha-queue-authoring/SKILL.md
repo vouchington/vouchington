@@ -11,16 +11,9 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
 
 ## Placement
 
-- Queue configuration, payload types, enqueue APIs, and scheduler registration live in
-  [`backend/queues/<domain>/`](../../../backend/queues/) and never import workers. Registrations
-  and thin processors live in [`backend/workers/<domain>/`](../../../backend/workers/). Fetching,
-  authorization, durable writes, business logic, and durable idempotency live in services.
-- Worker placement is data-driven in
-  [`worker-queue-policy.json`](../../../backend/modules/worker-queue-inventory/worker-queue-policy.json).
 - Update the domain queue/worker README, the
   [queue inventory](../../../docs/overview/architecture/queues/README.md), and, when applicable,
   the replayability matrix, scheduled/backfill registries, and placement policy.
-- A queue contract change follows the root [AGENTS.md](../../../AGENTS.md) "One current contract" rule: no drain or compatibility path for old jobs.
 
 ## Priorities, lanes, and the shared queue
 
@@ -28,13 +21,9 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
   the dispatcher tier so they run behind the tasks they create.
 - Register a domain in the [background queue](../../../docs/overview/architecture/queues/README.md)
   registry rather than adding a queue. Pause, retry, and stats are per domain, and pausing is a
-  domain-control database field, not `Queue.pause()`
-  ([#2855](https://github.com/vouchington/vouchington/issues/2855)).
+  domain-control database field, not `Queue.pause()`.
 - Classify external 429 and `Retry-After` through `@modules/queue-errors`.
-- Every shared-queue job sets a domain-prefixed `ordering` key. Its `concurrency` is a global cap
-  read from DynamicConfig, never derived from `workerConcurrency`.
-- A cap that must survive deferral is a token-owned Valkey lease released before `moveToDelayed`
-  ([#3598](https://github.com/vouchington/vouchington/issues/3598)).
+- Ordering-key caps are read from DynamicConfig.
 - Latency-critical person-watched work (login emails, upload finalization) gets its own queue.
 
 ## Fan-out and schedules
@@ -59,13 +48,8 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
 - Terminal recovery paths follow
   [job replayability](../../../docs/requirements/platform/JOB-REPLAYABILITY.md#rules-for-new-jobs).
 
-## Double requests, billing, and mail
+## Admission and mail
 
-- Re-read the entity's state in the PostgreSQL primary when the job starts and pass provider
-  idempotency keys.
-- Billing, telemetry, and analytics are reporting only: record them as each request happens, but
-  never read them at runtime to decide, gate, or deduplicate work, and never add a reservation key,
-  receipt ledger, or "may have been billed" state for paid calls.
 - Post-commit admission settles the API response, not worker completion. Canonical post
   create/update and URL-created service call sites await the queue-owned `BestEffort` admission
   facade after their mutation commits; topic creation's post-commit finalizer awaits its
@@ -75,12 +59,8 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
   an unknown send outcome keeps it. A lost summary is accepted if execution stops or the mark
   acknowledgement is lost. Keep the queued period's timezone in the job.
 
-## Tests and transition matrices
+## Transition matrices
 
-- Never mock internal queues, workers, services, or data stores; see
-  [GlideMQ testing](../../../docs/development/testing/backend/glide-mq-testing.md).
 - Effectful worker/RPC operations ship a filled-in transition matrix in their owning README
   (`glide-mq` skill, references/transition-matrix.md). Financial (Stripe) operations also fill
   in the [financial variant](../../../docs/checklists/reference-financial-stripe-variant.md).
-
-For sweeps and cleanup jobs, apply the `bounded-iteration` skill.

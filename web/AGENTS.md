@@ -27,11 +27,9 @@ Generic React rules: load `react-app-structure`; identifiers and URLs: `http-api
 - Slug routes keep the entity's UUID fallback; never remove it.
 - Add to `web-id-route-segment-allowlist.mts` only for an entity with no unique natural key, and
   label its pages from facts.
-- A user without a username falls back to display name, then a deleted-user label.
 
 ## Navigation
 
-- Breadcrumbs come from `buildBreadcrumbsForPath` (server) or `useResolvedBreadcrumbs` (client).
 - Cmd+K shortcuts derive from `NAV_INTENTS`; pages without a sidebar entry go in
   `SUPPLEMENTAL_PAGE_SHORTCUTS`.
 - `/my/<entity>/<listType>` bookmark pages render in place, not redirect.
@@ -56,8 +54,7 @@ Generic React rules: load `react-app-structure`; identifiers and URLs: `http-api
 
 - Production source uses `data-pw`; `data-testid` is only for Storybook play markers and Vitest
   stubs.
-- Visible counts use the shared locale-aware formatters. List and search pages compose filters
-  with `ListFilters`.
+- List and search pages compose filters with `ListFilters`.
 - Components reading browser storage at render time need hydration-safe handling.
 - Playwright specs assert visible strings literally: renaming a label, `data-pw` value, or intent
   URL means updating `playwright/tests/`.

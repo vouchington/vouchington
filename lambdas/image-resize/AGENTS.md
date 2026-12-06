@@ -7,7 +7,4 @@
 - Sideload preserves HMAC auth, public-address DNS validation, and redirect-target revalidation. OG
   uses the same HMAC keys/path-only signature, but no arbitrary-URL DNS validation.
 - OG never fetches outbound HTTP; avatars come from S3 through `fetchImageFromS3`.
-- `/images/*` and `/sideload/*` return 413 for S3/fetch inputs above `MAX_INPUT_IMAGE_BYTES` or
-  Sharp inputs above `MAX_INPUT_PIXELS`. OG uses the same S3/decode caps then returns an
-  initial-letter placeholder with 200.
 - Keep config aligned with `vouchington/vouchington-infra`, which owns deployment.
