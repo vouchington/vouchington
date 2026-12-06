@@ -1371,10 +1371,10 @@
       - files: [email-templates/package.json]
         requiredKeys: [devDependencies.vitest]
       - files: [lambdas/image-resize/package.json]
-        requiredKeys: [devDependencies.@typescript/native]
+        requiredKeys: [devDependencies.typescript]
       - files: [cloudflare-worker/package.json]
         requiredKeys:
-          - devDependencies.@typescript/native
+          - devDependencies.typescript
           - devDependencies.vitest
         valueAssertions:
           - key: name

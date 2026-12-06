@@ -1,5 +1,5 @@
 import ts from 'typescript'
 
-const moduleKind = ts.ModuleKind.NodeNext
+const typescriptVersion = ts.version
 
-void moduleKind
+void typescriptVersion

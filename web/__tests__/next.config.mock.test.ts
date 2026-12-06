@@ -91,7 +91,7 @@ describe('next.config', () => {
       async () => {
         const loaded = await vi.importActual<typeof import('../next.config')>('../next.config')
         expect(loaded.default(PHASE_PRODUCTION_SERVER)).toMatchObject({
-          experimental: { useTypeScriptCli: false },
+          experimental: { authInterrupts: true },
         })
       },
     )
@@ -107,8 +107,8 @@ describe('next.config', () => {
     )
   })
 
-  it('uses the TypeScript compiler API instead of the TypeScript CLI', () => {
-    expect(config.experimental?.useTypeScriptCli).toBe(false)
+  it('keeps Next.js default TypeScript CLI mode enabled for TypeScript 7', () => {
+    expect(config.experimental?.useTypeScriptCli).toBeUndefined()
   })
 
   it('caps page-data workers from the stricter host or cgroup memory limit', () => {

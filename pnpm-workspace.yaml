@@ -132,6 +132,13 @@ packageExtensions:
     peerDependenciesMeta:
       playwright:
         optional: true
+  # dependency-cruiser omits typescript from its manifest and dynamically imports it at
+  # runtime. Its facade supports `<7.0.0 || >=7.1.0 <8.0.0` (TypeScript 7.0 lacks the
+  # `typescript/sync` and `typescript/ast` APIs), so give dependency-cruiser its own TS 6
+  # copy without aliasing `typescript` at the workspace root. Remove once on TS >=7.1.
+  'dependency-cruiser@*':
+    dependencies:
+      typescript: 'npm:@typescript/typescript6@^6.0.2'
 preferFrozenLockfile: true
 strictDepBuilds: true
 updateNotifier: false

@@ -1,4 +1,4 @@
-import type { Program, SourceFile, Type, TypeChecker } from 'typescript'
+import type { Program, SourceFile, Type, TypeChecker } from '@typescript/typescript6'
 import {
   extractContractSchema as extractContractSchemaFromTooling,
   extractResponseContracts as extractResponseContractsFromTooling,

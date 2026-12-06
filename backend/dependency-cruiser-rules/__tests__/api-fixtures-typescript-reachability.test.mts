@@ -42,6 +42,11 @@ const runtimeConsumerAllowlist: IForbiddenRuleType = {
 async function violationsFor(rule: IForbiddenRuleType, entrypoint: string) {
   const result = await cruise([entrypoint], {
     // This direct-edge rule needs each explicit root's imports, not their dependency graphs.
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types'],
+      mainFields: ['main', 'types', 'typings'],
+    },
     maxDepth: 1,
     moduleSystems: ['es6', 'cjs'],
     ruleSet: { forbidden: [rule] },

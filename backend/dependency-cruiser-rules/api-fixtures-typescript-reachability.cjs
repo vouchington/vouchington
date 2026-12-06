@@ -75,17 +75,10 @@ const noApiFixturesTypescriptReachability = {
     // `vouchington/typescript-program-location`'s configured factory call-level check on the
     // wrapper's own call site, not by this coarser dependency-graph backstop.
     //
-    // 'typescript' resolves through an npm alias (package.json: "typescript":
-    // "npm:@typescript/typescript6@..."), so the resolved realpath never
-    // contains a literal "typescript" package directory; it lands in the
-    // pnpm store under the aliased target name. The third alternative covers
-    // pnpm's un-aliased realpath shape (`.pnpm/typescript@<version>/node_modules/
-    // typescript`), which is what this package would resolve to if the alias in
-    // package.json were ever removed -- without it, only the symlink-shaped first
-    // alternative and the currently-aliased second alternative match, and neither
-    // matches that un-aliased pnpm-store realpath, so the rule would silently stop
-    // firing the moment the alias disappeared.
-    path: '^node_modules/(?:typescript|\\.pnpm/@typescript\\+typescript6@[^/]+/node_modules/@typescript/typescript6|\\.pnpm/typescript@[^/]+/node_modules/typescript)(?:/|$)',
+    // Match both direct `typescript` and `@typescript/typescript6` imports as well as
+    // their pnpm store realpaths (`.pnpm/@typescript+typescript6@.../node_modules/@typescript/typescript6`
+    // and `.pnpm/typescript@.../node_modules/typescript`).
+    path: '^node_modules/(?:typescript|@typescript/typescript6|\\.pnpm/@typescript\\+typescript6@[^/]+/node_modules/@typescript/typescript6|\\.pnpm/typescript@[^/]+/node_modules/typescript)(?:/|$)',
   },
 }
 

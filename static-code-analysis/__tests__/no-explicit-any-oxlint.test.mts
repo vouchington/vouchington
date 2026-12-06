@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { parse, type ParseError } from 'jsonc-parser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import ts from 'typescript'
 
 const OXLINT = resolve('node_modules/.bin/oxlint')
 const ROOT_CONFIG = resolve('.oxlintrc.json')
@@ -36,12 +36,14 @@ describe('typescript/no-explicit-any production policy', () => {
   })
 
   it('enables the root rule and limits exemptions to test and mock paths', () => {
-    const parsed = ts.readConfigFile(ROOT_CONFIG, ts.sys.readFile)
-    expect(parsed.error).toBeUndefined()
-    const config = parsed.config as {
+    const errors: ParseError[] = []
+    const config = parse(readFileSync(ROOT_CONFIG, 'utf8'), errors, {
+      allowTrailingComma: true,
+    }) as {
       rules: Record<string, string>
       overrides: Array<{ files?: string[]; rules?: Record<string, string> }>
     }
+    expect(errors).toEqual([])
     expect(config.rules['typescript/no-explicit-any']).toBe('error')
     expect(
       config.overrides.filter(override => override.rules?.['typescript/no-explicit-any'] === 'off'),

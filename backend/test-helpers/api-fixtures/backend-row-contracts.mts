@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import ts, { type Program } from 'typescript'
+import ts, { type Program } from '@typescript/typescript6'
 import { getCallRowTypeFacts, getExportedTypeFacts } from 'vouchington-tooling/contract-schema'
 
 const postType = {

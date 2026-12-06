@@ -39,10 +39,6 @@ const nextConfig: NextConfig = {
     // again later without editing code. With it unset/false, web/.next/cache
     // stays near-empty (~260 KB) and this has no effect.
     turbopackFileSystemCacheForBuild: process.env.WEB_BUILD_FS_CACHE_ENABLED === 'true',
-    // Next 16.3 defaults this to true and resolves `typescript/bin/tsc` directly.
-    // The pinned TypeScript 6 preview intentionally exposes `tsc6` instead, but
-    // retains the compiler API Next uses when CLI mode is disabled.
-    useTypeScriptCli: false,
     optimizePackageImports: ['lucide-react', 'recharts'],
     // Next defaults this pool to os.cpus().length - 1. Size it from the stricter
     // physical or cgroup memory limit to preserve build headroom on constrained CI hosts.
