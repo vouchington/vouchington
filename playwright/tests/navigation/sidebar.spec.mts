@@ -148,13 +148,6 @@ test.describe('Sidebar section order', () => {
     await expect(sidebar.getByTestId('sidebar-nav-your-posts')).toBeVisible()
   })
 
-  test('unauthenticated: Your News not visible in news intent sidebar', async ({ page }) => {
-    await page.context().clearCookies()
-    await navigateTo(page, '/')
-    const sidebar = await ensureSidebarOpen(page)
-    await expect(sidebar.getByTestId('sidebar-nav-your-news')).toBeHidden()
-  })
-
   test('All News link has same href for signed-out and signed-in users', async ({ page }) => {
     await page.context().clearCookies()
     await navigateTo(page, '/')

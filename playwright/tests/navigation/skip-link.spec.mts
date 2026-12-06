@@ -2,16 +2,6 @@ import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
 
 test.describe('Skip link', () => {
-  test('Tab key reveals skip link with text "Skip to main content"', async ({ page }) => {
-    await navigateTo(page, '/')
-
-    // The skip link is sr-only by default; Tab focuses it and makes it visible
-    await page.keyboard.press('Tab')
-
-    const skipLink = page.getByTestId('skip-to-main-link')
-    await expect(skipLink).toBeVisible()
-  })
-
   test('skip link becomes visible on focus', async ({ page }) => {
     await navigateTo(page, '/')
 

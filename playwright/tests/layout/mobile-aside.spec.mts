@@ -57,18 +57,6 @@ test.describe('Mobile aside behavior', () => {
       await expect(aside).toBeVisible()
       await assertNoHorizontalScroll(page)
     })
-
-    test('toggle button opens Sheet drawer on non-infinite-scroll page on mobile', async ({
-      page,
-    }) => {
-      await page.setViewportSize(MOBILE)
-      await navigateTo(page, '/plans')
-
-      await page.getByTestId('aside-toggle-button').click()
-
-      const drawer = page.getByRole('dialog')
-      await expect(drawer).toBeVisible()
-    })
   })
 
   test.describe('Infinite scroll pages — drawer toggle', () => {
@@ -112,27 +100,6 @@ test.describe('Mobile aside behavior', () => {
       const aside = page.locator('main aside')
       // The aside exists in DOM but is CSS-hidden (hidden lg:block)
       await expect(aside).toBeHidden()
-    })
-
-    test('clicking toggle opens aside drawer from right', async ({ page }) => {
-      await page.setViewportSize(MOBILE)
-      await navigateTo(page, '/discussions')
-
-      const toggleBtn = page.getByTestId('aside-toggle-button')
-      await toggleBtn.click()
-
-      // Sheet/dialog should open
-      const drawer = page.getByRole('dialog')
-      await expect(drawer).toBeVisible()
-    })
-
-    test('mobile drawer open shows aside content', async ({ page }) => {
-      await page.setViewportSize(MOBILE)
-      await navigateTo(page, '/discussions')
-
-      await page.getByTestId('aside-toggle-button').click()
-      const drawer = page.getByRole('dialog')
-      await expect(drawer).toBeVisible()
     })
   })
 

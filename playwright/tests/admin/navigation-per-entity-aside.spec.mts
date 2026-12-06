@@ -18,15 +18,6 @@ test.describe('Settings dropdown links', () => {
     await page.setViewportSize(DESKTOP_VIEWPORT)
   })
 
-  test('Settings dropdown trigger is visible in topic menubar for admins', async ({ page }) => {
-    await navigateTo(page, SEEDED_TOPIC_PATH)
-
-    await expect(page.getByTestId('topic-detail-tab-settings')).toBeVisible()
-    await page.getByTestId('topic-detail-tab-settings').click()
-    await expect(page.getByTestId('settings-tab-about')).toBeVisible()
-    await expect(page.getByTestId('settings-tab-aliases')).toBeVisible()
-  })
-
   test('About sub-page navigates to settings/about', async ({ page }) => {
     await navigateTo(page, SEEDED_TOPIC_PATH)
 

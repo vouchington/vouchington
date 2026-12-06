@@ -40,15 +40,6 @@ test.describe('News Preferences Page', () => {
     await expect(page.getByText('Muted Publisher Types')).toBeVisible()
   })
 
-  test('shows publisher type mute buttons with type names as labels', async ({ page }) => {
-    // Each publisher type should have a mute button with data-pw
-    const muteButtons = page.locator('[data-pw^="news-pref-mute-"]')
-    await expect(muteButtons.first()).toBeVisible()
-    // The button should say "Mute" or "Muted" (from preset), with the name as a sibling label
-    const firstButton = muteButtons.first()
-    await expect(firstButton).toBeVisible()
-  })
-
   test('publisher type names are visible next to buttons', async ({ page }) => {
     // Names like "Mainstream Media" should be visible as text next to the mute button
     await expect(page.getByText('Mainstream Media')).toBeVisible()

@@ -60,16 +60,6 @@ test.describe('Post Edit', () => {
     await expect(page.getByTestId('post-edit-button')).toHaveCount(0)
   })
 
-  test("admin sees Edit button even on another user's post", async ({ page }) => {
-    await loginAsTestUser(page)
-    await navigateTo(page, `/discussion/${postId}`)
-
-    // Open the overflow kebab to reveal the edit link
-    await page.getByTestId('post-detail-overflow-trigger').click()
-
-    await expect(page.getByTestId('post-edit-button')).toBeVisible()
-  })
-
   test('admin can navigate to the article edit page from post detail', async ({ page }) => {
     await loginAsTestUser(page)
     await navigateTo(page, `/article/${SEEDED_ARTICLE_ID}`)

@@ -24,10 +24,6 @@ test.describe('My Cards', () => {
     await expect(page.getByTestId('cards-add-form-heading')).toBeVisible()
   })
 
-  test('shows edit button for each card', async ({ page }) => {
-    await expect(page.getByTestId('cards-row-edit-button').first()).toBeVisible()
-  })
-
   test('shows edit form when clicking edit', async ({ page }) => {
     await page.getByTestId('cards-row-edit-button').first().click()
     await expect(page.getByTestId('cards-edit-save-button')).toBeVisible()

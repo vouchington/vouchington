@@ -32,11 +32,6 @@ async function createAdminAndTopic(): Promise<{ admin: PrivateUser; topicId: str
 }
 
 describe('curated-aside-items service', () => {
-  it('listCuratedItems returns an array for supported aside types', async () => {
-    const result = await listCuratedItems('topic')
-    expect(Array.isArray(result)).toBe(true)
-  })
-
   it('createCuratedItem throws 403 for non-admin user', async () => {
     const user = await createTestUser()
     const { topicId } = await createAdminAndTopic()

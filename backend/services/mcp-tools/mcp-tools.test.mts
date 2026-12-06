@@ -53,14 +53,6 @@ describe('listMcpToolsForUser', () => {
     expect(withWrite.length).toBeGreaterThan(readOnly.length)
   })
 
-  it('returns array of McpToolShape with name and inputSchema', () => {
-    const tools = listMcpToolsForUser(user, ['mcp.user:read'], USER_MCP_SERVER_CONFIG)
-    for (const tool of tools) {
-      expect(typeof tool.name).toBe('string')
-      expect(typeof tool.inputSchema).toBe('object')
-    }
-  })
-
   it('does not list retired support tools for regular users', () => {
     const tools = listMcpToolsForUser(
       user,

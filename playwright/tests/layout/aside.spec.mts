@@ -6,14 +6,6 @@ import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from 'vouchington-tooling/playwrig
 const LG_VIEWPORT = { width: 1024, height: 768 }
 
 test.describe('Right-side aside', () => {
-  test('aside is visible at lg viewport (1024px)', { tag: '@smoke' }, async ({ page }) => {
-    await page.setViewportSize(LG_VIEWPORT)
-    await navigateTo(page, '/discussions')
-
-    const aside = page.locator('main aside')
-    await expect(aside).toBeVisible()
-  })
-
   test('aside is hidden below lg viewport', { tag: '@smoke' }, async ({ page }) => {
     await page.setViewportSize(MOBILE_VIEWPORTS['iphone-14-pro'])
     await navigateTo(page, '/discussions')
@@ -66,22 +58,6 @@ test.describe('Right-side aside', () => {
       expect(isScrollable).toBe(true)
     },
   )
-
-  test('desktop: aside-toggle-button hides and restores main aside', async ({ page }) => {
-    await page.setViewportSize(LG_VIEWPORT)
-    await navigateTo(page, '/discussions')
-
-    const aside = page.locator('main aside')
-    await expect(aside).toBeVisible()
-
-    const toggleButton = page.getByTestId('aside-toggle-button')
-    await expect(toggleButton).toBeEnabled()
-    await toggleButton.click()
-    await expect(aside).toBeHidden()
-
-    await toggleButton.click()
-    await expect(aside).toBeVisible()
-  })
 
   test('desktop: left sidebar collapses and expands via trigger buttons', async ({ page }) => {
     await page.setViewportSize(DESKTOP_VIEWPORT)

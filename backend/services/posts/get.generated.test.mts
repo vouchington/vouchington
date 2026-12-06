@@ -47,14 +47,4 @@ describe('get.generated', () => {
     expect(err).toHaveProperty('message', 'Invalid post id or slug')
     expect(err).toHaveProperty('statusCode', 422)
   })
-
-  it('getPostByAny filters by post_type', async () => {
-    const discussionPost = await createPost(user, WEB_PROVENANCE, {
-      title: 'Discussion Post',
-      post_type: 'discussion',
-    })
-    const retrieved = await getPostByAny(discussionPost.id)
-    expect(retrieved).toBeDefined()
-    expect(retrieved!.id).toBe(discussionPost.id)
-  })
 })

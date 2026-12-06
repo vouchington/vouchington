@@ -19,14 +19,6 @@ test.beforeAll(async () => {
 })
 
 test.describe('/my/account-status — suspension appeal', () => {
-  test('shows "File an appeal" button on account-status page when suspended', async ({ page }) => {
-    await loginAsUser(page, suspendedUserId)
-    await navigateTo(page, '/my/account-status')
-
-    await expect(page.getByTestId('my-account-status-page')).toBeVisible()
-    await expect(page.getByTestId('appeal-dialog-trigger')).toBeVisible()
-  })
-
   test('opens the appeal dialog when "File an appeal" is clicked', async ({ page }) => {
     await loginAsUser(page, suspendedUserId)
     await navigateTo(page, '/my/account-status')

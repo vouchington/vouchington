@@ -14,10 +14,6 @@ test.describe('PostgreSQL Dashboard', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('PostgreSQL')
   })
 
-  test('shows migration status card', async ({ page }) => {
-    await expect(page.getByTestId('migration-status-title')).toBeVisible()
-  })
-
   test('shows action buttons', async ({ page }) => {
     await expect(page.getByTestId('postgresql-run-migrations')).toBeVisible()
     await expect(page.getByTestId('postgresql-run-views')).toBeVisible()

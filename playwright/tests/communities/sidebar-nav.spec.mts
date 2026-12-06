@@ -30,13 +30,6 @@ test.describe('Communities Sidebar Navigation', () => {
       await page.context().clearCookies()
     })
 
-    test('unauthenticated sidebar shows Explore Communities link on /communities', async ({
-      page,
-    }) => {
-      await navigateTo(page, '/communities')
-      await expect(sidebar.getByTestId('sidebar-nav-explore')).toBeVisible()
-    })
-
     test('Explore Communities link has correct href', async ({ page }) => {
       await navigateTo(page, '/communities')
       await expect(sidebar.getByTestId('sidebar-nav-explore')).toHaveAttribute(

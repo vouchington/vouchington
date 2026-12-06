@@ -127,26 +127,6 @@ describe('checkConfiguredIdentityBuckets', () => {
     expect(keys).toEqual(['anon:api:MUTATING:1.2.3.4'])
   })
 
-  it('uses mutating binding for POST requests', async () => {
-    const keys: string[] = []
-
-    const result = await checkConfiguredIdentityBuckets({
-      env: {
-        RATE_LIMITER_MUTATING: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
-      },
-      ...baseInput,
-      method: 'POST',
-    })
-
-    expect(result).toBe(true)
-    expect(keys).toEqual(['anon:api:MUTATING:1.2.3.4'])
-  })
-
   it('shares one mutating key across POST, PUT, PATCH, and DELETE', async () => {
     const keys: string[] = []
     const env = {

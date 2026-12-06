@@ -24,10 +24,6 @@ test.describe('My Rewards Program Statuses', () => {
     await expect(page.getByTestId('rewards-status-add-heading')).toBeVisible()
   })
 
-  test('shows edit button', async ({ page }) => {
-    await expect(page.getByTestId('rewards-status-edit-button')).toBeVisible()
-  })
-
   test('shows date fields when editing', async ({ page }) => {
     await page.getByTestId('rewards-status-edit-button').click()
     await expect(page.getByTestId('rewards-status-since-label')).toBeVisible()

@@ -167,18 +167,6 @@ test.describe('Tag Pages', () => {
     ).toBeVisible()
   })
 
-  test('can select tag from autocomplete', async ({ page }) => {
-    await navigateTo(page, `/discussion/${DISCUSSION_ID}/tags/topic`)
-
-    // Type in the search box
-    const searchInput = page.getByTestId('tag-autocomplete-input-topic')
-    await searchInput.pressSequentially('Capital')
-
-    await expect(
-      page.getByTestId('tag-autocomplete-item-topic').filter({ hasText: /^Capital One Venture$/ }),
-    ).toBeVisible()
-  })
-
   test('auto-submits on tag selection', async ({ page }) => {
     const suffix = randomSuffix()
     const postId = await insertTestPost({

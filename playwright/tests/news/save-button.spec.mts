@@ -20,14 +20,6 @@ test.describe('Save button on /news cards', () => {
     await navigateTo(page, '/news')
     await expect(page.getByTestId('save-button')).toHaveCount(0)
   })
-
-  test('save button is present for signed-in users and reflects saved state', async ({ page }) => {
-    await navigateTo(page, '/news')
-
-    // At least one Save or Saved button must appear (reached via data-pw='save-button')
-    const saveButton = page.getByTestId('save-button').first()
-    await expect(saveButton).toBeVisible()
-  })
 })
 
 // Toggle and persistence use a fresh isolated user (no saved items) so the test

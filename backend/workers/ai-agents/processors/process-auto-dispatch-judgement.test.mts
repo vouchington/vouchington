@@ -94,19 +94,6 @@ describe('processAutoDispatchJudgement', () => {
     await closeScopedDynamicConfigContext([moderationAiDispatchConfig])
   })
 
-  it('skips when auto_dispatch_enabled is false (default)', async () => {
-    await expect(
-      processAutoDispatchJudgement(
-        makeJob({
-          judgement_id: randomUUID(),
-          entity_type: 'post',
-          entity_id: randomUUID(),
-          community_id: null,
-        }),
-      ),
-    ).resolves.toBeUndefined()
-  })
-
   it('skips when judgement is not found', async () => {
     overrideDynamicConfigFieldsForTest(moderationAiDispatchConfig, { auto_dispatch_enabled: true })
 

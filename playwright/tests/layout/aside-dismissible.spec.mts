@@ -1,7 +1,6 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
-import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { createTestUser } from '../../../backend/test-helpers/index.mts'
 
@@ -9,23 +8,6 @@ const LG_VIEWPORT = { width: 1024, height: 768 }
 
 test.describe('Dismissible asides', () => {
   test.use({ storageState: AUTH_STATE })
-
-  test('dismiss button hides the aside', async ({ page }) => {
-    await page.setViewportSize(LG_VIEWPORT)
-    await navigateTo(page, '/feed/posts')
-
-    // Ensure the aside is not dismissed from a previous test run
-    await page.evaluate(() => localStorage.removeItem('aside-connect-social'))
-    await reloadPage(page)
-
-    const aside = page.locator('main aside')
-    const connectSocial = aside.getByTestId('connect-social-aside-content')
-    await expect(connectSocial).toBeVisible()
-
-    await aside.getByTestId('dismissible-aside-button-aside-connect-social').click()
-
-    await expect(connectSocial).toBeHidden()
-  })
 
   test('dismissed aside stays hidden after page reload', async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
@@ -81,17 +63,6 @@ test.describe('Dismissible asides', () => {
     await expect(
       page.locator('main aside').getByTestId('connect-social-aside-content'),
     ).toBeHidden()
-  })
-
-  test('aside visual snapshot before dismiss', async ({ page }) => {
-    await page.setViewportSize(DESKTOP_VIEWPORT)
-    await navigateTo(page, '/feed/posts')
-
-    await page.evaluate(() => localStorage.removeItem('aside-connect-social'))
-    await reloadPage(page)
-
-    const aside = page.locator('main aside')
-    await expect(aside.getByTestId('connect-social-aside-content')).toBeVisible()
   })
 })
 

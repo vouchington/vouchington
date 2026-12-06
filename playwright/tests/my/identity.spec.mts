@@ -33,10 +33,6 @@ test.describe('My Identity Page', () => {
     await expect(page.getByTestId('identity-username-input')).toHaveValue('tests')
   })
 
-  test('displays save username button', async ({ page }) => {
-    await expect(page.getByTestId('identity-save-username-button')).toBeVisible()
-  })
-
   test('save username button is disabled when username unchanged', async ({ page }) => {
     await expect(page.getByTestId('identity-save-username-button')).toBeDisabled()
   })
@@ -44,10 +40,6 @@ test.describe('My Identity Page', () => {
   test('save username button is enabled when username is changed', async ({ page }) => {
     await page.getByTestId('identity-username-input').fill('tests-changed')
     await expect(page.getByTestId('identity-save-username-button')).toBeEnabled()
-  })
-
-  test('displays profile image section', async ({ page }) => {
-    await expect(page.getByTestId('identity-profile-image-heading')).toBeVisible()
   })
 
   test('displays facebook section', async ({ page }) => {

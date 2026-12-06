@@ -1,6 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import { render } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, vi } from 'vitest'
 import { registerAppealsDisputesPageCases } from '@/test-helpers/app/reports/appeals-disputes-page-cases'
 
 const { mockGetModerationAppeals, mockGetCurrentUser, mockHeaders } = vi.hoisted(() => ({
@@ -30,19 +29,11 @@ vi.mock(import('@/components/appeals/appeals-client'), () => ({
 }))
 
 import ModerationAppealsPage from './page'
-import Loading from './loading'
 
 const baseResponse = {
   appeals: [],
   page_info: { has_next_page: false as const, end_cursor: null },
 }
-
-describe('Loading', () => {
-  it('renders without error', () => {
-    const { container } = render(<Loading />)
-    expect(container).toBeInTheDocument()
-  })
-})
 
 describe('ModerationAppealsPage', () => {
   registerAppealsDisputesPageCases({

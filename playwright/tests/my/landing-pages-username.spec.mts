@@ -25,15 +25,6 @@ test.describe('my/landing-pages — username gate', () => {
     await expect(page.getByTestId('landing-pages-identity-settings-link')).toBeVisible()
   })
 
-  test('opens username dialog when CTA is clicked', async ({ page }) => {
-    await loginAsUser(page, userId)
-    await navigateTo(page, '/my/landing-pages')
-
-    await page.getByTestId('landing-pages-choose-username').click()
-
-    await expect(page.getByTestId('username-required-dialog')).toBeVisible()
-  })
-
   test('after choosing a username, landing pages manager is shown', async ({ page }) => {
     await loginAsUser(page, userId)
     await navigateTo(page, '/my/landing-pages')

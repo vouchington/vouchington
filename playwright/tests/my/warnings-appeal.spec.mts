@@ -40,14 +40,6 @@ test.beforeAll(async () => {
 })
 
 test.describe('/my/warnings — appeal filing', () => {
-  test('shows "File an appeal" button for a warning', async ({ page }) => {
-    await loginAsUser(page, warnedUserId)
-    await navigateTo(page, '/my/warnings')
-
-    await expect(page.getByTestId('my-warnings-list')).toBeVisible()
-    await expect(page.getByTestId('appeal-dialog-trigger').first()).toBeVisible()
-  })
-
   test('opens the appeal dialog when "File an appeal" is clicked', async ({ page }) => {
     await loginAsUser(page, warnedUserId)
     await navigateTo(page, '/my/warnings')

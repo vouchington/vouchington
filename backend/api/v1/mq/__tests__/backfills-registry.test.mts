@@ -87,12 +87,6 @@ describe('BACKFILL_REGISTRY', () => {
     expect(uniqueIds.size).toBe(ids.length)
   })
 
-  it('every entry has a trigger function', () => {
-    for (const entry of BACKFILL_REGISTRY) {
-      expect(typeof entry.trigger).toBe('function')
-    }
-  })
-
   it('every entry has non-empty source table metadata without duplicate values', () => {
     for (const entry of BACKFILL_REGISTRY) {
       expect(typeof entry.source_table).toBe('string')

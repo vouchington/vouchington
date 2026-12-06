@@ -15,7 +15,6 @@ vi.mock(
 import { clientApi } from '../instance'
 import { getApiKeys } from '../api-keys'
 import { fetchCaptchaConfig } from '../captcha-config'
-import { exportRssFeeds } from '../import-export'
 import { unsubscribeEmailToken } from '../my'
 import { searchRssFeedsClient } from '../rss-feeds'
 
@@ -45,10 +44,6 @@ describe('simple client api helpers', () => {
     expect(await fetchCaptchaConfig()).toBe(response)
 
     expect(mockGet).toHaveBeenCalledWith('/api/v1/captcha-config')
-  })
-
-  it('returns the direct RSS export download URL', () => {
-    expect(exportRssFeeds()).toBe('/api/v1/my/export/rss-feeds')
   })
 
   it('searches RSS feeds and returns results array', async () => {

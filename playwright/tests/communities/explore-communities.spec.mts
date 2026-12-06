@@ -91,11 +91,6 @@ test.describe('Explore Communities Page', () => {
       await expect(page.getByTestId('empty-state-description')).toContainText(/Check back later/i)
     })
 
-    test('unauthenticated user can browse communities', async ({ page }) => {
-      await navigateTo(page, '/communities')
-      await expect(page.getByTestId('communities-page-heading')).toBeVisible()
-    })
-
     test('should not show Create Community button to anonymous users', async ({ page }) => {
       await navigateTo(page, '/communities')
       await expect(page.getByTestId('communities-create-cta')).toBeHidden()

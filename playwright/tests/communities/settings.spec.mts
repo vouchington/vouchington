@@ -99,10 +99,6 @@ test.describe('Community Settings', () => {
     await expect(page.getByTestId('community-settings-slug-input')).toHaveValue(COMMUNITY_SLUG)
   })
 
-  test('shows Save Settings button', async ({ page }) => {
-    await expect(page.getByTestId('community-settings-save-button')).toBeVisible()
-  })
-
   test('updates member roster privacy setting', async ({ page }) => {
     await page.getByTestId('community-settings-member-roster-visibility-select').click()
     await page.getByTestId('community-settings-member-roster-visibility-option-moderators').click()
@@ -177,12 +173,6 @@ test.describe('Community Settings', () => {
       await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
       await expect(page.getByTestId('community-nav-settings')).not.toBeAttached()
       await expect(page.getByTestId('community-nav-moderation')).toBeVisible()
-    })
-
-    test('moderator can access the moderation queue page', async ({ page }) => {
-      await loginAsUser(page, MODERATOR_USER_ID)
-      await navigateTo(page, `/communities/${COMMUNITY_SLUG}/settings/moderation`)
-      await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
     })
 
     test('direct nav to /settings redirects moderator to moderation page', async ({ page }) => {

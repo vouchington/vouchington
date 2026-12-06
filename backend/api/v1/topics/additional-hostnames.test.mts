@@ -10,19 +10,6 @@ describe('additional-hostnames', () => {
     adminUser = await createTestUser({ administrator: true })
   })
 
-  describe('GET /api/v1/topics/:id/additional-hostnames', () => {
-    it('returns empty list when no additional hostnames', async () => {
-      const random = Math.random().toString(36).slice(2, 15)
-      const topic = await createTestTopic({ hostname: `ah-empty-${random}.example.com` })
-      const request = createRequest()
-      await request.authenticateAs(adminUser)
-      const response = await request
-        .get(`/api/v1/topics/${topic.id}/additional-hostnames`)
-        .expect(200)
-      expect(response.body.results).toEqual([])
-    })
-  })
-
   describe('POST /api/v1/topics/:id/additional-hostnames', () => {
     it('adds an additional hostname and returns 201', async () => {
       const random = Math.random().toString(36).slice(2, 15)

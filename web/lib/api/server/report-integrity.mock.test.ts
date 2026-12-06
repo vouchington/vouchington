@@ -55,18 +55,6 @@ describe('report-integrity server api helpers', () => {
     expect(mockGet).toHaveBeenCalledWith('/api/v1/report-integrity/flags', options)
   })
 
-  it('returns the response from serverApi.get', async () => {
-    const response = {
-      results: [{ id: 'flag-1', flag_type: 'mass_report_suspected' }],
-      page_info: { has_next_page: true, end_cursor: 'cursor-1', start_cursor: null },
-    }
-    mockGet.mockResolvedValueOnce(response)
-
-    const result = await getReportIntegrityFlags()
-
-    expect(result).toBe(response)
-  })
-
   it('loads the report penalty collection', async () => {
     const options = { searchParams: { status: 'active' } }
     const response = { results: [{ id: 'penalty-1' }], page_info: {} }

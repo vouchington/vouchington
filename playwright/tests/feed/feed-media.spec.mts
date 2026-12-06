@@ -25,20 +25,6 @@ test.describe('Feed media rendering', () => {
     await expect(podcastCard.getByTestId('podcast-episode-duration')).toHaveText('Duration: 30:30')
   })
 
-  test('renders video embed play button for video items', async ({ page }) => {
-    await navigateTo(page, '/feed/videos')
-
-    const videoCard = page
-      .getByTestId('news-item-card')
-      .filter({ has: page.getByTestId('video-embed-play-button') })
-    await expect(
-      videoCard.getByTestId('news-item-title-link').filter({ hasText: 'Test YouTube Video 1' }),
-    ).toBeVisible()
-
-    // Play button should be rendered over the video placeholder
-    await expect(videoCard.getByTestId('video-embed-play-button')).toBeVisible()
-  })
-
   test('video play button expands to iframe embed', async ({ page }) => {
     await navigateTo(page, '/feed/videos')
 
@@ -73,21 +59,6 @@ test.describe('Feed media rendering', () => {
 
     // Modal should also show the episode player widget
     await expect(dialog.getByTestId('podcast-episode-player')).toBeVisible()
-  })
-
-  test('news item card kebab shows manage-categories menu item', async ({ page }) => {
-    await navigateTo(page, '/feed/news')
-
-    const card = page.getByTestId('news-item-card').first()
-    await expect(card).toBeVisible()
-
-    // Open the card kebab (compact FollowerShareActions trigger), enabled once hydrated
-    const moreActions = card.getByTestId('follower-share-more-actions-button')
-    await expect(moreActions).toBeEnabled()
-    await moreActions.click()
-
-    // The manage-categories menu item should appear in the dropdown
-    await expect(page.getByTestId('manage-categories-menu-item')).toBeVisible()
   })
 
   test('manage-categories dialog shows Category card heading', async ({ page }) => {

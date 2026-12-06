@@ -105,12 +105,6 @@ test.beforeAll(async () => {
 })
 
 test.describe('Community interactive controls', () => {
-  test('owner sees the create community CTA on /communities', async ({ page }) => {
-    await loginAsUser(page, ownerId)
-    await navigateTo(page, '/communities')
-    await expect(page.getByTestId('communities-create-cta')).toBeVisible()
-  })
-
   test('owner sees contribution and membership controls on a community page', async ({ page }) => {
     await loginAsUser(page, ownerId)
     await navigateTo(page, `/communities/${publicSlug}`)

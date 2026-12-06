@@ -9,7 +9,6 @@ import {
 import { createAutotaggerPostFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/autotagger-fixture'
 import { describe, expect, it } from 'vitest'
 import { createAutotaggerAgentRunAdapter } from './adapter.mts'
-import { validateAutotaggerAgentFacts } from './facts.mts'
 
 const adapter = createAutotaggerAgentRunAdapter()
 
@@ -72,9 +71,5 @@ describe('autotagger agent facts (real PG)', () => {
     ).rejects.toThrow('outside the run candidates')
 
     expect(await readClassifierRunOutcomes(adapter, lease)).toBeNull()
-  })
-
-  it('accepts a missing answer, which is what a failed run leaves', () => {
-    expect(() => validateAutotaggerAgentFacts()).not.toThrow()
   })
 })

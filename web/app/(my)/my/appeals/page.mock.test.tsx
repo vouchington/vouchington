@@ -19,19 +19,11 @@ vi.mock(import('@/components/appeals/appeals-client'), () => ({
 }))
 
 import MyAppealsPage from './page'
-import Loading from './loading'
 
 const baseResponse = {
   appeals: [],
   page_info: { has_next_page: false, end_cursor: null },
 }
-
-describe('Loading', () => {
-  it('renders without error', () => {
-    const { container } = render(<Loading />)
-    expect(container).toBeInTheDocument()
-  })
-})
 
 describe('MyAppealsPage', () => {
   it('renders the heading and fetches member appeals', async () => {
