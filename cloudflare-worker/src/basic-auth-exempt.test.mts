@@ -29,6 +29,19 @@ describe('staging Basic Auth exemptions', () => {
     expect(isExempt('POST', '/api/v1/mcp/')).toBe(true)
   })
 
+  it('does not exempt repeated trailing slashes on external ingress routes', () => {
+    for (const path of [
+      '/api/v1/mcp',
+      '/api/v1/admin/mcp',
+      '/api/v1/community-moderation/mcp',
+      '/api/v1/brand/mcp',
+      '/api/v1/legal/mcp',
+      '/token',
+    ]) {
+      expect(isExempt('POST', `${path}//`)).toBe(false)
+    }
+  })
+
   it('does not exempt arbitrary API paths', () => {
     expect(isExempt('GET', '/api/v1/users')).toBe(false)
   })
