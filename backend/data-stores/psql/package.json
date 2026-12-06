@@ -39,7 +39,7 @@
     "vouchington-tooling": "^5.0.3"
   },
   "devDependencies": {
-    "no-mistakes": "^0.109.130",
+    "no-mistakes": "^0.109.131",
     "oxfmt": "^0.80.0"
   }
 }
