@@ -181,10 +181,5 @@ reconnecting permits only newly observed friendships to appear.
 
 ## Related
 
-- [Auth overview](../../overview/architecture/auth-overview.md) — authentication architecture and edge/session flow
-- [Security](SECURITY.md) — auth security requirements
-- [Signed-out actions](../navigation/SIGNED_OUT_ACTIONS.md) — anonymous CTA behavior
-- [Web rules](../../../web/AGENTS.md) — auth UI and client data-loading conventions
-- [Backend rules](../../../backend/AGENTS.md) — auth service and API conventions
 - [OAuth broker switches](../../operations/oauth-authorization-broker-rollout.md) — per-provider
   method switches, rollback, and recovery verification

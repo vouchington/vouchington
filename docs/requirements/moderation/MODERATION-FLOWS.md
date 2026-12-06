@@ -7,20 +7,6 @@ community-published post for manual approval, and a later edit resets an admin p
 normal pipeline. User reports are the manual escalation path. Community owners and moderators have
 community-scoped tools, and site admins have global control.
 
-## Where each concern lives
-
-- Content policy keys, severity, and recommended actions: `ts-shared/utils/moderation-policy.mts`.
-- User reports and the review queue: [Reporting](./REPORTING.md), with
-  [Report Judgements](./REPORT-JUDGEMENTS.md) for AI recommendations.
-- Appeals and legal disputes: [Moderation Appeals](./MODERATION-APPEALS.md) and
-  [Review Disputes](./REVIEW-DISPUTES.md).
-- Copyright cases: [Copyright Notices](./COPYRIGHT-NOTICES.md), a separate legal lifecycle.
-- Automated actors in audit trails: [Moderation System Users](./MODERATION-SYSTEM-USERS.md).
-- Aggregate dashboards: [Moderation Analytics](./MODERATION-ANALYTICS.md).
-- Penalties: Penalties.
-- Services and queues: the architecture docs and package READMEs under `backend/services` and
-  `backend/queues`.
-
 ## Reports
 
 **Flow:** a report creates or updates one pending row; see [Reporting](./REPORTING.md).
@@ -35,17 +21,6 @@ an earlier digest. An older version expires only after another version of the sa
 retention window. Current automated pass decisions remain available for clearance checks, while
 their private evidence is cleared after that window. Review, rejection, and staff decisions keep
 their evidence for their own decision lifecycle.
-
-Retention advances when a successor ages, a post digest changes, or the moderation policy revision
-changes. Current versions and noncurrent pass evidence stay dormant between those events. A digest
-restoration makes the earlier version current again, so cleanup rechecks currentness before changing
-the ledger. This keeps the daily pass from repeatedly locking posts whose decisions have not changed.
-
-## Paid Transparency Projection
-
-The paid transparency API is an aggregate release, not a moderation queue or a community record
-feed. It applies the shared delay, cohort suppression, and rounding before data leaves
-`@services/moderation-analytics`; see [Moderation Analytics](./MODERATION-ANALYTICS.md).
 
 ## Record lifecycle
 

@@ -10,12 +10,6 @@ Mixing transactional and marketing traffic on one SES identity means a marketing
 spike can degrade deliverability for auth emails such as login tokens and email verification.
 Classification therefore selects separate SES configuration sets for reputation isolation.
 
-## Single choke point
-
-All senders call `sendClassifiedEmail()`; direct imports of the SES or SMTP senders are
-test-forbidden elsewhere. That is what makes an out-of-band, unclassified sender impossible to add.
-The registry is exhaustive by type and cross-checked against every email processor.
-
 ## Judgment calls
 
 - **Welcome is transactional.** It is a one-shot onboarding email, not a subscription, so it has no

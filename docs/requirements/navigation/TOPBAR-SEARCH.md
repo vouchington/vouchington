@@ -5,13 +5,6 @@
 - If logged out, goes to `/`
 - If logged in, goes to your feed `/feed/news`
 
-## Inbox
-
-- Logged-in users have an inbox button in the top right of the top bar
-- The inbox shows an unread badge when there are unread notifications
-- Opening the inbox shows unread notification previews and a `Mark all as read` action
-- The inbox links to `/my/notifications`
-
 ## Search Input
 
 - `CMD + K` - opens the search
@@ -19,7 +12,7 @@
 
 ## Keyboard Shortcuts
 
-All global keyboard shortcuts — see KEYBOARD-SHORTCUTS.md:
+All global keyboard shortcuts:
 
 - `⌘K` / `Ctrl+K` — open search
 - `⌘/` / `Ctrl+/` — toggle sidebar
@@ -45,15 +38,10 @@ Tabs filter results by entity type: All, Topics, Communities, Posts, News, Domai
 
 - **All**: shows results from all entity types (Topics, Communities, Posts, News, Domains) plus matching Page shortcuts
 - **Topics / Communities / Posts / News / Domains**: shows only that entity type; Pages shortcuts are hidden
-- **Communities**: shows only community results
 - **Pages**: shows only matching Page shortcuts (static navigation links); no API calls are made
 
 For authenticated users, results within each group are sorted so followed or saved items appear first.
 
 ## Related
 
-- [Web rules](../../../web/AGENTS.md) — UI, routing, and client conventions
-- [Backend rules](../../../backend/AGENTS.md) — service, API, and data conventions
-
 - [docs/overview/architecture/search.md](../../overview/architecture/search.md)
-- [docs/requirements/navigation/ACCESSIBILITY.md](./ACCESSIBILITY.md)

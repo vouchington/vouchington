@@ -36,10 +36,7 @@
 - Community application decisions, role changes, and ownership transfers are durable event-keyed
   rows; ownership transfer notifies both the previous and new owner.
 - A weekly job creates at most one combined previous-week community activity digest per
-  eligible owner/moderator. Communities without qualifying activity do not contribute. Incomplete
-  windows are recovered by the next scheduler tick. Native retries resume recipient-page progress;
-  terminal recovery can restart the window without creating duplicate digest rows or repeating
-  already-receipted deliveries. The sent-through boundary cannot skip an incomplete earlier window.
+  eligible owner/moderator. Communities without qualifying activity do not contribute.
 - Active vacation suppression is per community and independent from the vacation dates; when
   enabled it suppresses both the weekly in-app digest contribution and moderation-summary email.
 
@@ -106,18 +103,5 @@
 - Ordinary subscribe actions do not prompt for browser notification permission
 - Browser push uses a service worker and the Push API
 - Push settings should allow revoking existing browser subscriptions
-- Each enable records a fresh server generation even when the browser reuses its physical endpoint;
-  the worker accepts push only when endpoint and generation both match its durable binding.
-- Disable persists a worker tombstone before idempotent server deactivation. Logout attempts the
-  same ordering with a bounded activation wait, so worker startup cannot block session revocation.
 - Manual follower sends use the same browser push delivery pipeline as ordinary notifications
 - Moderation report review notifications use the same browser push delivery pipeline when push is enabled
-
-## Related
-
-- [Client Parity Matrix](../CLIENT-PARITY-MATRIX.md)
-- [Client feature parity contract](../client-feature-parity.json)
-- [Web rules](../../../web/AGENTS.md) — UI, routing, and client conventions
-- [Backend rules](../../../backend/AGENTS.md) — service, API, and data conventions
-
-- [Topbar & Search](./TOPBAR-SEARCH.md)

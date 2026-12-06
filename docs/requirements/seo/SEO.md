@@ -38,8 +38,3 @@ These tactics are sometimes suggested for "AI SEO" but are **explicitly listed a
 - **No "chunked" content for AI consumers** — violates the spirit of people-first content.
 - **No per-query-variation pages** — classified as scaled content abuse.
 - **No FAQPage/HowTo schemas invented for AI** — only add these where the page genuinely is an FAQ or how-to.
-
-## Related
-
-- [Web rules](../../../web/AGENTS.md)
-- [Backend rules](../../../backend/AGENTS.md)

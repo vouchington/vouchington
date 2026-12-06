@@ -78,4 +78,4 @@ between post mutation and community moderation.
 - [Queues map](../queues/README.md), [AI platform](../ai-platform.md) and
   [monetary values](../monetary-values.md)
 - [MCP tools](../mcp/README.md) and [API conventions](../../../../backend/api/AGENTS.md)
-- Requirements behind the services: [trust system](../../../requirements/trust-safety/reference-trust-system-overview.md)
+- Requirements behind the services: [trust system](../../../requirements/trust-safety/trust-system.md)

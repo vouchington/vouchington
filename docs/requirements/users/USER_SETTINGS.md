@@ -1,15 +1,5 @@
 # User Settings
 
-## Navigation
-
-Settings sidebar groups items with section headers:
-
-- **Account**: Identity, Profile, Landing Pages, Preferences, Privacy
-- **Financial**: Cards, Household, Spending, Point Values, Statuses, Membership
-- **Advanced**: API Keys, Connected Apps, Notifications, Find Friends, Your Data
-
-Headers use `text-xs font-medium uppercase tracking-wide text-muted-foreground`. Active page is highlighted. Desktop shows grouped vertical nav; mobile uses flat horizontal scroll.
-
 ## Landing pages
 
 The item picker pages through profile links, public reviews, and active referral links by type.
@@ -27,18 +17,6 @@ current cap.
 - `user_display_name_sources` - allows the user to use a display name from one of their connected accounts, e.g. their facebook name, twitter handle, or their Voucha username
 - `profile_image_id` - allow the user to add or remove their profile avatar
 - `user_profile_image_source` - allows the user to select the source of their avatar image, e.g. their facebook profile image, twitter profile image, or their Voucha profile image.
-
-Allow users to connect or disconnect other accounts:
-
-- Facebook
-- Apple
-- Google
-- X
-- LinkedIn
-- Microsoft
-- GitHub
-
-OAuth connect buttons use proper provider branding.
 
 Facebook, X, GitHub, and LinkedIn use the same server-begun broker contract on web, Swift, and .NET when the
 corresponding advertised client-mode capability is enabled. Web completes with a path-scoped
@@ -63,9 +41,6 @@ OAuth redirect flow. Swift and .NET render the same account-linking state and ac
 settings, launch authorization in the system browser, and finish through a one-time app handoff.
 The native handoff binds the authenticated user, a purpose-bound completion token, and an
 app-retained SHA-256 proof verifier; an intercepted custom-scheme token is insufficient by itself.
-Concurrent consumers can attach the account only once. A consumer that already discovered the
-handoff and waits behind its winner receives the same not-found result as a later replay, while
-the original active-session and device requirements still apply.
 Bluesky account linking is distinct from the ActivityPub federation opt-in.
 
 ## Data Display Rules
@@ -123,7 +98,6 @@ settings page does not satisfy the route.
   username displays as `A Voucha member`; household identifiers never appear in invitation rows.
   Invitation loads and retries remain independent of household and membership loads. Failed
   actions preserve the row.
-- Invitation management on Swift and .NET requires dependent client work.
 - Relationship editing, ownership transfer, household deletion, and member self-removal remain
   outside the current scope.
 
@@ -146,8 +120,7 @@ settings page does not satisfy the route.
   accepts rewards programs only. Value follows the
   [scale-six point-valuation contract](../../overview/architecture/monetary-values.md#public-types),
   and note is optional.
-- Both workflows use owner-scoped cursor pagination in ascending row-ID order, with a default page
-  size and a maximum. The point-valuation API reads and writes
+- Both workflows use owner-scoped cursor pagination. The point-valuation API reads and writes
   `{ amount, currency, scale: 6 }`; clients parse human input exactly and format values for the
   selected currency without forced trailing zeroes. See the
   [cross-surface pagination contract](../../overview/architecture/pagination.md).
@@ -166,13 +139,3 @@ Allow users to add links to their profile:
 - These can be URLs w/ names and images or social media links (Facebook/X/etc.).
 - If these are social media links, only a handle is required.
 - Allow users to reorder their links on their profile
-
-## Related
-
-- [Client Parity Matrix](../CLIENT-PARITY-MATRIX.md)
-- [Client feature parity contract](../client-feature-parity.json)
-- [Web rules](../../../web/AGENTS.md) — UI, routing, and client conventions
-- [Backend rules](../../../backend/AGENTS.md) — service, API, and data conventions
-
-- [docs/requirements/navigation/ACCESSIBILITY.md](../navigation/ACCESSIBILITY.md)
-- [docs/requirements/users/ACCOUNT-DELETION-DATA-REQUEST.md](./ACCOUNT-DELETION-DATA-REQUEST.md)

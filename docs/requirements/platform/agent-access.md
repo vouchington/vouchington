@@ -16,15 +16,7 @@ How Voucha steers AI agents to its API and MCP server instead of the website.
 
 ## Discovery
 
-- These documents advertise the user MCP server and the API-key settings page:
-  - `/llms.txt` and `/llms-full.txt`
-  - `/.well-known/api-catalog`
-  - `/.well-known/agent-card.json` and `/.well-known/agent-skills.json`
-- `ADVERTISED_AGENT_INTERFACE_PATHS` in
-  [`@ts-shared/route-classification`](../../../ts-shared/route-classification/agent-interfaces.mts)
-  lists every authenticated path that public discovery may name.
-- [`agent-interface-documents.mts`](../../../cloudflare-worker/src/agent-interface-documents.mts)
-  owns the Agent Access text and the JSON entries.
+- Public discovery documents advertise the user MCP server and the API-key settings page.
 - An advertised path stays a private route:
   - Pages at that path never carry discovery `Link` headers.
   - `robots.txt` and traffic advice keep disallowing it. Crawl rules apply to indexing crawlers,
@@ -47,11 +39,6 @@ How Voucha steers AI agents to its API and MCP server instead of the website.
 
 - Only an interface that is built for agents and authenticated by the user's own credential
   qualifies.
-- To advertise one, add its exact path to `ADVERTISED_AGENT_INTERFACE_PATHS`. Tests then check that:
-  - each path is still classified private
-  - the allowlist has exactly the expected entries
-  - every discovery document is free of private strings once the exact allowlisted URLs are
-    removed from it
 
 ## Delegated Contribution Admission
 
@@ -59,21 +46,11 @@ For MCP create tools, an API key or OAuth token with the write scope replaces CA
 App Attest and the reCAPTCHA assessment. The credential owner's quotas and suspensions
 still apply, including the REST administrator capacity exemption. Each tool requires a UUID
 `idempotency_key`, fed into the same durable admission identity as its REST route. Equal
-keys and bodies replay the original result; changed bodies return `IDEMPOTENCY_KEY_REUSED`.
-An active claim returns `CONTRIBUTION_ADMISSION_IN_PROGRESS` and `retryAfterSeconds`;
-exhausted capacity returns `CONTRIBUTION_QUOTA_EXCEEDED` with `retryable: false`, `canUpgrade` (REST `can_upgrade`), and the wait in `retryAfterSeconds`, the same wait REST reports as `retry_after_seconds` and `Retry-After` across windowed, daily-only, and action/submission quota paths.
-
-`admitDelegatedContribution` in `backend/services/contribution-gating/` owns this policy.
-Domain authorization and preparation use the existing service commands, and created content
-records the MCP channel and OAuth client through request provenance. A separate smaller
-quota for token-created content is deferred until abuse requires it.
+keys and bodies replay the original result; changed bodies are refused.
 
 Creates with no post to bind admission to (community, content report, review dispute, moderation
-appeal and community application) keep the same required key, replay and conflict codes through
-`admitDelegatedCreate`, which holds them in the same admission ledger as posts: one key space per
-credential owner, the create and its stored response in one transaction, a renewed lease and the
-same replay retention. See
-[Community, Report, Dispute and Appeal Tools](../../overview/architecture/mcp/README.md).
+appeal and community application) keep the same required key, replay and conflict codes; see the
+[MCP architecture](../../overview/architecture/mcp/README.md).
 
 ## Related
 
