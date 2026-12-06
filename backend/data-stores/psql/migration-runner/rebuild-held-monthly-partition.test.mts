@@ -26,7 +26,10 @@ import {
   insertPreservationHoldForTest,
   releasePreservationHoldForTest,
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
-import { cleanupPartitionsWithSchedulerPasses } from '@voucha/test-helpers/partition-retirement-passes'
+import {
+  cleanupPartitionsWithSchedulerPasses,
+  retireWithSchedulerPassesOnLockLoss,
+} from '@voucha/test-helpers/partition-retirement-passes'
 import { reviewDisputeHistoryDropPolicy } from '../config-driven/utils/resolve-partition-drop-policies.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
 import { getMonthlyPartitionUpperBound } from './partition-drop-guard.mts'
@@ -144,7 +147,7 @@ describe('held partition rebuild: review dispute history', () => {
     )
     // The policy minus its dispute sources: only changed_by_id (the disputant) protects rows.
     const policy = { ...reviewDisputeHistoryDropPolicy(36), reviewDisputeHistory: undefined }
-    const retire = () => retireOnce(fixture, policy)
+    const retire = () => retireWithSchedulerPassesOnLockLoss(() => retireOnce(fixture, policy))
     await expect(retire()).resolves.toBe('compacted')
     await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
       fixture.kept,
@@ -230,7 +233,10 @@ describe('held partition rebuild: review dispute history', () => {
               `SELECT ${list.replace(/\bmetadata\b/, `'{"rewritten": true}'::jsonb`)} FROM`,
           )
         : sql
-    const retire = () => retireOnce(fixture, reviewDisputeHistoryDropPolicy(36), rewrite)
+    const retire = () =>
+      retireWithSchedulerPassesOnLockLoss(() =>
+        retireOnce(fixture, reviewDisputeHistoryDropPolicy(36), rewrite),
+      )
     await expect(retire()).rejects.toThrow('changed a protected row')
     await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
       fixture.kept,

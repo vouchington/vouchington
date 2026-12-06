@@ -51,3 +51,25 @@ export function cleanupPartitionsWithSchedulerPasses(
     beforeRetry,
   )
 }
+
+/**
+ * Same scheduler-pass model for code that calls the guarded retirement directly. That function
+ * lets a NOWAIT lock loss (SQLSTATE 55P03) propagate; `retireMonthlyPartitionCandidate` is what
+ * turns it into the `lock-contention` refusal. Only that error starts another attempt, each on a
+ * fresh rolled-back transaction, up to the bound; any other error, and a 55P03 still raised at
+ * the bound, reaches the caller to assert.
+ */
+export async function retireWithSchedulerPassesOnLockLoss<T>(
+  attempt: () => Promise<T>,
+  beforeRetry?: () => void,
+): Promise<T> {
+  for (let pass = 1; ; pass += 1) {
+    try {
+      return await attempt()
+    } catch (err) {
+      const lockLost = err instanceof Error && 'code' in err && err.code === '55P03'
+      if (!lockLost || pass >= MAX_SCHEDULER_PASSES) throw err
+      beforeRetry?.()
+    }
+  }
+}
