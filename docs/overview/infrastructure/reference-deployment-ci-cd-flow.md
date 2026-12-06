@@ -14,12 +14,6 @@ flowchart TD
     Materialize --> Providers["provider image/package update"]
 ```
 
-The area workflows
-run on pull requests and merge groups. Their backend and web image jobs validate without publishing
-on pull requests, then publish the tested immutable images with provenance from trusted merge
-groups. Main reuses each image whose attestation verifies; only a missing manifest permits a missing-only
-build fallback.
-
 The completed source-run receiver emits one route-specific event for each successful
 default-branch source workflow. Backend and web validation-only runs are exceptions:
 `backend-deploy-intent` or `web-deploy-intent` is skipped and no deployment event is sent.
@@ -42,32 +36,12 @@ autoscaling, worker placement, promotion, rollback, and serialization. Routes no
 use the legacy infrastructure-side build. The handoff is asynchronous: Vouchington does not poll or
 wait for the receiver.
 
-For Storybook, the successful trusted-main workflow uploads one protected
-`storybook-<run-id>-<run-attempt>` artifact with 7-day retention. The receiver selects that exact
-source-run artifact by immutable artifact ID and publishes the validated static tree without
-checking out or rebuilding product source. PR and dependency-bot Storybook runs stay test-only.
-
-For documentation, the successful trusted-main workflow uploads one protected
-`docs-<run-id>-<run-attempt>` artifact with 7-day retention. The artifact contains
-`docs/mcp/index.html` and `docs/mcp/mcp.json`. The receiver selects the exact source-run artifact
-by immutable artifact ID, supplies the documentation landing page, and holds the provider credentials.
-
-For articles, the successful trusted-main workflow uploads one protected
-`articles-<run-id>-<run-attempt>` artifact with 7-day retention. It contains only regular article
-Markdown files under its sole `articles/` root and excludes the source-only `README.md`; the receiver
-selects that exact source-run artifact by immutable artifact ID and retains destination mapping and
-S3/R2 publication ownership.
-
 ### Operations and failure handling
 
 - A successful Vouchington run proves validation and dispatch only. Confirm the matching private
   receiver run by source repository, workflow, run ID, attempt, and revision.
 - A receiver failure is retried from the private repository after the failure is understood.
   Vouchington does not mutate provider state to recover it.
-- Production is not live. Its promotion and rollback path must be implemented in the private
-  repository before production is enabled.
-- The global CI apply workflow and its trust remain disabled. Operator-controlled global applies
-  use the private repository's separately authorized exact saved-plan procedure.
 
 A destructive staging reset is not a receiver rerun. The private repository owns the manual-only
 staging database reset (the "Staging database reset" step of the first-deploy checklist in the

@@ -8,17 +8,4 @@ source revision to `vouchington/vouchington-infra`. The successful `main-lambdas
 attempt-bound image-resize ZIP that infrastructure verifies and copies into its durable deployment
 store; infrastructure continues to own deployment and topology.
 
-## Inventory
-
-| Path                                                   | Purpose                                                                                                     |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| [`image-resize/`](../../../../lambdas/image-resize/)   | On-demand image resize / format conversion in front of S3. See [image-resize docs](image-resize/README.md). |
-| [`shared/`](../../../../lambdas/shared/)               | Cross-lambda helpers (Sentry init, etc.).                                                                   |
-| [`dev-server.mts`](../../../../lambdas/dev-server.mts) | Local HTTP harness that hosts each lambda's handler for development.                                        |
-
-## Related
-
-- Backend rules: [`../backend/AGENTS.md`](../../../../backend/AGENTS.md)
-- Infrastructure overview: [`../docs/overview/infrastructure/infrastructure.md`](../infrastructure.md)
-- Deployment and infrastructure: `vouchington/vouchington-infra`
-- Root entrypoint: [`../AGENTS.md`](../../../../AGENTS.md)
+See the [image-resize docs](image-resize/README.md).

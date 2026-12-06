@@ -14,4 +14,4 @@ Next.js app-router frontend for Voucha. The Cloudflare Worker is the public entr
 - Signed-out user action buttons (vote/follow/hide): [docs/requirements/navigation/SIGNED_OUT_ACTIONS.md](../../../requirements/navigation/SIGNED_OUT_ACTIONS.md)
 - Mobile touch targets, shared filters, admin/settings layout primitives, and post preview semantics: [docs/requirements/navigation/COMPONENTS.md](../../../requirements/navigation/COMPONENTS.md) and [docs/requirements/navigation/MOBILE.md](../../../requirements/navigation/MOBILE.md)
 
-The Cloudflare Worker is the public entry point in development and production. Aside layout, component props, routes and local development commands are in the web code, Storybook and the requirements above.
+Aside layout, component props, routes and local development commands are in the web code, Storybook and the requirements above.
