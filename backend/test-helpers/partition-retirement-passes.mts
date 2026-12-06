@@ -1,4 +1,6 @@
+import { beginTransaction } from '@data-stores/psql'
 import { cleanupPartitions } from '@data-stores/psql/migration-runner/monthly-partitions'
+import { guardAndRetireMonthlyPartition } from '@data-stores/psql/migration-runner/guard-and-retire-monthly-partition'
 import type {
   PartitionCleanupPage,
   PartitionDropOutcome,
@@ -59,7 +61,7 @@ export function cleanupPartitionsWithSchedulerPasses(
  * fresh rolled-back transaction, up to the bound; any other error, and a 55P03 still raised at
  * the bound, reaches the caller to assert.
  */
-export async function retireWithSchedulerPassesOnLockLoss<T>(
+export async function retryOnLockLoss<T>(
   attempt: () => Promise<T>,
   beforeRetry?: () => void,
 ): Promise<T> {
@@ -72,4 +74,33 @@ export async function retireWithSchedulerPassesOnLockLoss<T>(
       beforeRetry?.()
     }
   }
+}
+
+/**
+ * One guarded retirement in its own transaction, committed on success, modelling a scheduler pass
+ * that calls `guardAndRetireMonthlyPartition` directly. `rewrite` changes each statement the
+ * transaction runs, to stand in for a trigger or default. A lost NOWAIT lock starts a fresh pass;
+ * see `retryOnLockLoss`.
+ */
+export function retireOnceWithSchedulerPasses(
+  candidate: Parameters<typeof guardAndRetireMonthlyPartition>[1],
+  policy: Parameters<typeof guardAndRetireMonthlyPartition>[2],
+  referenceDate: Date,
+  rewrite: (sql: string) => string = sql => sql,
+) {
+  return retryOnLockLoss(async () => {
+    await using transaction = await beginTransaction()
+    const rewriting = ((sql: string, params?: unknown[]) =>
+      transaction(rewrite(sql), params)) as typeof transaction
+    const outcome = await guardAndRetireMonthlyPartition(
+      rewriting,
+      candidate,
+      policy,
+      referenceDate,
+      1,
+      10,
+    )
+    await transaction.commit()
+    return outcome
+  })
 }

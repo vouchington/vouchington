@@ -8,7 +8,6 @@ import { MCP_CALL_AUDIT } from '../config-driven/utils/partition-drop-policies.m
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { buildMonthlyPartitionName } from '@vouchington/postgres/partitions'
 import {
-  beginTransaction,
   createTestUser,
   insertTestPost,
   insertTestPostReview,
@@ -28,10 +27,9 @@ import {
 } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import {
   cleanupPartitionsWithSchedulerPasses,
-  retireWithSchedulerPassesOnLockLoss,
+  retireOnceWithSchedulerPasses,
 } from '@voucha/test-helpers/partition-retirement-passes'
 import { reviewDisputeHistoryDropPolicy } from '../config-driven/utils/resolve-partition-drop-policies.mts'
-import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
 import { getMonthlyPartitionUpperBound } from './partition-drop-guard.mts'
 
 describe('held partition rebuild: review dispute history', () => {
@@ -87,26 +85,19 @@ describe('held partition rebuild: review dispute history', () => {
     return { eventDate, eligibleAt, partition, run, kept, target, neighbour }
   }
 
-  async function retireOnce(
+  const retireOnce = (
     fixture: Awaited<ReturnType<typeof createFixture>>,
-    policy: Parameters<typeof guardAndRetireMonthlyPartition>[2],
-    rewrite: (sql: string) => string = sql => sql,
-  ) {
-    const { partition } = fixture
+    policy: Parameters<typeof retireOnceWithSchedulerPasses>[1],
+    rewrite?: (sql: string) => string,
+  ) => {
+    const { partition, eligibleAt } = fixture
     const upperBound = getMonthlyPartitionUpperBound(table, partition)
-    await using transaction = await beginTransaction()
-    const rewriting = ((sql: string, params?: unknown[]) =>
-      transaction(rewrite(sql), params)) as typeof transaction
-    const outcome = await guardAndRetireMonthlyPartition(
-      rewriting,
+    return retireOnceWithSchedulerPasses(
       { table, partition, upperBound },
       policy,
-      fixture.eligibleAt,
-      1,
-      10,
+      eligibleAt,
+      rewrite,
     )
-    await transaction.commit()
-    return outcome
   }
 
   async function expectCompactedThenDropped(
@@ -147,7 +138,7 @@ describe('held partition rebuild: review dispute history', () => {
     )
     // The policy minus its dispute sources: only changed_by_id (the disputant) protects rows.
     const policy = { ...reviewDisputeHistoryDropPolicy(36), reviewDisputeHistory: undefined }
-    const retire = () => retireWithSchedulerPassesOnLockLoss(() => retireOnce(fixture, policy))
+    const retire = () => retireOnce(fixture, policy)
     await expect(retire()).resolves.toBe('compacted')
     await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
       fixture.kept,
@@ -233,10 +224,7 @@ describe('held partition rebuild: review dispute history', () => {
               `SELECT ${list.replace(/\bmetadata\b/, `'{"rewritten": true}'::jsonb`)} FROM`,
           )
         : sql
-    const retire = () =>
-      retireWithSchedulerPassesOnLockLoss(() =>
-        retireOnce(fixture, reviewDisputeHistoryDropPolicy(36), rewrite),
-      )
+    const retire = () => retireOnce(fixture, reviewDisputeHistoryDropPolicy(36), rewrite)
     await expect(retire()).rejects.toThrow('changed a protected row')
     await expect(readTestReviewDisputeHistory(fixture.target.disputeId)).resolves.toEqual(
       fixture.kept,
