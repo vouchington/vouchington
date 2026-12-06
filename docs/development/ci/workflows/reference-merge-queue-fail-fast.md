@@ -1,17 +1,5 @@
 # Merge Queue Fail Fast
 
-Each required area gate depends on every suite in its area, so a merge-group failure used to eject
-the entry only after the slowest suite ended, and every entry queued behind it was rebuilt late. On
-a `merge_group` event a failing suite now cancels its own run, and the gate fails on the real failed
-job straight away. Pull requests are unchanged. No schedule, sweep, or poll is involved: the cancel
-reacts to the suite's own failure.
-
-The mechanism lives in the area workflows (for example
-[`backend.yml`](../../../../.github/workflows/backend.yml)) and is pinned by the drift guard
-[`merge-group-self-cancel.test.mts`](../../../../.github/workflows/merge-group-self-cancel.test.mts).
-That test is the source of truth for which jobs cancel, their conditions, and their permissions;
-this page does not repeat them.
-
 ## Why it is shaped this way
 
 - **Cancel only on the suite's own failure.** A cancel job must react to its suite's result, not to
@@ -23,8 +11,7 @@ this page does not repeat them.
 - **Write access is confined to checkout-free cancel jobs.** Cancelling needs a token with
   `actions: write`, and job permissions cannot depend on the event. Granting it to a suite job would
   hand a write token to pull-request-controlled code (checked-out scripts and local actions) on
-  same-repository pull requests, which the
-  [trust boundary checklist](reference-pr-triggered-workflow-trust-boundary-checklist.md) forbids. A
+  same-repository pull requests. A
   separate job with no checkout runs no repository code, so its write grant never meets
   pull-request-controlled content, and every suite job keeps the permissions it had.
 - **The cost of a separate job.** It fires when the called suite workflow finishes (all its shards),
@@ -32,18 +19,6 @@ this page does not repeat them.
 - **The nightly ceiling is not a grant.** A caller statically caps the permissions of the workflow
   it calls, so the nightly caller must allow the write scope for the area callers. Suite jobs
   declare their own narrower permissions, so the ceiling grants them nothing.
-
-## Jobs that deliberately do not cancel
-
-The test enumerates the cancelling jobs from each gate's dependencies. The exclusions are by design:
-
-- **Informational jobs** (coverage upload, credentialed suites). A failure keeps its own check red
-  but must not eject an entry.
-- **Change detection and static checks.** In most areas every suite waits on them, so a failure
-  skips the rest and the run ends at once. Backend static runs in parallel with its suites, so
-  `static-backend` has its own cancel job.
-- **Pull-request-only jobs.** They never run in the merge queue.
-- **Single-scan areas.** A gate waiting on one job has nothing to shorten.
 
 ## Edge cases and triage
 

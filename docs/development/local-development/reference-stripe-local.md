@@ -29,8 +29,6 @@ Run the local event receiver alongside `./dev/servers`:
 pnpm run stripe:listen
 ```
 
-The script spawns `stripe listen --format JSON` and persists each event through `ingestStripeEvent()`, which deduplicates on `stripe_event_id` and enqueues membership processing. It refuses to run against staging, production, or a non-local PostgreSQL read or write target.
-
 If ingestion fails, keep the listener running and resend the logged event ID using the same sandbox key as checkout. Replace `evt_...` with the ID from the listener log.
 
 ```bash

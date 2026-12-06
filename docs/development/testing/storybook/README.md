@@ -2,10 +2,6 @@
 
 Source entrypoint: [web/storybook/README.md](../../../../web/storybook/README.md).
 
-## Component story coverage
-
-The static CI `Check Storybook component coverage` step requires every runtime PascalCase named export (and any runtime default export) of a `web/components/**/*.tsx` file containing `data-pw` to be directly reachable from a story. The check is `vouchington story-coverage` from `vouchington-tooling`, run after no-mistakes in the same job so its live module analysis does not compete for the analyzer lock with unit tests. PascalCase runtime values such as enums can require a story even when they are not React components. The exclusions file stays empty. Incomplete module facts fail the check rather than silently shrinking its inventory.
-
 ## Troubleshooting
 
 - **Browser startup failures** (`Vitest failed to find the runner`, `Failed to connect to the browser session`) are pre-test Vitest/Chromium handshake races, not story failures. The tooling Storybook browser runner owns one session budget across bounded whole-process retries, and its diagnostics artifact records the furthest proven bootstrap stage. Describe the repository fix as bounded recycling around an opaque dependency bootstrap failure, not as a fix for the dependency defect.

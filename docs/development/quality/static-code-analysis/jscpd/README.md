@@ -6,25 +6,11 @@ Source entrypoint: [static-code-analysis/jscpd/README.md](../../../../../static-
 
 Two separate checks share the released jscpd package and [`.jscpd.json`](../../../../../.jscpd.json), which owns thresholds, formats, ignore globs, dead-code categories, and entry roots.
 
-## Dead-code baseline
-
-`pnpm run jscpd:dead-code` scans a temporary copy of the tracked working-tree files, so unstaged edits to tracked files count but untracked importers, manifests, and `.gitignore` files cannot change reachability. It leaves test-only code outside this gate (`used-only-by-tests` findings and test, helper, and Storybook paths) while keeping an unimported source file visible.
-
-Findings are compared against a reviewed baseline by category, path, parent, name, and symbol kind, with repeats counted, so a new or increased finding fails even when another disappears. Line numbers and message wording do not matter. A removed finding makes the baseline stale; after verifying a cleanup run `pnpm run jscpd:dead-code:update`, which refuses new or increased findings. Review baseline changes as code changes; do not change the confidence floor or widen the test-only exclusion to make a run pass.
-
-React invokes the error boundary lifecycle method by convention, so the framework definition identifies that callback in its owning file. Keep framework callback declarations scoped to the files where the framework invokes them.
-
-`deadCode.entry` roots are runtime, CLI, generator, or loader targets that no import reaches. Keep them narrow so ordinary helpers still need consumers; every entry must match a tracked file or the guard fails.
-
 ## Clone size
-
-The clone gate is the plain `jscpd .` CLI. The configured `"minLines": 50` and `exitCode` fail the run on any clone at or above the threshold, with no baseline and no base-branch comparison, so a pull request, a merge group, and a `main` push agree. jscpd also skips files shorter than `minLines`.
 
 The configured `similarity` makes jscpd compare JavaScript and TypeScript function pairs by AST similarity, ignoring identifier names and literal values, so a copied function that renames variables or changes literals still counts. Keep a long unique query outside the function so two thin wrappers are not one clone. Code outside a function, and SQL, Bash, and CSS, stay exact-only.
 
 The threshold only moves down. Preview a lower value with `pnpm exec jscpd . --min-lines <N>`, deduplicate or add a reviewed exception, then lower `minLines` here and in `.jscpd.json` in the same change. A preview at lower similarity flags generated suites and parallel product flows, not shared functions to extract.
-
-jscpd scans the working tree, not `git ls-files`: CI is clean, but locally an untracked file `.gitignore` does not cover is scanned too. It can only add clones, never hide one; delete or ignore the stray file.
 
 These globs exclude whole categories where repetition is not hand-maintained duplication:
 

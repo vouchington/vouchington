@@ -1,112 +1,29 @@
-# Getting Started
+# Development
 
-How to run all services locally and load the site in a browser.
+Each `dev/` script's usage text is its command contract; the
+[vouchington-local-dev skill](../../.agents/skills/vouchington-local-dev/SKILL.md) is the agent
+procedure for full-site startup and browser validation.
 
-Agent workflow policy lives in [AGENTS.md](../../AGENTS.md); the
-[vouchington-local-dev skill](../../.agents/skills/vouchington-local-dev/SKILL.md) is the concise agent
-guide for full-site startup and browser validation. Cross-repository issue mutations follow the
-[public repository issue-routing decision](public-repository-issue-routing.md).
-
-Development owner indexes: [CI](ci/README.md),
-[PostgreSQL](postgresql/README.md), [Valkey](valkey/README.md), and
-[static analysis](quality/static-code-analysis/README.md), [Playwright](testing/playwright/README.md),
-[Storybook](testing/storybook/README.md), [integration tests](testing/integration-tests/README.md),
-and [agent issue labels](local-development/agent-issue-labels/README.md). Cross-cutting references:
-[runtime timeouts](runtime-timeouts.md), [linters and static analysis](reference-tests-linters-and-static-analysis.md),
-and [test parallel safety](reference-tests-parallel-safety-and-test-root-hygiene.md).
-
-## Prerequisites
-
-- macOS, or glibc-based Linux on x64 or ARM64 (musl such as Alpine is unsupported); Node.js matching `.nvmrc`.
-- For the full web stack and Playwright: Docker Desktop (Valkey with Bloom, JSON, Search modules),
-  PostgreSQL with UUIDv7 support, and [herdr](https://herdr.dev) to run the dev servers as tabs.
-- Claude Code, Codex, Grok, Cursor, and OpenCode CLIs are optional.
-
-Provision host dependencies with
-[vouchington-machines](https://github.com/vouchington/vouchington-machines), run its
-`./configure-agents.sh` for agent sandbox, approval, and model config, then use Voucha's initializer
-for checkout-owned dependencies and services. [system-dependencies.md](system-dependencies.md)
-states the ownership boundary and required host capabilities.
-
-## Quick Start
-
-```bash
-git clone git@github.com:vouchington/vouchington.git && cd vouchington
-./dev/initialize monorepo   # lint / unit tests only: deps and pinned tooling, no Docker or DB
-./dev/initialize backend    # adds DB, Valkey container, migrations, .env for DB/Valkey-backed tests
-./dev/initialize            # full web stack (alias for web)
-./dev/servers               # run from a herdr pane: five server tabs in this worktree's herdr workspace
-```
-
-Open the Cloudflare Worker URL (`https://localhost:8787` on main) for browser-grade validation. If
-`./dev/servers` prints an `http://` URL, local mkcert certs are missing: use it only as a process
-liveness fallback, then install or regenerate certs. Initialization is safe to re-run; it reuses saved
-ports and resources for the current worktree identity. Test commands are in [tests.md](tests.md), and
-`source .env` first.
-
-Traffic flows Browser → CF Worker → Next.js (pages), Backend (`/api/*`), and Lambdas (image resizing,
-browser crawl).
-
-`.initialized` records the strongest completed capability (`monorepo` < `backend` < `web`), not the
-latest requested mode, and `./dev/reset-worktree` is the intentional invalidation boundary; see
-[Initialization Modes](local-development/reference-initialization-modes.md). No shared secrets are
-required to start the app; `~/voucha.env` is optional ([local-env-vars.md](local-env-vars.md)).
-Command contracts are in each `dev/` script's usage text.
-
-## Working on a Parallel Branch
-
-Use git worktrees; each gets its own ports, database, and Valkey container. Non-main database and
-Valkey names hash the canonical physical worktree root, not the branch or directory name, so moving a
-checkout changes its identity: rerun `./dev/initialize web`, then `./dev/cleanup` removes orphaned
-resources ([Cleanup](local-development/reference-cleanup.md)). Agent-created temporary or subagent
-worktrees go under the OS tmpdir. Run `./dev/servers` from a herdr pane. See [dev/AGENTS.md](../../dev/AGENTS.md) for worktree documentation.
-
-### Fresh-base planning
-
-The `./dev/check-fresh-base` session hook fetches `origin/main` and compares it with the current
-branch before an agent plans or implements work. If the fetch fails or `origin/main` is missing,
-freshness is unknown and the agent must retry before trusting the checkout.
-
-```mermaid
-flowchart TD
-  A[Compare branch and worktree with origin/main] --> B{Clean and equal?}
-  B -->|Yes| C[Proceed]
-  B -->|No| D{New task or resumed work?}
-  D -->|New task, while planning| E[Read and plan from origin/main]
-  E --> F[After plan acceptance: unforced reset-worktree]
-  D -->|Resumed work| G[Preserve branch and plan for upstream changes]
-  G --> H[After plan acceptance: ./dev/rebase-onto-main]
-  D -->|Dirty, unknown, or ambiguous| I[Ask before changing branch state]
-```
-
-Plan Mode is read-only with respect to branch history: inspect `origin/main` with `git diff` and
-`git show` instead of resetting or rebasing during planning. Once the plan is accepted, use unforced
-`./dev/reset-worktree` for a new task planned from `origin/main`, or preserve the branch and run
-`./dev/rebase-onto-main` for resumed work, after reading both sides so a
-rewritten `origin/<branch>` is not replayed onto local `main`. Never infer permission to discard
-changes or add `--force`. The hook roster is in
-[Agent Session Hooks](local-development/README.md#agent-session-hooks).
-
-## Troubleshooting
-
-- **Migrations fail after rebase:** follow [Initialization modes](local-development/reference-initialization-modes.md), then
-  `source .env && pnpm run db:clean && pnpm run db:migrate`.
-- **Missing dependencies after rebase:** `pnpm install`, then `pnpm run syncpack:lint && pnpm run no-mistakes`.
 - **Views can't be replaced with `CREATE OR REPLACE`:** `pnpm --dir backend db:migrate -- --forced`
   drops all managed views first and recreates them from `backend/data-stores/psql/views/`.
-- **`index.lock`, a stuck rebase, or `another worktree reset is running`:** confirm nothing is
-  running, then `./dev/unstick-locks`.
-
-## Dependency Updates
-
-Dependabot (npm/docker/github-actions) and Renovate (`.nvmrc` and regex-managed version literals)
-jointly keep dependencies fresh. pnpm itself is not pinned; CI and Docker builds name only a pnpm
-major. See [dependency-updates.md](dependency-updates.md) for the policy and how to add a new pinned
-binary.
 
 ## Reference index
 
-- [Harness Engineering — Agent Observability](harness-engineering.md)
+- [CI](ci/README.md)
+- [PostgreSQL](postgresql/README.md)
+- [Valkey](valkey/README.md)
+- [Static analysis](quality/static-code-analysis/README.md)
+- [Playwright](testing/playwright/README.md)
+- [Storybook](testing/storybook/README.md)
+- [Integration tests](testing/integration-tests/README.md)
+- [Dev environment](local-development/README.md)
+- [Tests and checks](tests.md)
+- [Dependency updates](dependency-updates.md)
+- [System dependencies](system-dependencies.md)
+- [Local environment variables](local-env-vars.md)
+- [Runtime timeouts](runtime-timeouts.md)
+- [Linters and static analysis](reference-tests-linters-and-static-analysis.md)
+- [Test parallel safety](reference-tests-parallel-safety-and-test-root-hygiene.md)
 - [OpenTelemetry — Local Tracing](opentelemetry.md)
 - [Adding a Trusted/Credentialed CI Job](reference-ci-adding-a-trusted-credentialed-ci-job.md)
 - [CI Job Conditions](reference-ci-ci-job-conditions.md)
@@ -115,14 +32,12 @@ binary.
 - [Frozen-install policy](reference-dependency-updates-frozen-install-policy.md)
 - [Manually maintained pins](reference-dependency-updates-manually-maintained-pins.md)
 - [Supply-chain policy](reference-dependency-updates-supply-chain-policy.md)
-- [DynamicConfig Cleanup](reference-dynamicconfig-cleanup.md)
 - [Explain Test Selection and Vitest Ownership](reference-explain-test-selection-and-vitest-ownership.md)
 - [E2E and Visual](reference-tests-e2e-and-visual.md)
 - [Local Web Validation Recovery](reference-tests-local-web-validation-recovery.md)
 - [Schema Checks](reference-tests-schema-checks.md)
 - [Vitest Mock Typing](reference-tests-vitest-mock-typing.md)
 - [Vitest Projects](reference-tests-vitest-projects.md)
-- [Queue testing boundaries](testing/backend/glide-mq-testing.md)
 - [API Fixtures](testing/backend/api-fixtures.md)
 - [Translation catalog and locale checks](reference-tests-translation-catalog-and-locale-checks.md)
 - [Public post eligibility](../overview/architecture/reference-post-lifecycle-public-eligibility.md)

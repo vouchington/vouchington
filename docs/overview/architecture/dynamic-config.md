@@ -15,6 +15,5 @@ repository's current configuration inventory.
 
 ## Related
 
-- [DynamicConfig test isolation](../../development/reference-dynamicconfig-cleanup.md)
 - [Services architecture](services/README.md)
 - [Feature flags](feature-flags.md)
