@@ -1,0 +1,1 @@
+Vouchington is not launched. Do not add backwards compatibility. Delete all legacy code. Migrations can be edited in place; staging database will be reset when migrations are updated in place until we launch. Native clients are not launched either, so API changes do not need to stay compatible with them for now; native clients update along with the API until launch.
