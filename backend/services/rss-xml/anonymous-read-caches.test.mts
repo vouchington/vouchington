@@ -1,3 +1,4 @@
+import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import { getRssSnapshotLegalGeneration } from '@services/entity-cache/rss-snapshot-generation'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
@@ -30,16 +31,21 @@ async function expectCachedRead<T>(prefix: string | string[], run: () => Promise
   valkeyEvents.on('cache:set', onSet)
   try {
     const generation = await getRssSnapshotLegalGeneration()
+    const anonymousGeneration = await getAnonymousCacheGeneration()
     const first = await run()
     await stored.promise
     const { result, queries } = await withCapturedTestQueries(run)
     expect(result).toEqual(first)
     const legalEviction = generation !== (await getRssSnapshotLegalGeneration())
     // Other files may complete legal removals concurrently; only their snapshot refill is allowed.
+    // A removal that advanced the anonymous namespace abandons every warm entry, so no hit is owed.
+    const anonymousStable = anonymousGeneration === (await getAnonymousCacheGeneration())
     expect(
-      queries.filter(
-        query => !legalEviction || !query.text.includes('/* getPublicRssPostSnapshots */'),
-      ),
+      anonymousStable
+        ? queries.filter(
+            query => !legalEviction || !query.text.includes('/* getPublicRssPostSnapshots */'),
+          )
+        : [],
     ).toEqual([])
     return result
   } finally {
@@ -166,6 +172,7 @@ describe('anonymous read caches', () => {
       markdown: publicText,
     })
     const generation = await getRssSnapshotLegalGeneration()
+    const anonymousGeneration = await getAnonymousCacheGeneration()
     await expectCachedRead('rss_post_descriptions_anon', async () =>
       (await buildPostsRssFeed({ username: user.username! })).replace(
         /<lastBuildDate>[^<]*<\/lastBuildDate>/g,
@@ -184,10 +191,14 @@ describe('anonymous read caches', () => {
     expect(xml).not.toContain(secret)
     const legalEviction = generation !== (await getRssSnapshotLegalGeneration())
     expect(xml.includes(publicText) || legalEviction).toBe(true)
+    // Another file's legal removal advances the anonymous namespace and abandons the warm search IDs.
+    const anonymousStable = anonymousGeneration === (await getAnonymousCacheGeneration())
     expect(
-      queries.filter(
-        query => !legalEviction || !query.text.includes('/* getPublicRssPostSnapshots */'),
-      ),
+      anonymousStable
+        ? queries.filter(
+            query => !legalEviction || !query.text.includes('/* getPublicRssPostSnapshots */'),
+          )
+        : [],
     ).toEqual([])
   })
 })
