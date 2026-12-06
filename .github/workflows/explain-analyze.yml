@@ -355,6 +355,11 @@ jobs:
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           run-id: ${{ github.run_id }}
+      - name: Sample PostgreSQL waits during the EXPLAIN run
+        # Statements stalling to the statement timeout (#7415) leave no cause in the log; this
+        # records their wait events and blockers, and the stop step prints them only on failure.
+        timeout-minutes: 1
+        run: .github/workflows/explain-analyze-pg-waits.sh start
       - name: Run the EXPLAIN domain group
         if: ${{ matrix.shard != 'partition' && matrix.shard != 'hn-scale' }}
         timeout-minutes: 13
@@ -373,6 +378,13 @@ jobs:
         timeout-minutes: 3
         env: *native-coverage
         run: bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/explain-analyze/pruning/run.mts
+      - name: Stop sampling PostgreSQL waits
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: .github/workflows/explain-analyze-pg-waits.sh stop
       - name: Upload EXPLAIN ANALYZE results
         if: always()
         continue-on-error: true

@@ -344,6 +344,7 @@ explain-analyze:
   - '.github/workflows/ci-detect-changes.yml'
   - '.github/workflows/ci-detect-changes/**'
   - '.github/workflows/explain-analyze*.{yml,sh}'
+  - 'ci/backend-unit-pg-waits.sql'
   - '.github/workflows/with-native-v8-coverage.sh'
   - '.github/workflows/prepare-postgres.yml'
   - '.github/actions/{download-artifact,setup-backend,start-valkey,valkey-logs}/**'

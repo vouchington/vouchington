@@ -1,5 +1,7 @@
 // One run reports every failing scenario. Stopping at the first error hid later failures until
 // each fix reached CI, so a fix PR could pass its own scenario and fail on the next (#3410).
+import { reportSeedDiagnostics, resetSeedDiagnostics } from './seed-diagnostics.mts'
+
 interface ScenarioFailure {
   scenario: string
   error: unknown
@@ -17,10 +19,12 @@ export async function continueAfterFailure(
   scenario: string,
   fn: () => Promise<unknown>,
 ): Promise<void> {
+  resetSeedDiagnostics()
   try {
     await fn()
   } catch (err) {
     recordScenarioFailure(scenario, err)
+    await reportSeedDiagnostics(scenario)
   }
 }
 

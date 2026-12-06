@@ -1,8 +1,9 @@
 -- One sample of the backend test database: every client backend that is blocked, that blocks
--- another backend, or that has been running one statement for 1.5 seconds or more. Runs every
--- half second from the "Run backend tests" step, so a statement that stalls until the test
--- database's 20 second statement_timeout names its wait event, blockers and ungranted locks while
--- the stall is happening. Prints nothing while the shard is healthy.
+-- another backend, or that has been running one statement for :slow_ms milliseconds or more
+-- (psql -v slow_ms=N). Runs every half second from the "Run backend tests" step, so a statement
+-- that stalls until the test database's 20 second statement_timeout names its wait event, blockers
+-- and ungranted locks while the stall is happening. The EXPLAIN ANALYZE shards run it once a
+-- second through explain-analyze-pg-waits.sh. Prints nothing while the database is healthy.
 WITH client AS (
   SELECT pid, state, wait_event_type, wait_event, xact_start, query_start,
     pg_blocking_pids(pid) AS blockers, query
@@ -27,5 +28,5 @@ SELECT to_char(clock_timestamp(), 'HH24:MI:SS.MS') AS at,
 FROM client
 WHERE cardinality(client.blockers) > 0
   OR client.pid IN (SELECT unnest(blockers) FROM client)
-  OR (client.state = 'active' AND clock_timestamp() - client.query_start > interval '1500 ms')
+  OR (client.state = 'active' AND clock_timestamp() - client.query_start > :slow_ms * interval '1 millisecond')
 ORDER BY client.query_start;
