@@ -53,14 +53,15 @@ describe('continueAfterFailure', () => {
     const { timeSeed } = await import('./seed-diagnostics.mts')
 
     await continueAfterFailure('scenario', async () => {
-      await timeSeed('seedA', ['pg_class'], async () => 1)
+      await timeSeed('seedA', [], async () => 1)
       await continueAfterFailure('scenario-capture', async () => {
         throw new Error('57014')
       })
     })
 
+    // This file runs without a database (backend-no-data-unit-tests.mts), so the relation sizes
+    // are covered by seed-diagnostics.test.mts, which has one.
     const lines = error.mock.calls.map(call => String(call[0]))
     expect(lines.some(line => /scenario-capture seed seedA took \d+ms$/.test(line))).toBe(true)
-    expect(lines.some(line => /scenario-capture pg_class relpages=\d+/.test(line))).toBe(true)
   })
 })
