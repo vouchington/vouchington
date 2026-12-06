@@ -774,6 +774,8 @@
     - '**/AGENTS.md'
     - articles/**
     - .agents/skills/**
+    # REVIEW.md is read by code-review bots, not reached by people from the docs.
+    - REVIEW.md
   options:
     rootFilenames: [AGENTS.md]
     excludeRoots: ['docs/**']
