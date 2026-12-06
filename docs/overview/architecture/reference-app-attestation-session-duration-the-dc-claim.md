@@ -4,17 +4,6 @@
 
 ## Session Duration (the `dc` claim)
 
-Successful attestation re-mints the caller's `dt`/`st` cookie pair with `deviceClass: 'attested'`
-(`createDeviceAndSessionTokens`, `backend/services/jwt-session/create.mts`). This sets the `dc`
-(DeviceClass) claim to `'attested'` on the **device token only** — the session token payload has
-no `dc` field. `dc` instead controls the _session token's expiry_, via `sessionExpiryFor(dc)` /
-`sessionExpirySecondsFor(dc)` (`ts-shared/session-jwt/constants.mts`):
-
-| `dc`         | Session (`st`) expiry | Device (`dt`) expiry |
-| ------------ | --------------------- | -------------------- |
-| unset        | default               | long                 |
-| `'attested'` | extended              | long (unchanged)     |
-
 The verified device token's `dc` is re-read and threaded through every session refresh
 (`backend/services/jwt-session/flows.mts`), so an attested device keeps getting extended sessions on
 every warm/cold refresh for as long as its device token still carries `dc: 'attested'` — the
@@ -27,13 +16,7 @@ device/session token model this extends.
 
 ## Native Device Identity
 
-Swift clients expose `AppAttestationService.deviceId()` as the stable local/native device
-identifier on App Attest-capable devices. It returns the Keychain-persisted App Attest key ID,
-generating and attesting a key on first use through the same path used for protected-request
-assertions. Unsupported devices return `nil` and continue using the normal session-token device
-model plus Turnstile fallback.
-
-This local identifier does **not** replace backend `did` yet. The backend still stores
+The Swift App Attest key ID does **not** replace backend `did`. The backend still stores
 `app_attestation_keys.did` beside the key and rejects assertions when the caller's current device
 token `did` differs from the key's stored binding. There is no current
 `UIDevice.identifierForVendor` usage in the Swift client; native identity should use

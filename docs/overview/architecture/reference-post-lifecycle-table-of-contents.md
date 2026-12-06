@@ -12,8 +12,6 @@ Post creation is split into two phases:
    pipelines — moderation, spam detection, embeddings, notifications, sitemap, etc.
 
 The pipelines are independent and resilient: each retries on failure without affecting the others.
-Admin-created posts use a reduced create-time branch: they record an `approve` clearance change, skip
-moderation/spam/community-moderation on create, and still run embeddings plus autotagger.
 
 ```mermaid
 flowchart TD

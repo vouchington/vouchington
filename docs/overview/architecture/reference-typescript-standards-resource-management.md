@@ -53,9 +53,3 @@ transferred, or has cleanup semantics broader than simple release:
 
 When an excluded resource gains a native disposable API, re-evaluate it against the selection rule
 instead of converting it solely for syntactic consistency.
-
-## Related
-
-- [PostgreSQL data store](../../development/postgresql/README.md)
-- [Graceful shutdown](graceful-shutdown.md)
-- [Tests and checks](../../development/tests.md)

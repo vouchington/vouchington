@@ -29,20 +29,6 @@ discovery therefore follows affected posts downward to their descendants, while 
 identities remain applicable even when their live relations have disappeared. A logical change
 starts scope discovery once even when its previous identities require multiple payloads.
 
-## Predicates
-
-- **Core public state**: candidate and root are not deleted, have no deleted author, and are approved; the root has
-  `privacy='public'`, `broadcast='everyone'`, an eligible visible community publication when scoped,
-  and a discoverable RSS source when it is a story.
-- **Public discovery**: core public state plus candidate and root are not archived and neither
-  author has an active suspension. Search, feeds, RSS XML, sitemaps, ranking, semantic tools, and
-  public aggregates use this predicate.
-- **Viewer discovery**: authenticated feeds and listings retain viewer-specific author, membership,
-  follow, and staff exceptions, but still compose the candidate/root direct eligibility predicate.
-- **Direct access**: `canViewPost` and `buildDirectPostEligibilityFilter` authorize the requested
-  candidate and its root for a viewer. They deliberately allow otherwise-visible archived content
-  and do not treat a public-discovery exclusion as a direct-link denial.
-
 ## Eligibility matrix
 
 | Dimension                     | Public discovery requirement                                                                                                                                                                                                                                                                                                    | Direct/viewer rule                                                                                                         |
@@ -61,36 +47,9 @@ Post type alone never grants trusted publication. Administrative article/blog cr
 with those types but no trusted creation provenance, use ordinary shared eligibility. This keeps
 future authoring paths from becoming implicitly trusted by a type check.
 
-For deployment audit, report historical long-form rows whose creator is not currently an
-administrator. These are review candidates, not an automatic deletion set, because current roles
-do not prove the role held at creation time:
-
-```sql
-SELECT post.id, post.post_type, post.created_by_id, post.created_at
-FROM posts post
-WHERE post.post_type IN ('article', 'blog_post')
-  AND post.created_by_id IS NOT NULL
-  AND NOT EXISTS (
-    SELECT 1
-    FROM user_roles role
-    JOIN user_role_types role_type ON role_type.id = role.role_type_id
-    WHERE role.user_id = post.created_by_id
-      AND role_type.slug = 'administrator'
-  )
-ORDER BY post.created_at, post.id;
-```
-
 ## Reader inventory
 
 [`static-code-analysis/post-publication-reader-inventory.json`](../../../static-code-analysis/post-publication-reader-inventory.json)
 classifies every reader found in the registered public-reader scopes in
 [`post-publication-reader-inventory-source.mts`](../../../static-code-analysis/repo-file-policy/post-publication-reader-inventory-source.mts).
-Adding a public service namespace therefore also requires registering its scope. Implemented public
-SQL readers compose the canonical predicate for their classification. Direct SQL readers compose
-the canonical direct predicate or the established access wrapper; anonymous snapshot SQL composes
-both direct and public predicates for its two modes. Anonymous response boundaries do not
-perform a second publication check after reading cached candidates. Explicit exceptions record a
-rationale; raw hydrators and projection owners require an inventory-validated owner. This metadata
-is review evidence, not static proof of a transitive consumer edge.
-The repository guard rejects unclassified readers inside registered
-scopes, duplicate classifications, untracked paths, and bypassed canonical imports.
+Adding a public service namespace therefore also requires registering its scope.

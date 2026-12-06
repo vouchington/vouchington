@@ -6,22 +6,6 @@
 
 All user preferences are stored in `localStorage` -- no cookies, no server-side reads, no database persistence. This ensures cached pages are identical for all anonymous users.
 
-| Preference      | Key          | Default   |
-| --------------- | ------------ | --------- |
-| Theme           | `theme`      | `dark`    |
-| Post list style | `list-style` | `card`    |
-| Feed style      | `feed-style` | `summary` |
-
-Architecture: `web/lib/preferences/` -- shared types/defaults, localStorage read/write, React context providers, and a blocking theme script to prevent flash of wrong theme.
-
-HTTP API responses are a separate concern from preference storage. Anonymous optional-auth JSON is
-shared at the edge, and cookie-free client responses remain publicly cacheable with `Cookie`,
-`Authorization`, and `Accept-Language` in their outer `Vary`. When the gateway delivers newly
-minted session cookies, only that final client response becomes no-store; the cookie-free shared
-entry remains reusable. After
-login, the same browser URL is fetched as an authenticated variant and the Worker bypasses its
-shared cache.
-
 The Cloudflare Worker owns HTTP cache lifetimes. Origins signal cacheability with plain `public`
 for cacheable anonymous responses and `private, no-store` for authenticated responses; they do not
 choose a freshness duration. The Worker applies its audience and route policy before returning a
@@ -88,19 +72,8 @@ despite the per-request CSP nonce. What's still excluded from the edge cache:
   public header. When a bot-classified request hits one of these private bypasses, the Worker
   keeps the bot session invariant and strips `st`/`dt` before forwarding to the backend.
 
-Anonymous post-thread ancestors and descendants use the same cache path as other public content
-responses. Their freshness follows the Cloudflare Worker's TTL policy, including accepted lag
-after visibility changes; a request must not probe the origin merely to re-check whether cached
-posts are still public. Authenticated responses remain private and uncacheable. Server-to-CDN
-`Cache-Tag` purges are reserved for legal removals such as copyright and user deletion, rather
-than freshness. Owner-only user collections continue to require authentication and are never
-made public by this cache policy.
-
 ## Related
 
 - [Anonymous HTML edge caching vs. CSP nonces](./anon-html-edge-caching-csp.md) — why anon HTML is cacheable despite the per-request CSP nonce, and the placeholder-nonce safety argument
 - [Backend rules](../../../backend/AGENTS.md) — service and data conventions
 - [Web rules](../../../web/AGENTS.md) — UI and routing conventions
-
-- [docs/overview/architecture/ai-agents.md](./ai-agents.md)
-- [docs/overview/architecture/auth-overview.md](./auth-overview.md)

@@ -2,16 +2,6 @@
 
 [Back to Native Client Strategy](native-clients.md)
 
-## Platform Ownership
-
-| Platform   | Stack                      | UI layer                      | Shared core                                                                                                     |
-| ---------- | -------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| macOS      | Swift                      | SwiftUI                       | [Swift core](https://github.com/vouchington/vouchington-clients/tree/main/swift-clients/core)                   |
-| iOS / iPad | Swift                      | SwiftUI                       | [Swift core](https://github.com/vouchington/vouchington-clients/tree/main/swift-clients/core)                   |
-| Android    | **Swift**                  | Skip Fuse (SwiftUI → Compose) | [Swift core](https://github.com/vouchington/vouchington-clients/tree/main/swift-clients/core)                   |
-| Windows    | **.NET MAUI** (on WinUI 3) | MAUI                          | [.NET core](https://github.com/vouchington/vouchington-clients/tree/main/dotnet-clients/src/Voucha.Client.Core) |
-| macOS test | **.NET MAUI**              | Mac Catalyst MAUI             | [.NET core](https://github.com/vouchington/vouchington-clients/tree/main/dotnet-clients/src/Voucha.Client.Core) |
-
 ## Android → Swift (firmly held)
 
 Swift is the primary Android stack, not .NET MAUI. The rationale is layered and each leg stands
@@ -53,8 +43,6 @@ no fidelity loss relative to a raw WinUI 3 app at the rendering level.
 
 - **Android-fallback optionality.** If Swift-Android ever stalls, MAUI can add an Android target
   head without a new core stack. This is insurance, not a technical knockout.
-- **Already-merged tooling.** PR #6453 already installed the MAUI workload and the inert
-  `maui-smoke` CI gate. Switching to raw WinUI 3 would mean reworking that infrastructure.
 - **Narrow CI compile-check edge.** Neither MAUI nor WinUI 3 can build the shipped
   `net10.0-windows` artifact on this repo's Linux + macOS fleet (Windows App SDK requires Windows).
   However, a MAUI app with a Mac Catalyst TFM lets the existing macOS runners compile-check the

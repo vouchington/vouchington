@@ -4,21 +4,6 @@
 
 ## Components
 
-| Component             | Location                                   | Purpose                                                          |
-| --------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| Crawl service         | `backend/services/crawls/`                 | Core crawl logic, rate limiting, dispatch                        |
-| Crawler rules         | `backend/services/crawlers/`               | Per-hostname CSS selector/link removal rules                     |
-| robots.txt            | `backend/services/urls-domains-robots/`    | robots.txt fetching, compliance, rate limit computation          |
-| Domain blacklist      | `backend/services/urls-domains-blacklist/` | External blacklist sync, bloom filter cache                      |
-| HTML crawler          | `backend/services/crawler-html/`           | Secure fetch, HTML extraction, crawl-local embed planning        |
-| Crawl embeds          | `backend/services/crawl-embeds/`           | Vouchington provider/SSRF policy and exact-crawl enrichment      |
-| Crawl chunks          | `backend/services/crawl-chunks/`           | Content chunking for embeddings                                  |
-| RSS feeds             | `backend/services/rss-feeds/`              | RSS feed fetching and item extraction                            |
-| Referral link crawler | `backend/services/crawler-referral-links/` | Referral link health crawling (no embeddings)                    |
-| Crawl embeds queue    | `backend/queues/crawl-embeds/`             | Destination-host-limited remote oEmbed enrichment                |
-| Crawl CPU work        | Shared `background-cpu` worker             | URL, referral-link and dispatch handlers share hostname ordering |
-| Blacklist system      | `backend/queues/urls-domains-blacklist/`   | Weekly blacklist sync from external sources                      |
-
 Hostname URL ranking uses transactionally maintained URL metadata rather than item-history reads
 on the request path. A recent-window refresh would change the exact ranking when an older item
 changes URL or publication date. Removing or moving the newest item therefore finds the remaining
@@ -68,44 +53,14 @@ the URL's feed rank or latest publication time, so concurrent inserts do not acq
 FK locks and then upgrade them while updating the generated root key. URL deletion cascades
 remain immediate, and a transaction cannot commit a missing URL reference.
 
-Crawler-related outbound HTTP uses centralized undici dispatchers to reuse sockets and avoid port exhaustion under worker/test concurrency. SSRF-validated HTML and robots.txt fetches use cached pinned dispatchers keyed by resolved addresses so DNS pinning still removes the TOCTOU window between validation and connect. `@jongleberry/vurst-html` decodes bounded HTML bytes before parsing, with BOM, `Content-Type`, and early HTML meta declarations taking precedence before UTF-8 and Windows-1252 fallbacks so legacy pages can still be parsed.
-
 The crawl URL handler on the shared CPU queue stores crawl output through the crawl service and
 returns only a small crawl reference to GlideMQ. It must not return full crawl rows because
 `markdown`, `links`, and `meta_tags` can exceed GlideMQ's serialized return-value limit. URL and
 referral crawls for one hostname share an ordering key and rate window across their handlers.
 
-## Rate Limiting
+## URL variants
 
-Rate limiting operates at two levels:
-
-### Per-Hostname Rate Limit
-
-Computed by `computeHostnameRateLimitMs()` as `max(rps_delay, crawl_delay)`, capped at 60s:
-
-- `rps_delay` = `ceil(1000 / url_hostnames.requests_per_second_limit)`
-- `crawl_delay` = `Crawl-delay` value from robots.txt for `voucha-bot` user-agent (in ms)
-
-Applied at job-queue level via `glide-mq` `ordering.rateLimit` — jobs for the same hostname are enqueued with a delay between them.
-
-### Domain Rate Limit (429 Lock)
-
-An HTTP 429 sets a Valkey lock for the hostname. A regular URL crawl completes as rate-limited and records `rate_limit_ends_at` on the hostname.
-
-- The lock uses `Retry-After` when present and defaults to 60s. A value of zero sets a 1s lock.
-- Overlapping 429 locks preserve the longest remaining TTL, so a later short Retry-After cannot shorten an existing longer lock
-- A crawl job that encounters the lock in preflight raises `CrawlerRateLimitError`
-
-RSS import discovery keeps `rate_limit_retry_count` and moves the same job to delayed while retries remain.
-
-## Triggered Crawls
-
-Crawl work is triggered through these paths:
-
-- **URL row first created** — `addUrls` in `backend/services/urls/upsert.mts` awaits the debounced URL-created job admission after its transaction commits; an admission failure is reported without failing the committed URL write. Borrowed transactions still call `processUrlCreatedInline`, which only creates the hostname crawler record. Neither path immediately enqueues a crawl for the URL itself; scheduled dispatchers handle that.
-- **URL entity-relation upserted** — `upsertEntityRelation` in `backend/services/entity-relations/upsert.mts` calls `enqueueBulkCrawlUrls` for every object with `object_type === 'url'`. This ensures a fresh crawl is enqueued even when an existing URL row is attached to a post or other entity as a related link.
 - **URL variants share one page** — Variants of a page that differ only by scheme, `www.`/`m.` host prefix, or tracking parameters link to one canonical page, so crawl and embed data accumulate in one place; a trailing slash is significant, so `/feed` and `/feed/` stay separate pages. An authoritative permanent redirect to a same-page variant makes that variant the canonical root.
-- **Manual admin trigger** — `POST /api/v1/urls/:id/crawl` in `backend/api/v1/urls/url.mts`.
 
 ## URL Crawl Routing And Exclusivity
 

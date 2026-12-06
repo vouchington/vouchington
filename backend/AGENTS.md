@@ -4,7 +4,8 @@
 - Architecture: [overview index](../docs/overview/architecture/README.md).
 - Anonymous list endpoints clamp their limit with `clampAnonLimit`.
 - Store bearer, OAuth/social, TOTP, and OTP secrets through `@modules/token-secrets`, never raw.
-- Report errors through `@modules/on-error`.
+- Report errors through `@modules/on-error`, including a route that catches to change the response
+  shape (it ignores 4xx).
 - Use `index.mts` barrels. Development and tests run sources directly; only the image build compiles
   them (`scripts/build/compile-backend-binaries.mts`), so a new run-time file read relative to a
   module must be staged there. Generic utilities belong in `backend/modules/` (`@modules/foo`),

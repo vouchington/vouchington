@@ -28,8 +28,8 @@ flowchart TD
 
 ## Contents
 
-- <a id="layer-1-cloudflare-worker-edge"></a>[Layer 1: Cloudflare Worker (Edge)](reference-rate-limiting-layer-1-cloudflare-worker-edge.md)
-- <a id="layer-2-per-endpoint-backend"></a>[Layer 2: Per-Endpoint (Backend)](reference-rate-limiting-layer-1-cloudflare-worker-edge.md#layer-2-per-endpoint-backend)
+- <a id="layer-1-cloudflare-worker-edge"></a>[Layer 1: Cloudflare Worker (Edge)](../infrastructure/cloudflare-worker/reference-rate-limiting.md)
+- <a id="layer-2-per-endpoint-backend"></a>Layer 2: endpoint-specific limiters for login, MFA, passkey and RSS live in each owning service.
 - <a id="layer-3-user-aware-trust-tier-backend"></a>[Layer 3: User-Aware Trust Tier (Backend)](reference-rate-limiting-layer-3-user-aware-trust-tier-backend.md)
 - <a id="layer-4-per-route-rate-limiting-backend"></a>[Layer 4: Per-Route Rate Limiting (Backend)](reference-rate-limiting-layer-4-per-route-rate-limiting-backend.md)
 - <a id="mcp-tool-calls-and-rest-route-limits"></a>[MCP Tool Calls and REST Route Limits](reference-rate-limiting-mcp-tool-calls-and-rest-route-limits.md)

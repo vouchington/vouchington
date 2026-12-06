@@ -4,19 +4,6 @@
 
 ## Error Handling
 
-All errors are recorded in the `crawls` row:
-
-| Error                              | `response_status_code` | `network_error` |
-| ---------------------------------- | ---------------------- | --------------- |
-| `CrawlerTimeoutError`              | 504                    | `'timeout'`     |
-| `CrawlerNetworkError` (DNS cause)  | 502                    | `'dns'`         |
-| `CrawlerNetworkError` (other)      | 502                    | `null`          |
-| `CrawlerRateLimitError`            | 429                    | `null`          |
-| `CrawlerServerError`               | 5xx                    | `null`          |
-| `CrawlerResponseSizeExceededError` | 413                    | `null`          |
-| `CrawlerHttpClientError`           | 4xx                    | `null`          |
-| `HttpNoBodyError`                  | 502                    | `null`          |
-
 The crawler system retries with exponential backoff. On HTTP 429, a regular URL crawl completes as rate-limited and records `rate_limit_ends_at` on the hostname. RSS import discovery keeps `rate_limit_retry_count` and delays the same job while retries remain. Fetch/host crawl failures may enqueue alternate same-hostname retry candidates; local persistence and S3 upload failures use only the original job's bounded retry budget. DNS lookup failures and RSS TLS certificate hostname mismatches count toward the shared hostname auto-disable counter; stale failures older than 7 days do not compound, and 3 counted failures mark the hostname non-crawlable until an admin re-enables it.
 
 ### Network backoff
@@ -34,19 +21,9 @@ Expected crawler operational failures are not reported to Sentry or stderr. They
 
 ## Domain Blacklist
 
-External spam/malware domain lists are synced weekly:
-
-1. `domain_blocklist_sources` — sources fetched from external URLs (Spamhaus, etc.)
-2. `blocklisted_domains` — normalized domains from all sources
-3. Bloom filters in Valkey — O(1) negative checks; populated after each sync
+External spam and malware domain lists are synced weekly.
 
 A successful response with no valid domains (an HTML error page, an empty body) is rejected: the sync reports an error, changes nothing, and saves no validators, so the next run downloads again. Otherwise it would remove every domain the feed contributed. Feed size changes are deliberately not checked, because several feeds are imported on purpose.
-
-`checkDomainBlacklisted()` logic:
-
-- **Feature flag off**: one full query (`url_hostnames` flags plus `blocklisted_domains`), no Bloom read
-- **Bloom filter `false`** (definitely not blacklisted): only the `url_hostnames` flags read, which ran concurrently with the Bloom read
-- **Bloom filter `true`/unavailable**: also reads `blocklisted_domains`
 
 ## RSS Feed Crawling
 

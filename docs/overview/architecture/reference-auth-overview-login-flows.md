@@ -8,25 +8,8 @@
 
 When adding or changing an auth/session endpoint:
 
-- Add the route to `backend/services/route-rate-limits/config.mts` unless the route is explicitly
-  exempt. Most `/api/v1/auth/**` endpoints are `sensitive`; high-frequency session reads such as
-  `GET /api/v1/auth/me` and `PATCH /api/v1/session` are `read`; logout stays exempt so users can
-  always end a session.
-- Use `requireAuth`, `getOptionalAuthAndRateLimit`, or `requireAuthAndRateLimit` for standard
-  authenticated route preambles. If a route must call `ctx.applyRouteRateLimit()` directly, keep the
-  `METHOD:/path` route ID string exact.
 - Return generic failure messages for credential, OTP, OAuth, MFA, and passkey verification failures
   so the response does not reveal which identifier, credential, or factor was valid.
-- Wrap verification-library calls at the service boundary and map expected failures to controlled
-  4xx responses. Unexpected provider/library errors should be handled with `onError`/Sentry context,
-  not leaked to clients.
-- Add focused tests for route registry coverage, rate-limit category, generic error behavior, and
-  verification-library failure handling.
-
-Logout accepts an optional complete web-push binding (`web_push_endpoint` plus
-`web_push_subscription_id`). Both values are required together; the endpoint is canonicalized as an
-HTTPS URL. Before session revocation it deactivates only that exact current generation, making stale
-or foreign browser state a no-op.
 
 ### Email OTP (production)
 
@@ -73,59 +56,13 @@ If no candidate exists, outbound user-targeted email jobs complete as a typed
 release their claim so a later run can try again after the user adds an address. One-time lifecycle
 emails are not backfilled.
 
-Actions that require a verified email return `EMAIL_VERIFICATION_REQUIRED`. Web, Swift, and .NET
-open their native add-and-verify flow while preserving the user's draft or rolling back an
-optimistic mutation. After verification they show `Email verified. Try your action again.` The
-original action is never replayed automatically, so the user remains in control of a mutation that
-may no longer be safe to repeat.
-
-The user creation path is implemented in
-[`backend/services/users/create.mts`](../../../backend/services/users/create.mts). Concurrent
-email/phone signups recover from unique-constraint races by refetching the winning user through the
-primary-read lookup path in
-[`backend/services/users/get.mts`](../../../backend/services/users/get.mts). Backend workspace
-conventions for this area live in [`backend/AGENTS.md`](../../../backend/AGENTS.md).
-
 #### Disposable email blocking
-
-Step 1 validates the email domain before issuing a token. Domains listed in the email blacklist
-(synced from `unkn0w/disposable-email-domain-list` and `disposable-email-domains/disposable-email-domains`)
-are rejected with HTTP 422 and the message:
-
-> Please use a permanent email address. Disposable email providers are not supported.
 
 An address already associated with a user may continue through login when its domain later stops
 passing validation. The associated address is the durable evidence for that exception; a consumed
-login code is temporary and is removed by retention. Expired login codes, expired session records,
-and deleted push subscriptions are reclaimed in bounded daily pages. A push subscription remains
-while a surviving delivery receipt still refers to its exact generation.
-
-The bloom filter accelerates this check — domains clearly absent from the blacklist skip the DB
-query entirely. The filter is rebuilt weekly; domains added between rebuilds are caught on the
-next rebuild cycle.
-
-### Local sign-in (development only)
-
-There is no fixed test user or shared login code. `pnpm run login-as -- <email>` creates the
-account if needed and prints a `/login` link with a fresh email code. Local development has no
-inbox, so the backend also prints every email code it issues (sign-in, the step-up check before
-changing sign-in methods, and email address verification) when `NODE_ENV` is `development` and the environment is not deployed.
+login code is temporary and is removed by retention.
 
 ### OAuth Providers
-
-| Provider  | SDK Type            | Env Var                           |
-| --------- | ------------------- | --------------------------------- |
-| Facebook  | JS SDK (`FB.login`) | `NEXT_PUBLIC_FACEBOOK_APP_ID`     |
-| Apple     | Redirect            | `NEXT_PUBLIC_APPLE_CLIENT_ID`     |
-| Google    | Redirect            | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`    |
-| X         | PKCE redirect       | `NEXT_PUBLIC_X_CLIENT_ID`         |
-| LinkedIn  | PKCE redirect       | `NEXT_PUBLIC_LINKEDIN_CLIENT_ID`  |
-| Microsoft | PKCE redirect       | `NEXT_PUBLIC_MICROSOFT_CLIENT_ID` |
-| GitHub    | Redirect            | `NEXT_PUBLIC_GITHUB_CLIENT_ID`    |
-
-All OAuth flows end with `POST /api/v1/auth/oauth/{provider}/continue`, which exchanges the
-provider token/code for a user, stores any provider access/refresh tokens as authenticated
-ciphertext, then sets `dt`/`st` cookies with enriched session claims.
 
 Web signs in with the provider SDK/popup flow (the Facebook JS SDK and the popup pages under
 `web/app/auth/callback/<provider>`), the better web experience. The shared server-begun authorization
@@ -167,53 +104,9 @@ coordinator retains that authorization state, presents a recoverable failure, an
 to retry cancellation instead of letting the platform UI handler fail. See the
 [rollout runbook](../../operations/oauth-authorization-broker-rollout.md).
 
-Facebook is always shown on the login page (disabled with tooltip when unavailable). All other
-providers are conditionally rendered based on their env var.
-
-Google readiness is tied to the Google Identity Services `window.onGoogleLibraryLoad` callback
-rather than a one-time `window.google` check when the script tag loads. Sign in with Apple JS does
-not publish an equivalent SDK-ready callback; the web hook treats the Apple script load event as the
-readiness boundary and still validates `window.AppleID.auth` when the user starts Apple login.
-
-**Facebook HTTPS requirement:** The Facebook JS SDK (`FB.login()`) requires HTTPS. If `FB.login()`
-throws (e.g. on HTTP), the error is caught and surfaced as a toast. This does not affect production
-(always HTTPS).
-
-### Post-Login Redirect
-
-After successful login (email OTP or OAuth), the login form calls Next.js `replace()` with the
-sanitized destination and then `refresh()`. The refresh re-runs server components, including
-`getCurrentUser()`, with the new HTTP-only auth cookies, so the current App Router tree adopts the
-authenticated state without requiring a full-page browser navigation. The default destination is
-`/`; its authenticated server redirect leads to `/feed/news`.
-
-## Logout
-
-`POST /api/v1/auth/logout`:
-
-1. Verifies the `dt`/`st` cookie pair and revokes the session by session ID in Valkey when the pair
-   is valid and uid-bearing. `st` alone and anonymous pairs clear cookies but do not revoke
-   server-side state.
-2. Clears both cookies (`maxAge: 0`).
-3. Is intentionally exempt from backend per-route rate limiting so a user can always end their
-   session.
-
-`DELETE /api/v1/session` (used by the web proxy):
-
-1. Revokes the current session (if valid and uid-bearing).
-2. Issues a fresh anonymous session preserving the device ID.
-
-Client-side: call `logout` from `web/lib/auth/logout.ts`. It posts to the logout API, throws on API
-or network failure so the caller can show an error, and performs a full-page reload of the current
-URL on success. Pages then handle any signed-out redirects themselves.
-
 ### Challenge and deployment boundaries
 
 Browser challenges are scoped to their originating site and operation. The server derives the
 trusted site from server configuration, while the browser and server share operation mapping;
 native attestation keeps its own payload format. This prevents a successful challenge in another
 context from satisfying the current operation.
-
-Staging and production both require explicitly configured session signing and verification keys.
-Startup rejects test bypasses before serving requests. Deployed API errors omit internal details;
-local development retains diagnostics for debugging.

@@ -2,18 +2,6 @@
 
 [Back to Authentication Overview](auth-overview.md)
 
-## Web Client Auth Boundary
-
-The root server component resolves the private user once, then projects it before crossing into
-client components. `AuthProvider` receives only the user ID, roles, and the derived `account_type`
-(`official`, `system`, `ai_agent` or `null`). It must not receive the private API `User` shape or
-expose client-side user mutation.
-
-UI that needs other account data receives a dedicated narrow view model. The root shell separately
-projects profile-menu identity and suspension notice data, while settings pages pass only their
-form-specific initial fields to client forms. Server components should continue using the cached
-`getCurrentUser()` or `requireCurrentUser()` helpers.
-
 ## Tokens
 
 Browser authentication separates request authority from refresh authority. The short-lived `st`
@@ -52,14 +40,3 @@ session, while Valkey holds only single-use challenges. Browser-managed ceremoni
 application metadata and origin headers, so their exact ingress exceptions retain device/key
 authorization. Key loss and terminal renewal failure lead to sign-in; logout remains available
 and asks Chrome to discard its binding. See the [session architecture](reference-auth-overview-stateless-session-architecture.md).
-
-Cookie attributes and token audiences remain centralized in the shared session package. Device and
-session token audiences differ, and API authentication requires matching device/session identity.
-Logout revokes web refresh authority even after its access cookie has expired, then removes or
-rotates both credentials. See [CSRF Protection](../../requirements/security/CSRF.md) for the browser
-request boundary and [App Attest](app-attestation.md) for attested devices.
-
-JWT cryptography and key validation come from `@vouchington/session-jwt` in both backend and
-Worker runtimes. The shared app adapter owns Voucha issuers, audiences, payload policy and
-environment bindings; session storage, pairing and refresh remain application concerns. Rotation
-keeps usable public keys available even when an unrelated configured candidate cannot be imported.

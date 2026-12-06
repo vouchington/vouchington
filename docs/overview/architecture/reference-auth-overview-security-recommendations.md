@@ -4,14 +4,6 @@
 
 ## Security Recommendations
 
-### Passkeys are the strongest factor
-
-Passkeys (WebAuthn/FIDO2) are phishing-resistant by design — credentials are scoped to the RP ID
-and cannot be used on lookalike sites. Encourage users to enrol a passkey as their primary strong
-factor. Discoverable passkey sign-in (`POST /api/v1/auth/passkeys/authentication/*`) uses
-`userVerification: 'required'`, enforcing biometric or PIN verification and making the sign-in
-inherently multi-factor (possession + inherence) without a separate challenge step.
-
 ### Email OTP + a social login on the same inbox is not true MFA
 
 Both email OTP and an OAuth provider whose account uses the same email address reduce to "control of
@@ -35,23 +27,6 @@ credential's account. This prevents two classes of attack:
   the database or not, so the response does not reveal account membership.
 
 Account creation still requires email OTP or OAuth (the existing sign-up flow).
-
-### Existing protection layers
-
-| Layer                          | Mechanism                                                           |
-| ------------------------------ | ------------------------------------------------------------------- |
-| Rate limiting                  | Per-IP, per-email, per-device, per-session via Valkey `RateLimiter` |
-| Challenge replay               | Atomic Lua get-and-delete; short TTL on all challenges              |
-| Counter cloning                | `updatePasskeyCounter` detects replayed authenticator clones        |
-| JWT revocation                 | Valkey `jwt-revoked:{sid}` flag + staleness (`jwt-stale:{userId}`)  |
-| Re-auth on destructive actions | `MFA_REAUTH_REQUIRED` code; `re_auth_token` (short Valkey TTL)      |
-| Session scoping                | `dt`/`st` pairing enforced; `did` mismatch → session invalid        |
-
-### TOTP
-
-TOTP authenticator apps are supported as an additional MFA second factor alongside passkeys. TOTP
-secrets are AES-GCM encrypted at rest (`@modules/token-secrets`). TOTP codes are time-bounded to
-30 seconds and not stored after verification.
 
 ## Summary
 
@@ -86,11 +61,3 @@ User logs out
 
 A suspended account keeps that authenticated session. Ordinary writes are blocked by the
 suspended-user write policy.
-
-## Related
-
-- [Backend rules](../../../backend/AGENTS.md) — service conventions and auth patterns
-- [Cloudflare Worker rules](../../../cloudflare-worker/AGENTS.md) — edge auth, cookie handling, and cache policy
-- Session JWT service — JWT signing, verification, cookie management
-- Shared session JWT — Shared JWT types and helpers
-- [App Attest](app-attestation.md) — how a device earns the `dc: 'attested'` claim and its extended session

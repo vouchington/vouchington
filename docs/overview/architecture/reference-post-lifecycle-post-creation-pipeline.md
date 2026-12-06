@@ -38,9 +38,8 @@ flowchart TD
 ### Admin-created posts
 
 - `createPost()` records an `approve` clearance change for admin-created posts
-- Recovery reads the immutable clearance marker written at creation. During the rolling deployment,
-  pre-marker rows require the original create revision, initial author approval, and an administrator
-  role assignment that predates the post; it never treats a later role grant as creation-time bypass.
+- Recovery reads the immutable clearance marker written at creation; it never treats a later role
+  grant as creation-time bypass.
 - Still enqueues mentions, embeddings, autotagger, notification reconciliation, sitemap updates,
   and metrics/cache refresh
 - Create-time OpenAI moderation, moderator agents, spam detection, and community moderation are
@@ -72,7 +71,5 @@ flowchart TD
   approve --> enqueue[Enqueue post moderation agents]
   enqueue --> dispatch[Dispatcher creates per-moderator jobs]
 ```
-
-See `docs/overview/architecture/services/README.md` for details.
 
 ---
