@@ -35,7 +35,6 @@ describe('get.generated', () => {
     })
     const crawl = await createCrawl(url!.id, crawler.id)
     const retrieved = await getCrawlById(crawl.id, url!.id)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(crawl.id)
     expect(retrieved!.url_id).toBe(url!.id)
     expect(retrieved!.hostname_crawler_configuration_id).toBe(crawler.id)
@@ -161,7 +160,6 @@ describe('get.generated', () => {
     })
 
     const retrieved = await getLatestHtmlSnapshotCrawl(url!.id)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(crawl.id)
     expect(retrieved!.embeddings_generated_at).toBeNull()
   })
@@ -226,7 +224,6 @@ describe('get.generated', () => {
     })
 
     const retrieved = await getLatestHtmlSnapshotCrawlBefore(url!.id, current.id)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(previous.id)
     expect(retrieved!.links).toEqual({
       alternate: { 'application/rss+xml': ['/feed.xml'] },

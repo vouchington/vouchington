@@ -46,7 +46,6 @@ describe('createFeedCategoryRelations', () => {
       viewer: ANONYMOUS_ENTITY_RELATION_VIEWER,
     })
     const match = relations.find(r => r.object_id === categoryTopicId)
-    expect(match).toBeDefined()
     expect(match!.subject_id).toBe(showTopicId)
   })
 

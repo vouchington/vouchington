@@ -52,7 +52,6 @@ describe('searchCommunityModerationQueue judgement attachment', () => {
 
     const result = await searchCommunityModerationQueue(community.id, { limit: 50 })
     const entry = result.entries.find(e => e.entity_id === postId)
-    expect(entry).toBeDefined()
     expect(entry!.judgement).not.toBeNull()
     expect(entry!.judgement!.recommended_action).toBe('escalate')
     expect(entry!.judgement!.public_response).toBe('Escalated for review.')
@@ -84,7 +83,6 @@ describe('searchCommunityModerationQueue judgement attachment', () => {
 
     const result = await searchCommunityModerationQueue(community.id, { limit: 50 })
     const entry = result.entries.find(e => e.entity_id === postId)
-    expect(entry).toBeDefined()
     expect(entry!.judgement).toBeNull()
   })
 

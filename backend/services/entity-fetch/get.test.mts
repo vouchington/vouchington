@@ -27,24 +27,20 @@ describe('get', () => {
   it('getUserPrivateByAnyCached returns cached user by username', async () => {
     const user = await createTestUser({ administrator: true })
     const result1 = (await getUserPrivateByAnyCached(user!.username!)) as PrivateUser | null
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(user!.id)
 
     const result2 = (await getUserPrivateByAnyCached(user!.username!)) as PrivateUser | null
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(user!.id)
   })
 
   it('getUserPrivateByAnyCached handles case-insensitive keys', async () => {
     const user = await createTestUser({ administrator: true })
     const result1 = (await getUserPrivateByAnyCached(user!.id.toUpperCase())) as PrivateUser | null
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(user!.id)
 
     const result2 = (await getUserPrivateByAnyCached(
       user!.username!.toUpperCase(),
     )) as PrivateUser | null
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(user!.id)
   })
 
@@ -57,24 +53,20 @@ describe('get', () => {
   it('getUserPublicByAnyCached returns cached user by username', async () => {
     const user = await createTestUser({ administrator: true })
     const result1 = (await getUserPublicByAnyCached(user!.username!)) as PublicUser | null
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(user!.id)
 
     const result2 = (await getUserPublicByAnyCached(user!.username!)) as PublicUser | null
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(user!.id)
   })
 
   it('getUserPublicByAnyCached handles case-insensitive keys', async () => {
     const user = await createTestUser({ administrator: true })
     const result1 = (await getUserPublicByAnyCached(user!.id.toUpperCase())) as PublicUser | null
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(user!.id)
 
     const result2 = (await getUserPublicByAnyCached(
       user!.username!.toUpperCase(),
     )) as PublicUser | null
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(user!.id)
   })
 
@@ -132,11 +124,9 @@ describe('get', () => {
       slug: `test-topic-${random}`,
     })
     const result1 = (await getTopicByAnyCached(topic.slug)) as Topic | null
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(topic.id)
 
     const result2 = (await getTopicByAnyCached(topic.slug)) as Topic | null
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(topic.id)
   })
 
@@ -149,11 +139,9 @@ describe('get', () => {
     })
     // ID keys are case-insensitive
     const result1 = (await getTopicByAnyCached(topic.id.toUpperCase())) as Topic | null
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(topic.id)
 
     const result2 = (await getTopicByAnyCached(topic.slug.toUpperCase())) as Topic | null
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(topic.id)
   })
 
@@ -190,12 +178,10 @@ describe('get', () => {
     const direct = await getPrivateUserByAny(user!.id)
     const cachedAgain = (await getUserPrivateByAnyCached(user!.id)) as PrivateUser | null
 
-    expect(cached).toBeDefined()
     expect(direct).toBeDefined()
     expect(cached!.id).toBe(user!.id)
     expect(cached!.id).toBe(direct!.id)
     expect(cached!.username).toBe(direct!.username)
-    expect(cachedAgain).toBeDefined()
     expect(cachedAgain!.id).toBe(user!.id)
   })
 
@@ -205,12 +191,10 @@ describe('get', () => {
     const direct = await getPublicUserByAny(user!.id)
     const cachedAgain = (await getUserPublicByAnyCached(user!.id)) as PublicUser | null
 
-    expect(cached).toBeDefined()
     expect(direct).toBeDefined()
     expect(cached!.id).toBe(user!.id)
     expect(cached!.id).toBe(direct!.id)
     expect(cached!.username).toBe(direct!.username)
-    expect(cachedAgain).toBeDefined()
     expect(cachedAgain!.id).toBe(user!.id)
   })
 
@@ -225,12 +209,10 @@ describe('get', () => {
     const direct = await getTopicByAny(topic.id)
     const cachedAgain = (await getTopicByAnyCached(topic.id)) as Topic | null
 
-    expect(cached).toBeDefined()
     expect(direct).toBeDefined()
     expect(cached!.id).toBe(topic.id)
     expect(cached!.id).toBe(direct!.id)
     expect(cached!.slug).toBe(direct!.slug)
-    expect(cachedAgain).toBeDefined()
     expect(cachedAgain!.id).toBe(topic.id)
   })
 
@@ -251,7 +233,6 @@ describe('get', () => {
     const cached = await getTopicByAnyWithRedirectCached(source.slug)
     const direct = await getTopicByAnyWithRedirect(source.slug)
 
-    expect(cached).toBeDefined()
     expect(direct).toBeDefined()
     expect(cached!.topic.id).toBe(direct!.topic.id)
     expect(cached!.topic_redirect).toEqual(direct!.topic_redirect)

@@ -38,7 +38,6 @@ describe('get.generated', () => {
     // RSS feed items cascade-delete with feed, no need to track separately
 
     const item = await getRssFeedItemById(upserted.id)
-    expect(item).toBeDefined()
     expect(item!.rss_feed.id).toBe(feed.id)
     expect(item!.guid).toBe(guid)
     expect(item!.published_at).toBeDefined()

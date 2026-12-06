@@ -84,7 +84,7 @@ describe('ListsSidebarGroup', () => {
   it('renders the My Lists header link', async () => {
     renderGroup()
     const myListsLink = await screen.findByRole('link', { name: /my lists/i })
-    expect(myListsLink).toBeDefined()
+    expect(myListsLink).toBeInTheDocument()
     expect(myListsLink.getAttribute('href')).toBe('/my/lists')
   })
 

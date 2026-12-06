@@ -10,7 +10,6 @@ describe('tag-relation-configs', () => {
   describe('topicTagTabs', () => {
     it('includes a landing_page tab', () => {
       const tab = getTopicTagTabsForTopicType('rss_feed').find(t => t.value === 'landing_page')
-      expect(tab).toBeDefined()
       expect(tab?.predicate).toBe('landing_page')
       expect(tab?.objectType).toBe('url')
       expect(defaultTranslator(tab!.label)).toBe('Landing Page')
@@ -18,7 +17,6 @@ describe('tag-relation-configs', () => {
 
     it('includes a terms_of_service tab', () => {
       const tab = getTopicTagTabsForTopicType('rss_feed').find(t => t.value === 'terms_of_service')
-      expect(tab).toBeDefined()
       expect(tab?.predicate).toBe('terms_of_service')
       expect(tab?.objectType).toBe('url')
       expect(defaultTranslator(tab!.label)).toBe('Terms of Service')
@@ -33,7 +31,6 @@ describe('tag-relation-configs', () => {
 
     it('includes a category tab', () => {
       const tab = getTopicTagTabsForTopicType('rss_feed').find(t => t.value === 'category')
-      expect(tab).toBeDefined()
       expect(tab?.predicate).toBe('category')
       expect(tab?.objectType).toBe('topic')
       expect(defaultTranslator(tab!.label)).toBe('Categories')

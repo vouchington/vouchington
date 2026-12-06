@@ -41,7 +41,6 @@ describe('get.generated', () => {
       description: 'Test crawler',
     })
     const retrieved = await getCrawlerById(crawler.id)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(crawler.id)
     expect(retrieved!.hostname_id).toBe(url!.hostname.id)
   })
@@ -65,7 +64,6 @@ describe('get.generated', () => {
       priority: 100,
     })
     const retrieved = await getCrawlerForHostnameId(url!.hostname.id)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(crawler.id)
     expect(retrieved!.priority).toBe(100)
   })

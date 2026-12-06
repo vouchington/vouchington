@@ -152,7 +152,6 @@ describe('assertNotSuspended', () => {
       caughtError = err as { status: number; code: string }
     }
 
-    expect(caughtError).toBeDefined()
     expect(caughtError?.status).toBe(403)
     expect(caughtError?.code).toBe(ACCOUNT_SUSPENDED)
 
@@ -181,7 +180,6 @@ describe('getUserSuspensionById', () => {
 
     const result = await getUserSuspensionById(suspensionId)
 
-    expect(result).toBeDefined()
     expect(result?.id).toBe(suspensionId)
     expect(result?.user_id).toBe(user.id)
     expect(result?.reason).toBe('by-id reason')

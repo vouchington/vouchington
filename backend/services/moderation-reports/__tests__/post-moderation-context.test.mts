@@ -46,7 +46,6 @@ describe('getPostModerationContextBatch', () => {
     expect(result.size).toBeGreaterThanOrEqual(2)
     for (const postId of [postId1, postId2]) {
       const ctx = result.get(postId)
-      expect(ctx).toBeDefined()
       expect(ctx!.platform_moderation).toBeNull()
       expect(ctx!.agent_moderations).toEqual([])
       expect(ctx!.agent_added_tags).toEqual([])
@@ -72,7 +71,6 @@ describe('getPostModerationContextBatch', () => {
     })
     const result = await getPostModerationContextBatch([postId], 'staff')
     const ctx = result.get(postId)
-    expect(ctx).toBeDefined()
     expect(ctx!.platform_moderation).toBeNull()
     expect(Array.isArray(ctx!.agent_added_tags)).toBe(true)
   })
@@ -145,7 +143,6 @@ describe('getPostModerationContextBatch', () => {
       const result = await getPostModerationContextBatch([postId], 'staff')
       const agentMods = result.get(postId)!.agent_moderations
       const mod = agentMods.find(m => m.slug === agentSlug)
-      expect(mod).toBeDefined()
       expect(mod!.is_flagged).toBe(true)
       expect(Array.isArray(mod!.categories)).toBe(true)
       expect(mod!.categories).toContain('violence')
@@ -170,7 +167,6 @@ describe('getPostModerationContextBatch', () => {
     it('public tier: agent_moderations has no categories key', async () => {
       const result = await getPostModerationContextBatch([postId], 'public')
       const mod = result.get(postId)!.agent_moderations.find(m => m.slug === agentSlug)
-      expect(mod).toBeDefined()
       expect(mod!.is_flagged).toBe(true)
       expect('categories' in mod!).toBe(false)
     })
@@ -228,7 +224,6 @@ describe('getPostModerationContextBatch', () => {
       const mod = (await getPostModerationContextBatch([postId], 'staff'))
         .get(postId)!
         .agent_moderations.find(m => m.slug === `no-cat-mod-${suffix}`)
-      expect(mod).toBeDefined()
       expect(mod!.categories).toEqual([])
     })
 
@@ -246,7 +241,6 @@ describe('getPostModerationContextBatch', () => {
       const mod = (await getPostModerationContextBatch([postId], 'staff'))
         .get(postId)!
         .agent_moderations.find(m => m.slug === `falsy-mod-${suffix}`)
-      expect(mod).toBeDefined()
       expect(mod!.categories).toEqual([])
     })
   })

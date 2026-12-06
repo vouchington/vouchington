@@ -57,7 +57,6 @@ function invalid(target: string, input: Record<string, unknown>) {
 describe('all merged user MCP options', () => {
   it.each(GROUPS)('preserves declared metadata for $target', group => {
     const tool = getRegisteredToolByName(group.target)
-    expect(tool).toBeDefined()
     expect(tool!.meta?.requiredScopes).toEqual(group.scopes)
     expect(tool!.meta?.plan ?? 'free').toBe(group.plan)
     expect(tool!.meta?.annotations).toEqual(group.annotations)

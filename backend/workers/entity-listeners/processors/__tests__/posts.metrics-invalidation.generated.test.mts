@@ -21,7 +21,6 @@ describe('posts.metrics-invalidation.generated', () => {
     })
     // Prime the cache by fetching metrics
     const initialMetrics = await getPostMetricsByAnyCached(parentPostId)
-    expect(initialMetrics).toBeDefined()
     expect(initialMetrics!.count.children).toBe(0)
 
     // Verify the cache was populated

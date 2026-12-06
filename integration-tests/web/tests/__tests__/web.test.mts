@@ -143,7 +143,6 @@ describe('web', () => {
       const patchTrace = sessionTrace.find(
         request => request.method === 'PATCH' && request.path === '/api/v1/session',
       )
-      expect(patchTrace).toBeDefined()
       expect(patchTrace?.cookieHeader?.includes(`dt=${dt}`)).toBe(true)
       expect(patchTrace?.cookieHeader?.includes(`st=${st}`)).toBe(true)
       expect(sessionResponse.status).toBe(200)

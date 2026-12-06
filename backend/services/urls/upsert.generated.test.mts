@@ -32,14 +32,12 @@ describe('upsert.generated', () => {
   it('addUrl upgrades http URLs to https', async () => {
     const hostname = `example-${crypto.randomUUID()}.com`
     const url = await addUrl(null, `http://${hostname}/test`)
-    expect(url).toBeDefined()
     expect(url!.url).toBe(`https://${hostname}/test`)
   })
 
   it('addUrl strips URL fragments before storage', async () => {
     const hostname = `example-${crypto.randomUUID()}.com`
     const url = await addUrl(null, `https://${hostname}/test#section`)
-    expect(url).toBeDefined()
     expect(url!.url).toBe(`https://${hostname}/test`)
   })
 
@@ -223,7 +221,6 @@ describe('upsert.generated', () => {
     const hostname = `example-${crypto.randomUUID()}.com`
     const longSlug = 'a'.repeat(290)
     const url = await addUrl(null, `https://${hostname}/${longSlug}`)
-    expect(url).toBeDefined()
     expect(url!.pathname).toBe(`/${longSlug}`)
     expect(url!.pathname.length).toBe(291)
   })
@@ -235,7 +232,6 @@ describe('upsert.generated', () => {
     const hostname = `t${uniqueId}.io`
     const pathContent = 'a'.repeat(2047)
     const url = await addUrl(null, `https://${hostname}/${pathContent}`)
-    expect(url).toBeDefined()
     expect(url!.pathname.length).toBe(2048)
   })
 

@@ -174,7 +174,6 @@ describe('POST /api/v1/auth/logout', () => {
 
     // Check that cookies are cleared (set to empty with maxAge=0)
     const logoutCookies = logoutResponse.headers['set-cookie'] as unknown as string[] | undefined
-    expect(logoutCookies).toBeDefined()
     expect(
       logoutCookies?.some(
         c => c.includes('dt=;') || (c.includes('dt=') && c.includes('max-age=0')),

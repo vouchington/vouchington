@@ -213,7 +213,6 @@ describe('MembershipActivationStatus', () => {
     const { unmount } = renderActivation()
 
     await advancePollInterval()
-    expect(capturedSignal).toBeDefined()
     expect(capturedSignal?.aborted).toBe(false)
 
     unmount()

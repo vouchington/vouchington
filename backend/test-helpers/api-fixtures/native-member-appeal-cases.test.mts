@@ -9,7 +9,6 @@ import { responseBody } from './static-response-bodies.mts'
 
 function body(id: string): Record<string, unknown> {
   const fixture = nativeModerationApiFixtureCases.find(candidate => candidate.id === id)
-  expect(fixture).toBeDefined()
   expect(fixture!.auth).toBe('fixture-user')
   return fixture!.body as Record<string, unknown>
 }

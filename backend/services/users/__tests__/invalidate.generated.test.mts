@@ -20,7 +20,6 @@ describe('invalidate.generated (users)', () => {
 
     // Verify cache is cleared by checking if we can still get the user (will refetch)
     const result = (await getUserPrivateByAnyCached(user!.id)) as PrivateUser | null
-    expect(result).toBeDefined()
     expect(result!.id).toBe(user!.id)
   })
 
@@ -35,7 +34,6 @@ describe('invalidate.generated (users)', () => {
 
     // Verify cache is cleared
     const result = (await getUserPrivateByAnyCached(user!.username!)) as PrivateUser | null
-    expect(result).toBeDefined()
     expect(result!.id).toBe(user!.id)
   })
 
@@ -50,7 +48,6 @@ describe('invalidate.generated (users)', () => {
 
     // Verify cache is cleared
     const result = (await getUserPrivateByAnyCached(user!.id)) as PrivateUser | null
-    expect(result).toBeDefined()
     expect(result!.id).toBe(user!.id)
   })
 
@@ -65,7 +62,6 @@ describe('invalidate.generated (users)', () => {
 
     // Verify cache is cleared
     const result = (await getUserPrivateByAnyCached(user!.username!)) as PrivateUser | null
-    expect(result).toBeDefined()
     expect(result!.id).toBe(user!.id)
   })
 
@@ -82,9 +78,7 @@ describe('invalidate.generated (users)', () => {
     const privateResult = (await getUserPrivateByAnyCached(user!.id)) as PrivateUser | null
     const publicResult = (await getUserPublicByAnyCached(user!.id)) as PublicUser | null
 
-    expect(privateResult).toBeDefined()
     expect(privateResult!.id).toBe(user!.id)
-    expect(publicResult).toBeDefined()
     expect(publicResult!.id).toBe(user!.id)
   })
 
@@ -102,9 +96,7 @@ describe('invalidate.generated (users)', () => {
     const result1 = (await getUserPrivateByAnyCached(user1!.id)) as PrivateUser | null
     const result2 = (await getUserPrivateByAnyCached(user2!.id)) as PrivateUser | null
 
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(user1!.id)
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(user2!.id)
   })
 
@@ -130,9 +122,7 @@ describe('invalidate.generated (users)', () => {
     const result1 = (await getUserPrivateByAnyCached(user!.id)) as PrivateUser | null
     const result2 = (await getUserPublicByAnyCached(user!.username!)) as PublicUser | null
 
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(user!.id)
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(user!.id)
   })
 
@@ -144,7 +134,6 @@ describe('invalidate.generated (users)', () => {
 
     // Verify uppercase key resolves to same cache
     const cached1 = (await getUserPrivateByAnyCached(user!.id.toUpperCase())) as PrivateUser | null
-    expect(cached1).toBeDefined()
     expect(cached1!.id).toBe(user!.id)
 
     // Invalidate with uppercase key
@@ -155,9 +144,7 @@ describe('invalidate.generated (users)', () => {
     const result2 = (await getUserPrivateByAnyCached(user!.id.toUpperCase())) as PrivateUser | null
 
     // Should refetch (cache was cleared)
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(user!.id)
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(user!.id)
   })
 
@@ -176,7 +163,6 @@ describe('invalidate.generated (users)', () => {
     const cached1 = (await getUserPrivateByAnyCached(
       user!.username.toUpperCase(),
     )) as PrivateUser | null
-    expect(cached1).toBeDefined()
     expect(cached1!.id).toBe(user!.id)
 
     // Invalidate with uppercase username
@@ -189,9 +175,7 @@ describe('invalidate.generated (users)', () => {
     )) as PrivateUser | null
 
     // Should refetch (cache was cleared)
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(user!.id)
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(user!.id)
   })
 })

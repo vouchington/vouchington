@@ -139,7 +139,7 @@ describe('CommunitySettingsForm', () => {
     const checkbox = screen.getByRole('checkbox', {
       name: 'Require post approval before publishing',
     })
-    expect(checkbox).toBeDefined()
+    expect(checkbox).toBeInTheDocument()
     // Click triggers onCheckedChange → setRequiresPostApproval (covers L129)
     fireEvent.click(checkbox)
     expect(checkbox).toHaveAttribute('data-state', 'checked')

@@ -52,7 +52,6 @@ describe('bluesky follow propagation enqueue helpers', () => {
         (j.opts as { deduplication?: { id?: string } }).deduplication?.id ===
         'backfill_bluesky_follow_propagation',
     )
-    expect(job).toBeDefined()
     expect(job!.data).toEqual({})
     expect(job!.opts).toMatchObject({
       attempts: 3,

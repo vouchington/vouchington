@@ -62,7 +62,6 @@ describe('story post RSS URL revisions', () => {
       { ...revisionInput, link: `https://rss-url-revision-${suffix}.example.com/corrected` },
     ])
     const revised = await getRssFeedItemById(revisionItem.id)
-    expect(revised).toBeDefined()
     expect(revised!.url.id).not.toBe(original!.url.id)
 
     await drainProjection(post.id)

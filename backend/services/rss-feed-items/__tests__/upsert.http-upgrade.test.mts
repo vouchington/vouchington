@@ -25,7 +25,6 @@ describe('upsert.http-upgrade', () => {
     expect(items).toHaveLength(2)
 
     const item1 = await getRssFeedItemById(items.find(i => i.id)!.id)
-    expect(item1).toBeDefined()
     expect(item1!.url.url).toMatch(/^https:\/\//)
     expect(item1!.url.url).toContain(`example-${random}.com`)
   })

@@ -193,7 +193,6 @@ describe('listReviewDisputes', () => {
     const { dispute } = await makeDisputeFixture(staff.id)
     const { disputes } = await listReviewDisputes({ status: 'pending' })
     const found = disputes.find(d => d.id === dispute.id)
-    expect(found).toBeDefined()
     expect(found!.status).toBe('pending')
   })
 
@@ -209,7 +208,6 @@ describe('listReviewDisputes', () => {
       now: observedAt,
     })
     const found = disputes.find(d => d.id === dispute.id)
-    expect(found).toBeDefined()
     expect(found!.status).toBe('dismissed')
     expect(found!.is_overdue).toBeUndefined()
   })

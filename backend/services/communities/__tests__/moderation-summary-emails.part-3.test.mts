@@ -95,7 +95,6 @@ describe('getCommunityModerationSummaryCommunities activity digest engagement', 
     )
     const found = communities.find(c => c.name === community.name)
 
-    expect(found).toBeDefined()
     expect(found!.newDiscussionPosts).toBe(0)
     expect(found!.newReviewPosts).toBe(0)
     expect(found!.newDataPointPosts).toBe(0)
@@ -150,7 +149,6 @@ describe('getCommunityModerationSummaryCommunities activity digest engagement', 
     )
     const found = communities.find(c => c.name === community.name)
 
-    expect(found).toBeDefined()
     expect(found!.totalActiveMembers).toBe(1)
   })
 
@@ -202,7 +200,6 @@ describe('getCommunityModerationSummaryCommunities activity digest engagement', 
     )
     const found = communities.find(c => c.name === community.name)
 
-    expect(found).toBeDefined()
     expect(found!.newDiscussionPosts).toBe(1)
   })
 
@@ -266,7 +263,6 @@ describe('getCommunityModerationSummaryCommunities activity digest engagement', 
     )
     const found = communities.find(c => c.name === community.name)
 
-    expect(found).toBeDefined()
     expect(found!.topDiscussionReplyCount).toBe(1)
   })
 })

@@ -124,7 +124,7 @@ describe('DeletePostMenuItem', () => {
     render(<DeletePostMenuItem postIdOrSlug='post-1' />)
     fireEvent.click(screen.getByRole('menuitem'))
     const confirmButton = screen.getByTestId('post-delete-confirm')
-    expect(confirmButton).toBeDefined()
+    expect(confirmButton).toBeInTheDocument()
   })
 
   it('clicking confirm calls handleDelete', () => {

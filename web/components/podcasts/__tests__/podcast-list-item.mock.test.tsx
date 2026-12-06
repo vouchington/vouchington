@@ -103,7 +103,7 @@ describe('PodcastListItem', () => {
     })
     render(<PodcastListItem feed={feed} />)
     const chip = screen.getByText('technology')
-    expect(chip).toBeDefined()
+    expect(chip).toBeInTheDocument()
     const link = chip.closest('a')
     expect(link?.getAttribute('href')).toBe('/podcasts/technology')
   })

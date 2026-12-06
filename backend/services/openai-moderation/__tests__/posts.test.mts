@@ -77,7 +77,6 @@ describe('posts', () => {
         openai_omni_moderation_created_at: Date
       } | null
 
-      expect(moderationData).toBeDefined()
       expect(moderationData!.openai_omni_moderation_input_sha256).toEqual(content_sha256)
       expect(moderationData!.openai_omni_moderation_content_sha256).toEqual(content_sha256)
 
@@ -115,7 +114,6 @@ describe('posts', () => {
         openai_omni_moderation_created_at: Date
       } | null
 
-      expect(moderationData).toBeDefined()
       expect(moderationData!.is_flagged_by_openai_omni_moderation).toBe(false)
       expect(moderationData!.openai_omni_moderation_results).toEqual({ flagged_categories: [] })
     })
@@ -181,7 +179,6 @@ describe('posts', () => {
         openai_omni_moderation_results: { flagged_categories: string[] }
       } | null
 
-      expect(moderationData).toBeDefined()
       expect(moderationData!.is_flagged_by_openai_omni_moderation).toBe(true)
       expect(moderationData!.openai_omni_moderation_results).toEqual({
         flagged_categories: ['violence'],

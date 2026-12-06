@@ -47,8 +47,6 @@ describe('web image workflow', () => {
     const steps = readBuildWebImagesSteps()
     const guard = steps.find(step => step.name === 'Trivy install guard')
     const scan = steps.find(step => step.name === 'Scan OS packages in web image with Trivy')
-    expect(guard).toBeDefined()
-    expect(scan).toBeDefined()
     expect(guard?.['continue-on-error']).toBeUndefined()
     expect(scan?.['continue-on-error']).toBeUndefined()
     // Exact expression: `||` instead of `&&` would run the guard when Install Trivy was skipped.

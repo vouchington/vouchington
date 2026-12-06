@@ -61,7 +61,7 @@ describe('NewsItemCluster rendering', () => {
       />,
     )
     const titleLink = screen.getByRole('link', { name: /AI Breakthrough/i })
-    expect(titleLink).toBeDefined()
+    expect(titleLink).toBeInTheDocument()
     expect((titleLink as HTMLAnchorElement).href).toContain('/story/ai-story-abc')
   })
 

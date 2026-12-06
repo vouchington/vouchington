@@ -91,7 +91,7 @@ describe('NewsItemHeader', () => {
   it('renders the published date', () => {
     render(<NewsItemHeader item={MOCK_ITEM} />)
     const date = screen.getByText('formatted:2026-01-01T00:00:00Z')
-    expect(date).toBeDefined()
+    expect(date).toBeInTheDocument()
   })
 
   it('renders all elements inside the news-item-header wrapper', () => {

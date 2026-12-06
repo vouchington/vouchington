@@ -166,7 +166,7 @@ describe('CommunitiesPage', () => {
     const ui = await CommunitiesPage({ searchParams: Promise.resolve({}) })
     render(ui)
     const link = screen.getByRole('link', { name: 'Create Community' })
-    expect(link).toBeDefined()
+    expect(link).toBeInTheDocument()
     expect(link.getAttribute('href')).toBe('/communities/create')
   })
 

@@ -18,7 +18,6 @@ describe('create-user-warning-notification', () => {
 
     const { notifications } = await listNotifications(user.id)
     const notif = Object.values(notifications).find(n => n.entity_type === 'user_warning')
-    expect(notif).toBeDefined()
     expect(notif?.target_path).toBe('/my/warnings')
     expect(notif?.user_warning_id).toBe(warning.id)
   })

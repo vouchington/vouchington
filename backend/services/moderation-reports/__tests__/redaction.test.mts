@@ -124,7 +124,6 @@ describe('moderation-reports/redaction', () => {
         sort: 'created_at_desc',
       })
       const found = reports.find(r => r.entity_id === postId)
-      expect(found).toBeDefined()
       expect(found!.target_label).toBe('[Private content]')
       expect(found!.target_path).toBeNull()
       expect(found!.target_content).toBeNull()

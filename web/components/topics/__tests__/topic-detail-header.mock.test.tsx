@@ -111,7 +111,7 @@ describe('TopicDetailHeader', () => {
     const h1 = container.querySelector('h1')
     const badge = screen.getByText('Source')
     expect(h1).not.toBeNull()
-    expect(badge).not.toBeNull()
+    expect(badge).toBeInTheDocument()
 
     // Node.DOCUMENT_POSITION_FOLLOWING (4) means badge comes after h1
     const position = h1!.compareDocumentPosition(badge)
@@ -143,7 +143,6 @@ describe('TopicDetailHeader', () => {
 
     // The mocked props captured for the rss_feed button
     const rfProps = mockFollowButtonPropsList.find(p => p.entityType === 'rss_feed')
-    expect(rfProps).toBeDefined()
     expect(rfProps!['data-pw']).toBe('follow-source-button')
     expect(rfProps!['inactiveLabel']).toBe('Follow Source')
     expect(rfProps!['activeLabel']).toBe('Following Source')

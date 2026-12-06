@@ -91,7 +91,6 @@ describe('create-crawler.generated', () => {
     expect(second.id).toBe(first.id)
 
     const byHostname = await getCrawlerForHostnameId(url!.hostname.id)
-    expect(byHostname).toBeDefined()
     expect(byHostname!.id).toBe(first.id)
   })
 
@@ -131,7 +130,6 @@ describe('create-crawler.generated', () => {
     expect(changed).toBe(true)
 
     const updated = await getCrawlerById(crawler.id)
-    expect(updated).toBeDefined()
     expect(updated!.css_selectors_to_remove).toEqual(['.existing', '.shared', '.new'])
   })
 

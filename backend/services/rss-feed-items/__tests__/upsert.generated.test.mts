@@ -60,7 +60,6 @@ describe('upsert.generated', () => {
 
     expect(updatedItems.length).toBe(1)
     const item = await getRssFeedItemById(updatedItems[0].id)
-    expect(item).toBeDefined()
     // The data field is not exposed in the view, but we can verify the item was updated
     expect(item!.id).toBe(updatedItems[0].id)
   })
@@ -156,7 +155,6 @@ describe('upsert.generated', () => {
     expect(items).toHaveLength(1)
 
     const item = await getRssFeedItemById(items[0].id)
-    expect(item).toBeDefined()
     expect(item!.data.media_type).toBe('audio')
     expect(item!.data.enclosure_url).toBe(`https://cdn.example.com/ep-${random}.mp3`)
     expect(item!.data.enclosure_type).toBe('audio/mpeg')
@@ -183,7 +181,6 @@ describe('upsert.generated', () => {
     expect(items).toHaveLength(1)
 
     const item = await getRssFeedItemById(items[0].id)
-    expect(item).toBeDefined()
     expect(item!.data.media_type).toBe('video')
     expect(item!.data.video_id).toBe(`vid-${random}`)
     expect(item!.data.video_platform).toBe('youtube')
@@ -225,7 +222,6 @@ describe('upsert.generated', () => {
 
     expect(items).toHaveLength(1)
     const item = await getRssFeedItemById(items[0].id)
-    expect(item).toBeDefined()
     expect(item!.data.pubDate).toBeUndefined()
     expect(item!.data.isoDate).toBeUndefined()
     expect(item!.published_at.getTime()).toBeGreaterThan(insertedAt - 60_000)
@@ -254,7 +250,6 @@ describe('upsert.generated', () => {
 
     expect(items.length).toBe(1)
     const item = await getRssFeedItemById(items[0].id)
-    expect(item).toBeDefined()
     expect(item!.data.title).toBe('Second')
   })
   // keep generated shard bindings live for typecheck

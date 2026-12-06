@@ -21,7 +21,6 @@ describe('extension table key columns', () => {
     expect(columnMap.id).toBeUndefined()
 
     const createdAt = columnMap.created_at
-    expect(createdAt).toBeDefined()
     expect(createdAt!.is_generated).toBe('NEVER')
     expect(createdAt!.column_default).toMatch(/current_timestamp|now\(\)/i)
   })
@@ -36,7 +35,6 @@ describe('extension table key columns', () => {
       expect(columnMap.id).toBeUndefined()
 
       const createdAt = columnMap.created_at
-      expect(createdAt).toBeDefined()
       expect(createdAt!.is_generated).toBe('NEVER')
       expect(createdAt!.column_default).toMatch(/current_timestamp|now\(\)/i)
     },
@@ -50,7 +48,6 @@ describe('extension table key columns', () => {
     expect(columnMap.id).toBeUndefined()
 
     const createdAt = columnMap.created_at
-    expect(createdAt).toBeDefined()
     expect(createdAt!.is_generated).toBe('NEVER')
     expect(createdAt!.column_default).toMatch(/current_timestamp|now\(\)/i)
   })
@@ -64,7 +61,6 @@ describe('extension table key columns', () => {
     expect(columnMap.status).toBeUndefined()
 
     const createdAt = columnMap.created_at
-    expect(createdAt).toBeDefined()
     expect(createdAt!.is_generated).toBe('NEVER')
     expect(createdAt!.column_default).toMatch(/current_timestamp|now\(\)/i)
   })

@@ -41,7 +41,6 @@ describe('moderation-reports/judgement-attach', () => {
 
       const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
       const found = reports.find(r => r.entity_id === postId)
-      expect(found).toBeDefined()
       expect(found!.judgement).not.toBeNull()
       expect(found!.judgement!.recommended_action).toBe('warn')
       expect(found!.judgement!.public_response).toBe('Public: warning issued.')
@@ -84,7 +83,6 @@ describe('moderation-reports/judgement-attach', () => {
 
       const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
       const found = reports.find(r => r.entity_id === postId)
-      expect(found).toBeDefined()
       expect(found!.judgement).not.toBeNull()
       expect(found!.judgement!.is_stale).toBe(true)
       expect(found!.judgement!.judged_report_count).toBe(1)
@@ -108,7 +106,6 @@ describe('moderation-reports/judgement-attach', () => {
 
       const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
       const found = reports.find(r => r.entity_id === postId)
-      expect(found).toBeDefined()
       expect(found!.judgement).toBeNull()
     })
 
@@ -157,7 +154,6 @@ describe('moderation-reports/judgement-attach', () => {
       const found1 = reports.find(r => r.entity_id === postId)
       const found2 = reports.find(r => r.entity_id === postId2)
       expect(found1).toBeDefined()
-      expect(found2).toBeDefined()
       expect(found1!.judgement!.recommended_action).toBe('remove')
       expect(found2!.judgement).toBeNull()
     })

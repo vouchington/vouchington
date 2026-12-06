@@ -51,7 +51,6 @@ describe('listUserRemovedPosts', () => {
 
     const { results } = await listUserRemovedPosts(author.id)
     const found = results.find(r => r.post_id === postId)
-    expect(found).toBeDefined()
     expect(found?.community_id).toBe(community.id)
     expect(found?.community_slug).toBe(community.slug)
     expect(found?.post_removal_kind).toBe('community')

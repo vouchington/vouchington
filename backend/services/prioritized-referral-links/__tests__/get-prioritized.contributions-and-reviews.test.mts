@@ -124,10 +124,6 @@ describe('get-prioritized prioritized referral contributions and reviews', () =>
     const oneLink = group5.find(l => l.user_id === oneUser.id)
     const noneLink = group5.find(l => l.user_id === noneUser.id)
 
-    expect(bothLink).toBeDefined()
-    expect(oneLink).toBeDefined()
-    expect(noneLink).toBeDefined()
-
     expect(bothLink!.contribution_rank).toBe(1)
     expect(oneLink!.contribution_rank).toBe(2)
     expect(noneLink!.contribution_rank).toBe(3)
@@ -196,12 +192,10 @@ describe('get-prioritized prioritized referral contributions and reviews', () =>
     const reviewerLink = result.links.find(l => l.user_id === reviewer.id)
     const noReviewerLink = result.links.find(l => l.user_id === noReviewer.id)
 
-    expect(reviewerLink).toBeDefined()
     expect(reviewerLink!.review_post_id).toBe(reviewPostId)
     expect(reviewerLink!.review_post_slug).toBe(`review-info-${suffix}`)
     expect(reviewerLink!.review_avg_rating).toBe(4)
 
-    expect(noReviewerLink).toBeDefined()
     expect(noReviewerLink!.review_post_id).toBeNull()
     expect(noReviewerLink!.review_post_slug).toBeNull()
     expect(noReviewerLink!.review_avg_rating).toBeNull()
@@ -239,7 +233,6 @@ describe('get-prioritized prioritized referral contributions and reviews', () =>
     const result = await rankedLinks()
 
     const link = result.links.find(l => l.user_id === multiReviewer.id)
-    expect(link).toBeDefined()
     expect(link!.review_post_id).toBe(highPostId)
     expect(link!.review_post_slug).toBe(`high-review-${suffix}`)
     expect(link!.review_avg_rating).toBe(5)
@@ -287,7 +280,6 @@ describe('get-prioritized prioritized referral contributions and reviews', () =>
     const highLink = group5.find(l => l.user_id === highUser.id)
     const lowLink = group5.find(l => l.user_id === lowUser.id)
 
-    expect(highLink).toBeDefined()
     expect(lowLink).toBeDefined()
     expect(highLink!.best_score).toBeGreaterThan(lowLink!.best_score)
   })

@@ -87,7 +87,6 @@ describe('updateTopic', () => {
     const topic = await getTopicByAny(topicId)
     const updatedTopic = await updateTopic(user!, topic!, { name: `Updated Name ${random}` })
 
-    expect(updatedTopic).toBeDefined()
     expect(updatedTopic!.name).toBe(`Updated Name ${random}`)
   })
 
@@ -103,7 +102,6 @@ describe('updateTopic', () => {
     const newSlug = `updated-slug-${random}`
     const updatedTopic = await updateTopic(user!, topic!, { slug: newSlug })
 
-    expect(updatedTopic).toBeDefined()
     expect(updatedTopic!.slug).toBe(newSlug)
   })
 
@@ -118,7 +116,6 @@ describe('updateTopic', () => {
     const topic = await getTopicByAny(topicId)
     const updatedTopic = await updateTopic(user!, topic!, { markdown: 'Updated markdown content' })
 
-    expect(updatedTopic).toBeDefined()
     expect(updatedTopic!.markdown).toBe('Updated markdown content')
   })
 

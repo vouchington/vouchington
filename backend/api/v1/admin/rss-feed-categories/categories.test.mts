@@ -76,7 +76,6 @@ describe('rss-feed-categories', () => {
       const found = (await fetchAllCategories(request)).find(
         c => c.category_text === `api-test-cat-${suffix}`,
       )
-      expect(found).toBeDefined()
       expect(found!.item_count).toBeGreaterThanOrEqual(1)
       expect(found!.rejected).toBe(false)
     })

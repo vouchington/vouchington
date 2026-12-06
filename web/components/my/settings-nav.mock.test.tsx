@@ -87,7 +87,7 @@ describe('SettingsNav', () => {
     mockPathname = '/my/identity'
     render(<SettingsNav />)
     const menubar = screen.getByRole('menubar')
-    expect(menubar).toBeDefined()
+    expect(menubar).toBeInTheDocument()
     const items = menubar.querySelectorAll('[data-key]')
     expect(items).toHaveLength(5)
     const triggers = menubar.querySelectorAll('[data-pw$="-tab"]')

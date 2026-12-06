@@ -30,7 +30,7 @@ describe('UserProfileHeader', () => {
       />,
     )
     const el = screen.getByTestId('markdown-content')
-    expect(el).toBeDefined()
+    expect(el).toBeInTheDocument()
     expect(el.getAttribute('data-html')).toBe('<p>Hello world</p>')
     expect(el.getAttribute('data-classname')).toContain('line-clamp-4')
     expect(el.getAttribute('data-features')).toBe('{"utm":true}')

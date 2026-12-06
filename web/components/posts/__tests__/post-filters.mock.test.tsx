@@ -61,7 +61,7 @@ describe('PostFilters', () => {
   it('renders sort dropdown without relevance when no search', () => {
     renderWithProviders(<PostFilters />)
     const sortSelect = screen.getByLabelText('Sort list') as HTMLSelectElement
-    expect(sortSelect).toBeDefined()
+    expect(sortSelect).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Hot' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'New' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Relevance' })).toBeNull()

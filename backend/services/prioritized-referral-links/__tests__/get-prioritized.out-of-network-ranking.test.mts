@@ -111,10 +111,6 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
     const oneLink = group5.find(l => l.user_id === oneUser.id)
     const noneLink = group5.find(l => l.user_id === noneUser.id)
 
-    expect(bothLink).toBeDefined()
-    expect(oneLink).toBeDefined()
-    expect(noneLink).toBeDefined()
-
     // both (rank 1) before one (rank 2) before none (rank 3)
     expect(bothLink!.contribution_rank).toBe(1)
     expect(oneLink!.contribution_rank).toBe(2)
@@ -212,10 +208,6 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
     const plusLink = group5.find(l => l.user_id === plusUser.id)
     const freeLink = group5.find(l => l.user_id === freeUser.id)
 
-    expect(proLink).toBeDefined()
-    expect(plusLink).toBeDefined()
-    expect(freeLink).toBeDefined()
-
     expect(proLink!.tier_rank).toBe(1)
     expect(plusLink!.tier_rank).toBe(2)
     expect(freeLink!.tier_rank).toBe(3)
@@ -260,7 +252,6 @@ describe('get-prioritized prioritized referral out-of-network ranking', () => {
     const highLink = group5.find(l => l.user_id === highUser.id)
     const lowLink = group5.find(l => l.user_id === lowUser.id)
 
-    expect(highLink).toBeDefined()
     expect(lowLink).toBeDefined()
     expect(highLink!.best_score).toBeGreaterThan(lowLink!.best_score)
 

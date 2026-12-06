@@ -27,7 +27,6 @@ const requestClientRule = config.forbidden.find(
 
 describe('web-no-deploy-environment-import', () => {
   it('is registered as an error-severity forbidden rule', () => {
-    expect(deployEnvironmentRule).toBeDefined()
     expect(deployEnvironmentRule?.severity).toBe('error')
   })
 

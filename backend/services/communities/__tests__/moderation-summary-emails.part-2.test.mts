@@ -162,7 +162,6 @@ describe('getCommunityModerationSummaryCommunities activity digest', () => {
     )
     const found = communities.find(c => c.name === community.name)
 
-    expect(found).toBeDefined()
     expect(found!.newDiscussionPosts).toBe(2)
     expect(found!.newReviewPosts).toBe(1)
     expect(found!.newDataPointPosts).toBe(1)
@@ -261,7 +260,6 @@ describe('getCommunityModerationSummaryCommunities activity digest', () => {
     )
     const found = communities.find(c => c.name === community.name)
 
-    expect(found).toBeDefined()
     expect(found!.newDiscussionPosts).toBe(0)
     expect(found!.newReviewPosts).toBe(0)
     expect(found!.newDataPointPosts).toBe(0)

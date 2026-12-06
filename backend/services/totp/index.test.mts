@@ -98,7 +98,6 @@ describe('TOTP service', () => {
 
       const { results: authenticators } = await getTotpAuthenticatorsByUserId(freshUser.id)
       const found = authenticators.find(a => a.id === setupData.authenticator.id)
-      expect(found).toBeDefined()
       expect(found!.name).toBe(`Test ${suffix}`)
     })
   })

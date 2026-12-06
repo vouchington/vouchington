@@ -102,7 +102,6 @@ describe('handleChargeRefunded', () => {
 
     const refunds = await getTestMembershipRefunds(user.id)
     const recorded = refunds.find(r => r.stripe_refund_id === refundId)
-    expect(recorded).toBeDefined()
     expect(recorded!.amount).toEqual({ amount: 1000, currency: 'usd' })
     expect(recorded!.stripe_charge_id).toBe(chargeId)
     expect(recorded!.source).toBe('stripe_dashboard')
@@ -204,7 +203,6 @@ describe('handleChargeRefunded', () => {
 
     const refunds = await getTestMembershipRefunds(user.id)
     const recorded = refunds.find(r => r.stripe_refund_id === refundId)
-    expect(recorded).toBeDefined()
     expect(recorded!.amount).toEqual({ amount: 1000, currency: 'usd' })
     expect(recorded!.stripe_charge_id).toBe(chargeId)
     expect(mockListStripeRefundsForCharge).not.toHaveBeenCalled()

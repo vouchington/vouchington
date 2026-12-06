@@ -58,7 +58,6 @@ describe('posts.openai', () => {
         openai_omni_moderation_created_at: Date
       } | null
 
-      expect(moderationData).toBeDefined()
       expect(moderationData!.openai_omni_moderation_content_sha256).toBeInstanceOf(Buffer)
       expect(moderationData!.openai_omni_moderation_input_sha256).toBeInstanceOf(Buffer)
       expect(typeof moderationData!.is_flagged_by_openai_omni_moderation).toBe('boolean')

@@ -15,7 +15,6 @@ describe('enqueueCrawlBrowser', () => {
 
     const waiting = await readAllQueueJobs(crawlBrowserQueue)
     const job = waiting.find(j => (j.data as { linkId?: string }).linkId === linkId)
-    expect(job).toBeDefined()
     expect(job!.data).toEqual({ linkId, urlId, crawlerId: 'c' })
     expect(job!.opts).toMatchObject({
       priority: 10,

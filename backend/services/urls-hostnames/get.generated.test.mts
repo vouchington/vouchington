@@ -16,7 +16,6 @@ describe('get.generated', () => {
     const hostnameId = [...hostnamesMap.values()][0]
 
     const retrieved = await getUrlHostnameByAny(hostnameId)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(hostnameId)
     expect(retrieved!.hostname).toBe(testHostname)
   })

@@ -42,7 +42,7 @@ describe('UserVouchElectionCard', () => {
     expect(screen.getByText('Vouch Check')).toBeInTheDocument()
     expect(screen.getByText('Do you trust Example User?')).toBeInTheDocument()
     const vouchButton = screen.getByRole('button', { name: 'Vouch for Example User' })
-    expect(vouchButton).toBeDefined()
+    expect(vouchButton).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Like' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Neutral' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Dislike' })).toBeInTheDocument()

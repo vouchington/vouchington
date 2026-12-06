@@ -22,7 +22,6 @@ describe('get.generated', () => {
       post_type: 'discussion',
     })
     const retrieved = await getPostByAny(post.id)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(post.id)
     expect(retrieved!.title).toBe('Test Post')
   })
@@ -36,7 +35,6 @@ describe('get.generated', () => {
       slug,
     })
     const retrieved = await getPostByAny(slug)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(post.id)
   })
 

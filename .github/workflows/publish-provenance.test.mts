@@ -76,7 +76,6 @@ describe.each(cases)('$path image provenance', config => {
         candidate =>
           candidate.with?.['subject-name'] === `ghcr.io/\${{ github.repository_owner }}/${subject}`,
       )
-      expect(step).toBeDefined()
       expect(step?.uses).toMatch(/^actions\/attest@[0-9a-f]{40}$/u)
       expect(step?.with?.['subject-digest']).toContain('steps.publish.outputs.')
       expect(step?.with?.['create-storage-record']).toBe(false)

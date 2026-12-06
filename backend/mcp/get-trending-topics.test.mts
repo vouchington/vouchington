@@ -47,7 +47,6 @@ describe('discover_topics.trending tool — real DB', () => {
 
     expect(result.success).toBe(true)
     const found = result.results.find(r => r.id === trendingTopicId)
-    expect(found).toBeDefined()
     expect(found!.trending_score).toBeGreaterThan(0)
   })
 

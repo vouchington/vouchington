@@ -53,7 +53,6 @@ describe('aside-preferences service', () => {
 
     const result = await listAsidePreferences(user.id)
     const entry = result.find(r => r.aside_key === 'connect-social')
-    expect(entry).toBeDefined()
     expect(entry!.id).toBeTruthy()
     expect(entry!.dismissed_at).toBeInstanceOf(Date)
   })

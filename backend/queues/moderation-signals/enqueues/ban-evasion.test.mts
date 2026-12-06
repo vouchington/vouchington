@@ -37,7 +37,6 @@ describe('ban-evasion enqueues', () => {
       ]),
     )
     const job = jobs.find(item => getDeduplicationId(item)?.includes('post_embedding'))
-    expect(job).toBeDefined()
     expect(job!.name).toBe(MODERATION_SIGNALS_BAN_EVASION_JOB.name)
     expect(job!.data).toEqual({ communityId, userId, postId })
     expect(job!.opts).toMatchObject({

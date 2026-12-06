@@ -31,7 +31,6 @@ describe('Passkeys Service', () => {
       const { results: passkeys } = await getPasskeysByUserId(userId)
       expect(passkeys.length).toBeGreaterThanOrEqual(1)
       const found = passkeys.find(p => p.id === passkey.id)
-      expect(found).toBeDefined()
       expect(found!.name).toBe(passkey.name)
     })
   })

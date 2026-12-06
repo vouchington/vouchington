@@ -155,7 +155,7 @@ describe('CommentNodeActions', () => {
       />,
     )
     const saveBtn = screen.getByRole('button', { name: 'Save' })
-    expect(saveBtn).toBeDefined()
+    expect(saveBtn).toBeInTheDocument()
     expect(saveBtn.getAttribute('data-pw')).toBe('comment-save-button')
   })
 
@@ -170,7 +170,7 @@ describe('CommentNodeActions', () => {
       />,
     )
     const editBtn = screen.getByRole('button', { name: /Edit/i })
-    expect(editBtn).toBeDefined()
+    expect(editBtn).toBeInTheDocument()
     expect(editBtn.getAttribute('data-pw')).toBe('comment-edit-button')
   })
 
@@ -223,8 +223,8 @@ describe('CommentNodeActions', () => {
     )
     const replyButton = screen.getByRole('button', { name: /Reply/i })
     const quoteButton = screen.getByRole('button', { name: /Quote/i })
-    expect(replyButton).toBeDefined()
-    expect(quoteButton).toBeDefined()
+    expect(replyButton).toBeInTheDocument()
+    expect(quoteButton).toBeInTheDocument()
 
     fireEvent.click(replyButton)
     fireEvent.click(quoteButton)

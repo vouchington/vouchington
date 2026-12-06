@@ -102,7 +102,6 @@ describe('getPrioritizedReferralLinks merged topics', () => {
 
     const after = await rankedLinks()
     const afterLink = after.links.find(l => l.user_id === contributor.id)
-    expect(afterLink).toBeDefined()
     expect(afterLink!.contribution_rank).toBe(3)
     expect(afterLink!.review_post_id).toBeNull()
     expect(afterLink!.review_avg_rating).toBeNull()

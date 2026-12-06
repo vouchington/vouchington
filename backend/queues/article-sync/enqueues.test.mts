@@ -22,7 +22,6 @@ describe('enqueueArticleSync', () => {
 
     const jobs = await readAllQueueJobs(background)
     const job = jobs.find(j => (j.data as { userId?: string }).userId === userId)
-    expect(job).toBeDefined()
     expect(job!.data).toEqual({ userId })
     expect(job!.name).toBe('article-sync.processArticleSync')
     expect(job!.opts).toMatchObject({

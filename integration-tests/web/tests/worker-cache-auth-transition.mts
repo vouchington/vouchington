@@ -63,7 +63,6 @@ describe('worker authentication cache transition', () => {
     expect(authenticatedResponse.headers.get('cache-control')).toBe('private, no-store')
     expect(authenticatedBody).toHaveProperty('election_vote')
     const authenticatedOriginRequest = tracedRequests.find(request => request.path === requestPath)
-    expect(authenticatedOriginRequest).toBeDefined()
     expect(authenticatedOriginRequest?.cookieHeader).toContain('dt=')
     expect(authenticatedOriginRequest?.cookieHeader).toContain('st=')
   })

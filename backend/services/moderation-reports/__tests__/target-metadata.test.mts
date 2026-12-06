@@ -195,7 +195,6 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
         sort: 'created_at_desc',
       })
       const redactedEntry = redacted.find(r => r.entity_id === postId)
-      expect(redactedEntry).toBeDefined()
       expect(redactedEntry!.target_label).toBe('[Private content]')
       expect(redactedEntry!.target_content).toBeNull()
       expect(redactedEntry!.target_path).toBeNull()
@@ -231,7 +230,6 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
       // Staff view: target_is_restricted must be false for an approved community post
       const { reports } = await listModerationReports({ limit: 1000, sort: 'created_at_desc' })
       const staffEntry = reports.find(r => r.entity_id === postId)
-      expect(staffEntry).toBeDefined()
       expect(staffEntry!.target_is_restricted).toBe(false)
       expect(staffEntry!.target_content).toEqual({
         kind: 'post',
@@ -279,7 +277,6 @@ describe('moderation-reports/target-metadata — communityPostNotApprovedSql', (
         reporterUserId: reporter.id,
       })
       const entry = redacted.find(r => r.entity_id === postId)
-      expect(entry).toBeDefined()
       expect(entry!.target_label).toBe(postTitle)
       expect(entry!.target_content).toEqual({
         kind: 'post',

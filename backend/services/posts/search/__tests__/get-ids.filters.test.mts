@@ -95,7 +95,6 @@ describe('get-ids (filters)', () => {
     const result = await getPostIds(undefined, { post_types: ['discussion'], limit: 100 })
 
     const foundDiscussion = result.results.find(r => r.id === discussion.id)
-    expect(foundDiscussion).toBeDefined()
     expect(foundDiscussion?.post_type).toBe('discussion')
   })
 
@@ -112,7 +111,6 @@ describe('get-ids (filters)', () => {
     const result = await getPostIds(undefined, { review_topic_ids: [topic.id], limit: 100 })
 
     const foundReview = result.results.find(r => r.id === reviewId)
-    expect(foundReview).toBeDefined()
     expect(foundReview?.post_type).toBe('review')
   })
 

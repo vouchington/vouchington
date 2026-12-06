@@ -37,7 +37,6 @@ describe('create.reviews.generated (ratings management)', () => {
     await addPostRating(user, post, { topic_id: topicId2, rating: 2, order_index: 1 })
 
     const updated = await getPostByAny(post.id)
-    expect(updated).toBeDefined()
     expect(updated!.post_type).toBe('review')
     expect(updated!.review_topic_ratings?.length).toBe(2)
   })
@@ -128,9 +127,7 @@ describe('create.reviews.generated (ratings management)', () => {
     })
     const retrieved = await getPostByAny(post.id)
 
-    expect(retrieved).toBeDefined()
     expect(retrieved!.post_type).toBe('review')
-    expect(retrieved!.review_topic_ratings).toBeDefined()
     expect(retrieved!.review_topic_ratings?.length).toBe(1)
     const rating = retrieved!.review_topic_ratings?.[0]
     expect(rating?.rating).toBe(4)
@@ -171,7 +168,6 @@ describe('create.reviews.generated (ratings management)', () => {
     expect(post).toBeDefined()
     expect(post.post_type).toBe('review')
     const ratings = post.review_topic_ratings
-    expect(ratings).toBeDefined()
     expect(ratings?.length).toBe(3)
   })
 
@@ -229,7 +225,6 @@ describe('create.reviews.generated (ratings management)', () => {
     })
     await deletePostRating(user, post, topicId2)
     const updated = await getPostByAny(post.id)
-    expect(updated).toBeDefined()
     expect(updated!.review_topic_ratings?.length).toBe(1)
     expect(updated!.review_topic_ratings?.[0]?.topic_id).toBe(topicId1)
   })

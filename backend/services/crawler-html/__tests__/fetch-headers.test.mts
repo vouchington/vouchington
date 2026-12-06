@@ -90,7 +90,6 @@ describe('fetchCrawlerHtml headers and request options', () => {
       }),
     )
     expect(result.response_status_code).toBe(200)
-    expect(result.content).toBeDefined()
     expect(result.content?.title).toBe('Test Page')
     expect(result.content?.content).toContain('Test')
   })

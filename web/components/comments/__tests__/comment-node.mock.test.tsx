@@ -78,7 +78,6 @@ describe('CommentNode', () => {
 
     const links = screen.getAllByTestId('user-link')
     const usernameLink = links.find(el => el.textContent === 'alice')
-    expect(usernameLink).toBeDefined()
     expect(usernameLink?.getAttribute('href')).toContain('/user/alice')
     expect(usernameLink?.getAttribute('href')).toContain('comments')
   })

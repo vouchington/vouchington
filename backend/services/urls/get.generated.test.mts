@@ -28,7 +28,6 @@ describe('get.generated', () => {
   it('getUrlByAnyCached returns URL by UUID', async () => {
     const createdUrl = await addUrl(null, 'https://example.com/test-uuid')
     const url = await getUrlByAnyCached(createdUrl!.id)
-    expect(url).toBeDefined()
     expect(url!.id).toBe(createdUrl!.id)
     expect(url!.url).toBe('https://example.com/test-uuid')
   })
@@ -36,7 +35,6 @@ describe('get.generated', () => {
   it('getUrlByAnyCached returns URL by URL string', async () => {
     const createdUrl = await addUrl(null, 'https://example.com/test-string')
     const url = await getUrlByAnyCached('https://example.com/test-string')
-    expect(url).toBeDefined()
     expect(url!.id).toBe(createdUrl!.id)
     expect(url!.url).toBe('https://example.com/test-string')
   })
@@ -44,7 +42,6 @@ describe('get.generated', () => {
   it('getUrlByAnyCached resolves fragment-bearing URL strings to the stored URL row', async () => {
     const createdUrl = await addUrl(null, 'https://example.com/test-fragment')
     const url = await getUrlByAnyCached('https://example.com/test-fragment#section')
-    expect(url).toBeDefined()
     expect(url!.id).toBe(createdUrl!.id)
     expect(url!.url).toBe('https://example.com/test-fragment')
   })
@@ -66,7 +63,6 @@ describe('get.generated', () => {
     const urlId = await insertTestUrl({ url: `https://${hostname}/test`, hostnameId })
 
     const url = await getUrlByAnyCached(`https://${hostname}/test#section`)
-    expect(url).toBeDefined()
     expect(url!.id).toBe(urlId)
     expect(url!.url).toBe(`https://${hostname}/test`)
   })
