@@ -76,10 +76,10 @@ const ACTIVITYPUB_ACTOR_PATH_RE =
   /^\/ap\/users\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function isBasicAuthExemptRequest(method: string, pathname: string): boolean {
+  if (isExternalServerToServerIngress(method, pathname)) return true
   const normalized =
     pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
   const normalizedPath = normalized.toLowerCase()
-  if (isExternalServerToServerIngress(method, normalizedPath)) return true
   const allowedMethods = BASIC_AUTH_EXEMPT_METHODS_BY_PATH.get(normalizedPath)
   const normalizedMethod = method.toUpperCase()
   if (allowedMethods?.has(normalizedMethod)) return true
