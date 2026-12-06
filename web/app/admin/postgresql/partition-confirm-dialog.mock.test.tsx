@@ -171,9 +171,11 @@ describe('PartitionConfirmDialog', () => {
       />,
     )
 
-    expect(await screen.findByText('Retire Classifier Range')).toBeVisible()
+    expect(screen.getByText('Retire Classifier Range')).toBeVisible()
     expect(
-      screen.getByText('topic_classifier_results.topic_classifier_results__r_20200201_20200202'),
+      await screen.findByText(
+        'topic_classifier_results.topic_classifier_results__r_20200201_20200202',
+      ),
     ).toBeVisible()
     expect(screen.queryByText('crawls.crawls_2026_01')).toBeNull()
     expect(
