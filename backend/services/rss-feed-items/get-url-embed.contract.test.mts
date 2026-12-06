@@ -251,7 +251,6 @@ async function expectNarrowPublicEmbedQuery(
       captured.text.includes(`/* ${annotation} */`),
     )
 
-    expect(query).toBeDefined()
     const queryText = query!.text
     expect(queryText).toContain('AS display_embed_kind')
     expect(queryText).toContain('AS display_provider_key')

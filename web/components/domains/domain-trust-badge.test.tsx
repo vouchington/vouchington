@@ -12,7 +12,7 @@ describe('DomainTrustBadge', () => {
       />,
     )
     const label = screen.getByText('Trusted')
-    expect(label).toBeDefined()
+    expect(label).toBeInTheDocument()
   })
 
   it('renders Neutral label for neutral domain', () => {

@@ -47,7 +47,7 @@ describe('AsideDrawer', () => {
 
     // Toggle shows whenever content exists (not just on infinite-scroll pages)
     const button = screen.getByRole('button', { name: 'Toggle page sidebar' })
-    expect(button).toBeDefined()
+    expect(button).toBeInTheDocument()
   })
 
   it('returns null when no children and no showFooter', () => {
@@ -69,7 +69,7 @@ describe('AsideDrawer', () => {
 
     // showFooter=true → drawer renders so footer is accessible even without custom content
     const button = screen.getByRole('button', { name: 'Toggle page sidebar' })
-    expect(button).toBeDefined()
+    expect(button).toBeInTheDocument()
   })
 
   it('renders toggle button for infinite scroll pages with content', () => {
@@ -82,7 +82,7 @@ describe('AsideDrawer', () => {
     )
 
     const button = screen.getByRole('button', { name: 'Toggle page sidebar' })
-    expect(button).toBeDefined()
+    expect(button).toBeInTheDocument()
   })
 
   it('opens Sheet with PageAside when toggle is clicked (mobile)', async () => {

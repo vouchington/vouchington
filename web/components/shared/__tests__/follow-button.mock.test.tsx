@@ -234,7 +234,7 @@ describe('follow-button', () => {
           />,
         )
         const link = screen.getByRole('link', { name: /Follow: sign in to follow/i })
-        expect(link).toBeDefined()
+        expect(link).toBeInTheDocument()
         expect(link.getAttribute('href')).toBe('/login?next=%2Ftopics%2Ftopic-1&intent=follow')
       })
 

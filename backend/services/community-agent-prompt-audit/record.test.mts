@@ -38,7 +38,6 @@ describe('recordCommunityAgentPromptChange', () => {
     const rows = await getCommunityAgentPromptChangeRowsForTest(agentPromptId)
     expect(rows).toHaveLength(1)
     const row = rows[0]
-    expect(row).toBeDefined()
     expect(row!.community_agent_prompt_id).toBe(agentPromptId)
     expect(row!.community_id).toBe(community.id)
     expect(row!.revised_by_id).toBe(user.id)

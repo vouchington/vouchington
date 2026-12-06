@@ -41,7 +41,6 @@ describe('searchWeb', () => {
     const result = await searchWeb({ query: token, limit: 10 })
 
     const match = result.results.find(r => r.url.id === urlId)
-    expect(match).toBeDefined()
     expect(match!.match_type).toBe('content')
     expect(match!.snippet).toContain('⟦MARK⟧')
   })
@@ -60,7 +59,6 @@ describe('searchWeb', () => {
     const result = await searchWeb({ query: token, limit: 10 })
 
     const match = result.results.find(r => r.url.id === urlId)
-    expect(match).toBeDefined()
     expect(match!.match_type).toBe('url')
     expect(match!.snippet).toBeNull()
   })

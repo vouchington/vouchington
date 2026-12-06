@@ -17,7 +17,6 @@ describe('client intent parity contract', () => {
 
     for (const intent of NAV_INTENTS) {
       const contracted = contractById.get(intent.id)
-      expect(contracted).toBeDefined()
       expect(contracted?.label).toBe(defaultTranslator(intent.label))
       expect(contracted?.requiresAuth).toBe(intent.requiresAuth === true)
       expect(contracted?.roles).toEqual([...(intent.roles ?? [])])

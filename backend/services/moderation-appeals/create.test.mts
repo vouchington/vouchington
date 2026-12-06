@@ -57,7 +57,6 @@ describe('createModerationAppeal', () => {
         throw new Error('Expected post removal context')
       }
       expect(appeal.target_context.decided_at).toEqual(expect.any(String))
-      expect(appeal.staff_context).toBeDefined()
       expect(appeal.staff_context!.original_decision.internal_reason).toBeNull()
       expect(appeal.staff_context!.original_decision.actor).toMatchObject({
         id: appellant.id,
@@ -107,7 +106,6 @@ describe('createModerationAppeal', () => {
         throw new Error('Expected post removal context')
       }
       expect(appeal.target_context.decided_at).toEqual(expect.any(String))
-      expect(appeal.staff_context).toBeDefined()
       expect(appeal.staff_context!.original_decision.actor).toBeNull()
     })
     it('allows separate pending appeals for different removal kinds on the same post', async () => {

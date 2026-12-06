@@ -166,7 +166,7 @@ describe('SourceListItem voting and subscribe interactions', () => {
     )
 
     const voteEl = screen.getByTestId('topic-vouch-disavow-vote')
-    expect(voteEl).not.toBeNull()
+    expect(voteEl).toBeInTheDocument()
     expect(voteEl.getAttribute('data-signed-out')).toBe('false')
   })
 

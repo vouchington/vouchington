@@ -148,8 +148,8 @@ describe('RssFeedItemModalShell keyboard navigation', () => {
     // Context provides prev/next; buttons should be enabled
     const prevButton = screen.getByRole('button', { name: /previous/i })
     const nextButton = screen.getByRole('button', { name: /next/i })
-    expect(prevButton).toBeDefined()
-    expect(nextButton).toBeDefined()
+    expect(prevButton).toBeInTheDocument()
+    expect(nextButton).toBeInTheDocument()
     expect(prevButton.hasAttribute('disabled')).toBe(false)
     expect(nextButton.hasAttribute('disabled')).toBe(false)
   })

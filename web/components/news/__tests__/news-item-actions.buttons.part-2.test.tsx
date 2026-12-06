@@ -71,7 +71,7 @@ describe('NewsItemActions hide/save buttons and leading/trailing actions', () =>
     )
 
     const leading = screen.getByTestId('leading')
-    expect(leading).toBeDefined()
+    expect(leading).toBeInTheDocument()
     expect(leading.textContent).toBe('Show more')
   })
 })

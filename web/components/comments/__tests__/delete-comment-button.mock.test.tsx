@@ -44,7 +44,7 @@ describe('DeleteCommentButton', () => {
       />,
     )
     const trigger = screen.getByRole('button', { name: /Delete/i })
-    expect(trigger).toBeDefined()
+    expect(trigger).toBeInTheDocument()
     expect(trigger.getAttribute('data-pw')).toBe('delete-comment-button')
   })
 

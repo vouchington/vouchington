@@ -23,7 +23,6 @@ describe('upsert.url-id', () => {
 
     expect(items).toHaveLength(1)
     const item = await getRssFeedItemById(items[0].id)
-    expect(item).toBeDefined()
     // url_id must be set — if it were NULL, the DB would have thrown a NOT NULL violation
     expect(item!.url).toBeDefined()
     expect(item!.url.url).toBe('https://twill-test.example.com/')
@@ -85,7 +84,6 @@ describe('upsert.url-id', () => {
 
     expect(items).toHaveLength(1)
     const item = await getRssFeedItemById(items[0].id)
-    expect(item).toBeDefined()
     expect(item!.url.url).toBe(`https://example-${random}.com/good-article`)
     expect(item!.data.link).toBe(link)
   })
@@ -109,7 +107,6 @@ describe('upsert.url-id', () => {
 
     expect(items).toHaveLength(1)
     const item = await getRssFeedItemById(items[0].id)
-    expect(item).toBeDefined()
     expect(item!.url.url).toBe(`https://example-${random}.com/good-article`)
   })
 
@@ -132,7 +129,6 @@ describe('upsert.url-id', () => {
 
     expect(items).toHaveLength(1)
     const item = await getRssFeedItemById(items[0].id)
-    expect(item).toBeDefined()
     expect(item!.url.url).toBe(`https://example-${random}.com/public-article`)
   })
   it('attaches an item for a variant link to the canonical url so its embed resolves there', async () => {

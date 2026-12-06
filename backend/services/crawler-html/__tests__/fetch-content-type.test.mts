@@ -103,7 +103,6 @@ describe('fetchCrawlerHtml content-type and response handling', () => {
 
     const result = await CrawlerHtml({ url: 'https://example.com' }, {})
 
-    expect(result.content).toBeDefined()
     expect(result.content?.content).toContain('XHTML Test')
     expect(result.embedMetadata).toBeDefined()
   })
@@ -290,7 +289,6 @@ describe('fetchCrawlerHtml content-type and response handling', () => {
 
     const result = await CrawlerHtml({ url: 'https://example.com' }, markdownOptions)
 
-    expect(result.content).toBeDefined()
     expect(result.content?.content).toContain('Test')
   })
 })

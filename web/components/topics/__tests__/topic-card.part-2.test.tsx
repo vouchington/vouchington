@@ -86,6 +86,6 @@ describe('TopicCard', () => {
       />,
     )
     const logo = screen.getByRole('img', { name: 'Chase Sapphire Reserve logo' })
-    expect(logo).not.toBeNull()
+    expect(logo).toBeInTheDocument()
   })
 })

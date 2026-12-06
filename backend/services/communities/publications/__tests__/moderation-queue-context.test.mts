@@ -74,7 +74,6 @@ async function seedFlaggedPostModerationQueueContext(
     viewerTier: input.viewerTier,
   })
   const entry = result.entries.find(candidate => candidate.entity_id === postId)
-  expect(entry).toBeDefined()
   expect(entry!.post_moderation_context).toBeTruthy()
   return entry!.post_moderation_context!
 }

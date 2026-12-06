@@ -140,7 +140,7 @@ describe('PostForm rendering', () => {
     const advancedButton = screen.getByText('Advanced')
 
     expect(contentTextarea).not.toBeNull()
-    expect(advancedButton).toBeDefined()
+    expect(advancedButton).toBeInTheDocument()
 
     // Advanced trigger should come after content textarea in DOM order
     const position = contentTextarea!.compareDocumentPosition(advancedButton)

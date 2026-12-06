@@ -126,7 +126,6 @@ describe('create.generated', () => {
       slug,
     })
     const retrieved = await getPostByAny(slug)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(post.id)
   })
 

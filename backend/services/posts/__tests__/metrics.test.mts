@@ -39,7 +39,6 @@ describe('metrics', () => {
       })
       const metrics = await getTopicMetricsByAny(topicId)
 
-      expect(metrics).toBeDefined()
       expect(metrics).toMatchObject({
         __entity_type: 'topic_metrics',
         id: topicId,

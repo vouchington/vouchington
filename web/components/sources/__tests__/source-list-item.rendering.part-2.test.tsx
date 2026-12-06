@@ -67,7 +67,7 @@ describe('SourceListItem rendering', () => {
     )
 
     const badge = screen.getByTestId('domain-trust-badge')
-    expect(badge).not.toBeNull()
+    expect(badge).toBeInTheDocument()
     expect(badge.getAttribute('data-href')).toBe('/source/example-topic/reviews')
   })
 

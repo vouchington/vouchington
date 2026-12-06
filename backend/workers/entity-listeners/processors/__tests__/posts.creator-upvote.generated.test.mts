@@ -24,7 +24,6 @@ describe('posts.creator-upvote.generated', () => {
     const post = await getPostByAny(postId)
 
     const vote = await getPostElectionVote(user.id, post!.id)
-    expect(vote).toBeDefined()
     expect(vote!.choice).toBe('like')
 
     const bookmarks = await getBookmarksForEntity(user, 'post', { id: postId })

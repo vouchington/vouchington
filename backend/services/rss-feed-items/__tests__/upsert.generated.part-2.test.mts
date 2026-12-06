@@ -146,7 +146,6 @@ describe('upsert.generated', () => {
     ])
 
     const item = await getRssFeedItemById(seededId)
-    expect(item).toBeDefined()
     expect(item!.data.title).toBe('New version')
   })
 
@@ -168,7 +167,6 @@ describe('upsert.generated', () => {
     ])
 
     const item = await getRssFeedItemById(itemResult.id)
-    expect(item).toBeDefined()
     expect(item!.data.categories).toHaveLength(RSS_FEED_ITEM_MAX_CATEGORIES)
     expect(item!.data.categories![0]).toBe('Travel')
     expect(item!.data.categories).not.toContain('travel')

@@ -82,7 +82,6 @@ describe('recordAiUsage', () => {
       if (entry || !page.page_info.has_next_page) break
       after = page.page_info.end_cursor ?? undefined
     }
-    expect(entry).toBeDefined()
     expect(entry?.request_count).toBe(1)
     expect(entry?.total_input_tokens).toBe(200)
     expect(entry?.total_output_tokens).toBe(100)

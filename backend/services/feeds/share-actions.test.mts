@@ -37,7 +37,6 @@ describe('share-actions', () => {
       row => row.entity_id === post.id && row.delivery_type === 'share',
     )
 
-    expect(sharedEvent).toBeDefined()
     expect(sharedEvent?.shared_by_id).toBe(sharer.id)
     expect(sharedEvent?.shared_at).toBeInstanceOf(Date)
     expect(

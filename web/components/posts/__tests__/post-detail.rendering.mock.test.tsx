@@ -70,8 +70,8 @@ describe('PostDetail rendering', () => {
     )
     const heading = screen.getByRole('heading', { level: 1 })
     const badge = screen.getByText('Discussion', { exact: true })
-    expect(badge).toBeDefined()
-    expect(heading).toBeDefined()
+    expect(badge).toBeInTheDocument()
+    expect(heading).toBeInTheDocument()
   })
   it('sets content lang and direction on user-authored titles using declared language before detected language', () => {
     render(
@@ -100,7 +100,6 @@ describe('PostDetail rendering', () => {
       />,
     )
     const link = screen.getByText('Rewards Club').closest('a')
-    expect(link).toBeDefined()
     expect(link?.getAttribute('href')).toBe('/communities/rewards-club')
   })
   it('does not render Discuss for locked posts', () => {

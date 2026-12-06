@@ -252,7 +252,6 @@ describe('searchAdminUsers', () => {
         captured.text.includes('/* searchAdminUsers */'),
       )
 
-      expect(query).toBeDefined()
       const queryText = query!.text
       expect(queryText).toContain('WITH matched_users AS MATERIALIZED')
       const matchedUsersCteMatch = queryText.match(

@@ -33,7 +33,6 @@ describe('query.generated', () => {
 
     expect(results.length).toBeGreaterThanOrEqual(1)
     const result = results.find(r => r.object_id === objectPost.id)
-    expect(result).toBeDefined()
     expect(result!.subject_id).toBe(subject.id)
     expect(result!.object_data).toBeDefined()
     expect((result!.object_data as { id: string }).id).toBe(objectPost.id)
@@ -109,7 +108,6 @@ describe('query.generated', () => {
 
     expect(results.length).toBeGreaterThanOrEqual(1)
     const result = results.find(r => r.object_id === topic.id)
-    expect(result).toBeDefined()
     expect(result!.subject_id).toBe(post.id)
     expect((result!.object_data as { id: string }).id).toBe(topic.id)
   })
@@ -136,7 +134,6 @@ describe('query.generated', () => {
 
     const results = await getEntityRelations('post', post.id, 'related', 'url', asAnonymous)
     const result = results.find(r => r.object_id === urlId)
-    expect(result).toBeDefined()
     expect(result!.subject_id).toBe(post.id)
     const data = result!.object_data as { latest_crawl: unknown }
     expect(data.latest_crawl).toBeNull()

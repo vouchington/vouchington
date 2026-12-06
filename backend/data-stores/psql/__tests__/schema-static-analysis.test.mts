@@ -87,7 +87,6 @@ describe('PostgreSQL schema static analysis', () => {
       'idx_moderation_reports__pending_id',
     )
 
-    expect(rows[0]).toBeDefined()
     expect(rows[0]!.indexdef).toContain('USING btree (id DESC) WHERE (reviewed_at IS NULL)')
   })
 
@@ -119,21 +118,18 @@ describe('PostgreSQL schema static analysis', () => {
   it('indexes active post locks by post_id', async () => {
     const rows = await readPublicIndexDefinition('post_locks', 'idx_post_locks__post')
 
-    expect(rows[0]).toBeDefined()
     expect(rows[0]!.indexdef).toContain('USING btree (post_id) WHERE (lifted_at IS NULL)')
   })
 
   it('indexes active user bans by owner and descending pagination id', async () => {
     const rows = await readPublicIndexDefinition('community_bans', 'idx_community_bans__user')
 
-    expect(rows[0]).toBeDefined()
     expect(rows[0]!.indexdef).toContain('USING btree (user_id, id DESC) WHERE (lifted_at IS NULL)')
   })
 
   it('indexes notification community foreign keys on the partitioned parent', async () => {
     const rows = await readPublicIndexDefinition('notifications', 'idx_notifications__community_id')
 
-    expect(rows[0]).toBeDefined()
     expect(rows[0]!.indexdef).toContain(
       'USING btree (community_id) WHERE (community_id IS NOT NULL)',
     )

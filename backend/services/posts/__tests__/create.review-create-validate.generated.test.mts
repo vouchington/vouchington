@@ -74,7 +74,6 @@ describe('create.reviews.generated (create and validate)', () => {
     expect(post).toBeDefined()
     expect(post.post_type).toBe('review')
     const ratings = post.review_topic_ratings
-    expect(ratings).toBeDefined()
     expect(ratings?.length).toBe(2)
   })
 

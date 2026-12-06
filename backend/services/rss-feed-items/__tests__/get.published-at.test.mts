@@ -25,7 +25,6 @@ describe('get.published-at', () => {
       contentSha256: contentSha256(itemData),
     })
     const item = await getRssFeedItemById(itemId)
-    expect(item).toBeDefined()
     expect(item!.published_at).toEqual(new Date(isoDate))
   })
 
@@ -45,7 +44,6 @@ describe('get.published-at', () => {
       contentSha256: contentSha256(itemData),
     })
     const item = await getRssFeedItemById(itemId)
-    expect(item).toBeDefined()
     expect(item!.published_at).toEqual(new Date(pubDate))
   })
 
@@ -66,7 +64,6 @@ describe('get.published-at', () => {
       contentSha256: contentSha256(itemData),
     })
     const item = await getRssFeedItemById(itemId)
-    expect(item).toBeDefined()
     expect(item!.published_at).toEqual(new Date(isoDate))
   })
 
@@ -87,7 +84,6 @@ describe('get.published-at', () => {
       contentSha256: contentSha256(itemData),
     })
     const item = await getRssFeedItemById(itemId)
-    expect(item).toBeDefined()
     expect(item!.published_at).toEqual(new Date(pubDate))
   })
 
@@ -108,7 +104,6 @@ describe('get.published-at', () => {
     const insertedAt = Date.now()
     const item = await getRssFeedItemById(itemId)
     const fetchedAt = Date.now()
-    expect(item).toBeDefined()
     // created_at defaults to CURRENT_TIMESTAMP (≈ insertion time), so published_at ≈ now
     expect(item!.published_at.getTime()).toBeGreaterThan(insertedAt - 60_000)
     expect(item!.published_at.getTime()).toBeLessThanOrEqual(fetchedAt + 5_000)
@@ -131,7 +126,6 @@ describe('get.published-at', () => {
     const insertedAt = Date.now()
     const item = await getRssFeedItemById(itemId)
     const fetchedAt = Date.now()
-    expect(item).toBeDefined()
     // "null" dates are ignored, so published_at falls back to uuid_extract_timestamp(id) ≈ now
     expect(item!.published_at.getTime()).toBeGreaterThan(insertedAt - 60_000)
     expect(item!.published_at.getTime()).toBeLessThanOrEqual(fetchedAt + 5_000)
@@ -159,7 +153,6 @@ describe('get.published-at', () => {
     const insertedAt = Date.now()
     const item = await getRssFeedItemById(itemId)
     const fetchedAt = Date.now()
-    expect(item).toBeDefined()
     // created_at (≈ now, 2026) is earlier than both future feed dates, so published_at ≈ now
     expect(item!.published_at.getTime()).toBeGreaterThan(insertedAt - 60_000)
     expect(item!.published_at.getTime()).toBeLessThanOrEqual(fetchedAt + 5_000)
@@ -186,7 +179,6 @@ describe('get.published-at', () => {
       contentSha256: contentSha256(itemData),
     })
     const item = await getRssFeedItemById(itemId)
-    expect(item).toBeDefined()
     expect(item!.published_at).toEqual(new Date('2006-01-02T22:04:05Z'))
   })
 
@@ -214,7 +206,6 @@ describe('get.published-at', () => {
     })
     const item = await getRssFeedItemById(itemId)
     const fetchedAt = Date.now()
-    expect(item).toBeDefined()
     expect(item!.published_at.getTime()).toBeGreaterThanOrEqual(insertedAt - 60_000)
     expect(item!.published_at.getTime()).toBeLessThanOrEqual(fetchedAt + 5_000)
   })
@@ -242,7 +233,6 @@ describe('get.published-at', () => {
     })
     const item = await getRssFeedItemById(itemId)
     const fetchedAt = Date.now()
-    expect(item).toBeDefined()
     expect(item!.published_at.getTime()).toBeGreaterThanOrEqual(insertedAt - 60_000)
     expect(item!.published_at.getTime()).toBeLessThanOrEqual(fetchedAt + 5_000)
   })

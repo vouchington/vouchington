@@ -41,7 +41,6 @@ describe('post_moderation_context — listModerationReports (staff tier)', () =>
       sort: 'created_at_desc',
     })
     const found = reports.find(r => r.id === reportId)
-    expect(found).toBeDefined()
     expect(found!.post_moderation_context).toBeNull()
   })
 
@@ -65,7 +64,6 @@ describe('post_moderation_context — listModerationReports (staff tier)', () =>
       sort: 'created_at_desc',
     })
     const found = reports.find(r => r.entity_id === postId)
-    expect(found).toBeDefined()
     expect(found!.post_moderation_context).not.toBeNull()
     expect(found!.post_moderation_context!.platform_moderation).toBeNull()
     expect(found!.post_moderation_context!.agent_moderations).toEqual([])
@@ -123,7 +121,6 @@ describe('post_moderation_context — listModerationReports (staff tier)', () =>
     expect(Array.isArray(ctx.platform_moderation!.categories)).toBe(true)
     expect(ctx.platform_moderation!.categories).toContain('violence')
     const agentMod = ctx.agent_moderations.find(m => m.slug === agentSlug)
-    expect(agentMod).toBeDefined()
     expect(agentMod!.is_flagged).toBe(true)
     expect(Array.isArray(agentMod!.categories)).toBe(true)
     expect(agentMod!.categories).toContain('violence')
@@ -153,7 +150,6 @@ describe('post_moderation_context — listRedactedModerationReports (public tier
       sort: 'created_at_desc',
     })
     const found = reports.find(r => r.id === reportId)
-    expect(found).toBeDefined()
     expect(found!.post_moderation_context).toBeNull()
   })
 
@@ -207,7 +203,6 @@ describe('post_moderation_context — listRedactedModerationReports (public tier
     // Public tier: no categories key
     expect('categories' in ctx.platform_moderation!).toBe(false)
     const agentMod = ctx.agent_moderations.find(m => m.slug === agentSlug)
-    expect(agentMod).toBeDefined()
     expect(agentMod!.is_flagged).toBe(true)
     // Public tier: no categories key on agent moderations
     expect('categories' in agentMod!).toBe(false)

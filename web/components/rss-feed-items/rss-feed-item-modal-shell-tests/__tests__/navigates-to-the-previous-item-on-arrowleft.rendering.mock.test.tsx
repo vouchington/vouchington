@@ -74,7 +74,7 @@ describe('RssFeedItemModalShell rendering', () => {
     )
 
     const titleLink = screen.getByRole('link', { name: 'Article Title' })
-    expect(titleLink).toBeDefined()
+    expect(titleLink).toBeInTheDocument()
     expect(titleLink.getAttribute('href')).toBe('https://example.com/article')
     expect(titleLink.getAttribute('target')).toBe('_blank')
     expect(titleLink.getAttribute('rel')).toContain('noopener')

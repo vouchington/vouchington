@@ -111,7 +111,6 @@ describe('assertUrlsAreNotReferralLinks', () => {
 
     const penalties = await getTestPenaltiesByUserId(user.id)
     const attemptPenalty = penalties.find(p => p.reason === 'blocked_hostname_attempt')
-    expect(attemptPenalty).toBeDefined()
     expect(attemptPenalty!.user_id).toBe(user.id)
   })
 

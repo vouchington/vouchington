@@ -35,7 +35,6 @@ describe('search.generated', () => {
     const results = await searchRssFeeds()
     expect(Array.isArray(results)).toBe(true)
     const found = results.find(r => r.id === feed.id)
-    expect(found).toBeDefined()
     expect(found!.is_enabled).toBe(true)
   })
 
@@ -125,7 +124,6 @@ describe('search.generated', () => {
 
     const results = await searchRssFeeds({ is_enabled: false })
     const found = results.find(r => r.id === feed.id)
-    expect(found).toBeDefined()
     expect(found!.is_enabled).toBe(false)
   })
 

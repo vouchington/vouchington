@@ -24,14 +24,12 @@ describe('getCacheGroups', () => {
   it('returns correct prefixes for users group', () => {
     const groups = getCacheGroups()
     const usersGroup = groups.find(g => g.name === 'users')
-    expect(usersGroup).toBeDefined()
     expect(usersGroup!.prefixes).toEqual(['users_private', 'users_public', 'user_metrics'])
   })
 
   it('returns correct prefixes for posts group', () => {
     const groups = getCacheGroups()
     const postsGroup = groups.find(g => g.name === 'posts')
-    expect(postsGroup).toBeDefined()
     expect(postsGroup!.prefixes).toEqual([
       'posts',
       'anonymous_post_snapshots',

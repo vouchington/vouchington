@@ -127,7 +127,6 @@ describe('renewal-check', () => {
 
       const results = await readOwnedRenewalCandidates(firstRenewal.membership.id, businessTime)
       const found = results.find(r => r.user_id === renewalUser.id)
-      expect(found).toBeDefined()
       expect(found!.current_price).toEqual({ amount: 500, currency: 'usd' })
       expect(found!.new_price.amount).toBeGreaterThanOrEqual(800)
       expect(found!.new_price.currency).toBe('usd')

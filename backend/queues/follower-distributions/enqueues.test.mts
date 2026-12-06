@@ -64,7 +64,6 @@ describe('follower distribution enqueue helpers', () => {
         (j.opts as { deduplication?: { id?: string } }).deduplication?.id ===
         'backfill_follower_distributions',
     )
-    expect(job).toBeDefined()
     expect(job!.data).toEqual({})
     expect(job!.opts).toMatchObject({
       attempts: 3,

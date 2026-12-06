@@ -25,7 +25,7 @@ describe('TopicCard', () => {
     const { container } = render(<TopicCard topic={mockTopic} />)
     const title = container.querySelector('h3')!
     const badge = screen.getByText('Card')
-    expect(badge).toBeDefined()
+    expect(badge).toBeInTheDocument()
     // Badge must appear after the title in DOM order
     expect(title.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

@@ -42,7 +42,6 @@ describe('conversations-messages service (conversations)', () => {
     const conversation = await createConversation(user.id, 'Test Conversation')
     const retrieved = await getConversationById(conversation.id)
 
-    expect(retrieved).toBeDefined()
     expect(retrieved?.id).toBe(conversation.id)
     expect(retrieved?.title).toBe('Test Conversation')
   })

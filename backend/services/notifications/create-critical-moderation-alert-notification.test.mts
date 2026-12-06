@@ -130,7 +130,6 @@ describe('createCriticalModerationAlertNotification', () => {
       n => n.entity_type === 'critical_moderation_alert' && n.moderation_report_id === reportId,
     )
 
-    expect(adminAlert).toBeDefined()
     expect(modAlert).toBeDefined()
     expect(regularAlert).toBeUndefined()
 

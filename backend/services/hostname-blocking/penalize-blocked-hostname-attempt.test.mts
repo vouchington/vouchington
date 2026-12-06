@@ -31,7 +31,6 @@ describe('penalizeBlockedHostnameAttempt', () => {
     expect(penalties.length).toBe(1)
 
     const penalty = penalties.find(p => p.reason === 'blocked_hostname_attempt')
-    expect(penalty).toBeDefined()
     expect(penalty!.user_id).toBe(testUser.id)
     expect(penalty!.created_by_id).toBe(moderationSystemUserId)
     expect(penalty!.penalty_multiplier).toBe(DEFAULT_PENALTY_MULTIPLIER)

@@ -883,6 +883,7 @@
     "no-mistakes/no-placeholder-never-type-exports": "error",
     "no-mistakes/test-no-delayed-rejects": "error",
     "no-mistakes/test-no-fixed-temp-paths": "error",
+    "no-mistakes/test-no-unfailable-assertion": "error",
     // R6. eslint-plugin-no-mistakes test-no-skips (jonathanong/no-mistakes#1565)
     // replaces the interim ast-grep rule. The installed scan has no remaining skips.
     "no-mistakes/test-no-skips": [

@@ -157,7 +157,6 @@ describe('resolveAppealTarget — suspension', () => {
       throw new Error('Expected suspension context')
     }
     expect(appeal.target_context.created_at).toEqual(expect.any(String))
-    expect(appeal.staff_context).toBeDefined()
     expect(appeal.staff_context!.original_decision.actor).toBeNull()
   })
 

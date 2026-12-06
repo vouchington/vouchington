@@ -48,7 +48,6 @@ describe('searchCommunityModerationQueue', () => {
 
     expect(result.entries.length).toBeGreaterThanOrEqual(1)
     const entry = result.entries.find(e => e.entity_id === postId)
-    expect(entry).toBeDefined()
     expect(entry!.queue_source).toBe('report')
     expect(entry).toMatchObject({
       reporter_username: reporter.username,
@@ -91,7 +90,6 @@ describe('searchCommunityModerationQueue', () => {
     const reviewEntry = result.entries.find(
       e => e.entity_id === postId && e.queue_source === 'community_review',
     )
-    expect(reviewEntry).toBeDefined()
     expect(reviewEntry).toMatchObject({
       reporter_display_name: null,
       resolver_username: null,
@@ -265,7 +263,6 @@ describe('searchCommunityModerationQueue', () => {
 
     const result = await searchCommunityModerationQueue(community.id, { limit: 50 })
     const entry = result.entries.find(e => e.id === reportId)
-    expect(entry).toBeDefined()
     expect(entry!.target_available).toBe(false)
     expect(entry!.target_label).toBe('[deleted content]')
     expect(entry!.target_path).toBeNull()

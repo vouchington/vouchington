@@ -87,7 +87,6 @@ describe('recordModeratorAction', () => {
     })
 
     const changeRoleRow = rows.find(r => r.action_type === 'change_role')
-    expect(changeRoleRow).toBeDefined()
     expect(changeRoleRow!.metadata).toMatchObject(meta)
   })
 
@@ -101,7 +100,6 @@ describe('recordModeratorAction', () => {
 
     const rows = await getModeratorActionRowsForTest({ targetUserId: target.id })
     const row = rows.find(r => r.action_type === 'suspend')
-    expect(row).toBeDefined()
     expect(row!.actor_user_id).toBeNull()
   })
 

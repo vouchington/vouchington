@@ -58,7 +58,6 @@ describe('get', () => {
       expect(result.results.length).toBeGreaterThanOrEqual(1)
 
       const item = result.results.find(r => r.entity_id === topicId)
-      expect(item).toBeDefined()
       expect(item!.__entity_type).toBe('community_list_item')
       expect(item!.item_type).toBe('topic')
       expect(item!.community_id).toBe(topicCommunity.id)

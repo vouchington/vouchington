@@ -29,7 +29,6 @@ describe('spending-categories.generated', () => {
       spending_frequency: 'monthly',
     })
 
-    expect(spendingCategory).toBeDefined()
     expect(spendingCategory!.amount).toEqual({ amount: 10_050, currency: 'usd' })
     expect(spendingCategory!.spending_frequency).toBe('monthly')
     expect(spendingCategory!.spending_category_topic_id).toBe(topicId)
@@ -90,7 +89,6 @@ describe('spending-categories.generated', () => {
       spending_frequency: 'monthly',
     })
 
-    expect(updated).toBeDefined()
     expect(updated!.amount).toEqual({ amount: 15_000, currency: 'usd' })
     expect(updated!.spending_frequency).toBe('monthly')
     expect(updated!.spending_category).toBeDefined()
@@ -114,7 +112,6 @@ describe('spending-categories.generated', () => {
     })
     const retrieved = await getHouseholdSpendingCategoryById(user, user, created!.id)
 
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(created!.id)
     expect(retrieved!.amount).toEqual({ amount: 30_000, currency: 'usd' })
   })
@@ -159,7 +156,6 @@ describe('spending-categories.generated', () => {
       householdId,
     )
 
-    expect(spendingCategory).toBeDefined()
     expect(spendingCategory!.amount).toEqual({ amount: 15_000, currency: 'usd' })
     expect(spendingCategory!.owner_type).toBe('household')
     expect(spendingCategory!.can_manage).toBe(true)
@@ -231,7 +227,6 @@ describe('spending-categories.generated', () => {
       amount: { amount: 250, currency: 'jpy' },
     })
 
-    expect(updated).toBeDefined()
     expect(updated!.amount).toEqual({ amount: 250, currency: 'jpy' })
     expect(updated!.owner_type).toBe('household')
   })

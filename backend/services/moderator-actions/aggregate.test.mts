@@ -56,7 +56,6 @@ describe('aggregateModeratorActionCounts', () => {
       windowDays: 30,
     })
     const modAStats = stats.find(s => s.actor_user_id === modA.id)
-    expect(modAStats).toBeDefined()
     expect(modAStats!.total).toBeGreaterThanOrEqual(3)
     expect(modAStats!.counts.remove).toBeGreaterThanOrEqual(2)
     expect(modAStats!.counts.ban).toBeGreaterThanOrEqual(1)
@@ -68,7 +67,6 @@ describe('aggregateModeratorActionCounts', () => {
       windowDays: 30,
     })
     const modBStats = stats.find(s => s.actor_user_id === modB.id)
-    expect(modBStats).toBeDefined()
     expect(modBStats!.total).toBeGreaterThanOrEqual(1)
     expect(modBStats!.counts.approve).toBeGreaterThanOrEqual(1)
   })

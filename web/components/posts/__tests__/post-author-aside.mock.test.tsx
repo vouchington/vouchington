@@ -89,7 +89,7 @@ describe('PostAuthorAside', () => {
       />,
     )
     const link = screen.getByRole('link', { name: /story-teller/i })
-    expect(link).toBeDefined()
+    expect(link).toBeInTheDocument()
     expect((link as HTMLAnchorElement).href).toContain('/user/story-teller')
   })
 
@@ -204,7 +204,7 @@ describe('PostAuthorAside', () => {
       />,
     )
     const githubLink = screen.getByRole('link', { name: 'GitHub' })
-    expect(githubLink).toBeDefined()
+    expect(githubLink).toBeInTheDocument()
     expect((githubLink as HTMLAnchorElement).href).toContain('github.com/octocat')
   })
 

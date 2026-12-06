@@ -143,7 +143,6 @@ describe('getRecommendedRssFeeds', () => {
     const friendRec = results.find(r => r.id === friendFeedId)
     const topicRec = results.find(r => r.id === topicFeedId)
 
-    expect(friendRec).toBeDefined()
     expect(topicRec).toBeDefined()
     expect(friendRec!.recommendation_score).toBeGreaterThan(topicRec!.recommendation_score)
   })

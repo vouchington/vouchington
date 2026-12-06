@@ -104,7 +104,6 @@ describe('create.generated', () => {
       title: `Test Feed ${random}`,
     })
     const retrieved = await getRssFeedById(feed.id)
-    expect(retrieved).toBeDefined()
     expect(retrieved!.id).toBe(feed.id)
     expect(retrieved!.title).toBe(`Test Feed ${random}`)
   })

@@ -84,14 +84,12 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
 
     // Restricted entry: label and path masked, admin_action_path stripped
     const restrictedEntry = memberEntries.find(e => e.entity_id === restrictedPostId)
-    expect(restrictedEntry).toBeDefined()
     expect(restrictedEntry!.target_label).toBe('[Private content]')
     expect(restrictedEntry!.target_path).toBeNull()
     expect(restrictedEntry).not.toHaveProperty('admin_action_path')
 
     // Public entry: NOT masked, admin_action_path also stripped for member tier
     const publicEntry = memberEntries.find(e => e.entity_id === publicPostId)
-    expect(publicEntry).toBeDefined()
     expect(publicEntry!.target_label).not.toBe('[Private content]')
     expect(publicEntry!.target_path).not.toBeNull()
     expect(publicEntry).not.toHaveProperty('admin_action_path')
@@ -113,7 +111,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
 
     // Moderator sees the real label/path and admin_action_path for restricted post
     const modRestrictedEntry = modEntries.find(e => e.entity_id === restrictedPostId)
-    expect(modRestrictedEntry).toBeDefined()
     expect(modRestrictedEntry!.target_label).not.toBe('[Private content]')
     expect(modRestrictedEntry!.target_path).not.toBeNull()
     expect(modRestrictedEntry).toHaveProperty('admin_action_path')
@@ -182,7 +179,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
 
     // Pending-review post: label and path masked for member-tier viewer
     const pendingEntry = memberEntries.find(e => e.entity_id === pendingPostId)
-    expect(pendingEntry).toBeDefined()
     expect(pendingEntry!.target_label).toBe('[Private content]')
     expect(pendingEntry!.target_path).toBeNull()
 
@@ -198,7 +194,6 @@ describe('GET /api/v1/communities/:idOrSlug/moderation-queue — member-tier pri
 
     // Moderator sees the real label/path for pending post
     const modPendingEntry = modEntries.find(e => e.entity_id === pendingPostId)
-    expect(modPendingEntry).toBeDefined()
     expect(modPendingEntry!.target_label).not.toBe('[Private content]')
     expect(modPendingEntry!.target_path).not.toBeNull()
   })

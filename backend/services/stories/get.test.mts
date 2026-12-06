@@ -34,7 +34,6 @@ describe('get', () => {
 
   it('getStoryById returns story by id', async () => {
     const story = await getStoryById(story1.id)
-    expect(story).toBeDefined()
     expect(story!.id).toBe(story1.id)
     expect(story!.title).toBe('Story One')
   })

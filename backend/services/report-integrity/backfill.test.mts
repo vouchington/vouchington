@@ -51,7 +51,6 @@ describe('listPendingReportEntityPage', () => {
 
     const results = await collectAll(Date.now(), reportIds)
     const found = results.find(r => r.entityId === postId)
-    expect(found).toBeDefined()
     expect(found!.entityType).toBe('post')
   })
 
@@ -126,7 +125,6 @@ describe('listPendingReportEntityPage', () => {
 
     const results = await collectAll(Date.now(), reportIds)
     const found = results.find(r => r.entityId === commentId)
-    expect(found).toBeDefined()
     expect(found!.entityType).toBe('comment')
   })
 

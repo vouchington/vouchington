@@ -36,7 +36,6 @@ async function parseInsert(sql: string) {
 describe('schema-snapshot-facts (bounded topic and agent fixture)', () => {
   it('returns parsed trigger facts for a known table', async () => {
     const triggers = triggerFactsForTable('topic_aliases')
-    expect(triggers).toBeDefined()
     expect(triggers?.length).toBeGreaterThanOrEqual(2)
     expect(triggers?.every(trigger => trigger?.eventFacts.length)).toBe(true)
   })

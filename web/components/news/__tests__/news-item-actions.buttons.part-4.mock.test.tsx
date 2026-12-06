@@ -180,7 +180,7 @@ describe('NewsItemActions hide/save buttons and leading/trailing actions', () =>
     )
 
     const modalVote = screen.getByTestId('news-item-modal-vote')
-    expect(modalVote).toBeDefined()
+    expect(modalVote).toBeInTheDocument()
 
     const moreButton = container.querySelector(
       '[data-pw="rss-feed-item-modal-more-actions-button"]',

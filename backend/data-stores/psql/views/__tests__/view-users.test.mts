@@ -28,7 +28,6 @@ describe('view-users', () => {
   it('view_embedded_users returns expected concrete field values', async () => {
     const row = await queryEmbeddedUser(user.id)
 
-    expect(row).toBeDefined()
     // Shape
     expect(row?.__entity_type).toBe('user')
     expect(row?.id).toBe(user.id)
@@ -53,7 +52,6 @@ describe('view-users', () => {
 
     const row = await queryEmbeddedUser(googleUser.id)
 
-    expect(row).toBeDefined()
     // CASE branch for 'google' fires a scalar subquery and returns the account object
     expect(row?.display_account).not.toBeNull()
     const displayAccount = row?.display_account as Record<string, unknown>
@@ -67,8 +65,6 @@ describe('view-users', () => {
   it('view_posts created_by field uses view_embedded_users shape', async () => {
     // Verify that the inserted post includes the embedded user shape in created_by
     const row = await queryPostCreatedBy(testPostId)
-
-    expect(row).toBeDefined()
 
     const createdBy = row?.created_by
     expect(createdBy).not.toBeNull()

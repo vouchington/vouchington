@@ -33,7 +33,6 @@ describe('delete', () => {
         markdown: 'Test content',
       })
       const post = await getPostByAny(postId)
-      expect(post).toBeDefined()
       expect(post!.deleted_at).toBeNull()
 
       const gate = holdQueueAdmission(

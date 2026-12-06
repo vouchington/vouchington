@@ -42,7 +42,6 @@ describe('client-content-routes', () => {
       const sessionReferralAttributions = result.tables.find(
         table => table.name === 'session_referral_attributions',
       )
-      expect(sessionReferralAttributions).toBeDefined()
       expect(sessionReferralAttributions!.partition_count).toBeGreaterThan(0)
     })
 
@@ -82,7 +81,6 @@ describe('client-content-routes', () => {
         harness.adminCookieHeader,
       )
       const rssGroup = result.groups.find(group => group.name === 'rss')
-      expect(rssGroup).toBeDefined()
       expect(rssGroup!.prefixes).toEqual(
         expect.arrayContaining(['rss_feeds', 'rss_feed_items', 'rss_feed_item_elections']),
       )
@@ -103,7 +101,6 @@ describe('client-content-routes', () => {
       const featureFlagsNamespace = result.namespaces.find(
         namespace => namespace.namespace === 'feature-flags',
       )
-      expect(featureFlagsNamespace).toBeDefined()
       expect(featureFlagsNamespace!.can_view).toBe(true)
     })
   })

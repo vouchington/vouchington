@@ -238,7 +238,6 @@ describe('community moderation MCP tools — real PostgreSQL and Valkey', () => 
     const report = (memberResult.reports as Record<string, unknown>[]).find(
       row => row.id === reportId,
     )
-    expect(report).toBeDefined()
     expect(report).not.toHaveProperty('note')
     expect(report).not.toHaveProperty('reporter_user_id')
     expect(report).not.toHaveProperty('reporter_username')

@@ -24,7 +24,6 @@ describe('invalidate.generated (topics)', () => {
 
     // Verify cache is cleared
     const result = (await getTopicByAnyCached(topic.id)) as Topic | null
-    expect(result).toBeDefined()
     expect(result!.id).toBe(topic.id)
   })
 
@@ -43,7 +42,6 @@ describe('invalidate.generated (topics)', () => {
 
     // Verify cache is cleared
     const result = (await getTopicByAnyCached(topic.slug)) as Topic | null
-    expect(result).toBeDefined()
     expect(result!.id).toBe(topic.id)
   })
 
@@ -62,7 +60,6 @@ describe('invalidate.generated (topics)', () => {
 
     // Verify cache is cleared
     const result = (await getTopicByAnyCached(topic.id)) as Topic | null
-    expect(result).toBeDefined()
     expect(result!.id).toBe(topic.id)
   })
 
@@ -81,7 +78,6 @@ describe('invalidate.generated (topics)', () => {
 
     // Verify cache is cleared
     const result = (await getTopicByAnyCached(topic.slug)) as Topic | null
-    expect(result).toBeDefined()
     expect(result!.id).toBe(topic.id)
   })
 
@@ -108,9 +104,7 @@ describe('invalidate.generated (topics)', () => {
     const result1 = (await getTopicByAnyCached(topic1.id)) as Topic | null
     const result2 = (await getTopicByAnyCached(topic2.id)) as Topic | null
 
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(topic1.id)
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(topic2.id)
   })
 
@@ -148,9 +142,7 @@ describe('invalidate.generated (topics)', () => {
     const result1 = (await getTopicByAnyCached(topic.id)) as Topic | null
     const result2 = (await getTopicByAnyCached(topic.slug)) as Topic | null
 
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(topic.id)
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(topic.id)
   })
 
@@ -167,7 +159,6 @@ describe('invalidate.generated (topics)', () => {
 
     // Verify uppercase key resolves to same cache
     const cached1 = (await getTopicByAnyCached(topic.id.toUpperCase())) as Topic | null
-    expect(cached1).toBeDefined()
     expect(cached1!.id).toBe(topic.id)
 
     // Invalidate with uppercase key
@@ -178,9 +169,7 @@ describe('invalidate.generated (topics)', () => {
     const result2 = (await getTopicByAnyCached(topic.id.toUpperCase())) as Topic | null
 
     // Should refetch (cache was cleared)
-    expect(result1).toBeDefined()
     expect(result1!.id).toBe(topic.id)
-    expect(result2).toBeDefined()
     expect(result2!.id).toBe(topic.id)
   })
 
@@ -193,7 +182,6 @@ describe('invalidate.generated (topics)', () => {
     })
     // Populate slug cache before deletion
     const cached = (await getTopicByAnyCached(topic.slug)) as Topic | null
-    expect(cached).toBeDefined()
     expect(cached!.id).toBe(topic.id)
 
     // Soft-delete the topic
@@ -216,7 +204,6 @@ describe('invalidate.generated (topics)', () => {
     })
     // Populate id cache before deletion
     const cached = (await getTopicByAnyCached(topic.id)) as Topic | null
-    expect(cached).toBeDefined()
     expect(cached!.id).toBe(topic.id)
 
     // Soft-delete the topic

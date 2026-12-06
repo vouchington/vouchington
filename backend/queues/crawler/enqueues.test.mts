@@ -21,7 +21,6 @@ describe('enqueueBulkCrawlUrls', () => {
 
     const jobs = await readAllQueueJobs(crawlUrls)
     const job = jobs.find(j => (j.data as { url_id?: string }).url_id === 'url-1')
-    expect(job).toBeDefined()
     expect(job!.opts).toMatchObject({
       priority: 10,
       deduplication: { id: 'crawl.crawl_url__url-1__row-1__gen-1', mode: 'simple' },

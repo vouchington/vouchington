@@ -8,7 +8,6 @@ describe('ActivityPub background handlers', () => {
       candidate => candidate.job.name === ACTIVITYPUB_PROCESS_DELIVERY_JOB.name,
     )
 
-    expect(handler).toBeDefined()
     expect(handler?.job.options.ordering).toMatchObject({ key: 'activitypub:inbound' })
     expect(handler?.job.options.removeOnComplete).toBe(true)
     expect(handler?.job.options.removeOnFail).toBe(true)

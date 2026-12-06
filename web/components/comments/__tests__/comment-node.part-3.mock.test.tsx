@@ -123,7 +123,7 @@ describe('CommentNode', () => {
 
       // The timeago link is the permalink link
       const timeLink = screen.getByText('2024-01-01T00:00:00Z')
-      expect(timeLink).toBeDefined()
+      expect(timeLink).toBeInTheDocument()
       fireEvent.click(timeLink)
       expect(onNodeClick).not.toHaveBeenCalled()
     } finally {

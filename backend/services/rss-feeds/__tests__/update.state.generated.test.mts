@@ -176,7 +176,6 @@ describe('update.generated (state)', () => {
     })
     const crawlId = (await searchRssFeedCrawls(feed.id, { limit: 1 })).results[0]!.id
     const crawl = await getRssFeedCrawlById(crawlId)
-    expect(crawl).toBeDefined()
     expect(crawl!.response_code).toBe(200)
     expect(crawl!.feed_data).toEqual(feedData)
     expect(Buffer.isBuffer(crawl!.feed_data_sha256)).toBe(true)

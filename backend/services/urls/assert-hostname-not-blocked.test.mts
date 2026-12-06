@@ -76,7 +76,6 @@ describe('assert-hostname-not-blocked', () => {
 
     const penalties = await getTestPenaltiesByUserId(testUser.id)
     const attemptPenalty = penalties.find(p => p.reason === 'blocked_hostname_attempt')
-    expect(attemptPenalty).toBeDefined()
     expect(attemptPenalty!.user_id).toBe(testUser.id)
   })
 })

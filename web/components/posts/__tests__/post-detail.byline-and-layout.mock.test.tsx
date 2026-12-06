@@ -212,7 +212,7 @@ describe('PostDetail byline and layout', () => {
       />,
     )
     const link = screen.getByRole('link', { name: /Posted by story-teller/i })
-    expect(link).toBeDefined()
+    expect(link).toBeInTheDocument()
     expect((link as HTMLAnchorElement).href).toContain('/user/story-teller')
   })
 
