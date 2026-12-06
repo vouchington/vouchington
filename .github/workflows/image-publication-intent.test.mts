@@ -4,7 +4,10 @@ import picomatch from 'picomatch'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-import { runtimePathFilters } from '../test-helpers/path-filter-test-fixtures.mts'
+import {
+  matchesWorkflowPaths,
+  runtimePathFilters,
+} from '../test-helpers/path-filter-test-fixtures.mts'
 
 type Step = {
   id?: string
@@ -35,7 +38,7 @@ function detectionContract(path: string) {
 
 function mainTriggerMatches(group: 'backend' | 'web', path: string): boolean {
   const main = load(readFileSync(`.github/workflows/main-${group}.yml`, 'utf8')) as Workflow
-  return (main.on?.push?.paths ?? []).some(glob => picomatch.isMatch(path, glob, { dot: true }))
+  return matchesWorkflowPaths(main.on?.push?.paths ?? [], path)
 }
 
 describe('image publication intent', () => {
@@ -62,14 +65,17 @@ describe('image publication intent', () => {
     ['web/app/page.test.tsx', false, false],
     ['backend/README.md', false, false],
     ['web/README.md', false, false],
+    ['ci/curl-to.sh', true, true],
     ['ci/resolve-published-images.sh', true, true],
     ['ci/resolve-published-images.test.mts', false, false],
+    ['api-contracts/v1/request-contracts.json', true, false],
+    ['api-fixtures/package.json', true, false],
     ['.github/workflows/publish-backend-images.yml', true, false],
     ['.github/workflows/publish-web-images.yml', false, true],
   ])('classifies %s identically for queue and main publication', (path, backend, web) => {
     expect(matches('build-backend', [path])).toBe(backend)
     expect(matches('build-web', [path])).toBe(web)
-    expect(!backend || mainTriggerMatches('backend', path)).toBe(true)
+    expect(mainTriggerMatches('backend', path)).toBe(backend)
     expect(!web || mainTriggerMatches('web', path)).toBe(true)
   })
 

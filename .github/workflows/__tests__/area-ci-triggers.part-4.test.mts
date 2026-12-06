@@ -11,6 +11,7 @@ const detectChangesWorkflow = load(
   readFileSync('.github/workflows/ci-detect-changes.yml', 'utf8'),
 ) as Workflow
 import {
+  matchesWorkflowPaths,
   primaryPathFilters as filters,
   runtimePathFilters as refinedFilters,
 } from '../../test-helpers/path-filter-test-fixtures.mts'
@@ -147,7 +148,9 @@ describe('Area CI Docker triggers', () => {
     const mainWorkflow = load(readFileSync('.github/workflows/main-backend.yml', 'utf8')) as {
       on: { push: { paths: string[] } }
     }
-    expect(helpers.filter(path => !pathMatches(mainWorkflow.on.push.paths, path))).toEqual([])
+    expect(helpers.filter(path => !matchesWorkflowPaths(mainWorkflow.on.push.paths, path))).toEqual(
+      [],
+    )
     expectPrimaryMatches('build-backend', helpers)
     expectPrimaryMatches('build-backend-infra', helpers)
     expect(

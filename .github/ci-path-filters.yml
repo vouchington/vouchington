@@ -370,6 +370,8 @@ build-backend:
   - '.trivyignore.yaml'
   - 'ci/resolve-published-images.sh'
   - 'ci/curl-to.sh'
+  - 'api-contracts/**'
+  - 'api-fixtures/package.json'
   - 'backend/**'
   - 'email-templates/**'
   - 'localization/**'
@@ -579,7 +581,7 @@ runtime-build-web:
   - '!web/**/*.stories.ts'
   - '!web/**/*.stories.tsx'
 runtime-build-backend:
-  - '{.github/ci-path-filters.yml,.github/worker-io-automation.env,.github/actions/build-backend-images/**,.github/workflows/publish-backend-images.yml,.trivyignore.yaml,ci/curl-to.sh,ci/resolve-published-images.sh,ci/prepare-trivy-db.sh,ci/package.json,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,backend/**,email-templates/**,localization/**,dev/localization/**,ts-shared/**,backend/Dockerfile,.dockerignore,.hadolint.yaml}'
+  - '{.github/ci-path-filters.yml,.github/worker-io-automation.env,.github/actions/build-backend-images/**,.github/workflows/publish-backend-images.yml,.trivyignore.yaml,ci/curl-to.sh,ci/resolve-published-images.sh,ci/prepare-trivy-db.sh,ci/package.json,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,api-contracts/**,api-fixtures/package.json,backend/**,email-templates/**,localization/**,dev/localization/**,ts-shared/**,backend/Dockerfile,.dockerignore,.hadolint.yaml}'
   - '!**/*.md'
   - '!**/*.mdx'
   - '!**/*.test.mts'

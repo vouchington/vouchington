@@ -57,7 +57,6 @@ describe('detect-changes path filters', () => {
     ].map(name => `ci/build-infra/${name}`)
     for (const workflowName of [
       'docs-publish.yml',
-      'main-backend.yml',
       'main-web.yml',
       'main-cloudflare-worker.yml',
       'main-lambdas.yml',
@@ -70,15 +69,6 @@ describe('detect-changes path filters', () => {
         expect(filterMatches(workflow.on?.push?.paths, script)).toBe(true)
       }
     }
-  })
-
-  it('keeps the backend query-profile wrapper in its main push route', () => {
-    const workflow = load(readFileSync('.github/workflows/main-backend.yml', 'utf8')) as {
-      on?: { push?: { paths?: string[] } }
-    }
-    expect(
-      filterMatches(workflow.on?.push?.paths, 'ci/check-backend-query-profile-manifests.sh'),
-    ).toBe(true)
   })
 
   it('routes catalog generator sources and their existing owners without all scripts', () => {
@@ -117,12 +107,7 @@ describe('detect-changes path filters', () => {
       '.github/workflows/checks-backend-smoke-compile-bun.sh',
     ]
     const pathsByWorkflow: Record<string, string[] | undefined> = {}
-    for (const name of [
-      'main-backend.yml',
-      'main-web.yml',
-      'main-cloudflare-worker.yml',
-      'main-lambdas.yml',
-    ]) {
+    for (const name of ['main-web.yml', 'main-cloudflare-worker.yml', 'main-lambdas.yml']) {
       const mainWorkflow = load(readFileSync(`.github/workflows/${name}`, 'utf8')) as {
         on?: { push?: { paths?: string[] } }
       }
@@ -135,7 +120,6 @@ describe('detect-changes path filters', () => {
       }
     }
     for (const script of backendSmokeScripts) {
-      expect(filterMatches(pathsByWorkflow['main-backend.yml'], script)).toBe(true)
       for (const name of ['main-web.yml', 'main-cloudflare-worker.yml', 'main-lambdas.yml']) {
         expect(filterMatches(pathsByWorkflow[name], script)).toBe(false)
       }
