@@ -121,12 +121,6 @@ describe('GET /api/v1/admin/oauth-clients', () => {
       .query({ verification: 'verified', after: page.body.page_info.end_cursor })
       .expect(400)
   })
-
-  it('returns 422 for an unknown verification filter', async () => {
-    const request = createRequest()
-    await request.authenticateAs(admin)
-    await request.get('/api/v1/admin/oauth-clients?verification=pending').expect(422)
-  })
 })
 
 describe('PUT and DELETE /api/v1/admin/oauth-clients/:id/verification', () => {

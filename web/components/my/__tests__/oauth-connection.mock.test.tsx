@@ -167,7 +167,7 @@ describe('OAuthConnection', () => {
       />,
     )
     const separator = container.querySelector('[data-orientation="horizontal"]')
-    expect(separator).toBeDefined()
+    expect(separator).not.toBeNull()
   })
 
   it('does not render separator when separator prop is false', () => {

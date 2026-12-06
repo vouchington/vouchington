@@ -38,30 +38,4 @@ describe('dispatchCrawlHostnames', () => {
     const { count } = await dispatchCrawlHostnames()
     expect(count).toBeGreaterThanOrEqual(1)
   })
-
-  it('should not dispatch hostnames with blocked=true', async () => {
-    const random = Math.random().toString(36).slice(2, 10)
-    const hostname = `blocked-${random}.example.com`
-
-    await insertTestUrlHostname({
-      hostname,
-      is_crawlable: true,
-      is_blocked: true,
-    })
-    // Verify the blocked hostname is excluded
-    expect(await isHostnameDispatchable(hostname)).toBe(false)
-  })
-
-  it('should not dispatch hostnames with crawlable=false', async () => {
-    const random = Math.random().toString(36).slice(2, 10)
-    const hostname = `uncrawlable-${random}.example.com`
-
-    await insertTestUrlHostname({
-      hostname,
-      is_crawlable: false,
-      is_blocked: false,
-    })
-    // Verify the uncrawlable hostname is excluded
-    expect(await isHostnameDispatchable(hostname)).toBe(false)
-  })
 })

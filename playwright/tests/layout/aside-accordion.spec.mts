@@ -19,18 +19,6 @@ test.describe('Aside accordion behavior', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   })
 
-  test('About Voucha accordion closes on click', async ({ page }) => {
-    await page.setViewportSize(LG_VIEWPORT)
-    await navigateTo(page, '/plans')
-
-    const aside = page.locator('main aside')
-    const trigger = aside.getByTestId('aside-accordion-about-voucha-trigger')
-
-    await trigger.click()
-
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  })
-
   test('About Voucha accordion reopens after close', async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/plans')

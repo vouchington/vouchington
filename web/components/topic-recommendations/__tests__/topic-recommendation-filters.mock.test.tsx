@@ -23,18 +23,4 @@ describe('TopicRecommendationFilters', () => {
     expect(trigger).toHaveAccessibleName('Status')
     expect(trigger?.tagName.toLowerCase()).toBe('button')
   })
-
-  it('reads status=pending from search params', () => {
-    mockNav.setSearchParams('status=pending')
-    render(<TopicRecommendationFilters />)
-    const trigger = document.querySelector('[data-pw="topic-recommendation-status-filter"]')
-    expect(trigger).not.toBeNull()
-  })
-
-  it('falls back to "all" for unknown status values', () => {
-    mockNav.setSearchParams('status=unknown-invalid')
-    render(<TopicRecommendationFilters />)
-    const trigger = document.querySelector('[data-pw="topic-recommendation-status-filter"]')
-    expect(trigger).not.toBeNull()
-  })
 })

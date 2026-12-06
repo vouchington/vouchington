@@ -39,16 +39,6 @@ describe('BrowsePageHeader', () => {
     expect(container.querySelector('[data-pw="browse-page-description"]')).not.toBeNull()
   })
 
-  it('applies custom titleClassName to TitleRouteDropdown', () => {
-    const { container } = render(
-      <BrowsePageHeader
-        routeKey='news'
-        titleClassName='text-2xl tracking-tight'
-      />,
-    )
-    expect(container.querySelector('[data-pw="browse-page-heading"]')).not.toBeNull()
-  })
-
   it('renders for all-sources family (news-sources)', () => {
     const { container } = render(<BrowsePageHeader routeKey='news-sources' />)
     const trigger = container.querySelector('[data-pw="browse-title-dropdown-trigger"]')

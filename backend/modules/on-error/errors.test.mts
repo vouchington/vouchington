@@ -33,10 +33,6 @@ describe('CrawlerTimeoutError', () => {
     const err = new CrawlerTimeoutError('https://example.com', 30_000, 31_000, cause)
     expect((err as Error & { cause?: Error }).cause).toBe(cause)
   })
-
-  it('is an instance of Error', () => {
-    expect(new CrawlerTimeoutError('https://example.com', 1000, 1000)).toBeInstanceOf(Error)
-  })
 })
 
 describe('CrawlerNetworkError', () => {
@@ -185,10 +181,6 @@ describe('CrawlerSsrfError', () => {
     expect(() => {
       throw err
     }).toThrow(/hostname not allowed: localhost/)
-  })
-
-  it('is an instance of Error', () => {
-    expect(new CrawlerSsrfError('https://example.com/', 'reason')).toBeInstanceOf(Error)
   })
 })
 

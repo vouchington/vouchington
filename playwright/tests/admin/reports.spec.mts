@@ -280,19 +280,6 @@ test.describe('Admin moderation reports', () => {
     ).toBeVisible()
   })
 
-  test('admin sees re-run judgement button on all staff report rows', async ({ page }) => {
-    await loginAsAdmin(page)
-    await navigateTo(page, '/reports')
-
-    await expect(page.getByTestId('reports-cluster-list')).toBeVisible()
-
-    const reportCluster = page.getByTestId('report-cluster-row').filter({ hasText: postTitle })
-    await expect(reportCluster).toBeVisible()
-    await expect(
-      reportCluster.getByRole('button', { name: /re-run judgement/i }).first(),
-    ).toBeVisible()
-  })
-
   test('signed-out user is redirected to login from reports page', async ({ page }) => {
     await navigateTo(page, '/reports')
     await expect(page).toHaveURL(/\/login/)

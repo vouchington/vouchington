@@ -29,29 +29,6 @@ test.describe('Post Images', () => {
     await expect(addImageButton).toBeVisible()
   })
 
-  test('shows image thumbnail for a seeded post image', async ({ page }) => {
-    const suffix = randomSuffix()
-    const slug = `image-thumbnail-test-${suffix}`
-    const postId = await insertTestPost({
-      title: `Image Thumbnail Test ${suffix}`,
-      slug,
-      createdById: TEST_USER_ID,
-      markdown: 'Post with an image attachment.',
-    })
-    const imageId = await insertTestImage(TEST_USER_ID)
-    await insertTestPostImage({ postId, imageId })
-    await allowTestPostImageDelivery({ postId, imageId })
-
-    await page.route(
-      url => new URL(url.toString()).pathname.startsWith('/images/'),
-      route => route.fulfill({ body: TEST_PNG, contentType: 'image/png', status: 200 }),
-    )
-
-    await navigateTo(page, `/discussion/${slug}`)
-
-    await expect(page.locator('img[src*="/images/"]')).toBeVisible()
-  })
-
   test('renders images on post detail page for a seeded post', async ({ page }) => {
     const suffix = randomSuffix()
     const slug = `image-detail-test-${suffix}`

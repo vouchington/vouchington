@@ -50,10 +50,6 @@ describe('postRouteConfigs post types', () => {
     expect(postRouteConfigs.discussions.postTypes).toEqual(['discussion'])
   })
 
-  it('stories entry exists in postRouteConfigs', () => {
-    expect(postRouteConfigs.stories).toBeDefined()
-  })
-
   it('stories uses story post type', () => {
     expect(postRouteConfigs.stories.postTypes).toEqual(['story'])
   })

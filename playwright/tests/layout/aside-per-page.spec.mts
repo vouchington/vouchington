@@ -11,20 +11,6 @@ const CHASE_TOPIC_ID = '019c64e6-f710-74cb-b36d-130af8ff1067'
 
 test.describe('Per-page aside content — logged out', () => {
   test(
-    '/discussions (post listing) has About Voucha aside and no embedded login form',
-    { tag: '@smoke' },
-    async ({ page }) => {
-      await page.setViewportSize(LG_VIEWPORT)
-      await navigateTo(page, '/discussions')
-
-      const aside = page.locator('main aside')
-      await expect(aside.getByTestId('aside-accordion-about-voucha-trigger')).toBeVisible()
-      // Verify the aside has no embedded login form
-      await expect(aside.getByTestId('login-email-input')).toBeHidden()
-    },
-  )
-
-  test(
     '/discussions (post listing) shows TrendingTopicsAside when data exists',
     { tag: '@smoke' },
     async ({ page }) => {

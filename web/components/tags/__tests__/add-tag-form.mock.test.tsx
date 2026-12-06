@@ -223,21 +223,6 @@ describe('AddTagForm', () => {
       expect(screen.queryByTestId('autocomplete-input')).toBeNull()
     })
 
-    it('shows all available options in the Select', () => {
-      render(
-        <AddTagForm
-          entityType='topic'
-          entityId='topic-1'
-          predicate='publisher_type'
-          objectType='topic'
-          enumOptions={mockEnumOptions}
-        />,
-      )
-      // Radix Select renders items in a portal — verify via data-pw
-      const trigger = screen.getByRole('combobox')
-      expect(trigger).toBeDefined()
-    })
-
     it('filters out excluded IDs from the Select options', () => {
       render(
         <AddTagForm

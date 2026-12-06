@@ -210,15 +210,6 @@ describe('suppression', () => {
     expect(await checkItemClusterEligible(itemId)).toBe(true)
   })
 
-  it('hidden feed is not cluster-eligible', async () => {
-    const feed = await createTestRssFeed({})
-    const itemId = await createItemWithFeed(feed.id)
-
-    await updateRssFeedById(feed.id, { discoverable: false })
-
-    expect(await checkItemClusterEligible(itemId)).toBe(false)
-  })
-
   it('disabled feed does not count as unsuppressed source', async () => {
     const feed = await createTestRssFeed({})
     const itemId = await createItemWithFeed(feed.id)

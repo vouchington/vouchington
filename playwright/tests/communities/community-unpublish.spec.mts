@@ -83,16 +83,6 @@ test.beforeAll(async () => {
 })
 
 test.describe('Community post unpublish', () => {
-  test('owner sees unpublish button on a community post detail page', async ({ page }) => {
-    await loginAsUser(page, ownerUserId)
-    await navigateTo(page, `/discussion/${publishedPostId}`)
-
-    // Open the overflow kebab to reveal the unpublish trigger
-    await page.getByTestId('post-detail-overflow-trigger').click()
-
-    await expect(page.getByTestId('post-unpublish-from-community-trigger')).toBeVisible()
-  })
-
   test('owner can unpublish a post from the community', async ({ page }) => {
     await loginAsUser(page, ownerUserId)
     await navigateTo(page, `/discussion/${unpublishPostId}`)

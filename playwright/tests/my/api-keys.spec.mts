@@ -38,10 +38,6 @@ test.describe('My API Keys Page', () => {
     await expect(page.getByTestId('api-keys-example-rss')).toContainText('/rss/posts')
   })
 
-  test('displays Create API Key button', async ({ page }) => {
-    await expect(page.getByTestId('api-keys-create-button')).toBeVisible()
-  })
-
   test('shows create form when Create API Key is clicked', async ({ page }) => {
     await page.getByTestId('api-keys-create-button').click()
     await expect(page.getByTestId('api-keys-create-confirm-button')).toBeVisible()

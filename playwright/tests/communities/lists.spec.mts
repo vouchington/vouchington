@@ -52,11 +52,6 @@ test.describe('Community Lists Page', () => {
     })
   })
 
-  test('Lists tab is visible on community page', async ({ page }) => {
-    await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
-    await expect(page.getByTestId('community-nav-lists')).toBeVisible()
-  })
-
   test('Lists menu opens entity destinations', async ({ page }) => {
     await navigateTo(page, `/communities/${COMMUNITY_SLUG}`)
     await openListsMenu(page)

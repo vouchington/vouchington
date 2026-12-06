@@ -56,6 +56,6 @@ describe('PostDetail images', () => {
     )
 
     const image = container.querySelector('img[data-image-id="img-1"]')
-    expect(image).toBeDefined()
+    expect(image).not.toBeNull()
   })
 })

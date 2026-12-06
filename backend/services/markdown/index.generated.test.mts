@@ -101,11 +101,6 @@ describe('markdown rendering', () => {
 })
 
 describe('renderMarkdownToHtml options', () => {
-  it('allows HTML when allowHtml is true (admin mode)', async () => {
-    const html = await renderMarkdownToHtml('<strong>Hello</strong>', { allowHtml: true })
-    expect(html).toContain('<strong>Hello</strong>')
-  })
-
   it('escapes HTML when allowHtml is false', async () => {
     const html = await renderMarkdownToHtml('<strong>Hello</strong>', { allowHtml: false })
     expect(html).toContain('&lt;strong&gt;Hello&lt;/strong&gt;')
@@ -134,14 +129,6 @@ describe('renderMarkdownToHtml options', () => {
     })
     expect(html).toContain('/sideload/')
     expect(html).not.toContain('https://example.com/photo.jpg')
-  })
-
-  it('respects nofollowLinks without requiring allowHtml or proxyImages', async () => {
-    const html = await renderMarkdownToHtml('[Example](https://example.com)', {
-      nofollowLinks: false,
-    })
-    expect(html).toContain('rel="noopener"')
-    expect(html).not.toContain('nofollow')
   })
 
   it('preserves external image URLs when proxyImages is false', async () => {

@@ -198,14 +198,6 @@ test.describe('News page modal and layout checks', () => {
     await expect(prevButton).not.toBeFocused()
   })
 
-  test('/news list shows semantic voting on a news item', async ({ page }) => {
-    await navigateTo(page, '/news')
-
-    // Election summaries are loaded as rss_feed_item_elections sidecars in the
-    // same /api/v1/rss-feed-items response, so no per-item election fetch is needed.
-    await expect(voteTrigger(page, 'news-item-vote').first()).toBeVisible()
-  })
-
   test('/news does not request individual election endpoints in the browser', async ({ page }) => {
     const individualElectionRequests = captureIndividualElectionRequests(page)
 

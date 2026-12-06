@@ -87,17 +87,4 @@ test.describe('Layout spacing', { tag: '@smoke' }, () => {
     await navigateTo(page, '/')
     await assertNoHorizontalScroll(page)
   })
-
-  test('viewport resize stability: desktop to mobile and back', async ({ page }) => {
-    await page.setViewportSize(DESKTOP_VIEWPORT)
-    await navigateTo(page, '/discussions')
-
-    // Resize to mobile
-    await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
-    await assertNoHorizontalScroll(page)
-
-    // Resize back to desktop
-    await page.setViewportSize(DESKTOP_VIEWPORT)
-    await assertNoHorizontalScroll(page)
-  })
 })

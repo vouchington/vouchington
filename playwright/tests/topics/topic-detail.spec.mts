@@ -134,23 +134,6 @@ test.describe('Topic Detail Pages', () => {
     expect(response?.status()).toBe(404)
   })
 
-  test('card detail page tab navigation', async ({ page }) => {
-    const { id } = TOPICS.card
-    await navigateTo(page, `/card/${id}/posts`)
-
-    await expect(page).toHaveURL(/\/card\/.+\/posts/)
-
-    const reviewsTab = page.getByTestId('topic-detail-tab-reviews')
-    await expect(reviewsTab).toBeVisible()
-    await reviewsTab.click()
-    await expect(page).toHaveURL(/\/card\/.+\/reviews/)
-
-    const dataPointsTab = page.getByTestId('topic-detail-tab-data-points')
-    await expect(dataPointsTab).toBeVisible()
-    await dataPointsTab.click()
-    await expect(page).toHaveURL(/\/card\/.+\/data-points/)
-  })
-
   test('rewards-program sub-pages load via direct URL navigation', async ({ page }) => {
     const { id } = TOPICS.rewards_program
 

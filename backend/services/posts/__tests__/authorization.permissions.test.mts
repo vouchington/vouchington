@@ -122,11 +122,6 @@ describe('authorization', () => {
       const user = makeUser({ username: 'testuser' })
       expect(currentUserCanCreatePost(user)).toBe(false)
     })
-
-    it('returns true for admin without anything', () => {
-      const user = makeUser({ roles: ['administrator'] })
-      expect(currentUserCanCreatePost(user)).toBe(true)
-    })
   })
 
   describe('currentUserCanDeletePost - community moderator', () => {

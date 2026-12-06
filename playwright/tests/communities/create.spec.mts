@@ -25,14 +25,6 @@ test.describe('Community Create Page', () => {
       await expect(page.getByRole('heading', { level: 1 })).toContainText('Create a Community')
     })
 
-    test('displays Community Name input', async ({ page }) => {
-      await expect(page.getByTestId('create-community-name-input')).toBeVisible()
-    })
-
-    test('displays Slug input', async ({ page }) => {
-      await expect(page.getByTestId('create-community-slug-input')).toBeVisible()
-    })
-
     test('displays Description textarea', async ({ page }) => {
       await expect(page.getByTestId('create-community-description-textarea')).toBeVisible()
     })

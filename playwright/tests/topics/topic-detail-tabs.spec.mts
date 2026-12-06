@@ -54,24 +54,6 @@ test.describe('Topic Detail Menubar', () => {
     ).toBe(false)
   })
 
-  test('switches between navigation items', async ({ page }) => {
-    await navigateTo(page, `/card/${CHASE_TOPIC_ID}/posts`)
-
-    // Switch to Reviews tab
-    const reviewsTab = page.getByTestId('topic-detail-tab-reviews')
-    await reviewsTab.click()
-
-    // Verify URL changed
-    await expect(page).toHaveURL(/\/card\/[^/]+\/reviews/)
-
-    // Switch to Data Points tab
-    const dataPointsTab = page.getByTestId('topic-detail-tab-data-points')
-    await dataPointsTab.click()
-
-    // Verify URL changed
-    await expect(page).toHaveURL(/\/card\/[^/]+\/data-points/)
-  })
-
   test('shows available navigation items for card with partial content', async ({ page }) => {
     // American Express Gold has reviews and discussions but no data points
     await navigateTo(page, `/card/${AMEX_TOPIC_ID}/reviews`)

@@ -23,16 +23,6 @@ import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgr
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 
 describe('create.generated', () => {
-  it('createTopic', async () => {
-    const random = Math.random().toString(36).slice(2, 15)
-    const user = await createTestUser({ administrator: true })
-    const topic = await createTopic(user!, WEB_PROVENANCE, {
-      name: `Test Topic ${random}`,
-      slug: `test-topic-${random}`,
-    })
-    expect(topic).toBeDefined()
-  })
-
   it('waits for topic-created admission after the topic commits', async () => {
     const user = await createTestUser({ administrator: true })
     const slug = `topic-admission-${randomUUID()}`

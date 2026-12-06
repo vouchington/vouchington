@@ -10,10 +10,6 @@ test.describe('Growth Dashboard', () => {
     await navigateTo(page, '/growth')
   })
 
-  test('displays growth dashboard heading', async ({ page }) => {
-    await expect(page.getByTestId('growth-dashboard-heading')).toBeVisible()
-  })
-
   test('renders KPI cards', async ({ page }) => {
     const kpiSection = page
       .locator('section')

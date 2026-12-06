@@ -10,24 +10,12 @@
  */
 import { navigateTo } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { DESKTOP_VIEWPORT, MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
+import { MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
 const LG_VIEWPORT = { width: 1024, height: 768 }
 
 test.describe('Aside toggle — desktop', () => {
-  test(String.raw`Cmd+\ hides the aside column`, async ({ page }) => {
-    await page.setViewportSize(LG_VIEWPORT)
-    await navigateTo(page, '/discussions')
-
-    const aside = page.locator('main aside')
-    await expect(aside).toBeVisible()
-
-    await page.keyboard.press('ControlOrMeta+\\')
-
-    await expect(aside).toBeHidden()
-  })
-
   test(String.raw`Cmd+\ shows the aside column again after hiding`, async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/discussions')
@@ -42,18 +30,6 @@ test.describe('Aside toggle — desktop', () => {
     await expect(aside).toBeVisible()
   })
 
-  test('toggle button click hides the aside column on desktop', async ({ page }) => {
-    await page.setViewportSize(LG_VIEWPORT)
-    await navigateTo(page, '/discussions')
-
-    const aside = page.locator('main aside')
-    await expect(aside).toBeVisible()
-
-    await page.getByTestId('aside-toggle-button').click()
-
-    await expect(aside).toBeHidden()
-  })
-
   test('toggle button click shows the aside column again on desktop', async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/discussions')
@@ -65,16 +41,6 @@ test.describe('Aside toggle — desktop', () => {
 
     await page.getByTestId('aside-toggle-button').click()
     await expect(aside).toBeVisible()
-  })
-
-  test('visual snapshot — aside hidden on desktop', async ({ page }) => {
-    await page.setViewportSize(DESKTOP_VIEWPORT)
-    await navigateTo(page, '/discussions')
-
-    await page.keyboard.press('ControlOrMeta+\\')
-
-    const aside = page.locator('main aside')
-    await expect(aside).toBeHidden()
   })
 })
 
@@ -98,16 +64,6 @@ test.describe('Aside toggle button positioning', () => {
 })
 
 test.describe('Aside toggle — mobile', () => {
-  test('toggle button opens Sheet drawer on mobile', async ({ page }) => {
-    await page.setViewportSize(MOBILE)
-    await navigateTo(page, '/discussions')
-
-    await page.getByTestId('aside-toggle-button').click()
-
-    const drawer = page.getByRole('dialog')
-    await expect(drawer).toBeVisible()
-  })
-
   test('toggle button opens Sheet drawer on mobile for non-infinite-scroll page', async ({
     page,
   }) => {

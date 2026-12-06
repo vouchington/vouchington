@@ -203,9 +203,4 @@ test.describe('Community moderation page resilience', () => {
       userId: TEST_USER_ID,
     })
   })
-
-  test('moderation page loads and shows heading', async ({ page }) => {
-    await navigateTo(page, `/communities/${slug}/settings/moderation`)
-    await expect(page.getByTestId('community-moderation-heading')).toBeVisible()
-  })
 })

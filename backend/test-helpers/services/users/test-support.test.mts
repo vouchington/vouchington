@@ -15,11 +15,6 @@ describe('createTestUser fixture', () => {
     expect(user.username).toBeTruthy()
   })
 
-  it('attaches a phone number and administrator role when requested', async () => {
-    const user = await createTestUser({ phone_number: true, administrator: true })
-    expect(user.id).toBeTruthy()
-  })
-
   it('uses the provided username', async () => {
     const username = createTestUsername()
     const user = await createTestUser({ username })

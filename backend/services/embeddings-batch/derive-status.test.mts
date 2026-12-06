@@ -6,10 +6,6 @@ describe('lifecycleColumnForVertexState', () => {
     expect(lifecycleColumnForVertexState('JOB_STATE_PENDING')).toBe('submitted_at')
   })
 
-  it('returns submitted_at for Validating', () => {
-    expect(lifecycleColumnForVertexState('JOB_STATE_PENDING')).toBe('submitted_at')
-  })
-
   it('returns submitted_at for Scheduled', () => {
     expect(lifecycleColumnForVertexState('JOB_STATE_QUEUED')).toBe('submitted_at')
   })

@@ -5,16 +5,6 @@ import { AUTH_STATE } from '../../helpers/auth-state.mts'
 const LG_VIEWPORT = { width: 1024, height: 768 }
 
 test.describe('Aside ordering — static before RSC', { tag: '@smoke' }, () => {
-  test('post listing: About precedes RSC asides', async ({ page }) => {
-    await page.setViewportSize(LG_VIEWPORT)
-    await navigateTo(page, '/discussions')
-
-    const aside = page.locator('main aside')
-    const aboutTrigger = aside.getByTestId('aside-accordion-about-voucha-trigger')
-
-    await expect(aboutTrigger).toBeVisible()
-  })
-
   test('topic list: About precedes RSC asides', async ({ page }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/topics')

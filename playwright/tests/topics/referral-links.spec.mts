@@ -91,15 +91,6 @@ test.describe('Referral Links Tab', () => {
     await expect(urlInput).toBeHidden()
   })
 
-  test('Show All button is visible on referral links page for logged-in users', async ({
-    page,
-  }) => {
-    await navigateTo(page, `/referral-program/${REFERRAL_PROGRAM.id}/referral-links`)
-
-    const showAllButton = page.getByTestId('referral-links-show-all')
-    await expect(showAllButton).toBeVisible()
-  })
-
   test('Show All button loads full list when clicked', async ({ page }) => {
     await navigateTo(page, `/referral-program/${REFERRAL_PROGRAM.id}/referral-links`)
 

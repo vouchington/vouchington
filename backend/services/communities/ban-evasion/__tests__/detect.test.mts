@@ -81,15 +81,6 @@ describe('detectBanEvasionForMember', () => {
     expect(result.combinedScore).toBe(0)
   })
 
-  it('returns flagged=false below threshold when no matching banned-user posts exist', async () => {
-    const member = await createTestUser()
-    await insertTestCommunityMember({ communityId: community.id, userId: member.id })
-
-    // No posts from banned users in this community, so combined score stays 0
-    const result = await detectBanEvasionForMember(community.id, member.id)
-    expect(result.flagged).toBe(false)
-  })
-
   it('detects content hash match and returns non-zero score for banned-user post similarity', async () => {
     const bannedUser = await createTestUser()
     const member = await createTestUser()

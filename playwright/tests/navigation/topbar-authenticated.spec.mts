@@ -146,13 +146,6 @@ test.describe('Topbar - authenticated', () => {
     ).toBeVisible()
   })
 
-  test('Write button is visible for authenticated users', async ({ page }) => {
-    await navigateTo(page, '/')
-
-    const writeButton = page.getByTestId('navbar-write-button')
-    await expect(writeButton).toBeVisible()
-  })
-
   test('Write button is borderless on mobile and desktop', async ({ page }) => {
     await page.setViewportSize(MOBILE_VIEWPORTS['iphone-se'])
     await navigateTo(page, '/')

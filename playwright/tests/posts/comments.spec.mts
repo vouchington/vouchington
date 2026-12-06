@@ -82,13 +82,6 @@ test.describe('Comments', () => {
     await expect(commentBodies.filter({ hasText: 'This is Comment A' })).toBeHidden()
   })
 
-  test('empty state shows reply form', async ({ page }) => {
-    await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
-
-    // The "What are your thoughts?" placeholder should appear in a textarea
-    await expect(page.getByTestId('root-comment-textarea')).toBeVisible()
-  })
-
   test('comment reply form appears when authenticated and Reply clicked', async ({ page }) => {
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
 

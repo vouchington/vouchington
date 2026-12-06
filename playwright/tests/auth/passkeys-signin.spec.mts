@@ -81,11 +81,6 @@ async function stubWebAuthnCancelled(page: Page) {
 }
 
 test.describe('Discoverable passkey sign-in', () => {
-  test('renders Sign in with a passkey button on the login page', async ({ page }) => {
-    await navigateTo(page, '/login')
-    await expect(page.getByTestId('login-passkey-button')).toBeVisible()
-  })
-
   test('navigates to home after successful passkey sign-in', async ({ page }) => {
     await stubWebAuthnSuccess(page)
 
