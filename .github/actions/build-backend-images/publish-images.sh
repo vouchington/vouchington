@@ -26,22 +26,35 @@ for target in $targets; do
   # so a few short, bounded attempts replace an ejected merge-queue run.
   #
   # The digest is read back from the push output rather than from `docker image
-  # inspect`, whose RepoDigests can carry entries for other repositories.
+  # inspect`, whose RepoDigests can carry entries for other repositories. Layer progress is
+  # printed only when an attempt fails, times out, or omits a digest.
   for attempt in 1 2 3; do
-    if push_output=$(timeout 75 docker push "$remote_image"); then
+    push_status=0
+    push_output=$(timeout 75 docker push "$remote_image") || push_status=$?
+    if [ "$push_status" -eq 0 ]; then
       break
     fi
-    if [ "$attempt" -eq 3 ]; then
-      echo "::error::docker push of $remote_image failed after $attempt attempts."
-      exit 1
+    if [ -n "$push_output" ]; then
+      printf '%s\n' "$push_output"
     fi
-    echo "::warning::docker push attempt $attempt of $remote_image failed; retrying."
+    if [ "$push_status" -eq 124 ]; then
+      reason="timed out after 75s (exit 124)"
+    else
+      reason="failed (exit $push_status)"
+    fi
+    if [ "$attempt" -eq 3 ]; then
+      echo "::error::docker push of $remote_image $reason after $attempt attempts."
+      exit "$push_status"
+    fi
+    echo "::warning::docker push attempt $attempt of $remote_image $reason; retrying."
     sleep $((attempt * 5))
   done
-  printf '%s\n' "$push_output"
   digest=$(printf '%s\n' "$push_output" |
     sed -n 's/.*[[:space:]]digest: \(sha256:[0-9a-f]\{64\}\).*/\1/p' | head -1)
   if [ -z "$digest" ]; then
+    if [ -n "$push_output" ]; then
+      printf '%s\n' "$push_output"
+    fi
     echo "::error::$remote_image was pushed but no digest could be read back."
     exit 1
   fi
